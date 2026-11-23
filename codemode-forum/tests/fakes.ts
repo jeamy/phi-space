@@ -151,6 +151,9 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 	crowd: tableB((model, round, c) => (round !== 1 ? null : review(c, model === "fake/alpha" ? ['objection on "Steps": Phase 1 is too coarse. | fix: Split it in two.', 'objection on "Nowhere": no such section | fix: none', "objection on \"Risks\": could be more detailed"] : [model === "fake/beta" ? OBJECT_GOAL : OBJECT_WHY]))),
 	// approvals without evidence: alpha and beta quote words that are not in the plan
 	bare: tableB((model, _round, c) => (model === "fake/gamma" ? null : review(c, [], { quote: "this all looks fine to me" }))),
+	// everybody approves, and beta's ballot proposes something to the table, which alpha and gamma vote on only after
+	// the ballots
+	later: tableB((model, round, c) => (round === 1 && model === "fake/beta" ? review(c, [], { messages: ["proposal: Name 256 in the goal, because it is the target."] }) : null)),
 	// the reviser leaves the sections as they are (one model objects to each); in the second round gamma withdraws its
 	// objection, beta keeps its own
 	declined: tableB((model, round, c) => (round === 1 && model !== "fake/alpha" ? review(c, [model === "fake/beta" ? OBJECT_GOAL : 'objection on "Risks": It gives no reason. | fix: Say why 256.']) : null) ?? (round === 2 && model !== "fake/alpha" ? review(c, [], { confirm: model === "fake/gamma" ? "withdrawn" : "not resolved: it is still wrong" }) : null), { revise: (c) => ({ ...draft(c), text: asItIs(c) }) }),

@@ -115,6 +115,9 @@ export type RunEntry = { session: string; runId: string; params: RunParams; info
 	owners?: Record<string, string>; checks?: number;
 	/** Table B: how the rounds of ballots ended so far (to see when the table is stuck), and the version of the last. */
 	history?: RoundMark[]; balloted?: number;
+	/** A round of ballots that has a majority only once the models that owe the table a reply have given it: the
+	 *  replies come first, then its ballots are counted again (afterReplies). */
+	recount?: { round: number; version: number; changed: Array<{ sectionId: string; model: string }>; first: boolean };
 	/** Table A: the models whose turn is still to come in this round, in their order. */
 	turns?: string[];
 	/** A run with both tables: the tables it waits for, and the one whose version was accepted first. */
@@ -700,18 +703,20 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 	// the sections that changed since the last round of ballots, each with who wrote it as it is now
 	const before = r.balloted ? await headOf(d.space, doc, r.balloted) : null;
 	const changed = head.sections.filter((x) => before?.sections.find((y) => y.sectionId === x.sectionId)?.rev !== x.rev).map((x) => ({ sectionId: x.sectionId, model: x.model }));
-	const t = tally({ present, ballots, owing: [...owing.keys()], changed, first: !before, barred: all.filter((o) => o.state === "open" && (o.model === "human" || o.model === "checker")).length });
+	const barred = all.filter((o) => o.state === "open" && (o.model === "human" || o.model === "checker")).length;
+	const t = tally({ present, ballots, owing: [...owing.keys()], changed, first: !before, barred });
 	r.info.ballots = { round, approve: t.approvals.length, of: present.length };
 	r.balloted = head.version;
-	if (t.accepted) {
-		const accept: PlanAccept = { ...doc, version: head.version, by: "majority", approvals: t.approvals, of: present.length, round, ts: Date.now() };
-		await d.space.write({ type: "PlanAccept", fields: accept as never }, txn, d.ttl);
-		r.info.accepted = { version: head.version, round, approvals: t.approvals.length, of: present.length };
-		r.info.phase = "accepted";
-		await systemLine(d.space, txn, d.ttl, r.session, `The table accepted version ${head.version} in round ${round}: ${t.approvals.map((m) => r.params.aliases[m]).sort().join(", ")} approve (${t.approvals.length} of ${present.length})`);
-		return [];
-	}
+	if (t.accepted) return accept(d, txn, r, head.version, round, t.approvals);
 	r.history = [...(r.history ?? []), { round, standing: all.filter(stands).map((o) => o.objId).sort(), approvals: t.approvals.length }];
+	// a majority that waits only for replies (a proposal or a question of this round, often one handed in with a later
+	// ballot, which those who voted before could not have answered): the replies come first, nothing is revised, and
+	// the ballots are counted again (afterReplies)
+	if (owing.size && tally({ present, ballots, owing: [], changed, first: !before, barred }).accepted) {
+		r.recount = { round, version: head.version, changed, first: !before };
+		r.info.phase = "revise";
+		return [...owing].map(([model, threads]) => newItem(r, "reply", { onlyModel: model, table, threads, deadline: Date.now() + replyWaitMs() }));
+	}
 	// table B: the open objections go to their revisions. Table A: they wait for the turns of the next round
 	const items = parallel(r) ? revisions(r, all) : [];
 	for (const [model, threads] of owing) items.push(newItem(r, "reply", { onlyModel: model, table, threads, deadline: Date.now() + replyWaitMs() }));
@@ -719,8 +724,51 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 		if (items.length) { r.info.phase = "revise"; return items; }
 		if (!parallel(r) && all.some((o) => o.state === "open")) return afterCheck(d, txn, r);
 	}
-	// stuck: the same objections stand as a round ago and nobody more approves, or nobody approves and nothing is left
-	// to revise. The table asks the person, and goes on with their answer.
+	return stuck(d, txn, r, all, head, t, round);
+}
+
+/** The table accepted a version by majority. */
+async function accept(d: AgentDeps, txn: string, r: RunEntry, version: number, round: number, approvals: string[]): Promise<WorkItem[]> {
+	const doc = docOf(r), of = (r.info.present ?? []).length;
+	const entry: PlanAccept = { ...doc, version, by: "majority", approvals, of, round, ts: Date.now() };
+	await d.space.write({ type: "PlanAccept", fields: entry as never }, txn, d.ttl);
+	r.info.accepted = { version, round, approvals: approvals.length, of };
+	r.info.phase = "accepted";
+	await systemLine(d.space, txn, d.ttl, r.session, `The table accepted version ${version} in round ${round}: ${approvals.map((m) => r.params.aliases[m]).sort().join(", ")} approve (${approvals.length} of ${of})`);
+	return [];
+}
+
+/** The replies a round of ballots waited for are in (afterReview, `recount`): its ballots are counted again, now
+ *  without the threads that got their reply. Accepted, or the round goes on as any other: the open objections to their
+ *  revisions (table B), or null: on as after the replies of any round. */
+async function afterReplies(d: AgentDeps, txn: string, r: RunEntry): Promise<WorkItem[] | null> {
+	const { round, version, changed, first } = r.recount!;
+	delete r.recount;
+	// what the replies decided comes first: a decision to take over a section of the other document changes this one,
+	// so the version is not accepted as it is (its revisions now; the open objections wait for the next ballots)
+	const take = await settleTalk(d, txn, r);
+	if (take.length) { r.info.phase = "revise"; return take; }
+	const doc = docOf(r), present = r.info.present ?? [];
+	const all = await objectionsOf(d.space, doc, txn), head = (await headOf(d.space, doc))!;
+	const ballots = (await ballotsOf(d.space, doc, txn)).filter((x) => x.runId === r.runId && x.round === round);
+	const said = (await messagesOf(d.space, doc, txn)).filter((m) => m.runId === r.runId && m.round === round), owing = owed(said, present, r.params.aliases).byModel;
+	const t = head.version === version
+		? tally({ present, ballots, owing: [...owing.keys()], changed, first, barred: all.filter((o) => o.state === "open" && (o.model === "human" || o.model === "checker")).length })
+		: { accepted: false, approvals: [] as string[], why: "the document changed" };
+	r.info.ballots = { round, approve: t.approvals.length, of: present.length };
+	if (t.accepted) return accept(d, txn, r, version, round, t.approvals);
+	const last = r.history?.at(-1);
+	if (last) last.approvals = t.approvals.length;
+	if (stalled(r.history ?? [])) return stuck(d, txn, r, all, head, t, round);
+	const items = parallel(r) ? revisions(r, all) : [];
+	if (items.length) { r.info.phase = "revise"; return items; }
+	return null;
+}
+
+/** Stuck: the same objections stand as a round ago and nobody more approves, or nobody approves and nothing is left
+ *  to revise. The table asks the person, and goes on with their answer. */
+async function stuck(d: AgentDeps, txn: string, r: RunEntry, all: PlanObjection[], head: NonNullable<Awaited<ReturnType<typeof headOf>>>, t: { approvals: string[]; why?: string }, round: number): Promise<WorkItem[]> {
+	const doc = docOf(r), present = r.info.present ?? [];
 	const standing = all.filter(stands), aliases = r.params.aliases;
 	const question: PlanMessage = { ...doc, runId: r.runId, msgId: newMsgId(), thread: "", kind: "question", author: "the table", model: "table", to: "person", round,
 		text: `The table is stuck after round ${round}: ${t.approvals.length} of ${present.length} approve version ${head.version} (${t.why ?? "no majority"}).${standing.length ? ` Still standing:\n${standing.map((o) => `- ${aliases[o.model] ?? "the person"} on "${head.sections.find((x) => x.sectionId === o.sectionId)?.title ?? "?"}": ${o.defect}${o.state === "declined" ? " (the reviser found it wrong)" : ""}`).join("\n")}` : ""}\nHow shall the table go on?`, ts: Date.now() };
@@ -728,7 +776,7 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 	await d.space.write({ type: "PlanMessage", fields: question as never }, txn, d.ttl);
 	if (personWaitMs() <= 0) { r.info.ended = "stalled"; r.info.phase = "done"; return []; }
 	r.info.phase = "stalled";
-	return [newItem(r, "person", { table, deadline: Date.now() + personWaitMs() })];
+	return [newItem(r, "person", { table: r.params.table, deadline: Date.now() + personWaitMs() })];
 }
 
 /** The table was stuck and asked the person: with their answer it goes on (the open objections to their revisions, or
@@ -747,6 +795,7 @@ async function afterStall(d: AgentDeps, txn: string, r: RunEntry): Promise<WorkI
 async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spawn: WorkItem[] = []): Promise<void> {
 	done(r);
 	const items = [...spawn], table = r.params.table;
+	let recounted: WorkItem[] | null = null;
 	if (--r.phaseLeft <= 0 && !r.info.ended) {
 		if (it.kind === "rollcall") {
 			// whoever answered is at the table; the first of them by its name writes the outline and the first draft
@@ -775,6 +824,8 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 		// after the drafts and after every round of revisions (with the replies of a review round) the document is checked
 		// (what the table just decided to take over from the other table is revised first; a final round in which the
 		// table agreed to none of the points has nothing to do)
+		// the replies a majority of ballots waited for: its ballots are counted again (afterReplies)
+		else if (it.kind === "reply" && r.recount && (recounted = await afterReplies(d, txn, r))) items.push(...recounted);
 		else if (it.kind === "draft" || it.kind === "revise" || it.kind === "reply") {
 			const take = r.info.round || r.params.final ? await settleTalk(d, txn, r) : [];
 			if (take.length) { r.info.phase = "revise"; items.push(...take); }

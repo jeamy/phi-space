@@ -50,6 +50,9 @@
   "runNotes": {
     "website-1": "Stand nach Phase 11, ohne Korrekturen.",
     "website-2": "Mit zwei Korrekturen: Dateinamen werden nur bei einem Repository als Quelle geprüft, und ein Abschnitt, den die Mehrheit der anderen beanstandet, darf nicht unverändert zurückkommen.",
+    "mockup-1": "Nur eingeschränkt vergleichbar: Tisch B endete nach dem ersten Entwurf, weil ein Link auf eine Überschrift zeigte, die es nicht gab (#phase-5); er bekam keine Abstimmung. Tisch A kam mit 95 kB über die verlangten 60 kB, einzelne Überarbeitungen fielen an der Größengrenze des Dokuments und an der Zahl gleichzeitiger Aufrufe aus.",
+    "mockup-2": "Der einzige Lauf, in dem beide Tische alle fünf Runden abgestimmt haben. In Runde 4 von Tisch A stimmten Sonnet und Codestral gültig zu, eine Mehrheit. Angenommen wurde die Fassung trotzdem nicht: Codestral hatte mit seinem Stimmzettel Übernahmen vorgeschlagen, die beiden anderen schuldeten darauf noch eine Antwort, und ausgezählt wurde vor der Antwortrunde. Dieser Fehler ist jetzt behoben.",
+    "mockup-3": "Nicht vergleichbar: Das Anthropic-Guthaben war wieder aufgebraucht, Sonnet fiel aus und verglich die Dokumente nicht. Tisch A endete nach Runde 1 an einem Link (#offene-entscheidungen) und blieb so; der Vergleich ging 1 zu 1 aus und nahm trotzdem das Dokument von Tisch A, das die Prüfung nicht bestand.",
     "website-3": "Zusätzlich gilt ein Beleg auf dem Stimmzettel schon, wenn ein Zitat von mindestens drei Wörtern im Plan steht. In Runde 3 von Tisch A fiel Sonnet aus, weil das Anthropic-Guthaben aufgebraucht war: Der Lauf ist deshalb nicht voll vergleichbar."
   },
   "baseline": {
@@ -83,7 +86,13 @@
           "label": "claude-sonnet-5-5 (über den pi-Login)"
         }
       ],
-      "findings": []
+      "findings": [
+        "Jedes Ergebnis enthält ein Mockup der Startseite, wie verlangt: 8 bis 9 kB HTML, ohne JavaScript und ohne Inhalte von außen, mit allen verlangten Teilen und Texten im Ton einer Tischlerei.",
+        "Erstmals stimmten GPT und Sonnet zu, deren Zustimmungen auch gültig waren (Mockup 1 ab Runde 2, Mockup 2 in Runde 3 und 4). Eine Mehrheit gab es nur einmal, in Mockup 2, Runde 4 an Tisch A, und sie ging durch einen Fehler der Auszählung verloren: Wer auf einen Vorschlag der laufenden Runde noch nicht geantwortet hatte, zählte nicht, und die Antworten kamen erst nach der Auszählung. Jetzt wird nach den Antworten noch einmal gezählt. In den Läufen der Serie 1 hätte das nichts geändert: Dort gab es keine einzige gültige Zustimmung.",
+        "Ein einziger toter Link auf eine Überschrift beendet einen Tisch, ohne dass noch abgestimmt wird (Mockup 1 Tisch B nach dem Entwurf, Mockup 3 Tisch A nach Runde 1). Das ist zu streng und sollte wie ein Einwand in der nächsten Runde behoben werden.",
+        "Im Blindvergleich gewann wieder jedes Mal Tisch A, in Mockup 3 bei einem Gleichstand von 1 zu 1 sogar mit einem Dokument, das die Prüfung nicht bestand.",
+        "Ein Lauf kostete 3,01 $ bis 6,56 $ zum Listenpreis und dauerte 18 bis 32 Minuten, zusammen 13,67 $. Fünf Runden verdoppeln die Kosten von Tisch A nicht zwingend: In Mockup 2 kostete Tisch A 1,72 $."
+      ]
     },
     {
       "id": "website",

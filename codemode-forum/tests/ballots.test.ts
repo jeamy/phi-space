@@ -106,6 +106,22 @@ test("everybody approves: accepted in the first round, one vote a model however 
 	assert.match(s.lines.at(-1)!.text, /the table wrote 3 of 3 sections \(version 4, checks passed\); 1 review round, 0 objections; accepted in round 1 by 3 of 3 models \(/);
 });
 
+test("a majority that waits only for replies is counted again once they are in, without a round more", async (t) => {
+	const srv = await startServer();
+	t.after(() => srv.close());
+	const { id, blockId, s } = await runB(srv.url, "later");
+	const talk = await talkOf(srv.url, id, blockId);
+	// at the first count alpha and gamma owe a vote on beta's proposal, which came with a ballot: one of three
+	assert.deepEqual(votes(talk, 1), THREE.map((m) => [m, "approve", true]));
+	const proposal = talk.messages.find((m) => m.kind === "proposal")!;
+	assert.deepEqual(talk.messages.filter((m) => m.thread === proposal.msgId && m.kind === "vote").map((m) => m.model).sort(), ["fake/alpha", "fake/gamma"]);
+	// with their votes in, the same ballots are a majority: version 4 in round 1, no second round, nothing revised
+	assert.deepEqual([s.run!.accepted, s.run!.ballots, s.run!.round, s.run!.ended], [{ version: 4, round: 1, approvals: 3, of: 3 }, { round: 1, approve: 3, of: 3 }, 1, undefined]);
+	assert.equal(await srv.stack.space.count({ type: "FakeCall", fields: { session: id, kind: "review" } }), 3);
+	assert.equal(await srv.stack.space.count({ type: "FakeCall", fields: { session: id, kind: "revise" } }), 0);
+	assert.ok(s.lines.some((l) => l.text === "The table accepted version 4 in round 1: M1, M2, M3 approve (3 of 3)"));
+});
+
 test("an approval whose words are not in the plan is none; a table with nothing to revise and no majority asks the person", async (t) => {
 	const srv = await startServer();
 	t.after(() => srv.close());
