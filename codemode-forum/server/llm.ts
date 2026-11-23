@@ -133,7 +133,8 @@ export async function llmText(c: TextCall): Promise<TextAnswer> {
 	// A model that cannot turn its thinking off spends output tokens on it first: within `maxTokens` alone it may think
 	// to the limit and give no text. Such a model thinks at effort "low" and gets room for it on top, and more time.
 	const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
-	const timeout = AbortSignal.timeout(mustThink ? 180_000 : 60_000);
+	// a long answer takes longer: 60 s (thinking: 180 s) and 25 ms for every output token beyond 2000
+	const timeout = AbortSignal.timeout((mustThink ? 180_000 : 60_000) + 25 * Math.max(0, c.maxTokens - 2000));
 	try {
 		const res: any = await s.models.completeSimple(model, {
 			systemPrompt: c.system,

@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Forum-Planungsläufe</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -136,6 +137,11 @@ select { font: 0.9rem var(--body); padding: 5px 8px; border: 1px solid var(--lin
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); align-items: center }
 .legend .dot { display: inline-block; vertical-align: middle; margin-right: 4px }
 .msg > .chip, .obj > .chip, .ballot > .chip { align-self: start; justify-self: start }
+.mock { display: flex; flex-direction: column; gap: 6px }
+.mock iframe { width: 100%; height: 680px; border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block }
+.mock.small iframe { height: 420px }
+.mock pre { font: 0.78rem/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; background: var(--sunk); padding: 10px; border-radius: 6px; margin: 0 }
+.series { border-top: 3px solid var(--accent); padding-top: 18px }
 .empty { color: var(--faint); font-style: italic; font-size: 0.9rem }
 .loading { padding: 40px 0; color: var(--muted) }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr) } .steps { position: static; flex-direction: row; flex-wrap: wrap } .ballot { grid-template-columns: minmax(0, 1fr) } }
@@ -157,12 +163,21 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtUsd = (n) => (n == null ? "–" : `${n.toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`);
 const fmtTok = (n) => (n == null ? "–" : n >= 1e6 ? `${(n / 1e6).toLocaleString("de-AT", { maximumFractionDigits: 2 })} Mio.` : `${Math.round(n / 1000).toLocaleString("de-AT")} Tsd.`);
-const fmtMin = (ms) => (ms == null ? "–" : `${(ms / 60000).toLocaleString("de-AT", { maximumFractionDigits: 1 })} min`);
+const fmtMin = (ms) => (ms == null || !(ms > 0) ? "–" : `${(ms / 60000).toLocaleString("de-AT", { maximumFractionDigits: 1 })} min`);
 const fmtTime = (ts) => new Date(ts).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 /** Markdown of a model, made safe; plain text when the libraries did not load. */
 function md(text) {
 	try { if (window.marked && window.DOMPurify) return `<div class="md">${DOMPurify.sanitize(marked.parse(String(text ?? ""), { gfm: true, breaks: false }))}</div>`; } catch {}
 	return `<div class="md" style="white-space:pre-wrap">${esc(text)}</div>`;
+}
+/** The HTML mockups in a text: the bodies of its ```html blocks. */
+const MOCK = /```html[^\n]*\n([\s\S]*?)```/gi;
+const mockupsIn = (text) => [...String(text ?? "").matchAll(MOCK)].map((m) => m[1]);
+/** A mockup shown as a page: in a frame without scripts, and with a policy that loads nothing from outside. */
+const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
+function mockFrame(html, caption = "", small = false) {
+	const doc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + POLICY) : POLICY + html;
+	return `<div class="mock${small ? " small" : ""}">${caption ? `<div class="small muted">${caption}</div>` : ""}<iframe sandbox="" referrerpolicy="no-referrer" loading="lazy" title="Mockup${caption ? `: ${esc(caption.replace(/<[^>]+>/g, ""))}` : ""}" srcdoc="${esc(doc)}"></iframe><details><summary class="small">HTML-Quelltext, ${(new Blob([html]).size / 1024).toLocaleString("de-AT", { maximumFractionDigits: 1 })} kB</summary><div class="body"><pre>${esc(html)}</pre></div></details></div>`;
 }
 let NOTES = {};
 /** A model's short name and colour class (by the notes' table, else its id). */
@@ -286,62 +301,78 @@ const ENDED = { rounds: "keine Mehrheit in den Runden", checks: "Prüfprogramm n
 const tableName = (t) => (t === "A" ? "Tisch A (reihum)" : t === "B" ? "Tisch B (gleichzeitig)" : t);
 
 function setTabs(current) {
-	const runs = INDEX.runs.map((r, i) => `<a href="#run-${i + 1}" ${current === `run-${i + 1}` ? 'aria-current="page"' : ""}>Lauf ${i + 1}</a>`);
+	const runs = INDEX.runs.map((r, i) => `<a href="#run-${i + 1}" ${current === `run-${i + 1}` ? 'aria-current="page"' : ""}>${esc(runLabel(i))}</a>`);
 	$("#tabs").innerHTML = `<a href="#overview" ${current === "overview" ? 'aria-current="page"' : ""}>Überblick</a>${runs.join("")}`;
 }
 
+/** The series a run belongs to (notes.series: runs made alike), and its label in the series ("Mockup 2"). */
+const seriesOf = (name) => (NOTES.series ?? []).find((x) => x.runs.includes(name)) ?? null;
+function runLabel(i) {
+	const r = INDEX.runs[i], se = seriesOf(r.name);
+	return se ? `${se.short} ${se.runs.indexOf(r.name) + 1}` : `Lauf ${i + 1}`;
+}
+const notComparable = (r) => (r.complete === false ? ' <span class="tag warn" title="Ein Modell fiel während des Laufs aus">nicht vergleichbar</span>' : "");
+
 async function overview() {
-	const n = NOTES, runs = await Promise.all(INDEX.runs.map((r) => loadRun(r.file)));
-	const one = runs[0];
-	const doc = one?.documents?.length ? one.documents.map((d) => d.text).join("") : "";
-	const rows = runs.map((r, i) => {
-		const s = r.stat, tb = r.info.tables ?? {}, dur = (r.info.endedAt ?? 0) - (r.info.startedAt ?? 0);
+	const n = NOTES, all = await Promise.all(INDEX.runs.map((r) => loadRun(r.file)));
+	const groups = (n.series?.length ? n.series : [{ title: "Läufe", runs: INDEX.runs.map((r) => r.name) }]).map((se) => ({ se, idx: INDEX.runs.map((r, i) => (se.runs.includes(r.name) ? i : -1)).filter((i) => i >= 0) })).filter((g) => g.idx.length);
+	const row = (i) => {
+		const r = all[i], s = r.stat, tb = r.info.tables ?? {}, dur = (r.info.endedAt ?? 0) - (r.info.startedAt ?? 0);
 		const t = (x) => tb[x] ? `${tb[x].round ?? 0} Runde${tb[x].round === 1 ? "" : "n"}, ${fmtUsd(tb[x].usage?.costUsd)}<br><span class="muted small">${esc(ENDED[tb[x].ended] ?? tb[x].ended ?? "")}</span>` : "–";
 		const pref = s?.prefer ? `A ${s.prefer.A ?? 0} : B ${s.prefer.B ?? 0}` : "–";
 		const fin = s?.final ? `${s.final.agreed} von ${s.final.points} Punkten übernommen, ${s.final.accepted ? "angenommen" : "nicht angenommen"}` : "–";
-		return `<tr><td><a href="#run-${i + 1}">Lauf ${i + 1}</a><br><span class="muted small">${esc(n.runNotes?.[r.name] ?? "")}</span></td><td class="num">${fmtMin(dur)}</td><td class="num">${fmtUsd(r.info.usage?.costUsd)}<br><span class="muted small">${fmtTok(r.info.usage?.tokens)} Tokens</span></td><td>${t("A")}</td><td>${t("B")}</td><td>${pref}</td><td class="small">${fin}</td><td>${r.result ? `Tisch ${r.result.table}, Fassung ${r.result.version}` : "–"}<br>${r.accepted?.length ? '<span class="tag ok">angenommen</span>' : '<span class="tag bad">nicht angenommen</span>'}</td></tr>`;
-	}).join("");
+		return `<tr><td><a href="#run-${i + 1}">${esc(runLabel(i))}</a>${notComparable(r)}<br><span class="muted small">${esc(n.runNotes?.[r.name] ?? "")}</span></td><td class="num">${fmtMin(dur)}</td><td class="num">${fmtUsd(r.info.usage?.costUsd)}<br><span class="muted small">${fmtTok(r.info.usage?.tokens)} Tokens</span></td><td>${t("A")}</td><td>${t("B")}</td><td>${pref}</td><td class="small">${fin}</td><td>${r.result ? `Tisch ${r.result.table}, Fassung ${r.result.version}` : "–"}<br>${r.accepted?.length ? '<span class="tag ok">angenommen</span>' : '<span class="tag bad">nicht angenommen</span>'}</td></tr>`;
+	};
 	// the strip: objections raised per round, and every ballot as a mark
-	const cols = Math.max(1, ...runs.flatMap((r) => ["A", "B"].map((t) => r.rounds[t].list.length))) + 1;
-	const maxObj = Math.max(1, ...runs.flatMap((r) => ["A", "B"].flatMap((t) => r.rounds[t].list.map((x) => x.objections.length))), ...runs.map((r) => r.objections.filter((o) => o.runId === r.final.runId).length));
-	const cell = (objs, ballots) => `<div class="cell"><div class="barbox"><div class="bar" style="height:${Math.round((objs / maxObj) * 64)}px" title="${objs} Einwände"></div></div><span class="bn">${objs}</span><div class="dots">${ballots.map((b) => `<span class="dot ${modelOf(b.model).cls} ${b.vote === "approve" ? (b.counts ? "counted" : "") : "reject"}" title="${esc(modelOf(b.model).name)}: ${b.vote === "approve" ? (b.counts ? "Zustimmung, zählt" : `Zustimmung, zählt nicht (${b.why ?? ""})`) : "Ablehnung"}"></span>`).join("")}</div></div>`;
-	const strip = runs.map((r, i) => {
-		const head = `<div class="rl"></div>${Array.from({ length: cols - 1 }, (_, k) => `<div class="h">Runde ${k + 1}</div>`).join("")}<div class="h">Schluss</div>`;
-		const line = (t) => `<div class="rl">${t}</div>${Array.from({ length: cols - 1 }, (_, k) => { const x = r.rounds[t].list[k]; return x ? cell(x.objections.length, x.ballots) : "<div></div>"; }).join("")}${r.final.table === t ? cell(r.objections.filter((o) => o.runId === r.final.runId).length, r.ballots.filter((b) => b.runId === r.final.runId)) : "<div></div>"}`;
-		return `<div><h4 style="margin-bottom:6px"><a href="#run-${i + 1}">Lauf ${i + 1}</a></h4><div class="scroll"><div class="strip" style="--cols:${cols}">${head}${line("A")}${line("B")}</div></div></div>`;
-	}).join("");
+	const cell = (objs, ballots, maxObj) => `<div class="cell"><div class="barbox"><div class="bar" style="height:${Math.round((objs / maxObj) * 64)}px" title="${objs} Einwände"></div></div><span class="bn">${objs}</span><div class="dots">${ballots.map((b) => `<span class="dot ${modelOf(b.model).cls} ${b.vote === "approve" ? (b.counts ? "counted" : "") : "reject"}" title="${esc(modelOf(b.model).name)}: ${b.vote === "approve" ? (b.counts ? "Zustimmung, zählt" : `Zustimmung, zählt nicht (${b.why ?? ""})`) : "Ablehnung"}"></span>`).join("")}</div></div>`;
+	const strip = (idx) => {
+		const runs = idx.map((i) => all[i]);
+		const cols = Math.max(1, ...runs.flatMap((r) => ["A", "B"].map((t) => r.rounds[t].list.length))) + 1;
+		const maxObj = Math.max(1, ...runs.flatMap((r) => ["A", "B"].flatMap((t) => r.rounds[t].list.map((x) => x.objections.length))), ...runs.map((r) => r.objections.filter((o) => o.runId === r.final.runId).length));
+		return idx.map((i) => {
+			const r = all[i];
+			const head = `<div class="rl"></div>${Array.from({ length: cols - 1 }, (_, k) => `<div class="h">Runde ${k + 1}</div>`).join("")}<div class="h">Schluss</div>`;
+			const line = (t) => `<div class="rl">${t}</div>${Array.from({ length: cols - 1 }, (_, k) => { const x = r.rounds[t].list[k]; return x ? cell(x.objections.length, x.ballots, maxObj) : "<div></div>"; }).join("")}${r.final.table === t ? cell(r.objections.filter((o) => o.runId === r.final.runId).length, r.ballots.filter((b) => b.runId === r.final.runId), maxObj) : "<div></div>"}`;
+			return `<div><h4 style="margin-bottom:6px"><a href="#run-${i + 1}">${esc(runLabel(i))}</a></h4><div class="scroll"><div class="strip" style="--cols:${cols}">${head}${line("A")}${line("B")}</div></div></div>`;
+		}).join("");
+	};
+	const group = ({ se, idx }) => {
+		const one = all[idx[0]], doc = one?.documents?.length ? one.documents.map((d) => d.text).join("") : "";
+		const mocks = idx.map((i) => { const r = all[i], m = r.result && mockOf(r, r.result.table, r.result.version); return m ? mockFrame(m, `<a href="#run-${i + 1}">${esc(runLabel(i))}</a>: Ergebnis, Tisch ${r.result.table}, Fassung ${r.result.version}`, true) : ""; }).filter(Boolean);
+		return `<div class="stack series">
+			<div class="stack" style="gap:10px"><h2>${esc(se.title)}</h2>${se.text ? `<p class="lead">${esc(se.text)}</p>` : ""}
+				${se.models ? `<div class="legend">${se.models.map((m) => `${chip(m.match)} <span>${esc(m.label)}</span>`).join("")}</div>` : ""}</div>
+			${mocks.length ? `<section class="panel"><h3>Die Mockups der Ergebnisse</h3><p class="small muted">Jeweils die Startseite aus dem Ergebnisdokument, so wie die Modelle sie als HTML geschrieben haben. Jede Fassung dazwischen steht auf der Seite des Laufs (Schritt 8).</p><div class="grid2">${mocks.join("")}</div></section>` : ""}
+			<div class="grid2">
+				<section class="panel"><h3>Auftrag an die Modelle (wörtlich)</h3><p class="quote">${esc(one?.task.brief)}</p>
+					${doc ? `<details><summary><b>Hochgeladenes Dokument</b> <span class="muted small">${esc(one.documents[0].path)}, ${doc.length.toLocaleString("de-AT")} Zeichen</span></summary><div class="body">${md(doc)}</div></details>` : ""}</section>
+				<section class="panel"><h3>Die ${(one?.task.criteria ?? []).length} Kriterien jedes Stimmzettels</h3><ol class="plain small">${(one?.task.criteria ?? []).map((c) => `<li>${esc(c)}</li>`).join("")}</ol></section>
+			</div>
+			<section class="panel"><h3>Die Läufe im Vergleich</h3>
+				<div class="scroll"><table><thead><tr><th>Lauf</th><th class="num">Dauer</th><th class="num">Kosten</th><th>Tisch A (reihum)</th><th>Tisch B (gleichzeitig)</th><th>Blindvergleich</th><th>Schlussrunde</th><th>Ergebnis</th></tr></thead><tbody>${idx.map(row).join("")}</tbody></table></div></section>
+			<section class="panel"><h3>Einwände und Stimmen je Runde</h3>
+				<p class="small muted">Balken: Einwände, die in der Runde erhoben wurden. Darunter ein Zeichen je Stimmzettel.</p>
+				<div class="legend"><span><span class="dot counted m-son"></span>Zustimmung, zählt</span><span><span class="dot m-son"></span>Zustimmung, zählt nicht</span><span><span class="dot reject"></span>Ablehnung</span><span>Farbe: das Modell</span></div>
+				<div class="grid3">${strip(idx)}</div></section>
+			${se.findings?.length ? `<section class="panel"><h3>Was diese Läufe gezeigt haben</h3><ul class="plain">${se.findings.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
+		</div>`;
+	};
 	$("#main").innerHTML = `<div class="stack">
-		<div class="stack" style="gap:12px"><h1>${esc(n.title ?? "Forum-Planungsläufe")}</h1><p class="lead">${esc(n.lead ?? "")}</p>
-			<div class="legend">${(n.models ?? []).map((m) => `${chip(m.match)} <span>${esc(m.label)}</span>`).join("")}</div></div>
+		<div class="stack" style="gap:12px"><h1>${esc(n.title ?? "Forum-Planungsläufe")}</h1><p class="lead">${esc(n.lead ?? "")}</p></div>
 		<div class="grid2">
-			<section class="panel"><h2>${esc(n.brief?.title ?? "Der Auftrag")}</h2>
-				<div><div class="label">Auftrag an die Modelle (wörtlich)</div><p class="quote">${esc(one?.task.brief)}</p></div>
-				<p class="small">${esc(n.brief?.text ?? "")}</p><p class="small muted">${esc(n.brief?.second ?? "")}</p>
-				${doc ? `<details><summary><b>Hochgeladenes Dokument</b> <span class="muted small">${esc(one.documents[0].path)}, ${doc.length.toLocaleString("de-AT")} Zeichen</span></summary><div class="body">${md(doc)}</div></details>` : ""}
-			</section>
-			<section class="panel"><h2>Was verhandelt wird</h2>
-				<dl class="pairs">${(n.negotiated ?? []).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
-			</section>
+			<section class="panel"><h2>Was verhandelt wird</h2><dl class="pairs">${(n.negotiated ?? []).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></section>
+			<section class="panel"><h2>Wann ein Plan angenommen ist</h2><p>${esc(n.rules ?? "")}</p>${n.brief?.text ? `<p class="small muted">${esc(n.brief.text)}</p>` : ""}${n.brief?.second ? `<p class="small muted">${esc(n.brief.second)}</p>` : ""}</section>
 		</div>
-		<section class="panel"><h2>Wann ein Plan angenommen ist</h2><p>${esc(n.rules ?? "")}</p>
-			<div><div class="label">Die sieben Kriterien jedes Stimmzettels</div><ol class="plain">${(one?.task.criteria ?? []).map((c) => `<li>${esc(c)}</li>`).join("")}</ol></div></section>
-		<section class="panel"><h2>Die Läufe im Vergleich</h2>
-			<div class="scroll"><table><thead><tr><th>Lauf</th><th class="num">Dauer</th><th class="num">Kosten</th><th>Tisch A (reihum)</th><th>Tisch B (gleichzeitig)</th><th>Blindvergleich</th><th>Schlussrunde</th><th>Ergebnis</th></tr></thead><tbody>${rows}</tbody></table></div>
-		</section>
-		<section class="panel"><h2>Einwände und Stimmen je Runde</h2>
-			<p class="small muted">Balken: Einwände, die in der Runde erhoben wurden. Darunter ein Zeichen je Stimmzettel.</p>
-			<div class="legend"><span><span class="dot counted m-son"></span>Zustimmung, zählt</span><span><span class="dot m-son"></span>Zustimmung, zählt nicht</span><span><span class="dot reject"></span>Ablehnung</span><span>Farbe: das Modell</span></div>
-			<div class="grid3">${strip}</div>
-		</section>
+		${groups.map(group).join("")}
 		<div class="grid2">
-			<section class="panel"><h2>Was die Läufe gezeigt haben</h2><ul class="plain">${(n.findings ?? []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>
-			<section class="panel"><h2>${esc(n.proposal?.title ?? "")}</h2><ul class="plain">${(n.proposal?.items ?? []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>
+			${n.findings?.length ? `<section class="panel"><h2>Was die Läufe gezeigt haben</h2><ul class="plain">${n.findings.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
+			${n.proposal ? `<section class="panel"><h2>${esc(n.proposal.title ?? "")}</h2><ul class="plain">${(n.proposal.items ?? []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
 		</div>
 		${n.baseline ? `<section class="panel"><h2>${esc(n.baseline.title)}</h2><p>${esc(n.baseline.text)}</p></section>` : ""}
 	</div>`;
 }
 
-const STEPS = [["kickoff", "Auftakt"], ["outline", "Gliederung"], ["draft", "Erster Entwurf"], ["rounds", "Runden"], ["compare", "Blindvergleich"], ["final", "Schlussrunde"], ["result", "Ergebnis"], ["docs", "Alle Fassungen"], ["talk", "Diskussion"], ["cost", "Kosten"], ["log", "Verlauf"]];
+const STEPS = [["kickoff", "Auftakt"], ["outline", "Gliederung"], ["draft", "Erster Entwurf"], ["rounds", "Runden"], ["compare", "Blindvergleich"], ["final", "Schlussrunde"], ["result", "Ergebnis"], ["mockup", "Mockup"], ["docs", "Alle Fassungen"], ["talk", "Diskussion"], ["cost", "Kosten"], ["log", "Verlauf"]];
 const view = { table: "A" };
 
 async function runPage(i) {
@@ -349,9 +380,10 @@ async function runPage(i) {
 	const dur = (run.info.endedAt ?? 0) - (run.info.startedAt ?? 0);
 	const res = run.result;
 	$("#main").innerHTML = `<div class="stack">
-		<div class="runhead"><div class="label">Lauf ${i + 1} · ${new Date(run.info.startedAt).toLocaleString("de-AT", { dateStyle: "medium", timeStyle: "short" })}</div>
+		<div class="runhead"><div class="label">${esc(runLabel(i))}${seriesOf(run.name) ? ` · ${esc(seriesOf(run.name).title)}` : ""} · ${new Date(run.info.startedAt).toLocaleString("de-AT", { dateStyle: "medium", timeStyle: "short" })}</div>
 			<h1>${res ? `Ergebnis: Tisch ${res.table}, Fassung ${res.version}` : "Kein Ergebnis"} ${run.accepted?.length ? '<span class="tag ok">angenommen</span>' : '<span class="tag bad">von keiner Mehrheit angenommen</span>'}</h1>
 			<p class="muted">${esc(n.runNotes?.[run.name] ?? "")}</p>
+			${run.complete === false ? `<p class="small"><span class="tag warn">nicht vergleichbar</span> Ein Modell fiel während des Laufs aus: ${esc(run.missing.slice(0, 4).join("; "))}${run.missing.length > 4 ? " …" : ""}</p>` : ""}
 			<div class="figures"><div class="figure"><b>${fmtMin(dur)}</b><span>Dauer</span></div><div class="figure"><b>${fmtUsd(run.info.usage?.costUsd)}</b><span>Kosten (Listenpreis)</span></div><div class="figure"><b>${fmtTok(run.info.usage?.tokens)}</b><span>Tokens</span></div><div class="figure"><b>${run.versions.length}</b><span>Fassungen</span></div><div class="figure"><b>${run.objections.length}</b><span>Einwände</span></div><div class="figure"><b>${run.ballots.length}</b><span>Stimmzettel</span></div><div class="figure"><b>${run.messages.length}</b><span>Nachrichten</span></div></div>
 			<div class="legend">${Object.entries(run.alias).sort((a, b) => a[1].localeCompare(b[1])).map(([m, a]) => chip(m, a)).join("")}<span class="small">M1 bis M3: die Namen am Tisch, die die Modelle untereinander sehen</span></div>
 		</div>
@@ -368,10 +400,11 @@ async function runPage(i) {
 		step("compare", 5, "Blindvergleich der beiden Dokumente", compare(run)),
 		step("final", 6, "Schlussrunde", finalRound(run)),
 		step("result", 7, "Ergebnis", `<div class="panel" id="result-doc"></div>`),
-		step("docs", 8, "Alle Fassungen", `<div class="panel"><div class="toolbar"><label class="small" for="d-table">Tisch</label><select id="d-table">${["A", "B"].map((t) => `<option value="${t}">${tableName(t)}</option>`).join("")}</select><label class="small" for="d-ver">Fassung</label><select id="d-ver"></select><label class="small" for="d-cmp">verglichen mit</label><select id="d-cmp"></select></div><div id="d-out"></div></div>`),
-		step("talk", 9, "Diskussion: Fragen, Vorschläge, Beschlüsse", talk(run)),
-		step("cost", 10, "Kosten nach Modell und Art des Aufrufs", cost(run)),
-		step("log", 11, "Verlauf", `<div class="panel"><table><tbody>${run.lines.map((l) => `<tr><td class="num muted small">${fmtTime(l.ts)}</td><td class="small">${esc(l.text)}</td></tr>`).join("")}</tbody></table></div>`),
+		step("mockup", 8, "Mockup: die Startseite, wie der Plan sie vorsieht", mockStep(run)),
+		step("docs", 9, "Alle Fassungen", `<div class="panel"><div class="toolbar"><label class="small" for="d-table">Tisch</label><select id="d-table">${["A", "B"].map((t) => `<option value="${t}">${tableName(t)}</option>`).join("")}</select><label class="small" for="d-ver">Fassung</label><select id="d-ver"></select><label class="small" for="d-cmp">verglichen mit</label><select id="d-cmp"></select></div><div id="d-out"></div></div>`),
+		step("talk", 10, "Diskussion: Fragen, Vorschläge, Beschlüsse", talk(run)),
+		step("cost", 11, "Kosten nach Modell und Art des Aufrufs", cost(run)),
+		step("log", 12, "Verlauf", `<div class="panel"><table><tbody>${run.lines.map((l) => `<tr><td class="num muted small">${fmtTime(l.ts)}</td><td class="small">${esc(l.text)}</td></tr>`).join("")}</tbody></table></div>`),
 	].join("");
 	const drawRounds = () => { $("#rounds").innerHTML = rounds(run, view.table); for (const b of document.querySelectorAll("#seg-rounds button")) b.setAttribute("aria-pressed", String(b.dataset.t === view.table)); const tb = run.info.tables?.[view.table]; $("#round-sum").textContent = tb ? `${tb.round} Runde${tb.round === 1 ? "" : "n"}, ${fmtUsd(tb.usage?.costUsd)}, Ende: ${ENDED[tb.ended] ?? tb.ended}` : ""; };
 	for (const b of document.querySelectorAll("#seg-rounds button")) b.addEventListener("click", () => { view.table = b.dataset.t; drawRounds(); });
@@ -379,6 +412,7 @@ async function runPage(i) {
 	if (res) $("#result-doc").innerHTML = docHtml(run, res.table, res.version, `Tisch ${res.table}, Fassung ${res.version}${run.stat?.how ? `, gewählt durch ${run.stat.how === "compared" ? "den Blindvergleich" : run.stat.how}` : ""}`);
 	else $("#result-doc").innerHTML = `<p class="empty">Kein Ergebnis.</p>`;
 	versionBrowser(run);
+	mockBrowser(run);
 }
 
 function kickoff(run) {
@@ -477,7 +511,31 @@ function finalRound(run) {
 }
 
 function docBody(run, secs) {
-	return secs.map((s) => `<div class="section-head"><h3>${esc(s.title)}</h3>${s.by ? chip(s.by, run.alias[s.by]) : ""}<span class="small muted">Überarbeitung ${s.rev}</span>${s.origin ? `<span class="small muted">Herkunft: ${esc(s.origin)}</span>` : ""}</div>${md(s.text)}`).join("");
+	return secs.map((s) => { const mocks = mockupsIn(s.text); return `<div class="section-head"><h3>${esc(s.title)}</h3>${s.by ? chip(s.by, run.alias[s.by]) : ""}<span class="small muted">Überarbeitung ${s.rev}</span>${s.origin ? `<span class="small muted">Herkunft: ${esc(s.origin)}</span>` : ""}</div>${md(mocks.length ? s.text.replace(MOCK, "\n*(HTML-Mockup: unten als Seite gezeigt)*\n") : s.text)}${mocks.map((h) => mockFrame(h)).join("")}`; }).join("");
+}
+/** Every revision of a section that holds a mockup, oldest first: the mockup's way through the run. */
+function mockRevisions(run) {
+	return Object.values(run.texts).filter((x) => mockupsIn(x.text).length).sort((a, b) => a.table.localeCompare(b.table) || a.ts - b.ts);
+}
+/** The mockup of a version, when it has one. */
+const mockOf = (run, t, n) => sectionsOf(run, run.ver(t, n)).flatMap((x) => mockupsIn(x.text))[0] ?? null;
+function mockStep(run) {
+	const res = run.result, revs = mockRevisions(run);
+	if (!revs.length) return `<p class="empty">In diesem Lauf gibt es kein Mockup.</p>`;
+	const last = (t) => { const v = run.vers[t].filter((x) => mockOf(run, t, x.version)).at(-1); return v ? mockFrame(mockOf(run, t, v.version), `${tableName(t)}, Fassung ${v.version}`, true) : `<p class="empty">${tableName(t)}: kein Mockup.</p>`; };
+	const main = res && mockOf(run, res.table, res.version);
+	return `<div class="stack" style="gap:16px">
+		${main ? `<div class="panel"><h3>Das Mockup des Ergebnisses</h3>${mockFrame(main, `${tableName(res.table)}, Fassung ${res.version}`)}</div>` : ""}
+		<div class="panel"><h3>Beide Tische zuletzt</h3><div class="grid2">${last("A")}${last("B")}</div></div>
+		<div class="panel"><h3>Zwischenschritte: jede Fassung des Mockups</h3>
+			<div class="toolbar"><label class="small" for="m-rev">Fassung</label><select id="m-rev">${revs.map((x, k) => `<option value="${k}">${esc(`${tableName(x.table)} · Überarbeitung ${x.rev} · ${modelOf(x.model).name} · ${fmtTime(x.ts)}`)}</option>`).join("")}</select></div>
+			<div id="m-out"></div></div></div>`;
+}
+function mockBrowser(run) {
+	const sel = $("#m-rev"), out = $("#m-out"), revs = mockRevisions(run);
+	if (!sel) return;
+	const draw = () => { const x = revs[Number(sel.value)]; out.innerHTML = x ? mockFrame(mockupsIn(x.text)[0], "") : ""; };
+	sel.value = String(revs.length - 1); sel.addEventListener("change", draw); draw();
 }
 function docHtml(run, t, n, caption) {
 	const v = run.ver(t, n);

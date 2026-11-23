@@ -125,6 +125,10 @@ test("an outline is read from a model's answer", () => {
 test("a section is read from a model's answer", () => {
 	assert.equal(parseSection("## Goal\n\nThe goal.\n\n### Detail\nMore.  \n", "goal"), "The goal.\n\n### Detail\nMore.");
 	assert.equal(parseSection("## Another heading\nText.", "Goal"), "## Another heading\nText.");
+	// a fence around the whole answer goes, a fence inside it stays
+	assert.equal(parseSection("```markdown\nThe goal.\n```", "Goal"), "The goal.");
+	assert.equal(parseSection("The mockup:\n\n```html\n<p>Hi</p>\n```\n\nMore.", "Goal"), "The mockup:\n\n```html\n<p>Hi</p>\n```\n\nMore.");
+	assert.equal(parseSection("Text.\n```\nexample\n```\nEnd.", "Goal"), "Text.\n```\nexample\n```\nEnd.");
 	assert.throws(() => parseSection("## Goal\n\n", "Goal"), /section is empty/);
 	const long = parseSection(Array.from({ length: 400 }, (_, i) => `Paragraph ${i}: ${"x".repeat(90)}`).join("\n\n"), "Goal");
 	assert.ok(Buffer.byteLength(long) <= DOC_LIMITS.sectionBytes && Buffer.byteLength(long) > DOC_LIMITS.sectionBytes - 200);

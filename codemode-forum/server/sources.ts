@@ -43,9 +43,20 @@ const glob = (g: string) => new RegExp("^" + g.split("**").map((part) => part.sp
 /** A glob a caller may give: letters, digits, `. _ - /` and `*`. */
 export const safeGlob = (g: string | undefined): string | undefined => (g && /^[\w.*/-]{1,120}$/.test(g) && !g.includes("..") ? g : undefined);
 
+/** A path as a model may write it, found in the pack: leading slashes are dropped ("/docs/x.md" is "docs/x.md"), and a
+ *  path that is not there but whose last part names exactly one file of the pack is that file (a model that looks for
+ *  an uploaded "website-requirements.md" under "docs/"). null: no such file. */
+export function findPath(pack: Pack, raw: string): string | null {
+	const path = safePath(raw.trim().replace(/^\/+/, ""));
+	if (path === null || path === "") return null;
+	if (pack.index.some(([p]) => p === path)) return path;
+	const name = path.split("/").at(-1)!, same = pack.index.filter(([p]) => p.split("/").at(-1) === name);
+	return same.length === 1 ? same[0]![0] : null;
+}
+
 /** `list`: the directories and files directly in `dir`. */
 export function listDir(pack: Pack, dir = ""): string {
-	const at = safePath(dir);
+	const at = safePath(dir.trim().replace(/^\/+/, ""));
 	if (at === null) return `No such directory: ${dir}`;
 	const prefix = at ? `${at}/` : "", dirs = new Map<string, number>(), files: IndexEntry[] = [];
 	for (const [path, size] of pack.index) {
@@ -62,8 +73,8 @@ export function listDir(pack: Pack, dir = ""): string {
 
 /** `read`: lines of a file, from line `from` (1 is the first), at most 400 lines or 16 kB. */
 export async function readLines(pack: Pack, raw: string, from = 1, lines: number = SOURCE_LIMITS.readLines): Promise<string> {
-	const path = safePath(raw);
-	if (!path || !pack.index.some(([p]) => p === path)) return `No such file in the source: ${raw.trim().slice(0, 200)} (list a directory to see what is there)`;
+	const path = findPath(pack, raw);
+	if (!path) return `No such file in the source: ${raw.trim().slice(0, 200)} (list a directory to see what is there)`;
 	const buf = await pack.read(path);
 	if (buf.subarray(0, 8000).includes(0)) return `${path} is not a text file`;
 	const all = buf.toString("utf8").replace(/\r\n/g, "\n").split("\n");

@@ -44,9 +44,18 @@ for (const file of files) {
 		messages: (d.PlanMessage as Row[]).map(lean), decisions: (d.PlanDecision as Row[]).map(lean), objections: (d.PlanObjection as Row[]).map(lean), ballots: (d.PlanBallot as Row[]).map(lean),
 		compares: (d.PlanCompare as Row[]).map(lean), result: (d.PlanResult as Row[]).map(lean)[0] ?? null, accepted: (d.PlanAccept as Row[]).map(lean), stat: (d.PlanStrategyStat as Row[]).map(lean)[0] ?? null, cost,
 	};
+	// comparable: every model cast a ballot in every round of each table and compared the documents (a model that fell
+	// out, as one whose credit ran out, leaves a run that is not)
+	const missing: string[] = [], models: string[] = info.models ?? [];
+	for (const t of ["A", "B"]) {
+		const rid = `${run.runId}-${t}`, bs = run.ballots.filter((b: Row) => b.runId === rid);
+		for (let r = 1; r <= Math.max(0, ...bs.map((b: Row) => b.round)); r++) for (const m of models) if (!bs.some((b: Row) => b.round === r && b.model === m)) missing.push(`${m}: kein Stimmzettel in Runde ${r} an Tisch ${t}`);
+	}
+	if (info.tables?.A && info.tables?.B) for (const m of models) if (!run.compares.some((c: Row) => c.model === m)) missing.push(`${m}: kein Blindvergleich`);
+	run.complete = !missing.length; run.missing = missing;
 	const name = basename(file).replace(/\.json$/, "");
 	await writeFile(join(out, "data", `${name}.json`), JSON.stringify(run));
-	index.push({ file: `data/${name}.json`, name: d.name, brief: task.brief?.slice(0, 160), startedAt: run.info.startedAt, endedAt: run.info.endedAt, usage: info.usage, stat: run.stat, result: run.result, tables: info.tables });
+	index.push({ file: `data/${name}.json`, name: d.name, brief: task.brief?.slice(0, 160), startedAt: run.info.startedAt, endedAt: run.info.endedAt, usage: info.usage, stat: run.stat, result: run.result, tables: info.tables, complete: run.complete });
 }
 const notes = flags.get("notes") ? JSON.parse(await readFile(flags.get("notes")!, "utf8")) : {};
 await writeFile(join(out, "data", "index.json"), JSON.stringify({ title: flags.get("title") ?? notes.title ?? "codemode-forum", made: new Date().toISOString(), notes, runs: index }));
