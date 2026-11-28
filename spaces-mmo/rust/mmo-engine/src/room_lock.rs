@@ -26,6 +26,19 @@ pub const LOCK_HELD: &str = "Hier wird gerade gebaut oder abgeräumt; bitte glei
 pub async fn write_room_lock(space: &Space, txn: Option<&str>, room: &str) -> Result<()> { space.write_unique(&room_lock(room), txn, FOREVER, &["room"]).await.map(|_| ()) }
 /// `writeIslandLock`.
 pub async fn write_island_lock(space: &Space, txn: Option<&str>, island: &str) -> Result<()> { space.write_unique(&island_lock(island), txn, FOREVER, &["island"]).await.map(|_| ()) }
+fn is_unique_refusal(e: &crate::space::Error) -> bool { e.to_string().contains("unique entry already exists") }
+/// `ensureRoomLock`: written unless it is there (the loader); one not visible may be held in another open transaction (a
+/// builder's, a dropper's, one of a process stopped while it held it, kept until its lease runs out): the unique write
+/// refuses it, and it is there.
+pub async fn ensure_room_lock(space: &Space, txn: &str, room: &str) -> Result<()> {
+	if space.peek(&room_lock(room), Some(txn)).await?.is_some() { return Ok(()); }
+	match write_room_lock(space, Some(txn), room).await { Err(e) if is_unique_refusal(&e) => Ok(()), r => r }
+}
+/// `ensureIslandLock`.
+pub async fn ensure_island_lock(space: &Space, txn: &str, island: &str) -> Result<()> {
+	if space.peek(&island_lock(island), Some(txn)).await?.is_some() { return Ok(()); }
+	match write_island_lock(space, Some(txn), island).await { Err(e) if is_unique_refusal(&e) => Ok(()), r => r }
+}
 /// `dropRoomLock`: taken away with its room, waiting for a holder up to LOCK_WAIT_MS; false: still held (or not there),
 /// the room stays for the next run.
 pub async fn drop_room_lock(space: &Space, txn: &str, room: &str) -> Result<bool> { Ok(space.take_if_exists(&room_lock(room), LOCK_WAIT_MS, Some(txn)).await?.is_some()) }

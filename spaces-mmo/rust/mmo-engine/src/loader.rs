@@ -145,16 +145,13 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 				if j::b(r, "island") { f.insert("island", j::at(r, "island").clone()); }
 				upsert(space, txn, replace, "Room", obj! { "roomId" => rid }, draft_of("Room", tcs, Json::Object(f))?).await?;
 				// the room's lock (room_lock.rs), with the room; and its island's, once
-				if space.peek(&crate::room_lock::room_lock(rid), Some(txn)).await?.is_none() { crate::room_lock::write_room_lock(space, Some(txn), rid).await?; }
-				if j::b(r, "island") {
-					let island = j::s(r, "island");
-					if space.peek(&crate::room_lock::island_lock(island), Some(txn)).await?.is_none() { crate::room_lock::write_island_lock(space, Some(txn), island).await?; }
-				}
+				crate::room_lock::ensure_room_lock(space, txn, rid).await?;
+				if j::b(r, "island") { crate::room_lock::ensure_island_lock(space, txn, j::s(r, "island")).await?; }
 			}
 		});
 	}
 	// a room the game made before the locks were there (a dug room, an inside) gets its lock too, the room taken first
-	// (loader.ts: one being dropped is left alone)
+	// (loader.ts: one being dropped is left alone; a lock its dropper holds already is there, ensure_room_lock)
 	let locked: std::collections::BTreeSet<String> = space.read_all(&tmpl("RoomLock", obj! {}), None).await?.iter().map(|e| j::s(fields(e), "room").to_owned()).collect();
 	let lockless: Vec<String> = space.read_all(&tmpl("Room", obj! {}), None).await?.iter().map(|e| j::s(fields(e), "roomId").to_owned()).filter(|r| !locked.contains(r)).collect();
 	for chunk in lockless.chunks(ROOMS_PER_TXN) {
@@ -163,7 +160,7 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 				let Some(room) = space.take_if_exists(&tmpl("Room", obj! { "roomId" => room_id.as_str() }), NO_WAIT, Some(txn)).await? else { continue };
 				let types: Vec<Json> = j::a(&room, "types").iter().skip(1).cloned().collect();
 				space.write(&obj! { "type" => j::at(&room, "type").clone(), "types" => Json::Array(types), "fields" => fields(&room).clone() }, Some(txn), FOREVER).await?;
-				if space.peek(&crate::room_lock::room_lock(room_id), Some(txn)).await?.is_none() { crate::room_lock::write_room_lock(space, Some(txn), room_id).await?; }
+				crate::room_lock::ensure_room_lock(space, txn, room_id).await?;
 			}
 		});
 	}

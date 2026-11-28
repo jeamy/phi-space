@@ -25,7 +25,8 @@ fn instances() -> (Vec<Instance>, String) {
 	let claim_result = positive("SPACES_MMO_CLAIM_RESULT_MS", 600_000.0);
 	let limits = || {
 		let mut l = obj! { "maxTxnsPerOwner" => 1000.0, "maxWaitersPerOwner" => 1000.0, "maxRegsPerOwner" => 1000.0, "claimResultMs" => claim_result, "generationAdmitMs" => claim_result, "maxLogBytes" => positive("SPACES_MMO_LOG_BYTES", 512.0 * 1024.0) };
-		if let (Json::Object(o), true) = (&mut l, data.is_some()) {
+		// a world in memory gets the limits of one on files (space-host.ts: the claims of ten minutes outgrow the default)
+		if let Json::Object(o) = &mut l {
 			o.insert("maxClaimBytes", Json::Number(512.0 * MIB));
 			o.insert("maxDocBytes", Json::Number(640.0 * MIB));
 		}

@@ -852,6 +852,27 @@ A run cut off is not resumed, because a coordinate doubled twice has no repair. 
 
 **Start check, 2026-11-28.** The judge, agents, model and web processes read the `GridFormat` entry before their first work (`codemode-chat/server/grid-format.ts`, `awaitGridFormat` before `announce`) and stop on a Space of another scale than their `CODEMODE_GRID_SCALE`, naming the migration or the variable. No entry is scale 1, a "running" entry admits no process, entries that disagree are a damaged Space. A process at scale 1 never writes the entry, so today's binaries run on today's Space unchanged. A process at scale 2 begins an empty Space at its scale (no `BotEpisode`, `PlanMemory`, `MemoryFreeze`, `Subgoals` or `BotRoom`): it writes { gridScale 2, "complete" } unique by `gridScale`, so processes starting at once write one. A Space of scale 1 with cells refuses it and names `migrate:grid`. `codemode-chat/tests/grid-format.test.ts` (also against the Rust space) holds the refusals, three checks at once on an empty Space writing one entry, and a judge process at scale 1 that stops on a migrated Space without announcing itself.
 
+### Case 3 on the migrated copies
+
+**Play-through, 2026-11-28.** The same copies of big's four region stores as above, on a further working copy (`~/phi-backup/2026-11-28-grid-play/`). `migrate:footprints` (west with `--follow-objects`, as in 7.5) and `migrate:grid` gave the counts of the rehearsal above. Then `test:play` (`tests/play/epochs.ts`) ran at scale 2 on those files (`PLAY_DATA`), three times, each run reopening the files of the run before: the Rust processes, the TypeScript ones, the Rust ones again. The large ship's check boards in west and lands in another region, and the copy reopened by the other implementation is the switch between TypeScript and Rust. The same play-through also ran on fresh worlds.
+
+| Run | Functions | Skipped | Failed |
+| --- | --- | --- | --- |
+| copy, Rust | 38 | 4 | 0 |
+| copy, TypeScript | 38 | 4 | 0 |
+| copy, Rust again | 38 | 4 | 0 |
+| fresh, scale 2, TypeScript | 42 | 0 | 0 |
+| fresh, scale 1, TypeScript | 42 | 0 | 0 |
+| fresh, scale 2, Rust | 42 | 0 | 0 (before the claims' limit below: 40, also at scale 1) |
+
+On the copies, the skipped checks are the hut, its chest, the bed and the field. On big the bay's fire has no light left: what stands in its light uses it up, so nothing more can be built, dug or ploughed there, and the cliff path has no free 12 × 12. The play-through now reports these as skipped, as it already did for a full bay. Before the fixes below, the first run on the copies failed the same five checks in both implementations, the chicken coop included: its `füttere` met the tang the hut not built had left in the pack.
+
+**What the runs found.**
+- *A world's start ended on "unique entry already exists"* (TS and Rust loader). For a room without a visible lock, the loader writes one, with `unique` on the room. If another open transaction holds that lock, the loader does not see it, but the unique write counts it. That transaction may be a command, or a dropper that took an inside's lock before its room (`dropInterior`). It may also belong to a process stopped while it held the lock: the store keeps such a transaction until its lease runs out. So a world started on the files of one stopped in the middle refused to start, every time. It happened on the copy after the TypeScript run: the Rust world's start failed. `ensureRoomLock` / `ensureIslandLock` (`room-lock.ts`, `room_lock.rs`) take the refusal for "the lock is there" (`tests/room-lock.test.ts`, also with the Rust world). On the same state, the start that had failed then went through.
+- *The TypeScript world stopped in the middle of a job.* Its close did not wait for the jobs of its intervals, and its deadline of 3 s ended the process before a sweep that waits for a lock (5 s). What that job had taken stayed held: the stack's check at close found an inside without its lock (and its furniture's objects). The close now waits for the running jobs, and the deadline lies past the lock's wait. The Rust world waits for its jobs already.
+- *A world in memory refused every call after about six minutes with Rust processes* ("the request and its reserved result exceed maxClaimBytes"), at scale 1 as at 2: the ship's boarding and beaming found no answer, the world was "not reachable". A space keeps each call's result for ten minutes (`SPACES_MMO_CLAIM_RESULT_MS`). With nobody playing, that is about 100 kB/s per region's space with the Rust processes and 60 to 70 kB/s with the TypeScript ones, the same at both scales (`~/phi-backup/2026-11-28-grid-play/claims/`). The default of 32 MiB is therefore full after about six minutes, while a store on files has 512 MiB. A space in memory now gets the limits of one on files (`space-host.ts`, `mmo-space`). In the two TypeScript measures, a `stats()` call on west's space timed out after about ten minutes, when the first claims lapse; this was not followed further, since the servers run the Rust space.
+- *The play-through at scale 2* looked for the field's space in cells of scale 1 (6 × 6 for a field of 8 × 8 at scale 2). It now scales them, and also keeps its distance from the area of an exit or a fire.
+
 <a id="messungen"></a>
 
 ## 9. Measures at scale 2 (phase 2 step 8)

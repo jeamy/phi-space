@@ -8,6 +8,8 @@
 //   PLAY_SPACES=west=tcp:127.0.0.1:3960,nord=tcp:127.0.0.1:3962,ost=tcp:127.0.0.1:3963,sued=tcp:127.0.0.1:3964 \
 //   npm run test:play                          against a running world (the local test bed): it changes that world,
 //                                              puts the settings it changed back and takes the buildings it placed
+//   PLAY_DATA=<dir> npm run test:play          a world of its own on the store files in <dir> (world-<region>.sqlite, a
+//                                              copy: it is played in and not cleaned up; a migrated copy, plan case 3)
 //   PLAY_ONLY=kontor,karren                    only the checks whose name contains one of these
 //   PLAY_OUT=/tmp/mmo-play.json                the report as JSON as well
 //
@@ -19,6 +21,7 @@ import { startServer as startWeb } from "../../server/index.ts";
 import { connectSpace } from "../../server/space.ts";
 import { saveSettings } from "../../server/settings.ts";
 import { loadWorld, walkable } from "../../server/engine/world.ts";
+import { gridScale } from "../../shared/rules.ts";
 import { resolvePrototype, spawn } from "../../server/engine/prototypes.ts";
 import { readClock } from "../../server/engine/clock.ts";
 import { worldNow } from "../../server/engine/worldtime.ts";
@@ -48,7 +51,7 @@ async function open(): Promise<World> {
 		return { url: process.env.PLAY_URL, space: (id) => conns.get(id)!.space, async close() { for (const c of conns.values()) c.close(); } };
 	}
 	// a world hour is 36 s, the settings are read every 0.3 s, nobody else plays
-	const r = await startRegions({ worldEnv: { SPACES_MMO_TIME_SCALE: "0.01", SPACES_MMO_SETTINGS_MS: "300", SPACES_MMO_NPCS: "" } });
+	const r = await startRegions({ worldEnv: { SPACES_MMO_TIME_SCALE: "0.01", SPACES_MMO_SETTINGS_MS: "300", SPACES_MMO_NPCS: "" }, ...(process.env.PLAY_DATA ? { dataDir: process.env.PLAY_DATA } : {}) });
 	const web = await startWeb({ port: 0, space: "unix:/nowhere", accounts: r.accounts, regions: r.list });
 	return { url: web.url, space: r.space, async close() { await web.close(); await r.close(); } };
 }
@@ -82,16 +85,22 @@ async function check(name: string, run: () => Promise<string | void>): Promise<v
 type P = { p: Player; me: string; name: string; account: string };
 /** What a player was told since frame `from`, without the world's news (tide, storms, fog). */
 const texts = (p: Player, from: number) => p.frames.slice(from).flatMap((f) => (f.t === "msg" && f.m.kind !== "world" && !/^\[hafen\]|^Die Flut spült/.test(f.m.text) ? [f.m.text] : []));
-/** Sends a line and waits for a message matching `want`; an error message that does not match ends the wait at once. */
+/** The refusal of a fire whose light is used up (commands/build.ts). */
+const LIGHT_USED_UP = /^Das Licht des Feuers reicht für keine?n? weitere/;
+/** Sends a line and waits for a message matching `want`; an error message that does not match ends the wait at once, the
+ *  refusal of a used-up light skips the check. */
 async function does(who: P, line: string, want: RegExp, ms = 20_000): Promise<string> {
 	const from = who.p.frames.length;
 	who.p.send(line);
 	const end = Date.now() + ms;
 	for (;;) {
 		const seen = who.p.frames.slice(from);
+		const err = seen.find((f) => f.t === "msg" && f.m.kind === "error") as Extract<ServerFrame, { t: "msg" }> | undefined;
+		// a running world's fire whose light is used up by what stands in it (a store played in for months): nothing more
+		// is built, dug or ploughed there, the check cannot run (before the wanted text: „…kein Beet…“ is not a bed)
+		if (err && LIGHT_USED_UP.test(err.m.text)) throw new Skip(`„${line}“: ${err.m.text.split(".")[0]}`);
 		const hit = seen.find((f) => f.t === "msg" && want.test(f.m.text)) as Extract<ServerFrame, { t: "msg" }> | undefined;
 		if (hit) return hit.m.text;
-		const err = seen.find((f) => f.t === "msg" && f.m.kind === "error") as Extract<ServerFrame, { t: "msg" }> | undefined;
 		if (err) throw new Error(`„${line}“: ${err.m.text}`);
 		if (Date.now() > end) throw new Error(`„${line}“: no answer like ${want}; heard: ${texts(who.p, from).slice(-6).join(" | ") || "nothing"}`);
 		await new Promise((r) => setTimeout(r, 30));
@@ -168,8 +177,10 @@ async function freeRect(room: string, fw: number, fh: number, tile?: string, sit
 	const mark = (x: number, y: number, rw = 1, rh = 1, m = 0) => { for (let i = x - m; i < x + rw + m; i++) for (let j = y - m; j < y + rh + m; j++) taken.add(`${i},${j}`); };
 	for (const type of ["Building", "Site", "Ruin", "Bed", "Field", "Scenery"]) for (const e of await west().readAll({ type, fields: { room } })) mark(Number(e.fields.x), Number(e.fields.y), Number(e.fields.w ?? 1), Number(e.fields.h ?? 1), type === "Site" ? siteMargin : 0);
 	for (const e of await west().readAll({ type: "Plot", fields: { room } })) mark(Number(e.fields.x), Number(e.fields.y));
-	for (const e of await west().readAll({ type: "Exit", fields: { location: room } })) mark(Number(e.fields.x), Number(e.fields.y), 1, 1, 2);
-	for (const b of w.beacons.filter((x) => x.room === room)) mark(b.x, b.y, 1, 1, 2);
+	// an exit and a fire are areas at a finer grid, kept free two cells of scale 1 around
+	const S = gridScale();
+	for (const e of await west().readAll({ type: "Exit", fields: { location: room } })) mark(Number(e.fields.x), Number(e.fields.y), Number(e.fields.w ?? 1), Number(e.fields.h ?? 1), 2 * S);
+	for (const b of w.beacons.filter((x) => x.room === room)) mark(b.x, b.y, b.w ?? 1, b.h ?? 1, 2 * S);
 	// only a figure that is online holds its cell (engine/occupancy.ts): the players of earlier runs, gone, block nothing
 	const live = new Set((await west().readAll({ type: "Session" })).map((e) => String(e.fields.charId)));
 	for (const e of await west().readAll({ type: "Character", fields: { room } })) if (live.has(String(e.fields.charId))) mark(Number(e.fields.x), Number(e.fields.y));
@@ -318,6 +329,8 @@ try {
 		return `${def.work} Arbeitspunkte`;
 	});
 	await check("truhe: verstauen, ansehen, entnehmen", async () => {
+		// the chest is the hut's
+		if (!(await west().count({ type: "Building", fields: { accountId: a.account, plan: "huette" } }))) throw new Skip("keine Hütte (hütte bauen)");
 		await give(a.me, "muschel", 3);
 		await does(a, "verstaue 3 muschel", /Truhe|verstaust/);
 		await does(a, "truhe", /In der Truhe/);
@@ -380,7 +393,7 @@ try {
 		const s = await place(a, "huehnerstall");
 		await give(a.me, "huhn", 1); await give(a.me, "weizen", 1);
 		await does(a, "einstallen huhn", /Stall|stallst/);
-		await does(a, "füttere", /füttert|fütterst|satt/);
+		await does(a, "füttere weizen", /füttert|fütterst|satt/); // named: a pack can hold other feed (a hut not built leaves its tang)
 		await does(a, "stall", /Huhn|Hühner|Stall/);
 		await unplace(s);
 	});
@@ -456,10 +469,10 @@ try {
 	});
 	await check("acker: anlegen und bestellen", async () => {
 		await give(a.me, "spaten", 1); await give(a.me, "gerste", 4);
-		// standing at the top of a free 6×6, the field goes below
-		const area = await roomWith(6, 6);
+		// standing at the top of a free 6×6 (in cells of scale 1: a field is 4 × 4 of them), the field goes below
+		const S = gridScale(), area = await roomWith(6 * S, 6 * S);
 		await inRoom(a, area.room, async () => {
-			await goTo(a, area.x + 2, area.y + 1);
+			await goTo(a, area.x + 2 * S, area.y + S);
 			await does(a, "flur anlegen", /bricht einen Acker um/);
 			await does(a, "bestelle gerste", /Gerste|Saat|bestell/);
 		}, atHome);

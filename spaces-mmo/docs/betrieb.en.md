@@ -368,6 +368,11 @@ PLAY_SPACES=west=tcp:127.0.0.1:3960,nord=tcp:127.0.0.1:3962,ost=tcp:127.0.0.1:39
 npm --prefix spaces-mmo run test:play
 ```
 
+A fire whose light is used up by what stands in its light (a store played in for months) refuses every new building, bed
+and field there: such a check is skipped as well, and the chest check with the hut it needs. `PLAY_DATA=<dir>` plays in a
+world of its own on the store files in `<dir>` (`world-<region>.sqlite`, a copy: it is played in and not tidied), for
+instance a migrated copy of the servers' stores; `SPACES_MMO_GRID_SCALE=2` plays at the finer grid.
+
 `PLAY_ONLY=kontor,karren` runs only the checks whose name contains one of the words (a check that builds on an earlier one says
 so), `PLAY_OUT=<file>` writes the report as JSON. It is not part of `npm test`: it takes too long for every change.
 

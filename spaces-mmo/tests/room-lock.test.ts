@@ -9,7 +9,7 @@ import { FOREVER, type SpaceLike } from "phi-spaces";
 import type { ServerFrame } from "../server/gateway.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
 import { loadWorld } from "../server/engine/world.ts";
-import { LOCK_HELD, roomLock } from "../server/engine/room-lock.ts";
+import { islandLock, LOCK_HELD, roomLock } from "../server/engine/room-lock.ts";
 import { loadIntoSpace } from "../server/engine/loader.ts";
 import { eventually, lightFire, Player, startServer, startStack } from "./stack.ts";
 
@@ -99,6 +99,31 @@ test("a store from before the locks: the loader gives every room its one lock, a
 		await loadIntoSpace(s, w);
 		assert.equal((await s.readAll(roomLock("in-alt"))).length, 1);
 		assert.equal((await s.readAll({ type: "RoomLock" })).length, (await s.readAll({ type: "Room" })).length);
+	} finally {
+		await stack.close();
+	}
+});
+
+test("a lock held by an open transaction does not stop a world's start: a command's, a dropper's, one of a process stopped while it held it", { timeout: 120_000 }, async () => {
+	const stack = await startStack({ worlds: 0 });
+	try {
+		const s = stack.space, island = w.rooms.find((r) => r.roomId === ROOM)!.island!;
+		// an inside the loader gave its lock (as in the test before)
+		await s.write({ type: "Room", fields: { roomId: "in-weg", name: "Innen", desc: "", ground: ["...."], spawn: { x: 0, y: 0 } } as never }, null, FOREVER);
+		await loadIntoSpace(s, w);
+		// a world process stopped in the middle (the store keeps its transaction until its lease runs out): a command
+		// holding the room's and the island's lock, a dropper that took the inside's lock but not yet its room
+		// (interior.ts dropInterior). The loader sees none of the three and must not write them twice: the unique write
+		// refused, they are there (ensureRoomLock); before, the world's start ended on "unique entry already exists"
+		const txn = (await s.createTransaction(60_000)).id;
+		for (const t of [roomLock(ROOM), islandLock(island)]) { const e = await s.takeIfExists(t, 5_000, { txn }); assert.ok(e); await s.write({ type: e.type, fields: e.fields as never }, txn, FOREVER); }
+		assert.ok(await s.takeIfExists(roomLock("in-weg"), 5_000, { txn }));
+		await loadIntoSpace(s, w);
+		await stack.worldProcess();
+		await s.abort(txn);
+		assert.equal((await s.readAll(roomLock(ROOM))).length, 1);
+		assert.equal((await s.readAll(islandLock(island))).length, 1);
+		assert.ok((await s.readAll(roomLock("in-weg"))).length <= 1);
 	} finally {
 		await stack.close();
 	}

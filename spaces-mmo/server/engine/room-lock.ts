@@ -9,7 +9,7 @@
 // A room's lock carries the room's occupancy version (`version`): every holder counts it up when it writes the lock back
 // (holdRoomVersion), so growth can tell that a room changed since it decided on it (commands/growth.ts).
 // The Rust engine has the same (rust/mmo-engine/src/room_lock.rs).
-import { FOREVER, type SpaceLike, type Template } from "phi-spaces";
+import { FOREVER, peek, type SpaceLike, type Template } from "phi-spaces";
 import { CommandError } from "./context.ts";
 
 /** `version`: how often the lock was held and committed (absent: never), the room's occupancy version (plan section 3,
@@ -37,6 +37,20 @@ export async function writeRoomLock(space: SpaceLike, txn: string | null, room: 
 /** Writes an island's lock (`unique` on the island). */
 export async function writeIslandLock(space: SpaceLike, txn: string | null, island: string): Promise<void> {
 	await space.write({ type: "IslandLock", fields: { island } satisfies IslandLockFields as never }, txn, FOREVER, { unique: ["island"] });
+}
+/** A unique write refused: an entry of the same key is there, visible or held in another open transaction. */
+const isUniqueRefusal = (e: unknown) => /unique entry already exists/.test((e as Error)?.message ?? "");
+/** Writes a room's lock unless it is there (the loader). One not visible may be held in another open transaction (a
+ *  builder's, a dropper's: interior.ts dropInterior takes it before the room), also one of a process that was stopped
+ *  while it held it, kept by the store until its lease runs out: the unique write refuses it, and it is there. */
+export async function ensureRoomLock(space: SpaceLike, txn: string, room: string): Promise<void> {
+	if (await peek(space, roomLock(room), { txn })) return;
+	try { await writeRoomLock(space, txn, room); } catch (e) { if (!isUniqueRefusal(e)) throw e; }
+}
+/** The same for an island's lock. */
+export async function ensureIslandLock(space: SpaceLike, txn: string, island: string): Promise<void> {
+	if (await peek(space, islandLock(island), { txn })) return;
+	try { await writeIslandLock(space, txn, island); } catch (e) { if (!isUniqueRefusal(e)) throw e; }
 }
 /** Takes a room's lock away with its room, waiting for a holder up to LOCK_WAIT_MS. False: still held (or not there);
  *  the room stays, for the next run (a holder committing later would write the lock back for a room that is gone). */

@@ -9,7 +9,7 @@ import { timeScale } from "./time.ts";
 import { ensureSchedule } from "./schedule.ts";
 import { worldSchedules } from "./worldevents.ts";
 import { DEFAULT_START_HOUR, initialClock, worldNow } from "./worldtime.ts";
-import { holdRoom, islandLock, roomLock, writeIslandLock, writeRoomLock } from "./room-lock.ts";
+import { ensureIslandLock, ensureRoomLock, holdRoom } from "./room-lock.ts";
 import { cellKey, claimedIn, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
 import { SUPPORTED_OCCUPANCY, type GridFormatFields } from "../../shared/grid-format.ts";
 import { actorToken, fieldsOf, WORLD_LOCK, type AccountFields, type BeaconFields, type CharacterFields, type ExitFields, type FogFields, type RoomFields, type RoomGrowthFields, type WorldClockFields, type WorldLoadedFields } from "../model.ts";
@@ -90,13 +90,14 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			const grown = await peek(space, { type: "RoomGrowth", fields: { roomId: r.roomId } }, { txn }), g = grown ? fieldsOf<RoomGrowthFields>(grown) : { east: 0, south: 0 }, decor = grownDecor(r.decor, g); // what a room grew stays
 			await upsert(txn, replace, "Room", { roomId: r.roomId }, draftOf("Room", w.typeclasses, { roomId: r.roomId, name: r.name, desc: r.desc, ground: grownGround(r.ground, g, w.growth?.tile ?? ","), ...(decor ? { decor } : {}), spawn: grownPoint(r.spawn, g), ...(r.map ? { map: r.map } : {}), ...(r.island ? { island: r.island } : {}) } satisfies RoomFields));
 			// the room's lock (room-lock.ts), with the room; and its island's, once
-			if (!(await peek(space, roomLock(r.roomId), { txn }))) await writeRoomLock(space, txn, r.roomId);
-			if (r.island && !(await peek(space, islandLock(r.island), { txn }))) await writeIslandLock(space, txn, r.island);
+			await ensureRoomLock(space, txn, r.roomId);
+			if (r.island) await ensureIslandLock(space, txn, r.island);
 		}
 	});
 	// a room the game made before the locks were there (a dug room, an inside) gets its lock too. The room is taken first,
 	// so one being dropped (its lock taken in the dropper's transaction, interior.ts dropInterior) is left alone: taken
-	// already, it is passed over; not yet, the dropper finds it held and leaves it, with the one lock written here
+	// already, it is passed over; not yet, the dropper finds it held and leaves it, with the one lock written here; a lock
+	// the dropper holds already is there (ensureRoomLock)
 	const locked = new Set((await space.readAll({ type: "RoomLock" })).map((e) => String(e.fields.room)));
 	const lockless = (await space.readAll({ type: "Room" })).map((e) => String(e.fields.roomId)).filter((r) => !locked.has(r));
 	for (let i = 0; i < lockless.length; i += ROOMS_PER_TXN) await underLock(space, txnMs, async (txn) => {
@@ -104,7 +105,7 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			const room = await space.takeIfExists({ type: "Room", fields: { roomId } }, NO_WAIT, { txn });
 			if (!room) continue;
 			await space.write({ type: room.type, types: room.types.slice(1), fields: room.fields as never }, txn, FOREVER);
-			if (!(await peek(space, roomLock(roomId), { txn }))) await writeRoomLock(space, txn, roomId);
+			await ensureRoomLock(space, txn, roomId);
 		}
 	});
 	for (let i = 0; i < w.exits.length; i += ROOMS_PER_TXN * 4) await underLock(space, txnMs, async (txn) => {

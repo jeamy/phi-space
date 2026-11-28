@@ -28,6 +28,7 @@ import { AskModel, msg } from "./engine/context.ts";
 import { marketTick, ordersTick } from "./engine/commands/trade.ts";
 import { chainTick, fireTick, floodTick, fogTick, stormTick } from "./engine/fire.ts";
 import { sweepTick } from "./engine/sweep.ts";
+import { LOCK_WAIT_MS } from "./engine/room-lock.ts";
 import { gardenTick, stormFillsBarrels } from "./engine/commands/garden.ts";
 import { treeTick } from "./engine/commands/trees.ts";
 import { stormTurnsMills } from "./engine/commands/mill.ts";
@@ -314,19 +315,23 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 			}
 		}
 	};
-	const spoiling = setInterval(() => void spoil().catch((e) => console.error("[world] npc packs:", (e as Error).message)), envMs("SPACES_MMO_NPC_PACK_MS", 10 * 60_000));
+	// the jobs of the intervals that run now: close waits for them, so none is cut off inside its transaction (a cut one
+	// keeps what it took held until its lease runs out, also for the next start on the same store)
+	const running = new Set<Promise<void>>();
+	const periodic = (run: () => Promise<unknown>, what: string) => () => { if (halt.signal.aborted) return; const p = run().then(() => {}, (e) => console.error(`[world] ${what}:`, (e as Error).message)).finally(() => running.delete(p)); running.add(p); };
+	const spoiling = setInterval(periodic(spoil, "npc packs"), envMs("SPACES_MMO_NPC_PACK_MS", 10 * 60_000));
 	spoiling.unref?.();
-	const sweep = setInterval(() => void cleanup().catch((e) => console.error("[world] cleanup:", (e as Error).message)), envMs("SPACES_MMO_CLEANUP_MS", 60_000));
+	const sweep = setInterval(periodic(cleanup, "cleanup"), envMs("SPACES_MMO_CLEANUP_MS", 60_000));
 	sweep.unref?.();
 	// the cells of characters that went offline (engine/occupancy.ts): they block nobody, but every read of a room's cells reads them
-	const spots = setInterval(() => void sweepSpots(space).catch((e) => console.error("[world] spots:", (e as Error).message)), envMs("SPACES_MMO_SPOT_SWEEP_MS", 30_000));
+	const spots = setInterval(periodic(() => sweepSpots(space), "spots"), envMs("SPACES_MMO_SPOT_SWEEP_MS", 30_000));
 	spots.unref?.();
 
 	return {
 		space,
 		cleanup,
 		spoil,
-		async close() { halt.abort(); clearInterval(sweep); clearInterval(spots); clearInterval(spoiling); await loop; await scheduling; await delivering; await couriering; mirror?.close(); await proc.stop(); for (const c of otherConns) c.close(); conn.close(); },
+		async close() { halt.abort(); clearInterval(sweep); clearInterval(spots); clearInterval(spoiling); await Promise.all(running); await loop; await scheduling; await delivering; await couriering; mirror?.close(); await proc.stop(); for (const c of otherConns) c.close(); conn.close(); },
 	};
 }
 
@@ -347,7 +352,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 			await new Promise((r) => setTimeout(r, 1000));
 		}
 	}
-	const shutdown = async () => { setTimeout(() => process.exit(0), 3000).unref(); await world.close(); process.exit(0); };
+	// the close waits for the job that runs (a sweep, a command); cut off it would leave what it took held until its lease
+	// runs out, also for the next start: the deadline lies past a job's wait for a lock (LOCK_WAIT_MS)
+	const shutdown = async () => { setTimeout(() => process.exit(0), LOCK_WAIT_MS + 5_000).unref(); await world.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
 	// the starter and the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
