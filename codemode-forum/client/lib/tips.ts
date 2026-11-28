@@ -344,8 +344,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	workspacefiles: {
 		text: {
-			de: "Die Kopie dieser Aufgabe. Texte lesen die Modelle; andere Dateien kennen sie nur mit Art und Größe.",
-			en: "This task's copy. The models read the texts; other files they know only by kind and size.",
+			de: "Die Kopie dieser Aufgabe. Texte lesen die Modelle; andere Dateien kennen sie nur mit Art und Größe. Ein Bild sehen sie erst, wenn du es mit „Den Modellen zeigen“ zu den Bildern für die Modelle gibst.",
+			en: "This task's copy. The models read the texts; other files they know only by kind and size. They see a picture only once you hand it to the pictures for the models with “Show it to the models”.",
 		},
 		article: "help.topic.material", anchor: "files",
 	},

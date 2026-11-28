@@ -157,11 +157,21 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-limit { display: grid; gap: 2px; margin-bottom: 10px; }
 /* the task's pictures for the models (RoomPlace TaskPictures): the reduced copy beside its description */
 .fp-pics { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
-.fp-pic { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; }
-.fp-pic img { width: 96px; height: auto; max-height: 160px; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); }
-.fp-pic p { margin: 4px 0; overflow-wrap: anywhere; }
+.fp-pic { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.fp-pic:last-child { border-bottom: 0; padding-bottom: 0; }
+.fp-pic-img { display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); overflow: hidden; }
+.fp-pic-img img { display: block; width: 100%; height: auto; max-height: 240px; object-fit: contain; }
+.fp-pic-img:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp-pic-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.fp-pic-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.fp-pic p { margin: 0; overflow-wrap: anywhere; }
+.fp-pic textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.fp-pic-acts { flex-wrap: wrap; gap: 6px 10px; }
+.fp-pic-note { white-space: pre-wrap; }
 /* a workspace picture in the copy's list, a note on a file without text, the drop area of the uploads */
-.fp-wspic { display: block; max-width: min(100%, 220px); max-height: 180px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); object-fit: contain; }
+.fp-wspic-link { display: block; margin: 6px 0; }
+.fp-wspic { display: block; width: 100%; max-height: 200px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); object-fit: contain; }
+.fp-wsgone { margin: 6px 0; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 6px; }
 .fp-filenote { display: grid; gap: 6px; margin: 6px 0 2px; }
 .fp-drop { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; }
 .fp-conflict { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }

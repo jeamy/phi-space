@@ -352,13 +352,40 @@ function WorkspaceFiles({ lang, p, locale, rid, blockId, canWrite, act }: { lang
 							<span className="fp-path">{f.path}</span>
 							<span className="fp-meta">{f.size < 1000 ? `${f.size} B` : `${(f.size / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} kB`}{f.kind === "text" ? "" : ` · ${f.kind}${f.readable ? "" : ` · ${p.notText}`}`}</span>
 							{f.kind.startsWith("pdf") ? <a className="fp-meta" href={`/api/rooms/${rid}/download?path=${encodeURIComponent(f.path)}`} download>{p.downloadPdf}</a> : null}
-							{picture(f) && i < 400 ? <img className="fp-wspic" src={`/api/rooms/${rid}/preview?path=${encodeURIComponent(f.path)}`} alt={f.path} loading="lazy" /> : null}
+							{picture(f) && i < 400 ? <WorkspacePicture lang={lang} p={p} rid={rid} blockId={blockId} path={f.path} canWrite={canWrite} act={act} /> : null}
 							{!f.readable ? <FileNoteForm key={f.note ?? ""} lang={lang} p={p} rid={rid} f={f} canWrite={canWrite} act={act} reload={load} /> : null}
 						</li>
 					))}
 				</ul>
 			)}
 		</details>
+	);
+}
+
+/** A picture of the copy as it is in the workspace now, read through the room's agent: when the room no longer sees
+ *  it (unlinked, revoked, moved) a sentence instead of a broken image; a member hands it to the models as a picture of
+ *  the task (the reduced copy without camera data, as an upload), since a copy's picture alone reaches them by name. */
+function WorkspacePicture({ lang, p, rid, blockId, path, canWrite, act }: { lang: Lang; p: PageText; rid: string; blockId: string; path: string; canWrite: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+	const src = `/api/rooms/${rid}/preview?path=${encodeURIComponent(path)}`;
+	const [gone, setGone] = useState(false);
+	const [given, setGiven] = useState(false);
+	const name = path.split("/").at(-1)!;
+	const give = () => act(async () => {
+		const r = await fetch(src, { headers: authHeaders() });
+		if (!r.ok) { setGone(true); throw new Error(p.previewGone); }
+		await sendPicture(rid, blockId, name, await reducePicture(await r.blob()));
+		setGiven(true);
+	});
+	if (gone) return <p className="fp-meta fp-wsgone" role="note">{p.previewGone}</p>;
+	return (
+		<>
+			<a className="fp-wspic-link" href={src} target="_blank" rel="noopener noreferrer" title={p.openPicture(name)} aria-label={p.openPicture(name)}>
+				<img className="fp-wspic" src={src} alt={path} loading="lazy" onError={() => setGone(true)} />
+			</a>
+			{canWrite ? (given ? <p className="fp-meta" role="status">{p.givenToModels}</p> : (
+				<div className="fp-row"><Act label={`${p.giveToModels}: ${name}`} tip="pictures" lang={lang} onClick={() => void give()}>{p.giveToModels}</Act></div>
+			)) : null}
+		</>
 	);
 }
 
@@ -448,20 +475,23 @@ function Picture({ lang, p, rid, x, canWrite, act, reload }: { lang: Lang; p: Pa
 	const base = `/rooms/${rid}/images/${x.blockId}/${x.imageId}`;
 	return (
 		<li className="fp-pic">
-			<img src={`/api${base}`} alt={x.note?.text ?? x.name} width={x.width} height={x.height} loading="lazy" />
-			<div>
-				<b>{x.name}</b> <span className="fp-meta">{x.width} × {x.height} · {Math.ceil(x.bytes / 1000)} kB</span>
-				<p className="fp-meta">{x.note ? p.describedBy(x.note.by) : p.notDescribed}</p>
-				{canWrite ? (
-					<>
-						<Area label={p.pictureNote} tip="picturenote" lang={lang} rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
-						<div className="fp-row">
-							<Act label={p.saveNote} tip="picturenote" lang={lang} disabled={!text.trim() || text === (x.note?.text ?? "")} onClick={() => void act(async () => { await api(`${base}/note`, { text }); await reload(); })} />
-							<Act kind="danger" label={`${p.removePicture}: ${x.name}`} tip="pictures" lang={lang} onClick={() => void act(async () => { await api(`${base}/remove`, {}); await reload(); })}>{p.removePicture}</Act>
-						</div>
-					</>
-				) : x.note ? <p>{x.note.text}</p> : null}
+			<a className="fp-pic-img" href={`/api${base}`} target="_blank" rel="noopener noreferrer" title={p.openPicture(x.name)} aria-label={p.openPicture(x.name)}>
+				<img src={`/api${base}`} alt={x.note?.text ?? x.name} width={x.width} height={x.height} loading="lazy" />
+			</a>
+			<div className="fp-pic-head">
+				<b title={x.name}>{x.name}</b>
+				<span className="fp-meta">{x.width} × {x.height} · {Math.ceil(x.bytes / 1000)} kB</span>
 			</div>
+			<p className="fp-meta">{x.note ? p.describedBy(x.note.by) : p.notDescribed}</p>
+			{canWrite ? (
+				<>
+					<Area label={p.pictureNote} tip="picturenote" lang={lang} rows={text.length > 160 ? 6 : 3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+					<div className="fp-row fp-pic-acts">
+						<Act label={`${p.saveNote}: ${p.pictureNote}`} tip="picturenote" lang={lang} disabled={!text.trim() || text === (x.note?.text ?? "")} onClick={() => void act(async () => { await api(`${base}/note`, { text }); await reload(); })}>{p.saveNote}</Act>
+						<Act kind="danger" label={`${p.removePicture}: ${x.name}`} tip="pictures" lang={lang} onClick={() => void act(async () => { await api(`${base}/remove`, {}); await reload(); })}>{p.removePicture}</Act>
+					</div>
+				</>
+			) : x.note ? <p className="fp-pic-note">{x.note.text}</p> : null}
 		</li>
 	);
 }

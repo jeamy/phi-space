@@ -1144,6 +1144,8 @@ Grenzen einer Kopie: 400 Dateien, zusammen 4 MB Text, acht Ebenen tief. Was dar�
 
 Der Bereich **Dateien** zeigt die Kopie der gezeigten Aufgabe: jede Datei mit Größe, bei den nicht kopierten mit ihrer Art. Die [Modelle](help.topic.words#model) am Tisch lesen daraus wie aus hochgeladenen Dokumenten: auflisten, einen Ausschnitt lesen, suchen.
 
+Ein Bild der Kopie zeigt die Seite so, wie es jetzt im Workspace liegt; die Modelle kennen es nur mit Namen und Größe. **Den Modellen zeigen** gibt es als verkleinerte Kopie ohne Kameradaten zu den Bildern der Aufgabe, auch während eines Laufs. Sieht der Raum die Datei nicht mehr (Verbindung gelöst, Recht entzogen), steht statt der Vorschau ein Satz dazu.
+
 ## Freigabe zurücknehmen {#revoke}
 
 Nimmt jemand die Freigabe in spaces-files zurück, scheitert die nächste Kopie mit dem Grund. Eine Kopie, die eine Aufgabe schon genommen hat, bleibt bei ihr, bis die Aufgabe oder der Raum gelöscht wird. **Verbindung lösen** trennt den Raum; seine Aufgaben behalten ihre Kopien.`,
@@ -1182,6 +1184,8 @@ Limits of a copy: 400 files, 4 MB of text together, eight levels deep. What lies
 ## The files of the copy {#files}
 
 The part **Files** shows the copy of the task shown: every file with its size, those not copied with their kind. The [models](help.topic.words#model) at the table read from it as from uploaded documents: list, read a part, search.
+
+A picture of the copy is shown as it is in the workspace now; the models know it only by its name and size. **Show it to the models** hands it, as a reduced copy without camera data, to the task's pictures, also during a run. When the room no longer sees the file (unlinked, access revoked), a sentence says so instead of the preview.
 
 ## Revoking {#revoke}
 
