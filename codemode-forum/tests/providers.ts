@@ -31,12 +31,15 @@ export function providers(): unknown[] {
 			},
 			oauth: {
 				name: "FORUM test sign-in", loginLabel: "Sign in with the test account",
-				async login(ia: any) {
+				async login(ia: any, options?: { getDeviceId?: () => string }) {
+					// as Sign in with ChatGPT: the installation names itself by a UUID, the same on every sign-in
+					const device = options?.getDeviceId?.() ?? "";
+					if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(device)) throw new Error("Sign in with the test account requires a device ID (UUID) for this installation");
 					ia.notify({ type: "auth_url", url: "https://auth.example.invalid/authorize?client=forum", instructions: "Open the link and sign in" });
 					ia.notify({ type: "device_code", userCode: "WXYZ-1234", verificationUri: "https://auth.example.invalid/device", expiresInSeconds: 600 });
 					const code = await ia.prompt({ type: "manual_code", message: "Paste the code the page shows you" });
 					if (code !== "code-ok") throw new Error(`The code ${code} was refused`);
-					return { type: "oauth", access: "access-1", refresh: "refresh-1", expires: Date.now() + lives() };
+					return { type: "oauth", access: "access-1", refresh: "refresh-1", expires: Date.now() + lives(), device };
 				},
 				async refresh(c: any) {
 					const n = Number(String(c.refresh).split("-")[1] ?? 1) + 1;

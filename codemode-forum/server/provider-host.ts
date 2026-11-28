@@ -56,9 +56,10 @@ const eventShape = (e: any): EventShape | null => {
 export type ProviderHost = { publish: () => Promise<void>; close: () => Promise<void> };
 
 /** `models`: pi-ai's Models with the credential file (null: none could be made); `llmOn`: whether model calls are on
- *  here (the test call needs them); `test`: one call of a few tokens to a model of the provider. */
+ *  here (the test call needs them); `test`: one call of a few tokens to a model of the provider; `deviceId`: this
+ *  installation's stable ID, for the sign-ins that name it (OpenAI's agent host ID). */
 export function startProviderHost(o: {
-	space: SpaceLike; procId: string; models: () => Promise<ModelsLike | null>; llmOn: () => boolean;
+	space: SpaceLike; procId: string; models: () => Promise<ModelsLike | null>; llmOn: () => boolean; deviceId?: () => string;
 	test: (provider: string) => Promise<{ model: string; tokens: number; costUsd: number }>;
 	onTestSpend?: (s: { model: string; tokens: number; costUsd: number; by: string }) => Promise<void>;
 }): ProviderHost {
@@ -119,7 +120,7 @@ export function startProviderHost(o: {
 		};
 		let state: LoginState["state"] = "failed", error: string | undefined;
 		try {
-			await models.login(job.provider, job.auth!, interaction, { agentName: "FORUM" });
+			await models.login(job.provider, job.auth!, interaction, { agentName: "FORUM", ...(o.deviceId ? { getDeviceId: o.deviceId } : {}) });
 			state = "done";
 		} catch (e) {
 			error = scrub(String((ctl.signal.aborted ? ctl.signal.reason?.message : undefined) ?? (e as Error)?.message ?? e), said);

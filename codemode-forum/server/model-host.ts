@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
-import { adminModels, callLimits, llmEnabled, llmInfo, llmModels, llmText, metered, providerModels, providerTest, setAllowedModels, setCallGate, setCallLimits, setLlmOn, type TextAnswer, type TextCall, type Usage } from "./llm.ts";
+import { adminModels, callLimits, deviceId, llmEnabled, llmInfo, llmModels, llmText, metered, providerModels, providerTest, setAllowedModels, setCallGate, setCallLimits, setLlmOn, type TextAnswer, type TextCall, type Usage } from "./llm.ts";
 import { startProviderHost } from "./provider-host.ts";
 import { effectiveLimits, readLimits } from "./settings.ts";
 import { packModels, spentToday, type ModelInfoView, type Spend } from "./models.ts";
@@ -101,7 +101,7 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 	await publish();
 	// the providers of the page: logins, removals and test calls addressed to this process
 	const providers = startProviderHost({
-		space, procId, models: providerModels, llmOn: llmEnabled, test: providerTest,
+		space, procId, models: providerModels, llmOn: llmEnabled, test: providerTest, deviceId,
 		onTestSpend: async (u) => { if (u.tokens > 0) await space.write({ type: "Spend", fields: { ip: u.by, admin: true, day: today(), tokens: u.tokens, costUsd: u.costUsd, model: u.model, kind: "test", session: "", ts: Date.now() } satisfies Spend as never }, null, SPEND_LEASE_MS); },
 	});
 	await providers.publish().catch((e) => console.error("[model] publishing the providers failed", (e as Error).message));

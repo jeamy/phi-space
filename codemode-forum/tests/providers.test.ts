@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { ChildProcess } from "node:child_process";
 import { startServer, startStack, type Stack } from "./stack.ts";
@@ -143,6 +143,9 @@ test("a sign-in: its link, its device code, a pasted code; a refreshed token is 
 		await call(c.srv, "/admin/providers/answer", { loginId: jobId, promptId: q.promptId, value: "code-ok" });
 		assert.equal((await until("signed in", async () => { const l = await loginOf(c.srv, jobId); return l && l.state !== "running" ? l : null; })).state, "done");
 		assert.equal(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].refresh, "refresh-1");
+		// the sign-in named this installation by the ID kept beside the credential file
+		const device = readFileSync(join(dirname(c.authFile), "device-id"), "utf8").trim();
+		assert.equal(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].device, device);
 		// the token expired at once: the test call refreshes it, and the refreshed one is written to the file
 		const t = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "test" })).json.jobId;
 		assert.equal((await until("the test", async () => ((await call(c.srv, "/admin/providers")).json.results as any[]).find((x) => x.jobId === t))).ok, true);
@@ -159,6 +162,7 @@ test("a sign-in: its link, its device code, a pasted code; a refreshed token is 
 		await call(c.srv, "/admin/providers/answer", { loginId: j3, promptId: (await question(c.srv, j3, 0)).promptId, value: "code-not-this-one" });
 		const bad = await until("the wrong code refused", async () => { const l = await loginOf(c.srv, j3); return l && l.state !== "running" ? l : null; });
 		assert.deepEqual([bad.state, bad.error.includes("code-not-this-one")], ["failed", false]);
+		assert.equal(readFileSync(join(dirname(c.authFile), "device-id"), "utf8").trim(), device, "the same installation after the restart");
 	} finally { await tearDown(c); }
 });
 

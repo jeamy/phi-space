@@ -10,7 +10,9 @@
 // none) and changed by the logins of the page (provider-host.ts). The providers are there whether FORUM_LLM is on or
 // not: logging in calls no model.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./env.ts";
 
@@ -59,6 +61,22 @@ export function setLlmOn(value: boolean): void { on = value; }
 /** Whether model calls are on in this process (FORUM_LLM). */
 export const llmEnabled = () => ["1", "true", "on"].includes((process.env.FORUM_LLM ?? "").toLowerCase());
 
+const authFile = () => process.env.FORUM_AUTH_FILE || join(ROOT, ".local", "auth", "credentials.json");
+
+/** This installation's ID, a UUID made on first use and kept beside the credential file (`device-id`, mode 600): a
+ *  sign-in that names its installation (Sign in with ChatGPT, since Pi 1.6.1) gets the same one every time. */
+export function deviceId(): string {
+	const file = join(dirname(authFile()), "device-id");
+	if (existsSync(file)) {
+		const id = readFileSync(file, "utf8").trim();
+		if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return id;
+	}
+	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+	const id = randomUUID();
+	writeFileSync(file, `${id}\n`, { mode: 0o600 });
+	return id;
+}
+
 /** pi-ai's Models with this process's credential file, whether model calls are on or not (null: they could not be
  *  made). FORUM_PROVIDER_MODULE (tests only, FORUM_TEST=1) adds the providers its `providers()` returns. */
 export function providerModels(): Promise<any | null> {
@@ -70,7 +88,7 @@ export function providerModels(): Promise<any | null> {
 			if (extra && process.env.FORUM_TEST !== "1") throw new Error("FORUM_PROVIDER_MODULE is for tests only (FORUM_TEST=1)");
 			const providers = extra ? await (await import(pathToFileURL(join(ROOT, extra)).href)).providers() : [];
 			const seed = process.env.FORUM_AUTH_SEED;
-			return fileModels(process.env.FORUM_AUTH_FILE || join(ROOT, ".local", "auth", "credentials.json"), { providers, ...(seed === undefined ? {} : { seedFrom: seed || null }) });
+			return fileModels(authFile(), { providers, ...(seed === undefined ? {} : { seedFrom: seed || null }) });
 		} catch (e) { console.error("[model] the providers could not be loaded:", (e as Error).message); return null; }
 	})();
 	return withProviders;
