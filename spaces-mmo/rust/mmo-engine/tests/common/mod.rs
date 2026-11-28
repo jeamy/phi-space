@@ -4,6 +4,9 @@
 //! and the node processes it starts. `MMO_ORACLE` names another tree. A frozen commit before the directory split has the
 //! old layout (the package at the repository root), one after it the package in spaces/ (docs/umstellung-verzeichnisse.en.md);
 //! either way the oracle's package borrows the checkout's spaces/ node_modules, and its spaces-mmo links `phi-spaces` to it.
+//! `MMO_ORACLE_COMMIT` unpacks another recorded commit the same way (a new state of the grid switch, plan section 6 case 3),
+//! and `SPACES_MMO_GRID_SCALE` is kept, so both engines load the oracle's world at that scale (one set in the shell changes a
+//! plain `cargo test` as well; scale 2 needs an oracle with `world-scale2.json`, a commit of phase 2).
 #![allow(dead_code)]
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,7 +26,7 @@ pub fn repo() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."
 pub fn pin_env() {
 	static ONCE: Once = Once::new();
 	ONCE.call_once(|| {
-		for (k, v) in std::env::vars() { if k.starts_with("SPACES_MMO_") { std::env::remove_var(&k); let _ = v; } }
+		for (k, v) in std::env::vars() { if k.starts_with("SPACES_MMO_") && k != "SPACES_MMO_GRID_SCALE" { std::env::remove_var(&k); let _ = v; } }
 		for (k, v) in [("SPACES_MMO_MSG_TRANSIENT", "0"), ("SPACES_MMO_LLM", ""), ("SPACES_MMO_TICK_FLOORS", "0"), ("SPACES_MMO_WORLD", "leuchtfeuer"), ("SPACES_MMO_SETTINGS_MS", "1")] { std::env::set_var(k, v); }
 	});
 }
@@ -35,14 +38,15 @@ pub fn oracle() -> PathBuf {
 	pin_env();
 	if let Ok(o) = std::env::var("MMO_ORACLE") { return PathBuf::from(o); }
 	static ONCE: Once = Once::new();
-	let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mmo-oracle-{FROZEN}"));
+	let commit = std::env::var("MMO_ORACLE_COMMIT").unwrap_or_else(|_| FROZEN.to_string());
+	let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mmo-oracle-{commit}"));
 	ONCE.call_once(|| {
 		let done = root.join(".unpacked");
 		if !done.exists() {
 			let _ = std::fs::remove_dir_all(&root);
 			std::fs::create_dir_all(&root).unwrap();
-			let st = Command::new("sh").arg("-c").arg(format!("git -C '{}' archive {FROZEN} | tar -x -C '{}'", repo().display(), root.display())).status().expect("git and tar");
-			assert!(st.success(), "git archive {FROZEN} failed");
+			let st = Command::new("sh").arg("-c").arg(format!("git -C '{}' archive {commit} | tar -x -C '{}'", repo().display(), root.display())).status().expect("git and tar");
+			assert!(st.success(), "git archive {commit} failed");
 			let repo = repo();
 			// the oracle's package: spaces/ after the split, the root before it
 			let split = root.join("spaces/package.json").exists();
@@ -57,7 +61,7 @@ pub fn oracle() -> PathBuf {
 				link(&e.path(), &nm.join(e.file_name()));
 			}
 			link(Path::new(if split { "../../spaces" } else { "../.." }), &nm.join("phi-spaces"));
-			std::fs::write(&done, FROZEN).unwrap();
+			std::fs::write(&done, &commit).unwrap();
 		}
 	});
 	root

@@ -28,7 +28,7 @@ fn length(v: f64) -> f64 { v * grid_scale() }
 #[allow(dead_code)]
 fn area(v: f64) -> f64 { v * grid_scale() * grid_scale() }
 
-/// stand beside an object, distTo <= (30 places in the server: build, animals, interior, fishing, chapel, festival, mill, quarry, townhall, cart, wild; the refusing form > in sleep.ts and shop.ts); the ring beside, 1 to BESIDE (build.ts besideRects, npc/economy.ts stepBeside); the client's pre-checks
+/// stand beside an object, distTo <= (30 places in the server: build, animals, interior, fishing, chapel, festival, mill, quarry, townhall, cart, wild; the refusing form > in sleep.ts and shop.ts; the reach of takeNear in mill, animals, wild and shop); the ring beside, 1 to BESIDE (build.ts besideRects, npc/economy.ts stepBeside); the client's pre-checks
 pub fn beside() -> f64 { length(1.0) }
 /// reach a point: pick up an item (default.ts take), the own cart (cart.ts), the client's fetch
 pub fn reach_point() -> f64 { length(1.0) }

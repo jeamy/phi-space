@@ -332,7 +332,7 @@ const zaeune: Command = {
 		}
 		const mineField = (f: FieldFields) => f.accountId === c.account?.accountId || !!f.open;
 		if (wd.fieldFence && near((await c.space.readAll({ type: "Field", fields: room })).map((e) => fieldsOf<FieldFields>(e))).some(mineField)) {
-			const r = await takeNear<FieldFields>(c, "Field", "fieldId", 1, mineField);
+			const r = await takeNear<FieldFields>(c, "Field", "fieldId", BESIDE, mineField);
 			if (!("f" in r)) throw new CommandError("Der Acker ist gerade nicht greifbar; bitte noch einmal.");
 			if (r.f.fenced) throw new CommandError(`Um die ${fieldName(r.f)} steht schon ein Zaun.`);
 			await payFence(c, wd.fieldFence, wd.fieldFenceAlt);
@@ -342,7 +342,7 @@ const zaeune: Command = {
 		const houses = wildKinds(wd).find((k) => k.key === "fuchs")?.houses ?? [];
 		const mineCoop = (b: BuildingFields) => b.accountId === c.account?.accountId && houses.includes(b.plan);
 		if (wd.coopFence && near((await c.space.readAll({ type: "Building", fields: room })).map((e) => fieldsOf<BuildingFields>(e))).some(mineCoop)) {
-			const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, mineCoop);
+			const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, mineCoop);
 			if (!("f" in r)) throw new CommandError("Der Stall ist gerade nicht greifbar; bitte noch einmal.");
 			if (r.f.fenced) throw new CommandError("Um den Stall steht schon ein Zaun.");
 			await payFence(c, wd.coopFence, wd.coopFenceAlt);

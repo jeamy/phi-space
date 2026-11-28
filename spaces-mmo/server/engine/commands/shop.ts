@@ -41,7 +41,7 @@ async function salesTax(c: CommandCtx): Promise<{ tax: number; store: string } |
 	const store = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } }, c.txn ? { txn: c.txn } : {})).map((e) => fieldsOf<BuildingFields>(e)).find((b) => planOf(c.world, b.plan)?.store);
 	return store ? { tax, store: store.buildId } : null;
 }
-const take = async (c: CommandCtx, plan: string) => { const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => b.plan === plan); return "f" in r ? r.f : null; };
+const take = async (c: CommandCtx, plan: string) => { const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => b.plan === plan); return "f" in r ? r.f : null; };
 
 const laden: Command = {
 	key: "laden", aliases: ["kaufhaus", "shop"],

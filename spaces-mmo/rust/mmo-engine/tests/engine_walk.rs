@@ -64,9 +64,14 @@ fn walking() {
 				let target = exits[(i / 45) % exits.len()];
 				let def = w.w.get("rooms").and_then(Json::as_array).unwrap().iter().find(|r| r.get("roomId").and_then(Json::as_str) == Some(room.as_str())).unwrap();
 				let ground = mmo_engine::room_growth::rows(def.get("ground").unwrap());
-				match mmo_engine::world::find_path(&w.w, &ground, (x, y), target, 200, []).and_then(|p| p.first().copied()) {
-					Some((nx, ny)) => format!("step {} {}", nx - x, ny - y),
-					None => "step 1 0".to_owned(),
+				// at scale 2 two cells of the way in one line are one double step (plan section 3, "Movement")
+				let s = w.scale();
+				match mmo_engine::world::find_path(&w.w, &ground, (x, y), target, (200.0 * s) as usize, []) {
+					Some(p) if !p.is_empty() => {
+						let (dx, dy) = (p[0].0 - x, p[0].1 - y);
+						if s > 1.0 && p.len() > 1 && (p[1].0 - p[0].0, p[1].1 - p[0].1) == (dx, dy) { format!("step {} {}", 2.0 * dx, 2.0 * dy) } else { format!("step {dx} {dy}") }
+					}
+					_ => "step 1 0".to_owned(),
 				}
 			}
 			_ => ["step 1 0", "step -1 0", "step 0 1", "step 0 -1"][dice.next(4) as usize].to_owned(),
@@ -143,10 +148,12 @@ fn crowding() {
 		w.compare(&format!("{i}: {line} -> {r}"));
 		said.push(r);
 	};
-	run(&mut w, 0, &a, "step 1 0", None); // onto the offline one's Spot
-	run(&mut w, 1, &a, "step 1 0", None); // onto the online one's
-	run(&mut w, 2, &a, "step 1 0", Some(obj! { "conn" => "k", "seq" => 1.0 })); // the same, a page's step: answered
-	run(&mut w, 3, &a, "step 1 0", Some(obj! { "conn" => "k", "seq" => 2.0 })); // told once
+	// one cell of scale 1 to the east: a double step at scale 2
+	let east = format!("step {} 0", w.scale());
+	run(&mut w, 0, &a, &east, None); // onto the offline one's Spot
+	run(&mut w, 1, &a, &east, None); // onto the online one's
+	run(&mut w, 2, &a, &east, Some(obj! { "conn" => "k", "seq" => 1.0 })); // the same, a page's step: answered
+	run(&mut w, 3, &a, &east, Some(obj! { "conn" => "k", "seq" => 2.0 })); // told once
 	w.write(spot(&b, "Wanderer2", 11.0, 8.0)); // someone on its cell
 	run(&mut w, 4, &a, "arrive", None);
 	run(&mut w, 5, &a, "move 8 8", None);
@@ -156,7 +163,8 @@ fn crowding() {
 	w.write(offer("o-2", &b, &a));
 	run(&mut w, 8, &a, "ost", None);
 	run(&mut w, 9, &b, "look", None);
-	assert!(said.iter().any(|r| r.contains("Dort steht schon Wanderer2")), "{said:?}");
+	// at scale 2 the refused second leg of a double step keeps the first and tells it as an error message (default.ts step)
+	assert!(said.iter().any(|r| r.contains("Dort steht schon Wanderer2")) || w.entries_with("Dort steht schon Wanderer2") >= 1, "{said:?}");
 	assert!(w.entries_with(r#""Notice""#) >= 1, "no notice");
 }
 
@@ -984,7 +992,7 @@ fn growing() {
 		let mut put = 0;
 		for (x, y) in cells {
 			if put >= want { break; }
-			if skip(x, y) || !used.insert(format!("{room} {x} {y}")) { continue; } plots += 1; put += 1; w.write(print(room, &format!("p-{plots}"), x, y, 1.0, 1.0)); }
+			if skip(x, y) || !used.insert(format!("{room} {x} {y}")) { continue; } plots += 1; put += 1; w.write_raw(print(room, &format!("p-{plots}"), x, y, 1.0, 1.0)); }
 	};
 	w.compare("setup");
 	w.tick("epoch");
@@ -1663,7 +1671,7 @@ fn the_wild() {
 	let mut f = w.peek(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-1" } }).unwrap().get("fields").cloned().unwrap();
 	assert!(w.take(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-1" } }));
 	walk::j_set(&mut f, "keeper", obj! { "kind" => "katze", "fedUntilWorldMs" => 9e15 });
-	w.write(obj! { "type" => "Building", "fields" => f });
+	w.write_raw(obj! { "type" => "Building", "fields" => f });
 	w.write(obj! { "type" => "Building", "fields" => { let mut x = building("h-2", "huette", "Hütte", 18.0, 13.0, (2.0, 2.0), 2).get("fields").cloned().unwrap(); walk::j_set(&mut x, "keeper", obj! { "kind" => "hund", "fedUntilWorldMs" => 9e15 }); x } });
 	assert!(w.take(obj! { "type" => "Item", "fields" => obj! { "location" => "h-1", "proto" => "mausefalle" } }));
 	// the job as the worker runs it
@@ -2040,7 +2048,7 @@ fn crossing_regions() {
 	w.region("west");
 	let mut f = moved.get("fields").cloned().unwrap();
 	walk::j_set(&mut f, "location", cou.get("fields").and_then(|c| c.get("courierId")).cloned().unwrap());
-	w.write(obj! { "type" => "Item", "fields" => f });
+	w.write_raw(obj! { "type" => "Item", "fields" => f });
 	w.write(obj! { "type" => "Courier", "fields" => cou.get("fields").cloned().unwrap() });
 	assert_eq!(deliver(&mut w, "a courier again"), 1.0);
 	// by ferry to the north and back, with the pack
@@ -2049,7 +2057,7 @@ fn crossing_regions() {
 	let h = w.peek(obj! { "type" => "Handover" }).expect("the handover");
 	deliver(&mut w, "the ferry north");
 	// a try that died after the character arrived: the order back, a thing of the pack still here
-	w.write(obj! { "type" => "Handover", "fields" => h.get("fields").cloned().unwrap() });
+	w.write_raw(obj! { "type" => "Handover", "fields" => h.get("fields").cloned().unwrap() });
 	w.write(thing(&world, "t-1", "muenze", &a));
 	assert_eq!(deliver(&mut w, "the ferry again"), 1.0);
 	w.region("nord");
@@ -2186,7 +2194,8 @@ fn roads_and_insides() {
 	let cells: Vec<(f64, f64)> = road.as_ref().and_then(|r| r.get("cells")).and_then(Json::as_array).map(|c| c.iter().map(|c| (c.get("x").and_then(Json::as_f64).unwrap(), c.get("y").and_then(Json::as_f64).unwrap())).collect()).unwrap_or_default();
 	assert!(!cells.is_empty(), "the road has no trace: {road:?}");
 	let first = cells[0];
-	stand(&mut w, 1, "graue-bucht", first.0, first.1);
+	let s = w.scale();
+	stand(&mut w, 1, "graue-bucht", first.0 / s, first.1 / s);
 	for (who, line) in [(&a, "liefere stein an straße"), (&a, "liefere 3 stein an straße"), (&a, "liefere treibholz an straße"), (&a, "liefere muschel an straße"), (&a, "straße"), (&a, "arbeite an der straße"), (&g, "arbeite an der straße")] { run(&mut w, who, line); }
 	for (who, line) in [(&a, "liefere 11 stein an straße"), (&a, "liefere 2 treibholz an straße"), (&a, "liefere stein an straße")] { run(&mut w, who, line); }
 	for _ in 0..40 { run(&mut w, &a, "arbeite an der straße"); if w.entries_with(r#""state":"built""#) > 0 { break; } }

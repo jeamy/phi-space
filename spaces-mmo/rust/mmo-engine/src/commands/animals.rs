@@ -91,7 +91,7 @@ async fn house_here(c: &Ctx, d: &Json, prefer: &dyn Fn(&Json) -> bool) -> Result
 	let me = me_xy(c);
 	let fit = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().any(|e| { let f = fields(e); is_house(d, f) && dist_to(me, Rect::of(f)) <= beside() && at_cell(c, f) && prefer(f) });
 	let pick = |b: &Json| is_house(d, b) && (!fit || prefer(b));
-	let Ok(b) = take_near(c, "Building", "buildId", 1.0, &pick).await? else { return not_understood(format!("Geh direkt neben einen Stall ({}).", house_names(c, d))) };
+	let Ok(b) = take_near(c, "Building", "buildId", beside(), &pick).await? else { return not_understood(format!("Geh direkt neben einen Stall ({}).", house_names(c, d))) };
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let h = settle_herd(&c.space, c.txn().unwrap_or(""), c.w(), &b, now).await?;
 	if h.born > 0.0 {
@@ -296,7 +296,7 @@ async fn fuettere(c: &mut Ctx, arg: &str) -> Result<()> {
 }
 
 async fn keep_at(c: &mut Ctx, it: &Json, kp: &Json) -> Result<()> {
-	let Ok(b) = take_near(c, "Building", "buildId", 1.0, &|b: &Json| mine(c, b) && !j::b(b, "keeper")).await? else { return not_understood(format!("Geh direkt neben einen Bau von dir, an dem noch niemand wacht; dort bleibt {}.", txt(j::at(kp, "acc")))) };
+	let Ok(b) = take_near(c, "Building", "buildId", beside(), &|b: &Json| mine(c, b) && !j::b(b, "keeper")).await? else { return not_understood(format!("Geh direkt neben einen Bau von dir, an dem noch niemand wacht; dort bleibt {}.", txt(j::at(kp, "acc")))) };
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let me = c.char_id().to_owned();
 	let Some(e) = c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => me.as_str() }), NO_WAIT, c.txn()).await? else { return refuse(format!("{} ist gerade nicht greifbar; bitte noch einmal.", txt(j::at(it, "name")))) };
@@ -310,7 +310,7 @@ async fn keep_at(c: &mut Ctx, it: &Json, kp: &Json) -> Result<()> {
 
 async fn keeper_out(c: &mut Ctx, kp: &Json) -> Result<()> {
 	let kind = j::at(kp, "key").clone();
-	let Ok(b) = take_near(c, "Building", "buildId", 1.0, &|b: &Json| mine(c, b) && *j::at(j::at(b, "keeper"), "kind") == kind).await? else { return refuse(format!("Neben dir wacht {} von dir.", txt(j::at(kp, "none")))) };
+	let Ok(b) = take_near(c, "Building", "buildId", beside(), &|b: &Json| mine(c, b) && *j::at(j::at(b, "keeper"), "kind") == kind).await? else { return refuse(format!("Neben dir wacht {} von dir.", txt(j::at(kp, "none")))) };
 	let one = c.space.read_all(&tmpl("Item", obj! { "location" => j::at(&b, "buildId").clone(), "proto" => j::at(kp, "proto").clone() }), None).await?.into_iter().next();
 	let e = match &one { Some(o) => c.space.take_if_exists(&obj! { "id" => j::at(o, "id").clone() }, NO_WAIT, c.txn()).await?, None => None };
 	let Some(e) = e else { return refuse("Das Tier ist gerade nicht greifbar; bitte noch einmal.") };
@@ -323,7 +323,7 @@ async fn keeper_out(c: &mut Ctx, kp: &Json) -> Result<()> {
 async fn feed_keeper(c: &mut Ctx, kp: Option<&Json>, arg: &str) -> Result<()> {
 	let d = animals_of(c)?;
 	let want_kind = kp.map(|k| j::at(k, "key").clone());
-	let Ok(b) = take_near(c, "Building", "buildId", 1.0, &|b: &Json| j::b(b, "keeper") && want_kind.as_ref().is_none_or(|k| j::at(j::at(b, "keeper"), "kind") == k)).await? else {
+	let Ok(b) = take_near(c, "Building", "buildId", beside(), &|b: &Json| j::b(b, "keeper") && want_kind.as_ref().is_none_or(|k| j::at(j::at(b, "keeper"), "kind") == k)).await? else {
 		return not_understood(kp.map_or_else(|| "Neben dir ist kein Tier zu füttern.".to_owned(), |k| format!("Neben dir wacht {}.", txt(j::at(k, "none")))));
 	};
 	let k = keeper_of(c, &b);

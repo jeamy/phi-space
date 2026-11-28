@@ -35,7 +35,7 @@ pub fn proto_name(w: &Json, key: &str) -> String { j::by(j::a(w, "prototypes"), 
 /// `millHere`: the mill beside the actor, taken in the transaction (one another `mahle` holds is waited for).
 async fn mill_here(c: &Ctx, m: &Json) -> Result<Json> {
 	let plan = j::at(m, "plan").clone();
-	match take_near(c, "Building", "buildId", 1.0, &|b: &Json| j::at(b, "plan") == &plan).await? {
+	match take_near(c, "Building", "buildId", beside(), &|b: &Json| j::at(b, "plan") == &plan).await? {
 		Ok(f) => Ok(f),
 		Err(_) => not_understood(format!("Geh direkt neben eine {}.", mill_name(c, m))),
 	}

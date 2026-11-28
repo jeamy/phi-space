@@ -67,3 +67,16 @@ test("the Rust engine's rules.rs has the same rows, values and kinds", () => {
 	assert.deepEqual([...rust.keys()].sort(), Object.keys(RULE_TABLE).sort());
 	for (const [name, row] of Object.entries(RULE_TABLE)) assert.deepEqual(rust.get(name), { kind: row.kind, value: row.value }, name);
 });
+
+test("no takeNear of either engine passes its reach as a number: a length comes from the rule table", async () => {
+	// found by the engine walks at scale 2 (2026-11-28): mill, animals, wild and shop took a building or field within 1,
+	// so at scale 2 one standing beside it by BESIDE was refused
+	const { readdirSync } = await import("node:fs");
+	const literal: string[] = [];
+	for (const [dir, ext, call] of [["../server/engine/commands", ".ts", /takeNear(?:<\w+>)?\(c, "\w+", "\w+", ([^,)]+)/g], ["../rust/mmo-engine/src/commands", ".rs", /take_near\(c, "\w+", "\w+", ([^,)]+)/g]] as const) {
+		for (const f of readdirSync(join(import.meta.dirname, dir)).filter((f) => f.endsWith(ext))) {
+			for (const m of readFileSync(join(import.meta.dirname, dir, f), "utf8").matchAll(call)) if (/^\s*[\d.]+\s*$/.test(m[1]!)) literal.push(`${f}: ${m[0]}`);
+		}
+	}
+	assert.deepEqual(literal, []);
+});

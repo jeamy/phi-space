@@ -32,7 +32,7 @@ const millName = (c: CommandCtx, m: MillDef) => planOf(c.world, m.plan)?.name ??
 /** The mill beside the actor, taken in the transaction; one another `mahle` holds right now is waited for through its
  *  cells (takeNear), so grinders arriving at once queue instead of hearing there is no mill. */
 async function millHere(c: CommandCtx, m: MillDef): Promise<BuildingFields> {
-	const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => b.plan === m.plan);
+	const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => b.plan === m.plan);
 	if ("f" in r) return r.f;
 	throw new NotUnderstood(`Geh direkt neben eine ${millName(c, m)}.`);
 }

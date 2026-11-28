@@ -36,7 +36,7 @@ async fn sales_tax(c: &Ctx) -> Result<Option<(f64, Json)>> {
 	let store = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), c.txn()).await?.iter().map(|e| fields(e).clone()).find(|b| plan_of(c.w(), j::s(b, "plan")).is_some_and(|p| j::b(p, "store")));
 	Ok(store.map(|b| (tax, j::at(&b, "buildId").clone())))
 }
-async fn take(c: &Ctx, plan: &str) -> Result<Option<Json>> { Ok(take_near(c, "Building", "buildId", 1.0, &|b: &Json| j::s(b, "plan") == plan).await?.ok()) }
+async fn take(c: &Ctx, plan: &str) -> Result<Option<Json>> { Ok(take_near(c, "Building", "buildId", beside(), &|b: &Json| j::s(b, "plan") == plan).await?.ok()) }
 fn owner(c: &Ctx, b: &Json) -> bool { c.account.as_ref().is_some_and(|a| j::at(a, "accountId") == j::at(b, "accountId")) }
 fn with_turnover(b: &Json, more: f64) -> Json { let mut nb = b.clone(); j::set(&mut nb, "turnover", j::no(b, "turnover").unwrap_or(0.0) + more); nb }
 fn coin_of(c: &Ctx) -> String { txt(j::at(c.w(), "currency")) }

@@ -398,7 +398,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let mine_field = |f: &Json| acc.as_ref() == Some(j::at(f, "accountId")) || j::b(f, "open");
 	if let Some(fence) = j::ao(&wd, "fieldFence") {
 		if near(read("Field").await?).iter().any(mine_field) {
-			let Ok(f) = take_near(c, "Field", "fieldId", 1.0, &mine_field).await? else { return refuse("Der Acker ist gerade nicht greifbar; bitte noch einmal.") };
+			let Ok(f) = take_near(c, "Field", "fieldId", rules::beside(), &mine_field).await? else { return refuse("Der Acker ist gerade nicht greifbar; bitte noch einmal.") };
 			if j::b(&f, "fenced") { return refuse(format!("Um die {} steht schon ein Zaun.", field_name(&f))); }
 			pay_fence(c, fence, j::ao(&wd, "fieldFenceAlt")).await?;
 			let mut nf = f.clone();
@@ -411,7 +411,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let mine_coop = |b: &Json| acc.as_ref() == Some(j::at(b, "accountId")) && houses.contains(j::at(b, "plan"));
 	if let Some(fence) = j::ao(&wd, "coopFence") {
 		if near(read("Building").await?).iter().any(mine_coop) {
-			let Ok(b) = take_near(c, "Building", "buildId", 1.0, &mine_coop).await? else { return refuse("Der Stall ist gerade nicht greifbar; bitte noch einmal.") };
+			let Ok(b) = take_near(c, "Building", "buildId", rules::beside(), &mine_coop).await? else { return refuse("Der Stall ist gerade nicht greifbar; bitte noch einmal.") };
 			if j::b(&b, "fenced") { return refuse("Um den Stall steht schon ein Zaun."); }
 			pay_fence(c, fence, j::ao(&wd, "coopFenceAlt")).await?;
 			let mut nb = b.clone();

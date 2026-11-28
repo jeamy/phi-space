@@ -14,7 +14,7 @@ export type RuleKind = "length" | "area";
 export type RuleRow = { value: number; kind: RuleKind; places: string };
 
 export const RULE_TABLE = {
-	BESIDE: { value: 1, kind: "length", places: "stand beside an object, distTo <= (30 places in the server: build, animals, interior, fishing, chapel, festival, mill, quarry, townhall, cart, wild; the refusing form > in sleep.ts and shop.ts); the ring beside, 1 to BESIDE (build.ts besideRects, npc/economy.ts stepBeside); the client's pre-checks" },
+	BESIDE: { value: 1, kind: "length", places: "stand beside an object, distTo <= (30 places in the server: build, animals, interior, fishing, chapel, festival, mill, quarry, townhall, cart, wild; the refusing form > in sleep.ts and shop.ts; the reach of takeNear in mill, animals, wild and shop); the ring beside, 1 to BESIDE (build.ts besideRects, npc/economy.ts stepBeside); the client's pre-checks" },
 	REACH_POINT: { value: 1, kind: "length", places: "reach a point: pick up an item (default.ts take), the own cart (cart.ts), the client's fetch" },
 	FEED_FIRE: { value: 1, kind: "length", places: "close enough to feed a fire (default.ts put, > is too far; npc/settlers.ts, npc/economy.ts, npc/requests.ts; the client walks there first)" },
 	FIRE_CLEARANCE: { value: 1, kind: "length", places: "no building this close to a fire (build.ts)" },
