@@ -86,6 +86,30 @@ test("the effective time never goes back and jumps wait for review", async () =>
 	} finally { s.close(); }
 });
 
+test("a running service keeps its floor: a restart after quiet days is no jump, a step while it was down still is", async () => {
+	const dir = join(scratch(), "state");
+	const c = clock(5_000_000);
+	let s = await DeploymentState.open({ dir, clock: c.now, maxClockJumpMs: HOUR });
+	try {
+		s.acceptClock();
+		// three quiet hours with the service up: no session, no receipt, only the hourly keeping
+		for (let i = 0; i < 6; i++) { c.t += 30 * MIN; assert.equal(s.keepTime(), c.t); }
+		assert.equal(s.timeFloor(), c.t);
+	} finally { s.close(); }
+	s = await DeploymentState.open({ dir, clock: c.now, maxClockJumpMs: HOUR });
+	try {
+		assert.equal(s.now(), c.t, "the restart is no jump");
+		// down for two hours: the step waits for review, and keeping the time does not accept it
+		s.close();
+		c.t += 2 * HOUR;
+		s = await DeploymentState.open({ dir, clock: c.now, maxClockJumpMs: HOUR });
+		const floor = s.timeFloor();
+		assert.equal(s.keepTime(), null);
+		assert.equal(s.timeFloor(), floor);
+		assert.throws(() => s.now(), ClockJump);
+	} finally { s.close(); }
+});
+
 test("the login index is a replaceable lookup aid", async () => {
 	const s = await DeploymentState.open({ dir: null });
 	try {

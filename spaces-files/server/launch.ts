@@ -8,6 +8,7 @@
 //   FILES_MEM=1             in memory, throwaway (no operator socket)
 //   FILES_LIMITS=…/limits.json  overrides of the filesystem limits (server/limits.ts), checked on start
 //   FILES_UPKEEP_MS         how often each tenant's upkeep runs (default 600000; 0 turns it off)
+//   FILES_TIME_KEEP_MS      how often the running service persists its time floor (default 3600000; 0: only at start and close)
 //   FILES_MOUNTS=…/mounts.json  read-only directory mounts, each the workspace @<name> (server/mounts.ts)
 //   FILES_SPACE_SERVER      the Space process (server/store.ts): unset or `ts` runs server/space-host.ts, a path names a
 //                           binary with its command line (the Rust one), `inprocess` keeps the store in this process;
@@ -129,6 +130,11 @@ const upkeepMs = Number(env.FILES_UPKEEP_MS || 600_000);
 if (upkeepMs > 0) setInterval(() => {
 	void (async () => { for (const t of await service!.tenants()) await service!.maintainTenant(t).catch(() => {}); })().catch(() => {});
 }, upkeepMs).unref();
+// the time floor kept while the service runs (plan section 6.2): a restart after quiet days is no clock jump; only a
+// step while it was down, or a jump while it runs, still waits for `operator accept-clock`
+const keepMs = Number(env.FILES_TIME_KEEP_MS || 3_600_000);
+service!.state.keepTime();
+if (keepMs > 0) setInterval(() => { try { if (service!.state.keepTime() === null) console.error("[files] the clock jumped ahead; operator accept-clock after review"); } catch { /* tried again next time */ } }, keepMs).unref();
 for (const n of notes) console.log(`[files] ${n}`);
 // the tests wait for this line
 console.log(`[files] ready (store ${service.storePath ?? "memory"})`);

@@ -190,6 +190,15 @@ export class DeploymentState {
 
 	timeFloor(): number { return this.#meta("time_floor"); }
 
+	/** Persists the current time as the floor while the service runs (launch.ts, hourly, and at close), so a restart
+	 *  after quiet days finds a recent floor instead of a clock jump; a jump itself is not accepted here (null). */
+	keepTime(): number | null {
+		let t: number;
+		try { t = this.now(); } catch (e) { if (e instanceof ClockJump) return null; throw e; }
+		this.commitFloor(t);
+		return t;
+	}
+
 	// ---------------------------------------------------------------- identity, sequence, backup (section 6.6)
 
 	/** Random at creation, kept by a backup and its restore: a state from another deployment is never taken. */

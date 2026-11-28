@@ -2027,6 +2027,7 @@ export class FilesService {
 		await this.#stopControl();
 		await this.host.close(ctx);
 		await this.store.close();
+		try { this.state.keepTime(); } catch { /* a state that cannot write keeps its last floor */ }
 		this.state.close();
 		this.#standby?.close();
 	}
