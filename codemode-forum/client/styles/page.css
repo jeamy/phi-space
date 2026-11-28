@@ -84,7 +84,8 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-live.is-live::before { color: var(--success); }
 .fp-pane { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .fp-pane > h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.fp-pane--files { grid-area: files; position: sticky; top: 64px; }
+/* the files column stays in view and scrolls on its own when it is taller than the window */
+.fp-pane--files { grid-area: files; position: sticky; top: 64px; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .fp-pane--table { grid-area: table; }
 .fp-pane--plan { grid-area: plan; }
 .fp-pane .panel { background: transparent; border: 0; padding: 0; margin: 12px 0; }
@@ -108,14 +109,14 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 	main.fp-room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "bar bar" "table plan"; }
 	.fp-filesbtn { display: inline-flex; }
 	.fp-pane--files { display: none; }
-	.fp-room--drawer .fp-pane--files { display: block; position: fixed; z-index: 6; top: 56px; left: 0; bottom: 0; width: min(340px, 88vw); overflow-y: auto; border-radius: 0 12px 12px 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+	.fp-room--drawer .fp-pane--files { display: block; position: fixed; z-index: 6; top: 56px; left: 0; bottom: 0; width: min(340px, 88vw); overflow-y: auto; max-height: none; border-radius: 0 12px 12px 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
 }
 
 /* below 760 px: one pane, the three at the bottom */
 @media (max-width: 760px) {
 	main.fp-room { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "pane"; padding: 10px 10px calc(76px + env(safe-area-inset-bottom)); }
 	.fp-filesbtn { display: none; }
-	.fp-pane--files, .fp-pane--table, .fp-pane--plan, .fp-room--drawer .fp-pane--files { display: none; position: static; grid-area: pane; width: auto; box-shadow: none; border-radius: 12px; }
+	.fp-pane--files, .fp-pane--table, .fp-pane--plan, .fp-room--drawer .fp-pane--files { display: none; position: static; grid-area: pane; width: auto; box-shadow: none; border-radius: 12px; max-height: none; overflow: visible; }
 	.fp-room--files .fp-pane--files, .fp-room--table .fp-pane--table, .fp-room--plan .fp-pane--plan { display: block; }
 	.fp-tabs { display: flex; position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; align-items: center; gap: 4px; padding: 6px 10px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: var(--header-bg); border-top: 1px solid var(--line); }
 	.fp-tabs a { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
