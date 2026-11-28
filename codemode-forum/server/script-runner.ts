@@ -37,7 +37,7 @@ function socketChannel(path: string, head: unknown): Channel {
 }
 
 /** A VM for one execution: the start goes down the channel, each exchange comes up as a line and its reply goes down. */
-function remoteOn(open: () => Channel, maxMemory: number, onOpen: (c: Channel) => void): CodemodeRemote {
+function remoteOn(open: () => Channel, maxMemory: number, onOpen: (c: Channel) => void, refused: { message?: string }): CodemodeRemote {
 	return {
 		async execute(request, exchange) {
 			const ch = open();
@@ -46,7 +46,8 @@ function remoteOn(open: () => Channel, maxMemory: number, onOpen: (c: Channel) =
 			try {
 				for await (const line of ch.lines) {
 					let messages: CodemodeRemoteMessage[];
-					try { messages = (JSON.parse(line) as { m: CodemodeRemoteMessage[] }).m; } catch { break; }
+					// a line without messages is the worker's own answer (busy, no request): the run fails with its words
+					try { const got = JSON.parse(line) as { m?: CodemodeRemoteMessage[]; message?: unknown }; if (!Array.isArray(got.m)) { refused.message = String(got.message ?? "the sandbox's worker refused the script").slice(0, 200); break; } messages = got.m; } catch { break; }
 					const reply: CodemodeRemoteReply = await exchange(messages);
 					ch.send(JSON.stringify(reply));
 					if (messages.some((m) => (m as { type?: string }).type === "done" || (m as { type?: string }).type === "failure")) break;
@@ -65,9 +66,10 @@ export async function runScript(code: string, o: { iso: Isolation; hide: string[
 	const lim = scriptLimits(), maxMemory = lim.memoryMb << 20, began = Date.now(), reads: string[] = [];
 	const channels: Channel[] = [];
 	let waited = 0, waiting = 0, since = 0, cut = false;
+	const refused: { message?: string } = {};
 	const open = o.iso.mode === "worker" ? (() => socketChannel((o.iso as { socket: string }).socket, { script: true, ms: lim.ms + START_MS + 60_000 })) : (() => childChannel(o.iso as { mode: "unshare" } | { mode: "contained" }, o.hide, 64 + lim.memoryMb));
 	const sandbox = new RemoteCodemodeSandbox({
-		remote: () => remoteOn(open, maxMemory, (c) => channels.push(c)),
+		remote: () => remoteOn(open, maxMemory, (c) => channels.push(c), refused),
 		// the deadline is kept by the watch below; this one only ends a run that waits on its reads for long
 		timeoutMs: lim.ms + START_MS + 60_000, memoryLimitBytes: maxMemory, interruptBudget: BUDGET,
 		globals: [{ name: "read", spread: true, description: "the text of a file of the task's sources, e.g. read(\"docs:stars.csv\")", execute: async (args: unknown) => {
@@ -89,7 +91,7 @@ export async function runScript(code: string, o: { iso: Isolation; hide: string[
 	const output = res.output.filter((x) => x.type === "text").map((x) => (x as { text: string }).text).join("\n").slice(0, 4000);
 	if (!res.ok) {
 		const kind = cut || res.error.kind === "timeout" ? "timeout" : res.error.kind;
-		const error = kind === "timeout" ? `it ran longer than ${lim.ms} ms` : `${res.error.name ? `${res.error.name}: ` : ""}${res.error.message}`.slice(0, 600);
+		const error = kind === "timeout" ? `it ran longer than ${lim.ms} ms` : refused.message ?? `${res.error.name ? `${res.error.name}: ` : ""}${res.error.message}`.slice(0, 600);
 		return { ok: false, error, kind, ...(output ? { output } : {}), reads, ms: kind === "timeout" ? lim.ms : ms };
 	}
 	let value: string;
