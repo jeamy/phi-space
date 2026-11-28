@@ -37,7 +37,8 @@ state inside it. Phase 4 added the transports that carry sessions: the browser a
 
 The application is a directory of its own and depends on the library as `"phi-spaces": "file:../spaces"`, importing
 only `phi-spaces` and its exported subpaths. It runs as the service and its Space process (TypeScript or the Rust
-`files-space`); on big as one container behind nginx at https://spaces-files.eibrain.org, with password sign-in
+`files-space`); on big as one container behind nginx at https://spaces-files.eibrain.org, signing in through the provider
+id.eibrain.org since FORUM phase 12 and serving the forum's sources container as an agent host over TLS
 (`npm run docker:big:rust:up`, operator guide section 11); nano runs nothing of it. Docker also serves the replica
 test bed (`npm run testbed:replica`; the plan's section 2 and section 8). Its Spaces are never shown by the dashboard.
 
