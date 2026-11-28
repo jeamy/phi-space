@@ -9,6 +9,7 @@
 //   … backup <file> (FILES_BACKUP_KEY) | backup-state <file> | rotate-content-key           (against the running service; FILES_STATE_BACKUP_KEY)
 //   … roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject>
 //   … mark-reconciled <tenant> | restore-status | rebind-actor <tenant> <userId> <issuer> <subject>
+//   … accept-clock   (after review: the clock stepped further ahead than allowed, e.g. a restart after a quiet day)
 //   … health | metrics | maintain [tenant] | compact
 //   … new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby   (offline: the service stopped)
 //   (root: npm --prefix spaces-files run operator -- …; FILES_STATE_DIR names the state directory)
@@ -46,6 +47,8 @@ export async function serveOperator(svc: FilesService, stateDir: string): Promis
 			case "enrollHost": return svc.createHostEnroll(String(a.peerId), (a.tenants as string[]).map(String), String(a.tokenHash));
 			case "revokeHost": return { revoked: await svc.revokeHosts(String(a.peerId)) };
 			case "hosts": return svc.listHosts();
+			// a forward step of the clock beyond the bound (section 6.2) stops sessions, IDs and cleanup until reviewed
+			case "acceptClock": { const now = svc.state.acceptClock(); svc.state.operatorAudit("acceptClock", { now }); return { now: new Date(now).toISOString() }; }
 			case "rebindActor": return svc.rebindActor(String(a.tenantId), a.actorId, { issuer: a.issuer, subject: a.subject });
 			case "health": return svc.health();
 			case "maintain": return Promise.all((a.tenantId ? [String(a.tenantId)] : await svc.tenants()).map(async (t) => ({ tenantId: t, ...(await svc.maintainTenant(t)) })));
@@ -129,6 +132,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		: cmd === "enroll-host" && rest.length === 2 ? { op: "enrollHost", args: { peerId: rest[0], tenants: rest[1].split(",").filter(Boolean), tokenHash: hashToken(token) } }
 		: cmd === "revoke-host" && rest.length === 1 ? { op: "revokeHost", args: { peerId: rest[0] } }
 		: cmd === "rebind-actor" && rest.length === 4 ? { op: "rebindActor", args: { tenantId: rest[0], actorId: rest[1], issuer: rest[2], subject: rest[3] } }
+		: cmd === "accept-clock" ? { op: "acceptClock" }
 		: cmd === "hosts" ? { op: "hosts" }
 		: cmd === "health" ? { op: "health" }
 		: cmd === "maintain" && rest.length <= 1 ? { op: "maintain", args: rest.length ? { tenantId: rest[0] } : {} }
@@ -139,7 +143,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		: cmd === "passwords" ? { op: "passwords" }
 		: null;
 	if (!call) {
-		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | hosts | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
+		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | accept-clock | hosts | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
 		process.exit(2);
 	}
 	const t = socketTransport({ path: join(stateDir, OPERATOR_SOCKET) });

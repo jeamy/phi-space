@@ -73,6 +73,8 @@ test("launched with FILES_AGENT_NET behind a proxy: the listener with its own ce
 			const r = await again.passwordSignIn("lea", "correct horse battery");
 			assert.match(r.body, /no access to any tenant/, "the old identity signs in nowhere");
 			assert.match(await op("rebind-actor", "acme", "lea", "https://id.example/realms/phi", "f7307df9"), /"status": "unchanged"/);
+			// the operator accepts a reviewed clock step (nothing jumped here: it only moves the floor to now)
+			assert.match(await op("accept-clock"), /"now": "20\d\d-/);
 			// the agent and lea's file are untouched
 			assert.equal((await agent.read("lea", "plan.md")).bytes.toString(), "saved by the room");
 		} finally { transport.close(); }

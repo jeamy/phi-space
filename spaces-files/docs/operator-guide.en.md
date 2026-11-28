@@ -458,3 +458,8 @@ provider's issuer and the account's subject (Keycloak: the user's ID). The old i
 the user's sessions end, and the step is in the operator audit. Then `FILES_LOGIN=oidc` with `FILES_OIDC_ISSUER`,
 `FILES_OIDC_CLIENT_ID` and `FILES_OIDC_CLIENT_SECRET` in `.env` (a client of its own at the provider, its redirect URI
 `https://spaces-files.eibrain.org/auth/callback`), `docker:big:rust:up`, and `remove-password <user>` for each.
+
+**A restart after a quiet day.** The effective clock never moves more than a day ahead of the last time the
+deployment state recorded (section 6.2): a service that saw no session, operation ID or receipt for longer and is then
+restarted refuses sign-ins and operations with "the clock jumped … ahead". After checking the host's clock (`date -u`,
+NTP), `docker:operator -- accept-clock` accepts the step; it is in the operator audit.
