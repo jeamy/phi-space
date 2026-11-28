@@ -14,6 +14,7 @@ import type { ChildProcess } from "node:child_process";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { checkLimits, checkRoom, effectiveLimits } from "../server/settings.ts";
 import { answerAad, loginKeys, open, seal } from "../server/seal.ts";
+import { localRedirect } from "../client/lib/login.ts";
 
 const TOKEN = "pw-providers-test";
 type Srv = Awaited<ReturnType<typeof startServer>>;
@@ -191,4 +192,14 @@ test("a model process killed during a login: the login lapses, is not run again,
 		const ended = await until("the cancelled login", async () => { const l = await loginOf(c.srv, j2); return l && l.state !== "running" ? l : null; });
 		assert.deepEqual([ended.state, ended.error], ["failed", "The login was cancelled"]);
 	} finally { await tearDown(c); }
+});
+
+test("a sign-in whose only callback is this machine's own: the page says the error page is expected and asks for its address", () => {
+	const chatgpt = "https://auth.openai.com/oauth/authorize?client_id=x&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&state=s";
+	assert.equal(localRedirect(chatgpt), "http://localhost:1455");
+	assert.equal(localRedirect("https://a.example/authorize?redirect_uri=http%3A%2F%2F127.0.0.1%3A8085%2Fcb"), "http://127.0.0.1:8085");
+	assert.equal(localRedirect("https://a.example/authorize?redirect_uri=https%3A%2F%2Fcodeforum.example%2Fcb"), null, "a callback the browser reaches");
+	assert.equal(localRedirect("https://a.example/authorize"), null);
+	assert.equal(localRedirect("not a url"), null);
+	assert.equal(localRedirect(undefined), null);
 });

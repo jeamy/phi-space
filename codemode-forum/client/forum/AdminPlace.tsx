@@ -5,6 +5,7 @@
 // and the limits within the operator's ceilings. Administrators only; the server checks every request again.
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api.ts";
+import { localRedirect } from "../lib/login.ts";
 import type { Lang } from "../lib/theme.ts";
 import { Act, Choice, Field, Tick } from "./controls.tsx";
 import { Skeleton } from "./ForumPage.tsx";
@@ -24,7 +25,9 @@ const A = {
 		providers: "Modelle und Anbieter", noProcs: "Kein Modell-Prozess meldet sich. Läuft er?", filter: "Anbieter suchen", more: (n: number) => `${n} weitere Anbieter ohne Zugang`,
 		key: "Schlüssel eintragen", signIn: "Anmelden", test: "Testen", remove: "Entfernen", none: "kein Zugang", fromEnv: (s: string) => `aus ${s}`, stored: "gespeichert", oauth: "angemeldet", apiKey: "Schlüssel",
 		llmOff: "Modellaufrufe sind in diesem Prozess aus (FORUM_LLM): Anmelden geht, Testen nicht.", running: "Anmeldung läuft", cancel: "Abbrechen", send: "Senden", answer: "Antwort",
-		openLink: "Link öffnen", deviceCode: "Gib diesen Code dort ein:", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …",
+		openLink: "Link öffnen", deviceCode: "Gib diesen Code dort ein:",
+		localBack: (host: string) => `Nach der Anmeldung schickt der Anbieter deinen Browser an ${host}. Diese Adresse gibt es nur bei dem Programm, das sich anmeldet, nicht bei dir: dein Browser zeigt dann eine Fehlerseite wie „Verbindung abgelehnt“. Das ist so gewollt. Kopiere die ganze Adresse aus der Adresszeile dieser Fehlerseite und füge sie unten ein.`,
+		pasteHere: "Adresse der Fehlerseite (beginnt mit http://localhost…)", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …",
 		testOk: (m: string, ms: number) => `Antwortet (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test fehlgeschlagen:", removed: "Zugang entfernt.",
 		research: "Recherche", researchOn: "Die Modelle dürfen im Web suchen (wo der Raum es erlaubt)", researchDay: (n: number) => `Höchstens ${n} Suchen am Tag für alle Räume zusammen (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
@@ -35,7 +38,9 @@ const A = {
 		providers: "Models and providers", noProcs: "No model process reports. Is it running?", filter: "Find a provider", more: (n: number) => `${n} more providers without access`,
 		key: "Enter a key", signIn: "Sign in", test: "Test", remove: "Remove", none: "no access", fromEnv: (s: string) => `from ${s}`, stored: "stored", oauth: "signed in", apiKey: "key",
 		llmOff: "Model calls are off in this process (FORUM_LLM): signing in works, testing does not.", running: "Login in progress", cancel: "Cancel", send: "Send", answer: "Answer",
-		openLink: "Open the link", deviceCode: "Enter this code there:", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …",
+		openLink: "Open the link", deviceCode: "Enter this code there:",
+		localBack: (host: string) => `After signing in, the provider sends your browser to ${host}. That address exists only for the program signing in, not on your computer, so your browser shows an error page such as "connection refused". That is expected: copy the whole address from that page's address bar and paste it below.`,
+		pasteHere: "Address of the error page (starts with http://localhost…)", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …",
 		testOk: (m: string, ms: number) => `Answers (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test failed:", removed: "Access removed.",
 		research: "Research", researchOn: "The models may search the web (where the room allows it)", researchDay: (n: number) => `At most ${n} searches a day for all rooms together (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
@@ -126,12 +131,18 @@ function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: ()
 	const [value, setValue] = useState("");
 	if (login.state !== "running") return <p className={login.state === "done" ? "fp-meta" : "fp-error"} role="status">{login.state === "done" ? a.done : `${a.failed} ${login.error ?? ""}`}</p>;
 	const open = [...login.prompts].reverse().find((x) => x.prompt);
+	const pastesBack = login.prompts.some((x) => x.event?.type === "auth_url" && !!localRedirect(x.event.url));
 	const send = () => act(async () => { await api("/admin/providers/answer", { loginId: login.loginId, promptId: open!.promptId, value }); setValue(""); });
 	return (
 		<div className="fp-login" role="group" aria-label={a.running}>
 			{login.prompts.filter((x) => x.event).map((x) => {
 				const e = x.event!;
-				if (e.type === "auth_url") return <p key={x.promptId}>{e.instructions ?? ""} <a href={e.url} target="_blank" rel="noopener noreferrer">{a.openLink}</a></p>;
+				if (e.type === "auth_url") {
+					const back = localRedirect(e.url);
+					return back
+						? <div key={x.promptId}><p><a href={e.url} target="_blank" rel="noopener noreferrer">{a.openLink}</a></p><p className="fp-note" role="note">{a.localBack(back)}</p></div>
+						: <p key={x.promptId}>{e.instructions ?? ""} <a href={e.url} target="_blank" rel="noopener noreferrer">{a.openLink}</a></p>;
+				}
 				if (e.type === "device_code") return <p key={x.promptId}>{a.deviceCode} <code className="fp-code">{e.userCode}</code> <a href={e.verificationUri} target="_blank" rel="noopener noreferrer">{e.verificationUri}</a></p>;
 				return <p key={x.promptId} className="fp-meta">{e.message}{(e.links ?? []).map((l) => <span key={l.url}> <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label ?? l.url}</a></span>)}</p>;
 			})}
@@ -143,7 +154,7 @@ function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: ()
 							{(open.prompt.options ?? []).map((o) => <option key={o.id} value={o.id}>{o.label}{o.description ? ` (${o.description})` : ""}</option>)}
 						</Choice>
 					) : (
-						<Field label={open.prompt.message} tip="loginanswer" lang={lang} type={open.prompt.type === "text" ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder={open.prompt.placeholder} value={value} onChange={(e) => setValue(e.target.value)} />
+						<Field label={open.prompt.type === "manual_code" && pastesBack ? a.pasteHere : open.prompt.message} tip="loginanswer" lang={lang} type={open.prompt.type === "secret" ? "password" : "text"} autoComplete="off" spellCheck={false} placeholder={open.prompt.placeholder} value={value} onChange={(e) => setValue(e.target.value)} />
 					)}
 					<Act type="submit" kind="primary" label={a.send} tip="loginanswer" lang={lang} disabled={!value} />
 				</form>
