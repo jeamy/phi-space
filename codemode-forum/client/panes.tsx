@@ -9,6 +9,7 @@ import { authHeaders } from "./lib/me.ts";
 import type { Answer, Block, Message, Objection, Outcome, PlanView, RunInfo, Snapshot, Table, Talk, TaskPicture } from "./lib/forum-types.ts";
 import type { Lang } from "./lib/theme.ts";
 import { renderSection } from "./lib/safe-markdown.ts";
+import type { ScriptRunView } from "./forum/Scripts.tsx";
 import type { Named, Text } from "./lib/texts.ts";
 
 /** One table's document: a version of it, optionally as the difference to another version, with the objections beside
@@ -29,6 +30,15 @@ export function DocPane({ t, lang, locale, rid, block, table, head, titled, resu
 		api<{ images: TaskPicture[] }>(`/rooms/${rid}/images/${block.blockId}`).then((x) => { if (!dead) setPics(x.images); }).catch(() => {});
 		return () => { dead = true; };
 	}, [rid, block.blockId, block.images]);
+	// the runs a section cites as script:<id> (server/scripts.ts) are shown beside it
+	const [runs, setRuns] = useState<ScriptRunView[]>([]);
+	const cites = (view?.doc.sections ?? []).some((x) => /\bscript:s[0-9a-f]{8}\b/.test(x.text));
+	useEffect(() => {
+		if (!cites) return;
+		let dead = false;
+		api<{ runs: ScriptRunView[] }>(`/rooms/${rid}/scripts?block=${block.blockId}`).then((x) => { if (!dead) setRuns(x.runs); }).catch(() => {});
+		return () => { dead = true; };
+	}, [rid, block.blockId, cites, view?.doc.version]);
 	const want = version || resultVersion || 0;
 	// the texts are fetched when the version asked for, the newest version or the state of the work changes
 	useEffect(() => {
@@ -119,6 +129,7 @@ export function DocPane({ t, lang, locale, rid, block, table, head, titled, resu
 									{editing === s.sectionId ? <SectionEditor t={t} lang={lang} rid={rid} block={block} table={table} section={s} done={() => setEditing(null)} />
 										: d ? (d.kind === "same" ? null : <DiffLines t={t} lines={d.lines} />) : s.rev === 1 && s.model !== "human" ? <p className="muted">{t.intent} {s.text}</p> : <div dangerouslySetInnerHTML={{ __html: s.html }} />}
 									<CitedPictures t={t} rid={rid} blockId={block.blockId} pics={pics.filter((x) => s.text.includes("`" + x.name + "`"))} />
+									<CitedScripts t={t} ids={[...new Set([...s.text.matchAll(/\bscript:(s[0-9a-f]{8})\b/g)].map((m) => m[1]!))]} runs={runs} />
 									{canEdit && editable && editing !== s.sectionId ? <Act label={t.editSection} tip="writesection" lang={lang} onClick={() => setEditing(s.sectionId)} /> : null}
 								</section>
 							);
@@ -138,6 +149,23 @@ export function DocPane({ t, lang, locale, rid, block, table, head, titled, resu
 }
 
 /** The pictures a section names, small, each with its name; a click opens the picture itself. */
+function CitedScripts({ t, ids, runs }: { t: Text; ids: string[]; runs: ScriptRunView[] }) {
+	if (!ids.length) return null;
+	return (
+		<div className="doc__scripts" role="group" aria-label={t.scriptsCited}>
+			{ids.map((sid) => {
+				const r = runs.find((x) => x.scriptId === sid);
+				return (
+					<details key={sid} className={`fp-run fp-run--${r ? (r.result.ok ? "ok" : "bad") : "bad"}`}>
+						<summary><code>script:{sid}</code> {r ? <>{r.result.ok ? t.scriptReturned : t.scriptFailed} <code>{String(r.result.ok ? r.result.value : r.result.error).slice(0, 120)}</code></> : <span className="muted">{t.scriptGone}</span>}</summary>
+						{r ? <pre className="fp-program" aria-label={t.scriptProgram}>{r.code}</pre> : null}
+					</details>
+				);
+			})}
+		</div>
+	);
+}
+
 function CitedPictures({ t, rid, blockId, pics }: { t: Text; rid: string; blockId: string; pics: TaskPicture[] }) {
 	if (!pics.length) return null;
 	return (

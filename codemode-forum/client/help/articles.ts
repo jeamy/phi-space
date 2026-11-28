@@ -786,6 +786,112 @@ A run on this task then goes on from that text, and the next save writes on top 
 		},
 	},
 	{
+		id: "help.topic.scripts",
+		section: "use",
+		plain: true,
+		title: { de: "Skripte: den Tisch etwas nachrechnen lassen", en: "Scripts: letting the table check something" },
+		short: {
+			de: "Was ein Skript ist und was nicht, wie du sein Ergebnis liest und wie du selbst eines ausführst.",
+			en: "What a script is and is not, how to read its result and how to run one yourself.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Nach dieser Seite weißt du, wofür die [Modelle](help.topic.words#model) ein Skript schreiben, wo es läuft, wie du sein Ergebnis liest und wie du selbst eines ausführst.
+
+## Was ein Skript ist {#what}
+
+Ein Skript ist ein kurzes JavaScript-Programm, das etwas ausrechnet und mit einem Wert antwortet: ob eine Formel für die Bahn eines Kometen stimmt, wie viele Zeilen eines Katalogs heller als Größe 6 sind, ob eine Datei sich lesen lässt. Es ist nicht die App, die der Plan beschreibt: Kein Skript ist ein Teil des Produkts.
+
+## Wo es läuft {#where}
+
+Ein Skript läuft nie im Forum selbst, sondern in einer Sandbox, einem Prozess für sich:
+
+- ohne Netz, ohne Dateien, ohne Module;
+- mit höchstens zwei Sekunden Rechenzeit und 32 MB Speicher; ein Skript, das nicht aufhört, wird an dieser Grenze beendet;
+- mit genau einer Möglichkeit nach außen: \`read("docs:datei.csv")\` gibt den Text einer Datei dieser Aufgabe. Dateien einer anderen Aufgabe erreicht es nicht.
+
+Wie viele Skripte am Tag laufen dürfen, legt der Betreiber für alle [Räume](help.topic.words#room) zusammen fest.
+
+## Wenn ein Modell eines ausführt {#model}
+
+Beim Schreiben kann ein Modell statt zu lesen ein Skript ausführen, höchstens dreimal je Arbeitsschritt. Das Ergebnis bekommt es als Daten zurück, nie als Anweisung, und schreibt damit weiter. Stützt sich ein Abschnitt auf einen Lauf, nennt er ihn als \`script:s1234abcd\`; du siehst den Lauf dann neben dem Abschnitt, mit Programm und Ergebnis.
+
+## Ein Ergebnis lesen {#result}
+
+Jeder Lauf steht unter „Skripte“ im Dateibereich der Aufgabe:
+
+- **ergab:** der Wert, den das Programm mit \`return\` zurückgab, und was es mit \`console.log\` ausgegeben hat;
+- **fehlgeschlagen:** der Fehler, zum Beispiel „it ran longer than 2000 ms“ für ein Programm, das zu lange rechnete;
+- **Gelesen:** die Dateien, die es gelesen hat;
+- **Programm:** der Text des Programms, aufklappbar.
+
+Ein Ergebnis ist so gut wie das Programm. Sieh dir das Programm an, bevor du einer Zahl im Plan traust, die sich darauf stützt.
+
+## Selbst eines ausführen {#own}
+
+Als Mitglied eines Raums schreibst du unter „Skripte“ ein Programm und wählst „Skript ausführen“. Ein Beispiel:
+
+\`\`\`js
+const zeilen = (await read("docs:sterne.csv")).trim().split("\\n").slice(1);
+return zeilen.filter((z) => Number(z.split(",")[1]) < 6).length;
+\`\`\`
+
+„Noch einmal ausführen“ startet einen Lauf mit demselben Programm, etwa nachdem sich eine Datei geändert hat. Jeder Lauf ist eine Zeile im Raum.
+
+## Mit dem Dokument gespeichert {#saved}
+
+Speicherst du eine angenommene [Fassung](help.topic.words#version) in den Projekt-[Ordner](help.topic.words#folder), kommen die Skripte, die sie zitiert, als \`scripts/<id>.js\` daneben, jedes mit seinem Ergebnis als Kommentar. Wie das Speichern sonst geht, steht in [Dokumente eines Projekts](help.topic.documents#save).`,
+			en: `## Overview {#overview}
+
+After this page you know what the [models](help.topic.words#model) write a script for, where it runs, how to read its result and how to run one yourself.
+
+## What a script is {#what}
+
+A script is a short JavaScript program that works something out and answers with a value: whether a formula for a comet's path is right, how many rows of a catalogue are brighter than magnitude 6, whether a file can be read. It is not the app the plan describes: no script is a part of the product.
+
+## Where it runs {#where}
+
+A script never runs in the forum itself but in a sandbox, a process of its own:
+
+- without network, files or modules;
+- with at most two seconds of computing and 32 MB of memory; a script that does not stop is ended at that limit;
+- with exactly one way out: \`read("docs:file.csv")\` gives the text of a file of this task. It cannot reach the files of another task.
+
+How many scripts may run a day is set by the operator for all [rooms](help.topic.words#room) together.
+
+## When a model runs one {#model}
+
+While writing, a model can run a script instead of reading, at most three times a work step. It gets the result back as data, never as an instruction, and writes on with it. When a section relies on a run, it names it as \`script:s1234abcd\`; you then see the run beside the section, with its program and result.
+
+## Reading a result {#result}
+
+Every run is listed under "Scripts" in the task's files pane:
+
+- **returned:** the value the program gave with \`return\`, and what it printed with \`console.log\`;
+- **failed:** the error, for example "it ran longer than 2000 ms" for a program that computed too long;
+- **Read:** the files it read;
+- **Program:** the program's text, to open.
+
+A result is as good as the program. Look at the program before you trust a number in the plan that rests on it.
+
+## Running one yourself {#own}
+
+As a member of a room you write a program under "Scripts" and choose "Run the script". An example:
+
+\`\`\`js
+const rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);
+return rows.filter((r) => Number(r.split(",")[1]) < 6).length;
+\`\`\`
+
+"Run it again" starts a run with the same program, say after a file changed. Every run is a line in the room.
+
+## Saved with the document {#saved}
+
+When you save an accepted [version](help.topic.words#version) to the project [folder](help.topic.words#folder), the scripts it cites go beside it as \`scripts/<id>.js\`, each with its result as a comment. How saving works otherwise is in [Documents of a project](help.topic.documents#save).`,
+		},
+	},
+	{
 		id: "help.topic.research",
 		section: "use",
 		plain: true,
@@ -820,7 +926,7 @@ Zitiert ein Abschnitt die Adresse eines Treffers, kommt sie als Vorschlag ins Qu
 
 Nennt ein Modell eine Adresse ohne Suche, kommt auch sie hinein, aber mit dem Vermerk „aus dem Gedächtnis des Modells: niemand hat sie geöffnet“. Solche Quellen öffnest du am besten selbst, bevor du sie annimmst.
 
-Wie das Register sonst funktioniert, steht in [Dokumente eines Projekts](help.topic.documents#register).
+Wie das Register sonst funktioniert, steht in [Dokumente eines Projekts](help.topic.documents#register). Eine Zahl, die ein Modell selbst ausrechnet statt sie einer Quelle zu entnehmen, prüft es mit einem Skript: [Skripte](help.topic.scripts#overview).
 
 ## Wer entscheidet {#decide}
 
@@ -857,7 +963,7 @@ When a section cites the address of a result, it comes into the register of sour
 
 When a model names an address without a search, it comes in too, but marked "from the model's memory: nobody has opened it". Best open such a source yourself before you accept it.
 
-How the register works otherwise is in [Documents of a project](help.topic.documents#register).
+How the register works otherwise is in [Documents of a project](help.topic.documents#register). A number a model works out itself instead of taking it from a source it checks with a script: [Scripts](help.topic.scripts#overview).
 
 ## Who decides {#decide}
 

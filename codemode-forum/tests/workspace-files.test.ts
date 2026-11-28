@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Snapshot } from "../server/hub.ts";
 import { startPdfWorker } from "../server/pdf-worker.ts";
-import { extractIsolated, namespaces, spawnIsolated } from "../server/sandbox-host.ts";
+import { extractIsolated, namespaces, spawnIsolated } from "../server/isolate.ts";
 import { startServer } from "./stack.ts";
 import { filesService, type FilesService } from "./support/files-service.ts";
 import { makePdf } from "./support/pdf.ts";

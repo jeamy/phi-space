@@ -9,7 +9,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "version" | "compare" | "accept" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
-	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom";
+	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -404,6 +404,20 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "The models read these documents of the room as they are now: the accepted version, else the newest draft. Later versions do not change the copy.",
 		},
 		article: "help.topic.documents", anchor: "room",
+	},
+	scripts: {
+		text: {
+			de: "Kleine Programme, mit denen der Tisch etwas nachrechnet. Sie laufen in einer Sandbox ohne Netz und ohne Dateien; lesen dürfen sie nur die Dateien dieser Aufgabe.",
+			en: "Small programs the table checks something with. They run in a sandbox without network or files; they may read only this task's files.",
+		},
+		article: "help.topic.scripts", anchor: "overview",
+	},
+	runscript: {
+		text: {
+			de: "Führt das Programm in der Sandbox aus. read(\"docs:datei.csv\") gibt den Text einer Datei der Aufgabe, return das Ergebnis. Höchstens zwei Sekunden Rechenzeit.",
+			en: "Runs the program in the sandbox. read(\"docs:file.csv\") gives the text of a file of the task, return the result. At most two seconds of computing.",
+		},
+		article: "help.topic.scripts", anchor: "own",
 	},
 	research: {
 		text: {

@@ -15,6 +15,7 @@ import { planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
+import { askScript, codeProblem, scriptFile, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { remoteLimits } from "./remote.ts";
@@ -836,7 +837,7 @@ export class ForumHub {
 	 *  block's last save names it, else plan.md for the room's first task and document-<n>.md for the others. Sent again
 	 *  under the same save ID (a lost reply) it is answered with the save already made. A file changed in the workspace
 	 *  since the last save is not overwritten: the answer is the conflict with both texts. */
-	async save(id: string, blockId: string, o: { saveId: string; name?: unknown; by: string }): Promise<{ save: PlanSave; again: boolean } | { conflict: ConflictAnswer & { text: string | null; mine: string } }> {
+	async save(id: string, blockId: string, o: { saveId: string; name?: unknown; by: string }): Promise<{ save: PlanSave; again: boolean; scripts?: ScriptSaved[] } | { conflict: ConflictAnswer & { text: string | null; mine: string } }> {
 		const s = await this.session(id);
 		if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.saveId)) throw new Error("A save needs an ID of 8 to 40 letters and digits");
 		const saves = await savesOf(this.host, s.id, blockId), had = saves.find((x) => x.saveId === o.saveId);
@@ -848,19 +849,45 @@ export class ForumHub {
 		const last = saves[0];
 		const name = o.name !== undefined && String(o.name).trim() ? saveName(o.name) : last ? last.path.split("/").at(-1)! : isRegister ? "sources.md" : tasks[at]!.name ? `${tasks[at]!.name}.md` : at === 0 ? "plan.md" : `document-${at + 1}.md`;
 		const path = [link.project.path, name].filter(Boolean).join("/");
-		// against the version this block's last save of that file returned; a file it never saved is written new
-		const expected = saves.find((x) => x.path === path && x.workspace === link.project.workspace)?.fileVersion ?? 0;
 		// the register is written as it stands now, and kept with the request like a document: a retry writes these bytes
-		const x = isRegister ? await (async () => { const reg = await this.register(s.id); return { markdown: registerMarkdown(reg.refs, new Map(reg.refs.map((r) => [r.refId, r.cites])), tasks[0]?.lang === "de" ? "de" : "en"), chosen: { table: "-", version: reg.refs.length } }; })()
+		const x = isRegister ? await (async () => { const reg = await this.register(s.id); return { markdown: registerMarkdown(reg.refs, new Map(reg.refs.map((r) => [r.refId, r.cites])), tasks[0]?.lang === "de" ? "de" : "en"), chosen: { table: "-", version: reg.refs.length, accept: undefined } }; })()
 			: await exportPlan(this.host, s.id, blockId, { shown: await this.#tableOf(s.id, blockId), unaccepted: await this.#unaccepted(s.id, blockId) });
 		if (!x) throw new Error("The task has no document yet");
 		if (!this.#allow(s, "save", 30)) throw new Error("Too many saves, slow down");
-		const key = { session: s.id, uploadId: o.saveId }, bytes = Buffer.from(x.markdown, "utf8"), data = bytes.toString("base64"), parts = Math.ceil(data.length / UPLOAD.part), ttl = 3600_000;
+		const got = await this.#writeFile(s, { saveId: o.saveId, blockId, path, text: x.markdown, table: x.chosen.table, docVersion: x.chosen.version, by: o.by, saves });
+		if ("conflict" in got || isRegister || !x.chosen.accept) return got;
+		// the scripts an accepted version cites go beside it into scripts/ (scripts.ts), each under a save ID of its own
+		const runs = new Map((await scriptRunsOf(this.host, s.id)).map((r) => [r.scriptId, r]));
+		const cited = scriptsIn(x.markdown).map((sid) => runs.get(sid)).filter((r): r is ScriptRun => !!r);
+		if (!cited.length) return got;
+		const dir = [link.project.path, "scripts"].filter(Boolean).join("/"), done: ScriptSaved[] = [], scriptSaves = await savesOf(this.host, s.id, SCRIPTS_BLOCK);
+		for (const r of cited) {
+			const saveId = `sc${createHash("sha256").update(`${o.saveId}\n${r.scriptId}`).digest("hex").slice(0, 24)}`;
+			try {
+				const one = await this.#writeFile(s, { saveId, blockId: SCRIPTS_BLOCK, path: `${dir}/${r.scriptId}.js`, text: scriptFile(r, `${name} version ${x.chosen.version}`), table: "-", docVersion: x.chosen.version, by: o.by, saves: scriptSaves, mkdir: dir });
+				done.push("conflict" in one ? { scriptId: r.scriptId, path: one.conflict.path, conflict: one.conflict.gone ? "removed" : "changed" } : { scriptId: r.scriptId, path: one.save.path, fileVersion: one.save.fileVersion });
+			} catch (e) { done.push({ scriptId: r.scriptId, path: `${dir}/${r.scriptId}.js`, error: String((e as Error).message ?? e).slice(0, 200) }); }
+		}
+		const not = done.filter((d) => !d.fileVersion);
+		if (not.length) await systemLine(this.host, null, this.#ttl, s.id, `Not saved beside ${path}: ${not.map((d) => `${d.path} (${d.conflict ? `${d.conflict} in the workspace` : d.error})`).join("; ").slice(0, 400)}`);
+		return { ...got, scripts: done };
+	}
+
+	/** One file written into the project folder through the room's agent under `saveId` (a retry is the save already
+	 *  made), against the file version the last save of that path under `blockId` returned; a changed or removed file
+	 *  comes back as the conflict with both texts. `mkdir`: a folder made first when it is not there. */
+	async #writeFile(s: Session, o: { saveId: string; blockId: string; path: string; text: string; table: string; docVersion: number; by: string; saves: PlanSave[]; mkdir?: string }): Promise<{ save: PlanSave; again: boolean } | { conflict: ConflictAnswer & { text: string | null; mine: string } }> {
+		const had = o.saves.find((x) => x.saveId === o.saveId);
+		if (had) return { save: had, again: true };
+		const link = (await readLink(this.host, s.id))!;
+		// against the version this block's last save of that file returned; a file it never saved is written new
+		const expected = o.saves.find((x) => x.path === o.path && x.workspace === link.project.workspace)?.fileVersion ?? 0;
+		const key = { session: s.id, uploadId: o.saveId }, bytes = Buffer.from(o.text, "utf8"), data = bytes.toString("base64"), parts = Math.ceil(data.length / UPLOAD.part), ttl = 3600_000;
 		while (await this.host.take({ type: "UploadPart", fields: key }, NO_WAIT)) { /* an attempt cut off */ }
 		for (let part = 0; part < parts; part++) await this.host.write({ type: "UploadPart", fields: { ...key, part, data: data.slice(part * UPLOAD.part, (part + 1) * UPLOAD.part) } }, null, ttl);
-		const res = await askFiles(this.host, { requestId: `save-${o.saveId}-${rid()}`, session: s.id, op: "save", saveId: o.saveId, blockId, table: x.chosen.table, docVersion: x.chosen.version, path, expected, parts, hash: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, by: o.by, ttl, keep: this.#ttl, ts: Date.now() }, filesWaitMs(), { refusals: true });
+		const res = await askFiles(this.host, { requestId: `save-${o.saveId}-${rid()}`, session: s.id, op: "save", saveId: o.saveId, blockId: o.blockId, table: o.table, docVersion: o.docVersion, path: o.path, expected, parts, hash: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, by: o.by, ttl, keep: this.#ttl, ...(o.mkdir ? { mkdir: o.mkdir } : {}), ts: Date.now() }, filesWaitMs(), { refusals: true });
 		this.push(s);
-		if (res.ok) return { save: (await savesOf(this.host, s.id, blockId)).find((y) => y.saveId === o.saveId)!, again: false };
+		if (res.ok) return { save: (await savesOf(this.host, s.id, o.blockId)).find((y) => y.saveId === o.saveId)!, again: false };
 		if (!res.conflict) throw new Error(res.error ?? "spaces-files refused the save");
 		let text: string | null = null;
 		if (res.conflict.parts) {
@@ -868,7 +895,30 @@ export class ForumHub {
 			while (await this.host.take({ type: "PreviewPart", fields: { session: s.id, previewId: o.saveId } }, NO_WAIT)) { /* read: gone */ }
 			if (got.length === res.conflict.parts) text = Buffer.from(got.map((p) => p.data).join(""), "base64").toString("utf8");
 		}
-		return { conflict: { ...res.conflict, text, mine: x.markdown } };
+		return { conflict: { ...res.conflict, text, mine: o.text } };
+	}
+
+	/** The script runs of a room (of one task with `blockId`), newest first. */
+	async scripts(id: string, blockId?: string | null): Promise<{ runs: ScriptRun[]; on: boolean; limits: { ms: number; perItem: number; codeChars: number } }> {
+		const s = await this.session(id), lim = scriptLimits();
+		return { runs: (await scriptRunsOf(this.host, s.id, blockId || undefined)).slice(0, 100), on: await scriptsOn(this.host), limits: { ms: lim.ms, perItem: lim.perItem, codeChars: lim.codeChars } };
+	}
+
+	/** A member runs a script on the page, on a task's sources (scripts.ts): the run is kept like a model's and is a
+	 *  line in the room. */
+	async runScript(id: string, o: { blockId?: unknown; code?: unknown; by: string }): Promise<{ run: ScriptRun }> {
+		const s = await this.session(id), blockId = String(o.blockId ?? ""), code = typeof o.code === "string" ? o.code : "";
+		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("No such task in this room");
+		const bad = codeProblem(code);
+		if (bad) throw new Error(bad);
+		if (!this.#allow(s, "script", 20)) throw new Error("Too many scripts, slow down");
+		const by = o.by.replace(/\s+/g, " ").trim().slice(0, 40) || "guest", requestId = `page-${rid()}${rid()}`;
+		const { requestId: _r, session: _s, ts: _t, ...result } = await askScript(this.host, { session: s.id, blockId, code, by, requestId });
+		const run: ScriptRun = { session: s.id, blockId, scriptId: scriptIdOf(requestId), code, result, by, ts: Date.now() };
+		await this.host.write({ type: "ScriptRun", fields: run as never }, null, this.#ttl);
+		await systemLine(this.host, null, this.#ttl, s.id, `${by} ran script:${run.scriptId}: ${result.ok ? `it returned ${String(result.value).slice(0, 120)}` : `it failed: ${String(result.error).slice(0, 160)}`}`);
+		this.push(s);
+		return { run };
 	}
 
 	/** The room's register of sources (register.ts), each with the sections that cite it in the documents as they

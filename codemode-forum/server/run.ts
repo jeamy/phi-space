@@ -49,6 +49,7 @@ import type { Usage } from "./llm.ts";
 import { otherTable } from "./calls.ts";
 import { mayRead, parseOutline, parseReads, parseSection, READING, readSteps, ROLLCALL_CHARS, sourcesOf, type CallKind, type LlmCall, type LlmResultEntry, type ReadStep } from "./calls.ts";
 import { researchOn, webResultsOf } from "./research.ts";
+import { askScript, parseRun, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
 import { citedLinks, linksToVote, parseSourceVotes, proposeRefs, refsOf, tableDecides, unacceptedIn, unacceptedLine, type SourceVote } from "./register.ts";
 import { askSources } from "./source-host.ts";
 import type { SourceId } from "./sources.ts";
@@ -542,12 +543,30 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
 async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: RunEntry, kind: CallKind, more: Partial<LlmCall>, until = Infinity): Promise<{ text: string; usage?: Usage }> {
 	const { space } = d, sources = await sourcesOf(space, it.session, run.params.blockId);
 	// a model may also search the web when research is on for the room (research.ts)
-	const reading = sources.length > 0 || (await researchOn(space, it.session));
+	const scripting = await scriptsOn(space), reading = sources.length > 0 || scripting || (await researchOn(space, it.session));
 	for (;;) {
 		const steps = reading ? await readSteps(space, it.session, it.itemId) : [];
 		// the steps before were booked as they were kept: the budget may be gone by now
 		if (steps.length) { const now = await readRun(space, it.session, it.runId); if (!now) throw new RunGone(); if (now.info.ended || overBudget(now)) throw new ModelFailed("the run's budget is used up"); }
 		const v = await ask(d, txn, it, slot, run, steps.length, kind, more, until) as { text: string; usage?: Usage };
+		// a script (scripts.ts): run in the sandbox, kept as a ScriptRun with its step, its result shown as data
+		const code = scripting ? parseRun(String(v.text)) : null;
+		if (code !== null) {
+			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
+			const by = `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, left = scriptLimits().perItem - steps.filter((x) => x.script).length;
+			const requestId = `${it.itemId}-x${steps.length}-${rid()}`, scriptId = scriptIdOf(requestId);
+			const result = left > 0 ? await askScript(space, { session: it.session, blockId: run.params.blockId, code, by, requestId }) : null;
+			const text = `> run script:${scriptId}\n\`\`\`js\n${code.slice(0, 4000)}\n\`\`\`\n${result ? resultText(result) : "Not run: this work has no runs left. Hand in your work."}`;
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run script:${scriptId}`], text: text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text, ...(result ? { script: scriptId } : {}), ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				if (result) { const { requestId: _r, session: _s, ts: _t, ...kept } = result; await space.write({ type: "ScriptRun", fields: { session: it.session, blockId: run.params.blockId, scriptId, code, result: kept, by, runId: it.runId, ts: Date.now() } satisfies ScriptRun as never }, t, d.ttl); }
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
+			paid.set(it, undefined);
+			continue;
+		}
 		const reads = reading ? parseReads(String(v.text), sources.map((x) => x.sourceId)) : null;
 		if (!reads) return v;
 		if (!mayRead(steps)) throw new ModelFailed("the model asked to read when it had to hand in its work", v.usage);

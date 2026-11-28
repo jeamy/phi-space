@@ -15,12 +15,32 @@ import net from "node:net";
 import { networkInterfaces } from "node:os";
 import { pathToFileURL } from "node:url";
 import { PDF_LIMITS } from "./pdf-extract.ts";
-import { extractIsolated, namespaces, PDF_MAX_BYTES, type Isolation } from "./sandbox-host.ts";
+import { extractIsolated, namespaces, spawnIsolated, VM_READS, type Isolation } from "./isolate.ts";
+import { PDF_MAX_BYTES } from "./sandbox-ask.ts";
 
 /** Contained when no interface but loopback is there, else user namespaces, else nothing. */
 export function workerIsolation(): Exclude<Isolation, { mode: "worker" }> | null {
 	const outside = Object.values(networkInterfaces()).flat().filter((i) => i && !i.internal);
 	return outside.length === 0 ? { mode: "contained" } : namespaces();
+}
+
+/** A script's VM for the sandbox process on the other end of `c`: started isolated, its lines relayed both ways, killed
+ *  when the connection ends or at `ms`. pi-codemode is loaded by the child alone. */
+function relayScript(c: net.Socket, rest: Buffer, iso: Exclude<Isolation, { mode: "worker" }>, ms: number): void {
+	void Promise.resolve().then(() => {
+		const child = spawnIsolated(VM_READS[0]!, [], { iso, hide: [], read: VM_READS, memoryMb: 64 + Math.max(4, Number(process.env.FORUM_SCRIPT_MEMORY_MB || 32)), pdf: false });
+		child.stdin.on("error", () => {});
+		const end = () => { child.kill("SIGKILL"); c.destroy(); };
+		const timer = setTimeout(end, ms);
+		child.on("exit", () => { clearTimeout(timer); c.end(); });
+		// the sandbox's end gone (the connection is half-open by default here): the VM goes with it
+		const gone = () => { clearTimeout(timer); child.kill("SIGKILL"); c.destroy(); };
+		c.on("end", gone); c.on("close", gone); c.on("error", gone);
+		c.removeAllListeners("data");
+		if (rest.length) child.stdin.write(rest);
+		c.pipe(child.stdin);
+		child.stdout.pipe(c, { end: false });
+	}, () => c.destroy());
 }
 
 export function startPdfWorker(path: string, o: { timeoutMs?: number; memoryMb?: number; at?: number } = {}) {
@@ -43,6 +63,8 @@ export function startPdfWorker(path: string, o: { timeoutMs?: number; memoryMb?:
 			if (!head) {
 				const all = Buffer.concat(parts), nl = all.indexOf(10);
 				if (nl < 0) { if (all.length > 200) answer({ ok: false, code: "sandbox", message: "no request" }); return; }
+				// a script (scripts.ts): its VM in a child here, the lines relayed both ways until either side ends
+				try { const h = JSON.parse(all.subarray(0, nl).toString("utf8")) as { script?: unknown; ms?: unknown }; if (h.script === true) { done = true; c.pause(); relayScript(c, all.subarray(nl + 1), iso, Math.min(60_000, Math.max(1000, Number(h.ms) || 5000))); return; } } catch { /* below */ }
 				try {
 					const h = JSON.parse(all.subarray(0, nl).toString("utf8")) as { pages: number; textBytes: number; bytes: number };
 					if (![h.pages, h.textBytes, h.bytes].every((n) => Number.isInteger(n) && n > 0) || h.bytes > PDF_MAX_BYTES) throw new Error();

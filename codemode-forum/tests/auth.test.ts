@@ -233,6 +233,9 @@ test("rooms: the owner invites by ID; a room one has no role in does not exist; 
 		// a viewer changes nothing; a member writes but does not manage the room
 		assert.equal((await tom.post("/api/rooms/sky-app/stop", {})).status, 403);
 		assert.equal((await tom.post("/api/rooms/sky-app/message", { text: "hello" })).status, 403);
+		// a viewer reads the room's scripts but runs none (scripts.ts)
+		assert.equal((await tom.post("/api/rooms/sky-app/scripts", { blockId: "b1", code: "return 1" })).status, 403);
+		assert.equal((await tom.request("GET", "/api/rooms/sky-app/scripts")).status, 200);
 		assert.equal((await mia.post("/api/rooms/sky-app/stop", {})).status, 200);
 		assert.equal((await mia.post("/api/rooms/sky-app/access", { userId: await id(ada), role: "member" })).status, 403);
 		// the room's defaults: its owner sets them within the ceilings, its people read them, a member changes none

@@ -235,6 +235,15 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (call.kind === "review" && c.user.includes("Sources this version cites")) { const r = review(c); return { ...r, text: `${r.text}\nSOURCES\nsource ${FOUND} keep\nsource ${MEMORY} question: nobody has opened it` }; }
 		return answer(c, call);
 	} }),
+	// scripts (scripts.test.ts): the Goal's writer counts the bright stars of the uploaded catalogue with a script, then
+	// writes the count and cites the run
+	script: (_s, _space, log) => ({ text: async (c, call) => {
+		const ran = /> run script:(s[0-9a-f]{8})/.exec(c.user)?.[1], got = /It returned \(in \d+ ms\): (\d+)/.exec(c.user)?.[1];
+		await log({ model: c.model, kind: call.kind, callId: call.callId, ran: ran ?? "", prompt: c.user });
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && c.user.includes("a first line RUN") && !ran) return { text: 'RUN\n```js\nconst rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);\nconsole.log(rows.length + " rows");\nreturn rows.filter((r) => Number(r.split(",")[1]) < 6).length;\n```', model: c.model, usage: use(200, 0.02) };
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && ran) { const d = draft(c); return { ...d, text: `${d.text} ${got} stars are brighter than magnitude 6 (script:${ran}).` }; }
+		return answer(c, call);
+	} }),
 	// a writer that reads as long as it may: the outline is handed in only when the prompt says it must be
 	greedy: (_s, _space, log) => ({ text: async (c, call) => {
 		const must = c.user.includes("You cannot read any more");

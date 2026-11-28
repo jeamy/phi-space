@@ -91,8 +91,9 @@ services:
       space:
         condition: service_healthy
 
-  # the sandbox: takes a PDF's text out for the sources process (server/sandbox-host.ts). It reaches the Space, so it
-  # opens no PDF itself: each goes over the socket in forum-pdf to the pdf worker beside it
+  # the sandbox: takes a PDF's text out for the sources process and runs scripts (server/sandbox-host.ts). It reaches
+  # the Space, so it opens no PDF and runs no script's VM itself: each goes over the socket in forum-pdf to the pdf
+  # worker beside it, which has no network
   sandbox:
     <<: *role
     profiles: [nano]
@@ -105,6 +106,11 @@ services:
       FORUM_HOST_NAME: "${NANO_HOST_NAME:-nano}"
       FORUM_PDF_WORKER: /run/pdf/pdf.sock
       FORUM_PDF_TIMEOUT_S: "${FORUM_PDF_TIMEOUT_S:-30}"
+      # scripts (server/scripts.ts): their VMs run in the pdf worker too; the limits are kept here
+      FORUM_SCRIPT_MS: "${FORUM_SCRIPT_MS:-2000}"
+      FORUM_SCRIPT_MEMORY_MB: "${FORUM_SCRIPT_MEMORY_MB:-32}"
+      FORUM_SCRIPT_RESULT_BYTES: "${FORUM_SCRIPT_RESULT_BYTES:-16384}"
+      FORUM_SCRIPTS_PER_DAY: "${FORUM_SCRIPTS_PER_DAY:-500}"
     cpus: "${NANO_CPUS:-0}"
     read_only: true
     volumes:
@@ -113,8 +119,9 @@ services:
       space:
         condition: service_healthy
 
-  # the pdf worker (server/pdf-worker.ts): the one container that opens a PDF. No network, no Space, no .env, nothing
-  # but its socket's directory; it refuses to start where it sees a network interface besides loopback
+  # the pdf worker (server/pdf-worker.ts): the one container that opens a PDF or runs a script's VM. No network, no
+  # Space, no .env, nothing but its socket's directory; it refuses to start where it sees a network interface besides
+  # loopback
   pdf:
     image: phi-spaces-forum:prod
     profiles: [nano]
@@ -138,6 +145,7 @@ services:
       FORUM_PDF_WORKER: /run/pdf/pdf.sock
       FORUM_PDF_TIMEOUT_S: "${FORUM_PDF_TIMEOUT_S:-30}"
       FORUM_PDF_MEMORY_MB: "${FORUM_PDF_MEMORY_MB:-256}"
+      FORUM_SCRIPT_MEMORY_MB: "${FORUM_SCRIPT_MEMORY_MB:-32}"
     volumes:
       - forum-pdf:/run/pdf
 

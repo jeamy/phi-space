@@ -45,6 +45,7 @@ import { readExisting } from "./space.ts";
 import { imageData, imagesOf, imagesText, imageViews, IMAGE_LIMITS } from "./images.ts";
 import { modelInfoOf } from "./models.ts";
 import { researchOn, webResultsOf } from "./research.ts";
+import { scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
 
 export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare";
@@ -81,7 +82,9 @@ const CONTEXT_BYTES = 48_000;
 export const READING = { steps: 8, perStep: 4, calls: 24, shownBytes: 60_000, resultBytes: 20_000 };
 /** A step of a work item's reading: the calls the model asked for (as it wrote them), what they returned, and what
  *  the model call that asked for them used (booked with the step). */
-export type ReadStep = { session: string; runId: string; itemId: string; step: number; slot: string; requests: string[]; text: string; usage?: Usage; ts: number };
+export type ReadStep = { session: string; runId: string; itemId: string; step: number; slot: string; requests: string[]; text: string; usage?: Usage; ts: number;
+	/** A step that ran a script (scripts.ts): its id. */
+	script?: string };
 
 /** The reading steps of a work item, oldest first. */
 export async function readSteps(space: SpaceLike, session: string, itemId: string): Promise<ReadStep[]> {
@@ -95,10 +98,10 @@ export async function sourcesOf(space: SpaceLike, session: string, blockId: stri
 export const mayRead = (steps: ReadStep[]) => steps.length < READING.steps && steps.reduce((n, s) => n + s.requests.length, 0) < READING.calls;
 
 /** The part of a prompt about the sources: what there is, what was read so far, and how to ask for more. */
-function readingText(sources: PlanSource[], steps: ReadStep[], web = false): string[] {
-	if (!sources.length && !web) return [];
+function readingText(sources: PlanSource[], steps: ReadStep[], web = false, scripts = false): string[] {
+	if (!sources.length && !web && !scripts) return [];
 	const one = sources.length === 1, name = (s: PlanSource) => (s.kind === "repo" ? `the git repository "${s.name}" at commit ${s.commit!.slice(0, 12)}` : s.kind === "files" ? `a copy of the room's workspace (reference/: material that is only read, project/: the project's folder; ${s.texts ?? 0} files as text, the others listed with their kind)` : s.kind === "room" ? `the room's other documents as they were when this task was created (${s.name})` : "the documents the person uploaded");
-	const parts = [sources.length ? `Sources you can read (read-only):\n${sources.map((s) => `- ${s.sourceId}: ${name(s)}, ${s.files} files`).join("\n")}` : "The task has no files to read, but you may search the web."];
+	const parts = [sources.length ? `Sources you can read (read-only):\n${sources.map((s) => `- ${s.sourceId}: ${name(s)}, ${s.files} files`).join("\n")}` : web ? "The task has no files to read, but you may search the web." : "The task has no files to read."];
 	if (steps.length) {
 		let room = READING.shownBytes;
 		const shown = [...steps].reverse().map((s) => { room -= Buffer.byteLength(s.text); return room >= 0 ? s.text : `(step ${s.step + 1}: left out here for length; you asked: ${s.requests.join("; ")})`; }).reverse();
@@ -106,7 +109,8 @@ function readingText(sources: PlanSource[], steps: ReadStep[], web = false): str
 	}
 	if (mayRead(steps)) {
 		const p = one ? "" : "<source>:";
-		parts.push([
+		const runs = scripts ? scriptLimits().perItem - steps.filter((x) => x.script).length : 0;
+		const lead = sources.length || web ? [
 			`Before you write you may read. To read, answer with exactly this and nothing else: a first line READ, then up to ${READING.perStep} lines, each one of`,
 			...(sources.length ? [
 				`list ${p}<directory>            (the files and directories there; "list ${one ? "/" : `${sources[0]!.sourceId}:/`}" for the top)`,
@@ -114,7 +118,11 @@ function readingText(sources: PlanSource[], steps: ReadStep[], web = false): str
 				`search ${p}<text> [in <file pattern like *.ts or docs/*.md>]     (lines that contain the text)`,
 			] : []),
 			...(web ? ["web <words to search for>     (a web search: the titles, addresses and snippets of at most 5 results; no page is opened. Cite the address of a result you use)"] : []),
-			`You have ${READING.steps - steps.length} such answer${READING.steps - steps.length === 1 ? "" : "s"} left. Read what you need to be concrete (files, names, formats), then hand in your work.`,
+		] : [];
+		parts.push([
+			...lead,
+			...(runs > 0 ? [`${lead.length ? "Or, to" : "To"} check something by computing (a formula, a count over a file, whether a format parses), answer with exactly this and nothing else: a first line RUN, then a \`\`\`js block with a short JavaScript program. It runs in a sandbox without network, files or modules${sources.length ? '; `await read("<source>:<path>")` gives the whole text of a file of the sources above' : ""}. \`return\` its result (as JSON); console.log is shown too. At most ${scriptLimits().ms} ms of computing. You may run ${runs} more. What it returns comes back as data; cite a run your text relies on as script:<id>.`] : []),
+			`You have ${READING.steps - steps.length} such answer${READING.steps - steps.length === 1 ? "" : "s"} left. ${lead.length ? "Read" : "Check"} what you need to be concrete, then hand in your work.`,
 		].join("\n"));
 	} else parts.push("You cannot read any more: hand in your work now.");
 	return parts;
@@ -281,7 +289,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 			].join("\n\n"),
 		};
 	}
-	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session));
+	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session), await scriptsOn(space));
 	if (call.kind === "kickoff") return {
 		...withImages, model: call.model, system: SYSTEM, maxTokens: 900,
 		user: [

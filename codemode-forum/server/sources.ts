@@ -35,7 +35,10 @@ export type Pack = { index: IndexEntry[]; read: (path: string) => Promise<Buffer
 /** One reading call. */
 export type SourceCall = { op: "list"; dir?: string } | { op: "read"; path: string; from?: number; lines?: number } | { op: "search"; query: string; glob?: string }
 	/** A web search (research.ts), answered by the sources process when research is on for the room; `by`: who asked. */
-	| { op: "web"; query: string; by?: string };
+	| { op: "web"; query: string; by?: string }
+	/** A script's `read` (scripts.ts): a piece of a file's whole text from character `offset`, as JSON { text, size,
+	 *  next } (next: the offset of the next piece, or null). Never asked by a model's reading line. */
+	| { op: "text"; path: string; offset?: number };
 
 /** Files no reader gets, whatever the pack holds: keys and local settings. */
 const DENY = [/(^|\/)\.env[^/]*$/i, /\.(pem|key|p12|pfx|keystore)$/i, /(^|\/)auth\.json$/i, /(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$/i, /(^|\/)\.npmrc$/i, /(^|\/)\.netrc$/i];
@@ -91,6 +94,22 @@ export async function readLines(pack: Pack, raw: string, from = 1, lines: number
 	return `${path} (lines ${first}-${first + out.length - 1} of ${all.length})\n${out.join("\n")}`;
 }
 
+/** The characters of a file a script reads at most, and in one piece. */
+export const TEXT_LIMITS = { chars: 200_000, piece: 16_000 };
+/** `text`: a piece of a file's text for a script; what is wrong (no such file, no text, too large) is thrown. */
+export async function textPiece(pack: Pack, raw: string, offset = 0): Promise<string> {
+	const path = safePath(raw);
+	const entry = path ? pack.index.find(([p]) => p === path) : undefined;
+	if (!path || !entry) throw new Error(`No such file in the source: ${raw.trim().slice(0, 200)}`);
+	if (!readable(entry)) throw new Error(`${path} is a file of kind ${entry[2]}; it has no text to read`);
+	const buf = await pack.read(path);
+	if (buf.subarray(0, 8000).includes(0)) throw new Error(`${path} is not a text file`);
+	const all = buf.toString("utf8");
+	if (all.length > TEXT_LIMITS.chars) throw new Error(`${path} has ${all.length} characters, more than a script reads (${TEXT_LIMITS.chars})`);
+	const at = Math.max(0, Math.floor(offset) || 0), end = Math.min(all.length, at + TEXT_LIMITS.piece);
+	return JSON.stringify({ text: all.slice(at, end), size: all.length, next: end < all.length ? end : null });
+}
+
 /** `search`: the lines that contain `query` (fixed text, any case), in the files `glob` names (all without it). */
 export async function search(pack: Pack, rawQuery: string, rawGlob?: string): Promise<string> {
 	const query = rawQuery.trim().slice(0, SOURCE_LIMITS.query), g = safeGlob(rawGlob?.trim());
@@ -124,6 +143,7 @@ export async function search(pack: Pack, rawQuery: string, rawGlob?: string): Pr
 /** One call on a pack, answered as text. What a caller got wrong (no such file, no pattern) is part of the answer. */
 export function answer(pack: Pack, call: SourceCall): Promise<string> | string {
 	if (call.op === "web") throw new Error("a web search is no call on a pack");
+	if (call.op === "text") return textPiece(pack, call.path, call.offset);
 	return call.op === "list" ? listDir(pack, call.dir) : call.op === "read" ? readLines(pack, call.path, call.from, call.lines) : search(pack, call.query, call.glob);
 }
 

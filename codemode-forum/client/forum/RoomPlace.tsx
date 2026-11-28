@@ -18,6 +18,7 @@ import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
 import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
 import { Register } from "./Register.tsx";
+import { Scripts } from "./Scripts.tsx";
 import type { PageText } from "./texts.ts";
 
 type Pane = "files" | "table" | "plan";
@@ -71,6 +72,7 @@ export function RoomPlace({ lang, p, t, room, login, row }: { lang: Lang; p: Pag
 			) : <p className="fp-empty">{p.noSources}</p>}
 			{snap.link && canWrite ? <UploadFiles lang={lang} p={p} rid={rid} act={act} /> : null}
 			<TaskPictures key={`${block.blockId}-${block.images ?? 0}`} lang={lang} p={p} rid={rid} blockId={block.blockId} count={block.images ?? 0} canWrite={canWrite} act={act} />
+			<Scripts key={`scripts-${block.blockId}`} lang={lang} p={p} rid={rid} blockId={block.blockId} canWrite={canWrite} act={act} stamp={`${snap.lines.length}:${snap.lines.at(-1)?.ts ?? 0}`} />
 			<Register lang={lang} p={p} rid={rid} canWrite={canWrite} act={act} stamp={`${snap.lines.length}:${snap.lines.at(-1)?.ts ?? 0}`} />
 			</>}
 		</section>

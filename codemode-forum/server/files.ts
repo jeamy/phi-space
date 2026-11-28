@@ -66,7 +66,9 @@ export type FilesRequest = { requestId: string; session: string; ts: number } & 
 	 *  `expected` (0: a new file; else the version the last save returned); the operation ID is drawn and kept in the
 	 *  request before the write, as for an upload. A changed file is not overwritten: the answer is `versionConflict`
 	 *  with the workspace's text in PreviewPart entries under `saveId`. `keep`: how long the PlanSave is kept. */
-	| { op: "save"; saveId: string; blockId: string; table: string; docVersion: number; path: string; expected: number; parts: number; hash: string; bytes: number; by: string; ttl: number; keep: number; opId?: string });
+	| { op: "save"; saveId: string; blockId: string; table: string; docVersion: number; path: string; expected: number; parts: number; hash: string; bytes: number; by: string; ttl: number; keep: number; opId?: string;
+		/** A folder of the project made first when it is not there (scripts/ beside the documents, scripts.ts). */
+		mkdir?: string });
 export type CheckAnswer = { agent: string; workspaces: string[]; folders: Array<Folder & { role: "read" | "project"; entries: number }> };
 export type SnapshotAnswer = { copy: string; files: number; texts: number; bytes: number; textBytes: number; indexHash: string; tenant: string };
 export type UploadAnswer = { workspace: string; path: string; version: number; kind: string; bytes: number };

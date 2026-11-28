@@ -27,7 +27,7 @@ import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
 import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
 import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
 import { FilesAgentClient, FilesError } from "./files-client.ts";
-import { askPdf } from "./sandbox-host.ts";
+import { askPdf } from "./sandbox-ask.ts";
 import { takeQuota } from "./quota.ts";
 import { webSearch } from "./search.ts";
 import { researchOn, resultsText, searchesPerDay, type WebResult } from "./research.ts";
@@ -306,6 +306,11 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		if (parts.length !== req.parts || createHash("sha256").update(bytes).digest("hex") !== req.hash) throw Object.assign(new Error("The document arrived incomplete; save again"), { code: "incomplete" });
 		const ws = link.project.workspace, c = clientFor(req.session);
 		await holdBeforeAnswer("FORUM_TEST_SAVE_PAUSE");
+		// a folder the file goes into, made when it is not there (inside the project folder only)
+		if (req.mkdir && req.path.startsWith(`${req.mkdir}/`) && (!link.project.path || req.mkdir.startsWith(`${link.project.path}/`))) {
+			try { await c.mkdir(ws, req.mkdir); }
+			catch (e) { if ((e as FilesError).code !== "alreadyExists") { c.close(); const r = refusal(e, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); } }
+		}
 		try {
 			const { version } = await c.write(ws, req.path, bytes, req.expected, req.opId);
 			await holdBeforeAnswer("FORUM_TEST_SAVED_PAUSE");
