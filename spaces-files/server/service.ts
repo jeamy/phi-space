@@ -383,6 +383,46 @@ export class FilesService {
 		return r;
 	}
 
+	/**
+	 * Rebinds a user to a new issuer and subject (a host-operator step, docs/forum-seite-plan-2026-11-26.en.md decision
+	 * 9: big's accounts when spaces-files leaves password sign-in for the provider). The actor keeps its ID, home,
+	 * grants and groups; only the identity its FsActor row names changes, in one transaction with an audit row. An
+	 * identity bound to another actor is `alreadyExists`, an unknown or deleted user `invalidInput`; the same identity
+	 * again is `unchanged`. Afterwards the login index names the new identity, not the old, and the actor's sessions end.
+	 */
+	async rebindActor(tenantId: string, actorId: unknown, identity: unknown): Promise<{ status: "rebound" | "unchanged"; old: schema.UserIdentity }> {
+		const aid = schema.actorId(actorId, "user ID");
+		const ident = schema.identityOf("user", identity) as schema.UserIdentity;
+		const r = await this.inTenant(tenantId, async (space) => {
+			const row = await space.readIfExists({ type: schema.T.actor, fields: { actorKind: "user", actorId: aid } }, 0);
+			if (row === null || row.fields.state === "deleted") throw new schema.InvalidInput(`no user ${aid} in tenant ${tenantId}`);
+			const old = { issuer: row.fields.issuer as string, subject: row.fields.subject as string };
+			if (old.issuer === ident.issuer && old.subject === ident.subject) return { status: "unchanged" as const, old };
+			if (await space.readIfExists(schema.identityTemplate("user", ident), 0)) throw new schema.AlreadyExists("that identity is bound to another actor");
+			const seq = (await this.#lastSeq(tenantId, space)) + 1;
+			const next = { type: schema.T.actor, fields: { ...row.fields, issuer: ident.issuer, subject: ident.subject } };
+			const audit = schema.audit(seq, this.state.now(), { kind: "operator", id: "" }, "rebindActor", [], "", "ok");
+			for (const e of [next, audit]) assertRowFits(e.fields, DEFAULT_LIMITS);
+			const txn = (await space.createTransaction(this.#saveLeaseMs)).id;
+			try {
+				if ((await space.take({ type: schema.T.actor, fields: { actorKind: "user", actorId: aid } }, 0, { txn })) === null) throw new InconsistentState(`tenant ${tenantId}: an actor row vanished under the queue`);
+				// the successor of the taken row is written without a uniqueness check, which would find the reserved row
+				await space.write(next, txn, FOREVER, {});
+				await space.write(audit, txn, FOREVER, { unique: schema.KEY[schema.T.audit as keyof typeof schema.KEY] });
+			} catch (e) { await space.abort(txn).catch(() => {}); throw e; }
+			await space.commit(txn);
+			this.#seq.set(tenantId, seq);
+			return { status: "rebound" as const, old };
+		});
+		if (r.status === "rebound") {
+			this.state.removeLogin(r.old.issuer, r.old.subject, tenantId);
+			this.state.addLogin(ident.issuer, ident.subject, tenantId);
+			this.state.endSessionsOf(tenantId, "user", aid);
+		}
+		this.state.operatorAudit("rebindActor", { tenantId, actorId: aid, issuer: ident.issuer, subject: ident.subject, status: r.status });
+		return r;
+	}
+
 	/** The enabled actor bound to a verified identity in a tenant, or `unauthenticated` (unknown, disabled, deleted). */
 	findActor(tenantId: string, kind: schema.ActorKind, identity: schema.UserIdentity | schema.AgentIdentity): Promise<Actor> {
 		const ident = schema.identityOf(kind, identity);

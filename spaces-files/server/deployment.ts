@@ -364,6 +364,13 @@ export class DeploymentState {
 		this.#tx(() => this.#db.prepare("DELETE FROM sessions WHERE handle_hash = ?").run(hashHandle(handle)));
 	}
 
+	/** Ends every session of one actor (a rebound identity); returns how many. */
+	endSessionsOf(tenantId: string, actorKind: string, actorId: string): number {
+		let n = 0;
+		this.#tx(() => { n = Number(this.#db.prepare("DELETE FROM sessions WHERE tenant_id = ? AND actor_kind = ? AND actor_id = ?").run(tenantId, actorKind, actorId).changes); });
+		return n;
+	}
+
 	/** Removes expired sessions; returns how many. */
 	pruneSessions(): number {
 		const now = this.now();
@@ -376,6 +383,10 @@ export class DeploymentState {
 
 	addLogin(issuer: string, subject: string, tenantId: string): void {
 		this.#tx(() => this.#db.prepare("INSERT OR IGNORE INTO logins (issuer, subject, tenant_id) VALUES (?, ?, ?)").run(issuer, subject, tenantId));
+	}
+
+	removeLogin(issuer: string, subject: string, tenantId: string): void {
+		this.#tx(() => this.#db.prepare("DELETE FROM logins WHERE issuer = ? AND subject = ? AND tenant_id = ?").run(issuer, subject, tenantId));
 	}
 
 	/** The tenants an issuer/subject pair may be bound in; each candidate is checked again against its FsActor row. */

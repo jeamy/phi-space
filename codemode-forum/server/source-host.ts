@@ -11,6 +11,8 @@
 //   FORUM_GIT_MAX_MB (200), FORUM_GIT_TIMEOUT_S (60), FORUM_GIT_CACHE (.local/git-cache): remote.ts
 //   FORUM_FILES_SOCKET=/path/agent.sock               spaces-files' agent socket for this host (default: none, no workspaces);
 //   FORUM_FILES_TENANT, FORUM_FILES_HOST              the tenant and host peer it stands for, shown to a room's owner
+//   FORUM_FILES_NET=host:port, FORUM_FILES_KEY, FORUM_FILES_CA   instead of the socket: spaces-files over TLS as an
+//                                                     enrolled agent host (files-net.ts; enroll once with its CLI)
 //   FORUM_FILES_PAGE=https://files.example            the spaces-files page, linked beside the files it has and FORUM
 //                                                     does not show (it has no address of a single file)
 //                                                     for registering the room's agent (files.ts; FORUM_FILES_MAX_*)
@@ -27,6 +29,7 @@ import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
 import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
 import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
 import { FilesAgentClient, FilesError } from "./files-client.ts";
+import { netTarget, netTransport, type FilesTransport } from "./files-net.ts";
 import { askPdf } from "./sandbox-ask.ts";
 import { takeQuota } from "./quota.ts";
 import { webSearch } from "./search.ts";
@@ -80,7 +83,8 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	const repos = reposOf(), hosts = gitHosts();
 	const filesSocket = process.env.FORUM_FILES_SOCKET || "";
 	const page = /^https:\/\/[^\s"'<>]+$/.test(process.env.FORUM_FILES_PAGE ?? "") ? process.env.FORUM_FILES_PAGE! : undefined;
-	const files = filesSocket ? { tenant: process.env.FORUM_FILES_TENANT || "?", host: process.env.FORUM_FILES_HOST || "?", ...(page ? { page } : {}) } : null;
+	const target = netTarget();
+	const files = filesSocket || target ? { tenant: process.env.FORUM_FILES_TENANT || "?", host: process.env.FORUM_FILES_HOST || "?", ...(page ? { page } : {}) } : null;
 	const presence = announce(space, "sources");
 	const open = new Set<string>();
 	let stopping = false;
@@ -201,7 +205,13 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	if (files) loops.push(...Array.from({ length: 2 }, () => filesWorker()));
 
 	// ---- spaces-files (files.ts): the room's agent checks what it sees and takes a task's copy ----
-	const clientFor = (room: string) => new FilesAgentClient({ path: filesSocket, agent: agentOf(room), retries: 2 });
+	// over TLS one proven connection carries every room's agent; it is made on first use, so a host enrolled after the
+	// start needs no restart, and a client's close() leaves it open
+	let net: FilesTransport | null = null;
+	const shared = (): FilesTransport => ({ request: async (text) => (net ??= netTransport(target!)).request(text), close: () => {} });
+	const clientFor = (room: string) => target
+		? new FilesAgentClient({ agent: agentOf(room), tenant: target.tenant, transport: shared(), retries: 2 })
+		: new FilesAgentClient({ path: filesSocket, agent: agentOf(room), retries: 2 });
 	/** Says what went wrong with spaces-files in words for the room's owner, with spaces-files' own code. */
 	const refusal = (e: unknown, what: string): { code: string; error: string } => {
 		if (!(e instanceof FilesError)) return { code: "error", error: `${what}: ${String((e as Error)?.message ?? e).slice(0, 240)}` };
@@ -441,7 +451,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			await Promise.allSettled([...open].map((id) => space.abort(id)));
 			await Promise.race([Promise.allSettled(loops), new Promise((r) => setTimeout(r, 3000))]);
 			if (infoLease) await space.cancel(infoLease).catch(() => {});
-			await presence.stop(); conn.close();
+			await presence.stop(); net?.close(); conn.close();
 		},
 	};
 }

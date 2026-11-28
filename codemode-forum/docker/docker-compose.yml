@@ -208,11 +208,19 @@ services:
       FORUM_REPOS: "${FORUM_DOCKER_REPOS:-}"
       # remote repositories (server/remote.ts): the hosts they may be fetched from (none: off), fetched into /cache
       FORUM_GIT_HOSTS: "${FORUM_GIT_HOSTS:-}"
-      # spaces-files' agent socket as this container sees it (server/files.ts); empty: no workspaces. Joining the two on
-      # the servers is phase 12 of docs/forum-seite-plan-2026-11-26.en.md (an agent host over TLS), not a socket mount
+      # spaces-files: its agent socket as this container sees it (server/files.ts), or, on the servers, its listener for
+      # agent hosts over TLS (server/files-net.ts; phase 12 of docs/forum-seite-plan-2026-11-26.en.md): the host key
+      # and the certificate it trusts in the volume forum-files-key; enroll once with
+      # `docker compose … exec sources node --no-warnings --experimental-strip-types server/files-net.ts enroll <token>`.
+      # Both empty: no workspaces
       FORUM_FILES_SOCKET: "${FORUM_DOCKER_FILES_SOCKET:-}"
+      FORUM_FILES_NET: "${FORUM_FILES_NET:-}"
+      FORUM_FILES_KEY: /keys/host.key
+      FORUM_FILES_CA: /keys/files-ca.pem
+      FORUM_FILES_SERVERNAME: "${FORUM_FILES_SERVERNAME:-}"
       FORUM_FILES_TENANT: "${FORUM_FILES_TENANT:-}"
       FORUM_FILES_HOST: "${FORUM_FILES_HOST:-}"
+      FORUM_FILES_PAGE: "${FORUM_FILES_PAGE:-}"
       FORUM_GIT_MAX_MB: "${FORUM_GIT_MAX_MB:-200}"
       FORUM_GIT_TIMEOUT_S: "${FORUM_GIT_TIMEOUT_S:-60}"
       FORUM_GIT_CACHE: /cache
@@ -222,6 +230,7 @@ services:
     volumes:
       - "${FORUM_REPOS_DIR:-./no-repos}:/repos:ro"
       - forum-git-cache:/cache
+      - forum-files-key:/keys
 
   # ---- tests in Docker ----
   codemode-forum-test:
@@ -252,3 +261,4 @@ volumes:
   forum-git-cache: {}
   forum-auth: {}
   forum-pdf: {}
+  forum-files-key: {}

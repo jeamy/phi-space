@@ -31,8 +31,10 @@
 //                           the identity provider; default the development IdP (`npm run dev-idp`, http://127.0.0.1:4201)
 //   FILES_AGENT_SOCKETS     `hostPeer@tenant=/path/to.sock;…`, one socket per enrolled agent host and tenant
 //   FILES_AGENT_NET         `host:port`: agent hosts on other machines over TLS (server/agent-net.ts), with the
-//                           certificate of FILES_TLS_CERT / _KEY; FILES_AGENT_NET_ID the service ID in each challenge
-//                           (default "spaces-files"); hosts enroll with `operator enroll-host <peer> <tenant,…>`
+//                           certificate of FILES_AGENT_NET_CERT / _KEY (default FILES_TLS_CERT / _KEY; behind a TLS proxy
+//                           the browser adapter has none, so the listener names its own); FILES_AGENT_NET_ID the service
+//                           ID in each challenge (default "spaces-files"); hosts enroll with
+//                           `operator enroll-host <peer> <tenant,…>`
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SpaceServer } from "phi-spaces";
@@ -91,6 +93,13 @@ try {
 	const origin = env.FILES_PUBLIC_ORIGIN || "https://localhost:4200";
 	const cert = env.FILES_TLS_CERT || join(ROOT, ".local", "tls", "cert.pem");
 	const key = env.FILES_TLS_KEY || join(ROOT, ".local", "tls", "key.pem");
+	if (env.FILES_AGENT_NET) {
+		const at = parseListen(env.FILES_AGENT_NET);
+		const netCert = env.FILES_AGENT_NET_CERT || cert, netKey = env.FILES_AGENT_NET_KEY || key;
+		const net = await serveAgentNet(service, { ...at, cert: readFileSync(netCert), key: readFileSync(netKey), gateHostId: env.FILES_AGENT_NET_ID || undefined });
+		servers.push(net);
+		notes.push(`agent hosts over TLS on ${at.host}:${net.address().port} (${env.FILES_AGENT_NET_ID || "spaces-files"})`);
+	}
 	const plain = env.FILES_HTTP_PLAIN === "1", password = env.FILES_LOGIN === "password";
 	if (plain || (existsSync(cert) && existsSync(key))) {
 		const oidc = password ? undefined : new OidcClient({

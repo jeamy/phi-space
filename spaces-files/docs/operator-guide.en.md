@@ -431,3 +431,30 @@ on the operator's own machine (`~/phi-backup/spaces-files-keys/`).
 run from nano (as root there: `/home/files-backup/spaces-files/<UTC time>/`) and the two keys, then
 `restore-state state-….files-backup` first and `restore data-….files-backup` second (the data restore takes the place
 of the state's own restore journal), start the service, and continue with steps 4 to 9 of section 4.
+
+**FORUM's sources process as an agent host over TLS** (docs/forum-seite-plan-2026-11-26.en.md, phase 12). The
+listener for agent hosts starts when `FILES_AGENT_NET` is set in the checkout's `.env` (on big `127.0.0.1:4210`: the
+forum's sources container runs in the same host network, so the listener stays on the loopback). Its certificate and
+key lie in the volume, and a start with `FILES_AGENT_NET` set but no certificate there fails: so first, with the
+container running as before, make them once with openssl on the host and copy them in,
+
+```
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj /CN=localhost \
+  -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout agent-net-key.pem -out agent-net-cert.pem
+docker compose -f spaces-files/docker/docker-compose.yml exec files mkdir -p /srv/files/tls
+docker compose -f spaces-files/docker/docker-compose.yml cp agent-net-cert.pem files:/srv/files/tls/
+docker compose -f spaces-files/docker/docker-compose.yml cp agent-net-key.pem files:/srv/files/tls/
+```
+
+then set `FILES_AGENT_NET` and run `docker:big:rust:up` again. The certificate itself goes to the forum's sources container as the one it trusts
+(`/keys/files-ca.pem` in its volume `forum-files-key`). The host is invited with `docker:operator -- enroll-host
+<peer> <tenant>`; the one-time token (five minutes) is given to `server/files-net.ts enroll <token>` in the sources
+container, which keeps its key and the key's ID in the same volume. `hosts` lists it, `revoke-host <peer>` ends it at
+its next call. A room's agent is then created by its folders' owner on the consent page (`/link`).
+
+**From passwords to the provider** (decision 9 of the forum plan). Each user keeps its actor, home, grants and groups;
+only the identity its row names changes: `docker:operator -- rebind-actor <tenant> <user> <issuer> <subject>` with the
+provider's issuer and the account's subject (Keycloak: the user's ID). The old identity signs in nowhere afterwards,
+the user's sessions end, and the step is in the operator audit. Then `FILES_LOGIN=oidc` with `FILES_OIDC_ISSUER`,
+`FILES_OIDC_CLIENT_ID` and `FILES_OIDC_CLIENT_SECRET` in `.env` (a client of its own at the provider, its redirect URI
+`https://spaces-files.eibrain.org/auth/callback`), `docker:big:rust:up`, and `remove-password <user>` for each.

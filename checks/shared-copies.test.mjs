@@ -22,6 +22,9 @@ const COPIES = {
 	"server/oidc.ts": across("server/oidc.ts", ["spaces-files", "codemode-forum"]),
 	// the agent side of spaces-files' agent socket, run by the forum's sources process for each linked room
 	"client/agent-client.ts": ["spaces-files/client/agent-client.ts", "codemode-forum/server/files-client.ts"],
+	// its network side and frames, run by the sources process as a TLS agent host (FORUM_FILES_NET)
+	"client/agent-net-client.ts": ["spaces-files/client/agent-net-client.ts", "codemode-forum/server/files-net-client.ts"],
+	"client/agent-net-frames.ts": ["spaces-files/client/agent-net-frames.ts", "codemode-forum/server/agent-net-frames.ts"],
 	// the web search of the research calls (DuckDuckGo result lists, no page fetched); each project counts its own day
 	"server/search.ts": ["codemode-chat/server/search.ts", "codemode-forum/server/search.ts"],
 	// the "?" beside a control; each project has its own client/lib/tips.ts

@@ -6,7 +6,7 @@ import { createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID, sig
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import tls from "node:tls";
 import { AUTH_PROTOCOL, signedBytes, type Challenge, type Signer } from "phi-spaces";
-import { encodeFrame, FrameReader } from "../server/agent-net.ts";
+import { encodeFrame, FrameReader } from "./agent-net-frames.ts";
 
 export type AgentNetTarget = {
 	host: string;

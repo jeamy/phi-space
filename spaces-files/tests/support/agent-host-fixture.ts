@@ -3,9 +3,10 @@
 // `acme` has the administrator `adm` and the person `lea`; `lea` owns the workspace `astro`. The socket stands for the
 // host peer `forum-host` in `acme`.
 //
-//   node --experimental-strip-types tests/support/agent-host-fixture.ts <socket path>
+//   node --experimental-strip-types tests/support/agent-host-fixture.ts <socket path> [<cert.pem> <key.pem>]
 //
-// It prints `{"ready":true}` once the socket listens, then answers one JSON line on stdin with one JSON line on
+// With a certificate it also serves the TLS listener for agent hosts (server/agent-net.ts) on a free loopback port,
+// where the host peer `forum-net` may enroll (FORUM's phase 12). It prints `{"ready":true}` (with `net`: that port) once it listens, then answers one JSON line on stdin with one JSON line on
 // stdout (`{ok, value}` or `{ok:false, code, message}`):
 //   {op:"agent", id, home?}                     register an agent of forum-host (its home: `home`, default the id)
 //   {op:"workspace", name, owner?}              a workspace owned by `owner` (an agent's id, else lea)
@@ -15,9 +16,14 @@
 //   {op:"restrict"|"unrestrict", ws, path}      lea restricts a folder (a viewer grant needs a workspace root or one)
 //   {op:"list", ws, path}                       what lea sees in a folder: [{name, kind, version?}]
 //   {op:"read", ws, path}                       a file as lea reads it: {base64, version}
+//   {op:"invite", peer?, tenants?}              the operator's one-time enrollment token for a host peer (default forum-net in acme)
+//   {op:"consent", host?, agent, grants}        lea consents to an agent of a host (consentAgent; host default forum-net)
 import { createInterface } from "node:readline";
 import { FilesService } from "../../server/service.ts";
 import { serveAgentSocket } from "../../server/agent-socket.ts";
+import { serveAgentNet } from "../../server/agent-net.ts";
+import { readFileSync } from "node:fs";
+import { hashToken, newEnrollToken } from "phi-spaces";
 
 const path = process.argv[2];
 if (!path) { console.error("usage: agent-host-fixture.ts <socket path>"); process.exit(2); }
@@ -31,8 +37,10 @@ const lea = (await svc.login(TENANT, "user", { issuer: "i", subject: "lea" })).h
 const id = async (h: string) => (await svc.issueOperationIds(h, 1))[0];
 await svc.createWorkspace(adm, "astro", { kind: "user", id: "lea" }, await id(adm));
 const server = await serveAgentSocket(svc, { path, hostPeerId: HOST, tenantId: TENANT });
+const [certFile, keyFile] = process.argv.slice(3);
+const net = certFile && keyFile ? await serveAgentNet(svc, { host: "127.0.0.1", port: 0, cert: readFileSync(certFile), key: readFileSync(keyFile) }) : null;
 
-type Cmd = { op: string; id?: string; home?: string; name?: string; owner?: string; ws?: string; path?: string; text?: string; base64?: string; relation?: string; agent?: string; user?: string };
+type Cmd = { grants?: unknown; peer?: string; host?: string; tenants?: string[]; op: string; id?: string; home?: string; name?: string; owner?: string; ws?: string; path?: string; text?: string; base64?: string; relation?: string; agent?: string; user?: string };
 async function run(c: Cmd): Promise<unknown> {
 	switch (c.op) {
 		case "agent": return svc.provisionActor(TENANT, ADM, "agent", c.id!, c.home ?? c.id!, { enrolledHostPeerId: HOST, agentId: c.id! });
@@ -56,11 +64,13 @@ async function run(c: Cmd): Promise<unknown> {
 		case "restrict": case "unrestrict": return svc[c.op](lea, c.ws!, c.path!, await id(lea));
 		case "list": return (await svc.list(lea, c.ws!, c.path!)).map((e: { name: string; kind: string }) => ({ name: e.name, kind: e.kind }));
 		case "read": { const r = await svc.read(lea, c.ws!, c.path!); return { base64: Buffer.from(r.bytes).toString("base64"), version: r.version }; }
+		case "invite": { const token = newEnrollToken(); await svc.createHostEnroll(c.peer ?? "forum-net", c.tenants ?? [TENANT], hashToken(token)); return { token }; }
+		case "consent": return svc.consentAgent(lea, c.host ?? "forum-net", c.agent, c.grants, await id(lea));
 		default: throw new Error(`no such command: ${c.op}`);
 	}
 }
 
-console.log(JSON.stringify({ ready: true }));
+console.log(JSON.stringify({ ready: true, ...(net ? { net: net.address().port } : {}) }));
 const lines = createInterface({ input: process.stdin });
 let chain = Promise.resolve();
 lines.on("line", (line) => {
@@ -69,4 +79,4 @@ lines.on("line", (line) => {
 		catch (e) { console.log(JSON.stringify({ ok: false, code: (e as { code?: string }).code ?? "error", message: (e as Error).message })); }
 	});
 });
-lines.on("close", () => { void chain.then(async () => { await server.close(); await svc.close(); process.exit(0); }); });
+lines.on("close", () => { void chain.then(async () => { await server.close(); await net?.close(); await svc.close(); process.exit(0); }); });

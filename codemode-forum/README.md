@@ -549,6 +549,10 @@ The room's link offers **Ask for consent** while the sources process names space
 it opens spaces-files' `/link` with the room's agent, its host and the two folders, where their owner grants them
 without a tenant administrator (phase 11; the evidence is spaces-files' `tests/consent.test.ts`).
 
+On the servers the sources process reaches spaces-files over TLS instead of its socket (`FORUM_FILES_NET`,
+`server/files-net.ts`; phase 12): one proven connection for every room's agent, the host key and the certificate it
+trusts in the volume `forum-files-key`, enrolled once with `server/files-net.ts enroll <token>`; `tests/files-net.test.ts`.
+
 `tests/scripts.test.ts` scripts (phase 10; `server/scripts.ts`, `server/script-runner.ts`, `server/script-vm.ts`,
 `server/isolate.ts`): a program runs in pi-codemode's QuickJS VM in a child isolated like a PDF's reader (user
 namespaces here; in Docker the pdf worker's container without a network, reached over its socket) and gives its value;
