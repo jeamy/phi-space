@@ -148,6 +148,9 @@ type Unresolved = { tenantId: string; txn: string; save: { nodeId: string; newBl
 /** The archive name of the restore journal a state restore opens (operator restore-state). */
 export const STATE_RESTORE = "deployment state";
 
+/** The folders one consent names at most (consentAgent). */
+export const CONSENT_MAX = 8;
+
 export class FilesService {
 	/** Where the tenant Spaces run when an open names none (null: in this process; the tests set it). */
 	static defaultSpaceProcess: readonly string[] | null = null;
@@ -173,6 +176,9 @@ export class FilesService {
 	/** The content bytes per tenant (the sum of the content rows' size), summed once and then kept by the writer. */
 	readonly #contentBytes = new Map<string, number>();
 	readonly #unresolved: Unresolved[] = [];
+	/** The agent hosts reached over a unix socket of this process (FILES_AGENT_SOCKETS), as `tenant\0peer`: a consent
+	 *  names one of them or an enrolled host with an active key. */
+	readonly #socketHosts = new Set<string>();
 	/** Tenants checked, once per process, for transaction state left by an earlier process (section 6.1). */
 	readonly #settled = new Set<string>();
 	readonly #saveLeaseMs: number;
@@ -1214,6 +1220,72 @@ export class FilesService {
 	}
 	revoke(handle: unknown, workspace: unknown, path: unknown, relation: unknown, subject: unknown, operationId: unknown): Promise<{ status: "revoked" | "unchanged" }> {
 		return this.#putGrant("revoke", handle, workspace, path, relation, subject, operationId) as Promise<{ status: "revoked" | "unchanged" }>;
+	}
+
+	/** Names an agent host of a unix socket of this process (server/agent-socket.ts), for `consentAgent`. */
+	addSocketHost(tenantId: string, peerId: string): void { this.#socketHosts.add(`${tenantId}\0${peerId}`); }
+
+	/**
+	 * A person's consent to an agent (docs/forum-seite-plan-2026-11-26.en.md, section 7, decision 6): the agent
+	 * `agentId` of the agent host `host` gets `viewer` or `editor` on folders the caller owns, and nothing else. A
+	 * user's session only (never an agent's), no tenant administrator needed. The agent is created when its identity is
+	 * unknown, with no home: it owns nothing, so it can grant nothing and holds only what consents gave it; an enabled
+	 * agent of that identity only gets the grants; a disabled or deleted one, or its actor ID taken by another identity,
+	 * is refused. Every folder needs owner and passes the grant checks, each named once; the actor, every relation, the
+	 * receipt and the audit row commit together, so a refusal at any folder leaves nothing. The host must be one this
+	 * service knows for the tenant: an enrolled key that is active, or a unix socket of its own.
+	 */
+	async consentAgent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+		const op = "consentAgent";
+		const ident = schema.identityOf("agent", { enrolledHostPeerId: host, agentId }) as schema.AgentIdentity;
+		if (!Array.isArray(grants) || grants.length === 0 || grants.length > CONSENT_MAX) throw new schema.InvalidInput(`a consent names 1 to ${CONSENT_MAX} folders`);
+		const wanted = grants.map((g: unknown) => {
+			const x = (g ?? {}) as Record<string, unknown>;
+			if (x.relation !== "viewer" && x.relation !== "editor") throw new schema.InvalidInput("a consent grants viewer or editor, never owner");
+			const segs = parsePath(x.path, "grant", this.limits);
+			return { workspace: this.#storedWs(x.workspace), segs, relation: x.relation as "viewer" | "editor" };
+		});
+		return this.withSession(handle, async (s, space) => {
+			if (s.actorKind !== "user") throw new schema.PermissionDenied("only a person consents to an agent");
+			const id = verifyOperationId(this.state, s, operationId, this.limits);
+			const digest = requestDigest(op, { host: ident.enrolledHostPeerId, agentId: ident.agentId, grants: wanted.map((w) => ({ workspace: w.workspace, path: pathString(w.segs), relation: w.relation })) });
+			const done = await lookupReceipt(space, s, id.operationId, digest);
+			if (done) return { status: done.status as "created", actorId: done.actorId as string };
+			if (!(await this.#knownHost(s.tenantId, ident.enrolledHostPeerId))) throw new schema.InvalidInput(`no agent host ${ident.enrolledHostPeerId} is connected to this tenant`);
+			const bound = await space.readIfExists(schema.identityTemplate("agent", ident), 0);
+			if (bound !== null && bound.fields.state !== "enabled") throw new schema.InvalidInput("that agent is disabled or deleted: a tenant administrator decides on it");
+			const aid = bound !== null ? bound.fields.actorId as string : ident.agentId;
+			if (bound === null && await space.readIfExists({ type: schema.T.actor, fields: { actorKind: "agent", actorId: aid } }, 0))
+				throw new schema.AlreadyExists(`an agent ${aid} of another host exists`);
+			const subj: Subject = { kind: "agent", id: aid };
+			const base = spaceData(space);
+			// the new agent counts as existing for the grant checks: it commits with them
+			const d = bound !== null ? base : { ...base, actor: async (k: schema.ActorKind, i: string) => k === "agent" && i === aid ? { actorKind: "agent" as const, actorId: aid, state: "enabled" as const } : base.actor(k, i) };
+			const rels: Array<ReturnType<typeof schema.meta>> = [];
+			const targets: string[] = [];
+			for (const w of wanted) {
+				const name = w.segs.length ? `${w.workspace}/${pathString(w.segs)}` : w.workspace;
+				const r = await resolve(base, s, w.workspace, w.segs, { limits: this.limits });
+				if (!atLeast(r.role, "owner")) throw new schema.PermissionDenied(`${name}: a consent needs owner there`);
+				if (targets.includes(r.node.nodeId)) throw new schema.InvalidInput(`${name} is named twice`);
+				const t = await checkGrant(d, r.node, w.relation, subj);
+				targets.push(r.node.nodeId);
+				const row = schema.relation("node", t.objectId, t.relation, t.subjectKind, t.subjectId, t.subjectRelation);
+				if (bound !== null && await this.#has(space, row)) continue;
+				await checkQuotas(space, this.limits, { grantsOn: { nodeId: r.node.nodeId, n: 1 } }, 0);
+				rels.push(row);
+			}
+			const status = bound === null ? "created" : rels.length ? "granted" : "unchanged";
+			const rows = [...(bound === null ? [schema.actor("agent", aid, "", ident)] : []), ...rels, receiptRow(s, id, digest, { status, actorId: aid })];
+			await this.#admitRows(s, space, { id, operation: op, targets, rows, demand: { actors: bound === null ? 1 : 0, relations: rels.length } });
+			await this.#commitMutation(s, space, id, op, targets, rows, null);
+			return { status, actorId: aid };
+		});
+	}
+
+	async #knownHost(tenantId: string, peerId: string): Promise<boolean> {
+		if (this.#socketHosts.has(`${tenantId}\0${peerId}`)) return true;
+		return (await this.listHosts()).some((h) => h.peerId === peerId && h.state === "active" && h.tenants.includes(tenantId));
 	}
 
 	#putGrant(op: "grant" | "revoke", handle: unknown, workspace: unknown, path: unknown, relation: unknown, subject: unknown, operationId: unknown): Promise<{ status: string }> {

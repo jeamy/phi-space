@@ -48,6 +48,7 @@ export function checkSocketDir(path: string): void {
 
 export async function serveAgentSocket(svc: FilesService, o: AgentSocketOptions): Promise<SpaceServer> {
 	checkSocketDir(o.path);
+	svc.addSocketHost(o.tenantId, o.hostPeerId);
 	const maxFrame = agentFrameBytes(svc.limits.maxFileBytes);
 	// one session per agent of this host; logged in on first use and again when the deployment state no longer knows it
 	const sessions = new Map<string, Promise<string>>();

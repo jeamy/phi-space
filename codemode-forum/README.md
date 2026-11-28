@@ -545,6 +545,10 @@ B that searches, with the results marked as data, the cited result in the regist
 address named from memory marked so, the table keeping one link and declining the other on the round's tally, the
 report on what the accepted version cites that is not accepted (in the room and in the appendix), and a canary server
 named in the results that never gets a request. The fake search is `tests/search-fake.ts` (FORUM_TEST_SEARCH_MODULE).
+The room's link offers **Ask for consent** while the sources process names spaces-files' page (`FORUM_FILES_PAGE`):
+it opens spaces-files' `/link` with the room's agent, its host and the two folders, where their owner grants them
+without a tenant administrator (phase 11; the evidence is spaces-files' `tests/consent.test.ts`).
+
 `tests/scripts.test.ts` scripts (phase 10; `server/scripts.ts`, `server/script-runner.ts`, `server/script-vm.ts`,
 `server/isolate.ts`): a program runs in pi-codemode's QuickJS VM in a child isolated like a PDF's reader (user
 namespaces here; in Docker the pdf worker's container without a network, reached over its socket) and gives its value;

@@ -1116,9 +1116,19 @@ Ein [Raum](help.topic.words#room) kann Material aus einem [Workspace](help.topic
 
 Nur wem der Raum gehört, verbindet ihn. Unter dem [Tisch](help.topic.words#table) zeigt der Bereich **Workspace** den Namen des Agenten (\`room-<Raum>\`) und drei Schritte:
 
-1. Eine Verwaltung von spaces-files registriert den Agenten für den Host, den die Seite nennt.
-2. Wer die Ordner besitzt, gibt dem Agenten dort eine [Freigabe](help.topic.words#grant): Lesen auf den Ordner, der nur gelesen wird, Bearbeiten auf den Projektordner. Lesen gilt für einen ganzen Workspace oder für einen eingeschränkten Ordner darin.
-3. Zurück im Raum nennst du beide Ordner, prüfst und verbindest.
+1. Du trägst die beiden Ordner ein: den, der nur gelesen wird, und den Projektordner.
+2. Wer die Ordner besitzt, gibt dem Agenten in spaces-files eine [Freigabe](help.topic.words#grant): Lesen auf den Ordner, der nur gelesen wird, Bearbeiten auf den Projektordner. Lesen gilt für einen ganzen Workspace oder für einen eingeschränkten Ordner darin. Am einfachsten mit **Einwilligung erbitten** (siehe [Einwilligung](#consent)); sonst registriert eine Verwaltung von spaces-files den Agenten, und die Besitzer geben ihm die Rechte auf ihrer Seite.
+3. Zurück im Raum prüfst du und verbindest.
+
+## Einwilligung {#consent}
+
+**Einwilligung erbitten** öffnet die Einwilligungsseite von spaces-files mit dem Agenten und den beiden Ordnern. Wer die Ordner besitzt, meldet sich dort mit dem eigenen Konto an und sieht die Frage: welcher Agent, welcher Host, welche Ordner mit welchem Recht. Dort lässt sich ein Ordner abwählen oder ein weiterer eigener hinzufügen.
+
+- **Freigeben** gibt alle angehakten Ordner auf einmal oder keinen. Ist einer davon nicht im Besitz der Person, wird nichts freigegeben.
+- **Ablehnen** schreibt nichts.
+- Eine Verwaltung braucht es nicht. Der Agent entsteht dabei ohne eigenen Bereich: Er besitzt nichts und kann deshalb nie selbst etwas weitergeben.
+
+Die Adresse schlägt nur vor. Was der Agent bekommt, entscheidet die Person auf der Seite von spaces-files.
 
 ## Prüfen {#check}
 
@@ -1145,9 +1155,19 @@ A [room](help.topic.words#room) can read material from a [workspace](help.topic.
 
 Only the room's owner links it. Under the [table](help.topic.words#table), the part **Workspace** shows the agent's name (\`room-<room>\`) and three steps:
 
-1. An administrator of spaces-files registers the agent for the host the page names.
-2. Whoever owns the folders gives the agent a [grant](help.topic.words#grant) there: viewer on the folder that is only read, editor on the project folder. Viewer applies to a whole workspace or to a restricted folder in it.
-3. Back in the room you name both folders, check and link.
+1. You enter the two folders: the one that is only read and the project folder.
+2. Whoever owns the folders gives the agent a [grant](help.topic.words#grant) in spaces-files: viewer on the folder that is only read, editor on the project folder. Viewer applies to a whole workspace or to a restricted folder in it. The easiest way is **Ask for consent** (see [Consent](#consent)); otherwise an administrator of spaces-files registers the agent and the owners grant it on their page.
+3. Back in the room you check and link.
+
+## Consent {#consent}
+
+**Ask for consent** opens spaces-files' consent page with the agent and the two folders. Whoever owns the folders signs in there with their own account and sees the question: which agent, which host, which folders with which right. A folder can be unticked there, or another folder of theirs added.
+
+- **Grant** gives all ticked folders at once, or none. If one of them is not that person's, nothing is granted.
+- **Refuse** writes nothing.
+- No administrator is needed. The agent is created without a space of its own: it owns nothing, so it can never pass anything on itself.
+
+The address only proposes. What the agent gets is decided by the person on spaces-files' page.
 
 ## Checking {#check}
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-mode="dark" data-palette="spaces_default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grant an agent · PHI-SPACES Files</title>
+<link rel="stylesheet" href="/app/style.css">
+<script type="module" src="/app/theme.ts"></script>
+<script type="module" src="/app/i18n.ts"></script>
+<script type="module" src="/app/link.ts"></script>
+<script type="module" src="/app/help.ts"></script>
+</head>
+<body>
+<header class="top">
+	<a class="brand" href="/">PHI-<b>SPACES</b> <span class="sub">Files</span></a>
+	<span id="who" data-tip-k="tip.who"></span>
+	<span class="spacer"></span>
+	<div class="lang-switch" role="group" data-tip-k="tip.lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div>
+	<div class="theme-controls"></div>
+	<button id="help-open" class="help-open" type="button" aria-haspopup="dialog" aria-label="Help" data-aria="help" data-tip-k="tip.help">?</button>
+</header>
+<main class="note consent">
+	<h1 data-t="link.title">Grant an agent</h1>
+	<p id="link-state" role="status"></p>
+	<p id="link-signin" hidden><a id="link-signin-a" class="btn primary" href="/auth/login" data-t="signin.title">Sign in</a></p>
+	<form id="link-form" hidden>
+		<p id="link-asks"></p>
+		<ul id="link-grants" class="consent-list"></ul>
+		<fieldset class="consent-add">
+			<legend data-t="link.add">Another folder you own</legend>
+			<input id="link-ws" placeholder="workspace" autocomplete="off" list="link-dl" data-ph="link.ws" data-tip-k="tip.link.ws">
+			<input id="link-path" placeholder="path in it (empty: all of it)" autocomplete="off" data-ph="link.path" data-tip-k="tip.link.path">
+			<select id="link-rel" data-tip-k="tip.link.rel"><option value="viewer" data-t="link.viewer">read</option><option value="editor" data-t="link.editor">read and edit</option></select>
+			<button id="link-addbtn" type="button" data-t="link.addBtn" data-tip-k="tip.link.addBtn">Add</button>
+		</fieldset>
+		<datalist id="link-dl"></datalist>
+		<p class="consent-note" data-t="link.note">The agent gets only what is ticked here. It owns nothing, so it can pass nothing on; you take it back with Revoke on the folder.</p>
+		<p><button id="link-yes" class="primary" data-t="link.yes" data-tip-k="tip.link.yes">Grant</button> <button id="link-no" type="button" data-t="link.no" data-tip-k="tip.link.no">Refuse</button></p>
+	</form>
+	<p><a href="/" data-t="link.toFiles">To your files</a></p>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+	<header><h2 id="help-title" data-t="help">Help</h2><button id="help-close" type="button" aria-label="Close help">✕</button></header>
+	<div class="help-body" lang="en">
+		<h3>Granting an agent</h3>
+		<p>An application (here the FORUM page) works with your folders through an agent of its own. This page asks you,
+		the owner of the folders, what that agent may do. Nobody else can answer it for you: only an owner of a folder can
+		grant it, and a tenant administrator is not needed.</p>
+		<ul>
+			<li><b>read</b> (viewer): the agent sees the folder and everything in it. A whole workspace, or a restricted folder.</li>
+			<li><b>read and edit</b> (editor): it may also write, make folders, move and remove there.</li>
+			<li>Untick what you do not want; add a folder of yours if the application asked for too little.</li>
+			<li><b>Grant</b> gives all ticked folders at once, or nothing: if one of them is not yours, nothing is granted.</li>
+			<li><b>Refuse</b> writes nothing.</li>
+		</ul>
+		<p>The agent never owns anything, so it can never grant anyone anything. To take a grant back, open the folder in
+		your files and revoke the agent's grant there.</p>
+	</div>
+	<div class="help-body" lang="de" hidden>
+		<h3>Einem Agenten Rechte geben</h3>
+		<p>Eine Anwendung (hier die Seite FORUM) arbeitet über einen eigenen Agenten mit deinen Ordnern. Diese Seite fragt
+		dich als Besitzer der Ordner, was dieser Agent darf. Niemand sonst kann das für dich beantworten: Nur wer einen
+		Ordner besitzt, kann ihn freigeben, eine Tenant-Verwaltung braucht es nicht.</p>
+		<ul>
+			<li><b>lesen</b> (viewer): Der Agent sieht den Ordner und alles darin. Ein ganzer Workspace oder ein geschützter Ordner.</li>
+			<li><b>lesen und bearbeiten</b> (editor): Er darf dort auch schreiben, Ordner anlegen, verschieben und löschen.</li>
+			<li>Nimm das Häkchen weg, wo du nicht willst; füge einen Ordner von dir hinzu, wenn die Anwendung zu wenig verlangt hat.</li>
+			<li><b>Freigeben</b> gibt alle angehakten Ordner auf einmal oder keinen: Ist einer davon nicht deiner, wird nichts freigegeben.</li>
+			<li><b>Ablehnen</b> schreibt nichts.</li>
+		</ul>
+		<p>Der Agent besitzt nie etwas und kann deshalb nie jemandem etwas freigeben. Zurücknehmen: den Ordner in deinen
+		Dateien öffnen und die Freigabe des Agenten dort entziehen.</p>
+	</div>
+</dialog>
+</body>
+</html>

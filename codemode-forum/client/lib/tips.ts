@@ -8,7 +8,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "models" | "way" | "rounds" | "budget" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
-	| "roomlink" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
+	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
@@ -313,6 +313,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Links the room to folders in spaces-files through its own agent. What it sees is decided by the folders' owners.",
 		},
 		article: "help.topic.material", anchor: "link",
+	},
+	consent: {
+		text: {
+			de: "Öffnet die Einwilligungsseite von spaces-files: Wer die Ordner besitzt, gibt dem Agenten dort selbst frei, ohne Verwaltung.",
+			en: "Opens spaces-files' consent page: whoever owns the folders grants the agent there themselves, no administrator needed.",
+		},
+		article: "help.topic.material", anchor: "consent",
 	},
 	folders: {
 		text: {

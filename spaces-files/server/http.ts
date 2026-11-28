@@ -4,7 +4,8 @@
 // (Secure, HttpOnly, SameSite=Strict), every mutation and every API call checked for the service's own origin and a
 // CSRF token bound to the session before it reaches the service, and the page itself (web/).
 //
-// Routes: GET / and /app/* (the page), GET /auth/login[?tenant=], GET /auth/callback, POST /auth/password (the
+// Routes: GET / and /app/* (the page), GET /link (the consent page: a person grants an agent folders they own, after
+// which a sign-in started there with ?next= returns to it), GET /auth/login[?tenant=][&next=], GET /auth/callback, POST /auth/password (the
 // form of GET /auth/login without an OpenID provider), POST /auth/select (the tenant
 // choice after a login with several bindings), POST /auth/logout, GET /api/session, POST /api/call {op, args}; and the
 // recovery interface of an open restore (section 6.5, step 2): GET /recovery/login?tenant= (the same OIDC sign-in,
@@ -23,7 +24,7 @@ import { ROOT } from "./env.ts";
 import type { OidcClient, Pending, Verified } from "./oidc.ts";
 import { Attempts, checkUsername, LOCAL_ISSUER, verifyPassword } from "./passwords.ts";
 import type { FilesService } from "./service.ts";
-import { ADMIN_OPS, base64Chars, FILE_OPS, isObj, RECOVERY_OPS, runOp, wireError } from "./wire.ts";
+import { ADMIN_OPS, base64Chars, CONSENT_OPS, FILE_OPS, isObj, RECOVERY_OPS, runOp, wireError } from "./wire.ts";
 import { BadCall } from "./wire.ts";
 
 export type HttpOptions = {
@@ -51,7 +52,7 @@ const CHOICE_COOKIE = "__Host-files-choice";
 export const RECOVERY_COOKIE = "__Host-files-recovery";
 const CSRF_HEADER = "x-files-csrf";
 const MAX_PENDING = 1000;
-const OPS = { ...FILE_OPS, ...ADMIN_OPS };
+const OPS = { ...FILE_OPS, ...ADMIN_OPS, ...CONSENT_OPS };
 /** The page's modules, served with their types stripped; nothing else under /app. */
 const ASSETS: Record<string, string> = {
 	"/app/app.ts": "web/app.ts",
@@ -62,6 +63,7 @@ const ASSETS: Record<string, string> = {
 	"/app/help.ts": "web/help.ts",
 	"/app/i18n.ts": "web/i18n.ts",
 	"/app/palettes.ts": "web/palettes.ts",
+	"/app/link.ts": "web/link.ts",
 };
 
 /** A hash of the page's files: the HTML names them with ?v=<this>, so a cache in front (a CDN that keeps stylesheets
@@ -76,6 +78,8 @@ const PAGE_HEADERS = {
 	"cross-origin-opener-policy": "same-origin",
 };
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** Where a sign-in may return to besides the page: the consent page with its question, on this origin only. */
+const nextOf = (v: unknown): string | null => typeof v === "string" && v.length <= 2048 && /^\/link(\?[^\s\\#]*)?$/.test(v) ? v : null;
 
 function cookies(h: string | undefined): Map<string, string> {
 	const m = new Map<string, string>();
@@ -105,9 +109,9 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	const csrfKey = randomBytes(32);
 	const csrfFor = (handle: string) => createHmac("sha256", csrfKey).update(handle).digest("base64url");
 	// logins under way, by state; the browser that started one holds its binding in a cookie
-	const logins = new Map<string, { pending: Pending; binding: string; tenant: string | null; recovery: boolean; exp: number }>();
+	const logins = new Map<string, { pending: Pending; binding: string; tenant: string | null; recovery: boolean; next: string | null; exp: number }>();
 	// verified identities choosing among several tenants, by the token in their cookie
-	const choices = new Map<string, { who: Verified; tenants: string[]; exp: number }>();
+	const choices = new Map<string, { who: Verified; tenants: string[]; next: string | null; exp: number }>();
 	const prune = <V extends { exp: number }>(m: Map<string, V>) => {
 		const t = now();
 		for (const [k, v] of m) if (v.exp <= t) m.delete(k);
@@ -131,18 +135,19 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	};
 
 	/** Logs the verified identity into `tenant` with a fresh handle, ending the browser's previous session. */
-	const enter = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string) => {
+	const enter = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string, next: string | null) => {
 		const r = await svc.login(tenant, "user", who);
 		const old = jar.get(SESSION_COOKIE);
 		if (old) svc.state.endSession(old);
 		const maxAgeS = Math.max(1, Math.floor((r.expiresAt - now()) / 1000));
 		// a page, not a redirect: a SameSite=Strict cookie is not sent along a redirect chain that began at the IdP
-		page(res, 200, "Signed in", `<p><a href="/">Continue</a></p><meta http-equiv="refresh" content="0;url=/">`,
+		const to = esc(next ?? "/");
+		page(res, 200, "Signed in", `<p><a href="${to}">Continue</a></p><meta http-equiv="refresh" content="0;url=${to}">`,
 			{ "set-cookie": [cookie(SESSION_COOKIE, r.handle, { maxAgeS, sameSite: "Strict" }), clear(LOGIN_COOKIE), clear(CHOICE_COOKIE)] });
 	};
 
 	/** A verified identity (from the OpenID provider or a password): into the recovery interface, a tenant, or a choice. */
-	const signedIn = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string | null, recovery: boolean) => {
+	const signedIn = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string | null, recovery: boolean, next: string | null = null) => {
 		if (recovery) {
 			// the roster decides, not the login index or any row of the restored data
 			let r: { handle: string; expiresAt: number };
@@ -158,10 +163,10 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 		if (tenant !== null && !tenants.includes(tenant)) return page(res, 403, "No access", `<p>This account has no access there.</p>`, { "set-cookie": clear(LOGIN_COOKIE) });
 		const pick = tenant ?? (tenants.length === 1 ? tenants[0] : null);
 		if (tenants.length === 0) return page(res, 403, "No access", `<p>This account has no access to any tenant.</p>`, { "set-cookie": clear(LOGIN_COOKIE) });
-		if (pick !== null) return enter(res, jar, who, pick);
+		if (pick !== null) return enter(res, jar, who, pick, next);
 		prune(choices);
 		const token = randomBytes(24).toString("base64url");
-		choices.set(token, { who, tenants, exp: now() + ttl });
+		choices.set(token, { who, tenants, next, exp: now() + ttl });
 		const forms = tenants.map((t) => `<form method="post" action="/auth/select"><input type="hidden" name="tenant" value="${esc(t)}"><button>${esc(t)}</button></form>`).join("");
 		return page(res, 200, "Choose a tenant", forms, { "set-cookie": [cookie(CHOICE_COOKIE, token, { maxAgeS: Math.floor(ttl / 1000), sameSite: "Strict" }), clear(LOGIN_COOKIE)] });
 	};
@@ -194,6 +199,11 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			res.end(js ? stripTypeScriptTypes(text) : text);
 			return;
 		}
+		if (route === "GET /link") {
+			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+			res.end(versioned(readFileSync(join(ROOT, "web", "link.html"), "utf8")));
+			return;
+		}
 		if (route === "GET /recovery") {
 			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
 			res.end(versioned(readFileSync(join(ROOT, "web", "recovery.html"), "utf8")));
@@ -203,15 +213,16 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			prune(logins);
 			const recovery = route === "GET /recovery/login";
 			const tenant = url.searchParams.get("tenant");
+			const next = recovery ? null : nextOf(url.searchParams.get("next"));
 			if (recovery && !tenant) return page(res, 400, "Recovery sign-in", "<p>Name the tenant: /recovery/login?tenant=…</p>");
 			if (!o.oidc) {
-				const hidden = `${tenant ? `<input type="hidden" name="tenant" value="${esc(tenant)}">` : ""}${recovery ? `<input type="hidden" name="recovery" value="1">` : ""}`;
+				const hidden = `${tenant ? `<input type="hidden" name="tenant" value="${esc(tenant)}">` : ""}${recovery ? `<input type="hidden" name="recovery" value="1">` : ""}${next ? `<input type="hidden" name="next" value="${esc(next)}">` : ""}`;
 				return page(res, 200, recovery ? "Recovery sign-in" : "Sign in", `<form method="post" action="/auth/password" class="login">${hidden}<label>Username <input name="username" autocomplete="username" required autofocus></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>`);
 			}
 			// the recovery interface holds the strongest authority: it never rides on an older session at the provider
 			const pending = await o.oidc.begin(recovery ? { maxAgeS: 0 } : {});
 			const binding = randomBytes(24).toString("base64url");
-			logins.set(pending.state, { pending, binding, tenant, recovery, exp: now() + ttl });
+			logins.set(pending.state, { pending, binding, tenant, recovery, next, exp: now() + ttl });
 			res.writeHead(302, { ...PAGE_HEADERS, ...hsts, location: pending.authorizeUrl, "cache-control": "no-store",
 				"set-cookie": cookie(LOGIN_COOKIE, binding, { maxAgeS: Math.floor(ttl / 1000), sameSite: "Lax" }) });
 			res.end();
@@ -227,7 +238,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			let who: Verified;
 			try { who = await o.oidc.complete(l.pending, code); }
 			catch { return page(res, 400, "Sign-in failed", `<p>The identity provider's answer could not be verified. <a href="/auth/login">Sign in again</a></p>`, { "set-cookie": clear(LOGIN_COOKIE) }); }
-			return signedIn(res, jar, who, l.tenant, l.recovery);
+			return signedIn(res, jar, who, l.tenant, l.recovery, l.next);
 		}
 		if (route === "POST /auth/password") {
 			if (o.oidc) return page(res, 404, "Sign-in failed", "<p>Sign in through the identity provider. <a href=\"/auth/login\">Sign in</a></p>");
@@ -235,9 +246,10 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const body = await readBody(req);
 			const f = new URLSearchParams(body === null ? "" : body.toString("utf8"));
 			const username = (f.get("username") ?? "").trim().toLowerCase(), password = f.get("password") ?? "";
-			const tenant = f.get("tenant") || null, recovery = f.get("recovery") === "1";
+			const tenant = f.get("tenant") || null, recovery = f.get("recovery") === "1", next = recovery ? null : nextOf(f.get("next"));
 			if (recovery && !tenant) return page(res, 400, "Recovery sign-in", "<p>Name the tenant: /recovery/login?tenant=…</p>");
-			const again = `<a href="/auth/login${tenant ? `?tenant=${encodeURIComponent(tenant)}` : ""}">Sign in again</a>`;
+			const back = new URLSearchParams({ ...(tenant ? { tenant } : {}), ...(next ? { next } : {}) }).toString();
+			const again = `<a href="/auth/login${back ? `?${esc(back)}` : ""}">Sign in again</a>`;
 			let user: string;
 			try { user = checkUsername(username); } catch { return page(res, 401, "Sign-in failed", `<p>Wrong username or password. ${again}</p>`); }
 			if (!attempts.allowed(user)) return page(res, 429, "Sign-in failed", `<p>Too many failed attempts; try again later.</p>`, { "retry-after": "900" });
@@ -246,7 +258,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 				return page(res, 401, "Sign-in failed", `<p>Wrong username or password. ${again}</p>`);
 			}
 			attempts.succeeded(user);
-			return signedIn(res, jar, { issuer: LOCAL_ISSUER, subject: user }, tenant, recovery);
+			return signedIn(res, jar, { issuer: LOCAL_ISSUER, subject: user }, tenant, recovery, next);
 		}
 		if (route === "POST /auth/select") {
 			if (!sameOrigin(req)) return page(res, 403, "Refused", "<p>A request from another origin.</p>");
@@ -257,7 +269,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			if (!c || c.exp <= now()) return page(res, 400, "Sign-in failed", `<p>The choice has expired. <a href="/auth/login">Sign in again</a></p>`);
 			if (tenant === null || !c.tenants.includes(tenant)) return page(res, 403, "No access", "<p>This account has no access there.</p>");
 			choices.delete(token);
-			return enter(res, jar, c.who, tenant);
+			return enter(res, jar, c.who, tenant, c.next);
 		}
 		if (route === "POST /auth/logout" || route === "POST /recovery/logout") {
 			const name = route === "POST /auth/logout" ? SESSION_COOKIE : RECOVERY_COOKIE;

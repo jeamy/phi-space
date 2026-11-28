@@ -90,6 +90,11 @@ export const ADMIN_OPS: Record<string, Op> = {
 	maintenancePutGrant: (s, h, a) => s.maintenancePutGrant(h, a.workspace, a.path, a.action, a.relation, a.subject, a.operationId),
 };
 
+/** The person's consent to an agent (consentAgent): a user's session in the browser only, never an agent's socket. */
+export const CONSENT_OPS: Record<string, Op> = {
+	consentAgent: (s, h, a) => s.consentAgent(h, a.host, a.agentId, a.grants, a.operationId),
+};
+
 export const isObj = (v: unknown): v is Args => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Runs one operation of `ops` and answers with its reply; never throws. */

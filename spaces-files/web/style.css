@@ -131,3 +131,11 @@ form.login button { height: 38px; padding: 0 12px; font-size: 14px; }
 .lang-switch { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 3px; display: inline-flex; }
 .lang-switch button { height: auto; color: var(--muted); font: 650 10px/1 var(--font-mono); letter-spacing: .08em; background: transparent; border: 0; border-radius: 4px; padding: 7px 8px; }
 .lang-switch button.is-active { color: var(--accent-ink); background: var(--accent-fill); }
+
+/* the consent page (web/link.html) */
+main.note.consent { max-width: 34rem; }
+.consent-list { list-style: none; padding: 0; margin: 10px 0; }
+.consent-list li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.consent-add { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 10px 0; }
+.consent-add input { flex: 1 1 9rem; }
+.consent-note { color: var(--muted); font-size: 12.5px; }

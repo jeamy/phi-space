@@ -467,7 +467,7 @@ function Picture({ lang, p, rid, x, canWrite, act, reload }: { lang: Lang; p: Pa
 }
 
 type FolderIn = { workspace: string; path: string };
-type LinkState = { agent: string; files: { tenant: string; host: string } | null; link: { read: FolderIn | null; project: FolderIn } | null };
+type LinkState = { agent: string; files: { tenant: string; host: string; page?: string } | null; link: { read: FolderIn | null; project: FolderIn } | null };
 
 /** The room's link to folders in spaces-files, for its owner (server/files.ts): the agent's name and the steps, the two
  *  folders, check, link and unlink. */
@@ -487,6 +487,15 @@ function RoomLinkForm({ lang, p, rid, act }: { lang: Lang; p: PageText; rid: str
 		setSt((cur) => (cur ? { ...cur, link: r.link } : cur));
 	});
 	const name = (f: FolderIn) => (f.path ? `${f.workspace}/${f.path}` : f.workspace);
+	/** spaces-files' consent page (its /link) asking for the two folders: the owner answers there, signed in as
+	 *  themselves; the address only proposes, what is granted is what they tick on folders they own. */
+	const consentUrl = (files: NonNullable<LinkState["files"]> & { page: string }) => {
+		const q = new URLSearchParams({ tenant: files.tenant, host: files.host, agent: st!.agent });
+		const clean = (f: FolderIn) => name({ workspace: f.workspace.trim(), path: f.path.trim().replace(/^\/+|\/+$/g, "") });
+		if (read.workspace.trim()) q.append("viewer", clean(read));
+		if (project.workspace.trim()) q.append("editor", clean(project));
+		return `${files.page.replace(/\/+$/, "")}/link?${q}`;
+	};
 	const folder = (label: string, v: FolderIn, set: (f: FolderIn) => void) => (
 		<fieldset className="fp-folder">
 			<legend>{label}</legend>
@@ -508,6 +517,12 @@ function RoomLinkForm({ lang, p, rid, act }: { lang: Lang; p: PageText; rid: str
 					{folder(p.projectFolder, project, setProject)}
 					<datalist id={`fp-ws-${rid}`}>{(seen ?? []).map((w) => <option key={w} value={w} />)}</datalist>
 					{seen ? <p className="fp-meta" role="status">{p.sees(seen)}</p> : null}
+					{st.files.page ? (
+						<p className="fp-meta">
+							<a className="btn" href={consentUrl(st.files as NonNullable<LinkState["files"]> & { page: string })} target="_blank" rel="noopener noreferrer">{p.askConsent}</a>{" "}
+							<HelpTip id="consent" lang={lang} label={p.askConsent} /> {p.consentNote}
+						</p>
+					) : null}
 					<p className="fp-meta">{p.excerpts}</p>
 					<div className="fp-row">
 						<Act label={p.check} tip="linkcheck" lang={lang} onClick={() => void run("check")} />
