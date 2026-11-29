@@ -10,7 +10,8 @@ import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, readSets, saveRoom, type RoomDefaults } from "./settings.ts";
 import { modelSets, type SetId } from "../client/lib/model-sets.ts";
-import { callType, modelsFor, payerOf, type Client } from "./payer.ts";
+import { callType, modelsFor, payerOf, slotType, type Client } from "./payer.ts";
+import { takePlace } from "./places.ts";
 import { modelInfoOf, spentToday, spentTodayUsd, type ModelInfoView, type Spend } from "./models.ts";
 import { DOC_LIMITS, DocRefused, fullDoc, headOf, StaleSection, versionsOf, writeVersion, type FullDoc, type PlanDoc, type Revision } from "./plandoc.ts";
 import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
@@ -271,7 +272,7 @@ export class ForumHub {
 		const r = (await readExisting(this.host, { type: "ForumRun", fields: { session: s.id } }))?.fields as unknown as RunEntry | undefined;
 		if (!r) return null;
 		// slots no agents process took up: those agents' work waits, which the page says
-		const waiting = await this.host.count({ type: "AgentSlot", fields: { session: s.id, ...(r.params.both ? {} : { runId: r.runId }) } });
+		const waiting = await this.host.count({ type: slotType(r.params), fields: { session: s.id, ...(r.params.both ? {} : { runId: r.runId }) } });
 		const late = waiting > 0 && Date.now() - r.params.startedAt > SLOT_GRACE_MS;
 		// a run with both tables: the tables that still work are shown as they are now, and what they used so far counts
 		// (read one by one: a table's entry an agent holds for a moment is waited for, not taken for gone)
@@ -694,7 +695,8 @@ export class ForumHub {
 		const info = await modelsFor(this.host, o.client);
 		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
 		for (const m of models) if (!allowed.includes(m)) throw new Error(`Model not available: ${m}`);
-		const perModel = Math.min(MAX_AGENTS_PER_MODEL, Math.max(1, Math.floor(Number(o.perModel ?? 1)) || 1));
+		// on a person's own access one agent per model: two of their calls go at once, more agents would only hold places
+		const perModel = payerOf(o.client) ? 1 : Math.min(MAX_AGENTS_PER_MODEL, Math.max(1, Math.floor(Number(o.perModel ?? 1)) || 1));
 		const positive = (v: unknown) => { const n = Number(v); return v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n > 0 ? n : undefined; };
 		const visitor = o.client && !o.client.admin ? o.client : undefined;
 		// a visitor's (a member's) run never goes without a token limit, and never above the largest one: the
@@ -743,6 +745,8 @@ export class ForumHub {
 			const limits = [budget.tokens ? `${budget.tokens} tokens` : "", budget.usd ? `$${budget.usd}` : ""].filter(Boolean).join(" / ");
 			const t = await this.host.createTransaction(30_000);
 			try {
+				const owner = payerOf(o.client);
+				if (owner) await takePlace(this.host, t.id, this.#ttl, { owner, session: s.id, runId: params.runId });
 				await startSpaceRun(this.host, t.id, this.#ttl, { session: s.id, params });
 				if (expected) await this.host.write({ type: "ForumForecast", fields: { session: s.id, runId: params.runId, forecast: expected, ts: Date.now() } as never }, t.id, this.#ttl);
 				await systemLine(this.host, t.id, this.#ttl, s.id, vote ? `Vote started at table ${table}: one closing round of ballots on the document as it is, no revisions: ${models.length} models, budget ${limits}` : both ? `Run started at both tables (A: the models take turns, B: all write; ${rounds} round${rounds === 1 ? "" : "s"} each, ${Math.round(TABLE_SHARE * 100)} % of the budget each, then the comparison and the final round): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}` : `Run started at table ${table} (${table === "B" ? `all write, ${rounds} review round${rounds === 1 ? "" : "s"}` : rounds ? `the models take turns, ${rounds} round${rounds === 1 ? "" : "s"}` : "one model writes"}): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}`);

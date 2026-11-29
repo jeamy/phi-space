@@ -70,7 +70,7 @@ import type { PlanTask } from "./plantask.ts";
 import { keepAlive, readExisting, StillHeld, takeAll, takeExisting } from "./space.ts";
 import { RoomLocked } from "./sealed-space.ts";
 import { cleanNote, imagesOf, notesOf, type ImageNote } from "./images.ts";
-import { callType, seeingModels } from "./payer.ts";
+import { callType, seeingModels, slotType } from "./payer.ts";
 
 export const rid = () => randomBytes(4).toString("hex");
 /** The entry type of a run: a table of a run with both tables (its id ends in the table) is a TableRun. */
@@ -289,7 +289,7 @@ async function closingLine(space: SpaceLike, r: RunEntry, how: "finished" | "sto
 /** A run's left-over items and slots go, in `txn`. */
 async function sweep(space: SpaceLike, txn: string, session: string, runId: string): Promise<void> {
 	for (let n = 0; n < 2000 && (await space.take({ type: "WorkItem", fields: { session, runId } }, NO_WAIT, { txn })); n++);
-	for (let n = 0; n < 200 && (await space.take({ type: "AgentSlot", fields: { session, runId } }, NO_WAIT, { txn })); n++);
+	for (const type of ["AgentSlot", "OwnSlot"]) for (let n = 0; n < 200 && (await space.take({ type, fields: { session, runId } }, NO_WAIT, { txn })); n++);
 }
 /** What a table used is the run's, and how it stands is kept with the run. */
 function roll(p: RunEntry, child: RunEntry): void {
@@ -318,7 +318,8 @@ async function closeRun(space: SpaceLike, txn: string, ttl: number, r: RunEntry,
 	}
 	await takeAll(space, { type: "ForumRunDone", fields: { session } }, { txn });
 	await space.write({ type: "ForumRunDone", fields: { session, runId, info: { ...r.info, active: false, items: { ...r.info.items, open: 0 } }, how, ts: Date.now() } as never }, txn, ttl);
-	await systemLine(space, txn, ttl, session, line);
+	// a stop must work in an encrypted room that is closed too: only its closing line, which would be sealed, is left out
+	await systemLine(space, txn, ttl, session, line).catch((e) => { if (how !== "stopped" || !(e instanceof RoomLocked)) throw e; });
 }
 
 /** Ends a run in `txn`: its entry goes (taken: only one ender succeeds), its left-over items and slots go, a
@@ -384,7 +385,7 @@ async function tableEnded(space: SpaceLike, txn: string, ttl: number, child: Run
 	p.info.phase = "compare"; p.pending = p.phaseLeft = items.length;
 	p.info.items = { open: items.length, done: p.info.items.done };
 	await space.write({ type: "ForumRun", fields: { ...p, ts: Date.now() } as never }, txn, ttl);
-	for (const [agent, model] of models.entries()) await space.write({ type: "AgentSlot", fields: { session, runId, agent, model } }, txn, ttl);
+	for (const [agent, model] of models.entries()) await space.write({ type: slotType(p.params), fields: { session, runId, agent, model } }, txn, ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, ttl);
 	await systemLine(space, txn, ttl, session, `Both tables are through: ${models.length} models compare the two documents blind (table A version ${docs.A}, table B version ${docs.B})`);
 }
@@ -420,7 +421,7 @@ async function afterCompare(d: AgentDeps, txn: string, p: RunEntry): Promise<voi
 	const owners = Object.fromEntries(head.sections.map((x) => [x.sectionId, present.includes(x.model) ? x.model : present[0]!]));
 	await space.write({ type: "TableRun", fields: { ...key, params, info, pending: items.length, phaseLeft: items.length, owners, ts: Date.now() } as never }, txn, d.ttl);
 	let agent = 0;
-	for (const model of present) for (let i = 0; i < p.params.perModel; i++) await space.write({ type: "AgentSlot", fields: { ...key, agent: agent++, model } }, txn, d.ttl);
+	for (const model of present) for (let i = 0; i < p.params.perModel; i++) await space.write({ type: slotType(p.params), fields: { ...key, agent: agent++, model } }, txn, d.ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, d.ttl);
 	p.info.final = { points: points.length };
 	p.info.phase = "final"; p.waiting = 1;
@@ -1160,7 +1161,7 @@ export async function startSpaceRun(space: SpaceLike, txn: string, ttl: number, 
 	const info: RunInfo = { active: true, runId: p.runId, blockId: p.blockId, table: p.table, ...(p.table === "B" || p.rounds ? { rounds: p.rounds } : {}), models: p.models, perModel: p.perModel, aliases: p.aliases, phase: "rollcall", items: { open: items.length, done: 0 }, usage: { tokens: 0, costUsd: 0 }, budget: p.budget };
 	await space.write({ type: runType(p.runId), fields: { ...key, params: p, info, pending: items.length, phaseLeft: items.length, ts: Date.now() } as never }, txn, ttl, p.parent ? {} : { unique: ["session"] });
 	let agent = 0;
-	for (const model of p.models) for (let i = 0; i < p.perModel; i++) await space.write({ type: "AgentSlot", fields: { ...key, agent: agent++, model } }, txn, ttl);
+	for (const model of p.models) for (let i = 0; i < p.perModel; i++) await space.write({ type: slotType(p), fields: { ...key, agent: agent++, model } }, txn, ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, ttl);
 	return info;
 }

@@ -11,8 +11,12 @@ import { join } from "node:path";
 import { loginConfig } from "../server/auth.ts";
 import { blockedProviders, OWN_PROVIDERS, refuseToken } from "../server/own-access.ts";
 import { accessOfPerson, bookedOn, callType, payerOf, seeingModels } from "../server/payer.ts";
+import { ownRunMs, ownRuns, takePlace } from "../server/places.ts";
+import { RoomLocked } from "../server/sealed-space.ts";
+import { startSpaceRun } from "../server/run.ts";
 import { researchOn } from "../server/research.ts";
 import { createRoom, MAX_ROOMS } from "../server/rooms.ts";
+import { checkDocs, SOURCE_LIMITS } from "../server/sources.ts";
 import { spentToday } from "../server/models.ts";
 import { fileCredentialStore, fileModels } from "../../spaces/agent/src/live-models.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
@@ -192,6 +196,9 @@ test("a run on the starter's own access: a member's run books to the member, nev
 
 		const started = await olaf.b.post("/api/rooms/roll-own/run", body);
 		assert.equal(started.status, 200, started.body);
+		// the agents of the run are its own pool's, and one run of a person goes at a time
+		assert.equal(await c.stack.space.count({ type: "AgentSlot" }), 0);
+		assert.equal(await c.stack.space.count({ type: "OwnRunOf", fields: { owner: olaf.id } }), 1);
 		await until("the run's end", async () => { const r = (await olaf.b.request("GET", "/api/rooms/roll-own")).json.run; return r && !r.active && r.phase === "done"; }, 90_000);
 		const spends = (await c.stack.space.readAll({ type: "Spend", fields: { session: "roll-own" } }, { limit: 200 })).map((e) => e.fields as any);
 		assert.ok(spends.length > 4, String(spends.length));
@@ -265,6 +272,70 @@ test("other costs: no web search in a run on a person's own access, at most 20 r
 		await createRoom(space, "one-more", "owner-a");
 		await createRoom(space, "of-b", "owner-b", MAX_ROOMS);
 	} finally { await stack.close(); }
+});
+
+test("places: one run of a person, as many as there are places, and a run that is gone frees its place", async () => {
+	const stack = await startStack({ agents: false, model: false });
+	try {
+		const { space } = stack;
+		const start = async (owner: string, session: string) => {
+			const t = await space.createTransaction(30_000);
+			try {
+				await takePlace(space, t.id, 600_000, { owner, session, runId: `r${session}` });
+				await space.write({ type: "ForumRun", fields: { session, runId: `r${session}`, params: { startedAt: Date.now() }, ts: Date.now() } as never }, t.id, 600_000, { unique: ["session"] });
+				await space.commit(t.id);
+			} catch (e) { await space.abort(t.id); throw e; }
+		};
+		await start("p0", "s0");
+		await assert.rejects(start("p0", "s0b"), /one at a time/);
+		// started at the same moment: exactly as many as there are places
+		const got = await Promise.allSettled(Array.from({ length: ownRuns() + 2 }, (_, i) => start(`q${i}`, `t${i}`)));
+		assert.equal(got.filter((x) => x.status === "fulfilled").length, ownRuns() - 1, JSON.stringify(got.map((x) => (x.status === "rejected" ? String(x.reason) : "ok"))));
+		await assert.rejects(start("late", "late"), /places .* are taken/);
+		assert.equal(await space.count({ type: "OwnRunOf", fields: { owner: "late" } }), 0, "a refused start leaves nothing");
+		assert.ok(await space.take({ type: "ForumRun", fields: { session: "s0" } }, 1000));
+		await start("late", "late");
+		assert.equal(await space.count({ type: "OwnPlace" }), ownRuns());
+	} finally { await stack.close(); }
+});
+
+test("a run over its time is ended by the next start, in a closed encrypted room too: place and slots come free together", async () => {
+	const stack = await startStack({ agents: false, model: false });
+	try {
+		const { space } = stack, models = ["f/a", "f/b", "f/c"];
+		// as in a closed room: a line of the room cannot be sealed
+		const closed = new Proxy(space, { get(t, k) {
+			if (k === "write") return async (e: { type: string; fields: { session: string } }, ...rest: unknown[]) => { if (e.type === "ForumLine") throw new RoomLocked(e.fields.session); return (t.write as (...a: unknown[]) => unknown)(e, ...rest); };
+			const v = (t as never as Record<PropertyKey, unknown>)[k];
+			return typeof v === "function" ? v.bind(t) : v;
+		} }) as typeof space;
+		const start = async (owner: string, session: string, startedAt: number) => {
+			const t = await space.createTransaction(30_000), runId = `r${session}`;
+			try {
+				await takePlace(closed, t.id, 600_000, { owner, session, runId });
+				await startSpaceRun(space, t.id, 600_000, { session, params: { runId, blockId: "b", table: "A", both: true, rounds: 1, startedAt, models, perModel: 1, aliases: {}, budget: { tokens: 1000 }, client: { ip: `user:${owner}`, admin: false } } as never });
+				await space.commit(t.id);
+			} catch (e) { await space.abort(t.id); throw e; }
+		};
+		const now = Date.now();
+		await start("young", "young", now - ownRunMs() + 60_000);
+		await start("old", "old", now - ownRunMs() - 1000);
+		assert.equal(await space.count({ type: "OwnSlot", fields: { session: "old" } }), 6);
+		await start("next", "next", now);
+		for (const type of ["ForumRun", "TableRun", "OwnSlot", "WorkItem", "OwnPlace", "OwnRunOf"]) assert.equal(await space.count({ type, fields: { session: "old" } }), 0, type);
+		assert.equal(await space.count({ type: "ForumRunDone", fields: { session: "old" } }), 1);
+		assert.equal(await space.count({ type: "OwnSlot", fields: { session: "young" } }), 6, "one within its time goes on");
+		assert.equal(await space.count({ type: "OwnPlace" }), 2);
+	} finally { await stack.close(); }
+});
+
+test("uploaded documents at their edge: the last byte and the last document that fit, and one more", () => {
+	const text = (n: number) => "x".repeat(n), doc = (i: number, n: number) => ({ name: `d${i}.txt`, text: text(n) });
+	const per = Math.floor(SOURCE_LIMITS.docsBytes / SOURCE_LIMITS.docs), full = Array.from({ length: SOURCE_LIMITS.docs }, (_, i) => doc(i, per));
+	const fits = checkDocs(full);
+	assert.equal(fits.length, SOURCE_LIMITS.docs);
+	assert.throws(() => checkDocs([...full.slice(1), doc(0, per + 1)]), /bytes together/);
+	assert.throws(() => checkDocs(Array.from({ length: SOURCE_LIMITS.docs + 1 }, (_, i) => doc(i, 1))), /at most|10/);
 });
 
 test("creating an account: offered only with FORUM_REGISTER=1, then the same login with prompt=create", async () => {

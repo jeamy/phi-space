@@ -19,6 +19,10 @@ docker compose -p phi-idp stop      # `down -v` also removes the database with e
   PKCE S256 required, one redirect URI (`<origin>/auth/callback`) and one post-logout redirect URI (`<origin>/`), and
   one user for development, `dev`, with a fixed ID so that a tenant can be created for it. Secrets, origins and that
   user's password come from the environment of the first start.
+- **Registration:** a new realm lets people create an account (without e-mail verification: there is no SMTP server).
+  In a realm that exists it is switched in the console: realm `phi`, Realm settings, Login, User registration. The forum
+  shows "Create account" only with `FORUM_REGISTER=1`. A new account has no tenant on spaces-files, and in the forum no
+  models but those of its own keys (`docs/forum-byo-keys-plan-2026-11-29.en.md`). Open it only for a forum that has this.
 - **Admin console:** `http://localhost:4300/admin/`, the bootstrap account of `.env`. On a server it gets a personal
   account with a second factor and the bootstrap account is removed.
 

@@ -7,6 +7,9 @@
 //               added or removed and when it starts, kept until then (never the key). Only its owner is shown it
 //   OwnCall     an LlmCall somebody's own access pays for: an entry type of its own, so these calls wait in a queue of
 //               their own and never hold up the operator's
+//   OwnSlot     an AgentSlot of such a run, worked on by agents of their own
+//   OwnRunOf    that a person's run is going (one of a person: unique per owner), OwnPlace which of the FORUM_OWN_RUNS
+//               places it has (unique per place); both are written with the run, and go once the run is gone (places.ts)
 // The models a person chose among those they reach are a ForumSetting (`own:<userId>`): only these are offered.
 import type { SpaceLike } from "phi-spaces";
 import type { LlmInfo, ModelFacts } from "./llm.ts";
@@ -18,6 +21,8 @@ export type Client = { ip: string; admin: boolean };
 export const payerOf = (client: Client | undefined | null): string | null => (client && !client.admin && client.ip.startsWith("user:") ? client.ip.slice("user:".length) : null);
 /** The entry type of a call. */
 export const callType = (call: { client?: Client }): "LlmCall" | "OwnCall" => (payerOf(call.client) ? "OwnCall" : "LlmCall");
+/** The entry type of a run's agent slots. */
+export const slotType = (run: { client?: Client }): "AgentSlot" | "OwnSlot" => (payerOf(run.client) ? "OwnSlot" : "AgentSlot");
 /** Whom a paid call is booked on: a call on a person's own access never counts against what the operator allows them. */
 export const bookedOn = (client: Client | undefined): string => { const o = payerOf(client); return o ? `own:${o}` : client?.ip ?? "local"; };
 

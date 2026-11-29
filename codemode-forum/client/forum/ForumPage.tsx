@@ -68,8 +68,10 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 				<div className="fp-card">
 					<h1>{p.signInTitle}</h1>
 					<p>{p.signInText}</p>
+					<div className="fp-row">
 					<span className="act"><a className="b b--primary" href="/auth/login">{p.signIn}</a><HelpTip id="signin" lang={lang} label={p.signIn} /></span>
 					{me.register ? <span className="act"><a className="b" href="/auth/login?create=1">{p.createAccount}</a><HelpTip id="createaccount" lang={lang} label={p.createAccount} /></span> : null}
+					</div>
 				</div>
 			</main>
 		</>

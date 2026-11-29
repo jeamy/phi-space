@@ -3,7 +3,7 @@
   "enabled": true,
   "displayName": "phi-spaces",
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
   "bruteForceProtected": true,

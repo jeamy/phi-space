@@ -563,6 +563,23 @@ cited as `script:<id>`; a member runs one on the page (`/api/rooms/<room>/script
 accepted version cites are saved to `scripts/` beside it; and no import path leads from web, agents, model, sources or
 checker to the VM, which refuses to load anywhere but the sandbox and the pdf worker.
 
+### A person's own model access
+
+With a sign-in, the credentials above serve administrators only. Everyone else brings API keys of their own
+(`/settings#access`, `docs/forum-byo-keys-plan-2026-11-29.en.md`):
+
+- **Keys:** the model process keeps one file per person beside its own (`people/`, `FORUM_OWN_AUTH_DIR`), never the
+  Space (`server/own-access.ts`). Neither side ever falls back to the other's (`server/payer.ts`).
+- **Providers:** anthropic, openai, google, mistral, openrouter, groq, xai and deepseek, with API keys only. One is
+  withheld while a variable its SDK reads by itself is set in the model process.
+- **Calls** have a queue and limits of their own: `FORUM_OWN_PARALLEL`, `FORUM_OWN_PER_MIN`, `FORUM_OWN_PER_DAY`.
+- **Runs** have agents and places of their own (`server/places.ts`): one run of a person at a time, `FORUM_OWN_RUNS`
+  together (the same value for web and agents). The next start ends those over `FORUM_OWN_RUN_HOURS`.
+- **Other limits:** no web search on a person's own access, and at most 20 rooms.
+- **Accounts:** `FORUM_REGISTER=1` shows "Create account". The provider must allow registration (`idp/README.md`).
+
+`tests/own-access.test.ts` covers this.
+
 ## Sign-in
 
 `FORUM_LOGIN=oidc` puts the forum behind an OpenID provider (`server/auth.ts`, `server/oidc.ts`, a copy of spaces-files'

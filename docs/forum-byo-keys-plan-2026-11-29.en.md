@@ -16,8 +16,8 @@ Registration is opened last. Opened first, every stranger would get the day's al
 | 1 ✓ | The operator's credentials for administrators only (decision 1) | a non-admin cannot start a run, a check or a description on the operator's models; the run form says why and points to "My model access"; an admin's runs unchanged. Done (2026-11-29): with a sign-in, `check` and `run` answer 403 to anyone else (`server/index.ts`), and the model process refuses a call that names such a person before any model is called (`server/model-host.ts`); the forecast stays. `tests/auth.test.ts`, `tests/forecast.test.ts`; the forum's suite 174 of 174, encrypted 171 and 3 skipped. The run form's note and the place the refusal names come with phase 2, so phases 1 to 3 are deployed together |
 | 2 ✓ | Credentials per person: "My model access" on `/settings` (API key or provider login, test, remove), kept by the model process | A's key never serves B's run; a member's run books to the member; removing a provider ends its use at the next call; a person never sees the operator's providers or another's; the web process stores no key (it receives what is typed and seals it at once). Done (2026-11-29), API keys only: section 2.1 |
 | 3 ✓ | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B. Done (2026-11-29): section 2.1 |
-| 4 | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin |
-| 5 | Registration: the realm, the "Create account" link (`prompt=create` through the existing PKCE flow of `server/oidc.ts`), what spaces-files shows an unknown account | a new account signs up from the forum's sign-in page and lands back signed in, with no rooms and no model access; on spaces-files the same account gets the no-tenant refusal, no home |
+| 4 ✓ | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin. Done (2026-11-30): no web search, 20 rooms and one more, the uploaded documents at their last byte and last document (`tests/own-access.test.ts`); pictures and PDF pages as before (`tests/images.test.ts`, `tests/workspace-files.test.ts`). Also the places for runs: section 2.2. Not limited: the storage of one person in total (section 2.3) |
+| 5 (code ✓) | Registration: the realm, the "Create account" link (`prompt=create` through the existing PKCE flow of `server/oidc.ts`), what spaces-files shows an unknown account | a new account signs up from the forum's sign-in page and lands back signed in, with no rooms and no model access; on spaces-files the same account gets the no-tenant refusal, no home. Checked locally (2026-11-30): section 3.1. On big it is opened by the person, after phase 6's deploy |
 | 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task |
 
 ## 2. Credentials per person (phases 2 and 3)
@@ -87,8 +87,35 @@ Registration is opened last. Opened first, every stranger would get the day's al
   test call used; the store's files searched for the keys; a whole run, with fake model answers, booked to the member).
   Forum 182 of 182, encrypted 179 and 3 skipped; agent 117 of 117; root checks 24 of 24, root suites 663 and 6 skipped;
   typecheck of the forum, the root and the agent package. No real provider was called.
-- **Shared still:** the agents' slots (`FORUM_AGENT_SLOTS`, 16 per agents process). Many runs at once can hold up
-  others. To be settled before registration opens.
+
+### 2.2 Places for runs (2026-11-30)
+
+An agent keeps its slot until its run (or its table's run) is over. With one pool of 16 for everyone
+(`FORUM_AGENT_SLOTS`), several runs could each hold some of their agents and wait for each other, and persons' runs
+could hold up the operator's. This was found by reading the code, not reproduced. So runs on persons' own access have
+agents and places of their own (`server/places.ts`):
+
+- **Agents:** their slots are `OwnSlot` entries with a pool of their own in each agents process, 15 for each place (five models
+  at two tables and for what follows). A run has one agent per model, whatever the request or the room's default says;
+  the start form leaves the field out. Each run that starts gets all of its agents. The operator's pool is unchanged.
+- **Places:** one run of a person at a time and `FORUM_OWN_RUNS` (4) together, the same value in the web and the agents
+  process. `OwnRunOf` (unique per owner) and `OwnPlace` (unique per place) are written in the transaction that starts
+  the run, so starts at the same moment cannot take more. The next start removes those of runs that are gone.
+- **Time:** a run in an encrypted room that was closed waits for a member, and its entries live for a year by default.
+  The place alone must not come free while its agents still wait. So the next start of such a run ends every one that
+  is over `FORUM_OWN_RUN_HOURS` (6), with its slots and place. A stop now works in a closed room too, without the closing
+  line, which would have to be sealed. Nothing ends an overdue run until somebody starts another.
+- **Evidence:** `tests/own-access.test.ts` (11 tests, on both space servers): starts at the same moment get exactly as many
+  places as there are, and a run over its time goes with its slots and place although its room cannot be written.
+  Forum 185 of 185, on the Rust space server 185 of 185, encrypted 182 and 3 skipped; typecheck of the forum; root
+  checks (24 tests of the shared copies, layering, root scripts, imports, branding) clean.
+
+### 2.3 Known limits
+
+- **Storage:** there are 20 rooms per person and limits per task and request, but none on what one person stores in
+  total. All rooms share the Space's capacity (`FORUM_MAX_CLAIM_MIB`, 1024 by default). With open, unverified
+  registration, a few accounts can fill it for everyone.
+- **Places:** four accounts can hold all places, each run for up to six hours and then again.
 
 ## 3. Registration (phase 5)
 
@@ -100,6 +127,20 @@ Registration is opened last. Opened first, every stranger would get the day's al
   account", which starts the same flow as "Sign in" with that parameter; the person returns signed in.
 - **spaces-files** shares the realm: a new account gets no tenant and no home. Checked locally against Keycloak with
   registration on before big.
+
+### 3.1 Checked locally (2026-11-30)
+
+A throwaway Keycloak 26.8.2 (a container on a loopback port, in memory, with random secrets, the realm of
+`idp/realm/phi.json` with registration on) with the forum and spaces-files in front of it; `phi-idp` was left alone:
+
+- Keycloak lists `create` among its supported prompts. "Create account" leads to its registration form (username,
+  password, e-mail, first and last name), and the new account comes back to the forum signed in.
+- The account is no administrator and has no rooms, no keys and no models.
+- The same Keycloak session at spaces-files gets 403, "no access to any tenant", and no session.
+- The built page, signed out, has both buttons at 390 and 1280 px. `/settings#access` shows "My model access", and the
+  page has no errors and does not scroll sideways.
+
+`idp/realm/phi.json` allows registration for new installations. A realm that exists, such as the one on big, is not changed by it.
 
 ## 4. Decisions (asked 2026-11-29)
 

@@ -140,7 +140,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets:
 			<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as Way)}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
 			<div className="fp-row">
 				<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
-				<Field label={p.perModel} tip="advanced" lang={lang} type="number" min={1} max={limits.maxPerModel} value={perModel} onChange={(e) => setPerModel(Math.min(limits.maxPerModel, Math.max(1, Number(e.target.value) || 1)))} />
+				{ownAccess ? null : <Field label={p.perModel} tip="advanced" lang={lang} type="number" min={1} max={limits.maxPerModel} value={perModel} onChange={(e) => setPerModel(Math.min(limits.maxPerModel, Math.max(1, Number(e.target.value) || 1)))} />}
 				<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
 			</div>
 		</details>

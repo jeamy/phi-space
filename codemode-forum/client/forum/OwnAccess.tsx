@@ -35,6 +35,9 @@ const O = {
 export function OwnAccess({ lang, p }: { lang: Lang; p: PageText }) {
 	const o = O[lang];
 	const w = useProviderWork<State>("/me/access");
+	// a link to #access arrives before this section is there, and what it shows comes later still
+	const ready = !!w.st;
+	useEffect(() => { if (location.hash === "#access") document.getElementById("access")?.scrollIntoView(); }, [ready]);
 	return (
 		<section className="fp-card" id="access">
 			<h2>{o.title} <HelpTip id="ownaccess" lang={lang} label={o.title} /></h2>
