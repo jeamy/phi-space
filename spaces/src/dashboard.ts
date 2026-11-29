@@ -14,7 +14,8 @@
 // `EventSource` reconnects by itself. On reconnect the browser re-baselines from the snapshot endpoints, so no
 // event replay is needed and no update can be lost silently.
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, extname, join, resolve, sep } from "node:path";
@@ -401,6 +402,13 @@ export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 
 	// the shared palettes (a copy of the projects' client/lib/palettes.ts), served as plain JavaScript
 	const palettesJs = stripTypeScriptTypes(await readFile(join(publicDir, "palettes.ts"), "utf-8"));
+	// The page's files are named with the hash of their contents at start (`?v=`): Cloudflare in front of spaces-stats
+	// sets four hours on every .js whatever the origin says, so a deploy reaches the browser only under a new URL.
+	const version = createHash("sha256").update(readdirSync(publicDir).sort().map((f) => f + "\0" + readFileSync(join(publicDir, f), "utf-8")).join("\0")).digest("hex").slice(0, 12);
+	const versioned = (text: string, ext: string): string =>
+		ext === ".html" ? text.replace(/\b(src|href)="(\/[\w-]+\.(?:js|css))"/g, `$1="$2?v=${version}"`)
+		: ext === ".js" ? text.replace(/\b(from|import)(\s+)(["'])(\.\/[\w-]+\.js)\3/g, `$1$2$3$4?v=${version}$3`)
+		: text;
 
 	const resolveSpace = async (name: string): Promise<SpaceInfo | undefined> =>
 		(await listSpaces(o.host, ctx)).find((i) => i.spaceId === name || i.alias === name);
@@ -409,13 +417,13 @@ export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 		const url = new URL(req.url ?? "/", "http://dashboard.local");
 		const path = url.pathname;
 		if (req.method !== "GET") return send(res, 405, { error: "read-only: GET only" });
-		if (path === "/palettes.js") return send(res, 200, palettesJs, MIME[".js"]);
+		if (path === "/palettes.js") return send(res, 200, versioned(palettesJs, ".js"), MIME[".js"]);
 		// static UI
 		if (!path.startsWith("/api/")) {
 			const name = path === "/" ? "index.html" : path.slice(1);
 			const file = resolve(publicDir, name);
 			if (!file.startsWith(publicDir + sep) || !MIME[extname(file)]) return send(res, 403, { error: "refused" });
-			try { return send(res, 200, await readFile(file, "utf-8"), MIME[extname(file)]); }
+			try { return send(res, 200, versioned(await readFile(file, "utf-8"), extname(file)), MIME[extname(file)]); }
 			catch { return send(res, 404, { error: "not found" }); }
 		}
 		if (path === "/api/spaces") return send(res, 200, { now: now(), spaces: await spaceDigest(o.host, ctx, now) });

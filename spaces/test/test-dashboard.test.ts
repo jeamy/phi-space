@@ -171,6 +171,14 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 		const js = await fetch(`${dash.url}/palettes.js`);
 		assert.match(js.headers.get("content-type")!, /javascript/);
 		assert.equal(js.headers.get("cache-control"), "no-cache", "a deploy reaches the browser at once");
+		// and under a new URL: the page names its scripts and styles with the hash of their contents (a proxy may keep a .js for hours)
+		const html = await (await fetch(`${dash.url}/`)).text();
+		const v = /src="\/app\.js\?v=([0-9a-f]{12})"/.exec(html)?.[1];
+		assert.ok(v, html.slice(0, 400));
+		assert.match(html, new RegExp(`href="/style\\.css\\?v=${v}"`));
+		const appJs = await (await fetch(`${dash.url}/app.js?v=${v}`)).text();
+		assert.match(appJs, new RegExp(`import "\\./components\\.js\\?v=${v}";`));
+		assert.match(appJs, new RegExp(`from "\\./palettes\\.js\\?v=${v}";`));
 		const text = await js.text();
 		assert.match(text, /export const PALETTES/);
 		assert.doesNotMatch(text, /interface PaletteModeColors/);
