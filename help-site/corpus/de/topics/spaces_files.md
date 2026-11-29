@@ -21,6 +21,7 @@ spaces-files ist ein Dateisystem auf phi-spaces für **Menschen und einzelne Age
 | Warum | Agenten brauchen eine eigene, entziehbare Identität statt des Kontos eines Menschen |
 | Wozu | Menschen und Agenten teilen Arbeitsstände, ohne einander zu überschreiben oder zu viel zu sehen |
 | Wie | Ein privater Space je Tenant für Metadaten und Rechte, verschlüsselte Blobs für die Inhalte |
+| Wer liest | Nur wer ein Recht hat, bei jedem Zugriff geprüft; verschlüsselt auf der Platte, nicht Ende-zu-Ende ([mehr](#who-reads)) |
 | Wo | Auf big unter spaces-files.eibrain.org; lokal mit `npm run spaces-files` |
 
 ## Was es ist {#what}
@@ -125,6 +126,18 @@ Der zweite Ausgangspunkt ist **Zontallys Agenten-Dateisystem** (Blogbeitrag „W
 - **Sichtbarkeit je Workspace.** Wer viewer auf der Wurzel eines Workspaces hat, sieht ihn; wer nicht, bekommt für jeden Pfad darin dieselbe Antwort wie für einen Pfad, den es nicht gibt (`notFound`). So verrät eine Ablehnung nicht, dass etwas existiert.
 - **Zusätzliche Regeln für einen Dateidienst:** Jede Workspace-Wurzel behält mindestens einen direkten owner, jeder Tenant mindestens einen Administrator (`lastOwner`, `lastAdmin`); die Rolle Tenant-Administrator gibt keine Dateirechte; ein Agent ist an seinen Agenten-Host und seine Agent-ID gebunden.
 - **Maßstab.** Zanzibar verwaltet Billionen Tupel für viele Dienste; spaces-files hält die Tupel jedes Tenants in dessen eigenem Space auf einem Host. Mehrere Hosts mit je eigenen Tenants sind als mögliche Erweiterung notiert.
+
+## Wer was lesen kann {#who-reads}
+
+> **Kurz:** Eine Datei lesen nur die Menschen und Agenten, die ein Recht darauf haben, direkt, über eine Gruppe oder von einem Verzeichnis darüber geerbt; jeder Zugriff wird neu geprüft, ein Entzug gilt sofort. Die Inhalte liegen auf der Platte und in den Sicherungen verschlüsselt. Den Schlüssel hat der Dateidienst: Es ist keine Ende-zu-Ende-Verschlüsselung.
+
+- **Rechte statt Konten:** Jeder Mensch und jede Agenten-Instanz liest unter der eigenen Identität. Ein Agent bekommt nicht das Konto eines Menschen, sondern genau die Freigaben, die ihm jemand gibt, und nur diese.
+- **Unsichtbar ohne Recht:** Wer keinen viewer auf der Wurzel eines Workspaces hat, sieht ihn nicht; jeder Pfad darin antwortet wie ein Pfad, den es nicht gibt.
+- **Verschlüsselt auf der Platte:** Jede Version einer Datei ist ein mit AES-256-GCM versiegelter Blob. Der Schlüssel liegt im Bereitstellungs-Zustand, getrennt vom Datenverzeichnis. Die Sicherungen von Daten und Zustand sind verschlüsselte Archive mit eigenen Schlüsseln.
+- **Wer mitlesen kann:** Der Dateidienst entschlüsselt für jeden Berechtigten und kann daher die Inhalte lesen; wer den Dienst betreibt und an seine Schlüssel kommt, ebenso.
+- **Was nicht verschlüsselt ist:** Namen, Pfade, Größen und Rechte liegen im Space des Tenants nicht verschlüsselt. Diesen Space sieht nur der Dateidienst: kein Dashboard, kein anderes Werkzeug.
+- **Tenants:** sehen einander nicht. Ein Tenant-Administrator verwaltet Akteure und Gruppen, bekommt dadurch aber kein Recht auf Dateien.
+- **FORUM:** Der Agent eines Planungsraums liest nur die beiden Ordner, die ihm freigegeben sind. Was er kopiert, liegt danach im Forum; in einem verschlüsselten Raum dort nur verschlüsselt ([FORUM: Wer was lesen kann](help.topic.codemode_forum#who-reads)).
 
 ## Anwendungsfall: FORUM {#forum}
 

@@ -342,6 +342,7 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 | Material | Hochgeladene Dokumente, Bilder, ein Git-Repository oder ein Workspace in [spaces-files](help.topic.spaces_files#overview) |
 | Ergebnis | Ein Markdown-Dokument mit erzeugtem Anhang, auf Wunsch im Projektordner des Workspace |
 | Kosten | Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau vor dem Start |
+| Wer liest | Nur Mitglieder und die Prozesse des Raums; auf Wunsch verschlüsselt ([mehr](#who-reads)) |
 | Wo | https://codeforum.eibrain.org, Anmeldung über id.eibrain.org |
 
 ## Wie ein Lauf abläuft {#run}
@@ -365,6 +366,19 @@ FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum a
 - Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org).
 
 Warum so: Was ein Raum darf, ist in spaces-files sichtbar und einzeln entziehbar, jede Änderung hat eine Quittung, und Menschen arbeiten im selben Workspace weiter, ohne dass die Modelle ihre Texte still überschreiben.
+
+## Wer was lesen kann {#who-reads}
+
+> **Kurz:** Einen Raum lesen nur seine Mitglieder und die Prozesse des Forums, die für ihn arbeiten. Ein verschlüsselter Raum liegt im Speicher und in den Sicherungen nur verschlüsselt, den Schlüssel haben nur die Mitglieder. Verschlüsselt ist ein Raum aber nur, wenn seine Besitzerin es einschaltet, und solange er offen ist, kann der Server ihn lesen.
+
+- **Mitglieder:** Wer in den Raum eingeladen ist, sieht Aufgaben, Tisch und Plan, auch wer nur mitliest. Andere sehen den Raum nicht.
+- **Verschlüsselung je Raum, auf Wunsch:** Die Besitzerin schaltet sie unter „Raum verschlüsseln“ ein, auch nachträglich, nur nicht während eines Laufs; zurücknehmen lässt sie sich nicht. Ein neuer Raum ist zunächst nicht verschlüsselt.
+- **Was dann verschlüsselt liegt:** Aufträge, Material (auch die Kopie aus spaces-files), jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder und die Antworten der Modelle, im Speicher und in den Sicherungen.
+- **Wer den Schlüssel hat:** nur die Mitglieder, jedes mit seinem eigenen Raum-Passwort verschlossen. Das Passwort verlässt den Browser nie; ein vergessenes kann niemand wiederherstellen, auch der Betrieb nicht.
+- **Wann der Server mitliest:** Solange ein Mitglied den Raum offen hat oder ein Lauf arbeitet, hält der Server den Schlüssel im Arbeitsspeicher und gibt ihn den Prozessen des Forums (Agenten, Modell, Prüfer). Nach 30 Minuten ohne Tätigkeit, mit „Raum schließen“ oder bei einem Neustart vergisst er ihn.
+- **Die Modelle:** Was ein Modell liest, geht an seinen Anbieter, verschlüsselt oder nicht.
+- **Was lesbar bleibt:** der Name des Raums, wer darin ist, wann etwas geschah und was ein Lauf verbraucht hat.
+- **Die Dateien in spaces-files:** Der Agent des Raums liest nur die Ordner, die ihm freigegeben sind; dort gelten die Regeln von [spaces-files](help.topic.spaces_files#who-reads).
 
 ## Wie phi-spaces verwendet wird {#spaces}
 
@@ -398,6 +412,7 @@ FORUM is a page on which at least three AI models develop **one plan** together 
 | Material | Uploaded documents, pictures, a git repository or a workspace in [spaces-files](help.topic.spaces_files#overview) |
 | Result | A Markdown document with a generated appendix, if wanted in the workspace's project folder |
 | Cost | A budget per run in dollars or tokens, with a preview before the start |
+| Who reads | Only members and the room's processes; encrypted on request ([more](#who-reads)) |
 | Where | https://codeforum.eibrain.org, signed in through id.eibrain.org |
 
 ## How a run goes {#run}
@@ -421,6 +436,19 @@ FORUM builds on [spaces-files](help.topic.spaces_files#overview): a room works w
 - Both sign in through the same provider (Keycloak, id.eibrain.org).
 
 Why this way: what a room may do is visible in spaces-files and can be revoked on its own, every change has a receipt, and people go on working in the same workspace without the models silently overwriting their texts.
+
+## Who can read what {#who-reads}
+
+> **In short:** a room is read only by its members and the forum's processes that work for it. An encrypted room lies in the store and in the backups only encrypted, and only the members have its key. But a room is encrypted only if its owner turns it on, and while it is open the server can read it.
+
+- **Members:** whoever is invited into the room sees tasks, table and plan, also those who only read along. Others do not see the room.
+- **Encryption per room, on request:** the owner turns it on under "Encrypt the room", also later, only not during a run; it cannot be undone. A new room is not encrypted at first.
+- **What then lies encrypted:** briefs, material (the copy from spaces-files too), every version of the document, messages, objections, ballots, pictures and the models' answers, in the store and in the backups.
+- **Who has the key:** only the members, each sealed with their own room password. The password never leaves the browser; a forgotten one cannot be recovered by anyone, the operators included.
+- **When the server reads along:** while a member has the room open or a run works, the server holds the key in memory and gives it to the forum's processes (agents, model, checker). After 30 minutes without activity, on "Close the room" or on a restart it forgets it.
+- **The models:** what a model reads goes to its provider, encrypted room or not.
+- **What stays readable:** the room's name, who is in it, when something happened and what a run used.
+- **The files in spaces-files:** the room's agent reads only the folders granted to it; there the rules of [spaces-files](help.topic.spaces_files#who-reads) hold.
 
 ## How it uses phi-spaces {#spaces}
 
@@ -462,6 +490,7 @@ spaces-files ist ein Dateisystem auf phi-spaces für **Menschen und einzelne Age
 | Warum | Agenten brauchen eine eigene, entziehbare Identität statt des Kontos eines Menschen |
 | Wozu | Menschen und Agenten teilen Arbeitsstände, ohne einander zu überschreiben oder zu viel zu sehen |
 | Wie | Ein privater Space je Tenant für Metadaten und Rechte, verschlüsselte Blobs für die Inhalte |
+| Wer liest | Nur wer ein Recht hat, bei jedem Zugriff geprüft; verschlüsselt auf der Platte, nicht Ende-zu-Ende ([mehr](#who-reads)) |
 | Wo | Auf big unter spaces-files.eibrain.org; lokal mit \`npm run spaces-files\` |
 
 ## Was es ist {#what}
@@ -567,6 +596,18 @@ Der zweite Ausgangspunkt ist **Zontallys Agenten-Dateisystem** (Blogbeitrag „W
 - **Zusätzliche Regeln für einen Dateidienst:** Jede Workspace-Wurzel behält mindestens einen direkten owner, jeder Tenant mindestens einen Administrator (\`lastOwner\`, \`lastAdmin\`); die Rolle Tenant-Administrator gibt keine Dateirechte; ein Agent ist an seinen Agenten-Host und seine Agent-ID gebunden.
 - **Maßstab.** Zanzibar verwaltet Billionen Tupel für viele Dienste; spaces-files hält die Tupel jedes Tenants in dessen eigenem Space auf einem Host. Mehrere Hosts mit je eigenen Tenants sind als mögliche Erweiterung notiert.
 
+## Wer was lesen kann {#who-reads}
+
+> **Kurz:** Eine Datei lesen nur die Menschen und Agenten, die ein Recht darauf haben, direkt, über eine Gruppe oder von einem Verzeichnis darüber geerbt; jeder Zugriff wird neu geprüft, ein Entzug gilt sofort. Die Inhalte liegen auf der Platte und in den Sicherungen verschlüsselt. Den Schlüssel hat der Dateidienst: Es ist keine Ende-zu-Ende-Verschlüsselung.
+
+- **Rechte statt Konten:** Jeder Mensch und jede Agenten-Instanz liest unter der eigenen Identität. Ein Agent bekommt nicht das Konto eines Menschen, sondern genau die Freigaben, die ihm jemand gibt, und nur diese.
+- **Unsichtbar ohne Recht:** Wer keinen viewer auf der Wurzel eines Workspaces hat, sieht ihn nicht; jeder Pfad darin antwortet wie ein Pfad, den es nicht gibt.
+- **Verschlüsselt auf der Platte:** Jede Version einer Datei ist ein mit AES-256-GCM versiegelter Blob. Der Schlüssel liegt im Bereitstellungs-Zustand, getrennt vom Datenverzeichnis. Die Sicherungen von Daten und Zustand sind verschlüsselte Archive mit eigenen Schlüsseln.
+- **Wer mitlesen kann:** Der Dateidienst entschlüsselt für jeden Berechtigten und kann daher die Inhalte lesen; wer den Dienst betreibt und an seine Schlüssel kommt, ebenso.
+- **Was nicht verschlüsselt ist:** Namen, Pfade, Größen und Rechte liegen im Space des Tenants nicht verschlüsselt. Diesen Space sieht nur der Dateidienst: kein Dashboard, kein anderes Werkzeug.
+- **Tenants:** sehen einander nicht. Ein Tenant-Administrator verwaltet Akteure und Gruppen, bekommt dadurch aber kein Recht auf Dateien.
+- **FORUM:** Der Agent eines Planungsraums liest nur die beiden Ordner, die ihm freigegeben sind. Was er kopiert, liegt danach im Forum; in einem verschlüsselten Raum dort nur verschlüsselt ([FORUM: Wer was lesen kann](help.topic.codemode_forum#who-reads)).
+
 ## Anwendungsfall: FORUM {#forum}
 
 [FORUM](help.topic.codemode_forum#overview), die Seite, auf der KI-Modelle gemeinsam einen Plan schreiben, nutzt spaces-files als Workspace. Daran sieht man, wofür die Agenten-Identitäten gedacht sind:
@@ -608,6 +649,7 @@ spaces-files is a filesystem on phi-spaces for **people and individual agent ins
 | Why | Agents need an identity of their own that can be revoked, not a person's account |
 | What for | People and agents share work without overwriting each other or seeing too much |
 | How | One private space per tenant for metadata and rights, encrypted blobs for the contents |
+| Who reads | Only whoever has a right, checked on every access; encrypted on disk, not end to end ([more](#who-reads)) |
 | Where | On big at spaces-files.eibrain.org; locally with \`npm run spaces-files\` |
 
 ## What it is {#what}
@@ -712,6 +754,18 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 - **Visibility per workspace.** Whoever has viewer on a workspace's root sees it; whoever does not gets the same answer for every path in it as for a path that does not exist (\`notFound\`). So a refusal does not reveal that something exists.
 - **Additional rules for a file service:** every workspace root keeps at least one direct owner, every tenant at least one administrator (\`lastOwner\`, \`lastAdmin\`); the tenant administrator role gives no file rights; an agent is bound to its agent host and its agent ID.
 - **Scale.** Zanzibar manages trillions of tuples for many services; spaces-files keeps each tenant's tuples in that tenant's own space on one host. Several hosts with tenants of their own are noted as a possible extension.
+
+## Who can read what {#who-reads}
+
+> **In short:** a file is read only by the people and agents with a right to it, given directly, through a group or inherited from a directory above; every access is checked afresh, and a revocation holds at once. The contents lie on disk and in the backups encrypted. The file service has the key: this is not end-to-end encryption.
+
+- **Rights, not accounts:** every person and every agent instance reads under an identity of its own. An agent does not get a person's account but exactly the grants someone gives it, and only those.
+- **Invisible without a right:** whoever has no viewer on a workspace's root does not see it; every path in it answers like a path that does not exist.
+- **Encrypted on disk:** every version of a file is a blob sealed with AES-256-GCM. The key lies in the deployment state, apart from the data directory. The backups of data and state are encrypted archives with keys of their own.
+- **Who can read along:** the file service decrypts for everyone with a right and can therefore read the contents; so can whoever runs the service and reaches its keys.
+- **What is not encrypted:** names, paths, sizes and rights lie in the tenant's space unencrypted. Only the file service sees that space: no dashboard, no other tool.
+- **Tenants:** do not see each other. A tenant administrator manages actors and groups but gets no right to files by it.
+- **FORUM:** a planning room's agent reads only the two folders granted to it. What it copies then lies in the forum; in an encrypted room there only encrypted ([FORUM: who can read what](help.topic.codemode_forum#who-reads)).
 
 ## Use case: FORUM {#forum}
 

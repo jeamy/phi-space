@@ -21,6 +21,7 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 | Material | Hochgeladene Dokumente, Bilder, ein Git-Repository oder ein Workspace in [spaces-files](help.topic.spaces_files#overview) |
 | Ergebnis | Ein Markdown-Dokument mit erzeugtem Anhang, auf Wunsch im Projektordner des Workspace |
 | Kosten | Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau vor dem Start |
+| Wer liest | Nur Mitglieder und die Prozesse des Raums; auf Wunsch verschlüsselt ([mehr](#who-reads)) |
 | Wo | https://codeforum.eibrain.org, Anmeldung über id.eibrain.org |
 
 ## Wie ein Lauf abläuft {#run}
@@ -44,6 +45,19 @@ FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum a
 - Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org).
 
 Warum so: Was ein Raum darf, ist in spaces-files sichtbar und einzeln entziehbar, jede Änderung hat eine Quittung, und Menschen arbeiten im selben Workspace weiter, ohne dass die Modelle ihre Texte still überschreiben.
+
+## Wer was lesen kann {#who-reads}
+
+> **Kurz:** Einen Raum lesen nur seine Mitglieder und die Prozesse des Forums, die für ihn arbeiten. Ein verschlüsselter Raum liegt im Speicher und in den Sicherungen nur verschlüsselt, den Schlüssel haben nur die Mitglieder. Verschlüsselt ist ein Raum aber nur, wenn seine Besitzerin es einschaltet, und solange er offen ist, kann der Server ihn lesen.
+
+- **Mitglieder:** Wer in den Raum eingeladen ist, sieht Aufgaben, Tisch und Plan, auch wer nur mitliest. Andere sehen den Raum nicht.
+- **Verschlüsselung je Raum, auf Wunsch:** Die Besitzerin schaltet sie unter „Raum verschlüsseln“ ein, auch nachträglich, nur nicht während eines Laufs; zurücknehmen lässt sie sich nicht. Ein neuer Raum ist zunächst nicht verschlüsselt.
+- **Was dann verschlüsselt liegt:** Aufträge, Material (auch die Kopie aus spaces-files), jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder und die Antworten der Modelle, im Speicher und in den Sicherungen.
+- **Wer den Schlüssel hat:** nur die Mitglieder, jedes mit seinem eigenen Raum-Passwort verschlossen. Das Passwort verlässt den Browser nie; ein vergessenes kann niemand wiederherstellen, auch der Betrieb nicht.
+- **Wann der Server mitliest:** Solange ein Mitglied den Raum offen hat oder ein Lauf arbeitet, hält der Server den Schlüssel im Arbeitsspeicher und gibt ihn den Prozessen des Forums (Agenten, Modell, Prüfer). Nach 30 Minuten ohne Tätigkeit, mit „Raum schließen“ oder bei einem Neustart vergisst er ihn.
+- **Die Modelle:** Was ein Modell liest, geht an seinen Anbieter, verschlüsselt oder nicht.
+- **Was lesbar bleibt:** der Name des Raums, wer darin ist, wann etwas geschah und was ein Lauf verbraucht hat.
+- **Die Dateien in spaces-files:** Der Agent des Raums liest nur die Ordner, die ihm freigegeben sind; dort gelten die Regeln von [spaces-files](help.topic.spaces_files#who-reads).
 
 ## Wie phi-spaces verwendet wird {#spaces}
 

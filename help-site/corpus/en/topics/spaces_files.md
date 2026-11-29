@@ -21,6 +21,7 @@ spaces-files is a filesystem on phi-spaces for **people and individual agent ins
 | Why | Agents need an identity of their own that can be revoked, not a person's account |
 | What for | People and agents share work without overwriting each other or seeing too much |
 | How | One private space per tenant for metadata and rights, encrypted blobs for the contents |
+| Who reads | Only whoever has a right, checked on every access; encrypted on disk, not end to end ([more](#who-reads)) |
 | Where | On big at spaces-files.eibrain.org; locally with `npm run spaces-files` |
 
 ## What it is {#what}
@@ -125,6 +126,18 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 - **Visibility per workspace.** Whoever has viewer on a workspace's root sees it; whoever does not gets the same answer for every path in it as for a path that does not exist (`notFound`). So a refusal does not reveal that something exists.
 - **Additional rules for a file service:** every workspace root keeps at least one direct owner, every tenant at least one administrator (`lastOwner`, `lastAdmin`); the tenant administrator role gives no file rights; an agent is bound to its agent host and its agent ID.
 - **Scale.** Zanzibar manages trillions of tuples for many services; spaces-files keeps each tenant's tuples in that tenant's own space on one host. Several hosts with tenants of their own are noted as a possible extension.
+
+## Who can read what {#who-reads}
+
+> **In short:** a file is read only by the people and agents with a right to it, given directly, through a group or inherited from a directory above; every access is checked afresh, and a revocation holds at once. The contents lie on disk and in the backups encrypted. The file service has the key: this is not end-to-end encryption.
+
+- **Rights, not accounts:** every person and every agent instance reads under an identity of its own. An agent does not get a person's account but exactly the grants someone gives it, and only those.
+- **Invisible without a right:** whoever has no viewer on a workspace's root does not see it; every path in it answers like a path that does not exist.
+- **Encrypted on disk:** every version of a file is a blob sealed with AES-256-GCM. The key lies in the deployment state, apart from the data directory. The backups of data and state are encrypted archives with keys of their own.
+- **Who can read along:** the file service decrypts for everyone with a right and can therefore read the contents; so can whoever runs the service and reaches its keys.
+- **What is not encrypted:** names, paths, sizes and rights lie in the tenant's space unencrypted. Only the file service sees that space: no dashboard, no other tool.
+- **Tenants:** do not see each other. A tenant administrator manages actors and groups but gets no right to files by it.
+- **FORUM:** a planning room's agent reads only the two folders granted to it. What it copies then lies in the forum; in an encrypted room there only encrypted ([FORUM: who can read what](help.topic.codemode_forum#who-reads)).
 
 ## Use case: FORUM {#forum}
 
