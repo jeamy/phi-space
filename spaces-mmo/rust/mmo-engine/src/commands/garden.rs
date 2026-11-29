@@ -302,7 +302,12 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	let mut plants = plants_of(&b);
 	// a bed holds bed_capacity plants (at a finer grid fewer than its cells), in any of its free cells
 	let left = crate::rules::bed_capacity(j::n(&b, "w"), j::n(&b, "h")) - plants.len() as f64;
-	let free: Vec<(f64, f64)> = if left > 0.0 { cells(Rect::of(&b)).into_iter().filter(|p| !plants.iter().any(|q| j::n(q, "x") == p.0 && j::n(q, "y") == p.1)).collect() } else { vec![] };
+	// at a finer grid the corner of each block of grid_scale × grid_scale cells (a cell of scale 1) first, so that the
+	// plants spread over the bed as at scale 1 and are not lined up in its first row; at scale 1 every cell is a corner
+	let (gs, bx, by) = (crate::rules::grid_scale(), j::n(&b, "x"), j::n(&b, "y"));
+	let corner = |p: &(f64, f64)| (p.0 - bx) % gs == 0.0 && (p.1 - by) % gs == 0.0;
+	let open: Vec<(f64, f64)> = if left > 0.0 { cells(Rect::of(&b)).into_iter().filter(|p| !plants.iter().any(|q| j::n(q, "x") == p.0 && j::n(q, "y") == p.1)).collect() } else { vec![] };
+	let free: Vec<(f64, f64)> = open.iter().filter(|p| corner(p)).chain(open.iter().filter(|p| !corner(p))).copied().collect();
 	let first: isize = match (&m[2], &m[3]) {
 		(Some(x), Some(y)) => { let (x, y) = (js::to_number(x), js::to_number(y)); free.iter().position(|p| p.0 == x && p.1 == y).map_or(-1, |i| i as isize) }
 		_ => 0,

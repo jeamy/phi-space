@@ -36,7 +36,7 @@ import { collect, meansYield } from "./animals.ts";
 import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { random, randomBytes, randomInt } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
-import { SITE_REACH, bedCapacity, flowerNeighbour } from "../../../shared/rules.ts";
+import { SITE_REACH, bedCapacity, flowerNeighbour, gridScale } from "../../../shared/rules.ts";
 
 const STAGES = ["Saat", "Keim", "reif", "welk"] as const;
 export const garden = (c: CommandCtx): GardenDef => {
@@ -234,7 +234,11 @@ const pflanze: Command = {
 		if (b.kind === "zier" && sort.kind !== "zier") throw new CommandError(`Ins Zierbeet kommen nur Blumen; ${sort.name} gehört in ein Gartenbeet.`);
 		// a bed holds bedCapacity plants (at a finer grid fewer than its cells), in any of its free cells
 		const left = bedCapacity(b) - b.plants.length;
-		const free = left > 0 ? cells(b).filter((p) => !b.plants.some((q) => q.x === p.x && q.y === p.y)) : [];
+		// at a finer grid the corner of each block of gridScale × gridScale cells (a cell of scale 1) first, so that the
+		// plants spread over the bed as at scale 1 and are not lined up in its first row; at scale 1 every cell is a corner
+		const gs = gridScale(), corner = (p: { x: number; y: number }) => (p.x - b.x) % gs === 0 && (p.y - b.y) % gs === 0;
+		const open = left > 0 ? cells(b).filter((p) => !b.plants.some((q) => q.x === p.x && q.y === p.y)) : [];
+		const free = [...open.filter(corner), ...open.filter((p) => !corner(p))];
 		const first = m[2] !== undefined ? free.findIndex((p) => p.x === Number(m[2]) && p.y === Number(m[3])) : 0;
 		if (first < 0 || !free.length) throw new CommandError(free.length ? "Diese Zelle gehört nicht zum Beet oder ist schon bepflanzt." : "Das Beet ist voll; ernte erst oder jäte das Welke aus.");
 		// the named cell first, then the next free ones

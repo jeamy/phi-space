@@ -35,6 +35,10 @@ import { blockUnder, fishFor, fishSchool, islandBlock, nameCard, swimFish, type 
 import { loadDecorLooks, loadTileLooks, type TileLook } from "./tiles3d.ts";
 import { cellEdge, toCell, toWorld } from "./cell3d.ts";
 import { gridScale } from "../shared/rules.ts";
+import { indexOf, walkGrid } from "../shared/grid.ts";
+import { roadBeds } from "./road-beds.ts";
+import { plantSpot } from "./bed-spots.ts";
+import { isTouch } from "./useShell.ts";
 import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type T = typeof import("three");
@@ -824,13 +828,19 @@ function road(s: Scene3D, obj: ObjView): Entry {
 	const t = s.t, group = new t.Group(); group.userData.owned = true;
 	// every bed, slab and peg of the road is one mesh: a paved cell alone would be ten draw calls
 	const parts: Part[] = [], marks: Part[] = [], paved = obj.paved ?? 0, e = cellEdge();
-	(obj.runs?.[0] ?? []).forEach((c, i) => {
+	const cells = obj.runs?.[0] ?? [], walk = walkGrid(s.world.tiles, s.room.ground);
+	// the slabs on whole cells of scale 1 (road-beds.ts): at scale 2 the road's line of cells is half the path it follows
+	for (const b of roadBeds(cells, paved, (x, y) => walk.open[indexOf(walk, { x, y })] === 1)) {
+		if (!b.paved) continue;
+		const here = at(s, b.x, b.y, 0), i = b.x + b.y;
+		parts.push({ g: new t.BoxGeometry(e, 0.03, e), c: 0x6f675a, p: [here.x, here.y + 0.015, here.z], m: "none" });
+		for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) parts.push({ g: new t.BoxGeometry(0.28 * e, 0.025, 0.28 * e), c: (i + j + k) % 2 ? 0x9c9383 : 0x8f8676, p: [here.x + (-0.32 + j * 0.32) * e, here.y + 0.04, here.z + (-0.32 + k * 0.32) * e], m: "none" });
+	}
+	cells.forEach((c, i) => {
 		const here = at(s, c.x, c.y, 0);
-		// a cell's bed and its slabs are a cell wide; a peg and a mark keep their size
-		if (i < paved) {
-			parts.push({ g: new t.BoxGeometry(e, 0.03, e), c: 0x6f675a, p: [here.x, here.y + 0.015, here.z], m: "none" });
-			for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) parts.push({ g: new t.BoxGeometry(0.28 * e, 0.025, 0.28 * e), c: (i + j + k) % 2 ? 0x9c9383 : 0x8f8676, p: [here.x + (-0.32 + j * 0.32) * e, here.y + 0.04, here.z + (-0.32 + k * 0.32) * e], m: "none" });
-		} else if (obj.roadState === "build") {
+		// a peg and a mark keep their size
+		if (i < paved) return;
+		if (obj.roadState === "build") {
 			for (const [dx, dz] of [[-0.35, -0.35], [0.35, 0.35]] as const) parts.push({ g: new t.BoxGeometry(0.05, 0.22, 0.05), c: 0x6b4a2e, p: [here.x + dx * e, here.y + 0.11, here.z + dz * e] });
 		} else marks.push({ g: new t.CylinderGeometry(0.07, 0.07, 0.02, 8), c: 0xf0d060, p: [here.x, here.y + 0.02, here.z] });
 	});
@@ -903,10 +913,11 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		// the soil, the seeds, the stalks and the weeds are one mesh, the flower heads (a little smoother) another
 		const parts: Part[] = [{ g: new t.BoxGeometry(w * 0.92, 0.08, d * 0.92), c: 0x6b4a2e, p: [0, 0.04, 0] }], heads: Part[] = [], stem = 0x4f8a3a;
 		if (obj.fenced) group.add(propMesh(t, fenceGeometry(t, w, d))); // hares keep out (wild.ts)
-		// each plant in the middle of its cell of the bed (p.x, p.y cells from the bed's corner)
-		const edge = cellEdge();
+		// each plant in the middle of its cell of the bed (p.x, p.y cells from the bed's corner), alone in a block of a cell
+		// of scale 1 in that block's middle (bed-spots.ts); `obj` is world-sized, its area in cells is w, d over the edge
+		const edge = cellEdge(), cellsOf = { w: Math.round(w / edge), h: Math.round(d / edge) };
 		for (const p of obj.plants ?? []) {
-			const px = (p.x + 0.5) * edge - w / 2, pz = (p.y + 0.5) * edge - d / 2;
+			const spot = plantSpot(p, obj.plants ?? [], cellsOf), px = spot.x * edge - w / 2, pz = spot.y * edge - d / 2;
 			if (p.model) { const crop = propMesh(t, cropGeometry(t, p.model, p.stage, Number.parseInt(p.color.slice(1), 16))); crop.position.set(px, 0.08, pz); crop.rotation.y = placeLook(`${obj.id}:${p.x}:${p.y}`).turn; group.add(crop); continue; }
 			if (p.stage === 0) { parts.push({ g: new t.SphereGeometry(0.04, 6, 4), c: 0x2e1e10, p: [px, 0.1, pz] }); continue; }
 			const tall = p.stage === 1 ? 0.2 : p.stage === 2 ? 0.38 : 0.15;
@@ -1277,6 +1288,10 @@ function measureParts(s: Scene3D, elapsed: number, now: number, drawMs: number):
 const SHADOW_EVERY_MS = 1000;
 /** `nightLift`: how much the exposure rises in the dark (an eye used to the night), so the land stays readable by moonlight. */
 const LIGHT = { exposure: 0.55, sun: 5, moon: 2.4, sky: 0.45, nightLift: 0.6 };
+/** On a phone or tablet (a coarse pointer) the night is much lighter: a small screen, often outdoors or dimmed, showed
+ *  little more than the lamps at the desktop's night. The moon and the light from all round stronger, the eye more used
+ *  to the dark; the day stays as it is (everything below is weighed by the night, 1 − daylight). */
+const TOUCH_NIGHT = { moon: 1.6, hemi: 2, nightLift: 2.2 };
 /** Day and night from the world's clock (v3): the sun crosses the sky from east to west and the moon follows it, the
  *  shadows turn with them, the sky and its light on everything follow (atmosphere3d.ts), the light is warm near the
  *  horizon, and the lamplit faces of the models glow in the dark (props3d.ts, setNight). Visual only; without a clock it
@@ -1292,13 +1307,13 @@ function daylight(s: Scene3D, clock: { v: import("../shared/worldtime.ts").World
 	const from = shadowLightAt(hour), d = daylightAt(hour), r = Math.hypot(extent(s.room).W, extent(s.room).H) / 2 + 2;
 	s.sun.position.set(from.dir[0] * r * 1.6, from.dir[1] * r * 1.6, from.dir[2] * r * 1.6); s.sun.target.position.set(0, 0, 0);
 	// under fog the sun is a pale disc: less of its light comes straight, more from all round (the sky's own haze)
-	const clear = 1 - s.level * 0.22;
+	const clear = 1 - s.level * 0.22, touch = isTouch();
 	if (from.body === "sun") { s.sun.intensity = LIGHT.sun * from.strength * clear; s.sun.color.setHex(NOON).lerp(tone.setHex(DUSK), from.warm); }
-	else { s.sun.intensity = LIGHT.moon * from.strength * clear; s.sun.color.setHex(MOON); }
+	else { s.sun.intensity = LIGHT.moon * (touch ? TOUCH_NIGHT.moon : 1) * from.strength * clear; s.sun.color.setHex(MOON); }
 	s.light = d;
-	s.hemi.intensity = 0.12 + 0.9 * (1 - d);
+	s.hemi.intensity = 0.12 + 0.9 * (touch ? TOUCH_NIGHT.hemi : 1) * (1 - d);
 	s.hemi.color.setHex(0x6a7cae).lerp(tone.setHex(0xd9edff), d);
-	s.scene.environmentIntensity = LIGHT.sky; s.renderer.toneMappingExposure = LIGHT.exposure * (1 + LIGHT.nightLift * (1 - d));
+	s.scene.environmentIntensity = LIGHT.sky; s.renderer.toneMappingExposure = LIGHT.exposure * (1 + (touch ? TOUCH_NIGHT.nightLift : LIGHT.nightLift) * (1 - d));
 	s.air.update(hour, s.level); s.post.daylight(d);
 	s.shadowAt = -Infinity;
 	setNight(Math.min(1, (1 - d) * 1.3));

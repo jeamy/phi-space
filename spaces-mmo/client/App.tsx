@@ -936,6 +936,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		for (const o of objs.values()) if (o.kind === "beacon" && o.location === hello.room.roomId) for (const c of areaCells(o)) take(c.x, c.y);
 		// sites and buildings cover their cells: nobody walks into them (server: occupancy.ts blockedIn)
 		for (const o of objs.values()) if ((o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree" || (o.kind === "scenery" && !o.through)) && !(from && (o.kind === "bed" || o.kind === "field") && from.x >= o.x && from.y >= o.y && from.x < o.x + (o.w ?? 1) && from.y < o.y + (o.h ?? 1)) && o.location === hello.room.roomId) for (let dy = 0; dy < (o.h ?? 1); dy++) for (let dx = 0; dx < (o.w ?? 1); dx++) take(o.x + dx, o.y + dy);
+		// a cell the server just refused a step onto (walk.ts refusedCells): something stands there the page does not know
+		// of; the way goes round it instead of against it
+		for (const c of walker.current.refusedCells(Date.now())) take(c.x, c.y);
 		// the room as one grid (shared/grid.ts): a search looks each cell up by its index
 		return (x: number, y: number) => { const i = indexOf(grid, { x, y }); return i >= 0 && grid.open[i] === 1; };
 	}, []);
@@ -992,6 +995,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		if (!way()) { if (!here(goal)) append({ kind: "error", text: "Dorthin führt kein Weg.", from: "", at: Date.now() }); return; }
 		setWalkGoal(end!);
 		const tick = () => {
+			// the goal itself refused (something stands on it the page did not know of): the walk ends beside it
+			if (end && walker.current.refusedCells(Date.now()).some((c) => c.x === end.x && c.y === end.y)) return stopWalk.current();
 			const go = way();
 			if (!go) return stopWalk.current();
 			if (walker.current.ahead >= MAX_AHEAD) return; // the answers come first

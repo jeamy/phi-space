@@ -13,6 +13,9 @@ import { tr } from "./i18n/index.ts";
 import { WALK_MS } from "./walk.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { gridScale, MENU_NEAR } from "../shared/rules.ts";
+import { indexOf, walkGrid } from "../shared/grid.ts";
+import { roadBeds } from "./road-beds.ts";
+import { plantSpot } from "./bed-spots.ts";
 import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type Hello = Extract<ServerFrame, { t: "hello" }>;
@@ -215,7 +218,7 @@ export function MapView({ world, room, chars, objs, me, fog, onCell, onMenu, onF
 				return x >= 0 && y >= 0 && x < w && y < h ? { x, y } : null;
 			}, latest, room.roomId);
 			draw(s, latest.current.chars, latest.current.me);
-			drawObjs(s, room.roomId, latest.current.objs, latest.current.me);
+			drawObjs(s, room.roomId, room.ground, world.tiles, latest.current.objs, latest.current.me);
 			let t = 0;
 			let edgeMs = 0, edgeKey = "";
 			a.ticker.add((tk) => {
@@ -237,7 +240,7 @@ export function MapView({ world, room, chars, objs, me, fog, onCell, onMenu, onF
 	// the characters: every change of the map of online characters (the ticker glides them there)
 	useEffect(() => { if (scene.current) draw(scene.current, chars, me); }, [chars, me]);
 	// things and exits: few per room, drawn again on every change
-	useEffect(() => { if (scene.current) drawObjs(scene.current, room.roomId, objs, me); }, [room, objs, chars, me]);
+	useEffect(() => { if (scene.current) drawObjs(scene.current, room.roomId, room.ground, world.tiles, objs, me); }, [room, objs, chars, me]);
 	useEffect(() => { if (scene.current) { scene.current.fogLevel = fog; scene.current.fogDirty = true; } }, [fog]);
 	useEffect(() => { if (scene.current) scene.current.insetGoal = insetBottom; }, [insetBottom]);
 	useEffect(() => { const s = scene.current; if (!s) return; s.goal.clear(); if (goal) s.goal.roundRect(goal.x * s.ts + 2, goal.y * s.ts + 2, s.ts - 4, s.ts - 4, 5).fill({ color: "#AED83C", alpha: 0.22 }).stroke({ width: 2, color: "#AED83C" }); }, [goal]);
@@ -551,7 +554,7 @@ function fence2d(g: InstanceType<Px["Graphics"]>, x: number, y: number, w: numbe
 	for (let fy = 1; fy < h; fy++) for (const fx of [0, w]) g.rect(x + fx * ts - 1.5, y + fy * ts - 1.5, 3, 3).fill({ color: "#8a6a3a" });
 }
 
-function drawObjs(s: Scene, roomId: string, objs: Map<string, ObjView>, me: string): void {
+function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: Hello["world"]["tiles"], objs: Map<string, ObjView>, me: string): void {
 	// `u`: a cell of scale 1 (the tile's size), what a thing of one cell, a tree or a figure is drawn as at any scale
 	const ts = s.ts, u = ts * gridScale(), p = s.pixi;
 	for (const child of s.objs.removeChildren()) child.destroy({ children: true });
@@ -574,13 +577,19 @@ function drawObjs(s: Scene, roomId: string, objs: Map<string, ObjView>, me: stri
 			// a road (engine/commands/road.ts): the paved cells as slabs with a kerb, the rest of a road being built as pegs and
 			// a string, a planned one as a dotted line; under the people, over the ground
 			const g = new p.Graphics(), cells = o.runs?.[0] ?? [], paved = o.paved ?? 0;
+			// the slabs on whole cells of scale 1 (road-beds.ts): at scale 2 the road's line of cells is half the path it follows
+			const walk = walkGrid(tiles, ground);
+			for (const b of roadBeds(cells, paved, (x, y) => walk.open[indexOf(walk, { x, y })] === 1)) {
+				if (!b.paved) continue;
+				const px = b.x * ts, py = b.y * ts, i = b.x + b.y;
+				g.rect(px, py, ts, ts).fill({ color: "#6f675a" });
+				for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) g.roundRect(px + 2 + j * (ts - 4) / 3 + (k % 2) * 2, py + 2 + k * (ts - 4) / 3, (ts - 4) / 3 - 2, (ts - 4) / 3 - 2, 1.5).fill({ color: (j + k + i) % 3 ? "#8f8676" : "#9c9383" });
+				g.rect(px, py, ts, ts).stroke({ width: 1, color: "#4a4338", alpha: 0.6 });
+			}
 			cells.forEach((c, i) => {
 				const px = c.x * ts, py = c.y * ts;
-				if (i < paved) {
-					g.rect(px, py, ts, ts).fill({ color: "#6f675a" });
-					for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) g.roundRect(px + 2 + j * (ts - 4) / 3 + (k % 2) * 2, py + 2 + k * (ts - 4) / 3, (ts - 4) / 3 - 2, (ts - 4) / 3 - 2, 1.5).fill({ color: (j + k + i) % 3 ? "#8f8676" : "#9c9383" });
-					g.rect(px, py, ts, ts).stroke({ width: 1, color: "#4a4338", alpha: 0.6 });
-				} else if (o.roadState === "build") {
+				if (i < paved) return;
+				if (o.roadState === "build") {
 					for (const [dx, dy] of [[0.15, 0.15], [0.85, 0.85]] as const) g.rect(px + dx * ts - 1.5, py + dy * ts - 1.5, 3, 3).fill({ color: "#6b4a2e" });
 					g.moveTo(px + 0.15 * ts, py + 0.15 * ts).lineTo(px + 0.85 * ts, py + 0.85 * ts).stroke({ width: 1, color: "#e8d9a8", alpha: 0.8 });
 				} else g.circle(px + ts / 2, py + ts / 2, Math.max(1.5, ts * 0.08)).fill({ color: "#f0d060", alpha: 0.8 });
@@ -669,7 +678,7 @@ function drawObjs(s: Scene, roomId: string, objs: Map<string, ObjView>, me: stri
 			for (let fy = y + 6; fy < y + h - 4; fy += 6) g.rect(x + 4, fy, w - 8, 1).fill({ color: "#4e3520" });
 			if (o.weedy) for (const [wx, wy] of [[0.2, 0.3], [0.7, 0.2], [0.45, 0.75], [0.85, 0.8]] as const) g.rect(x + w * wx, y + h * wy, 2, 3).fill({ color: "#5f8a3a" });
 			for (const pl of o.plants ?? []) {
-				const px = x + pl.x * ts + ts / 2, py = y + pl.y * ts + ts / 2;
+				const at = plantSpot(pl, o.plants ?? [], { w: o.w ?? 1, h: o.h ?? 1 }), px = x + at.x * ts, py = y + at.y * ts;
 				if (pl.stage === 0) g.circle(px, py + 3, 2).fill({ color: "#2e1e10" });
 				else if (pl.stage === 1) { g.rect(px - 0.5, py - 1, 1.5, 6).fill({ color: "#4f8a3a" }); g.ellipse(px - 3, py - 1, 3, 1.6).fill({ color: "#6fb04a" }); g.ellipse(px + 3, py - 2, 3, 1.6).fill({ color: "#6fb04a" }); }
 				else if (pl.stage === 2) { g.rect(px - 0.5, py, 1.5, 7).fill({ color: "#4f8a3a" }); g.circle(px, py - 2, 5.5).fill({ color: pl.color }).stroke({ width: 1, color: "#1a1410", alpha: 0.6 }); }

@@ -822,7 +822,7 @@ impl Gateway {
 			"Tree" => {
 				let s = j::by(j::a(j::at(&w, "trees"), "sorts"), "key", j::s(f, "sort"));
 				let pick = |k: &str, or: &str| s.map(|s| j::at(s, k)).filter(|v| j::truthy(v)).cloned().unwrap_or_else(|| if or.is_empty() { j::at(f, "sort").clone() } else { Json::from(or) });
-				let mut o = obj_of(obj! { "id" => j::at(f, "treeId").clone(), "kind" => "tree", "name" => pick("name", ""), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => 1.0, "h" => 1.0 });
+				let mut o = obj_of(obj! { "id" => j::at(f, "treeId").clone(), "kind" => "tree", "name" => pick("name", ""), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => j::no(f, "w").unwrap_or(1.0), "h" => j::no(f, "h").unwrap_or(1.0) });
 				o.insert("owner", self.shown_name(j::s(f, "owner"), j::at(f, "ownerName")));
 				o.insert("ownerId", j::at(f, "owner").clone());
 				o.insert("model", pick("model", "tree"));

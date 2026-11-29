@@ -165,3 +165,24 @@ test("the way around walls: as long as the shortest, longer than 80 cells and ov
 	const round = route(figure, { x: 0, y: 0 }, { x: 6, y: 0 }, 24, 16, 2);
 	assert.deepEqual([round.at, round.cells], [{ x: 6, y: 0 }, 8]);
 });
+
+test("a refused step closes its cell for a while: the way goes round it instead of against it", () => {
+	const w = walker(5, 5);
+	const a = w.step(1, 0, 0)!;
+	// refused: the server answers the step at the old place
+	w.report({ x: 5, y: 5 }, a.seq, 100);
+	assert.deepEqual(w.refusedCells(200), [{ x: 6, y: 5 }]);
+	// a double step cut short after its first leg: the second cell is the refused one
+	const b = w.step(0, 2, 300)!;
+	w.report({ x: 5, y: 6 }, b.seq, 400);
+	assert.deepEqual(w.refusedCells(500), [{ x: 6, y: 5 }, { x: 5, y: 7 }]);
+	// a step taken closes nothing; after REFUSED_MS a cell is open again
+	const c = w.step(1, 0, 600)!;
+	w.report({ x: 6, y: 6 }, c.seq, 700);
+	assert.deepEqual(w.refusedCells(5_200), [{ x: 5, y: 7 }]);
+	assert.deepEqual(w.refusedCells(5_500), []);
+	// a closed cell sends the way round: from 5,5 to 7,5 with 6,5 closed
+	const closed = new Set(["6,5"]);
+	const go = nextMove((x, y) => !closed.has(`${x},${y}`), { x: 5, y: 5 }, { x: 7, y: 5 }, 10, 10);
+	assert.ok(go && go[0] === 0, `round it, not into it: ${JSON.stringify(go)}`);
+});

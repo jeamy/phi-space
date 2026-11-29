@@ -600,7 +600,7 @@ export class Gateway {
 		}
 		else if (type === "Tree") {
 			const f = fields as unknown as TreeFields, v = treeView(this.w, f);
-			this.#setObj(id, { id: f.treeId, kind: "tree", name: v.name, location: f.room, x: f.x, y: f.y, w: 1, h: 1, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, model: v.model, color: v.color, treeStage: v.stage, ...(v.ripe ? { ripe: true } : {}), ...(v.cut ? { cut: true } : {}) });
+			this.#setObj(id, { id: f.treeId, kind: "tree", name: v.name, location: f.room, x: f.x, y: f.y, w: f.w ?? 1, h: f.h ?? 1, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, model: v.model, color: v.color, treeStage: v.stage, ...(v.ripe ? { ripe: true } : {}), ...(v.cut ? { cut: true } : {}) });
 		}
 		else if (type === "Animal") {
 			const a = fields as unknown as AnimalFields;

@@ -13,6 +13,10 @@ export const MAX_AHEAD = 8;
  *  figure jumped back to where the answers stood and forward again when they came. A lost intent lapses after 30 s. */
 export const RESYNC_MS = 15_000;
 
+/** How long a cell the server refused a step onto stays closed to the page's own way finding: something stands there
+ *  that the page does not know of (or not yet), so a walk goes round it instead of running against it at every tick. */
+export const REFUSED_MS = 5_000;
+
 type Cell = { x: number; y: number };
 export type Step = { seq: number; dx: number; dy: number };
 
@@ -22,6 +26,7 @@ export class Walker {
 	#server: Cell | null = null;
 	#acked = 0;
 	#progress = 0;
+	#refused: Array<Cell & { at: number }> = [];
 
 	/** Where the figure is drawn: the server's place with the steps not yet answered. */
 	get shown(): Cell | null {
@@ -36,7 +41,7 @@ export class Walker {
 
 	/** A new room or connection: the server's place, nothing on its way (the numbers go on, so a late answer to an old
 	 *  step can never match a new one). */
-	reset(at: Cell): void { this.#server = { x: at.x, y: at.y }; this.#pending = []; this.#acked = this.#seq; }
+	reset(at: Cell): void { this.#server = { x: at.x, y: at.y }; this.#pending = []; this.#acked = this.#seq; this.#refused = []; }
 
 	/** The next step by (dx, dy), or null when the place is unknown or the page is MAX_AHEAD steps ahead. The caller has
 	 *  checked that the cell it leads to is free. */
@@ -52,6 +57,16 @@ export class Walker {
 	 *  Returns where to draw the figure now, or null to leave it where it is drawn. */
 	report(at: Cell, ack: number | undefined, now: number): Cell | null {
 		if (ack !== undefined && ack > this.#acked) {
+			// where the answered step should have led: the server's last place with the steps up to it; elsewhere, it was
+			// refused (or cut short), and the next cell in its direction is closed for a while (refusedCells)
+			if (this.#server) {
+				let p = { ...this.#server };
+				for (const s of this.#pending) {
+					if (s.seq > ack) break;
+					p = { x: p.x + s.dx, y: p.y + s.dy };
+					if (s.seq === ack && (p.x !== at.x || p.y !== at.y)) this.#refused.push({ x: at.x + Math.sign(s.dx), y: at.y + Math.sign(s.dy), at: now });
+				}
+			}
 			this.#acked = ack;
 			this.#server = { x: at.x, y: at.y };
 			this.#pending = this.#pending.filter((s) => s.seq > ack);
@@ -62,6 +77,12 @@ export class Walker {
 		if (this.#pending.length) return null;
 		this.#server = { x: at.x, y: at.y };
 		return this.shown;
+	}
+
+	/** The cells the server refused a step onto within REFUSED_MS before `now`. */
+	refusedCells(now: number): Cell[] {
+		this.#refused = this.#refused.filter((c) => now - c.at < REFUSED_MS);
+		return this.#refused.map(({ x, y }) => ({ x, y }));
 	}
 
 	/** Now and then: steps without any answer for RESYNC_MS are given up; returns the server's place to draw then. */
