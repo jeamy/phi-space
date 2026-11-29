@@ -296,8 +296,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	reach: {
 		text: {
-			de: "Fragt jedes Modell des Anbieters kurz an und merkt sich, welche diese Anmeldung erreicht; die anderen kann niemand wählen.",
-			en: "Asks each model of the provider briefly and keeps which this sign-in reaches; nobody can choose the others.",
+			de: "Nur bei einer Anmeldung mit Abo: ruft jedes Modell des Katalogs einmal kurz auf (dauert, je Modell ein Aufruf) und legt fest, welche unter „Erlaubte Modelle“ wählbar sind. Ob der Zugang überhaupt geht, sagt schneller „Testen“.",
+			en: "Only for a sign-in with a subscription: calls each model of the catalog once, briefly (takes a while, one call a model), and sets which can be chosen under \"Allowed models\". Whether the access works at all, \"Test\" tells sooner.",
 		},
 		article: "help.topic.models_and_providers", anchor: "reach",
 	},
@@ -380,8 +380,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	providertest: {
 		text: {
-			de: "Fragt ein Modell des Anbieters mit ein paar Tokens, ob es antwortet. Braucht eingeschaltete Modellaufrufe.",
-			en: "Asks one of the provider's models, with a few tokens, whether it answers. Needs model calls on.",
+			de: "Ein einziger kurzer Aufruf an ein Modell: zeigt in Sekunden, ob Schlüssel oder Anmeldung noch gilt. Ändert nichts an der Liste der Modelle. Braucht eingeschaltete Modellaufrufe.",
+			en: "One short call to one model: shows within seconds whether the key or sign-in still works. Changes nothing in the list of models. Needs model calls on.",
 		},
 		article: "help.topic.models_and_providers", anchor: "test",
 	},

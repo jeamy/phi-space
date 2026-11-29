@@ -2558,11 +2558,13 @@ Was du in ein Feld der Anmeldung schreibst, geht verschlüsselt an den Modell-Pr
 
 ## Testen {#test}
 
-**Testen** schickt einem Modell des Anbieters eine Frage von ein paar Tokens und zeigt, ob und wie schnell es antwortet. So merkst du ein abgelaufenes Konto vor einem Lauf und nicht mittendrin. Der Test kostet ein paar Tokens und zählt wie jeder Aufruf. Wenn Modellaufrufe im Prozess aus sind (\`FORUM_LLM\`), kannst du dich anmelden, aber nicht testen.
+**Testen** schickt *einem* Modell des Anbieters eine Frage von ein paar Tokens und zeigt, ob und wie schnell es antwortet: ob der Schlüssel oder die Anmeldung noch gilt. Es dauert Sekunden und ändert nichts daran, welche Modelle wählbar sind. So merkst du ein abgelaufenes Konto vor einem Lauf und nicht mittendrin. Der Test kostet ein paar Tokens und zählt wie jeder Aufruf. Wenn Modellaufrufe im Prozess aus sind (\`FORUM_LLM\`), kannst du dich anmelden, aber nicht testen.
 
 ## Was eine Anmeldung erreicht {#reach}
 
-Eine Anmeldung mit einem Abo (etwa „Mit ChatGPT anmelden“) erreicht nicht jedes Modell, das der Katalog des Anbieters nennt. Nach so einer Anmeldung fragt der Modell-Prozess darum jedes Modell des Katalogs kurz an, das billigste zuerst, und merkt sich, welche antworten. Die anderen stehen unter „Erlaubte Modelle“ in einer geschlossenen Liste „mit dieser Anmeldung nicht erreichbar“, jedes mit der Meldung des Anbieters; niemand kann sie für einen Lauf wählen. „Erreichbarkeit neu prüfen“ fragt noch einmal, etwa nach einem Wechsel des Abos. Das kostet ein paar Tokens je Modell und zählt gegen das Kontingent des Abos. „Testen“ fragt ein erreichbares Modell.
+Eine Anmeldung mit einem Abo (etwa „Mit ChatGPT anmelden“) erreicht nicht jedes Modell, das der Katalog des Anbieters nennt. Nach so einer Anmeldung fragt der Modell-Prozess darum jedes Modell des Katalogs kurz an, das billigste zuerst, und merkt sich, welche antworten. Die anderen stehen unter „Erlaubte Modelle“ in einer geschlossenen Liste „mit dieser Anmeldung nicht erreichbar“, jedes mit der Meldung des Anbieters; niemand kann sie für einen Lauf wählen. **Erreichbarkeit neu prüfen** fragt *jedes* Modell des Katalogs noch einmal, etwa nach einem Wechsel des Abos oder wenn die Anmeldung nicht auf dieser Seite gemacht wurde. Den Knopf gibt es nur bei einer Anmeldung mit Abo: mit einem Schlüssel erreicht man den ganzen Katalog. Die Prüfung dauert länger als ein Test (ein Aufruf je Modell), kostet ein paar Tokens je Modell und zählt gegen das Kontingent des Abos; solange sie läuft, steht unter dem Anbieter, was gerade geschieht. Danach zeigt „Erlaubte Modelle“ die neue Liste.
+
+Kurz: **Testen** beantwortet „Geht der Zugang?“, **Erreichbarkeit neu prüfen** beantwortet „Welche Modelle gehen mit diesem Abo?“.
 
 ## Modellsätze {#sets}
 
@@ -2607,11 +2609,13 @@ What you write into a field of a login goes encrypted to the model process that 
 
 ## Testing {#test}
 
-**Test** sends one of the provider's models a question of a few tokens and shows whether and how quickly it answers. So you notice an expired account before a run, not in the middle of one. The test costs a few tokens and counts like every call. When model calls are off in the process (\`FORUM_LLM\`), you can sign in but not test.
+**Test** sends *one* of the provider's models a question of a few tokens and shows whether and how quickly it answers: whether the key or the sign-in still works. It takes seconds and changes nothing in which models can be chosen. So you notice an expired account before a run, not in the middle of one. The test costs a few tokens and counts like every call. When model calls are off in the process (\`FORUM_LLM\`), you can sign in but not test.
 
 ## What a sign-in reaches {#reach}
 
-A sign-in with a subscription (such as "Sign in with ChatGPT") does not reach every model the provider's catalog lists. After such a sign-in the model process therefore asks each model of the catalog briefly, the cheapest first, and keeps which answer. The others stand under "Allowed models" in a closed list "not reachable with this sign-in", each with the provider's message; nobody can choose them for a run. "Check the reach again" asks once more, for instance after a change of subscription. That costs a few tokens a model and counts against the subscription's quota. "Test" asks a reachable model.
+A sign-in with a subscription (such as "Sign in with ChatGPT") does not reach every model the provider's catalog lists. After such a sign-in the model process therefore asks each model of the catalog briefly, the cheapest first, and keeps which answer. The others stand under "Allowed models" in a closed list "not reachable with this sign-in", each with the provider's message; nobody can choose them for a run. **Check the reach again** asks *every* model of the catalog once more, for instance after a change of subscription or when the sign-in was not made on this page. The button is there only for a sign-in with a subscription: a key reaches the whole catalog. The check takes longer than a test (one call a model), costs a few tokens a model and counts against the subscription's quota; while it runs, the provider says what is being done. Afterwards "Allowed models" shows the new list.
+
+In short: **Test** answers "Does the access work?", **Check the reach again** answers "Which models work with this subscription?".
 
 ## Sets of models {#sets}
 
