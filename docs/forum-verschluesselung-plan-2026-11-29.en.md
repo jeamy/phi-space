@@ -17,7 +17,9 @@ Decisions of the owner of the project (2026-11-29):
   active. The page, the export, the checks and the scripts keep working as today. The space's store on nano and its
   backups never hold plaintext. The checker and the sandbox run on nano: while a room is open they hold its key in
   memory like the processes on big (a grant goes to every process announced in the space; access to the space is the
-  boundary). Moving them to big would keep the key off nano altogether.
+  boundary, so any local process on big or nano that reaches the space could get the keys of open rooms). The owner
+  of the project chose this on 2026-11-29 over moving those roles to big or leaving encrypted rooms without checks,
+  scripts and PDFs.
 
 What this does **not** change, and the help says so:
 

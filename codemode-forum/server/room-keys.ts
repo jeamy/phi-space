@@ -17,7 +17,7 @@ import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import { boxRoomKey, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
 import { Granter } from "./room-grants.ts";
 import { accessOf } from "./rooms.ts";
-import { holdRoomKey, roomCheck } from "./sealed-space.ts";
+import { holdRoomKey, PLAIN, roomCheck } from "./sealed-space.ts";
 import { takeAll, takeExisting } from "./space.ts";
 
 export type UserKey = KeyBackup & { userId: string; ts: number };
@@ -26,7 +26,8 @@ export type RoomKey = { session: string; userId: string; pub: string; box: Box; 
 
 /** How long a room stays open after its last page asked, unless a page is connected or a run is active. */
 export const roomOpenMs = () => Math.max(60, Number(process.env.FORUM_ROOM_OPEN_S || 1800)) * 1000;
-const SWEEP_MS = 20_000;
+/** How often the open rooms are looked at: closed when nobody asked, their grants renewed (FORUM_ROOM_SWEEP_MS, tests). */
+const sweepMs = () => Number(process.env.FORUM_ROOM_SWEEP_MS || 20_000);
 
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const bytesOf = (s: unknown, what: string): number => {
@@ -84,7 +85,7 @@ export class RoomKeeper {
 	/** `busy`: a room stays open while it is (a page connected, a run active). */
 	constructor(space: SpaceLike, busy: (room: string) => Promise<boolean>) {
 		this.#space = space; this.#granter = new Granter(space); this.#busy = busy;
-		this.#timer = setInterval(() => void this.sweep().catch((e) => console.error("[forum] room keys", (e as Error).message)), SWEEP_MS);
+		this.#timer = setInterval(() => void this.sweep().catch((e) => console.error("[forum] room keys", (e as Error).message)), sweepMs());
 		this.#timer.unref?.();
 	}
 	isOpen(room: string): boolean { return this.#open.has(room); }
@@ -95,7 +96,9 @@ export class RoomKeeper {
 	async encrypt(room: string, ownerId: string): Promise<void> {
 		if (!(await userKeyOf(this.#space, ownerId))) throw new Error("Set your room password first");
 		if (await roomCryptOf(this.#space, room)) throw new Error("The room is encrypted already");
-		if ((await this.#space.count({ type: "PlanTask", fields: { session: room } })) > 0) throw new Error("Only a room without a task can be encrypted so far");
+		// nothing of the room's contents may be there yet (rewriting a room's entries is phase D): no task, upload, line or
+		// register entry would stay readable in a room its people believe sealed
+		for (const type of Object.keys(PLAIN)) if ((await this.#space.count({ type, fields: { session: room } })) > 0) throw new Error("Only a room without contents (no task, upload or source yet) can be encrypted so far");
 		const key = randomBytes(32);
 		try { await this.#space.write({ type: "RoomCrypt", fields: { session: room, check: roomCheck(room, key), by: ownerId, ts: Date.now() } as never }, null, FOREVER, { unique: ["session"] }); }
 		catch (e) { if (e instanceof UniqueConflict) throw new Error("The room is encrypted already"); throw e; }

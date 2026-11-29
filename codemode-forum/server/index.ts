@@ -176,7 +176,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				// a script with the admin password stands for the operator; a person needs a role in the room, and a room
 				// they have none in does not exist for them
 				const role: Role | null = who ? roleIn(await accessOf(conn.space, inRoom), who.user.userId) : "owner";
-				const need = req.method === "GET" || /^\/api\/rooms\/[^/]+\/(unlock|lock)$/.test(p) ? "read" : /\/(access|settings|link|encrypt)$/.test(p) ? "own" : "write";
+				const need = req.method === "GET" || /^\/api\/rooms\/[^/]+\/unlock$/.test(p) ? "read" : /\/(access|settings|link|encrypt)$/.test(p) ? "own" : "write";
 				if (!may(role, need)) return role ? json(res, 403, { error: "Your role in this room does not allow this" }) : json(res, 404, { error: "No such room" });
 				keeper?.touch(inRoom);
 			}

@@ -15,6 +15,7 @@ import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN } from "./support/browser.ts";
 
 process.env.FORUM_GRANT_CACHE_MS = "500";
+process.env.FORUM_ROOM_SWEEP_MS = "1000";
 const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
 const SECRET = "Plan the vault of Tiefenbrunn so that only its keepers can read the ledger.";
 const PW = { lea: "lea's room password", ada: "ada's room password" };
@@ -90,6 +91,17 @@ test("keys: the owner encrypts an empty room, a member gets a box once they have
 	assert.deepEqual(await roomKeyFrom(ada, adaId, adaKey.backup, PW.ada, r), key);
 	// a second key replaces hers only as a reset
 	assert.equal((await ada.post("/api/me/key", (await newKey(PW.ada)).backup)).status, 400);
+	// an open room's grants are renewed, not written anew: one for each process that takes grants
+	await new Promise((ok) => setTimeout(ok, 2_500));
+	const procs = (await raw.space.readAll({ type: "Process" }, { limit: 200 })).map((e) => e.fields as { procId: string; roomPub?: string }).filter((x) => x.roomPub).map((x) => x.procId).sort();
+	const grants = (await raw.space.readAll({ type: "RoomGrant", fields: { session: r } }, { limit: 200 })).map((e) => (e.fields as { procId: string }).procId).sort();
+	assert.ok(procs.length >= 3, `agents, model and checker take grants: ${procs.length}`);
+	assert.deepEqual(grants, procs);
+	// a room with contents is not encrypted (that is phase D)
+	const full = room("crowd");
+	assert.equal((await lea.b.post("/api/rooms", { room: full })).status, 200);
+	assert.equal((await lea.b.post(`/api/rooms/${full}/task`, { brief: "A plain room with a task already, so it stays as it is." })).status, 200);
+	assert.match(String((await lea.b.post(`/api/rooms/${full}/encrypt`, {})).json.error), /without contents/);
 	// a key that is not the room's is refused
 	const wrong = await ada.post(`/api/rooms/${r}/unlock`, { key: randomBytes(32).toString("base64") });
 	assert.equal(wrong.status, 400);
@@ -135,10 +147,18 @@ test("a run in an encrypted room: the other processes work on their grants, the 
 	const after = await runOf();
 	assert.ok(after, "the run is still there");
 	assert.equal(after.info.items.done, before, "and does nothing while the room is closed");
-	// started anew: the room is locked until a member unlocks it; then the run goes on and finishes
+	// started anew: the room is locked until a member unlocks it. Meanwhile a run in another room goes through: the
+	// closed room's work keeps no process from the rest
 	srv = await web();
 	const b = moved(lea.b, srv.url);
 	assert.equal((await b.request("GET", `/api/rooms/${r}`)).json.crypt.locked, true);
+	const plain = room("crowd");
+	assert.equal((await b.post("/api/rooms", { room: plain })).status, 200);
+	assert.equal((await b.post(`/api/rooms/${plain}/task`, { brief: SECRET })).status, 200);
+	assert.equal((await b.post(`/api/rooms/${plain}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", rounds: 1 })).status, 200);
+	const other = await until("the end of the other room's run", async () => { const x = (await b.request("GET", `/api/rooms/${plain}`)).json; return x.run && !x.run.active ? x : null; }, 120_000);
+	assert.ok(other.run.accepted, JSON.stringify(other.run));
+	assert.equal((await runOf())?.info.items.done, before, "the closed room's run still waits");
 	assert.equal((await b.post(`/api/rooms/${r}/unlock`, { key })).status, 200);
 	const end = await until("the end of the run", async () => { const x = (await b.request("GET", `/api/rooms/${r}`)).json; return x.run && !x.run.active ? x : null; }, 120_000);
 	assert.ok(end.run.accepted, JSON.stringify(end.run));

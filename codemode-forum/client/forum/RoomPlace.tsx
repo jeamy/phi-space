@@ -95,7 +95,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 				<b className="fp-roomname">{room}</b>
 				<span className={"fp-live" + (live ? " is-live" : "")}>{live ? t.live : t.offline}</span>
 				{row ? <span className="fp-meta">{p.role[row.role]}</span> : null}
-				{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span><CloseRoom lang={lang} p={p} room={room} /></> : null}
+				{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span>{canWrite ? <CloseRoom lang={lang} p={p} room={room} /> : null}</> : null}
 				<span className="fp-spacer" />
 				<span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>
 			</div>
