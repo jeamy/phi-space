@@ -62,6 +62,29 @@ export function Tick({ label, tip, lang, className, ...rest }: Omit<Named, "quie
 	);
 }
 
+/** A choice of a few as large buttons side by side (radio buttons): the group's name with its tip, each option its
+ *  label and what it means below it. */
+export function Options<V extends string>({ label, tip, lang, value, onChange, options, className }: Omit<Named, "quiet"> & { value: V; onChange: (v: V) => void; options: Array<{ value: V; label: string; detail?: ReactNode; disabled?: boolean }>; className?: string }) {
+	const name = useId();
+	return (
+		<fieldset className={"opts" + (className ? ` ${className}` : "")}>
+			<legend className="f__head"><span className="f__label">{label}</span><HelpTip id={tip} lang={lang} label={label} /></legend>
+			<div className="opts__row">
+				{options.map((o) => {
+					const id = `${name}-${o.value}`;
+					return (
+						<label key={o.value} htmlFor={id} className={"opt" + (value === o.value ? " opt--on" : "") + (o.disabled ? " opt--off" : "")}>
+							<input id={id} type="radio" name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+							<span className="opt__label">{o.label}</span>
+							{o.detail ? <span className="opt__detail">{o.detail}</span> : null}
+						</label>
+					);
+				})}
+			</div>
+		</fieldset>
+	);
+}
+
 /** A button: `kind` primary for the one action a place is for, danger for what takes something away. */
 export function Act({ label, tip, lang, kind, className, children, ...rest }: Omit<Named, "quiet"> & ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "danger" }) {
 	return (

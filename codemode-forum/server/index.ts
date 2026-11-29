@@ -29,7 +29,7 @@ import { answerPrompt, askProvider, cancelLogin, providerState } from "./provide
 import { IMAGE_LIMITS } from "./images.ts";
 import { researchAllowed, searchesPerDay } from "./research.ts";
 import { UPLOAD } from "./files.ts";
-import { ceilings, checkLimits, effectiveLimits, readLimits, saveLimits } from "./settings.ts";
+import { ceilings, checkLimits, checkSets, effectiveLimits, readLimits, readSets, saveLimits, saveSets } from "./settings.ts";
 
 /** The name a downloaded Markdown file gets: the one the page asks for, when it is a plain file name ending in .md, else
  *  plan-<block>.md. */
@@ -295,13 +295,18 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				return json(res, 404, { error: "Not found" });
 			}
 			// ---- models and providers, limits: administrators only (providers.ts, settings.ts) ----
-			if (p.startsWith("/api/admin/providers") || p === "/api/admin/limits") {
+			if (p.startsWith("/api/admin/providers") || p === "/api/admin/limits" || p === "/api/admin/sets") {
 				if (!(await isAdmin(req, who))) return json(res, 403, { error: "Only administrators" });
 				const actor = who ? `${who.user.name} (${who.user.userId})` : "script";
 				if (p === "/api/admin/limits") {
 					if (req.method === "POST") await saveLimits(conn.space, actor, checkLimits(await readBody(req)));
 					const l = await readLimits(conn.space);
 					return json(res, 200, { limits: l, ceilings: ceilings(), effective: effectiveLimits(l) });
+				}
+				// the administrator's sets of models, each checked against the models allowed now (settings.ts)
+				if (p === "/api/admin/sets") {
+					if (req.method === "POST") { const { info } = await hub.modelInfo(); await saveSets(conn.space, actor, checkSets(await readBody(req), info.enabled && info.on ? info.models.map((m) => m.label) : [])); }
+					return json(res, 200, { sets: await readSets(conn.space) });
 				}
 				if (p === "/api/admin/providers" && req.method === "GET") return json(res, 200, await providerState(conn.space));
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
@@ -312,7 +317,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				return json(res, 404, { error: "Not found" });
 			}
 			if (p === "/api/system") return json(res, 200, await hub.systemInfo());
-			if (p === "/api/models" && req.method === "GET") return json(res, 200, (await hub.modelInfo()).info);
+			// the allowed models, and the administrator's sets the start form offers (everyone may read them)
+			if (p === "/api/models" && req.method === "GET") return json(res, 200, { ...(await hub.modelInfo()).info, sets: await readSets(conn.space) });
 			// the repositories a task may name as a source: only an admin may, so only an admin learns their names
 			if (p === "/api/sources" && req.method === "GET") { const admin = await isAdmin(req, who); return json(res, 200, { repos: admin ? await hub.repos() : [], hosts: admin ? await hub.gitHosts() : [] }); }
 			// ---- admin panel: login with the password from .env, then the choice of models ----

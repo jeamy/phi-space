@@ -7,14 +7,16 @@
 import { useEffect, useState } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api, firstLine } from "../lib/api.ts";
-import type { Forecast, RoomDefaults, Table, TaskPicture } from "../lib/forum-types.ts";
+import type { Forecast, ModelEntry, Models, RoomDefaults, Table, TaskPicture } from "../lib/forum-types.ts";
+import { modelSets, providerOf, type SetId } from "../lib/model-sets.ts";
+import { DEFAULT_PRESET, PRESET_ROUNDS, presetOf, presetParams, type Preset, type Way } from "../lib/presets.ts";
 import { reducePicture, sendPicture } from "../lib/pictures.ts";
 import { authHeaders } from "../lib/me.ts";
 import type { Text } from "../lib/texts.ts";
 import type { Lang } from "../lib/theme.ts";
 import { useRoom } from "../lib/use-room.ts";
 import { DocPane, OutcomePanel, RunPanel, TalkPane } from "../panes.tsx";
-import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
+import { Act, Area, Choice, Field, Options, Tick } from "./controls.tsx";
 import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
 import { Adopt } from "./Adopt.tsx";
@@ -121,7 +123,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						) : <p className="fp-empty">{canWrite ? p.noTask : p.viewer}</p>}
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
 						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} forecast={snap.forecast} /> : null}
-						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
+						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} sets={r.models?.sets} pictures={(block.images ?? 0) > 0} roundsSoFar={snap.run && !snap.run.active && snap.run.blockId === block.blockId ? (snap.run.roundsBefore ?? 0) + (snap.run.round ?? 0) : 0} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
 						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
@@ -294,27 +296,36 @@ export function CostPreview({ lang, t, cost, models, tooSmall }: { lang: Lang; t
 	);
 }
 
-function StartRun({ lang, p, t, rid, blockId, available, limits, visitorUsd, defaults, active, heading, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: Array<{ id: string; label: string }>; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; visitorUsd: number; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+function StartRun({ lang, p, t, rid, blockId, available, sets: named, pictures, roundsSoFar, limits, visitorUsd, defaults, active, heading, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: ModelEntry[]; sets?: Models["sets"]; pictures: boolean; roundsSoFar: number; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; visitorUsd: number; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
 	// the room's defaults come first, the page's own otherwise; a member's budget is held to the room's and the largest one
 	const [chosen, setChosen] = useState<Set<string>>(new Set(defaults.models ?? []));
-	const [way, setWay] = useState<"both" | "parallel" | "turns">(defaults.way ?? "both");
-	const [rounds, setRounds] = useState(defaults.rounds ?? 2);
+	const [way, setWay] = useState<Way>(defaults.way ?? presetParams(DEFAULT_PRESET, defaults.rounds).way);
+	const [rounds, setRounds] = useState(defaults.rounds ?? PRESET_ROUNDS);
 	const [vote, setVote] = useState(false);
+	const [perModel, setPerModel] = useState(defaults.perModel ?? 1);
 	const most = Math.min(...[limits.visitorTokens, defaults.budgetTokens ?? 0].filter((x) => x > 0), Infinity);
 	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(100_000, most)));
 	// the budget in dollars (at list prices), held to the room's and the largest one like the tokens
 	const mostUsd = Math.min(...[visitorUsd, defaults.budgetUsd ?? 0].filter((x) => x > 0), Infinity);
 	const [usd, setUsd] = useState(defaults.budgetUsd ? String(defaults.budgetUsd) : "");
-	const picked = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
-	// the check of the chosen models before the start (hub.checkModels), and what the run would cost (forecast.ts)
+	// the check of the models (hub.checkModels): its lights also make the sets, which leave out red models
 	const [checks, setChecks] = useState<Record<string, Check> | null>(null);
+	const lights = Object.fromEntries(Object.values(checks ?? {}).map((c) => [c.model, c.light]));
+	const made = modelSets({ models: available, lights, pictures, min: limits.minModels, max: limits.maxModels, named });
+	// the set: the room's models are its own choice; else the room's set; else Stark when it can be made, else Günstig
+	const [setId, setSetId] = useState<SetId | "own">(() => defaults.models?.length ? "own" : defaults.set ?? (!made.strong.why ? "strong" : !made.cheap.why ? "cheap" : "own"));
+	const own = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
+	const picked = setId === "own" ? own : made[setId].models;
+	const preset = presetOf(way, rounds, vote);
+	const [advanced, setAdvanced] = useState(preset === "own" || setId === "own");
 	const [warned, setWarned] = useState(false);
 	const [checking, setChecking] = useState(false);
 	const [cost, setCost] = useState<Forecast | null>(null);
+	const sendWay = vote && way === "both" ? "parallel" : way;
 	const key = `${picked.join(",")}|${way}|${rounds}|${vote}|${blockId}|${budget}|${usd}`;
 	useEffect(() => {
 		if (picked.length < 1) { setCost(null); return; }
-		const timer = setTimeout(() => { api<Forecast>(`/rooms/${rid}/forecast`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, vote, models: picked, budgetTokens: budget || undefined, budgetUsd: usd || undefined }).then(setCost, () => setCost(null)); }, 300);
+		const timer = setTimeout(() => { api<Forecast>(`/rooms/${rid}/forecast`, { blockId, way: sendWay, rounds, vote, models: picked, budgetTokens: budget || undefined, budgetUsd: usd || undefined }).then(setCost, () => setCost(null)); }, 300);
 		return () => clearTimeout(timer);
 	}, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 	// what was checked within the last minutes shows at once (no model is asked); "Prüfen" asks those not checked
@@ -328,25 +339,46 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, visitorUsd, def
 	const red = picked.filter((m) => checks?.[m]?.light === "red");
 	// after the warning: without the red models when enough remain, else with all of them
 	const without = picked.filter((m) => !red.includes(m)), dropRed = warned && red.length > 0 && without.length >= limits.minModels;
-	const n = (x: number) => x.toLocaleString(lang === "de" ? "de-AT" : "en-GB");
 	const tooSmall = !!cost && ((Number(budget) > 0 && Number(budget) < cost.tokens.low) || (!!cost.usd && !cost.usdPartial && Number(usd) > 0 && Number(usd) < cost.usd.low));
-	const start = () => { if (red.length && !warned) { setWarned(true); return; } setWarned(false); askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: dropRed ? without : picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined, budgetUsd: usd || undefined })); };
+	const start = () => { if (red.length && !warned) { setWarned(true); return; } setWarned(false); askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: sendWay, rounds, ...(vote ? { vote: true } : {}), models: dropRed ? without : picked, perModel, budgetTokens: budget || undefined, budgetUsd: usd || undefined })); };
+	const choosePreset = (x: Preset | "own") => { if (x === "own") { setAdvanced(true); return; } const q = presetParams(x, defaults.rounds); setVote(false); setWay(q.way); setRounds(q.rounds); };
+	const chooseSet = (x: SetId | "own") => { if (x === "own") { if (setId !== "own") setChosen(new Set(picked)); setAdvanced(true); } setSetId(x); };
+	// a set's models with their lights, or why it cannot be made
+	const setDetail = (id: SetId, what: string) => { const r = made[id]; return r.why ? (p.setWhy[r.why.code] ?? p.setWhy.models!)(r.why.n) : <>{r.named ? `${p.namedSet} · ` : `${what} · `}{r.models.map((m) => `${LIGHT[checks?.[m]?.light ?? "grey"]} ${m}`).join(", ")}</>; };
+	const providers = new Set(made.strong.models.map(providerOf)).size || 3;
 	return (
 		<details className="fp-fold" id="fp-startrun" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && available.length) void loadChecks(available.slice(0, 16).map((m) => m.label), true).catch(() => {}); }}>
 			<summary>{heading ?? p.startRun}</summary>
 			{available.length ? (
 				<>
-					<fieldset className="fp-models">
-						<legend>{t.pick(limits.minModels, limits.maxModels)}</legend>
-						{available.map((m) => <Tick key={m.label} label={`${LIGHT[checks?.[m.label]?.light ?? "grey"]} ${m.label}`} title={lightText(t, checks?.[m.label])} tip="models" lang={lang} checked={chosen.has(m.label)} disabled={!chosen.has(m.label) && picked.length >= limits.maxModels} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(m.label); else n.delete(m.label); return n; })} />)}
-					</fieldset>
-					<Tick label={t.voteOnly} tip="vote" lang={lang} checked={vote} onChange={(e) => { setVote(e.target.checked); if (e.target.checked && way === "both") setWay("parallel"); }} />
-					<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as "both" | "parallel" | "turns")}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
+					<Options label={p.preset} tip="preset" lang={lang} value={preset} onChange={choosePreset} options={[
+						{ value: "quick", label: p.quick, detail: p.quickIs },
+						{ value: "thorough", label: p.thorough, detail: p.thoroughIs(preset === "thorough" ? rounds : defaults.rounds ?? PRESET_ROUNDS) },
+						...(preset === "own" ? [{ value: "own" as const, label: p.ownSetting, detail: p.ownSettingIs }] : []),
+					]} />
+					{roundsSoFar > 0 && !vote ? <p className="fp-meta">{p.goesOn(roundsSoFar + 1, rounds)}</p> : null}
+					<Options label={p.modelSet} tip="modelset" lang={lang} value={setId} onChange={chooseSet} options={[
+						{ value: "strong", label: p.strong, detail: setDetail("strong", p.strongIs(providers)), disabled: !!made.strong.why },
+						{ value: "cheap", label: p.cheap, detail: setDetail("cheap", p.cheapIs), disabled: !!made.cheap.why },
+						{ value: "own", label: p.own, detail: setId === "own" && own.length ? own.join(", ") : p.ownIs },
+					]} />
 					<div className="fp-row">
-						<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
 						<Field label={t.usd} tip="budgetusd" lang={lang} type="number" min={0.01} step={0.01} max={Number.isFinite(mostUsd) ? mostUsd : undefined} value={usd} onChange={(e) => setUsd(e.target.value)} />
-						<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
 					</div>
+					<details className="fp-fold fp-advanced" open={advanced} onToggle={(e) => setAdvanced((e.target as HTMLDetailsElement).open)}>
+						<summary>{p.advanced}</summary>
+						<fieldset className="fp-models">
+							<legend>{t.pick(limits.minModels, limits.maxModels)}</legend>
+							{available.map((m) => <Tick key={m.label} label={`${LIGHT[checks?.[m.label]?.light ?? "grey"]} ${m.label}`} title={lightText(t, checks?.[m.label])} tip="models" lang={lang} checked={setId === "own" ? chosen.has(m.label) : picked.includes(m.label)} disabled={setId === "own" && !chosen.has(m.label) && own.length >= limits.maxModels} onChange={(e) => { const n = new Set(setId === "own" ? chosen : picked); if (e.target.checked) n.add(m.label); else n.delete(m.label); setChosen(n); setSetId("own"); }} />)}
+						</fieldset>
+						<Tick label={t.voteOnly} tip="vote" lang={lang} checked={vote} onChange={(e) => { setVote(e.target.checked); if (e.target.checked && way === "both") setWay("parallel"); }} />
+						<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as Way)}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
+						<div className="fp-row">
+							<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
+							<Field label={p.perModel} tip="advanced" lang={lang} type="number" min={1} max={limits.maxPerModel} value={perModel} onChange={(e) => setPerModel(Math.min(limits.maxPerModel, Math.max(1, Number(e.target.value) || 1)))} />
+							<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
+						</div>
+					</details>
 					{picked.length < limits.minModels ? <p className="fp-meta">{t.need(limits.minModels)}</p> : null}
 					<div className="fp-row">
 						<Act label={checking ? t.checkingModels : t.checkModels} tip="modelcheck" lang={lang} disabled={checking || !picked.length} onClick={() => void check()} />
@@ -367,9 +399,10 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, visitorUsd, def
 /** The room's defaults for a run, set by its owner within the operator's ceilings (server/settings.ts): the models, the
  *  way, the rounds, agents per model, the budget (also the most a member's run may ask for) and how long the table waits
  *  for the person. */
-function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang: Lang; p: PageText; t: Text; rid: string; available: Array<{ id: string; label: string }>; defaults: RoomDefaults; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang: Lang; p: PageText; t: Text; rid: string; available: ModelEntry[]; defaults: RoomDefaults; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
 	const [models, setModels] = useState<Set<string>>(new Set(defaults.models ?? []));
 	const [way, setWay] = useState<string>(defaults.way ?? "");
+	const [set, setSet] = useState<string>(defaults.set ?? "");
 	const [rounds, setRounds] = useState(defaults.rounds === undefined ? "" : String(defaults.rounds));
 	const [perModel, setPerModel] = useState(defaults.perModel === undefined ? "" : String(defaults.perModel));
 	const [budget, setBudget] = useState(defaults.budgetTokens === undefined ? "" : String(defaults.budgetTokens));
@@ -383,7 +416,7 @@ function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang:
 	const num = (v: string) => (v === "" ? undefined : Number(v));
 	const save = () => act(async () => {
 		setSaved(false);
-		await api(`/rooms/${rid}/settings`, { models: [...models], way: way || undefined, rounds: num(rounds), perModel: num(perModel), budgetTokens: num(budget), budgetUsd: num(usd), personWaitS: num(wait), saveOnAccept: onAccept, research });
+		await api(`/rooms/${rid}/settings`, { models: [...models], set: set || undefined, way: way || undefined, rounds: num(rounds), perModel: num(perModel), budgetTokens: num(budget), budgetUsd: num(usd), personWaitS: num(wait), saveOnAccept: onAccept, research });
 		setSaved(true);
 	});
 	return (
@@ -396,6 +429,7 @@ function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang:
 					{available.map((m) => <Tick key={m.label} label={m.label} tip="roomdefaults" lang={lang} checked={models.has(m.label)} onChange={(e) => setModels((cur) => { const n = new Set(cur); if (e.target.checked) n.add(m.label); else n.delete(m.label); return n; })} />)}
 				</fieldset>
 			) : null}
+			<Choice label={p.roomSet} tip="modelset" lang={lang} value={set} onChange={(e) => setSet(e.target.value)}><option value="">{p.setNone}</option><option value="strong">{p.strong}</option><option value="cheap">{p.cheap}</option></Choice>
 			<Choice label={t.way} tip="roomdefaults" lang={lang} value={way} onChange={(e) => setWay(e.target.value)}><option value="">{p.noDefault}</option><option value="both">{t.wayBoth}</option><option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
 			<div className="fp-row">
 				<Field label={t.rounds} tip="roomdefaults" lang={lang} type="number" min={0} max={8} value={rounds} onChange={(e) => setRounds(e.target.value)} />

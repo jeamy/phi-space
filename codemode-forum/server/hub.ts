@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
-import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, saveRoom, type RoomDefaults } from "./settings.ts";
+import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, readSets, saveRoom, type RoomDefaults } from "./settings.ts";
+import { modelSets, type SetId } from "../client/lib/model-sets.ts";
 import { modelInfoOf, spentToday, spentTodayUsd, type ModelInfoView, type Spend } from "./models.ts";
 import { DOC_LIMITS, DocRefused, fullDoc, headOf, StaleSection, versionsOf, writeVersion, type FullDoc, type PlanDoc, type Revision } from "./plandoc.ts";
 import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
@@ -683,7 +684,8 @@ export class ForumHub {
 		const s = await this.session(id);
 		// what the request leaves open comes from the room's defaults (settings.ts)
 		const room = await readRoom(this.host, s.id), limitsNow = effectiveLimits(await readLimits(this.host));
-		const given = Array.isArray(o.models) && o.models.length ? o.models : room.models ?? [];
+		// the request's models, else the room's, else the room's set (model-sets.ts) made now
+		const given = Array.isArray(o.models) && o.models.length ? o.models : room.models?.length ? room.models : room.set ? await this.#fromSet(s.id, room.set, o.blockId) : [];
 		o = { ...o, way: o.way ?? room.way, rounds: o.rounds ?? room.rounds, perModel: o.perModel ?? room.perModel };
 		const models = [...new Set(given.map(String))];
 		if (models.length < MIN_MODELS) throw new Error(`A run needs at least ${MIN_MODELS} different models`);
@@ -760,7 +762,7 @@ export class ForumHub {
 		if (!models.length) throw new Error("Choose the models to check");
 		if (models.length > MAX_MODELS) throw new Error(`At most ${MAX_MODELS} models at a time`);
 		// what was checked within FORUM_CHECK_FRESH_S stands: no model is asked again (`cached`: only those)
-		const fresh = new Map((await this.host.readAll({ type: "ModelCheck" }, { limit: 400 })).map((e) => e.fields as unknown as ModelCheck).filter((c) => Date.now() - c.ts < checkFreshMs()).sort((a, b) => a.ts - b.ts).map((c) => [c.model, c]));
+		const fresh = await this.#freshChecks();
 		if (o.cached === true) return { results: models.map((m) => fresh.get(m)).filter((c): c is ModelCheck => !!c) };
 		const { info } = await this.modelInfo();
 		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
@@ -784,6 +786,24 @@ export class ForumHub {
 			return c;
 		}));
 		return { results };
+	}
+
+	/** The checks of models that stand now (FORUM_CHECK_FRESH_S), newest by model. */
+	async #freshChecks(): Promise<Map<string, ModelCheck>> {
+		return new Map((await this.host.readAll({ type: "ModelCheck" }, { limit: 400 })).map((e) => e.fields as unknown as ModelCheck).filter((c) => Date.now() - c.ts < checkFreshMs()).sort((a, b) => a.ts - b.ts).map((c) => [c.model, c]));
+	}
+
+	/** A room's set of models made now: from the allowed models, their lights and the task's pictures, or the
+	 *  administrator's set; one that cannot be made is refused with the reason. */
+	async #fromSet(session: string, set: SetId, blockId: unknown): Promise<string[]> {
+		const { info } = await this.modelInfo();
+		const models = info.enabled && info.on ? info.models : [];
+		const tasks = await this.#tasks(session), task = blockId ? tasks.find((t) => t.blockId === String(blockId)) : tasks.at(-1);
+		const pictures = !!task && (await imagesOf(this.host, session, task.blockId)).length > 0;
+		const lights = Object.fromEntries([...(await this.#freshChecks())].map(([m, c]) => [m, c.light]));
+		const r = modelSets({ models, lights, pictures, min: MIN_MODELS, max: MAX_MODELS, named: await readSets(this.host) })[set];
+		if (r.why) throw new Error(`The room's set ${set} cannot be made: ${r.why.code === "providers" ? `only ${r.why.n} provider${r.why.n === 1 ? "" : "s"} with access` : r.why.code === "models" ? `only ${r.why.n} model${r.why.n === 1 ? "" : "s"} that answer` : "no model that takes pictures"}`);
+		return r.models;
 	}
 
 	/** What a run would cost (forecast.ts), for the start form: its calls, tokens and (at list prices) dollars, at least
@@ -826,7 +846,7 @@ export class ForumHub {
 		const now = await this.roomSettings(s.id);
 		const d = checkRoom(b, { allowed: now.allowed, runCeiling: now.ceilings.runBudgetTokens, usdCeiling: now.ceilings.runBudgetUsd });
 		await saveRoom(this.host, s.id, by, d);
-		const said = [d.models ? `models ${d.models.join(", ")}` : "", d.way ? `way ${d.way}` : "", d.rounds !== undefined ? `${d.rounds} rounds` : "", d.perModel ? `${d.perModel} agents per model` : "", d.budgetTokens ? `budget ${d.budgetTokens} tokens` : "", d.budgetUsd ? `budget $${d.budgetUsd}` : "", d.personWaitS !== undefined ? `waits ${d.personWaitS} s for the person` : "", d.research ? "research allowed" : ""].filter(Boolean).join("; ");
+		const said = [d.models ? `models ${d.models.join(", ")}` : "", d.set ? `set ${d.set}` : "", d.way ? `way ${d.way}` : "", d.rounds !== undefined ? `${d.rounds} rounds` : "", d.perModel ? `${d.perModel} agents per model` : "", d.budgetTokens ? `budget ${d.budgetTokens} tokens` : "", d.budgetUsd ? `budget $${d.budgetUsd}` : "", d.personWaitS !== undefined ? `waits ${d.personWaitS} s for the person` : "", d.research ? "research allowed" : ""].filter(Boolean).join("; ");
 		await systemLine(this.host, null, this.#ttl, s.id, `${by} set the room's defaults: ${said || "none"}`);
 		this.push(s);
 		return d;

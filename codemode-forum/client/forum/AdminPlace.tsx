@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api.ts";
 import { localRedirect } from "../lib/login.ts";
 import type { Lang } from "../lib/theme.ts";
-import { Act, Choice, Field, Tick } from "./controls.tsx";
+import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
 import { Skeleton } from "./ForumPage.tsx";
 import type { PageText } from "./texts.ts";
 import { HelpTip } from "../HelpTip.tsx";
@@ -34,6 +34,7 @@ const A = {
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
 		limits: "Grenzen", ceiling: (n: number) => n ? `höchstens ${n.toLocaleString("de-DE")}` : "keine Grenze vom Betrieb", inForce: (n: number) => n ? `gilt: ${n.toLocaleString("de-DE")}` : "gilt: keine",
 		perMin: "Modellaufrufe pro Minute", perDay: "Modellaufrufe pro Tag", personTokens: "Tokens pro Person und Tag", runBudget: "Größtes Budget eines Laufs (Tokens)", personUsd: "Dollar pro Person und Tag (zu Listenpreisen)", runBudgetUsd: "Größtes Budget eines Laufs ($)",
+		sets: "Modellsätze", setsText: "Welche Modelle „Stark“ und „Günstig“ beim Start nehmen. Leer: die Seite stellt sie aus den erlaubten Modellen zusammen (Stark: von drei Anbietern je das teuerste; Günstig: die billigsten). Ein Modell je Zeile, drei bis fünf.", strongSet: "Stark", cheapSet: "Günstig",
 	},
 	en: {
 		providers: "Models and providers", noProcs: "No model process reports. Is it running?", filter: "Find a provider", more: (n: number) => `${n} more providers without access`,
@@ -48,6 +49,7 @@ const A = {
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
 		limits: "Limits", ceiling: (n: number) => n ? `at most ${n.toLocaleString("en-US")}` : "no limit from the operator", inForce: (n: number) => n ? `in force: ${n.toLocaleString("en-US")}` : "in force: none",
 		perMin: "Model calls per minute", perDay: "Model calls per day", personTokens: "Tokens per person and day", runBudget: "Largest budget of a run (tokens)", personUsd: "Dollars per person and day (at list prices)", runBudgetUsd: "Largest budget of a run ($)",
+		sets: "Sets of models", setsText: "Which models \"Strong\" and \"Cheap\" take at the start. Empty: the page makes them from the allowed models (Strong: from three providers each the dearest; Cheap: the cheapest). One model a line, three to five.", strongSet: "Strong", cheapSet: "Cheap",
 	},
 } as const;
 
@@ -77,6 +79,7 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 			</section>
 			<Allowed lang={lang} p={p} />
 			<ResearchCard lang={lang} p={p} />
+			<SetsCard lang={lang} p={p} />
 			<LimitsCard lang={lang} p={p} />
 		</>
 	);
@@ -225,6 +228,32 @@ function ResearchCard({ lang, p }: { lang: Lang; p: PageText }) {
 					<Tick label={a.researchOn} tip="research" lang={lang} checked={r.on} onChange={(e) => void save(e.target.checked)} />
 					<p className="fp-meta">{a.researchDay(r.perDay)}</p>
 				</>
+			)}
+			{msg ? <p className="fp-meta" role="status">{msg}</p> : null}
+		</section>
+	);
+}
+
+/** The administrator's sets of models (server/settings.ts `sets`): each one model a line, empty for the one the page
+ *  makes (client/lib/model-sets.ts). */
+function SetsCard({ lang, p }: { lang: Lang; p: PageText }) {
+	const a = A[lang];
+	const [draft, setDraft] = useState<Record<"strong" | "cheap", string> | null>(null);
+	const [msg, setMsg] = useState("");
+	const take = (x: { sets: Partial<Record<"strong" | "cheap", string[]>> }) => setDraft({ strong: (x.sets.strong ?? []).join("\n"), cheap: (x.sets.cheap ?? []).join("\n") });
+	useEffect(() => { api<{ sets: Partial<Record<"strong" | "cheap", string[]>> }>("/admin/sets").then(take).catch((e) => setMsg((e as Error).message)); }, []);
+	const lines = (s: string) => s.split(/\s+/).map((x) => x.trim()).filter(Boolean);
+	const save = () => draft && api<{ sets: Partial<Record<"strong" | "cheap", string[]>> }>("/admin/sets", { strong: lines(draft.strong), cheap: lines(draft.cheap) }).then((x) => { take(x); setMsg(a.saved); }).catch((e) => setMsg((e as Error).message));
+	return (
+		<section className="fp-card">
+			<h2>{a.sets}</h2>
+			<p className="fp-meta">{a.setsText}</p>
+			{!draft ? <Skeleton label={p.loading} /> : (
+				<form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+					<Area label={a.strongSet} tip="sets" lang={lang} rows={4} value={draft.strong} onChange={(e) => setDraft({ ...draft, strong: e.target.value })} />
+					<Area label={a.cheapSet} tip="sets" lang={lang} rows={4} value={draft.cheap} onChange={(e) => setDraft({ ...draft, cheap: e.target.value })} />
+					<Act type="submit" kind="primary" label={a.save} tip="sets" lang={lang} />
+				</form>
 			)}
 			{msg ? <p className="fp-meta" role="status">{msg}</p> : null}
 		</section>

@@ -308,6 +308,37 @@ test("a section someone else revised while the model wrote is not overwritten: t
 	} finally { await srv.close(); }
 });
 
+test("a room's set of models: a start that names none takes the administrator's set; a set with a model not allowed is refused", async () => {
+	process.env.FORUM_ADMIN_PASSWORD = "open sesame";
+	const srv = await startServer();
+	try {
+		const cookie = (await post(srv.url, "/api/admin/login", { password: "open sesame" })).cookie.split(";")[0]!;
+		const admin = { cookie, "x-forum-admin": "1" };
+		// only administrators set them; everyone reads them with the models
+		assert.equal((await post(srv.url, "/api/admin/sets", { strong: THREE })).status, 403);
+		const bad = await post(srv.url, "/api/admin/sets", { strong: [...THREE.slice(0, 2), "real/unknown"] }, admin);
+		assert.equal(bad.status, 400);
+		assert.match(String(bad.body.error), /model not allowed: real\/unknown/);
+		assert.match(String((await post(srv.url, "/api/admin/sets", { cheap: THREE.slice(0, 2) }, admin)).body.error), /3 to 5 different models/);
+		const named = [THREE[2]!, THREE[0]!, THREE[1]!];
+		assert.deepEqual((await post(srv.url, "/api/admin/sets", { strong: named }, admin)).body.sets, { strong: named });
+		assert.deepEqual(((await (await fetch(`${srv.url}/api/models`)).json()) as { sets: unknown }).sets, { strong: named });
+		// the room names the set; a run that names no models starts with the set's
+		const id = room("roll");
+		await task(srv.url, id);
+		assert.match(String((await post(srv.url, `/api/rooms/${id}/settings`, { set: "best" })).body.error), /strong or cheap/);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/settings`, { set: "strong" })).status, 200);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { budgetTokens: 50_000 })).status, 200);
+		const s = await ended(srv.url, id);
+		assert.deepEqual(s.run!.models, named);
+		// the room's own models come before its set
+		assert.equal((await post(srv.url, `/api/rooms/${id}/settings`, { set: "strong", models: [...THREE].reverse() })).status, 200);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { budgetTokens: 50_000 })).status, 200);
+		const t = await until("the second run to end", async () => { const x = await snapshot(srv.url, id); return x.run && !x.run.active && x.run.runId !== s.run!.runId ? x : null; }, 40_000);
+		assert.deepEqual(t.run!.models, [...THREE].reverse());
+	} finally { delete process.env.FORUM_ADMIN_PASSWORD; await srv.close(); }
+});
+
 test("the admin logs in with the password, and only then chooses the models", async () => {
 	process.env.FORUM_ADMIN_PASSWORD = "open sesame";
 	const srv = await startServer();

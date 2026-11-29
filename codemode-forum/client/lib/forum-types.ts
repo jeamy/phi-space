@@ -18,14 +18,17 @@ export type Snapshot = { standings?: { runs: number; A: number; B: number; token
 export type ModelShare = { label: string; tokens: { low: number; high: number }; usd?: { low: number; high: number }; subscription?: true; unknown?: true };
 export type Forecast = { calls: { low: number; high: number }; tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean; perModel?: ModelShare[]; usdPartial?: true; binding?: { by: "tokens" | "usd"; tokens: number; usd?: number }; sections?: number };
 /** The room owner's defaults for a run (server/settings.ts). */
-export type RoomDefaults = { models?: string[]; perModel?: number; rounds?: number; way?: "both" | "parallel" | "turns"; budgetTokens?: number; budgetUsd?: number; personWaitS?: number; saveOnAccept?: boolean; research?: boolean };
+export type RoomDefaults = { models?: string[]; set?: "strong" | "cheap"; perModel?: number; rounds?: number; way?: "both" | "parallel" | "turns"; budgetTokens?: number; budgetUsd?: number; personWaitS?: number; saveOnAccept?: boolean; research?: boolean };
 export type PlanView = { blockId: string; check: Check; doc: { version: number; bytes: number; author: string; model: string; changed: string[]; ts: number; sections: Array<SectionRef & { text: string }> }; versions: Array<{ version: number; author: string; model: string; changed: string[]; ts: number }> };
 export type Message = { msgId: string; thread: string; kind: "understanding" | "question" | "answer" | "proposal" | "vote" | "objection" | "note"; author: string; model: string; to?: string; stance?: "agree" | "disagree"; text: string; ts: number };
 export type Decision = { thread: string; text: string; agreed: string[]; against: string[]; of: number };
 export type Objection = { objId: string; sectionId: string; defect: string; fix: string; quote?: string; model: string; round: number; state: "open" | "resolved" | "confirmed" | "declined" | "withdrawn" | "note"; revisedIn?: number };
 export type Ballot = { round: number; version: number; model: string; vote: "approve" | "reject"; counts: boolean; why?: string; criteria: Array<{ n: number; met: boolean; text: string; backed?: boolean }> };
 export type Talk = { blockId: string; messages: Message[]; decisions: Decision[]; objections: Objection[]; ballots: Ballot[]; criteria?: string[] };
-export type Models = { enabled: boolean; on: boolean; models: Array<{ id: string; label: string }> };
+/** An allowed model as /api/models gives it (server/llm.ts LlmInfo). */
+export type ModelEntry = { id: string; label: string; images?: boolean; usdPerM?: number; subscription?: boolean };
+/** The allowed models, and the administrator's sets of them (server/settings.ts `sets`). */
+export type Models = { enabled: boolean; on: boolean; models: ModelEntry[]; sets?: Partial<Record<"strong" | "cheap", string[]>> };
 export type System = { hosts: Array<{ name: string; roles: string[]; host: { cpu: string; cores: number; memGiB: number } }>; today: { calls: number; tokens: number; costUsd: number } };
 /** A task's picture for the models, with the description that counts (server/images.ts ImageView). */
 export type TaskPicture = { blockId: string; imageId: string; name: string; mimeType: string; width: number; height: number; bytes: number; hash: string; by: string; ts: number; note: { text: string; by: string; model?: string; ts: number } | null };

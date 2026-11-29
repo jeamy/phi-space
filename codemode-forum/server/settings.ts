@@ -4,9 +4,11 @@
 //
 //   key "limits"        an administrator's: calls per minute and per day (all model processes together), the tokens a
 //                       person's runs may use per day, the largest budget of a run
-//   key "room:<room>"   the room owner's defaults: models (three to five), agents per model, rounds, the way of
-//                       working, the run budget (also the most a member's run may ask for), how long the table waits for
-//                       the person
+//   key "room:<room>"   the room owner's defaults: models (three to five) or a set of models, agents per model,
+//                       rounds, the way of working, the run budget (also the most a member's run may ask for), how long
+//                       the table waits for the person
+//   key "sets"          an administrator's sets of models ("Stark", "Günstig"), each in place of the one the page makes
+//                       (client/lib/model-sets.ts)
 //
 // Every change writes a line a later reader can follow (an AdminAudit entry, a line in the room).
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
@@ -14,10 +16,13 @@ import { audit } from "./providers.ts";
 import { ipTokensPerDay, ipUsdPerDay, MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, personWaitMaxS, runBudgetTokens, runBudgetUsd } from "./limits.ts";
 import { MAX_ROUNDS } from "./run.ts";
 import { takeExisting } from "./space.ts";
+import { SET_IDS, type SetId } from "../client/lib/model-sets.ts";
 
 export type AdminLimits = { perMin?: number; perDay?: number; personTokensPerDay?: number; runBudgetTokens?: number; personUsdPerDay?: number; runBudgetUsd?: number };
 export type Way = "both" | "parallel" | "turns";
-export type RoomDefaults = { models?: string[]; perModel?: number; rounds?: number; way?: Way; budgetTokens?: number; budgetUsd?: number; personWaitS?: number;
+export type RoomDefaults = { models?: string[];
+	/** A set of models (model-sets.ts) for a run whose request names none; the room's models come first. */
+	set?: SetId; perModel?: number; rounds?: number; way?: Way; budgetTokens?: number; budgetUsd?: number; personWaitS?: number;
 	/** Save a task's document to the project folder when a version is accepted (off unless set). */
 	saveOnAccept?: boolean;
 	/** The models may search the web (research.ts), if the administrator switched research on (off unless set). */
@@ -89,6 +94,10 @@ export function checkRoom(b: Record<string, unknown>, o: { allowed: string[]; ru
 		for (const m of models) if (!o.allowed.includes(m)) throw new Error(`Model not available: ${m}`);
 		if (models.length) d.models = models;
 	}
+	if (b.set !== undefined && b.set !== null && b.set !== "") {
+		if (!SET_IDS.includes(b.set as SetId)) throw new Error(`The room's set: ${SET_IDS.join(" or ")}`);
+		d.set = b.set as SetId;
+	}
 	const perModel = whole(b.perModel, "Agents per model", 1);
 	if (perModel !== undefined) { if (perModel > MAX_AGENTS_PER_MODEL) throw new Error(`Agents per model: at most ${MAX_AGENTS_PER_MODEL}`); d.perModel = perModel; }
 	const rounds = whole(b.rounds, "Rounds", 0);
@@ -117,6 +126,27 @@ async function writeSetting(space: SpaceLike, key: string, value: unknown, by: s
 		await space.write({ type: "ForumSetting", fields: { key, value, by, ts: Date.now() } as never }, t.id, FOREVER);
 		await space.commit(t.id);
 	} catch (e) { await space.abort(t.id).catch(() => {}); throw e; }
+}
+
+/** An administrator's sets of models: each three to five different allowed models, or none (the page makes it). */
+export type AdminSets = Partial<Record<SetId, string[]>>;
+export function checkSets(b: Record<string, unknown>, allowed: string[]): AdminSets {
+	const out: AdminSets = {};
+	for (const id of SET_IDS) {
+		const v = b[id];
+		if (v === undefined || v === null || v === "") continue;
+		const models = [...new Set((Array.isArray(v) ? v : String(v).split(/[\s,]+/)).map((x) => String(x).trim()).filter(Boolean))];
+		if (!models.length) continue;
+		if (models.length < MIN_MODELS || models.length > MAX_MODELS) throw new Error(`The set ${id}: ${MIN_MODELS} to ${MAX_MODELS} different models, or none`);
+		for (const m of models) if (!allowed.includes(m)) throw new Error(`The set ${id}: model not allowed: ${m}`);
+		out[id] = models;
+	}
+	return out;
+}
+export const readSets = async (space: SpaceLike): Promise<AdminSets> => (await readSetting<AdminSets>(space, "sets")) ?? {};
+export async function saveSets(space: SpaceLike, by: string, s: AdminSets): Promise<void> {
+	await writeSetting(space, "sets", s, by);
+	await audit(space, by, "sets", JSON.stringify(s));
 }
 
 export const readLimits = async (space: SpaceLike): Promise<AdminLimits> => (await readSetting<AdminLimits>(space, "limits")) ?? {};

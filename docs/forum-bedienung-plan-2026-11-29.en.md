@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5, 1 and 2 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5, 1, 2 and 3 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -332,6 +332,37 @@ Einstellung". `tests/model-sets.test.ts` (new): three providers give a strong se
 the reason; a red model is replaced; a task with pictures gets a model that takes them. `tests/forum.test.ts`: a start
 with the room's set and no models starts with the set's models; the administrator's set is refused with a model not
 allowed. `tests/page.test.ts`: `Options` has a label and a tip wherever it is used.
+
+**State of 4.3 (2026-11-29):** done, with these differences.
+- `client/lib/presets.ts`: `presetParams`, `presetOf`.
+  - "Gründlich" is the page's way when neither the room nor the person names one (`DEFAULT_PRESET`), as "both" was
+    before.
+  - A vote, table A, or table B with other rounds is "Eigene Einstellung".
+- `client/lib/model-sets.ts`: `modelSets`, shared by the start form and the server.
+  - A model without a price counts as the cheapest for "Stark" and comes after every priced one for "Günstig". Ties go
+    by label.
+  - An administrator's set keeps its allowed, not red models and is filled from the made order.
+- The administrator's sets:
+  - They are the setting `sets`: `checkSets`, `readSets`, `saveSets` in `server/settings.ts`.
+  - They are set under `/api/admin/sets`, behind the administrators' guard, from the card "Modellsätze" in
+    `AdminPlace.tsx`.
+  - `/api/models` carries them, so the start form of a member shows them too.
+  - They replace "Stark" and "Günstig" by name. There are no further named sets.
+- `RoomDefaults.set` (`strong` or `cheap`):
+  - `startRun` turns it into models only when neither the request nor the room names models. It is made from the
+    allowed models, the lights that stand (`ModelCheck`) and the task's pictures, before every check of the models.
+  - A set that cannot be made is refused with the reason.
+- The start form:
+  - The two `Options` groups, the dollar budget, then "Erweitert" (tip `advanced`): the ticks, the vote, the way, the
+    rounds, agents per model (new on the page) and the tokens.
+  - Ticking a box makes the choice "Eigene Auswahl".
+  - The preview is that of the set chosen, not one for each set.
+  - "Weiter ab Runde n" shows when the last run on the task ended with rounds.
+- Tests:
+  - `tests/presets.test.ts` and `tests/model-sets.test.ts`;
+  - `tests/forum.test.ts`: the administrator's set, refused with a model not allowed and with two models, and a start
+    without models that takes the room's set, while the room's own models come first;
+  - `tests/page.test.ts` holds `Options` to a label and a tip.
 
 ### 4.4 "Ergebnis übernehmen" in one step (wish 6)
 

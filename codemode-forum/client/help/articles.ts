@@ -1706,10 +1706,23 @@ Ein Lauf arbeitet an einer Aufgabe. Du wählst die Modelle, wie viele Agenten je
 
 - **Modelle:** mindestens drei, höchstens fünf verschiedene. Mit weniger als drei gibt es keine Mehrheit, die etwas bedeutet; ein Lauf, in dem weniger als drei Modelle antworten, endet.
 - **Agenten je Modell:** eins bis drei. Mehr Agenten machen ein Modell schneller, nicht stärker: Jedes Modell hat **eine** Stimme, egal wie viele Agenten es hat.
-- **Budget:** in Tokens, für Admins auch in Dollar. Ist es verbraucht, endet der Lauf mit dem Stand, den das Dokument hat. Besucher bekommen höchstens das voreingestellte Budget.
+- **Budget:** in Dollar zu Listenpreisen, in Tokens oder in beidem; was zuerst erreicht ist, beendet den Lauf mit dem Stand, den das Dokument hat. Mitglieder bekommen höchstens das Budget des Raums und das größte, das die Verwaltung erlaubt. Mehr in [Was ein Lauf kostet](help.topic.table#budget).
 - **Modelle prüfen:** Vor dem Start fragt dieser Knopf jedes gewählte Modell kurz an (wenige Tokens je Modell, gebucht auf deinen Tag, nie auf einen Lauf). Neben jedem Modell steht dann eine Ampel: grün antwortet (mit der Zeit), gelb gerade zu viele Anfragen beim Anbieter (429, gleich noch einmal prüfen), rot mit dem Grund (Kontingent aufgebraucht, nicht im Katalog der Anmeldung, ein abgelehnter Parameter, Zugang ungültig, keine Antwort), grau noch nicht geprüft. Ein Ergebnis gilt fünf Minuten; so lange fragt ein neuer Klick das Modell nicht noch einmal. Ist ein gewähltes Modell rot, sagt „Lauf starten“ das zuerst und startet beim zweiten Klick ohne es, wenn genug übrig bleiben. Grün heißt „antwortet jetzt“, nicht „für den ganzen Lauf“.
 - **Kostenvorschau:** Unter den Feldern steht, wie viele Tokens der Lauf voraussichtlich braucht, als Spanne, und zu Listenpreisen in Dollar, wenn jedes gewählte Modell einen hat. Sie rechnet mit dem, was Aufrufe derselben Art zuletzt verbraucht haben; bei einem Abo ist der Listenpreis nur ein Anhaltspunkt. Liegt das Budget unter der Spanne, sagt die Seite das.
 - **Namen am Tisch:** Jedes Modell bekommt für den Lauf einen Namen (M1, M2, …), der zufällig gezogen wird. Die Modelle kennen einander nur unter diesen Namen.
+
+## Schnell, Gründlich und die Modellsätze {#presets}
+
+„Einen Lauf starten“ beginnt mit zwei Arbeitsweisen nebeneinander:
+
+| Arbeitsweise | Was der Lauf tut |
+|---|---|
+| Schnell | Tisch B: alle schreiben, prüfen einander, zwei Runden |
+| Gründlich | beide Tische, dann der Blindvergleich und die gemeinsame Schlussrunde, in den Runden des Raums oder zwei; kostet mehr |
+
+Darunter die Modelle: **Stark** nimmt von drei Anbietern je das teuerste Modell (der Preis steht für die Stärke), **Günstig** die billigsten, möglichst von verschiedenen Anbietern. Neben jedem Modell steht seine Ampel; rote Modelle bleiben draußen, das nächste rückt nach. Hat die Aufgabe Bilder, nimmt der Satz ein Modell, das Bilder liest. Lässt sich ein Satz nicht bilden, steht der Grund daneben, etwa „nur zwei Anbieter mit Zugang“. Die Verwaltung kann die Modelle beider Sätze selbst festlegen ([Modellsätze](help.topic.models_and_providers#sets)).
+
+Unter **Erweitert** steht alles einzeln: die Häkchen der Modelle („Eigene Auswahl“), Tisch A, die Runden, „Nur abstimmen“, Agenten je Modell und das Budget in Tokens. Was dort weder Schnell noch Gründlich ist, heißt „Eigene Einstellung“. Hat ein früherer Lauf am Tisch schon Runden gehalten, zählt der nächste weiter, und die Seite sagt, ab welcher Runde. Die Voreinstellungen eines Raums nennen einen Modellsatz genauso; ein Lauf, der keine Modelle nennt, nimmt dann die des Satzes, so wie er beim Start gebildet wird.
 
 ## Tisch A: abwechselnd {#table_a}
 
@@ -1754,10 +1767,23 @@ A run works on one task. You choose the models, how many agents each has, the bu
 
 - **Models:** at least three, at most five different ones. With fewer than three no majority means anything; a run in which fewer than three models answer ends.
 - **Agents per model:** one to three. More agents make a model faster, not stronger: every model has **one** vote, however many agents it has.
-- **Budget:** in tokens, for admins also in dollars. When it is used up the run ends with the document as it stands. Visitors get the default budget at most.
+- **Budget:** in dollars at list prices, in tokens or in both; whichever is reached first ends the run with the document as it stands. Members get at most the room's budget and the largest the administration allows. More in [What a run costs](help.topic.table#budget).
 - **Check the models:** before the start this button asks each chosen model briefly (a few tokens a model, booked on your day, never on a run). Beside each model a light then shows: green answers (with the time), yellow too many requests at the provider just now (429, check again in a moment), red with the reason (quota used up, not in the sign-in's catalog, a refused parameter, the access not valid, no answer), grey not checked yet. A result stands for five minutes; meanwhile another click does not ask the model again. If a chosen model is red, "Start a run" says so first and on the second click starts without it, when enough remain. Green means "answers now", not "for the whole run".
 - **Cost preview:** below the fields stands how many tokens the run will probably need, as a range, and in dollars at list prices when every chosen model has one. It counts with what calls of the same kind used lately; with a subscription the list price is a guide only. When the budget lies below the range, the page says so.
 - **Names at the table:** every model gets a name for the run (M1, M2, …), drawn at random. The models know each other only by these names.
+
+## Quick, Thorough and the sets of models {#presets}
+
+"Start a run" begins with two ways of working side by side:
+
+| Way of working | What the run does |
+|---|---|
+| Quick | table B: all write, review each other, two rounds |
+| Thorough | both tables, then the blind comparison and the joint final round, in the room's rounds or two; costs more |
+
+Below them the models: **Strong** takes from three providers each its dearest model (the price stands for strength), **Cheap** the cheapest, from different providers where possible. Beside each model stands its light; red models stay out, the next one moves up. When the task has pictures, the set takes a model that reads pictures. When a set cannot be made, the reason stands beside it, such as "only 2 providers with access". The administration can name the models of both sets itself ([Sets of models](help.topic.models_and_providers#sets)).
+
+Under **Advanced** everything stands one by one: the ticks of the models ("Own choice"), table A, the rounds, "Vote only", agents per model and the budget in tokens. What is neither Quick nor Thorough there is called "Own setting". When an earlier run at the table held rounds already, the next one counts on, and the page says from which round. A room's defaults name a set of models the same way; a run that names no models then takes the set's, as it is made at the start.
 
 ## Table A: taking turns {#table_a}
 
@@ -2476,6 +2502,10 @@ Was du in ein Feld der Anmeldung schreibst, geht verschlüsselt an den Modell-Pr
 
 Eine Anmeldung mit einem Abo (etwa „Mit ChatGPT anmelden“) erreicht nicht jedes Modell, das der Katalog des Anbieters nennt. Nach so einer Anmeldung fragt der Modell-Prozess darum jedes Modell des Katalogs kurz an, das billigste zuerst, und merkt sich, welche antworten. Die anderen stehen unter „Erlaubte Modelle“ in einer geschlossenen Liste „mit dieser Anmeldung nicht erreichbar“, jedes mit der Meldung des Anbieters; niemand kann sie für einen Lauf wählen. „Erreichbarkeit neu prüfen“ fragt noch einmal, etwa nach einem Wechsel des Abos. Das kostet ein paar Tokens je Modell und zählt gegen das Kontingent des Abos. „Testen“ fragt ein erreichbares Modell.
 
+## Modellsätze {#sets}
+
+Unter **Modellsätze** legt die Verwaltung fest, welche Modelle „Stark“ und „Günstig“ beim Start eines Laufs nehmen: je drei bis fünf erlaubte Modelle, eines je Zeile. Leer stellt die Seite den Satz selbst zusammen ([Schnell, Gründlich und die Modellsätze](help.topic.runs_and_tables#presets)). Ein Modell, das nicht erlaubt ist, wird abgelehnt; ist ein festgelegtes Modell beim Start rot, rückt eines aus dem gebildeten Satz nach.
+
 ## Entfernen {#remove}
 
 **Entfernen** löscht einen Zugang, den eine Anmeldung auf der Seite angelegt hat. Zugänge aus der Umgebung des Servers bleiben.
@@ -2520,6 +2550,10 @@ What you write into a field of a login goes encrypted to the model process that 
 ## What a sign-in reaches {#reach}
 
 A sign-in with a subscription (such as "Sign in with ChatGPT") does not reach every model the provider's catalog lists. After such a sign-in the model process therefore asks each model of the catalog briefly, the cheapest first, and keeps which answer. The others stand under "Allowed models" in a closed list "not reachable with this sign-in", each with the provider's message; nobody can choose them for a run. "Check the reach again" asks once more, for instance after a change of subscription. That costs a few tokens a model and counts against the subscription's quota. "Test" asks a reachable model.
+
+## Sets of models {#sets}
+
+Under **Sets of models** the administration names which models "Strong" and "Cheap" take at the start of a run: three to five allowed models each, one a line. Empty, the page makes the set itself ([Quick, Thorough and the sets of models](help.topic.runs_and_tables#presets)). A model that is not allowed is refused; when a named model is red at the start, one of the made set moves up.
 
 ## Removing {#remove}
 

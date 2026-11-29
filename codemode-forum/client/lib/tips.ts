@@ -5,7 +5,7 @@ import type { Lang } from "./theme.ts";
 
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
-	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "start" | "stop" | "answer" | "say"
+	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
@@ -202,6 +202,34 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "The run may use this many tokens; when the budget is used up, it stops.",
 		},
 		article: "help.topic.table", anchor: "budget",
+	},
+	preset: {
+		text: {
+			de: "Schnell: Tisch B allein, alle schreiben und prüfen einander, zwei Runden. Gründlich: beide Tische, dann der Blindvergleich und die gemeinsame Schlussrunde; kostet mehr.",
+			en: "Quick: table B alone, all write and review each other, two rounds. Thorough: both tables, then the blind comparison and the joint final round; costs more.",
+		},
+		article: "help.topic.runs_and_tables", anchor: "presets",
+	},
+	modelset: {
+		text: {
+			de: "Stark: von drei Anbietern je das teuerste Modell. Günstig: die billigsten, möglichst von verschiedenen Anbietern. Rote Modelle bleiben draußen. Eigene Auswahl: die Häkchen unter „Erweitert“.",
+			en: "Strong: from three providers each its dearest model. Cheap: the cheapest, from different providers where possible. Red models stay out. Own choice: the ticks under \"Advanced\".",
+		},
+		article: "help.topic.runs_and_tables", anchor: "presets",
+	},
+	advanced: {
+		text: {
+			de: "Was Schnell und Gründlich festlegen, einzeln: die Modelle, Tisch A, die Runden, nur abstimmen, Agenten je Modell und das Budget in Tokens.",
+			en: "What Quick and Thorough set, one by one: the models, table A, the rounds, vote only, agents per model and the budget in tokens.",
+		},
+		article: "help.topic.runs_and_tables", anchor: "presets",
+	},
+	sets: {
+		text: {
+			de: "Die Modelle von „Stark“ und „Günstig“, statt sie aus Preis und Anbieter zusammenzustellen. Nur erlaubte Modelle, drei bis fünf.",
+			en: "The models of \"Strong\" and \"Cheap\", instead of making them from price and provider. Allowed models only, three to five.",
+		},
+		article: "help.topic.models_and_providers", anchor: "sets",
 	},
 	budgetusd: {
 		text: {
