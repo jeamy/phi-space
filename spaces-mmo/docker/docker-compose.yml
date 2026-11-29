@@ -407,6 +407,9 @@ services:
       SPACES_MMO_ARENA_LISTEN: tcp:0.0.0.0:3990
       SPACES_MMO_ARENA_WORLDS: "${SPACES_MMO_ARENA_WORLDS:-2}"
       SPACES_MMO_LLM: "0"
+      # the one setting the arena takes from the game's .env (by interpolation, docker:arena:up's --env-file): its worlds
+      # play at the game's scale, which the codemode judges check (CODEMODE_GRID_SCALE, codemode-chat/server/bottask.ts)
+      SPACES_MMO_GRID_SCALE: "${SPACES_MMO_GRID_SCALE:-1}"
     cpus: "${ARENA_CPUS:-2}"
     ports:
       # loopback only: the socket has no TLS and opens worlds for anyone who asks
