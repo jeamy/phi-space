@@ -206,7 +206,9 @@ prüfen" (tip `reach`). "Testen" asks the cheapest model that was reached.
   `tests/providers.test.ts` the made-up provider's sign-in, which does not reach its model "wide".
 - Still open:
   - the administrator's list in a process without fakes is not covered by a test (the fakes publish their own list);
-  - the check by hand with a real ChatGPT sign-in.
+  - the check by hand with a real ChatGPT sign-in: on big (2026-11-29) "Test" of OpenAI answers through the sign-in
+    ("Answers (openai/gpt-6.1-terra, 3.6 s)"), and the live run of phase 2 had `openai/gpt-6.1-terra` through it at the
+    table. Still to see: the list of allowed models with the ones the sign-in does not reach in their closed fold.
 
 ### 4.2 The budget in dollars, with a preview of the cost (wish 5)
 
