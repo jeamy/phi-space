@@ -203,7 +203,8 @@ async function spaceDigest(host: SpaceHost, ctx: Context, now: () => number): Pr
 
 const send = (res: ServerResponse, status: number, body: unknown, type = "application/json; charset=utf-8"): void => {
 	const text = typeof body === "string" ? body : JSON.stringify(body);
-	res.writeHead(status, { "content-type": type, "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'" });
+	// no-cache: a proxy in front (Cloudflare on spaces-stats) would otherwise keep the page's scripts for hours after a deploy
+	res.writeHead(status, { "content-type": type, "cache-control": "no-cache", "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'" });
 	res.end(text);
 };
 

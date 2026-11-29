@@ -170,6 +170,7 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 
 		const js = await fetch(`${dash.url}/palettes.js`);
 		assert.match(js.headers.get("content-type")!, /javascript/);
+		assert.equal(js.headers.get("cache-control"), "no-cache", "a deploy reaches the browser at once");
 		const text = await js.text();
 		assert.match(text, /export const PALETTES/);
 		assert.doesNotMatch(text, /interface PaletteModeColors/);
