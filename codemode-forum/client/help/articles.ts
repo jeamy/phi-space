@@ -222,6 +222,8 @@ Wen du dazuholst, lädst du über seine ID ein. Die Person findet sie unter „D
 
 Siehe [Jemanden einladen](help.topic.signing_in#invite).
 
+Soll nur, wer im Raum ist, seinen Inhalt lesen können, verschlüsselst du den Raum jetzt, solange er noch leer ist: Unter „Tisch“ öffnest du „Raum verschlüsseln“, legst dein Raum-Passwort fest und wählst „Verschlüsseln“. Wer dazukommt, legt unter „Einstellungen“ sein eigenes Raum-Passwort fest. Ein verschlüsselter Raum öffnet sich nur mit diesem Passwort; vergessen kann es niemand wiederherstellen. Siehe [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
+
 ## 3 Einen Workspace verbinden {#workspace}
 
 Soll der Plan auf Material aufbauen, etwa Anforderungen, Tabellen, Notizen oder Bilder, verbindest du den Raum mit Ordnern in spaces-files. Das kann nur, wem der Raum gehört. Der Schritt ist freiwillig: Ohne ihn gibst du Dokumente direkt der Aufgabe mit (Schritt 4). Verbinde den Raum vor dem Anlegen der Aufgabe, denn die Aufgabe nimmt ihre Kopie beim Anlegen.
@@ -335,6 +337,8 @@ You invite whoever you bring in by their ID. The person finds it at "Your ID for
 - **"Invite to read along":** the person sees everything in the room and changes nothing.
 
 See [Inviting someone](help.topic.signing_in#invite).
+
+If only the people in the room should be able to read its contents, encrypt the room now, while it is still empty: under "Table" you open "Encrypt the room", set your room password and choose "Encrypt". Whoever joins sets their own room password under "Settings". An encrypted room opens only with that password; forgotten, nobody can recover it. See [Encrypted rooms](help.topic.encrypted_rooms#overview).
 
 ## 3 Linking a workspace {#workspace}
 

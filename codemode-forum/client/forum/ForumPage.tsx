@@ -13,6 +13,7 @@ import { AdminPlace } from "./AdminPlace.tsx";
 import { Act, Choice, Field } from "./controls.tsx";
 import { RoomPlace } from "./RoomPlace.tsx";
 import { ChangeRoomPassword } from "./RoomCrypt.tsx";
+import { ThemeControls } from "../ThemeControls.tsx";
 import { P, type PageText } from "./texts.ts";
 
 export type Place = "rooms" | "room" | "settings";
@@ -54,6 +55,8 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 				{/* signing out is also in the settings, with the name; here it is one click from every place */}
 				{signedIn ? <a href="/settings" title={me?.user?.name ? `${p.signOut} (${me.user.name})` : p.signOut} onClick={(e) => { e.preventDefault(); void signOut(); }}>{p.signOut}</a> : null}
 			</nav>
+			{/* language and light or dark from every place (the palette is in the settings) */}
+			<ThemeControls lang={lang} setLang={theme.setLang} mode={theme.mode} changeMode={theme.changeMode} palette={theme.palette} changePalette={theme.changePalette} noPalette />
 		</header>
 	);
 	if (me === null) return <>{bar}<main className="fp-main"><Skeleton label={p.loading} /></main></>;
