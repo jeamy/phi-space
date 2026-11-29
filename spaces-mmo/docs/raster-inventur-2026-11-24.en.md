@@ -1049,3 +1049,34 @@ For the cut's own window the steps that count are:
 - The NPC dialogue stores (`mmo-agent-data`, one per region) hold conversation history and no cells; they are kept as they are.
 - Leases are absolute times. A backup restored later than planned loses what lapsed in between, as a running store would.
 - A player whose crossing is held by a Handover is not lost: the old line running again finishes it before the next backup (2f).
+
+## 11. The cut on big and nano (phase 5)
+
+On 2026-11-29 big and nano moved to scale 2, by the sequence of section 10. The game was closed from 21:14:58 to 21:27:22 CET, 12 min 24 s. The images were built from 7dfec1f before the stop.
+
+| Time (CET) | Step |
+| --- | --- |
+| 21:14:58 | The hourly `mmo-backup.timer` paused on both hosts. Stopped: big's mmo web, npc and model workers, the arena, big's codemode roles, nano's judge. |
+| 21:15:17 | Nothing pending in any region at the first check; the world workers stopped. |
+| 21:16:23 | The check 65 s later: no Handover, no Intent. |
+| 21:16:48 to 21:18:17 | All spaces stopped. Volumes copied, their SHA-256 sums checked on the copy: big's `mmo-space-data` (694 MB) and `mmo-agent-data` (28 MB), nano's `mmo-space-data` (147 MB) and `codemode-space-data` (3.2 GB), in `~/phi-backup/2026-11-29-grid-cut/` on each host. |
+| 21:18:31 to 21:19:24 | The grid scale set in the four `.env`. The new space containers started. Both migrations ran in each region, each in a container of the new image on the host network, with the checkout's `scripts/` mounted. west changed 714 entries, nord 387, ost 607, sued 177; the second runs said "already". |
+| 21:19:46 | nano's codemode-chat Space migrated: 0 entries changed, 22 `BotRoom` taken; the second run said "already". |
+| 21:19:57 to 21:20:48 | The new line started: nano's accounts space and codemode-chat, big's regions with the web on port 3911 (out of nginx's reach), the arena, big's codemode roles. Every container prints `2` for its grid scale. |
+| 21:21 to 21:26 | The loader started twice in all four regions, "ready" each time. A guest walked from Graue Bucht (west) to Möwenstrand (nord) and back on 3911, with `hello` at gridScale 2, protocol 2. |
+| 21:27:22 | The web moved to 3900: open. |
+
+The migration ran on the live volumes, with the checksummed copies kept untouched as the source for a restore. This replaces separate target copies (plan section 5, step 3).
+
+Guests were used for the checks; they lapse with their 7-day lease.
+
+After the opening:
+- The timers were started again.
+- The previous images were removed from both hosts:
+  - big: the before-grid tags, codemode `links-*`, `before-*` and `experiments-*`;
+  - nano: the before-grid tags, `release-*` and `rollback-*`.
+- The arena's previous image no longer existed on big, though its container still ran.
+
+**Found on the way.** At 19:22 nano was briefly unreachable from big. `mmo-accounts-tunnel` and `codemode-nano-tunnel` restarted, but their ssh hung in connecting and opened no port. For two hours, before the cut, big's game web reached no accounts space (log-in, registration, chat) and big's codemode roles reached no Space. Restarting both units during the cut brought them back. The units have no `ConnectTimeout`, so a hung connect is not retried.
+
+The model process gets "API usage limits" from the provider; this is not part of the cut.
