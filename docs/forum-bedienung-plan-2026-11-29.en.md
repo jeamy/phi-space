@@ -210,7 +210,9 @@ prüfen" (tip `reach`). "Testen" asks the cheapest model that was reached.
     ("Answers (openai/gpt-6.1-terra, 3.6 s)"), and the live run of phase 2 had `openai/gpt-6.1-terra` through it at the
     table. The list of allowed models on big shows all 37 OpenAI models open, without the fold of those not reached:
     the reach check runs only after a sign-in on the page or on "Erreichbarkeit neu prüfen", and none is in the model
-    process's log since its start. Still to see: that list after "Erreichbarkeit neu prüfen".
+    process's log since its start. After "Erreichbarkeit neu prüfen" the list shows 10 models and "not reachable with
+    this sign-in (27)": done. Found by it, and fixed (1791be9, 80078d7): the list changed only after a reload, a test
+    or reach check said nothing while it ran, and the help did not tell the two buttons apart.
 
 ### 4.2 The budget in dollars, with a preview of the cost (wish 5)
 
