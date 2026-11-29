@@ -94,6 +94,11 @@ test("the check before a run: each chosen model asked once, what fails with its 
 	const spends = (await srv.stack.space.readAll({ type: "Spend", fields: { session: id } }, { limit: 20 })).map((e) => e.fields as { kind: string; model: string });
 	assert.deepEqual(spends.map((x) => [x.kind, x.model]).sort(), [["ping", "fake/alpha"], ["ping", "fake/beta"], ["ping", "fake/gamma"]]);
 	assert.match(String((await post(srv.url, `/api/rooms/${id}/check`, { models: [] })).body.error), /Choose the models/);
+	// a call that names a signed-in person who is not an administrator is refused by the model process itself, and costs nothing
+	await srv.stack.space.write({ type: "LlmCall", fields: { callId: "c-person", session: id, kind: "ping", agent: 0, model: "fake/alpha", lang: "en", client: { ip: "user:u-olga", admin: false }, ts: Date.now() } as never }, null, 60_000);
+	const refused = (await srv.stack.space.read({ type: "LlmResult", fields: { callId: "c-person" } }, 30_000))!.fields as { ok: boolean; error?: string };
+	assert.deepEqual([refused.ok, refused.error], [false, "Runs on this installation's models are for its administrators"]);
+	assert.equal((await srv.stack.space.readAll({ type: "Spend", fields: { ip: "user:u-olga" } }, { limit: 5 })).length, 0);
 	const f = await post(srv.url, `/api/rooms/${id}/forecast`, { blockId, models: THREE, way: "parallel", rounds: 2 });
 	assert.equal(f.status, 200);
 	assert.ok(f.body.tokens.low > 0 && f.body.tokens.high > f.body.tokens.low && f.body.sections === DEFAULT_SECTIONS, JSON.stringify(f.body));

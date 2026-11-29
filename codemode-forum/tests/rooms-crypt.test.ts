@@ -43,7 +43,7 @@ test.before(async () => {
 	idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
 });
 test.after(async () => { await idp?.close(); await stack?.close(); });
-const login = () => loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: "" });
+const login = () => loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: `${idp.issuer} lea` }); // lea starts the runs: the installation's models serve administrators only
 const web = () => startWeb({ port: 0, space: stack.spec, login: login() });
 /** A person signed in, with their key made in "the browser" and saved. */
 async function person(base: string, name: keyof typeof PW) {

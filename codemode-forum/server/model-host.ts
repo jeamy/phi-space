@@ -150,6 +150,9 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 				if (!fakes) await applyAdmin(space);
 				// a call of a run that is over (stopped, ended) is not made: nobody waits for its answer
 				if (call.runId && !(await readExisting(space, runOf(call)).catch(() => true))) throw new Error("the run is over");
+				// a signed-in person who is not an administrator never runs on the installation's credentials (plan
+				// docs/forum-byo-keys-plan-2026-11-29.en.md, decision 1); the web process refuses such a run first
+				if (call.client && !call.client.admin && call.client.ip.startsWith("user:")) throw new Error("Runs on this installation's models are for its administrators");
 				const visitor = call.client && !call.client.admin ? call.client.ip : null;
 				if (visitor && personTokensPerDay > 0 && (await spentToday(space, visitor)) >= personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY)");
 				const api = apiFor(call.session);

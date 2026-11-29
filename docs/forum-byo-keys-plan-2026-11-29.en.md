@@ -13,7 +13,7 @@ Registration is opened last. Opened first, every stranger would get the day's al
 
 | Phase | What | Exit evidence |
 |---|---|---|
-| 1 | The operator's credentials for administrators only (decision 1) | a non-admin cannot start a run, a check or a description on the operator's models; the run form says why and points to "My model access"; an admin's runs unchanged |
+| 1 ✓ | The operator's credentials for administrators only (decision 1) | a non-admin cannot start a run, a check or a description on the operator's models; the run form says why and points to "My model access"; an admin's runs unchanged. Done (2026-11-29): with a sign-in, `check` and `run` answer 403 to anyone else (`server/index.ts`), and the model process refuses a call that names such a person before any model is called (`server/model-host.ts`); the forecast stays. `tests/auth.test.ts`, `tests/forecast.test.ts`; the forum's suite 174 of 174, encrypted 171 and 3 skipped. The run form's note and the place the refusal names come with phase 2, so phases 1 to 3 are deployed together |
 | 2 | Credentials per person: "My model access" on `/settings` (API key or provider login, test, remove), kept by the model process | A's key never serves B's run; a member's run books to the member; removing a provider ends its use at the next call; a person never sees the operator's providers or another's; the web process never holds a key |
 | 3 | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B |
 | 4 | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin |
@@ -26,6 +26,19 @@ Registration is opened last. Opened first, every stranger would get the day's al
   (issuer and subject), mode 600, beside the operator's file. Never in the Space (the dashboard, backups and room
   exports see the Space). pi-ai's `fileModels` takes a file, so each person gets a Models instance of their own, cached
   in the model process.
+- **Never the operator's by accident** (found in pi-ai 1.6.1 and `spaces/agent/src/live-models.ts`, 2026-11-29):
+  - `fileModels` fills a new credential file from the pi CLI's `auth.json` unless it is told not to. A person's store is
+    made with `seedFrom: null`; a test makes one beside a filled `auth.json` and finds it empty.
+  - pi-ai asks the environment for a key when nothing is stored (`auth/resolve.js`). A person's Models get an
+    `authContext` that knows no variable and no file (`fileModels` has to pass it on); a test sets a provider's
+    variable in the model process and finds the provider unconfigured for the person.
+  - Some API modules and `utils/provider-env.js` read `process.env` by themselves (Azure, Bedrock, Vertex among them),
+    whatever the `authContext` says. Persons get a fixed list of providers, each read for this before it is added;
+    cloud providers that take ambient credentials, and providers whose address a person could set (a request from the
+    server to an address of their choice), are not on it.
+- **Sign-ins at a provider:** some open a callback server on a fixed port, so two people signing in at once can
+  collide; phase 2 checks each one on the list and runs them one after the other where needed. Whether a provider's
+  terms allow a personal subscription on a hosted service is not checked yet; until it is, the list has API keys only.
 - **Logins:** `ProviderJob`, `ProviderLogin` and `ProviderPrompt` get an owner: the operator (the admin page as today)
   or a person. A person may start, answer, test and remove only their own; the answers stay sealed to the model
   process's key (`seal.ts`), so the web process never holds a key.
@@ -38,6 +51,11 @@ Registration is opened last. Opened first, every stranger would get the day's al
 - **Limits:** the per-person day allowance and `FORUM_LLM_PER_DAY`/`_PER_MIN` count the operator's credentials; calls on
   a person's own key are counted per payer (a lower ceiling against runaway runs stays, e.g. per minute). The run's
   budget, the forecast and the cost preview work as before; a subscription login shows no dollars, as today.
+- **Kept per person, not per model:** `ModelCheck` is kept by model alone, so one person would see the check of
+  another's key; it becomes per payer. The model list, the sets, a room's default models and the forecast come from
+  the operator's `ModelInfo`; for anyone else they come from what that person reaches.
+- **Calls in flight:** the two slots of a model process are shared too; they become per payer, so one person's runs do
+  not hold up another's.
 - **Backups:** the credentials are not in the Space backups. Whether `deploy/forum-backup.sh` copies the credential
   directory is checked in phase 2; a person's keys are not part of any backup (lost on a lost volume: log in again).
 - **Honest note for the help:** the keys lie on the server, readable by its operator; the forum uses them only for runs
@@ -60,4 +78,4 @@ Registration is opened last. Opened first, every stranger would get the day's al
 |---|---|---|
 | 1 | Do invited members who are not administrators keep using the operator's credentials? | No: the operator's credentials for `FORUM_ADMINS` only. |
 | 2 | E-mail verification at registration? | Without, for now (no SMTP); accounts unverified. With SMTP later. |
-| 3 | Costs other than model calls for a person on their own keys | Web search only with a search key of their own (else off); at most 20 rooms per person; uploads within the limits that hold today. |
+| 3 | Costs other than model calls for a person on their own keys | Web search only with a search key of their own (else off); at most 20 rooms per person; uploads within the limits that hold today. Found afterwards: the forum searches DuckDuckGo's HTML page (`server/search.ts`), there is no search key to bring, so "else off" holds: no web search in a run of someone who is not an administrator. |

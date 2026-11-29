@@ -158,6 +158,30 @@ test("sign-out ends the session here and names the provider's end-session addres
 	} finally { await srv.close(); }
 });
 
+test("the installation's models serve administrators only: a person checks and starts nothing on them, the forecast stays", async () => {
+	const srv = await signedIn({ admins: `${idp.issuer} ada` });
+	try {
+		const nora = new Browser(srv.url), ada = new Browser(srv.url);
+		await nora.signIn(idp, "nora");
+		await ada.signIn(idp, "ada");
+		for (const [b, room] of [[nora, "nora-sky"], [ada, "ada-sky"]] as const) {
+			assert.equal((await b.post("/api/rooms", { room })).status, 200);
+			assert.equal((await b.post(`/api/rooms/${room}/task`, { brief: "Plan an app that shows the starry sky at a time and place." })).status, 200);
+		}
+		const models = ["fake/alpha", "fake/beta", "fake/gamma"];
+		for (const action of ["check", "run"]) {
+			const r = await nora.post(`/api/rooms/nora-sky/${action}`, { models, budgetTokens: 100_000, way: "parallel", rounds: 1 });
+			assert.equal(r.status, 403, action);
+			assert.match(String(r.json.error), /for its administrators\. Add model access of your own/);
+		}
+		assert.equal((await nora.post("/api/rooms/nora-sky/forecast", { models, way: "parallel", rounds: 1 })).status, 200, "the forecast calls no model");
+		const run = await ada.post("/api/rooms/ada-sky/run", { models, budgetTokens: 100_000, way: "parallel", rounds: 1 });
+		assert.deepEqual([run.status, run.json.error], [400, "Model not available: fake/alpha"], "an administrator is past the refusal (no model process runs here)");
+	} finally {
+		await srv.close();
+	}
+});
+
 test("rooms: the owner invites by ID; a room one has no role in does not exist; a viewer reads and changes nothing", async () => {
 	const srv = await signedIn({ admins: `${idp.issuer} ada` });
 	try {
