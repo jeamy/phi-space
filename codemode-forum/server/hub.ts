@@ -31,6 +31,7 @@ import { comparesOf, resultOf, standings, type PlanCompare, type PlanStrategySta
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
 import { addImage, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageView } from "./images.ts";
+import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
 
 const LIMITS = { sessions: 50, lines: 200, blocks: 30 };
@@ -75,7 +76,9 @@ export type Snapshot = { /** Over all runs with both tables: how often each tabl
 	/** The room owner's defaults for a run (settings.ts). */
 	defaults?: RoomDefaults;
 	/** The room's link to a spaces-files workspace (files.ts), if it has one. */
-	link?: Pick<RoomLink, "tenant" | "read" | "project"> | null };
+	link?: Pick<RoomLink, "tenant" | "read" | "project"> | null;
+	/** An encrypted room (room-keys.ts): `locked` while its key is not here, and then the snapshot holds nothing else. */
+	crypt?: { encrypted: boolean; locked: boolean } };
 
 /** How long the check of a model waits for its answer. */
 const CHECK_WAIT_MS = 90_000;
@@ -281,8 +284,21 @@ export class ForumHub {
 		return last?.info ?? null;
 	}
 
+	/** Pushes a fresh snapshot to the room's pages (a room unlocked or closed). */
+	refresh(id: string): void { const s = this.#sessions.get(id); if (s?.clients.size) this.push(s); }
+
+	/** Whether the room's owner encrypted it (its RoomCrypt entry; the test mode FORUM_TEST_ENCRYPT seals every room
+	 *  without one, and the page does not call those encrypted). */
+	async #encrypted(id: string): Promise<boolean> { return !!(await this.host.readIfExists({ type: "RoomCrypt", fields: { session: id } }, NO_WAIT)); }
+
+	/** Whether a page of the room is connected here now. */
+	watching(id: string): boolean { return (this.#sessions.get(id)?.clients.size ?? 0) > 0; }
+
 	async snapshot(id: string): Promise<Snapshot> {
 		const s = await this.session(id);
+		// an encrypted room whose key is not here: only that it is locked (sealed-space.ts)
+		const crypt = await roomStateOf(this.host, s.id);
+		if (crypt.encrypted && !crypt.key) return { standings: { runs: 0, A: 0, B: 0, tokens: { A: 0, B: 0 } }, session: s.id, blocks: [], run: null, rollcall: [], lines: [], limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: 0 }, link: null, crypt: { encrypted: true, locked: true } };
 		// the run first: its end is then never shown without the lines and answers written with it
 		const run = await this.#runShown(s);
 		// (a run with both tables has a roll call at each: the one of table A is shown, else B's)
@@ -305,13 +321,18 @@ export class ForumHub {
 			const sv = (await savesOf(this.host, s.id, t.blockId))[0];
 			return { ...t, saved: sv ? { workspace: sv.workspace, path: sv.path, fileVersion: sv.fileVersion, docVersion: sv.docVersion, table: sv.table, by: sv.by, ts: sv.ts } : null, images: await this.host.count({ type: "TaskImage", fields: { session: s.id, blockId: t.blockId } }), table: TABLE, heads, result: res ? { table: res.table, version: res.version } : null, accepted: acc ? { version: acc.version, by: acc.by, ...(acc.who ? { who: acc.who } : {}), approvals: acc.approvals, of: acc.of, ...(acc.round ? { round: acc.round } : {}) } : null, sources, talk, doc: head ? { table: TABLE, version: head.version, versions: versions.length, bytes: head.bytes, sections: head.sections, check: check ? { ok: check.ok, failures: check.failures } : null } : null };
 		}));
-		return { standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
+		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
 	}
 
 	/** A room's state for a list of rooms, read without opening the room (no session, no ForumRoom entry): "waiting" while
 	 *  a run waits for the person (a question to them, or stuck) or a question to them is open at a task's table, "running" while a run works, "ready" when a plan task has
 	 *  an accepted version or a result, "idle" when it has tasks and none of these, "new" without a task. */
-	async summary(id: string): Promise<{ state: "new" | "idle" | "running" | "waiting" | "ready"; tasks: number }> {
+	async summary(id: string): Promise<{ state: "new" | "idle" | "running" | "waiting" | "ready" | "locked"; tasks: number; encrypted?: true }> {
+		const crypt = await roomStateOf(this.host, id);
+		if (crypt.encrypted && !crypt.key) return { state: "locked", tasks: 0, encrypted: true };
+		return { ...(await this.#summary(id)), ...((await this.#encrypted(id)) ? { encrypted: true as const } : {}) };
+	}
+	async #summary(id: string): Promise<{ state: "new" | "idle" | "running" | "waiting" | "ready"; tasks: number }> {
 		const tasks = await this.#tasks(id);
 		const r = await readExisting(this.host, { type: "ForumRun", fields: { session: id } }).catch(() => "held" as const);
 		if (r) {

@@ -27,6 +27,8 @@ const COPIES = {
 	"client/agent-net-frames.ts": ["spaces-files/client/agent-net-frames.ts", "codemode-forum/server/agent-net-frames.ts"],
 	// the web search of the research calls (DuckDuckGo result lists, no page fetched); each project counts its own day
 	"server/search.ts": ["codemode-chat/server/search.ts", "codemode-forum/server/search.ts"],
+	// the person's key pair of an encrypted room (codemode-forum) is the one of the chat between players (spaces-mmo)
+	"client/lib/chatcrypto.ts": ["spaces-mmo/client/chatcrypto.ts", "codemode-forum/client/lib/chatcrypto.ts"],
 	// the "?" beside a control; each project has its own client/lib/tips.ts
 	"client/HelpTip.tsx": across("client/HelpTip.tsx", ["codemode-chat", "codemode-forum"]),
 	// the diagrams of the forum's help (codemode-forum/public/help/img), copies of the documentation's, in both languages

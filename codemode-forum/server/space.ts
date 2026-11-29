@@ -6,6 +6,7 @@ import { awaitWork as awaitWorkFor, connectSpace as connect, FOREVER, readExisti
 
 export { keepAlive, parseTarget, StillHeld, takeAll } from "phi-spaces";
 import { sealedSpace } from "./sealed-space.ts";
+import { acceptGrants } from "./room-grants.ts";
 
 /** Where the space host listens and every other process connects, unless FORUM_LISTEN / FORUM_SPACE say else. */
 export const DEFAULT_SPACE = "unix:/tmp/codemode-forum-space.sock";
@@ -42,13 +43,17 @@ export function hostFacts(): HostFacts {
 /** The roles of the processes of codemode-forum. */
 export type ProcessRole = "space" | "web" | "agents" | "model" | "sources" | "checker" | "sandbox";
 /** What a Process entry says: the role, the host it runs on, its pid. */
-export type ProcessInfo = HostFacts & { procId: string; role: ProcessRole; pid: number };
+export type ProcessInfo = HostFacts & { procId: string; role: ProcessRole; pid: number;
+	/** The public key the web process seals the keys of open encrypted rooms to (room-grants.ts); the space and the web
+	 *  process have none. */
+	roomPub?: string };
 const PROCESS_LEASE_MS = 30_000, PROCESS_BEAT_MS = 10_000;
 
 /** Keeps a Process entry for this process in the space while it runs: its lease is renewed every 10 s (a process that
  *  dies drops out within 30 s); when the entry is gone (the space restarted) it is written again. */
 export function announce(space: SpaceLike, role: ProcessRole): { stop: () => Promise<void> } {
-	const info: ProcessInfo = { ...hostFacts(), procId: randomBytes(6).toString("hex"), role, pid: process.pid };
+	const procId = randomBytes(6).toString("hex");
+	const info: ProcessInfo = { ...hostFacts(), procId, role, pid: process.pid, ...(role === "space" || role === "web" ? {} : { roomPub: acceptGrants(procId) }) };
 	let lease: string | null = null, stopped = false;
 	const beat = async () => {
 		try {

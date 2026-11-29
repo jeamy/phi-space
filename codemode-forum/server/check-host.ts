@@ -13,6 +13,7 @@ import type { PlanTask } from "./plantask.ts";
 import { askSources } from "./source-host.ts";
 import type { SourceId } from "./sources.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive } from "./space.ts";
+import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
 /** A request to check a table's document: its newest version, or the one `version` names. */
 export type CheckRequest = { requestId: string; session: string; blockId: string; table: string; version?: number; ttl: number; ts: number };
@@ -54,8 +55,9 @@ export async function startCheckHost(o: { space?: string } = {}) {
 		open.add(t.id);
 		const stop = keepAlive(space, t.id, LEASE_MS);
 		try {
-			const e = await space.take({ type: "CheckRequest" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "CheckRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const req = e.fields as unknown as CheckRequest;
 			let result: Omit<CheckResult, "requestId" | "session" | "ts">;
 			try {
@@ -72,7 +74,7 @@ export async function startCheckHost(o: { space?: string } = {}) {
 				await space.write({ type: "PlanCheck", fields: check as never }, t.id, req.ttl);
 				const { session: _s, ...rest } = check;
 				result = { ok: true, check: rest };
-			} catch (err) { result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
+			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
 			await space.write({ type: "CheckResult", fields: { requestId: req.requestId, session: req.session, ...result, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 			await space.commit(t.id);
 			return true;

@@ -1,0 +1,146 @@
+// Encrypted rooms, phases B and C (docs/forum-verschluesselung-plan-2026-11-29.en.md): a person's key made with the
+// room password, a room encrypted by its owner, its key boxed for each member, unlocked from a box and refused when it
+// is not the room's; a locked room shows nothing; the space holds neither the room's texts nor its key. A run in an
+// encrypted room goes through the other processes on their grants, waits while the room is closed (the web process
+// stopped) and finishes after a member unlocks it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { connectSpace as rawConnect } from "phi-spaces";
+import { loginConfig } from "../server/auth.ts";
+import { startServer as startWeb } from "../server/index.ts";
+import { newKey, openRoomKey, toB64, unlock, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
+import { startStack, type Stack } from "./stack.ts";
+import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
+import { Browser, ORIGIN } from "./support/browser.ts";
+
+process.env.FORUM_GRANT_CACHE_MS = "500";
+const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
+const SECRET = "Plan the vault of Tiefenbrunn so that only its keepers can read the ledger.";
+const PW = { lea: "lea's room password", ada: "ada's room password" };
+let seq = 0;
+const room = (scenario: string) => `${scenario}-k${process.pid}-${seq++}`;
+async function until<T>(what: string, fn: () => Promise<T | null | undefined | false>, ms = 90_000): Promise<T> {
+	for (const end = Date.now() + ms; ; ) {
+		const v = await fn();
+		if (v) return v;
+		if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+		await new Promise((r) => setTimeout(r, 200));
+	}
+}
+
+// the test mode FORUM_TEST_ENCRYPT=1 gives every process every room's key: nothing here could be closed
+const skip = process.env.FORUM_TEST_ENCRYPT === "1" ? "the test mode gives every room its key" : false;
+let stack: Stack, idp: DevIdp;
+test.before(async () => {
+	if (skip) return;
+	stack = await startStack();
+	idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
+});
+test.after(async () => { await idp?.close(); await stack?.close(); });
+const login = () => loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: "" });
+const web = () => startWeb({ port: 0, space: stack.spec, login: login() });
+/** A person signed in, with their key made in "the browser" and saved. */
+async function person(base: string, name: keyof typeof PW) {
+	const b = new Browser(base);
+	await b.signIn(idp, name);
+	const id = String((await b.request("GET", "/api/me")).json.user.id);
+	const had = (await b.request("GET", "/api/me/key")).json.key as KeyBackup | null;
+	if (had) return { b, id, backup: had };
+	const made = await newKey(PW[name]);
+	assert.equal((await b.post("/api/me/key", made.backup)).status, 200);
+	return { b, id, backup: made.backup };
+}
+/** What the page does to unlock: the person's box opened with the private key the password unlocks. */
+async function roomKeyFrom(b: Browser, id: string, backup: KeyBackup, password: string, r: string): Promise<Uint8Array> {
+	const c = await b.request("GET", `/api/rooms/${r}/crypt`);
+	assert.equal(c.status, 200, c.body);
+	assert.ok(c.json.box, "the person has a box");
+	return openRoomKey(await unlock(backup, password), c.json.box as Box, r, id);
+}
+/** The same browser on another address (the web process started anew): its cookie and token stay valid. */
+const moved = (b: Browser, base: string) => Object.assign(new Browser(base), { jar: b.jar, csrf: b.csrf });
+
+test("keys: the owner encrypts an empty room, a member gets a box once they have a key, a wrong password or key is refused, a locked room shows nothing, the space holds no text and no key", { skip }, async (t) => {
+	const srv = await web();
+	t.after(() => srv.close());
+	const raw = rawConnect(stack.spec);
+	t.after(() => raw.close());
+	const lea = await person(srv.url, "lea");
+	const ada = new Browser(srv.url);
+	await ada.signIn(idp, "ada");
+	const adaId = String((await ada.request("GET", "/api/me")).json.user.id);
+	const r = room("vault");
+	assert.equal((await lea.b.post("/api/rooms", { room: r })).status, 200);
+	assert.equal((await lea.b.post(`/api/rooms/${r}/access`, { userId: adaId, role: "member" })).status, 200);
+	assert.equal((await ada.post(`/api/rooms/${r}/encrypt`, {})).status, 403, "only the owner encrypts");
+	const enc = await lea.b.post(`/api/rooms/${r}/encrypt`, {});
+	assert.equal(enc.status, 200, enc.body);
+	assert.deepEqual([enc.json.encrypted, enc.json.open], [true, true]);
+	assert.equal((await lea.b.post(`/api/rooms/${r}/encrypt`, {})).status, 400, "once");
+	const key = await roomKeyFrom(lea.b, lea.id, lea.backup, PW.lea, r);
+	await assert.rejects(unlock(lea.backup, "not the password"));
+	// the room's contents go in sealed
+	const made = await lea.b.post(`/api/rooms/${r}/task`, { brief: SECRET });
+	assert.equal(made.status, 200, made.body);
+	// ada has no key yet, so no box; she makes one while the room is open and gets one
+	assert.equal((await ada.request("GET", `/api/rooms/${r}/crypt`)).json.box, null);
+	const adaKey = await newKey(PW.ada);
+	assert.equal((await ada.post("/api/me/key", adaKey.backup)).status, 200);
+	assert.deepEqual(await roomKeyFrom(ada, adaId, adaKey.backup, PW.ada, r), key);
+	// a second key replaces hers only as a reset
+	assert.equal((await ada.post("/api/me/key", (await newKey(PW.ada)).backup)).status, 400);
+	// a key that is not the room's is refused
+	const wrong = await ada.post(`/api/rooms/${r}/unlock`, { key: randomBytes(32).toString("base64") });
+	assert.equal(wrong.status, 400);
+	assert.match(String(wrong.json.error), /not the room's key/);
+	// closed: nothing of it is shown, nothing is written; the list says it is locked
+	assert.equal((await lea.b.post(`/api/rooms/${r}/lock`, {})).status, 200);
+	const shut = (await lea.b.request("GET", `/api/rooms/${r}`)).json;
+	assert.deepEqual([shut.crypt, shut.blocks], [{ encrypted: true, locked: true }, []]);
+	const refused = await lea.b.post(`/api/rooms/${r}/task`, { brief: "One more plan for the vault, with its keepers named." });
+	assert.equal(refused.status, 423, refused.body);
+	const listed = (await lea.b.request("GET", "/api/rooms")).json.rooms.find((x: { room: string }) => x.room === r);
+	assert.deepEqual([listed.state, listed.encrypted], ["locked", true]);
+	// ada unlocks with her key: the task is there again
+	assert.equal((await ada.post(`/api/rooms/${r}/unlock`, { key: toB64(await roomKeyFrom(ada, adaId, adaKey.backup, PW.ada, r)) })).status, 200);
+	const back = (await ada.request("GET", `/api/rooms/${r}`)).json;
+	assert.equal(back.crypt.locked, false);
+	assert.equal(back.blocks[0].brief, SECRET);
+	// the space: no brief, no key in any form
+	const all = JSON.stringify(await raw.space.readAll(undefined, { limit: 5000 }));
+	for (const leak of [SECRET.slice(0, 30), "Tiefenbrunn", Buffer.from(key).toString("base64"), Buffer.from(key).toString("hex"), Buffer.from(key).toString("base64url")]) assert.ok(!all.includes(leak), `the space holds ${leak.slice(0, 12)}…`);
+	assert.ok(all.includes("RoomKey") && all.includes("RoomCrypt") && all.includes("ForumUserKey"));
+});
+
+test("a run in an encrypted room: the other processes work on their grants, the run waits while the room is closed and finishes after an unlock", { skip }, async (t) => {
+	let srv = await web();
+	t.after(() => srv.close());
+	const lea = await person(srv.url, "lea");
+	const r = room("crowd");
+	assert.equal((await lea.b.post("/api/rooms", { room: r })).status, 200);
+	assert.equal((await lea.b.post(`/api/rooms/${r}/encrypt`, {})).status, 200);
+	const key = toB64(await roomKeyFrom(lea.b, lea.id, (await lea.b.request("GET", "/api/me/key")).json.key, PW.lea, r));
+	assert.equal((await lea.b.post(`/api/rooms/${r}/task`, { brief: SECRET })).status, 200);
+	const run = await lea.b.post(`/api/rooms/${r}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", rounds: 1 });
+	assert.equal(run.status, 200, run.body);
+	// the web process stops: the room closes, the grants are taken, and the run waits
+	await srv.close();
+	const raw = rawConnect(stack.spec);
+	t.after(() => raw.close());
+	const runOf = async () => (await raw.space.readIfExists({ type: "ForumRun", fields: { session: r } }, 5_000))?.fields as { info: { items: { done: number } } } | undefined;
+	await new Promise((ok) => setTimeout(ok, 2_000));
+	const before = (await runOf())?.info.items.done;
+	await new Promise((ok) => setTimeout(ok, 4_000));
+	const after = await runOf();
+	assert.ok(after, "the run is still there");
+	assert.equal(after.info.items.done, before, "and does nothing while the room is closed");
+	// started anew: the room is locked until a member unlocks it; then the run goes on and finishes
+	srv = await web();
+	const b = moved(lea.b, srv.url);
+	assert.equal((await b.request("GET", `/api/rooms/${r}`)).json.crypt.locked, true);
+	assert.equal((await b.post(`/api/rooms/${r}/unlock`, { key })).status, 200);
+	const end = await until("the end of the run", async () => { const x = (await b.request("GET", `/api/rooms/${r}`)).json; return x.run && !x.run.active ? x : null; }, 120_000);
+	assert.ok(end.run.accepted, JSON.stringify(end.run));
+	assert.equal(end.blocks[0].brief, SECRET);
+});

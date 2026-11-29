@@ -2,12 +2,13 @@
 // uses. The entries of a room's contents keep only the fields templates match on (`PLAIN`, by type) readable; every
 // other field goes into `_sealed`, deflated and sealed with AES-256-GCM under the room's key. The additional data names
 // the type, the room and the readable fields, so the space cannot move a sealed field to another entry, room or type.
-// A room's key comes from the keyring (`setRoomKeys`): in production from the members who unlocked the room (phase B),
-// in the test mode FORUM_TEST_ENCRYPT=1 one made for every room from a test secret. A room that is not encrypted is
-// written and read as before.
+// Whether a room is encrypted its RoomCrypt entry says (written once, when its owner encrypts it); its key is held in
+// memory only: by the web process while the room is open (room-keys.ts), by the other processes from their grants
+// (room-grants.ts). In the test mode FORUM_TEST_ENCRYPT=1 every room is encrypted with a key made from a test secret.
+// A room that is not encrypted is written and read as before.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import type { SpaceLike, Taken, Template } from "phi-spaces";
+import { NO_WAIT, type SpaceLike, type Taken, type Template } from "phi-spaces";
 
 /** The fields of each room-scoped type that stay readable: what templates match on, and the room. Every other field of
  *  an entry of these types is sealed. A type not named here is not touched (run state, processes, quotas, Spend). */
@@ -61,16 +62,46 @@ export class SealedTemplate extends Error {
 
 /** What this process knows of a room: not encrypted, encrypted with this key, or encrypted without a key here. */
 export type RoomState = { encrypted: false } | { encrypted: true; key: Buffer | null };
-let lookup: (session: string) => RoomState = (session) => testState(session);
-/** Sets how this process learns each room's state (phase B: the room's flag and the keys members gave it). */
-export function setRoomKeys(fn: (session: string) => RoomState): void { lookup = fn; }
+type Lookup = (session: string) => RoomState | Promise<RoomState>;
+let override: Lookup | null = null;
+/** Replaces how this process learns each room's state (tests); null: the room's RoomCrypt entry and the keys held here. */
+export function setRoomKeys(fn: Lookup | null): void { override = fn; }
 
+/** The room keys this process holds now: the web process's from the members who unlocked a room (room-keys.ts), the
+ *  others' from the grants the web process gives them (`grantSource`). */
+const held = new Map<string, Buffer>();
+/** Rooms known to be encrypted (a room is never decrypted again, so a yes is kept; a no is asked anew every time). */
+const known = new Set<string>();
+export function holdRoomKey(session: string, key: Buffer | null): void { if (key) { held.set(session, key); known.add(session); } else held.delete(session); }
+export const holdsRoomKey = (session: string): boolean => held.has(session);
+let grantSource: ((space: SpaceLike, session: string) => Promise<Buffer | null>) | null = null;
+/** How a process other than the web process gets a room's key: from its grant in the space (phase C). */
+export function setGrantSource(fn: typeof grantSource): void { grantSource = fn; }
+
+const testMode = () => process.env.FORUM_TEST_ENCRYPT === "1";
 /** FORUM_TEST_ENCRYPT=1: every room encrypted, its key derived from FORUM_TEST_ENCRYPT_SECRET (tests only). */
-function testState(session: string): RoomState {
-	if (process.env.FORUM_TEST_ENCRYPT !== "1") return { encrypted: false };
-	const secret = process.env.FORUM_TEST_ENCRYPT_SECRET || "forum-test-encrypt";
-	return { encrypted: true, key: createHmac("sha256", secret).update(`room-key|${session}`).digest() };
+const testKey = (session: string) => createHmac("sha256", process.env.FORUM_TEST_ENCRYPT_SECRET || "forum-test-encrypt").update(`room-key|${session}`).digest();
+
+/** The key of a room this process has now, or null. */
+async function keyOf(space: SpaceLike, session: string): Promise<Buffer | null> {
+	if (override) { const st = await override(session); return st.encrypted ? st.key : null; }
+	if (testMode()) return testKey(session);
+	return held.get(session) ?? (grantSource ? await grantSource(space, session) : null);
 }
+
+/** Whether a room is encrypted (its RoomCrypt entry, asked of the space without the layer) and its key here. */
+export async function roomStateOf(space: SpaceLike, session: string): Promise<RoomState> {
+	if (override) return override(session);
+	if (testMode()) return { encrypted: true, key: testKey(session) };
+	if (!known.has(session)) {
+		if (!(await space.readIfExists({ type: "RoomCrypt", fields: { session } }, NO_WAIT))) return { encrypted: false };
+		known.add(session);
+	}
+	return { encrypted: true, key: await keyOf(space, session) };
+}
+
+/** The value a room's RoomCrypt entry keeps to tell its key from another: an HMAC of the room under the key. */
+export const roomCheck = (session: string, key: Buffer): string => createHmac("sha256", key).update(`forum-room-check|${session}`).digest("base64");
 
 const sortedJson = (o: Record<string, unknown>) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
 const aadOf = (type: string, session: string, plain: Record<string, unknown>) => Buffer.from(`forum-room|v1|${type}|${session}|${sortedJson(plain)}`);
@@ -98,29 +129,34 @@ export function openFields(type: string, fields: Record<string, unknown>, key: B
 	return { ...plain, ...secret };
 }
 
-const keyFor = (session: string): Buffer => {
-	const st = lookup(session);
-	if (!st.encrypted) throw new Error("not encrypted");
-	if (!st.key) throw new RoomLocked(session);
-	return st.key;
-};
-
-/** An entry as written, ready for the space: sealed when its room is encrypted. */
-/** `unique`: the fields a unique write names stay readable too (the space compares them). */
-export function sealEntry<T extends { type: string; fields: Record<string, unknown> }>(e: T, unique: readonly string[] = []): T {
+/** An entry as written, ready for the space: sealed when its room is encrypted (a room without its key here is
+ *  RoomLocked). `unique`: the fields a unique write names stay readable too (the space compares them). */
+export async function sealEntry<T extends { type: string; fields: Record<string, unknown> }>(space: SpaceLike, e: T, unique: readonly string[] = []): Promise<T> {
 	if (!PLAIN[e.type]) return e;
 	const session = e.fields.session;
 	if (typeof session !== "string") throw new Error(`${e.type} is written without its room (session)`);
-	const st = lookup(session);
+	const st = await roomStateOf(space, session);
 	if (!st.encrypted) return e;
 	if (!st.key) throw new RoomLocked(session);
 	return { ...e, fields: sealFields(e.type, e.fields, st.key, unique) };
 }
 
 /** An entry as read: opened when sealed. */
-export function openEntry<T extends { type?: string; fields: Record<string, unknown> } | null | undefined>(e: T): T {
+export async function openEntry<T extends { type?: string; fields: Record<string, unknown> } | null | undefined>(space: SpaceLike, e: T): Promise<T> {
 	if (!e || !e.fields || !("_sealed" in e.fields) || !e.type) return e;
-	return { ...e, fields: openFields(e.type, e.fields, keyFor(String(e.fields.session))) };
+	const session = String(e.fields.session), key = await keyOf(space, session);
+	known.add(session); // a sealed entry: the room is encrypted
+	if (!key) throw new RoomLocked(session);
+	return { ...e, fields: openFields(e.type, e.fields, key) };
+}
+
+/** Before a take: a room known to be encrypted whose key is not here is RoomLocked at once, so an entry is not taken
+ *  away (outside a transaction) only to be found unreadable. */
+async function beforeTake(space: SpaceLike, t: Template | undefined): Promise<void> {
+	const session = t?.type && PLAIN[t.type] ? (t.fields as Record<string, unknown> | undefined)?.session : undefined;
+	if (typeof session !== "string" || !(override || known.has(session))) return;
+	const st = await roomStateOf(space, session);
+	if (st.encrypted && !st.key) throw new RoomLocked(session);
 }
 
 /** Refuses a template that names a sealed field of its type. */
@@ -130,23 +166,41 @@ export function checkTemplate(t: Template | undefined): void {
 	for (const k of Object.keys(t.fields)) if (!keep.includes(k)) throw new SealedTemplate(type!, k);
 }
 
+const RAW = Symbol("the space without the layer");
+
+/** Takes, in `txn`, the oldest entry of the template whose room this process can read now: a request of a locked room
+ *  stays where it is for a process that has its key, and does not keep the others waiting behind it. */
+export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100): Promise<Taken | null> {
+	const raw = ((space as unknown as Record<symbol, SpaceLike>)[RAW]) ?? space;
+	for (const e of await raw.readAll(t, { limit })) {
+		// a sealed entry, or one of a room known to be encrypted (a model call names its room, its prompt is read from it)
+		const f = e.fields as Record<string, unknown>;
+		if (typeof f.session === "string" && ("_sealed" in f || known.has(f.session)) && !(await keyOf(raw, f.session))) continue;
+		const got = await space.take({ id: e.id }, NO_WAIT, { txn });
+		if (got) return got;
+	}
+	return null;
+}
+
 /** The space with the sealing layer: the same object, its entry calls wrapped. */
 export function sealedSpace<S extends SpaceLike>(space: S): S {
 	const one = (name: "read" | "readIfExists" | "take" | "takeIfExists") => async (t: Template, timeout: number, o?: unknown) => {
 		checkTemplate(t);
-		return openEntry(await (space[name] as (t: Template, n: number, o?: unknown) => Promise<Taken | null>).call(space, t, timeout, o));
+		if (name === "take" || name === "takeIfExists") await beforeTake(space, t);
+		return openEntry(space, await (space[name] as (t: Template, n: number, o?: unknown) => Promise<Taken | null>).call(space, t, timeout, o));
 	};
 	const wrapped: Partial<SpaceLike> = {
-		write: async (e, txn, lease, o) => space.write(sealEntry(e as never, (o as { unique?: string[] } | undefined)?.unique ?? []), txn, lease, o),
+		write: async (e, txn, lease, o) => space.write(await sealEntry(space, e as never, (o as { unique?: string[] } | undefined)?.unique ?? []), txn, lease, o),
 		read: one("read"), readIfExists: one("readIfExists"), take: one("take"), takeIfExists: one("takeIfExists"),
-		readAll: async (t, o) => { checkTemplate(t); return (await space.readAll(t, o)).map((e) => openEntry(e)); },
+		readAll: async (t, o) => { checkTemplate(t); return Promise.all((await space.readAll(t, o)).map((e) => openEntry(space, e))); },
 		count: (t, txn) => { checkTemplate(t); return space.count(t, txn); },
 		notify: (t, o) => { checkTemplate(t); return space.notify(t, o); },
 		wait: (t, o) => { checkTemplate(t); return space.wait(t, o); },
-		...(space.probe ? { probe: async (t: Template, timeout: number, o?: Parameters<NonNullable<SpaceLike["probe"]>>[2]) => { checkTemplate(t); const r = await space.probe!(t, timeout, o); return { ...r, entry: openEntry(r.entry) }; } } : {}),
+		...(space.probe ? { probe: async (t: Template, timeout: number, o?: Parameters<NonNullable<SpaceLike["probe"]>>[2]) => { checkTemplate(t); const r = await space.probe!(t, timeout, o); return { ...r, entry: await openEntry(space, r.entry) }; } } : {}),
 	};
 	return new Proxy(space, {
 		get(target, prop, receiver) {
+			if (prop === RAW) return target;
 			if (typeof prop === "string" && prop in wrapped) return (wrapped as Record<string, unknown>)[prop];
 			const v = Reflect.get(target, prop, receiver);
 			return typeof v === "function" ? v.bind(target) : v;

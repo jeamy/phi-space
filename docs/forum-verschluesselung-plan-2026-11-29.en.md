@@ -14,8 +14,10 @@ Decisions of the owner of the project (2026-11-29):
 - **The servers read while a room is open.** When a member unlocks a room, the browser hands the room key to the web
   process on big, which keeps it in memory while a member has the room open, and gives it to the other processes
   (agents, model, checker, sources, sandbox) sealed to each one's own key, for as long as the room is open or a run is
-  active. The page, the export, the checks and the scripts keep working as today. nano (the space and its backups)
-  never sees plaintext.
+  active. The page, the export, the checks and the scripts keep working as today. The space's store on nano and its
+  backups never hold plaintext. The checker and the sandbox run on nano: while a room is open they hold its key in
+  memory like the processes on big (a grant goes to every process announced in the space; access to the space is the
+  boundary). Moving them to big would keep the key off nano altogether.
 
 What this does **not** change, and the help says so:
 
@@ -81,19 +83,29 @@ Each phase ends with typecheck and `npm run test:codemode-forum` green.
   space read without the layer: no field holds the brief, a section's text, a message, an objection, the picture's or
   the upload's bytes. A counter-probe: the same check on a room that is not encrypted finds them.
 
+**State (2026-11-29):** A done (e2d0f20); B and C done together (B alone could not be deployed: the other processes
+would have had no key): `server/room-keys.ts` (ForumUserKey, RoomCrypt, RoomKey, the web process's RoomKeeper),
+`server/room-grants.ts` (process keys in the Process entries, RoomGrant), `client/lib/roomcrypto.ts` on the copy
+`client/lib/chatcrypto.ts`, `client/forum/RoomCrypt.tsx`, the help article `help.topic.encrypted_rooms`, and
+`tests/rooms-crypt.test.ts`. A worker takes only requests of rooms it can read (`takeOpen`), so a closed room keeps no
+other room waiting. So far only a room without a task can be encrypted: the rewriting of existing rooms is phase D.
+
 **B. Person and room keys, unlock on the page.**
 - Browser side (`client/lib/roomcrypto.ts`): the person's key, the room key, unlock, rewrap for a new member,
   change of password.
 - Endpoints: the person's key (`/api/me/key`), a room's keys (`/api/rooms/<room>/keys`), unlock
   (`/api/rooms/<room>/unlock`), encrypt a room (`/api/rooms/<room>/encrypt`, owner).
-- The page: "Raum verschlüsseln" in the owner's settings of a room; the password prompt in a locked room; a lock symbol
-  in the rooms list.
+- The page: "Raum verschlüsseln" for the owner of a room without a task; the password prompt in a locked room; a lock
+  symbol in the rooms list; "Raum schließen"; the change of password in the settings. The web process boxes the room
+  key itself for a member without a box while the room is open (it holds the key then anyway), so no member's browser
+  has to.
 - Tests: two people in a room, the second gets the key when the first unlocks; a wrong password; the server's entries
   hold no room key in plaintext.
 
 **C. Processes and runs.**
 - Process key pairs, `RoomGrant`, renewal and lapse; a run in a closed room waits and goes on after an unlock.
-- `tests/table-b.test.ts`' restart test: after the restart the run waits until a member unlocks, then finishes.
+- `tests/rooms-crypt.test.ts`: the web process stops during a run, the run does nothing while the room is closed, and
+  finishes after a member unlocks it on the restarted web process.
 
 **D. Migration, help, rollout.**
 - Encrypting an existing room rewrites its entries (one transaction per entry group, resumable); the

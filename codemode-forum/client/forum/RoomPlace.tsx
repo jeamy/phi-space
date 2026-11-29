@@ -19,6 +19,7 @@ import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
 import { Register } from "./Register.tsx";
 import { Scripts } from "./Scripts.tsx";
+import { CloseRoom, EncryptRoom, reopen, RoomUnlock } from "./RoomCrypt.tsx";
 import type { PageText } from "./texts.ts";
 
 type Pane = "files" | "table" | "plan";
@@ -27,7 +28,7 @@ const paneOf = (hash: string): Pane | null => (PANES as string[]).includes(hash.
 
 /** `row`: the person's entry in the room list (undefined while it loads, null: no role here); without a sign-in every
  *  room is open. */
-export function RoomPlace({ lang, p, t, room, login, row }: { lang: Lang; p: PageText; t: Text; room: string; login: boolean; row: RoomRow | null | undefined }) {
+export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang; p: PageText; t: Text; room: string; login: boolean; userId: string | null; row: RoomRow | null | undefined }) {
 	const locale = lang === "de" ? "de-DE" : "en-US";
 	const ready = !login || !!row;
 	const canWrite = !login || (!!row && row.role !== "viewer");
@@ -49,9 +50,19 @@ export function RoomPlace({ lang, p, t, room, login, row }: { lang: Lang; p: Pag
 
 	const typing = useKeyboard();
 	useNotifyWhenAsked(block?.talk.forPerson ?? 0, room, p.waitingTitle);
+	// an encrypted room the server closed meanwhile: opened again with the key this page holds, if it holds one
+	const locked = !!snap?.crypt?.locked;
+	useEffect(() => { if (locked) void reopen(room); }, [locked, room]);
 
 	if (row === undefined) return <main className="fp-main"><Skeleton label={p.loading} lines={5} /></main>;
 	if (row === null && login) return <main className="fp-main fp-narrow"><p className="fp-empty">{p.notHere}</p><p><a href="/">{p.back}</a></p></main>;
+
+	if (locked && userId) return (
+		<main className="fp-main fp-narrow">
+			<div className="fp-roombar"><b className="fp-roomname">{room}</b>{row ? <span className="fp-meta">{p.role[row.role]}</span> : null}</div>
+			<RoomUnlock lang={lang} p={p} room={room} userId={userId} />
+		</main>
+	);
 
 	const forPerson = block?.talk.forPerson ?? 0;
 	const files = (
@@ -84,6 +95,7 @@ export function RoomPlace({ lang, p, t, room, login, row }: { lang: Lang; p: Pag
 				<b className="fp-roomname">{room}</b>
 				<span className={"fp-live" + (live ? " is-live" : "")}>{live ? t.live : t.offline}</span>
 				{row ? <span className="fp-meta">{p.role[row.role]}</span> : null}
+				{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span><CloseRoom lang={lang} p={p} room={room} /></> : null}
 				<span className="fp-spacer" />
 				<span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>
 			</div>
@@ -106,6 +118,7 @@ export function RoomPlace({ lang, p, t, room, login, row }: { lang: Lang; p: Pag
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
 						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} /> : null}
 						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} defaults={snap.defaults ?? {}} active={!!run?.active} act={act} /> : null}
+						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !blocks.length ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
 						{msg ? <p className="fp-error" role="alert">{msg}</p> : null}

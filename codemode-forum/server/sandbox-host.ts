@@ -36,6 +36,7 @@ export { askWorker, extractIsolated, hiddenDirs, isolation, namespaces, spawnIso
 import { PDF_MAX_BYTES, type PdfRequest, type PdfResult, type SandboxInfo } from "./sandbox-ask.ts";
 export { PDF_MAX_BYTES };
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, parseTarget } from "./space.ts";
+import { RoomLocked, takeOpen } from "./sealed-space.ts";
 import { takeQuota } from "./quota.ts";
 import { scriptLimits, type ScriptRequest, type ScriptResult } from "./scripts.ts";
 import { askSources } from "./source-host.ts";
@@ -85,8 +86,9 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 		open.add(t.id);
 		const stop = keepAlive(space, t.id, LEASE_MS);
 		try {
-			const e = await space.take({ type: "PdfRequest" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "PdfRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const req = e.fields as unknown as PdfRequest, began = Date.now();
 			const parts = (await space.readAll({ type: "PdfPart", fields: { jobId: req.jobId } }, { limit: req.parts + 2 })).map((x) => x.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 			const bytes = Buffer.from(parts.map((p) => p.data).join(""), "base64");
@@ -129,8 +131,9 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 		open.add(t.id);
 		const stop = keepAlive(space, t.id, LEASE_MS);
 		try {
-			const e = await space.take({ type: "ScriptRequest" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "ScriptRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const req = e.fields as unknown as ScriptRequest, lim = scriptLimits(), n = { calls: 0 };
 			await holdScript();
 			const allowed = lim.perDay > 0 && (await takeQuota(space, "script", { perDay: lim.perDay })).ok;

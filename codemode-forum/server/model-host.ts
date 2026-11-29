@@ -24,6 +24,7 @@ import { runType } from "./run.ts";
 import { awaitQuota } from "./quota.ts";
 import { today } from "./limits.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, readExisting } from "./space.ts";
+import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
 /** What the model process can be asked for; a test module may stand in for the real models. `text` gets the call it
  *  answers beside the prompt. */
@@ -115,8 +116,9 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 		open.add(t.id);
 		const stop = keepAlive(space, t.id, CALL_LEASE_MS);
 		try {
-			const e = await space.take({ type: "LlmCall" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "LlmCall" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const call = e.fields as unknown as LlmCall;
 			let result: { ok: boolean; value?: Record<string, unknown>; error?: string }, usage: Usage | undefined;
 			try {
@@ -141,7 +143,7 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 				usage = m.usage.total > 0 || m.usage.costUsd > 0 ? m.usage : said;
 				if (m.error !== undefined) throw cut.signal.aborted ? new Error("the run is over") : m.error;
 				result = { ok: true, value: { text: m.value!.text, model: m.value!.model, ...(usage ? { usage } : {}) } };
-			} catch (err) { result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
+			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
 			// the usage rides along on a failure too: the agent books it on the run when it takes the result
 			await space.write({ type: "LlmResult", fields: { callId: call.callId, session: call.session, ...(call.itemId ? { itemId: call.itemId } : {}), ...result, ...(usage && !result.ok ? { usage } : {}), ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 			if (usage && usage.total > 0) {

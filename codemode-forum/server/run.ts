@@ -68,6 +68,7 @@ import { decide, decisionsOf, keep, messagesOf, owed, parseKickoff, parseMessage
 import { DocRefused, headOf, writeVersion, type PlanDoc } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 import { keepAlive, readExisting, StillHeld, takeAll, takeExisting } from "./space.ts";
+import { RoomLocked } from "./sealed-space.ts";
 import { cleanNote, imagesOf, notesOf, type ImageNote } from "./images.ts";
 import { modelInfoOf } from "./models.ts";
 
@@ -456,21 +457,31 @@ export async function callModel(space: SpaceLike, txn: string, call: LlmCall, un
 	return (r?.fields as unknown as LlmResultEntry | undefined) ?? { callId: call.callId, session: call.session, ok: false, error: Date.now() >= until ? "the reply came too late" : "the model process did not answer in time", ts: Date.now() };
 }
 
+/** How long an agent of a run in a closed encrypted room waits before it looks again. */
+const LOCKED_PAUSE_MS = 2_000;
+
 export type AgentDeps = { space: SpaceLike; ttl: number; open: Set<string>; stopping: () => boolean };
 
 /** One agent of a run: takes the items it may do, one after the other, until the run is over (or the process stops). */
 export async function agentLoop(d: AgentDeps, slot: Slot): Promise<void> {
 	const { space } = d;
 	while (!d.stopping()) {
-		let run: RunEntry | null;
-		try { run = await readRun(space, slot.session, slot.runId); }
-		catch (e) { if (e instanceof StillHeld) { await pause(300); continue; } throw e; } // held for long: not gone
-		if (!run) return;
-		// a run with both tables that waits for a table has nothing for an agent of its own: the slot is used up
-		if (run.waiting && !run.pending) return;
-		if (await workOnce(d, slot, run.info.present ?? [])) continue;
-		if (await maybeEnd(d, slot)) return;
-		await pause(300);
+		try {
+			let run: RunEntry | null;
+			try { run = await readRun(space, slot.session, slot.runId); }
+			catch (e) { if (e instanceof StillHeld) { await pause(300); continue; } throw e; } // held for long: not gone
+			if (!run) return;
+			// a run with both tables that waits for a table has nothing for an agent of its own: the slot is used up
+			if (run.waiting && !run.pending) return;
+			if (await workOnce(d, slot, run.info.present ?? [])) continue;
+			if (await maybeEnd(d, slot)) return;
+			await pause(300);
+		} catch (e) {
+			// an encrypted room that is closed (sealed-space.ts): the run waits, its items stay as they were, until a
+			// member opens the room again
+			if (e instanceof RoomLocked) { await pause(LOCKED_PAUSE_MS); continue; }
+			throw e;
+		}
 	}
 }
 
@@ -503,6 +514,7 @@ async function workOnce(d: AgentDeps, slot: Slot, present: string[]): Promise<bo
 			if (did === null) continue;
 			return did !== "waiting";
 		} catch (e) {
+			if (e instanceof RoomLocked) throw e; // the room closed: the item is back as it was, not a failed try
 			if (e instanceof StillHeld) return true; // the run stayed held: the item is back, try again
 			// the run is gone (stopped, ended): the item it came back with goes too, it would only wait for its TTL
 			// (the answer of its call too, which came back with the aborted transaction, and a call nobody took yet)
@@ -603,7 +615,7 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 			if (r.call.op !== "web" && !sources.some((x) => x.sourceId === r.sourceId)) { texts.push(`> ${r.line}\nThe task has no such source.`); continue; }
 			const call = r.call.op === "web" ? { ...r.call, by: `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})` } : r.call;
 			try { text = (await askSources(space, { requestId: `${it.itemId}-s${steps.length}-${texts.length}-${rid()}`, session: it.session, blockId: run.params.blockId, op: "call", sourceId: r.sourceId as SourceId, call, ts: Date.now() })).text ?? ""; }
-			catch (e) { throw new ModelFailed(`the sources did not answer: ${(e as Error).message}`, v.usage); }
+			catch (e) { if (e instanceof RoomLocked) throw e; throw new ModelFailed(`the sources did not answer: ${(e as Error).message}`, v.usage); }
 			texts.push(`> ${r.line}\n${text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text}`);
 		}
 		if (!reads.length) texts.push("(none of your lines was a reading call: use list, read or search)");

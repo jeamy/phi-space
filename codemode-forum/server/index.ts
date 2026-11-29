@@ -22,7 +22,9 @@ import { upgradeWebSocket } from "phi-spaces/ws";
 import { Auth, loginConfig, type LoginConfig, type Who } from "./auth.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
-import { announce, connectSpace, takeAll } from "./space.ts";
+import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
+import { RoomKeeper, roomCryptOf, roomKeyOf, saveUserKey, userKeyOf } from "./room-keys.ts";
+import { RoomLocked } from "./sealed-space.ts";
 import { answerPrompt, askProvider, cancelLogin, providerState } from "./providers.ts";
 import { IMAGE_LIMITS } from "./images.ts";
 import { researchAllowed, searchesPerDay } from "./research.ts";
@@ -82,6 +84,9 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const hub = new ForumHub(conn.space);
 	const auth = login ? new Auth(login, conn.space, o.now) : null;
 	const presence = announce(conn.space, "web");
+	// encrypted rooms (room-keys.ts): only with a sign-in, a room's key is a person's. Open while a page is connected or
+	// a run is active (a ForumRun an agent holds counts as one)
+	const keeper = auth ? new RoomKeeper(conn.space, async (room) => hub.watching(room) || !!(await readExisting(conn.space, { type: "ForumRun", fields: { session: room } }).catch(() => true))) : null;
 
 	let nextHandler: ((req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>) | null = null;
 	let nextUpgrade: ((req: http.IncomingMessage, socket: any, head: Buffer) => void) | null = null;
@@ -171,13 +176,42 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				// a script with the admin password stands for the operator; a person needs a role in the room, and a room
 				// they have none in does not exist for them
 				const role: Role | null = who ? roleIn(await accessOf(conn.space, inRoom), who.user.userId) : "owner";
-				const need = req.method === "GET" ? "read" : /\/(access|settings|link)$/.test(p) ? "own" : "write";
+				const need = req.method === "GET" || /^\/api\/rooms\/[^/]+\/(unlock|lock)$/.test(p) ? "read" : /\/(access|settings|link|encrypt)$/.test(p) ? "own" : "write";
 				if (!may(role, need)) return role ? json(res, 403, { error: "Your role in this room does not allow this" }) : json(res, 404, { error: "No such room" });
+				keeper?.touch(inRoom);
+			}
+			// ---- encrypted rooms (room-keys.ts): a person's key, a room's state and the person's box, unlock, close, encrypt ----
+			if (p === "/api/me/key") {
+				if (!keeper || !who) return json(res, 404, { error: "Encrypted rooms need a sign-in" });
+				if (req.method === "POST") { const k = await saveUserKey(conn.space, who.user.userId, await readBody(req, 4_000)); await keeper.boxOpenRooms(); return json(res, 200, { key: { pub: k.pub, wrapped: k.wrapped, salt: k.salt, iter: k.iter } }); }
+				const k = await userKeyOf(conn.space, who.user.userId);
+				return json(res, 200, { key: k ? { pub: k.pub, wrapped: k.wrapped, salt: k.salt, iter: k.iter } : null });
+			}
+			const cr = /^\/api\/rooms\/([^/]+)\/(crypt|unlock|lock|encrypt)$/.exec(p);
+			if (cr) {
+				const [, room, act] = cr as unknown as [string, string, string];
+				if (!keeper || !who) return json(res, 404, { error: "Encrypted rooms need a sign-in" });
+				if (act === "crypt" && req.method === "GET") {
+					const rc = await roomCryptOf(conn.space, room), mine = rc ? await roomKeyOf(conn.space, room, who.user.userId) : null;
+					return json(res, 200, { encrypted: !!rc, open: keeper.isOpen(room), box: mine?.box ?? null });
+				}
+				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+				if (act === "unlock") await keeper.unlock(room, (await readBody(req, 2_000)).key);
+				else if (act === "lock") await keeper.close(room);
+				else if (act === "encrypt") await keeper.encrypt(room, who.user.userId);
+				else return json(res, 404, { error: "Not found" });
+				hub.refresh(room);
+				return json(res, 200, { ok: true, encrypted: true, open: keeper.isOpen(room) });
 			}
 			const ac = /^\/api\/rooms\/([^/]+)\/access$/.exec(p);
 			if (ac) {
 				if (!auth) return json(res, 404, { error: "Rooms are open here: there is no sign-in" });
-				if (req.method === "POST") { const b = await readBody(req); await setRole(conn.space, ac[1]!, String(b.userId ?? ""), b.role === "member" || b.role === "viewer" ? b.role : null); }
+				if (req.method === "POST") {
+					const b = await readBody(req), role = b.role === "member" || b.role === "viewer" ? b.role : null;
+					await setRole(conn.space, ac[1]!, String(b.userId ?? ""), role);
+					// an encrypted room: a person who left loses their box, one who came gets one while the room is open
+					if (keeper) await (role ? keeper.boxForPeople(ac[1]!) : keeper.dropPerson(ac[1]!, String(b.userId ?? "")));
+				}
 				const a = await accessOf(conn.space, ac[1]!);
 				if (!a) return json(res, 404, { error: "No such room" });
 				const named = async (id: string) => ({ id, name: ((await conn.space.readIfExists({ type: "ForumUser", fields: { userId: id } }, NO_WAIT))?.fields as { name?: string } | undefined)?.name ?? id });
@@ -385,6 +419,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			res.writeHead(404, { "content-type": "text/plain" });
 			res.end("Not found");
 		} catch (e) {
+			// an encrypted room whose key is not here: 423, the page asks for the room password
+			if (e instanceof RoomLocked) return json(res, 423, { error: "This room is locked: unlock it with your room password", locked: true });
 			json(res, 400, { error: (e as Error).message });
 		}
 	};
@@ -419,7 +455,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const actual = typeof addr === "object" && addr ? addr.port : port;
 	return {
 		url: `${tlsCert ? "https" : "http"}://127.0.0.1:${actual}`, port: actual, hub,
-		async close() { await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
+		async close() { await keeper?.stop(); await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
 	};
 }
 

@@ -36,6 +36,7 @@ import { webSearch } from "./search.ts";
 import { researchOn, resultsText, searchesPerDay, type WebResult } from "./research.ts";
 import { fetchRemote, gitHosts, hasCommit, remoteDir, remoteName, remoteUrl } from "./remote.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive } from "./space.ts";
+import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
 /** A request to the sources process. `open`: a repository (by its name in FORUM_REPOS, or a remote one by its https
  *  address, `url`) at a branch, tag or commit, for the block's pack; the others: one reading call on a pack of the
@@ -167,8 +168,9 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		open.add(t.id);
 		const stop = keepAlive(space, t.id, LEASE_MS);
 		try {
-			const e = await space.take({ type: "SourceRequest" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "SourceRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const req = e.fields as unknown as SourceRequest;
 			await holdBeforeAnswer();
 			let result: Omit<SourceResult, "requestId" | "session" | "ts">;
@@ -185,7 +187,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 					result = { ok: true, opened: { name, ...(url ? { url } : {}), commit, ref: req.ref, files: pack.index.length, bytes: pack.index.reduce((n, [, size]) => n + size, 0), indexHash: indexHash(pack.index) } };
 				} else if (req.call.op === "web") result = { ok: true, text: await web(req, t.id) };
 				else result = { ok: true, text: await answer(await packOf(req), req.call) };
-			} catch (err) { result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
+			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
 			await space.write({ type: "SourceResult", fields: { requestId: req.requestId, session: req.session, ...result, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 			await space.commit(t.id);
 			return true;
@@ -373,15 +375,16 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		const renew = setInterval(() => void space.renew(t.id, LEASE_MS).catch(() => { lost = true; }), Math.max(500, Math.floor(LEASE_MS / 3)));
 		renew.unref?.();
 		try {
-			const e = await space.take({ type: "FilesRequest" }, NO_WAIT, { txn: t.id });
-			if (!e) { await space.abort(t.id); return false; }
+			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
+			const e = await takeOpen(space, { type: "FilesRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const req = e.fields as unknown as FilesRequest;
 			let result: Omit<FilesResult, "requestId" | "session" | "ts">;
 			// an upload without its name and operation ID gets both first, and is put back with them (committed before
 			// anything is written); one whose name was taken meanwhile is named anew
 			if (req.op === "upload" && (!req.opId || !req.path)) {
 				let named: { path: string; opId: string } | null = null;
-				try { named = await nameUpload(req); } catch (err) { result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				try { named = await nameUpload(req); } catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
 				if (named) await space.write({ type: "FilesRequest", fields: { ...req, ...named } as never }, t.id, req.ttl);
 				else await space.write({ type: "FilesResult", fields: { requestId: req.requestId, session: req.session, ...result!, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 				await space.commit(t.id);
@@ -400,7 +403,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			if (req.op === "save") {
 				let done: Awaited<ReturnType<typeof doSave>> | null = null;
 				try { done = await doSave(req as FilesRequest & { op: "save"; opId: string }); }
-				catch (err) { result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
 				if (done && "save" in done) {
 					result = { ok: true, save: done.save };
 					const saved: PlanSave = { session: req.session, blockId: req.blockId, saveId: req.saveId, table: req.table, docVersion: req.docVersion, workspace: done.save.workspace, path: done.save.path, fileVersion: done.save.version, bytes: done.save.bytes, by: req.by, ts: Date.now() };
@@ -415,7 +418,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			if (req.op === "upload") {
 				let done: UploadAnswer | null = null;
 				try { done = await doUpload(req as FilesRequest & { op: "upload"; path: string; opId: string }); if (!done) await space.write({ type: "FilesRequest", fields: { ...req, path: undefined, opId: undefined } as never }, t.id, req.ttl); }
-				catch (err) { result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
 				if (done) {
 					result = { ok: true, upload: done };
 					await space.write({ type: "UploadDone", fields: { session: req.session, uploadId: req.uploadId, by: req.by, ...done, ts: Date.now() } satisfies UploadDone as never }, t.id, 24 * 3600_000);
@@ -428,7 +431,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			}
 			try {
 				result = req.op === "check" ? { ok: true, check: await check(req) } : req.op === "preview" ? { ok: true, preview: await preview(req) } : { ok: true, snapshot: await snapshot(req as FilesRequest & { op: "snapshot" }, () => !lost && !stopping) };
-			} catch (err) { result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
 			await space.write({ type: "FilesResult", fields: { requestId: req.requestId, session: req.session, ...result, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 			await space.commit(t.id);
 			return true;

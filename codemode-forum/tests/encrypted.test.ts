@@ -3,7 +3,6 @@
 // sections, objections and ballots, the space read WITHOUT the layer holds none of it in plaintext; the same scan
 // finds it in the fake models' log (FakeCall, a test entry outside the layer), so it would find a leak.
 import test from "node:test";
-import { createHmac } from "node:crypto";
 import assert from "node:assert/strict";
 import { connectSpace as rawConnect } from "phi-spaces";
 import { openFields, PLAIN, RoomLocked, sealedSpace, sealFields, setRoomKeys, SealedTemplate, type RoomState } from "../server/sealed-space.ts";
@@ -17,8 +16,6 @@ const MATERIAL = "The keeper's notebook says the lamp turns at eleven turns a mi
 const SAID = "Quellmoor's keeper asks the table for the night watch rota.";
 const OBJECTED = "Quellmoor's harbour wall is missing from the plan.";
 const MARKS = ["Quellmoor", QUOTE, "Revised by"];
-/** The test mode's own lookup (sealed-space.ts testState), set again after a test replaced it. */
-const defaultState = (s: string): RoomState => ({ encrypted: true, key: createHmac("sha256", process.env.FORUM_TEST_ENCRYPT_SECRET || "forum-test-encrypt").update(`room-key|${s}`).digest() });
 let seq = 0;
 const room = (scenario: string) => `${scenario}-e${process.pid}-${seq++}`;
 const post = async (url: string, path: string, body: unknown) => {
@@ -60,12 +57,12 @@ test("the sealing layer: a moved or changed sealed field does not open, a templa
 		assert.deepEqual(written.map((e) => JSON.stringify(e).includes("Quellmoor")), [false, true]);
 		await assert.rejects(sp.readAll({ type: "PlanMessage", fields: { session: "open", text: "Quellmoor" } }), SealedTemplate);
 		assert.equal(await sp.count({ type: "PlanMessage", fields: { session: "open", msgId: "m1" } }), 0);
-	} finally { setRoomKeys(defaultState); }
+	} finally { setRoomKeys(null); }
 	assert.ok(Object.keys(PLAIN).length > 30);
 });
 
 test("after a run in an encrypted room the raw space holds no brief, material, message, objection or section text", async (t) => {
-	setRoomKeys(defaultState);
+	setRoomKeys(null);
 	const srv = await startServer();
 	t.after(() => srv.close());
 	const raw = rawConnect(srv.stack.spec);

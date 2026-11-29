@@ -9,10 +9,39 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "version" | "compare" | "accept" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
-	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts" | "runscript";
+	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
+	| "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
+	roompassword: {
+		text: {
+			de: "Ein Passwort nur für die verschlüsselten Räume, nicht das der Anmeldung. Es verlässt deinen Browser nie; vergessen kann es niemand wiederherstellen.",
+			en: "A password for the encrypted rooms alone, not the one you sign in with. It never leaves your browser; forgotten, nobody can recover it.",
+		},
+		article: "help.topic.encrypted_rooms", anchor: "password",
+	},
+	unlock: {
+		text: {
+			de: "Öffnet den Raum mit deinem Raum-Passwort. Der Server liest ihn dann, solange jemand im Raum ist oder ein Lauf arbeitet.",
+			en: "Opens the room with your room password. The server then reads it while somebody is in the room or a run works.",
+		},
+		article: "help.topic.encrypted_rooms", anchor: "open",
+	},
+	encrypt: {
+		text: {
+			de: "Verschlüsselt einen Raum ohne Aufgabe, für immer. Nur seine Mitglieder öffnen ihn dann, jedes mit seinem Raum-Passwort.",
+			en: "Encrypts a room without a task, for good. Only its members open it then, each with their room password.",
+		},
+		article: "help.topic.encrypted_rooms", anchor: "encrypt",
+	},
+	closeroom: {
+		text: {
+			de: "Schließt den Raum sofort: Der Server vergisst seinen Schlüssel, ein Lauf wartet, bis jemand ihn wieder öffnet.",
+			en: "Closes the room at once: the server forgets its key, a run waits until somebody opens it again.",
+		},
+		article: "help.topic.encrypted_rooms", anchor: "open",
+	},
 	signin: {
 		text: {
 			de: "Du meldest dich beim Anmeldedienst an, nicht beim Forum selbst. Dasselbe Konto gilt auch für die Dateien.",

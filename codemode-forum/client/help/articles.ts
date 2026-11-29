@@ -1526,7 +1526,7 @@ Jeder Raum hat in spaces-files seinen eigenen Agenten. Ein gemeinsamer Agent fü
 
 ## Die Personen im Raum {#people}
 
-Wer im Raum ist, sieht die Kopie der Aufgaben, den [Tisch](help.topic.words#table) und den Plan, auch wer nur mitliest. Den Raum mit den Ordnern verbinden oder die Verbindung lösen kann nur, wem er gehört. Wer dich einlädt, gibt dir also auch die Kopien zu sehen.
+Wer im Raum ist, sieht die Kopie der Aufgaben, den [Tisch](help.topic.words#table) und den Plan, auch wer nur mitliest. Den Raum mit den Ordnern verbinden oder die Verbindung lösen kann nur, wem er gehört. Wer dich einlädt, gibt dir also auch die Kopien zu sehen. Wie ein Raum so verschlüsselt wird, dass nur seine Mitglieder ihn öffnen, steht in [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
 
 ## Beenden {#revoke}
 
@@ -1543,11 +1543,72 @@ Each room has its own agent in spaces-files. One agent for all rooms would not d
 
 ## The people in the room {#people}
 
-Whoever is in the room sees the copy of its tasks, the [table](help.topic.words#table) and the plan, even those who only read along. Only the room's owner links it to folders or unlinks it. Whoever invites you therefore also shows you the copies.
+Whoever is in the room sees the copy of its tasks, the [table](help.topic.words#table) and the plan, even those who only read along. Only the room's owner links it to folders or unlinks it. Whoever invites you therefore also shows you the copies. How a room is encrypted so that only its members open it is in [Encrypted rooms](help.topic.encrypted_rooms#overview).
 
 ## Ending it {#revoke}
 
 The owner of the folders revokes the access in spaces-files whenever they want. From then on the room reads nothing new; copies tasks already took stay until the task or the room is deleted. More in [Material from the files](help.topic.material#revoke).`,
+		},
+	},
+	{
+		id: "help.topic.encrypted_rooms",
+		section: "use",
+		title: { de: "Verschlüsselte Räume", en: "Encrypted rooms" },
+		short: {
+			de: "Wer einen verschlüsselten Raum lesen kann, wann der Server ihn liest, was lesbar bleibt, und was ein vergessenes Raum-Passwort bedeutet.",
+			en: "Who can read an encrypted room, when the server reads it, what stays readable, and what a forgotten room password means.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Der Inhalt eines verschlüsselten Raums liegt im Speicher des Forums und in seinen Sicherungen nur verschlüsselt: Aufträge, Material, jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder, die Antworten der Modelle. Den Schlüssel des Raums haben nur seine Mitglieder, jedes für sich mit seinem Raum-Passwort verschlossen.
+
+## Das Raum-Passwort {#password}
+
+Das Raum-Passwort ist ein eigenes Passwort, nicht das der Anmeldung. Dein Browser macht damit ein Schlüsselpaar; der Server bekommt den öffentlichen Teil und den privaten nur mit deinem Raum-Passwort verschlossen. Das Passwort selbst verlässt deinen Browser nie. Unter „Einstellungen“ änderst du es; dafür brauchst du das bisherige.
+
+## Einen Raum verschlüsseln {#encrypt}
+
+Wem der Raum gehört, verschlüsselt ihn unter „Raum verschlüsseln“, solange er noch keine Aufgabe hat. Das lässt sich nicht zurücknehmen. Wer schon ein Raum-Passwort hat, bekommt den Schlüssel sofort; wer später eines festlegt oder später eingeladen wird, bekommt ihn, sobald ein Mitglied den Raum das nächste Mal öffnet. Wer den Raum verlässt, verliert seinen Schlüssel.
+
+## Offen und geschlossen {#open}
+
+Ein verschlüsselter Raum ist geschlossen, bis ein Mitglied ihn mit seinem Raum-Passwort öffnet. Dann bekommt der Server den Schlüssel des Raums und gibt ihn den Prozessen des Forums, damit die Modelle arbeiten, das Dokument geprüft wird und die Seite den Raum zeigt. Der Server hält ihn nur im Arbeitsspeicher, solange jemand den Raum offen hat oder in den letzten 30 Minuten etwas darin tat, und solange ein Lauf arbeitet. Danach, mit „Raum schließen“ sofort oder wenn der Server neu startet, vergisst er ihn. Ein Lauf in einem geschlossenen Raum wartet und geht weiter, sobald jemand den Raum öffnet.
+
+## Was lesbar bleibt {#readable}
+
+- Der Name des Raums, wer darin ist, wann etwas geschah, und was ein Lauf verbraucht hat.
+- Was die Modelle lesen, geht wie in jedem Raum an ihre Anbieter.
+- Solange der Raum offen ist, kann der Server ihn lesen.
+
+## Ein vergessenes Raum-Passwort {#lost}
+
+Niemand kann ein vergessenes Raum-Passwort wiederherstellen, auch der Betrieb nicht. Legst du ein neues fest, bekommst du die Schlüssel deiner Räume wieder, sobald ein anderes Mitglied sie öffnet. Vergessen es alle Mitglieder eines Raums, ist sein Inhalt verloren.`,
+			en: `## Overview {#overview}
+
+The contents of an encrypted room lie in the forum's store and in its backups only encrypted: briefs, material, every version of the document, messages, objections, ballots, pictures, the models' answers. Only its members have the room's key, each sealed with their own room password.
+
+## The room password {#password}
+
+The room password is a password of its own, not the one you sign in with. Your browser makes a key pair with it; the server gets the public half and the private half only sealed with your room password. The password itself never leaves your browser. You change it under "Settings"; for that you need the current one.
+
+## Encrypting a room {#encrypt}
+
+The owner of a room encrypts it under "Encrypt the room" while it has no task yet. This cannot be undone. Whoever has a room password already gets the key at once; whoever sets one later or is invited later gets it the next time a member opens the room. Whoever leaves the room loses their key.
+
+## Open and closed {#open}
+
+An encrypted room is closed until a member opens it with their room password. The server then gets the room's key and gives it to the forum's processes, so the models work, the document is checked and the page shows the room. The server holds it in memory only, while somebody has the room open or did something in it within the last 30 minutes, and while a run works. After that, at once with "Close the room", or when the server restarts, it forgets the key. A run in a closed room waits and goes on as soon as somebody opens the room.
+
+## What stays readable {#readable}
+
+- The room's name, who is in it, when something happened, and what a run used.
+- What the models read goes to their providers, as in every room.
+- While the room is open, the server can read it.
+
+## A forgotten room password {#lost}
+
+Nobody can recover a forgotten room password, not the operators either. If you set a new one, you get the keys of your rooms back as soon as another member opens them. If every member of a room forgets theirs, its contents are lost.`,
 		},
 	},
 	{

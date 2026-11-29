@@ -12,10 +12,11 @@ import { useTheme, type Lang, type Mode } from "../lib/theme.ts";
 import { AdminPlace } from "./AdminPlace.tsx";
 import { Act, Choice, Field } from "./controls.tsx";
 import { RoomPlace } from "./RoomPlace.tsx";
+import { ChangeRoomPassword } from "./RoomCrypt.tsx";
 import { P, type PageText } from "./texts.ts";
 
 export type Place = "rooms" | "room" | "settings";
-export type RoomRow = { room: string; role: "owner" | "member" | "viewer"; state?: "new" | "idle" | "running" | "waiting" | "ready"; tasks?: number };
+export type RoomRow = { room: string; role: "owner" | "member" | "viewer"; state?: "new" | "idle" | "running" | "waiting" | "ready" | "locked"; tasks?: number; encrypted?: true };
 type Access = { owner: { id: string; name: string }; members: Array<{ id: string; name: string }>; viewers: Array<{ id: string; name: string }> };
 
 const helpOf = (lang: Lang, article = "help.topic.forum", anchor = "") => `/help?lang=${lang}&article=${article}${anchor ? `#${anchor}` : ""}`;
@@ -74,7 +75,7 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 			{bar}
 			{failed ? <div className="fp-failed" role="alert">{p.failed} {failed} <a href="">{p.retry}</a></div> : null}
 			{place === "rooms" ? <RoomsPlace lang={lang} p={p} login={me.login} rooms={rooms} reload={loadRooms} userId={person?.id ?? ""} /> : null}
-			{place === "room" && room ? <RoomPlace lang={lang} p={p} t={T[lang]} room={room} login={me.login} row={!me.login ? null : rooms === null ? undefined : rooms.find((r) => r.room === room) ?? null} /> : null}
+			{place === "room" && room ? <RoomPlace lang={lang} p={p} t={T[lang]} room={room} login={me.login} userId={me.login && me.user ? me.user.id : null} row={!me.login ? null : rooms === null ? undefined : rooms.find((r) => r.room === room) ?? null} /> : null}
 			{place === "settings" ? <SettingsPlace lang={lang} p={p} me={me} setMe={setMe} rooms={rooms} theme={theme} /> : null}
 		</>
 	);
@@ -114,8 +115,8 @@ function RoomsPlace({ lang, p, login, rooms, reload, userId }: { lang: Lang; p: 
 					{rooms.map((r) => (
 						<li key={r.room}>
 							<a href={`/r/${encodeURIComponent(r.room)}`} className={"fp-roomcard" + (r.state === "waiting" ? " is-waiting" : "")}>
-								<b>{r.room}</b>
-								<span className="fp-meta">{p.role[r.role]}{r.tasks !== undefined ? ` · ${p.tasksN(r.tasks)}` : ""}</span>
+								<b>{r.encrypted ? <span title={p.crypt.encrypted} aria-label={p.crypt.encrypted}>🔒 </span> : null}{r.room}</b>
+								<span className="fp-meta">{p.role[r.role]}{r.tasks !== undefined && r.state !== "locked" ? ` · ${p.tasksN(r.tasks)}` : ""}</span>
 								{r.state ? <span className={`fp-state fp-state--${r.state}`}>{p.state[r.state]}</span> : null}
 							</a>
 						</li>
@@ -146,6 +147,7 @@ function SettingsPlace({ lang, p, me, setMe, rooms, theme }: { lang: Lang; p: Pa
 					</form>
 					<p className="fp-meta">{p.yourId}: <code>{person.id}</code> <HelpTip id="yourid" lang={lang} label={p.yourId} /></p>
 					<Act label={p.signOut} tip="signout" lang={lang} onClick={() => void signOut()} />
+					<ChangeRoomPassword lang={lang} p={p} />
 				</section>
 			) : null}
 			<section className="fp-card">
