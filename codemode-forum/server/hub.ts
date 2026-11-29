@@ -97,6 +97,9 @@ export class ForumHub {
 	readonly host: SpaceLike;
 	#sessions = new Map<string, Session>();
 	#closed = false;
+	/** Saves under way by save ID: a second save under the same ID (the button and the save on acceptance) waits for
+	 *  the first and is answered as it is. */
+	#saving = new Map<string, Promise<Awaited<ReturnType<ForumHub["save"]>>>>();
 	/** Lease of every room entry (FORUM_TTL_HOURS). */
 	readonly #ttl: number;
 	constructor(space: SpaceLike, o: { ttlMs?: number } = {}) {
@@ -501,6 +504,25 @@ export class ForumHub {
 		if (run?.blockId === blockId) await this.stopRun(id);
 		this.push(s);
 		return { version: doc.version };
+	}
+
+	/** "Ergebnis übernehmen" (docs/forum-bedienung-plan-2026-11-29.en.md, 4.4): accepts a version (the one named, else
+	 *  the block's result: chosenOf) and saves it into the project folder under the save ID the save on acceptance uses,
+	 *  so the two write one file version together. A conflict comes back after the acceptance; a room without a project
+	 *  folder accepts and says `notLinked`. */
+	async adopt(id: string, o: { blockId?: unknown; table?: unknown; version?: unknown; by: string }): Promise<{ version: number; table: string; saved?: { path: string; fileVersion: number }; notLinked?: true; conflict?: ConflictAnswer & { text: string | null; mine: string } }> {
+		const s = await this.session(id), blockId = String(o.blockId ?? "");
+		const named = asTable(o.table), v = o.version === undefined || o.version === null || o.version === "" ? undefined : Number(o.version);
+		// unnamed: the run's result (client/lib/adopt.ts adoptTarget, as the button names it), else the newest version
+		const result = named && v !== undefined ? null : await chosenOf(this.host, s.id, blockId, named ?? undefined);
+		const table = named ?? (await this.#tableOf(s.id, blockId)), head = named && v !== undefined ? null : await headOf(this.host, { session: s.id, blockId, table });
+		const c = named && v !== undefined ? { table: named, version: v } : result?.how === "result" ? result : head ? { table, version: head.version } : null;
+		if (!c) throw new Error("The task has no document yet");
+		const { version } = await this.accept(id, { blockId, table: c.table, version: c.version, by: o.by });
+		if (!(await readLink(this.host, s.id))) return { version, table: c.table, notLinked: true };
+		const got = await this.save(id, blockId, { saveId: `acc-${blockId}-${c.table}-${version}`.slice(0, 40), by: o.by });
+		if ("conflict" in got) return { version, table: c.table, conflict: got.conflict };
+		return { version, table: c.table, saved: { path: got.save.path, fileVersion: got.save.fileVersion } };
 	}
 
 	/** A person writes a section of a block's document: a new revision of `sectionId` written against revision `base`
@@ -943,6 +965,14 @@ export class ForumHub {
 	 *  under the same save ID (a lost reply) it is answered with the save already made. A file changed in the workspace
 	 *  since the last save is not overwritten: the answer is the conflict with both texts. */
 	async save(id: string, blockId: string, o: { saveId: string; name?: unknown; by: string }): Promise<{ save: PlanSave; again: boolean; scripts?: ScriptSaved[] } | { conflict: ConflictAnswer & { text: string | null; mine: string } }> {
+		const key = `${id}\n${o.saveId}`, going = this.#saving.get(key);
+		if (going) return going.then((r) => ("save" in r ? { ...r, again: true } : r));
+		const p = this.#save(id, blockId, o);
+		this.#saving.set(key, p);
+		try { return await p; } finally { this.#saving.delete(key); }
+	}
+
+	async #save(id: string, blockId: string, o: { saveId: string; name?: unknown; by: string }): Promise<{ save: PlanSave; again: boolean; scripts?: ScriptSaved[] } | { conflict: ConflictAnswer & { text: string | null; mine: string } }> {
 		const s = await this.session(id);
 		if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.saveId)) throw new Error("A save needs an ID of 8 to 40 letters and digits");
 		const saves = await savesOf(this.host, s.id, blockId), had = saves.find((x) => x.saveId === o.saveId);

@@ -17,6 +17,7 @@ import { DocPane, OutcomePanel, RunPanel, TalkPane } from "../panes.tsx";
 import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
 import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
+import { Adopt } from "./Adopt.tsx";
 import { Register } from "./Register.tsx";
 import { Scripts } from "./Scripts.tsx";
 import { CloseRoom, EncryptRoom, reopen, RoomUnlock } from "./RoomCrypt.tsx";
@@ -136,6 +137,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 								<option value="side">{t.side}</option>
 							</Choice>
 						) : null}
+						{canWrite ? <Adopt lang={lang} p={p} rid={rid} block={block} run={snap.run} /> : null}
 						{result && (result.stat || result.compares.length) ? <OutcomePanel t={t} locale={locale} o={result} name={name} /> : null}
 						{snap.link && canWrite ? <SaveDocs lang={lang} p={p} t={t} rid={rid} blocks={blocks} block={block} folder={`${snap.link.project.workspace}/${snap.link.project.path || ""}`.replace(/\/$/, "")} /> : null}
 						<div className={sideBySide ? "docs docs--side" : "docs"}>

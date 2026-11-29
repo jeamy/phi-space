@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; no phase started. Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phase 4 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -313,6 +313,14 @@ version the status line names, which is the newest of the task's table.
 conflict comes back; an unlinked room accepts and says `notLinked`. `tests/both.test.ts`: after "a final round that does
 not agree" the button's version is the base's result, and adopting accepts that one, not the head. `tests/export.test.ts`:
 the download of the adopted version is that version with its appendix.
+
+**State of 4.4 (2026-11-29):** done as described. `server/hub.ts` `adopt`, `POST /api/rooms/<room>/adopt`;
+`client/lib/adopt.ts` (`adoptTarget`: the result unless a run on the task is active, else the newest version of the
+task's table; `adoptFile`), `client/forum/Adopt.tsx` at the top of the Plan pane; saves under one save ID are joined
+in the hub (`#saving`), so the button and the save on acceptance write one file version. On a conflict the line points
+at the fold "In den Projektordner speichern" rather than opening it. Help: section `#adopt` of `help.topic.plan`, tip
+`adopt`. Tests: `tests/save.test.ts` (the cases above, with the download of the adopted version), `tests/both.test.ts`
+(the result of a final round that did not agree).
 
 ### 4.5 The status line (wish 2)
 

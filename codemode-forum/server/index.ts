@@ -395,7 +395,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (oc && req.method === "GET") return ID.test(oc[1]!) ? json(res, 200, await hub.outcome(oc[1]!, oc[2]!)) : json(res, 400, { error: "Invalid room id" });
 			const tk = /^\/api\/rooms\/([^/]+)\/talk\/([a-z0-9]{1,40})$/.exec(p);
 			if (tk && req.method === "GET") return ID.test(tk[1]!) ? json(res, 200, await hub.talk(tk[1]!, tk[2]!, url.searchParams.get("table"))) : json(res, 400, { error: "Invalid room id" });
-			const m = /^\/api\/rooms\/([^/]+)(?:\/(task|run|stop|message|accept|objection|section|check|forecast))?$/.exec(p);
+			const m = /^\/api\/rooms\/([^/]+)(?:\/(task|run|stop|message|accept|adopt|objection|section|check|forecast))?$/.exec(p);
 			if (m) {
 				const id = m[1]!, action = m[2];
 				if (!ID.test(id)) return json(res, 400, { error: "Invalid room id" });
@@ -409,6 +409,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (action === "forecast") return json(res, 200, { ok: true, ...(await hub.forecast(id, { blockId: b.blockId, models: b.models, way: b.way, rounds: b.rounds, vote: b.vote })) });
 				if (action === "run") return json(res, 200, { ok: true, ...(await hub.startRun(id, { blockId: b.blockId, way: b.way, rounds: b.rounds, vote: b.vote, models: b.models, perModel: b.perModel, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "accept") return json(res, 200, { ok: true, ...(await hub.accept(id, { blockId: b.blockId, version: b.version, by: by(b), table: b.table })) });
+				if (action === "adopt") return json(res, 200, { ok: true, ...(await hub.adopt(id, { blockId: b.blockId, version: b.version, table: b.table, by: by(b) })) });
 				if (action === "objection") return json(res, 200, { ok: true, ...(await hub.object(id, { blockId: b.blockId, section: b.section, text: b.text, fix: b.fix, by: by(b), table: b.table })) });
 				if (action === "section") { const got = await hub.writeSection(id, { blockId: b.blockId, table: b.table, sectionId: b.sectionId, base: b.base, title: b.title, text: b.text, after: b.after, by: by(b) }); return json(res, "stale" in got ? 409 : 200, { ok: !("stale" in got), ...got }); }
 				if (action === "message") return json(res, 200, { ok: true, ...(await hub.say(id, { blockId: b.blockId, thread: b.thread, text: b.text, by: by(b) })) });

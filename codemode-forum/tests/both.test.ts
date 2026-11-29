@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import type { PlanView, Snapshot } from "../server/hub.ts";
 import { baseOf, parseCompare, pointsFor, sides, type PlanCompare, type PlanStrategyStat } from "../server/compare.ts";
 import { takeoverOf } from "../server/talk.ts";
+import { adoptTarget } from "../client/lib/adopt.ts";
 import { startServer } from "./stack.ts";
 
 const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
@@ -106,6 +107,12 @@ test("a final round that does not agree leaves the base as the result", async (t
 	assert.ok(head.doc.version > 4);
 	assert.deepEqual(result.doc.sections.map((x) => [x.rev, x.origin]), [[2, undefined], [2, undefined], [2, undefined]]);
 	assert.match(s.lines.at(-1)!.text, /final round: 2 of 2 points taken over, not accepted, the base stays; result: table A, version 4 \(/);
+	// "Ergebnis übernehmen" names the result, not the head, and adopting accepts that one (no project folder here)
+	assert.deepEqual(adoptTarget(s.blocks[0]!, s.run), { table: "A", version: 4, endsRun: false });
+	const adopted = await post(srv.url, `/api/rooms/${id}/adopt`, { blockId });
+	assert.deepEqual([adopted.status, adopted.body.version, adopted.body.table, adopted.body.notLinked], [200, 4, "A", true]);
+	const after = (await (await fetch(`${srv.url}/api/rooms/${id}`)).json()) as Snapshot;
+	assert.deepEqual([after.blocks[0]!.accepted?.version, after.blocks[0]!.accepted?.by], [4, "person"]);
 	await clean(srv.stack.space, id);
 });
 

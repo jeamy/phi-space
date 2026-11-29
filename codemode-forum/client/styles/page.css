@@ -196,3 +196,4 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-ref p { margin: 2px 0; overflow-wrap: anywhere; }
 .fp-ref b, .fp-ref a { overflow-wrap: anywhere; }
 .fp-refadd { display: grid; gap: 6px; margin-top: 8px; }
+.fp-adopt { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }

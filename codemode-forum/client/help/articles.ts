@@ -819,6 +819,10 @@ Unter „vergleichen mit“ wählst du eine andere Fassung. Dann zeigt jeder Abs
 
 Stimmt mehr als die Hälfte der Modelle einer Fassung zu, ist sie angenommen. Du kannst auch selbst eine Fassung annehmen, mit „Diese Fassung annehmen“: Sie gilt dann als Ergebnis, auch ohne Mehrheit.
 
+## Ergebnis übernehmen {#adopt}
+
+„Ergebnis übernehmen“ oben im Plan macht in einem Schritt, was sonst drei sind: Es nimmt die genannte Fassung an, speichert sie in den Projektordner des [Raums](help.topic.words#room) und lädt sie mit ihrem Anhang als Markdown herunter. Der Knopf nennt, was er nimmt, etwa „Fassung 44 von [Tisch](help.topic.words#table) B“: das Ergebnis des Laufs, wenn es eines gibt (nach beiden Tischen kann das eine ältere Fassung sein, wenn die Schlussrunde sich nicht einigte), sonst die neueste. Ein zweiter Klick speichert nichts doppelt, auch wenn der Raum beim Annehmen ohnehin speichert. Läuft gerade ein Lauf an der Aufgabe, beendet ihn das Übernehmen. Wurde die Datei im [Workspace](help.topic.words#workspace) inzwischen geändert, wird die Fassung angenommen, aber nicht darübergeschrieben; unter „In den Projektordner speichern“ siehst du beide Texte. Hat der Raum keinen Projektordner, wird angenommen und heruntergeladen, aber nichts gespeichert.
+
 ## Widersprechen {#object}
 
 Stimmt an einem Abschnitt etwas nicht, wählst du den Abschnitt, schreibst, was falsch ist, und erhebst den [Einwand](help.topic.words#objection). Kein Modell kann einen Einwand von dir ablehnen; die nächste Runde muss ihn aufgreifen. Einwände stehen beim Abschnitt, bis sie erledigt sind.
@@ -853,6 +857,10 @@ Under "compare with" you choose another version. Then every section shows what w
 ## Accepting {#accept}
 
 When more than half of the models agree to a version, it is accepted. You can also accept a version yourself, with "Accept this version": it then counts as the result, even without a majority.
+
+## Taking the result over {#adopt}
+
+"Take the result over" at the top of the plan does in one step what is otherwise three: it accepts the version it names, saves it into the [room](help.topic.words#room)'s project [folder](help.topic.words#folder) and downloads it with its appendix as Markdown. The button names what it takes, such as "version 44 of [table](help.topic.words#table) B": the run's result when there is one (after both tables that can be an older version, when the final round did not agree), else the newest. A second click saves nothing twice, also when the room saves on acceptance anyway. If a run is working on the task, taking the result over ends it. If the file was changed in the [workspace](help.topic.words#workspace) meanwhile, the version is accepted but not written over; under "Save to the project folder" you see both texts. If the room has no project folder, it is accepted and downloaded, but nothing is saved.
 
 ## Objecting {#object}
 
