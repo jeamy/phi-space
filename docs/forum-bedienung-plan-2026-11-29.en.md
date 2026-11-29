@@ -208,7 +208,9 @@ prüfen" (tip `reach`). "Testen" asks the cheapest model that was reached.
   - the administrator's list in a process without fakes is not covered by a test (the fakes publish their own list);
   - the check by hand with a real ChatGPT sign-in: on big (2026-11-29) "Test" of OpenAI answers through the sign-in
     ("Answers (openai/gpt-6.1-terra, 3.6 s)"), and the live run of phase 2 had `openai/gpt-6.1-terra` through it at the
-    table. Still to see: the list of allowed models with the ones the sign-in does not reach in their closed fold.
+    table. The list of allowed models on big shows all 37 OpenAI models open, without the fold of those not reached:
+    the reach check runs only after a sign-in on the page or on "Erreichbarkeit neu prüfen", and none is in the model
+    process's log since its start. Still to see: that list after "Erreichbarkeit neu prüfen".
 
 ### 4.2 The budget in dollars, with a preview of the cost (wish 5)
 
