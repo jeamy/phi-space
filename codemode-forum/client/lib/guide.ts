@@ -20,6 +20,10 @@ export type GuideState = {
 	forTask: boolean;
 };
 
+/** Whether a room has had a run: its last run is shown, or a task has a document (a room whose run is no longer
+ *  remembered, worked on before the guide existed, does not open on it). */
+export const hadRun = (run: unknown, blocks: ReadonlyArray<{ doc: unknown; heads: object }>) => !!run || blocks.some((b) => !!b.doc || Object.keys(b.heads).length > 0);
+
 /** A new room opens on the guide; so does a room with tasks but no run yet (it resumes), and the guide for a task. */
 export function showGuide(s: GuideState): boolean {
 	if (!s.canWrite) return false;

@@ -28,8 +28,10 @@ export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, 
 	const [made, setMade] = useState<string | null>(null);
 	const [pick, setPick] = useState({ picked: 0, red: 0 });
 	const [anyway, setAnyway] = useState(false);
+	// linked here: "Weiter" opens at once, before the room's snapshot says so
+	const [linkedHere, setLinkedHere] = useState(false);
 	const owner = !login || row?.role === "owner";
-	const linked = !!snap.link;
+	const linked = !!snap.link || linkedHere;
 	// the guide for a task goes on with the task made in it; a new room's guide with the room's task
 	const task = forTask ? (made ? blocks.find((b) => b.blockId === made) ?? null : null) : block;
 	const progress = { linked, skipped, taskMade: !!task, picked: pick.picked, red: pick.red, min: limits.minModels, anyway };
@@ -46,7 +48,7 @@ export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, 
 				{step === 2 ? (
 					<>
 						<p className="fp-meta">{p.wsStep}</p>
-						{owner ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} guided /> : <p className="fp-meta">{linked ? p.isLinked : p.ownerLinks}</p>}
+						{owner ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} guided onLinked={setLinkedHere} /> : linked ? null : <p className="fp-meta">{p.ownerLinks}</p>}
 						{linked ? <p role="status">{p.isLinked}</p> : <div className="fp-row"><Act label={p.skipWs} tip="guide" lang={lang} onClick={() => { onSkip(); go(3); }} /></div>}
 					</>
 				) : null}

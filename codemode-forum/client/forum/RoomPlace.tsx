@@ -29,7 +29,7 @@ import { StartRun } from "./RunForm.tsx";
 import { RoomDefaultsForm } from "./RoomDefaults.tsx";
 import { RoomLinkForm } from "./RoomLink.tsx";
 import { Guide } from "./Guide.tsx";
-import { guideKey, showGuide, startStep } from "../lib/guide.ts";
+import { guideKey, hadRun, showGuide, startStep } from "../lib/guide.ts";
 
 type Pane = "files" | "table" | "plan";
 const PANES: Pane[] = ["files", "table", "plan"];
@@ -82,22 +82,24 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 	);
 
 	const forPerson = block?.talk.forPerson ?? 0;
-	const roomBar = (
+	// in the guide the status line says where the room stands, without its button (the folds it opens are not there)
+	const stepNow = snap ? nextStep({ lang, canWrite, models: available.length, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link }) : null;
+	const roomBar = (guided: boolean) => (
 		<div className="fp-roombar">
 			<b className="fp-roomname">{room}</b>
 			<span className={"fp-live" + (live ? " is-live" : "")}>{live ? t.live : t.offline}</span>
 			{row ? <span className="fp-meta">{p.role[row.role]}</span> : null}
 			{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span>{canWrite ? <CloseRoom lang={lang} p={p} room={room} /> : null}</> : null}
 			<span className="fp-spacer" />
-			{snap ? <StatusLine lang={lang} p={p} rid={rid} block={block} run={snap.run} step={nextStep({ lang, canWrite, models: available.length, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link })} /> : null}
-			<span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>
+			{snap && stepNow ? <StatusLine lang={lang} p={p} rid={rid} block={block} run={snap.run} step={guided ? { tone: stepNow.tone, line: stepNow.line } : stepNow} /> : null}
+			{guided ? null : <span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>}
 		</div>
 	);
 	// a new room (or one with a task and no run yet) opens on the guide; "Neue Aufgabe, geführt" opens it for a task
-	const guideState = { canWrite, tasks: blocks.length, ran: !!snap?.run, linked: !!snap?.link, skipped, left, forTask };
+	const guideState = { canWrite, tasks: blocks.length, ran: hadRun(snap?.run, blocks), linked: !!snap?.link, skipped, left, forTask };
 	if (snap && !guideDone && showGuide(guideState)) return (
 		<main className="fp-main fp-guidemain">
-			{roomBar}
+			{roomBar(true)}
 			<Guide key={forTask ? "task" : "room"} lang={lang} p={p} t={t} room={room} rid={rid} login={login} row={row} snap={snap} blocks={blocks} block={block} available={available} sets={r.models?.sets} limits={limits} start={startStep(guideState)} forTask={forTask} skipped={skipped}
 				onSkip={() => { keep("skipped"); setSkipped(true); }} onLeave={() => { keep("left"); setLeft(true); setForTask(false); }} onMade={(id) => { setFocus(id); setTableSel(null); }} onDone={() => { setGuideDone(true); setForTask(false); }} act={act} />
 			{msg ? <p className="fp-error" role="alert">{msg}</p> : null}
@@ -129,7 +131,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 
 	return (
 		<main className={`fp-room fp-room--${pane}${filesOpen ? " fp-room--drawer" : ""}${typing ? " fp-room--typing" : ""}`}>
-			{roomBar}
+			{roomBar(false)}
 			{files}
 			<section className="fp-pane fp-pane--table" aria-label={p.table}>
 				<h2>{p.table} <HelpTip id="table" lang={lang} label={p.table} /></h2>

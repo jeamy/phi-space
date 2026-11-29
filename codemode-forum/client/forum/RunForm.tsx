@@ -63,7 +63,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, sets: named, pic
 	const lights = Object.fromEntries(Object.values(checks ?? {}).map((c) => [c.model, c.light]));
 	const made = modelSets({ models: available, lights, pictures, min: limits.minModels, max: limits.maxModels, named });
 	// the set: the room's models are its own choice; else the room's set; else Stark when it can be made, else Günstig
-	const [setId, setSetId] = useState<SetId | "own">(() => defaults.models?.length ? "own" : defaults.set ?? (!made.strong.why ? "strong" : !made.cheap.why ? "cheap" : "own"));
+	const [setId, setSetId] = useState<SetId | "own">(() => defaults.models?.length ? "own" : defaults.set && !made[defaults.set].why ? defaults.set : !made.strong.why ? "strong" : !made.cheap.why ? "cheap" : "own");
 	const own = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
 	const picked = setId === "own" ? own : made[setId].models;
 	const preset = presetOf(way, rounds, vote);

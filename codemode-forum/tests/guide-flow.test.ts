@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { Snapshot } from "../server/hub.ts";
 import { modelSets } from "../client/lib/model-sets.ts";
 import { presetParams } from "../client/lib/presets.ts";
-import { showGuide, startStep } from "../client/lib/guide.ts";
+import { hadRun, showGuide, startStep } from "../client/lib/guide.ts";
 import { startServer } from "./stack.ts";
 
 const post = async (url: string, path: string, body: unknown) => {
@@ -22,7 +22,7 @@ test("the five steps' requests start a run with the set's models and the way's w
 	const id = `roll-guide-${process.pid}`;
 	// 1 the room: new, so the guide shows from step 1
 	let snap = await get<Snapshot>(srv.url, `/api/rooms/${id}`);
-	const state = (s: Snapshot) => ({ canWrite: true, tasks: s.blocks.length, ran: !!s.run, linked: !!s.link, skipped: false, left: false, forTask: false });
+	const state = (s: Snapshot) => ({ canWrite: true, tasks: s.blocks.length, ran: hadRun(s.run, s.blocks), linked: !!s.link, skipped: false, left: false, forTask: false });
 	assert.deepEqual([showGuide(state(snap)), startStep(state(snap))], [true, 1]);
 	// 2 the workspace, skipped; 3 the task
 	const { blockId } = (await post(srv.url, `/api/rooms/${id}/task`, { brief: "Plan an app that shows the starry sky at a time and place." })).body;

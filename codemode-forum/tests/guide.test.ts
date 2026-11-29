@@ -3,7 +3,7 @@
 // anyway, and a viewer has no guide.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextOpen, showGuide, startStep, stepState, type GuideState, type StepProgress } from "../client/lib/guide.ts";
+import { hadRun, nextOpen, showGuide, startStep, stepState, type GuideState, type StepProgress } from "../client/lib/guide.ts";
 
 const room = (o: Partial<GuideState> = {}): GuideState => ({ canWrite: true, tasks: 0, ran: false, linked: false, skipped: false, left: false, forTask: false, ...o });
 const progress = (o: Partial<StepProgress> = {}): StepProgress => ({ linked: false, skipped: false, taskMade: false, picked: 0, red: 0, min: 3, anyway: false, ...o });
@@ -40,6 +40,13 @@ test("a red model holds step 4 until the person goes on anyway; fewer than three
 	assert.equal(nextOpen(4, progress({ picked: 3, red: 1 })), false);
 	assert.equal(nextOpen(4, progress({ picked: 3, red: 1, anyway: true })), true);
 	assert.equal(nextOpen(4, progress({ picked: 2, anyway: true })), false);
+});
+
+test("a room has had a run: its run is shown, or a task has a document (a run no longer remembered)", () => {
+	assert.equal(hadRun(null, []), false);
+	assert.equal(hadRun(null, [{ doc: null, heads: {} }]), false);
+	assert.equal(hadRun({ runId: "r1" }, [{ doc: null, heads: {} }]), true);
+	assert.equal(hadRun(null, [{ doc: null, heads: { B: 3 } }]), true);
 });
 
 test("the bar of steps", () => {
