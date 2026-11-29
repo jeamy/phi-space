@@ -118,7 +118,7 @@ Nach dieser Seite hast du einen [Raum](help.topic.words#room) angelegt, ihm eine
 
 ## 1 Einen Raum anlegen {#room}
 
-Unter „Räume“ gibst du dem neuen Raum einen Namen, etwa \`sternenhimmel\`, und wählst „Raum anlegen“. Der Raum gehört dir. Wen du dazuholst, steht in [Anmelden](help.topic.signing_in#invite).
+Unter „Räume“ gibst du dem neuen Raum einen Namen, etwa \`sternenhimmel\`, und wählst „Raum anlegen“. Der neue Raum öffnet mit einem geführten Weg in fünf Schritten ([Der erste Lauf](help.topic.first_run#overview)). Der Raum gehört dir. Wen du dazuholst, steht in [Anmelden](help.topic.signing_in#invite).
 
 ## 2 Den Auftrag schreiben {#brief}
 
@@ -152,7 +152,7 @@ After this page you have made a [room](help.topic.words#room), given it a [brief
 
 ## 1 Make a room {#room}
 
-Under "Rooms" you give the new room a name, such as \`starry-sky\`, and choose "Create room". The room belongs to you. Whom you bring in is in [Signing in](help.topic.signing_in#invite).
+Under "Rooms" you give the new room a name, such as \`starry-sky\`, and choose "Create room". The new room opens with a guided path of five steps ([The first run](help.topic.first_run#overview)). The room belongs to you. Whom you bring in is in [Signing in](help.topic.signing_in#invite).
 
 ## 2 Write the brief {#brief}
 
@@ -180,6 +180,52 @@ Under "Plan" the document grows [version](help.topic.words#version) by version. 
 ## 6 Take it with you {#download}
 
 "Result with appendix (.md)" downloads the plan with its decisions as a Markdown file.`,
+		},
+	},
+	{
+		id: "help.topic.first_run",
+		section: "start",
+		plain: true,
+		title: { de: "Der erste Lauf", en: "The first run" },
+		short: {
+			de: "Der geführte Weg eines neuen Raums: Raum, Workspace, Aufgabe, Modelle, Lauf.",
+			en: "The guided path of a new room: room, workspace, task, models, run.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Nach dieser Seite kennst du den geführten Weg, mit dem ein neuer [Raum](help.topic.words#room) öffnet: fünf Schritte bis zum ersten Lauf. Oben steht die Leiste der Schritte, darunter der eine Schritt, unten „Zurück“, „Weiter“ und „Alle Bereiche zeigen“. Wer den Weg verlässt, sieht den Raum mit seinen drei Bereichen wie sonst; der Browser merkt sich das für diesen Raum. Wer nur zusieht, bekommt keinen Weg, nur die [Statuszeile](help.topic.table#status).
+
+## Die fünf Schritte {#steps}
+
+1. **Raum:** sein Name, deine Rolle, wer im Raum ist, und „Personen einladen“ (in den Einstellungen). Du kannst gleich weiter.
+2. **[Workspace](help.topic.words#workspace):** Ein Workspace gibt dem Raum Material zum Lesen und einen Projektordner für das Ergebnis. Als Besitzerin oder Besitzer trägst du die zwei [Ordner](help.topic.words#folder) ein, bittest mit „Einwilligung erbitten“ um die [Freigabe](help.topic.words#grant), prüfst und verbindest. Als Mitglied siehst du, ob der Raum verbunden ist. „Ohne Workspace weiter“ geht ohne.
+3. **Aufgabe:** Plan oder Dokument, sein Name, der [Auftrag](help.topic.words#brief), die Sprache und „Material aus dem Workspace mitnehmen“. Gliederung, Kriterien, Dokumente und Bilder stehen unter „Mehr“. „Aufgabe anlegen“ führt weiter.
+4. **[Modelle](help.topic.words#model):** die zwei Sätze „Stark“ und „Günstig“ mit ihren Ampeln; beim Betreten wird jedes ihrer Modelle kurz geprüft (ein paar Tokens je Modell). „Eigene Auswahl“ steht unter „Erweitert“. Weiter geht es mit mindestens drei Modellen ohne rotes, oder mit „Trotzdem weiter“.
+5. **Lauf:** „Schnell“ oder „Gründlich“, das [Budget](help.topic.words#budget) in Dollar und darunter, was der Lauf voraussichtlich kostet, zum [Listenpreis](help.topic.words#listprice); bei einem Abo zählt er gegen dessen [Kontingent](help.topic.words#quota). „Lauf starten“ beendet den Weg, und der Raum zeigt seine Bereiche mit der Statuszeile.
+
+Lädst du die Seite neu, macht der Weg dort weiter, wo der Raum steht: verbunden oder ohne Workspace weiter bei Schritt 3, eine Aufgabe ohne Lauf bei Schritt 4. Mehr zu den Arbeitsweisen und den Sätzen steht in [Schnell, Gründlich und die Modellsätze](help.topic.runs_and_tables#presets).
+
+## Eine weitere Aufgabe, geführt {#task}
+
+In einem Raum, der schon Aufgaben hat, beginnt „Neue Aufgabe, geführt“ unter „[Tisch](help.topic.words#table)“ denselben Weg bei Schritt 3. Am Tisch arbeitet dann der neue Lauf an der neuen Aufgabe.`,
+			en: `## Overview {#overview}
+
+After this page you know the guided path a new [room](help.topic.words#room) opens with: five steps to its first run at the [table](help.topic.words#table). At the top stands the bar of the steps, below it the one step, at the bottom "Back", "Next" and "Show all panes". Whoever leaves the path sees the room with its three panes as always; the browser remembers that for this room. Whoever only watches gets no path, only the [status line](help.topic.table#status).
+
+## The five steps {#steps}
+
+1. **Room:** its name, your role, who is in the room, and "Invite people" (in the settings). You can go on at once.
+2. **Workspace:** a [workspace](help.topic.words#workspace) gives the room material to read and a project [folder](help.topic.words#folder) for the result. As its owner you enter the two folders, ask for the [grant](help.topic.words#grant) with "Ask for consent", check and link. As a member you see whether the room is linked. "Go on without a workspace" goes without.
+3. **Task:** plan or document, its name, the [brief](help.topic.words#brief), the language and "Take material from the workspace". Outline, criteria, documents and pictures stand under "More". "Create the task" goes on.
+4. **Models:** the two sets "Strong" and "Cheap" with their lights; on entering, each of their [models](help.topic.words#model) is checked briefly (a few tokens a model). "Own choice" stands under "Advanced". It goes on with at least three models and none red, or with "Go on anyway".
+5. **Run:** "Quick" or "Thorough", the [budget](help.topic.words#budget) in dollars and below it what the run is expected to cost, at the [list price](help.topic.words#listprice); with a subscription it counts against its [quota](help.topic.words#quota). "Start run" ends the path, and the room shows its panes with the status line.
+
+When you reload the page, the path goes on where the room stands: linked or without a workspace at step 3, a task without a run at step 4. More on the ways of working and the sets stands in [Quick, Thorough and the sets of models](help.topic.runs_and_tables#presets).
+
+## One more task, guided {#task}
+
+In a room that has tasks already, "New task, guided" under "Table" begins the same path at step 3. At the table the new run then works on the new task.`,
 		},
 	},
 	{
@@ -439,7 +485,7 @@ The plan is carried out outside FORUM. FORUM writes the plan, no code, and write
 
 Im Codemode-Forum arbeiten mindestens drei KI-Modelle an einem gemeinsamen Dokument: einem Plan für einen Auftrag, den du stellst. Die Modelle schreiben Abschnitte, stellen einander Fragen, erheben Einwände, überarbeiten und stimmen ab. Ein Plan gilt als fertig, wenn mehr als die Hälfte der Modelle zustimmt, dass er sich umsetzen lässt.
 
-Neu hier? [Wörter, die hier vorkommen](help.topic.words#overview) erklärt zehn Wörter in je einem Satz, und [Anmelden](help.topic.signing_in#overview) zeigt, wie du hineinkommst und wer deine Räume sieht.
+Neu hier? [Wörter, die hier vorkommen](help.topic.words#overview) erklärt zwölf Wörter in je einem Satz, und [Anmelden](help.topic.signing_in#overview) zeigt, wie du hineinkommst und wer deine Räume sieht.
 
 Die Modelle können dabei in Quellen lesen, die du der Aufgabe mitgibst: hochgeladene Dokumente und ein Git-Repository. Der Zugriff ist **nur lesend**; kein Prozess des Forums schreibt in ein Repository.
 
@@ -475,7 +521,7 @@ Das Forum prüft Tatsachen (gibt es die genannte Datei, steht die zitierte Zeile
 
 In the codemode forum at least three AI models work on one shared document: a plan for a brief you give. The models write sections, ask each other questions, raise objections, revise and vote. A plan counts as done when more than half of the models agree that it can be carried out.
 
-New here? [Words used here](help.topic.words#overview) explains ten words in one sentence each, and [Signing in](help.topic.signing_in#overview) shows how you get in and who sees your rooms.
+New here? [Words used here](help.topic.words#overview) explains twelve words in one sentence each, and [Signing in](help.topic.signing_in#overview) shows how you get in and who sees your rooms.
 
 The models can read in sources you give the task: uploaded documents and a git repository. The access is **read-only**; no process of the forum writes into a repository.
 
@@ -515,13 +561,13 @@ The forum checks facts (is the named file there, does the quoted line stand in i
 		plain: true,
 		title: { de: "Wörter, die hier vorkommen", en: "Words used here" },
 		short: {
-			de: "Zehn Wörter, die in FORUM eine feste Bedeutung haben, mit je einem Satz erklärt.",
-			en: "Ten words that have a fixed meaning in FORUM, each explained in one sentence.",
+			de: "Zwölf Wörter, die in FORUM eine feste Bedeutung haben, mit je einem Satz erklärt.",
+			en: "Twelve words that have a fixed meaning in FORUM, each explained in one sentence.",
 		},
 		body: {
 			de: `## Überblick {#overview}
 
-Nach dieser Seite kennst du die zehn Wörter, mit denen die Hilfe und die Seite arbeiten. Jede andere Hilfeseite verlinkt ein solches Wort beim ersten Vorkommen hierher.
+Nach dieser Seite kennst du die zwölf Wörter, mit denen die Hilfe und die Seite arbeiten. Jede andere Hilfeseite verlinkt ein solches Wort beim ersten Vorkommen hierher.
 
 ## Personen und Orte {#places}
 
@@ -565,10 +611,18 @@ Ein Einwand ist ein Grund, von einem Modell oder von dir, warum sich der Plan so
 
 ### Budget {#budget}
 
-Das Budget sagt, wie viel ein Lauf verbrauchen darf, in Dollar zu Listenpreisen oder in Tokens; ist es aufgebraucht, hält der Lauf an.`,
+Das Budget sagt, wie viel ein Lauf verbrauchen darf, in Dollar zu Listenpreisen oder in Tokens; ist es aufgebraucht, hält der Lauf an.
+
+### Listenpreis {#listprice}
+
+Der Listenpreis ist, was ein Anbieter für eine Million Tokens eines Modells verlangt; FORUM rechnet die Dollar eines Laufs damit.
+
+### Kontingent {#quota}
+
+Das Kontingent ist, was ein Zugang (etwa ein Abo) in einer Zeit verbrauchen darf; ist es aufgebraucht, antwortet das Modell nicht mehr.`,
 			en: `## Overview {#overview}
 
-After this page you know the ten words the help and the page work with. Every other help page links such a word here where it first appears.
+After this page you know the twelve words the help and the page work with. Every other help page links such a word here where it first appears.
 
 ## People and places {#places}
 
@@ -612,7 +666,15 @@ An objection is a reason, from a model or from you, why the plan cannot be carri
 
 ### Budget {#budget}
 
-The budget says how much a run may use, in dollars at list prices or in tokens; when it is used up, the run stops.`,
+The budget says how much a run may use, in dollars at list prices or in tokens; when it is used up, the run stops.
+
+### List price {#listprice}
+
+The list price is what a provider asks for a million tokens of a model; FORUM counts a run's dollars with it.
+
+### Quota {#quota}
+
+The quota is what an access (such as a subscription) may use in a time; when it is used up, the model answers no more.`,
 		},
 	},
 	{
@@ -760,9 +822,9 @@ Die Zahl der Runden sagt, wie oft die Modelle höchstens überarbeiten und absti
 
 ## Was ein Lauf kostet {#budget}
 
-Jeder Aufruf eines Modells verbraucht Tokens, und die meisten Anbieter nennen dafür einen Listenpreis. Das [Budget](help.topic.words#budget) eines Laufs gibst du in Dollar, in Tokens oder in beidem an; was zuerst erreicht ist, hält den Lauf an.
+Jeder Aufruf eines Modells verbraucht Tokens, und die meisten Anbieter nennen dafür einen [Listenpreis](help.topic.words#listprice). Das [Budget](help.topic.words#budget) eines Laufs gibst du in Dollar, in Tokens oder in beidem an; was zuerst erreicht ist, hält den Lauf an.
 
-Unter dem Budget steht vor dem Start, was der Lauf voraussichtlich kostet: in Dollar zu Listenpreisen, von wenig (die Modelle sind sich früh einig) bis viel (jede Runde, jeder Abschnitt überarbeitet), und darunter in Tokens. Unter „Anteil je Modell“ steht, was auf jedes Modell entfällt. Ein Modell, für das der Katalog keinen Preis kennt, sagt „Preis unbekannt“ und zählt nur in Tokens. Ein Modell, das über ein Abo angemeldet ist (etwa „Mit ChatGPT anmelden“), ist markiert: sein Listenpreis dient zur Orientierung, berechnet wird er nicht; es zählt gegen das Kontingent des Abos. Endet eine Grenze den Lauf vor der hohen Schätzung, etwa die des Betriebs in Tokens, sagt eine Zeile, welche und bei wie viel.
+Unter dem Budget steht vor dem Start, was der Lauf voraussichtlich kostet: in Dollar zu Listenpreisen, von wenig (die Modelle sind sich früh einig) bis viel (jede Runde, jeder Abschnitt überarbeitet), und darunter in Tokens. Unter „Anteil je Modell“ steht, was auf jedes Modell entfällt. Ein Modell, für das der Katalog keinen Preis kennt, sagt „Preis unbekannt“ und zählt nur in Tokens. Ein Modell, das über ein Abo angemeldet ist (etwa „Mit ChatGPT anmelden“), ist markiert: sein Listenpreis dient zur Orientierung, berechnet wird er nicht; es zählt gegen das [Kontingent](help.topic.words#quota) des Abos. Endet eine Grenze den Lauf vor der hohen Schätzung, etwa die des Betriebs in Tokens, sagt eine Zeile, welche und bei wie viel.
 
 Während des Laufs steht in seiner Zeile unter „Tisch“ zuerst, was er in Dollar gekostet hat, dann die Tokens, jeweils gegen das Budget, und daneben, was vor dem Start erwartet war. Als Mitglied hält dich das Budget des Raums und das größte, das die Administratorin erlaubt; die Dollar pro Person und Tag zählen wie die Tokens.`,
 			en: `## Overview {#overview}
@@ -802,9 +864,9 @@ The number of rounds says how often at most the models revise and vote.
 
 ## What a run costs {#budget}
 
-Every call of a model uses tokens, and most providers name a list price for them. You give a run's [budget](help.topic.words#budget) in dollars, in tokens or in both; whichever is reached first stops the run.
+Every call of a model uses tokens, and most providers name a [list price](help.topic.words#listprice) for them. You give a run's [budget](help.topic.words#budget) in dollars, in tokens or in both; whichever is reached first stops the run.
 
-Below the budget stands before the start what the run is expected to cost: in dollars at list prices, from little (the models agree early) to much (every round, every section revised), and below that in tokens. Under "Each model's share" stands what falls to each model. A model the catalog has no price for says "price unknown" and counts in tokens only. A model signed in through a subscription (such as "Sign in with ChatGPT") is marked: its list price is a guide, it is not charged; it counts against the subscription's quota. When a limit ends the run before the high estimate, such as the operator's in tokens, a line says which and at how much.
+Below the budget stands before the start what the run is expected to cost: in dollars at list prices, from little (the models agree early) to much (every round, every section revised), and below that in tokens. Under "Each model's share" stands what falls to each model. A model the catalog has no price for says "price unknown" and counts in tokens only. A model signed in through a subscription (such as "Sign in with ChatGPT") is marked: its list price is a guide, it is not charged; it counts against the subscription's [quota](help.topic.words#quota). When a limit ends the run before the high estimate, such as the operator's in tokens, a line says which and at how much.
 
 During the run its line under "Table" shows first what it has cost in dollars, then the tokens, each against the budget, and beside them what was expected before the start. As a member you are held to the room's budget and the largest one the administrator allows; the dollars per person and day count like the tokens.`,
 		},
@@ -2670,6 +2732,8 @@ export const WORDS: Record<string, { de: string[]; en: string[] }> = {
 	version: { de: ["Fassung", "Fassungen"], en: ["version", "versions"] },
 	objection: { de: ["Einwand", "Einwände", "Einwands", "Einwänden"], en: ["objection", "objections"] },
 	budget: { de: ["Budget", "Budgets"], en: ["budget", "budgets"] },
+	listprice: { de: ["Listenpreis", "Listenpreise", "Listenpreisen", "Listenpreises"], en: ["list price", "list prices"] },
+	quota: { de: ["Kontingent", "Kontingente", "Kontingents", "Kontingenten"], en: ["quota", "quotas"] },
 };
 
 /** H2 headings with their {#anchor}, for the table of contents. */

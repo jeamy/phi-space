@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5, 1, 2 and 3 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5, 1, 2, 3 and 6 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -501,6 +501,35 @@ holds step 4 until the person starts anyway; a viewer has no guide. `tests/forum
 task, check, forecast, start) start a run with the set's models and the way's `way` and `rounds`; with the files
 fixture of `tests/files.test.ts` the workspace step links the room. `tests/page.test.ts` holds the moved files like the
 others. The screenshots get the five steps on a desk and on a phone.
+
+**State of 4.6 (2026-11-29):** done, with these differences.
+- The forms moved out of `RoomPlace.tsx` first:
+  - `TaskForm.tsx` (`NewTask`), `RunForm.tsx` (`StartRun`, `CostPreview`, the lights, `askToNotify`), `RoomLink.tsx`
+    and `RoomDefaults.tsx`.
+  - Each takes `guided`: not a fold. In the task form the outline, criteria, documents and pictures go under "Mehr".
+  - In the Tisch pane the folds follow the order of doing: "Workspace", "Neue Aufgabe", "Einen Lauf starten".
+- The run form makes steps 4 and 5 from one form, so the choice of step 4 holds in step 5.
+  - Step 4 checks the models of both sets once on entering (at most five, a few tokens each).
+  - "Trotzdem weiter" lets a red model through.
+- The guide shows in `RoomPlace.tsx`, not `ForumPage.tsx`:
+  - for a room the person may write in, that has had no run and that the person did not leave;
+  - for "Neue Aufgabe, geführt" (from step 3), until its run starts.
+  - "left" and "skipped" are kept in the browser per room (`guideKey`). Step 1 lists who is in the room for its owner
+    and links to the settings for inviting.
+- Help:
+  - the article `help.topic.first_run` ("Der erste Lauf" / "The first run"), linked from the first plan's step 1, and
+    tip `guide`;
+  - the words "Listenpreis" and "Kontingent" (`listprice`, `quota`) in "Wörter, die hier vorkommen", linked in the
+    article on what a run costs.
+- Tests:
+  - `tests/guide.test.ts`;
+  - `tests/guide-flow.test.ts`: the requests of the five steps against the stack, with the fakes, start a run with
+    the cheap set and Schnell's way and rounds;
+  - `tests/page.test.ts` holds the moved files with the others (it reads every file of `client/forum/`).
+- Still open:
+  - the guide's workspace step against the files fixture (the link itself is the fold's, held by `tests/files.test.ts`);
+  - the screenshots of the five steps on a desk and a phone. They need phi-idp, whose port the running preview
+    server of another project holds.
 
 ## 5. Help
 

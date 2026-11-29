@@ -207,6 +207,19 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-ref b, .fp-ref a { overflow-wrap: anywhere; }
 .fp-refadd { display: grid; gap: 6px; margin-top: 8px; }
 .fp-adopt { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+/* the guided path (client/forum/Guide.tsx) */
+.fp-guidemain { max-width: 760px; }
+.fp-guide { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.fp-guide > h2 { margin: 0 0 10px; font-size: 17px; }
+.fp-guidebar { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 12px; }
+.fp-guidestep { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); font-size: 13px; }
+.fp-guiden { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); font-weight: 700; font-size: 12px; }
+.fp-guidestep--now { border-color: var(--accent); color: var(--text-strong); font-weight: 600; }
+.fp-guidestep--now .fp-guiden { background: var(--accent-fill); color: var(--accent-ink); }
+.fp-guidestep--done { color: var(--success); border-color: var(--success); }
+.fp-guidebody { min-height: 120px; }
+.fp-guidenav { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.fp-step { margin: 4px 0; }
 .fp-cost { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
 .fp-cost p { margin: 0; }
 .fp-shares ul { margin: 4px 0 0; padding-left: 18px; }

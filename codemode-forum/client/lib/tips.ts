@@ -5,7 +5,7 @@ import type { Lang } from "./theme.ts";
 
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
-	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "start" | "stop" | "answer" | "say"
+	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "guide" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
@@ -202,6 +202,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "The run may use this many tokens; when the budget is used up, it stops.",
 		},
 		article: "help.topic.table", anchor: "budget",
+	},
+	guide: {
+		text: {
+			de: "Fünf Schritte vom neuen Raum zum ersten Lauf: Raum, Workspace, Aufgabe, Modelle, Lauf. „Alle Bereiche zeigen“ verlässt den Weg; der Raum ist dann wie sonst.",
+			en: "Five steps from a new room to its first run: room, workspace, task, models, run. \"Show all panes\" leaves the path; the room is then as always.",
+		},
+		article: "help.topic.first_run", anchor: "overview",
 	},
 	preset: {
 		text: {
