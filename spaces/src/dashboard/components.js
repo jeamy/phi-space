@@ -154,7 +154,7 @@ class AppDetail extends HTMLElement {
 	get app() { return this._app; }
 	async load() {
 		const a = this._app;
-		if (!a?.online || a.spaces) { this._page = null; defer(this); return; } // an app of every space serves figures only
+		if (!a?.online || a.spaces || a.figures) { this._page = null; defer(this); return; } // an app of every space, or one marked figures, serves figures only
 		const after = this._cursors[this._cursors.length - 1];
 		const q = new URLSearchParams({ limit: "50", ...(after ? { after: String(after) } : {}), ...(this._type ? { type: this._type } : {}) });
 		try {
@@ -181,13 +181,13 @@ class AppDetail extends HTMLElement {
 			return;
 		}
 		const st = a.stats, p = this._page;
-		if (a.spaces) {
+		if (a.spaces || a.figures) {
 			this.innerHTML = `<div class="panel">${head}
 ${kpis(st)}
 ${liveSection(a)}
-${spacesSection(a.spaces)}
+${a.spaces ? spacesSection(a.spaces) : ""}
 ${charts(st, null)}
-<div class="empty">Einträge nicht freigegeben: dieser Dienst liefert nur Kennzahlen (Spaces, Anzahl je Typ, Speicher).</div>
+<div class="empty">Einträge nicht freigegeben: ${a.spaces ? "dieser Dienst liefert nur Kennzahlen (Spaces, Anzahl je Typ, Speicher)" : "die Einträge dieser App sind privat, hier stehen nur Kennzahlen (Anzahl je Typ, Speicher)"}.</div>
 </div>`;
 			this.bindZoom();
 			return;

@@ -115,7 +115,9 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 		host: h, ctx, port: 0, appPollMs: 50,
 		// the first address of "chat" is not there: the second one answers
 		apps: [{ id: "chat", label: "Chat", addresses: [`unix:${join(dir, "missing.sock")}`, `unix:${join(dir, "app.sock")}`] }, { id: "gone", label: "Gone", addresses: [`unix:${join(dir, "missing.sock")}`] },
-			{ id: "posts", label: "Posts", addresses: [`unix:${join(dir, "app.sock")}`], space: "posts" }],
+			{ id: "posts", label: "Posts", addresses: [`unix:${join(dir, "app.sock")}`], space: "posts" },
+			// the forum's rooms: figures only, the entries stay closed on the public page
+			{ id: "private", label: "Private", addresses: [`unix:${join(dir, "app.sock")}`], figures: true }],
 	});
 	try {
 		const { apps } = await (await fetch(`${dash.url}/api/apps`)).json();
@@ -128,6 +130,11 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 		const posts = apps.find((a: { id: string }) => a.id === "posts");
 		assert.equal(posts.alias, "posts");
 		assert.deepEqual(posts.stats.byType, { Post: 1 });
+		const priv = apps.find((a: { id: string }) => a.id === "private");
+		assert.deepEqual([priv.online, priv.figures, priv.stats.entries], [true, true, 4]);
+		const closed = await fetch(`${dash.url}/api/apps/private/entries`);
+		assert.equal(closed.status, 403);
+		assert.equal((await closed.json()).entries, undefined);
 		const gone = apps.find((a: { id: string }) => a.id === "gone");
 		assert.equal(gone.online, false);
 		assert.ok(gone.error);
@@ -145,7 +152,7 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 		// a later write shows up with the next poll
 		await local.write({ type: "Task", fields: { n: 3 } });
 		let entries = 0;
-		for (let i = 0; i < 100 && entries !== 5; i++) {
+		for (let i = 0; i < 250 && entries !== 5; i++) { // up to 5 s: under the whole suite a poll comes late
 			await new Promise((r) => setTimeout(r, 20));
 			entries = (await (await fetch(`${dash.url}/api/apps`)).json()).apps.find((a: { id: string }) => a.id === "chat").stats.entries;
 		}
@@ -176,12 +183,13 @@ test("dashboard: an app's space over its socket shows stats and entry pages; a m
 });
 
 test("dashboard: app specs (DASHBOARD_APPS, --app) take alternatives; a configured id keeps its label and space", () => {
-	const known = [{ id: "world", label: "The world", addresses: ["unix:/w.sock"] }, { id: "shard", label: "A shard", addresses: ["unix:/s.sock"], space: "posts" }];
+	const known = [{ id: "world", label: "The world", addresses: ["unix:/w.sock"] }, { id: "shard", label: "A shard", addresses: ["unix:/s.sock"], space: "posts" }, { id: "forum", label: "FORUM", addresses: ["unix:/f.sock"], figures: true as const }];
 	assert.deepEqual(parseApps("world=unix:/a.sock|tcp:127.0.0.1:3960, mine@posts=tcp:nano:3800, shard=tcp:127.0.0.1:3600", known), [
 		{ id: "world", label: "The world", addresses: ["unix:/a.sock", "tcp:127.0.0.1:3960"] },
 		{ id: "mine", label: "mine", addresses: ["tcp:nano:3800"], space: "posts" },
 		{ id: "shard", label: "A shard", addresses: ["tcp:127.0.0.1:3600"], space: "posts" },
 	]);
+	assert.deepEqual(parseApps("forum=tcp:127.0.0.1:4180", known), [{ id: "forum", label: "FORUM", addresses: ["tcp:127.0.0.1:4180"], figures: true }], "a configured id keeps figures");
 	assert.deepEqual(parseApps("shard=tcp:x:1"), [{ id: "shard", label: "shard", addresses: ["tcp:x:1"] }], "without a configuration no id is known");
 	assert.throws(() => parseApps("nothing"), /id\[@space\]=address/);
 });
@@ -191,9 +199,9 @@ test("dashboard: the configured apps come from a file; none without one, a bad o
 	try {
 		const file = join(dir, "apps.json");
 		assert.deepEqual(loadApps(file), [], "no file, no apps");
-		writeFileSync(file, JSON.stringify({ about: "x", apps: [{ id: "a", label: "A", addresses: [" unix:/a.sock ", "tcp:h:1"] }, { id: "b", label: "B", addresses: ["unix:/b.sock"], space: "*" }] }));
-		assert.deepEqual(loadApps(file), [{ id: "a", label: "A", addresses: ["unix:/a.sock", "tcp:h:1"] }, { id: "b", label: "B", addresses: ["unix:/b.sock"], space: "*" }]);
-		for (const [bad, reason] of [[{}, /no "apps" list/], [{ apps: [{ id: "a=b", label: "A", addresses: ["x"] }] }, /id is a name/], [{ apps: [{ id: "a", label: "A", addresses: [] }] }, /addresses/], [{ apps: [{ id: "a", addresses: ["x"] }] }, /label/], [{ apps: [{ id: "a", label: "A", addresses: ["x"] }, { id: "a", label: "B", addresses: ["y"] }] }, /twice/]] as const) {
+		writeFileSync(file, JSON.stringify({ about: "x", apps: [{ id: "a", label: "A", addresses: [" unix:/a.sock ", "tcp:h:1"] }, { id: "b", label: "B", addresses: ["unix:/b.sock"], space: "*" }, { id: "c", label: "C", addresses: ["unix:/c.sock"], figures: true }, { id: "d", label: "D", addresses: ["unix:/d.sock"], figures: false }] }));
+		assert.deepEqual(loadApps(file), [{ id: "a", label: "A", addresses: ["unix:/a.sock", "tcp:h:1"] }, { id: "b", label: "B", addresses: ["unix:/b.sock"], space: "*" }, { id: "c", label: "C", addresses: ["unix:/c.sock"], figures: true }, { id: "d", label: "D", addresses: ["unix:/d.sock"] }]);
+		for (const [bad, reason] of [[{}, /no "apps" list/], [{ apps: [{ id: "a", label: "A", addresses: ["x"], figures: "yes" }] }, /figures is true or false/], [{ apps: [{ id: "a=b", label: "A", addresses: ["x"] }] }, /id is a name/], [{ apps: [{ id: "a", label: "A", addresses: [] }] }, /addresses/], [{ apps: [{ id: "a", addresses: ["x"] }] }, /label/], [{ apps: [{ id: "a", label: "A", addresses: ["x"] }, { id: "a", label: "B", addresses: ["y"] }] }, /twice/]] as const) {
 			writeFileSync(file, JSON.stringify(bad));
 			assert.throws(() => loadApps(file), reason as RegExp);
 		}

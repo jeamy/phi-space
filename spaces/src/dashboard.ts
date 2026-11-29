@@ -38,19 +38,21 @@ const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".cs
 
 /** A space served by another process. `addresses` (`unix:/path` or `tcp:host:port`, parseTarget) are tried in order
  *  until one answers; the one that answered is tried first next time. `space` names a space of that service by id or
- *  alias (omitted: its default space); `*` takes every space the service lists (`spaces`), each with its stats. */
+ *  alias (omitted: its default space); `*` takes every space the service lists (`spaces`), each with its stats.
+ *  `figures` shows a single space's figures only and never reads its entries (a space whose entries are private, the
+ *  forum's rooms: the page is public); an app of every space is figures only anyway. */
 
 /** The fields of an entry as the dashboard shows them: an entry that marks itself `hidden: true` (a secret of its app,
  *  e.g. the hidden part of an uploaded dataset in the codemode chat) shows only that mark. */
 export const shownFields = (f: unknown): unknown => (f && typeof f === "object" && (f as Record<string, unknown>).hidden === true ? { hidden: true } : f);
 
-export type AppSource = { id: string; label: string; addresses: string[]; space?: string };
+export type AppSource = { id: string; label: string; addresses: string[]; space?: string; figures?: true };
 
 /** The space of an app that takes every space its service lists (`spaces`), each with its stats. */
 const ALL_SPACES = "*";
 
 /** `id[@space]=address[|address…]` entries, comma separated (DASHBOARD_APPS, `--app`); an id of `known` (the configured
- *  apps, `loadApps`) keeps its label, and its space unless one is given. */
+ *  apps, `loadApps`) keeps its label and `figures`, and its space unless one is given. */
 export function parseApps(spec: string, known: readonly AppSource[] = []): AppSource[] {
 	return spec.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
 		const m = /^([^=@\s]+)(?:@([^=\s]+))?=(.+)$/.exec(part);
@@ -59,12 +61,12 @@ export function parseApps(spec: string, known: readonly AppSource[] = []): AppSo
 		if (!addresses.length) throw new Error(`app ${m[1]} has no address`);
 		const k = known.find((d) => d.id === m[1]);
 		const space = m[2] ?? k?.space;
-		return { id: m[1]!, label: k?.label ?? m[1]!, addresses, ...(space ? { space } : {}) };
+		return { id: m[1]!, label: k?.label ?? m[1]!, addresses, ...(space ? { space } : {}), ...(k?.figures ? { figures: true as const } : {}) };
 	});
 }
 
-/** The configured apps of a file (`{ "apps": [{ id, label, addresses, space? }] }`; `space` "*" takes every space its
- *  service lists). The dashboard knows no app of its own: the repository keeps its list in `dashboard.apps.json`
+/** The configured apps of a file (`{ "apps": [{ id, label, addresses, space?, figures? }] }`; `space` "*" takes every
+ *  space its service lists, `figures: true` keeps the entries closed). The dashboard knows no app of its own: the repository keeps its list in `dashboard.apps.json`
  *  (DASHBOARD_APPS_FILE names another). A missing file is no apps. */
 export function loadApps(file: string): AppSource[] {
 	if (!existsSync(file)) return [];
@@ -74,7 +76,7 @@ export function loadApps(file: string): AppSource[] {
 	if (!Array.isArray(apps)) throw new Error(`${file}: no "apps" list`);
 	const seen = new Set<string>();
 	return apps.map((a, i) => {
-		const { id, label, addresses, space } = (a ?? {}) as Record<string, unknown>;
+		const { id, label, addresses, space, figures } = (a ?? {}) as Record<string, unknown>;
 		const where = `${file}: apps[${i}]`;
 		if (typeof id !== "string" || !/^[^=@\s,]+$/.test(id)) throw new Error(`${where}: id is a name without = @ , or space`);
 		if (seen.has(id)) throw new Error(`${where}: id ${id} twice`);
@@ -82,7 +84,8 @@ export function loadApps(file: string): AppSource[] {
 		if (typeof label !== "string" || !label) throw new Error(`${where}: label is a text`);
 		if (!Array.isArray(addresses) || !addresses.length || !addresses.every((x) => typeof x === "string" && x.trim())) throw new Error(`${where}: addresses is a list of addresses`);
 		if (space !== undefined && (typeof space !== "string" || !space)) throw new Error(`${where}: space is a space id or alias, or *`);
-		return { id, label, addresses: addresses.map((x: string) => x.trim()), ...(space ? { space } : {}) };
+		if (figures !== undefined && typeof figures !== "boolean") throw new Error(`${where}: figures is true or false`);
+		return { id, label, addresses: addresses.map((x: string) => x.trim()), ...(space ? { space } : {}), ...(figures ? { figures: true as const } : {}) };
 	});
 }
 
@@ -280,7 +283,7 @@ export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 	const apps = new Map<string, AppEntry>();
 	const history = new StatsHistory({ file: o.historyFile ?? null, now });
 	for (const a of o.apps ?? []) apps.set(a.id, { ...a, addresses: [...a.addresses], address: a.addresses[0]!, online: false, error: null, alias: null, spaceId: null, stats: null, history: [], activity: [], entriesPerMin: 0, checkedAt: 0, conn: null, last: null, views: new Map(), revs: new Map(), round: 0, points: [], proc: null, spentMs: 0 });
-	const appView = (a: AppEntry, full = true): AppState => ({ ...(full ? { series: a.points } : {}), id: a.id, label: a.label, addresses: a.addresses, ...(a.space ? { space: a.space } : {}), address: a.address, online: a.online, error: a.error, alias: a.alias, spaceId: a.spaceId, stats: a.stats, ...(a.spaces ? { spaces: a.spaces } : {}), history: a.history, activity: a.activity, entriesPerMin: a.entriesPerMin, checkedAt: a.checkedAt });
+	const appView = (a: AppEntry, full = true): AppState => ({ ...(full ? { series: a.points } : {}), id: a.id, label: a.label, addresses: a.addresses, ...(a.space ? { space: a.space } : {}), ...(a.figures ? { figures: true as const } : {}), address: a.address, online: a.online, error: a.error, alias: a.alias, spaceId: a.spaceId, stats: a.stats, ...(a.spaces ? { spaces: a.spaces } : {}), history: a.history, activity: a.activity, entriesPerMin: a.entriesPerMin, checkedAt: a.checkedAt });
 	const appList = (): AppState[] => [...apps.values()].map((a) => appView(a));
 	const connectApp = async (a: AppEntry) => {
 		if (!a.conn) {
@@ -441,8 +444,8 @@ export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 		if (appEntries) {
 			const a = apps.get(decodeURIComponent(appEntries[1]!));
 			if (!a) return send(res, 404, { error: "unknown app" });
-			// an app of every space shows its figures only (the help hub's service allows no reads)
-			if (a.space === ALL_SPACES) return send(res, 403, { error: "Einträge nicht freigegeben", app: appView(a, false) });
+			// an app of every space shows its figures only (the help hub's service allows no reads), so does one marked figures
+			if (a.space === ALL_SPACES || a.figures) return send(res, 403, { error: "Einträge nicht freigegeben", app: appView(a, false) });
 			const type = url.searchParams.get("type");
 			const limit = Math.min(200, Math.max(1, Number.parseInt(url.searchParams.get("limit") ?? "50", 10) || 50));
 			const after = Math.min(APP_PAGE_CEILING, Math.max(0, Number.parseInt(url.searchParams.get("after") ?? "0", 10) || 0));

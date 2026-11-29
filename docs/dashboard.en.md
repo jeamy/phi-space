@@ -92,7 +92,7 @@ entry list — no `read`/`take`, so no request claims and no locks. The entry li
 page snapshot stays behind in the Space of the app.
 
 The dashboard knows no app of its own (since 2026-11-16, docs/umstellung-verzeichnisse.en.md): the repository keeps
-the list in `dashboard.apps.json` at its root (`{ "apps": [{ id, label, addresses, space? }] }`), `DASHBOARD_APPS_FILE`
+the list in `dashboard.apps.json` at its root (`{ "apps": [{ id, label, addresses, space?, figures? }] }`), `DASHBOARD_APPS_FILE`
 names another file, and without one it shows no apps. Each configured app has several addresses, tried in this order (the last successful one first): the Unix socket
 of a normal start (`npm start`, `dev`), the loopback port that `docker:local:up` publishes, and on big the
 production address: the local end of the SSH tunnel to nano or the loopback port of a Space running on big.
@@ -100,7 +100,9 @@ production address: the local end of the SSH tunnel to nano or the loopback port
 | App | normal start | `docker:local:up` | big |
 |---|---|---|---|
 | Codemode Chat | `unix:/tmp/codemode-space.sock` | `tcp:127.0.0.1:3810` | `tcp:127.0.0.1:3800` (tunnel to nano) |
-| spaces-mmo · Welt | `unix:/tmp/spaces-mmo-world.sock` | `tcp:127.0.0.1:3960` | `tcp:127.0.0.1:3950` (region West on big, no tunnel) |
+| FORUM (figures only) | `unix:/tmp/codemode-forum-space.sock` | `tcp:127.0.0.1:4190` | `tcp:127.0.0.1:4180` (FORUM's Space) |
+| spaces-mmo · West | `unix:/tmp/spaces-mmo-world.sock` | `tcp:127.0.0.1:3960` | `tcp:127.0.0.1:3950` (region West on big, no tunnel) |
+| spaces-mmo · Nord, Ost, Süd | – | `tcp:127.0.0.1:3962`, `3963`, `3964` | `tcp:127.0.0.1:3952`, `3953`, `3954` (each region's Space on big) |
 | Help · Swarm-Shard | `unix:/tmp/swarm-b.sock` | `tcp:127.0.0.1:3600` | `tcp:127.0.0.1:3600` (tunnel to nano) |
 | Help · Swarm-Hub | `unix:/tmp/swarm-space.sock` | – | `tcp:127.0.0.1:3610` (the hub's swarm Space, its own process on big) |
 | Help · Hub (`@*`) | `unix:/tmp/help-space.sock` | – | `tcp:127.0.0.1:3520` (the hub itself, no tunnel) |
@@ -108,7 +110,7 @@ production address: the local end of the SSH tunnel to nano or the loopback port
 **Public on big:** nginx forwards `https://spaces-stats.eibrain.org` (IPv6 `2a0a:4cc0:c0:62f2:8000::1002`, IPv4
 shared) to `127.0.0.1:8787`, with a Let's Encrypt certificate (webroot `/var/www/acme`, like spaces-mmo), without
 login (since 2026-10-28; the dashboard has only GET endpoints, the hub of the help site returns only figures, the
-accounts store of spaces-mmo is missing). The entries of codemode chat, spaces-mmo world and swarm shard are thereby
+accounts store of spaces-mmo is missing, FORUM shows only figures). The entries of codemode chat, the spaces-mmo regions and swarm shard are thereby
 publicly readable, also account names and messages to individual figures. An entry whose fields say
 `hidden: true` shows only that mark (`shownFields`): the codemode chat marks the hidden part of an uploaded dataset
 so (`CodeData`). `/api/live` without buffering. Site:
@@ -122,7 +124,14 @@ only figures: its role may use `hello`, `stats` and `spaces`, no `readAll`. It h
 as "offline" with its address. Other addresses: `--app chat=tcp:nano:3800 --app welt=unix:/pfad.sock`, or in the `.env`
 `DASHBOARD_APPS=spaces-mmo=tcp:127.0.0.1:3960|unix:/tmp/spaces-mmo-world.sock,codemode-chat=tcp:127.0.0.1:3810`
 (entries separated by comma, alternatives by `|`; `--app` replaces `DASHBOARD_APPS`, both replace the configured apps; a
-configured ID keeps its name and its Space).
+configured ID keeps its name, its Space and `figures`).
+
+**Figures only.** `"figures": true` on a configured app shows the figures of its one Space (count per type, memory,
+activity) and never reads its entries: the entries endpoint answers 403 ("Einträge nicht freigegeben") without asking
+the Space. FORUM is configured so (since 2026-11-29): its Space holds the rooms' briefs, material, documents and
+messages, which only the members may read (help: "FORUM: who can read what"), and the page is public. Since the
+dashboard keeps `figures` of a configured ID, `DASHBOARD_APPS=codemode-forum=tcp:127.0.0.1:4180` stays figures only.
+spaces-files is not listed at all: its tenant Spaces are never exposed.
 
 **Named Spaces.** Without a statement the dashboard queries the default Space of the service. If the data lies in a
 named Space, it is attached to the ID with `@`: `id@space=adresse`. The swarm shard of the help site keeps its posts in the Space
