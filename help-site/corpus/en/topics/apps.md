@@ -69,4 +69,4 @@ Every session is its own named space `chat-session-<id>`. A fork is only a point
 
 A dashboard that shows the spaces of every app live: entries by type, storage, commits per minute and history. It writes nothing and needs no login.
 
-It asks every space over its socket like an ordinary client. The spaces of the help site's hub appear as figures only, because they hold keys and chat messages; the spaces-mmo accounts store is left out. Locally: `npm run dashboard -- --dir <store>`.
+It asks every space over its socket like an ordinary client: FORUM, the four regions of spaces-mmo, codemode chat and the swarm spaces. The page is public, so it shows figures only of every app, never the entries themselves: rooms, messages and players stay unreadable. The spaces-mmo accounts store and the tenant spaces of spaces-files are left out. Locally: `npm run dashboard -- --dir <store>`.

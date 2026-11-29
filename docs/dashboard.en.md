@@ -110,8 +110,10 @@ production address: the local end of the SSH tunnel to nano or the loopback port
 **Public on big:** nginx forwards `https://spaces-stats.eibrain.org` (IPv6 `2a0a:4cc0:c0:62f2:8000::1002`, IPv4
 shared) to `127.0.0.1:8787`, with a Let's Encrypt certificate (webroot `/var/www/acme`, like spaces-mmo), without
 login (since 2026-10-28; the dashboard has only GET endpoints, the hub of the help site returns only figures, the
-accounts store of spaces-mmo is missing, FORUM shows only figures). The entries of codemode chat, the spaces-mmo regions and swarm shard are thereby
-publicly readable, also account names and messages to individual figures. An entry whose fields say
+accounts store of spaces-mmo is missing). Since 2026-11-29 every configured app is figures only (`"figures": true`,
+below): the entries of codemode chat, FORUM, the spaces-mmo regions and the swarm Spaces (account names, messages,
+rooms) are no longer publicly readable; the entry pages are left for a local start with an app of your own (`--app`,
+without `figures`). An entry whose fields say
 `hidden: true` shows only that mark (`shownFields`): the codemode chat marks the hidden part of an uploaded dataset
 so (`CodeData`). `/api/live` without buffering. Site:
 `/etc/nginx/sites-available/spaces-stats.eibrain.org`; the help site links the page with an introduction.
@@ -128,7 +130,7 @@ configured ID keeps its name, its Space and `figures`).
 
 **Figures only.** `"figures": true` on a configured app shows the figures of its one Space (count per type, memory,
 activity) and never reads its entries: the entries endpoint answers 403 ("Einträge nicht freigegeben") without asking
-the Space. FORUM is configured so (since 2026-11-29): its Space holds the rooms' briefs, material, documents and
+the Space. Every configured app is so (since 2026-11-29); FORUM's Space, for one, holds the rooms' briefs, material, documents and
 messages, which only the members may read (help: "FORUM: who can read what"), and the page is public. Since the
 dashboard keeps `figures` of a configured ID, `DASHBOARD_APPS=codemode-forum=tcp:127.0.0.1:4180` stays figures only.
 spaces-files is not listed at all: its tenant Spaces are never exposed.

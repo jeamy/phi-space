@@ -256,7 +256,7 @@ Jede Session ist ein eigener benannter Space \`chat-session-<id>\`. Ein Abzweig 
 
 Ein Dashboard, das die Spaces aller Apps live zeigt: Entries nach Typ, Speicher, Commits pro Minute und Verläufe. Es schreibt nichts und braucht keinen Login.
 
-Es fragt jeden Space wie ein gewöhnlicher Client über seinen Socket ab. Die Spaces des Hubs der Hilfeseite zeigt es nur als Kennzahlen, weil sie Schlüssel und Chat-Nachrichten enthalten; der Konten-Store von spaces-mmo fehlt ganz. Lokal: \`npm run dashboard -- --dir <store>\`.`,
+Es fragt jeden Space wie ein gewöhnlicher Client über seinen Socket ab: FORUM, die vier Regionen von spaces-mmo, Codemode-Chat und die Swarm-Spaces. Die Seite ist öffentlich, deshalb zeigt sie von jeder App nur Kennzahlen, nie die Einträge selbst: Räume, Nachrichten und Spieler bleiben unlesbar. Der Konten-Store von spaces-mmo und die Tenant-Spaces von spaces-files fehlen ganz. Lokal: \`npm run dashboard -- --dir <store>\`.`,
 		},
 		en: {
 			title: "Apps on phi-spaces",
@@ -319,7 +319,7 @@ Every session is its own named space \`chat-session-<id>\`. A fork is only a poi
 
 A dashboard that shows the spaces of every app live: entries by type, storage, commits per minute and history. It writes nothing and needs no login.
 
-It asks every space over its socket like an ordinary client. The spaces of the help site's hub appear as figures only, because they hold keys and chat messages; the spaces-mmo accounts store is left out. Locally: \`npm run dashboard -- --dir <store>\`.`,
+It asks every space over its socket like an ordinary client: FORUM, the four regions of spaces-mmo, codemode chat and the swarm spaces. The page is public, so it shows figures only of every app, never the entries themselves: rooms, messages and players stay unreadable. The spaces-mmo accounts store and the tenant spaces of spaces-files are left out. Locally: \`npm run dashboard -- --dir <store>\`.`,
 		},
 	},
 	{

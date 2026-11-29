@@ -69,4 +69,4 @@ Jede Session ist ein eigener benannter Space `chat-session-<id>`. Ein Abzweig is
 
 Ein Dashboard, das die Spaces aller Apps live zeigt: Entries nach Typ, Speicher, Commits pro Minute und Verläufe. Es schreibt nichts und braucht keinen Login.
 
-Es fragt jeden Space wie ein gewöhnlicher Client über seinen Socket ab. Die Spaces des Hubs der Hilfeseite zeigt es nur als Kennzahlen, weil sie Schlüssel und Chat-Nachrichten enthalten; der Konten-Store von spaces-mmo fehlt ganz. Lokal: `npm run dashboard -- --dir <store>`.
+Es fragt jeden Space wie ein gewöhnlicher Client über seinen Socket ab: FORUM, die vier Regionen von spaces-mmo, Codemode-Chat und die Swarm-Spaces. Die Seite ist öffentlich, deshalb zeigt sie von jeder App nur Kennzahlen, nie die Einträge selbst: Räume, Nachrichten und Spieler bleiben unlesbar. Der Konten-Store von spaces-mmo und die Tenant-Spaces von spaces-files fehlen ganz. Lokal: `npm run dashboard -- --dir <store>`.

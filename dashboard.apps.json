@@ -1,14 +1,14 @@
 {
-  "about": "The app spaces the dashboard shows (src/dashboard.ts, docs/dashboard.en.md): each app's addresses in turn, the unix socket of a plain start, the loopback port docker:local publishes, then the loopback port on big (a tunnel to nano for the chat and the help system, each region's own port for the world). space names a named space of that service, * every space it lists (stats only). The spaces-mmo accounts space (credentials, sessions) is left out on purpose; the help hub serves only figures, and the forum's rooms are private: figures true shows its figures, never its entries (the page is public). DASHBOARD_APPS and --app replace this list; an id of it keeps its label and space.",
+  "about": "The app spaces the dashboard shows (src/dashboard.ts, docs/dashboard.en.md): each app's addresses in turn, the unix socket of a plain start, the loopback port docker:local publishes, then the loopback port on big (a tunnel to nano for the chat and the help system, each region's own port for the world). space names a named space of that service, * every space it lists (stats only). The spaces-mmo accounts space (credentials, sessions) is left out on purpose; the help hub serves only figures, and every other app is figures true (its figures, never its entries): the page is public, the entries hold rooms, messages and players. DASHBOARD_APPS and --app replace this list; an id of it keeps its label and space.",
   "apps": [
-    {"id": "codemode-chat", "label": "Codemode Chat", "addresses": ["unix:/tmp/codemode-space.sock", "tcp:127.0.0.1:3810", "tcp:127.0.0.1:3800"]},
+    {"id": "codemode-chat", "label": "Codemode Chat", "addresses": ["unix:/tmp/codemode-space.sock", "tcp:127.0.0.1:3810", "tcp:127.0.0.1:3800"], "figures": true},
     {"id": "codemode-forum", "label": "FORUM", "addresses": ["unix:/tmp/codemode-forum-space.sock", "tcp:127.0.0.1:4190", "tcp:127.0.0.1:4180"], "figures": true},
-    {"id": "spaces-mmo", "label": "spaces-mmo · West", "addresses": ["unix:/tmp/spaces-mmo-world.sock", "tcp:127.0.0.1:3960", "tcp:127.0.0.1:3950"]},
-    {"id": "spaces-mmo-nord", "label": "spaces-mmo · Nord", "addresses": ["tcp:127.0.0.1:3962", "tcp:127.0.0.1:3952"]},
-    {"id": "spaces-mmo-ost", "label": "spaces-mmo · Ost", "addresses": ["tcp:127.0.0.1:3963", "tcp:127.0.0.1:3953"]},
-    {"id": "spaces-mmo-sued", "label": "spaces-mmo · Süd", "addresses": ["tcp:127.0.0.1:3964", "tcp:127.0.0.1:3954"]},
-    {"id": "help-swarm", "label": "Help · Swarm-Shard", "addresses": ["unix:/tmp/swarm-b.sock", "tcp:127.0.0.1:3600"], "space": "social-swarm"},
-    {"id": "help-swarm-hub", "label": "Help · Swarm-Hub", "addresses": ["unix:/tmp/swarm-space.sock", "tcp:127.0.0.1:3610"], "space": "social-swarm"},
+    {"id": "spaces-mmo", "label": "spaces-mmo · West", "addresses": ["unix:/tmp/spaces-mmo-world.sock", "tcp:127.0.0.1:3960", "tcp:127.0.0.1:3950"], "figures": true},
+    {"id": "spaces-mmo-nord", "label": "spaces-mmo · Nord", "addresses": ["tcp:127.0.0.1:3962", "tcp:127.0.0.1:3952"], "figures": true},
+    {"id": "spaces-mmo-ost", "label": "spaces-mmo · Ost", "addresses": ["tcp:127.0.0.1:3963", "tcp:127.0.0.1:3953"], "figures": true},
+    {"id": "spaces-mmo-sued", "label": "spaces-mmo · Süd", "addresses": ["tcp:127.0.0.1:3964", "tcp:127.0.0.1:3954"], "figures": true},
+    {"id": "help-swarm", "label": "Help · Swarm-Shard", "addresses": ["unix:/tmp/swarm-b.sock", "tcp:127.0.0.1:3600"], "space": "social-swarm", "figures": true},
+    {"id": "help-swarm-hub", "label": "Help · Swarm-Hub", "addresses": ["unix:/tmp/swarm-space.sock", "tcp:127.0.0.1:3610"], "space": "social-swarm", "figures": true},
     {"id": "help-hub", "label": "Help · Hub", "addresses": ["unix:/tmp/help-space.sock", "tcp:127.0.0.1:3520"], "space": "*"}
   ]
 }

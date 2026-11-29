@@ -156,13 +156,14 @@ const INTROS: Record<IntroApp, Intro> = {
 			en: "A dashboard that shows the spaces of every app live: how many entries of which type, how much storage, how many commits per minute.",
 		},
 		what: [
-			{ de: "Je App Kennzahlen, Verlauf und Balken nach Typ und Speicher; bei Codemode-Chat, spaces-mmo und Swarm-Shard auch die Entries selbst.", en: "Per app figures, history and bars by type and storage; for codemode chat, spaces-mmo and the swarm shard also the entries themselves." },
+			{ de: "Je App Kennzahlen, Verlauf und Balken nach Typ und Speicher: FORUM, die vier Regionen von spaces-mmo, Codemode-Chat und die Swarm-Spaces.", en: "Per app figures, history and bars by type and storage: FORUM, the four regions of spaces-mmo, codemode chat and the swarm spaces." },
+			{ de: "Nur Kennzahlen, nie die Einträge selbst: die Seite ist öffentlich, Räume, Nachrichten und Spieler bleiben unlesbar.", en: "Figures only, never the entries themselves: the page is public, so rooms, messages and players stay unreadable." },
 			{ de: "Nur lesend: das Dashboard schreibt nichts und hat keinen Login.", en: "Read-only: the dashboard writes nothing and has no login." },
 		],
 		spaces: [
-			{ de: "Es fragt jeden Space über seinen Socket ab, wie jeder andere Client (stats, readAll); Lesen hinterlässt dort keine Claims.", en: "It asks every space over its socket like any other client (stats, readAll); reading leaves no claims there." },
+			{ de: "Es fragt jeden Space über seinen Socket ab, wie jeder andere Client (stats); Lesen hinterlässt dort keine Claims.", en: "It asks every space over its socket like any other client (stats); reading leaves no claims there." },
 			{ de: "Die Commits pro Minute kommen aus der Revision, die jede Statistik mitliefert.", en: "Commits per minute come from the revision every stats call carries." },
-			{ de: "Der Hub der Hilfeseite zeigt nur Kennzahlen (seine Spaces enthalten Schlüssel und Chat-Nachrichten); der Konten-Store von spaces-mmo fehlt ganz.", en: "The help site's hub shows figures only (its spaces hold keys and chat messages); the spaces-mmo accounts store is left out." },
+			{ de: "Der Hub der Hilfeseite liefert ohnehin nur Kennzahlen (seine Spaces enthalten Schlüssel und Chat-Nachrichten); der Konten-Store von spaces-mmo und die Tenant-Spaces von spaces-files fehlen ganz.", en: "The help site's hub serves figures only anyway (its spaces hold keys and chat messages); the spaces-mmo accounts store and the tenant spaces of spaces-files are left out." },
 		],
 		where: [
 			{ de: "Läuft auf big als systemd-Dienst und erreicht die Spaces auf nano über dieselben Tunnel wie die Apps.", en: "Runs on big as a systemd service and reaches the spaces on nano through the same tunnels as the apps." },
