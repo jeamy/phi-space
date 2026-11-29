@@ -5,7 +5,7 @@ import type { Lang } from "./theme.ts";
 
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
-	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "start" | "stop" | "answer" | "say"
+	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
@@ -200,6 +200,13 @@ export const TIPS: Record<TipId, Tip> = {
 		text: {
 			de: "So viele Tokens darf der Lauf verbrauchen; ist das Budget aufgebraucht, hält er an.",
 			en: "The run may use this many tokens; when the budget is used up, it stops.",
+		},
+		article: "help.topic.table", anchor: "budget",
+	},
+	budgetusd: {
+		text: {
+			de: "So viele Dollar darf der Lauf zu Listenpreisen kosten; was zuerst erreicht ist, Dollar oder Tokens, hält ihn an. Darunter steht, was er voraussichtlich kostet.",
+			en: "The run may cost this many dollars at list prices; whichever is reached first, dollars or tokens, stops it. Below it stands what it is expected to cost.",
 		},
 		article: "help.topic.table", anchor: "budget",
 	},

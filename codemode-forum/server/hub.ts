@@ -9,7 +9,7 @@ import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, saveRoom, type RoomDefaults } from "./settings.ts";
-import { modelInfoOf, spentToday, type ModelInfoView, type Spend } from "./models.ts";
+import { modelInfoOf, spentToday, spentTodayUsd, type ModelInfoView, type Spend } from "./models.ts";
 import { DOC_LIMITS, DocRefused, fullDoc, headOf, StaleSection, versionsOf, writeVersion, type FullDoc, type PlanDoc, type Revision } from "./plandoc.ts";
 import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
@@ -76,6 +76,10 @@ export type Snapshot = { /** Over all runs with both tables: how often each tabl
 	standings: { runs: number; A: number; B: number; tokens: Record<Table, number> }; session: string; blocks: Block[]; run: RunInfo | null; rollcall: Array<Omit<RollCall, "session">>; lines: Line[]; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number };
 	/** The room owner's defaults for a run (settings.ts). */
 	defaults?: RoomDefaults;
+	/** What the run shown was expected to cost when it started (ForumForecast), beside what it used. */
+	forecast?: Forecast | null;
+	/** A member's largest run budget in dollars (0: none), for the start form. */
+	visitorUsd?: number;
 	/** The room's link to a spaces-files workspace (files.ts), if it has one. */
 	link?: Pick<RoomLink, "tenant" | "read" | "project"> | null;
 	/** An encrypted room (room-keys.ts): `locked` while its key is not here, and then the snapshot holds nothing else. */
@@ -324,7 +328,7 @@ export class ForumHub {
 			const sv = (await savesOf(this.host, s.id, t.blockId))[0];
 			return { ...t, saved: sv ? { workspace: sv.workspace, path: sv.path, fileVersion: sv.fileVersion, docVersion: sv.docVersion, table: sv.table, by: sv.by, ts: sv.ts } : null, images: await this.host.count({ type: "TaskImage", fields: { session: s.id, blockId: t.blockId } }), table: TABLE, heads, result: res ? { table: res.table, version: res.version } : null, accepted: acc ? { version: acc.version, by: acc.by, ...(acc.who ? { who: acc.who } : {}), approvals: acc.approvals, of: acc.of, ...(acc.round ? { round: acc.round } : {}) } : null, sources, talk, doc: head ? { table: TABLE, version: head.version, versions: versions.length, bytes: head.bytes, sections: head.sections, check: check ? { ok: check.ok, failures: check.failures } : null } : null };
 		}));
-		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
+		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, visitorUsd: effectiveLimits(await readLimits(this.host)).runBudgetUsd, forecast: run ? (((await this.host.readIfExists({ type: "ForumForecast", fields: { session: s.id, runId: run.runId } }, NO_WAIT))?.fields as { forecast?: Forecast } | undefined)?.forecast ?? null) : null, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
 	}
 
 	/** A room's state for a list of rooms, read without opening the room (no session, no ForumRoom entry): "waiting" while
@@ -696,9 +700,15 @@ export class ForumHub {
 		const cap = visitor && caps.length ? Math.min(...caps) : 0;
 		const tokens = positive(o.budgetTokens) ? Math.floor(positive(o.budgetTokens)!) : room.budgetTokens;
 		const budgetTokens = cap ? Math.min(tokens ?? cap, cap) : tokens;
-		const budget = { ...(budgetTokens ? { tokens: budgetTokens } : {}), ...(positive(o.budgetUsd) ? { usd: positive(o.budgetUsd)! } : {}) };
+		// in dollars the same: never above the administrator's largest (within FORUM_RUN_BUDGET_USD) and the room's
+		const usdCaps = [limitsNow.runBudgetUsd, room.budgetUsd ?? 0].filter((x) => x > 0);
+		const usdCap = visitor && usdCaps.length ? Math.min(...usdCaps) : 0;
+		const usdGiven = positive(o.budgetUsd) ?? room.budgetUsd;
+		const budgetUsd = usdCap ? Math.min(usdGiven ?? usdCap, usdCap) : usdGiven;
+		const budget = { ...(budgetTokens ? { tokens: budgetTokens } : {}), ...(budgetUsd ? { usd: Math.round(budgetUsd * 100) / 100 } : {}) };
 		if (!Object.keys(budget).length) throw new Error("A run needs a budget in tokens or dollars");
 		if (visitor && limitsNow.personTokensPerDay && (await spentToday(this.host, visitor.ip)) >= limitsNow.personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY); try again tomorrow");
+		if (visitor && limitsNow.personUsdPerDay && (await spentTodayUsd(this.host, visitor.ip)) >= limitsNow.personUsdPerDay) throw new Error("The dollars of today for your address are used up (FORUM_USD_PER_IP_DAY); try again tomorrow");
 		// the way of working: the models take turns (table A), or all write at the same time and review each other
 		// (table B), in at most `rounds` rounds
 		const table: Table = o.way === "parallel" ? "B" : "A", rounds = Math.min(MAX_ROUNDS, Math.max(0, Math.floor(Number(o.rounds ?? (o.way === "parallel" || o.way === "turns" || o.way === "both" ? 2 : 0))) || 0)), both = o.way === "both";
@@ -718,6 +728,8 @@ export class ForumHub {
 		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
 		// a request that was refused above started nothing and does not count
 		if (!this.#allow(s, "run", 6)) throw new Error("Too many runs, slow down");
+		// what the run is expected to cost, kept beside it (the page shows it beside what it used)
+		const expected = await this.forecast(s.id, { blockId: task.blockId, models, way: both ? "both" : table === "B" ? "parallel" : "turns", rounds, vote, budgetTokens: budget.tokens, budgetUsd: budget.usd }).catch(() => null);
 		await this.#trimLines(s);
 		// checked and written under the room's lock and in one transaction: the ForumRun is unique per room, so of two
 		// requests only one starts a run; the agent processes carry it out (model calls by the model process)
@@ -727,6 +739,7 @@ export class ForumHub {
 			const t = await this.host.createTransaction(30_000);
 			try {
 				await startSpaceRun(this.host, t.id, this.#ttl, { session: s.id, params });
+				if (expected) await this.host.write({ type: "ForumForecast", fields: { session: s.id, runId: params.runId, forecast: expected, ts: Date.now() } as never }, t.id, this.#ttl);
 				await systemLine(this.host, t.id, this.#ttl, s.id, vote ? `Vote started at table ${table}: one closing round of ballots on the document as it is, no revisions: ${models.length} models, budget ${limits}` : both ? `Run started at both tables (A: the models take turns, B: all write; ${rounds} round${rounds === 1 ? "" : "s"} each, ${Math.round(TABLE_SHARE * 100)} % of the budget each, then the comparison and the final round): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}` : `Run started at table ${table} (${table === "B" ? `all write, ${rounds} review round${rounds === 1 ? "" : "s"}` : rounds ? `the models take turns, ${rounds} round${rounds === 1 ? "" : "s"}` : "one model writes"}): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}`);
 				await this.host.commit(t.id);
 			} catch (e) {
@@ -775,7 +788,7 @@ export class ForumHub {
 
 	/** What a run would cost (forecast.ts), for the start form: its calls, tokens and (at list prices) dollars, at least
 	 *  and at most. */
-	async forecast(id: string, o: { blockId?: unknown; models?: unknown; way?: unknown; rounds?: unknown; vote?: unknown }): Promise<Forecast & { sections: number }> {
+	async forecast(id: string, o: { blockId?: unknown; models?: unknown; way?: unknown; rounds?: unknown; vote?: unknown; budgetTokens?: unknown; budgetUsd?: unknown; client?: { ip: string; admin: boolean } }): Promise<Forecast & { sections: number }> {
 		const s = await this.session(id), tasks = await this.#tasks(s.id);
 		const task = o.blockId ? tasks.find((t) => t.blockId === String(o.blockId)) : tasks.at(-1);
 		const models = [...new Set((Array.isArray(o.models) ? o.models : []).map(String))];
@@ -789,23 +802,31 @@ export class ForumHub {
 		for (const k of new Set(spends.map((x) => x.kind))) { const of = spends.filter((x) => x.kind === k); if (of.length >= 3) measured[k as CallKind] = Math.round(of.reduce((a, x) => a + x.tokens, 0) / of.length); }
 		const { info } = await this.modelInfo();
 		const usdPerM = models.map((m) => info.models.find((x) => x.label === m)?.usdPerM ?? 0);
-		return { ...forecast({ models: Math.max(models.length, 1), way, rounds, vote, sections, written: !!head && !head.sections.some((x) => x.rev === 1), measured, usdPerM }), sections };
+		const priced = models.map((label) => { const m = info.models.find((x) => x.label === label); return { label, ...(m?.usdPerM ? { usdPerM: m.usdPerM } : {}), ...(m?.subscription ? { subscription: true } : {}) }; });
+		// the limits a start would hold the run to (startRun): its budget, a member's within the largest ones
+		const room = await readRoom(this.host, s.id), lim = effectiveLimits(await readLimits(this.host)), member = o.client && !o.client.admin;
+		const num = (v: unknown) => { const n = Number(v); return v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n > 0 ? n : undefined; };
+		const least = (xs: Array<number | undefined>) => { const ys = xs.filter((x): x is number => !!x && x > 0); return ys.length ? Math.min(...ys) : undefined; };
+		const tokens = member ? least([num(o.budgetTokens) ?? room.budgetTokens ?? lim.runBudgetTokens, lim.runBudgetTokens, room.budgetTokens]) : num(o.budgetTokens) ?? room.budgetTokens;
+		const usd = member ? least([num(o.budgetUsd) ?? room.budgetUsd ?? lim.runBudgetUsd, lim.runBudgetUsd, room.budgetUsd]) : num(o.budgetUsd) ?? room.budgetUsd;
+		return { ...forecast({ models: Math.max(models.length, 1), way, rounds, vote, sections, written: !!head && !head.sections.some((x) => x.rev === 1), measured, usdPerM, priced, limits: { ...(tokens ? { tokens } : {}), ...(usd ? { usd } : {}) } }), sections };
 	}
 
 	/** The room's defaults for a run, with the limits a member's run is held to now. */
-	async roomSettings(id: string): Promise<{ defaults: RoomDefaults; ceilings: { runBudgetTokens: number; personWaitS: number }; allowed: string[] }> {
+	async roomSettings(id: string): Promise<{ defaults: RoomDefaults; ceilings: { runBudgetTokens: number; runBudgetUsd: number; personWaitS: number }; allowed: string[] }> {
 		const s = await this.session(id);
 		const { info } = await this.modelInfo();
-		return { defaults: await readRoom(this.host, s.id), ceilings: { runBudgetTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens, personWaitS: ceilings().personWaitS }, allowed: info.enabled && info.on ? info.models.map((m) => m.label) : [] };
+		const lim = effectiveLimits(await readLimits(this.host));
+		return { defaults: await readRoom(this.host, s.id), ceilings: { runBudgetTokens: lim.runBudgetTokens, runBudgetUsd: lim.runBudgetUsd, personWaitS: ceilings().personWaitS }, allowed: info.enabled && info.on ? info.models.map((m) => m.label) : [] };
 	}
 
 	/** The owner sets the room's defaults (checked against the ceilings of now); a line in the room says who and what. */
 	async saveRoomSettings(id: string, by: string, b: Record<string, unknown>): Promise<RoomDefaults> {
 		const s = await this.session(id);
 		const now = await this.roomSettings(s.id);
-		const d = checkRoom(b, { allowed: now.allowed, runCeiling: now.ceilings.runBudgetTokens });
+		const d = checkRoom(b, { allowed: now.allowed, runCeiling: now.ceilings.runBudgetTokens, usdCeiling: now.ceilings.runBudgetUsd });
 		await saveRoom(this.host, s.id, by, d);
-		const said = [d.models ? `models ${d.models.join(", ")}` : "", d.way ? `way ${d.way}` : "", d.rounds !== undefined ? `${d.rounds} rounds` : "", d.perModel ? `${d.perModel} agents per model` : "", d.budgetTokens ? `budget ${d.budgetTokens} tokens` : "", d.personWaitS !== undefined ? `waits ${d.personWaitS} s for the person` : "", d.research ? "research allowed" : ""].filter(Boolean).join("; ");
+		const said = [d.models ? `models ${d.models.join(", ")}` : "", d.way ? `way ${d.way}` : "", d.rounds !== undefined ? `${d.rounds} rounds` : "", d.perModel ? `${d.perModel} agents per model` : "", d.budgetTokens ? `budget ${d.budgetTokens} tokens` : "", d.budgetUsd ? `budget $${d.budgetUsd}` : "", d.personWaitS !== undefined ? `waits ${d.personWaitS} s for the person` : "", d.research ? "research allowed" : ""].filter(Boolean).join("; ");
 		await systemLine(this.host, null, this.#ttl, s.id, `${by} set the room's defaults: ${said || "none"}`);
 		this.push(s);
 		return d;

@@ -11,6 +11,10 @@ export const runBudgetTokens = () => Math.floor(envNumber("FORUM_RUN_BUDGET_TOKE
 /** Tokens the runs one client (IP) starts may use per day together (FORUM_TOKENS_PER_IP_DAY, default 1 000 000;
  *  0 = no limit), so one visitor cannot use up the day's model calls of everyone. Admin runs do not count. */
 export const ipTokensPerDay = () => Math.floor(envNumber("FORUM_TOKENS_PER_IP_DAY", 1_000_000));
+/** A member's largest run budget in dollars (FORUM_RUN_BUDGET_USD, default 0 = none), at list prices. */
+export const runBudgetUsd = () => envNumber("FORUM_RUN_BUDGET_USD", 0);
+/** Dollars at list prices the runs of one client (IP) may use per day together (FORUM_USD_PER_IP_DAY, 0 = none). */
+export const ipUsdPerDay = () => envNumber("FORUM_USD_PER_IP_DAY", 0);
 /** How long an agent waits for the answer of a model call (FORUM_MODEL_WAIT_S, default 600 s): longer than the
  *  model process's worst case (a full minute window, the queue of calls, the call itself). */
 export const modelWaitMs = () => Math.round(envNumber("FORUM_MODEL_WAIT_S", 600) * 1000);

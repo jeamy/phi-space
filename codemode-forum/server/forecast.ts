@@ -17,8 +17,19 @@ export type ForecastInput = {
 	measured?: Partial<Record<CallKind, number>>;
 	/** The models' blended list prices per million tokens (none: no dollar figure). */
 	usdPerM?: number[];
+	/** The models by label, with their price (none: unknown) and whether their access is a subscription. */
+	priced?: Array<{ label: string; usdPerM?: number; subscription?: boolean }>;
+	/** The limits the run is held to: its budget and, for a member, the largest the operator allows. */
+	limits?: { tokens?: number; usd?: number };
 };
-export type Forecast = { calls: { low: number; high: number }; tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean };
+export type ModelShare = { label: string; tokens: { low: number; high: number }; usd?: { low: number; high: number }; subscription?: true; unknown?: true };
+export type Forecast = { calls: { low: number; high: number }; tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean;
+	/** Each model's share: about the same number of calls each. */
+	perModel?: ModelShare[];
+	/** Some models have no price: the dollars count only those that have one. */
+	usdPartial?: true;
+	/** The limit that ends the run before its high estimate, and about where in the other unit. */
+	binding?: { by: "tokens" | "usd"; tokens: number; usd?: number } };
 
 type Calls = Partial<Record<CallKind, number>>;
 const add = (a: Calls, b: Calls): Calls => { const o = { ...a }; for (const [k, v] of Object.entries(b) as Array<[CallKind, number]>) o[k] = (o[k] ?? 0) + v; return o; };
@@ -54,5 +65,19 @@ export function forecast(i: ForecastInput): Forecast {
 	const prices = (i.usdPerM ?? []).filter((x) => x > 0);
 	// every model makes about the same share of the calls: the average of their prices
 	const price = prices.length === n && n > 0 ? prices.reduce((a, b) => a + b, 0) / n : 0;
-	return { calls: { low: count(low), high: count(high) }, tokens, ...(price ? { usd: { low: (tokens.low * price) / 1e6, high: (tokens.high * price) / 1e6 } } : {}), measured: !!i.measured && Object.keys(i.measured).length > 0 };
+	const out: Forecast = { calls: { low: count(low), high: count(high) }, tokens, ...(price ? { usd: { low: (tokens.low * price) / 1e6, high: (tokens.high * price) / 1e6 } } : {}), measured: !!i.measured && Object.keys(i.measured).length > 0 };
+	if (!i.priced?.length) return out;
+	// by model: an equal share of the tokens, at its own price
+	const share = { low: Math.round(tokens.low / i.priced.length), high: Math.round(tokens.high / i.priced.length) };
+	out.perModel = i.priced.map((m) => ({ label: m.label, tokens: share, ...(m.usdPerM ? { usd: { low: (share.low * m.usdPerM) / 1e6, high: (share.high * m.usdPerM) / 1e6 } } : { unknown: true as const }), ...(m.subscription ? { subscription: true as const } : {}) }));
+	const known = out.perModel.filter((m) => m.usd);
+	if (known.length) out.usd = { low: known.reduce((a, m) => a + m.usd!.low, 0), high: known.reduce((a, m) => a + m.usd!.high, 0) };
+	else delete out.usd;
+	if (known.length && known.length < out.perModel.length) out.usdPartial = true;
+	// the limit reached first on the way to the high estimate
+	const usdPerToken = out.usd && tokens.high > 0 ? out.usd.high / tokens.high : 0;
+	const atTokens = i.limits?.tokens && i.limits.tokens < tokens.high ? i.limits.tokens : Infinity;
+	const atUsd = i.limits?.usd && usdPerToken && i.limits.usd < out.usd!.high ? i.limits.usd / usdPerToken : Infinity;
+	if (atTokens < Infinity || atUsd < Infinity) out.binding = atTokens <= atUsd ? { by: "tokens", tokens: atTokens, ...(usdPerToken ? { usd: atTokens * usdPerToken } : {}) } : { by: "usd", tokens: Math.round(atUsd), usd: i.limits!.usd! };
+	return out;
 }

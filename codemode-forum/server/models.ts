@@ -26,6 +26,10 @@ export async function modelInfoOf(space: SpaceLike): Promise<ModelInfoView> {
 
 /** A paid model call as the space keeps it for a day. */
 export type Spend = { ip: string; admin: boolean; day: string; tokens: number; costUsd: number; model: string; kind: string; session: string; ts: number };
+/** Dollars (at list prices) the visitor calls of an address used today (an admin's calls do not count). */
+export async function spentTodayUsd(space: SpaceLike, ip: string): Promise<number> {
+	return (await space.readAll({ type: "Spend", fields: { ip, admin: false, day: today() } }, { limit: 5000 })).reduce((n, e) => n + Number((e.fields as { costUsd?: unknown }).costUsd ?? 0), 0);
+}
 /** Tokens the visitor calls of an address used today (its Spend entries; an admin's calls do not count). */
 export async function spentToday(space: SpaceLike, ip: string): Promise<number> {
 	return (await space.readAll({ type: "Spend", fields: { ip, admin: false, day: today() } }, { limit: 5000 })).reduce((n, e) => n + Number((e.fields as { tokens?: unknown }).tokens ?? 0), 0);

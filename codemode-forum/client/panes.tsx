@@ -6,7 +6,7 @@ import { api } from "./lib/api.ts";
 import { diffCount, diffText, withContext, type Line } from "./lib/diff.ts";
 import { Act, Area, Choice, Field } from "./forum/controls.tsx";
 import { authHeaders } from "./lib/me.ts";
-import type { Answer, Block, Message, Objection, Outcome, PlanView, RunInfo, Snapshot, Table, Talk, TaskPicture } from "./lib/forum-types.ts";
+import type { Answer, Block, Forecast, Message, Objection, Outcome, PlanView, RunInfo, Snapshot, Table, Talk, TaskPicture } from "./lib/forum-types.ts";
 import type { Lang } from "./lib/theme.ts";
 import { renderSection } from "./lib/safe-markdown.ts";
 import type { ScriptRunView } from "./forum/Scripts.tsx";
@@ -394,7 +394,7 @@ export function TalkPane({ t, lang, block, said, docTables, shown, name, who, th
 }
 
 /** A run on the task shown: its state in numbers, the two tables of a run with both, and the roll call. */
-export function RunPanel({ t, locale, runHere, table, answers }: { t: Text; locale: string; runHere: RunInfo; table: string[]; answers: Map<string, Answer> }) {
+export function RunPanel({ t, locale, runHere, table, answers, forecast }: { t: Text; locale: string; runHere: RunInfo; table: string[]; answers: Map<string, Answer>; forecast?: Forecast | null }) {
 	return (
 		<div className="panel">
 			<h2>{t.run}</h2>
@@ -405,7 +405,9 @@ export function RunPanel({ t, locale, runHere, table, answers }: { t: Text; loca
 				{runHere.turn ? <span className="pill">{runHere.aliases[runHere.turn] ?? "?"} {t.hasTurn}</span> : null}
 				{runHere.doc ? <span className="pill">{t.written(runHere.doc.written, runHere.doc.sections)}</span> : null}
 				<span className="pill">{t.items(runHere.items.done, runHere.items.open)}</span>
-				<span className="pill">{runHere.usage.tokens.toLocaleString(locale)}{runHere.budget.tokens ? ` / ${runHere.budget.tokens.toLocaleString(locale)}` : ""} Tokens{runHere.usage.costUsd ? ` · $${runHere.usage.costUsd.toFixed(4)}` : ""}{runHere.budget.usd ? ` / $${runHere.budget.usd}` : ""}</span>
+				{runHere.usage.costUsd || runHere.budget.usd ? <span className="pill">${(runHere.usage.costUsd ?? 0).toFixed(2)}{runHere.budget.usd ? ` / $${runHere.budget.usd.toFixed(2)}` : ""}</span> : null}
+				<span className="pill">{runHere.usage.tokens.toLocaleString(locale)}{runHere.budget.tokens ? ` / ${runHere.budget.tokens.toLocaleString(locale)}` : ""} Tokens</span>
+				{forecast ? <span className="pill">{t.expected}: {forecast.usd ? `$${forecast.usd.low.toFixed(2)}–$${forecast.usd.high.toFixed(2)} · ` : ""}{forecast.tokens.low.toLocaleString(locale)}–{forecast.tokens.high.toLocaleString(locale)} Tokens</span> : null}
 				{runHere.ballots ? <span className="pill">{t.byMajority(runHere.ballots.approve, runHere.ballots.of)} {t.approve}</span> : null}
 				{runHere.closing ? <span className="pill">{t.closingRound}</span> : null}
 				{runHere.roundsBefore ? <span className="pill">{t.roundsTotal(runHere.roundsBefore + (runHere.round ?? 0), runHere.roundsBefore)}</span> : null}

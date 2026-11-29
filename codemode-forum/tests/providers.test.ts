@@ -62,16 +62,24 @@ test("seal: an answer opens only with the login's key, for the prompt it was sea
 });
 
 test("ceilings: a value above the operator's is refused, one saved below a ceiling lowered later is cut to it", () => {
-	const c = { perMin: 20, perDay: 500, personTokensPerDay: 1_000_000, runBudgetTokens: 300_000, personWaitS: 120 };
+	const c = { perMin: 20, perDay: 500, personTokensPerDay: 1_000_000, runBudgetTokens: 300_000, personUsdPerDay: 5, runBudgetUsd: 2, personWaitS: 120 };
 	assert.throws(() => checkLimits({ perMin: 21 }, c), /above the operator's ceiling 20/);
 	assert.throws(() => checkLimits({ runBudgetTokens: 300_001 }, c), /above the operator's ceiling/);
 	assert.deepEqual(checkLimits({ perMin: 10, runBudgetTokens: 200_000 }, c), { perMin: 10, runBudgetTokens: 200_000 });
-	assert.deepEqual(effectiveLimits({ perMin: 10, runBudgetTokens: 200_000 }, { ...c, perMin: 5, runBudgetTokens: 100_000 }), { perMin: 5, perDay: 500, personTokensPerDay: 1_000_000, runBudgetTokens: 100_000 });
+	assert.deepEqual(effectiveLimits({ perMin: 10, runBudgetTokens: 200_000 }, { ...c, perMin: 5, runBudgetTokens: 100_000 }), { perMin: 5, perDay: 500, personTokensPerDay: 1_000_000, runBudgetTokens: 100_000, personUsdPerDay: 5, runBudgetUsd: 2 });
 	// a token ceiling of 0 is none: any value stands
 	assert.deepEqual(checkLimits({ runBudgetTokens: 5_000_000 }, { ...c, runBudgetTokens: 0 }), { runBudgetTokens: 5_000_000 });
 	assert.throws(() => checkRoom({ personWaitS: 121 }, { allowed: [], runCeiling: 0, c }), /above the operator's ceiling 120/);
 	assert.throws(() => checkRoom({ budgetTokens: 50_000 }, { allowed: [], runCeiling: 40_000, c }), /above the operator's ceiling 40000/);
 	assert.throws(() => checkRoom({ models: ["a/1", "a/2"] }, { allowed: ["a/1", "a/2"], runCeiling: 0, c }), /3 to 5/);
+	// the dollar ceilings the same way: refused above, cut when lowered later; to the cent
+	assert.throws(() => checkLimits({ runBudgetUsd: 2.5 }, c), /above the operator's ceiling 2/);
+	assert.deepEqual(checkLimits({ runBudgetUsd: 1.234, personUsdPerDay: 4 }, c), { runBudgetUsd: 1.23, personUsdPerDay: 4 });
+	assert.deepEqual(effectiveLimits({ runBudgetUsd: 1.5 }, { ...c, runBudgetUsd: 1 }).runBudgetUsd, 1);
+	assert.throws(() => checkLimits({ runBudgetUsd: 0 }, c), /from 0.01/);
+	assert.deepEqual(checkLimits({ runBudgetUsd: 50 }, { ...c, runBudgetUsd: 0 }), { runBudgetUsd: 50 });
+	assert.throws(() => checkRoom({ budgetUsd: 3 }, { allowed: [], runCeiling: 0, usdCeiling: 2, c }), /above the operator's ceiling 2/);
+	assert.deepEqual(checkRoom({ budgetUsd: 1.5 }, { allowed: [], runCeiling: 0, usdCeiling: 2, c }), { budgetUsd: 1.5 });
 });
 
 test("a key login through every kind of prompt; the key crosses sealed and is nowhere in the space's file; removal", async () => {

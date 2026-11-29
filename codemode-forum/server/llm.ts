@@ -37,7 +37,7 @@ const slotWaiters: Array<() => void> = [];
 /** `images`: the model takes pictures (pi-ai: its `input` includes "image"). */
 /** `usdPerM`: the model's list price per million tokens, blended as a run's calls are made of input mostly (4 to 1);
  *  a guide only, and not what is paid when the access is a subscription. */
-export type LlmInfo = { enabled: boolean; on: boolean; models: { id: string; label: string; images?: boolean; usdPerM?: number }[] };
+export type LlmInfo = { enabled: boolean; on: boolean; models: { id: string; label: string; images?: boolean; usdPerM?: number; subscription?: boolean }[] };
 export type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean;
 	/** Models a subscription's sign-in does not reach (its reach check, ProviderReach), each with the cause. */
 	unreachable?: Array<{ label: string; cause: string; error: string }> };
@@ -196,7 +196,11 @@ export async function llmInfo(): Promise<LlmInfo> {
 	const s = await sharedModel();
 	if (!s) return { enabled: false, on: false, models: [] };
 	const blended = (m: any) => 0.8 * num(m.cost?.input) + 0.2 * num(m.cost?.output);
-	return { enabled: true, on, models: whitelist(await s.models.getAvailable()).map((m) => ({ id: String(m.id), label: labelOf(m), ...(takesImages(m) ? { images: true } : {}), ...(blended(m) > 0 ? { usdPerM: Math.round(blended(m) * 1000) / 1000 } : {}) })) };
+	const models = whitelist(await s.models.getAvailable());
+	// a subscription's models: their list price is a guide, not a bill
+	const subs = new Set<string>();
+	for (const p of new Set(models.map((m) => String(m.provider)))) if (await isSubscription(p)) subs.add(p);
+	return { enabled: true, on, models: models.map((m) => ({ id: String(m.id), label: labelOf(m), ...(takesImages(m) ? { images: true } : {}), ...(blended(m) > 0 ? { usdPerM: Math.round(blended(m) * 1000) / 1000 } : {}), ...(subs.has(String(m.provider)) ? { subscription: true } : {}) })) };
 }
 
 /** Labels (`provider/id`) of the models that may take part in a run. */

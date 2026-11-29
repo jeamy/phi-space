@@ -31,6 +31,32 @@ test("the forecast grows with rounds, models and the way, a vote is the cheapest
 	assert.ok(Math.abs(usd.low - (two.tokens.low * 2) / 1e6) < 1e-9);
 });
 
+test("the preview by model: each a share, a subscription marked, a model without a price in tokens, the limit that ends the run first", () => {
+	const base = { models: 3, way: "parallel" as const, rounds: 2, sections: 5, written: false };
+	const all = forecast(base);
+	const f = forecast({ ...base, priced: [{ label: "a", usdPerM: 2 }, { label: "b", usdPerM: 4, subscription: true }, { label: "c" }] });
+	assert.equal(f.perModel!.length, 3);
+	assert.deepEqual(f.perModel!.map((m) => [m.label, !!m.usd, !!m.subscription, !!m.unknown]), [["a", true, false, false], ["b", true, true, false], ["c", false, false, true]]);
+	// an equal share of the tokens each; the dollars count the two with a price, and say so
+	assert.equal(f.perModel![0]!.tokens.high, Math.round(all.tokens.high / 3));
+	assert.ok(Math.abs(f.usd!.high - (f.perModel![0]!.tokens.high * 6) / 1e6) < 1e-9);
+	assert.equal(f.usdPartial, true);
+	assert.equal(forecast({ ...base, priced: [{ label: "c" }] }).usd, undefined);
+	// both tables cost more than one
+	assert.ok(forecast({ ...base, way: "both", priced: [{ label: "a", usdPerM: 2 }] }).usd!.high > forecast({ ...base, priced: [{ label: "a", usdPerM: 2 }] }).usd!.high);
+	// the limit reached first on the way to the high estimate: tokens, with about the dollars there; or the dollars
+	const priced = [{ label: "a", usdPerM: 2 }, { label: "b", usdPerM: 2 }, { label: "c", usdPerM: 2 }];
+	const high = forecast({ ...base, priced }).usd!.high;
+	const byTokens = forecast({ ...base, priced, limits: { tokens: 10_000, usd: high * 2 } }).binding!;
+	assert.deepEqual([byTokens.by, byTokens.tokens], ["tokens", 10_000]);
+	assert.ok(Math.abs(byTokens.usd! - 10_000 * 2 / 1e6) < 1e-9);
+	const byUsd = forecast({ ...base, priced, limits: { tokens: all.tokens.high * 2, usd: high / 2 } }).binding!;
+	assert.deepEqual([byUsd.by, byUsd.usd], ["usd", high / 2]);
+	assert.ok(Math.abs(byUsd.tokens - all.tokens.high / 2) <= 1);
+	// a budget above the high estimate ends nothing early
+	assert.equal(forecast({ ...base, priced, limits: { tokens: all.tokens.high * 2, usd: high * 2 } }).binding, undefined);
+});
+
 test("a failed check is sorted into a reason", () => {
 	assert.deepEqual(["429 Too Many Requests", "You exceeded your current quota", "Unsupported parameter: 'reasoning_effort'", "The model gpt-x does not exist or you do not have access", "model fake/x is not allowed", "the model process did not answer in time", "empty answer"].map(checkReason), ["rate", "quota", "param", "catalog", "catalog", "timeout", "other"]);
 });

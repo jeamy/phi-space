@@ -565,7 +565,7 @@ Ein Einwand ist ein Grund, von einem Modell oder von dir, warum sich der Plan so
 
 ### Budget {#budget}
 
-Das Budget sagt, wie viele Modellaufrufe ein Lauf verbrauchen darf; ist es aufgebraucht, hält der Lauf an.`,
+Das Budget sagt, wie viel ein Lauf verbrauchen darf, in Dollar zu Listenpreisen oder in Tokens; ist es aufgebraucht, hält der Lauf an.`,
 			en: `## Overview {#overview}
 
 After this page you know the ten words the help and the page work with. Every other help page links such a word here where it first appears.
@@ -612,7 +612,7 @@ An objection is a reason, from a model or from you, why the plan cannot be carri
 
 ### Budget {#budget}
 
-The budget says how many model calls a run may use; when it is used up, the run stops.`,
+The budget says how much a run may use, in dollars at list prices or in tokens; when it is used up, the run stops.`,
 		},
 	},
 	{
@@ -760,7 +760,11 @@ Die Zahl der Runden sagt, wie oft die Modelle höchstens überarbeiten und absti
 
 ## Was ein Lauf kostet {#budget}
 
-Jeder Aufruf eines Modells verbraucht Tokens. Das [Budget](help.topic.words#budget) eines Laufs sagt, wie viele er verbrauchen darf; ist es aufgebraucht, hält der Lauf an. Was ein Lauf verbraucht hat, steht in seiner Zeile unter „Tisch“.`,
+Jeder Aufruf eines Modells verbraucht Tokens, und die meisten Anbieter nennen dafür einen Listenpreis. Das [Budget](help.topic.words#budget) eines Laufs gibst du in Dollar, in Tokens oder in beidem an; was zuerst erreicht ist, hält den Lauf an.
+
+Unter dem Budget steht vor dem Start, was der Lauf voraussichtlich kostet: in Dollar zu Listenpreisen, von wenig (die Modelle sind sich früh einig) bis viel (jede Runde, jeder Abschnitt überarbeitet), und darunter in Tokens. Unter „Anteil je Modell“ steht, was auf jedes Modell entfällt. Ein Modell, für das der Katalog keinen Preis kennt, sagt „Preis unbekannt“ und zählt nur in Tokens. Ein Modell, das über ein Abo angemeldet ist (etwa „Mit ChatGPT anmelden“), ist markiert: sein Listenpreis dient zur Orientierung, berechnet wird er nicht; es zählt gegen das Kontingent des Abos. Endet eine Grenze den Lauf vor der hohen Schätzung, etwa die des Betriebs in Tokens, sagt eine Zeile, welche und bei wie viel.
+
+Während des Laufs steht in seiner Zeile unter „Tisch“ zuerst, was er in Dollar gekostet hat, dann die Tokens, jeweils gegen das Budget, und daneben, was vor dem Start erwartet war. Als Mitglied hält dich das Budget des Raums und das größte, das die Administratorin erlaubt; die Dollar pro Person und Tag zählen wie die Tokens.`,
 			en: `## Overview {#overview}
 
 After this page you know how the [models](help.topic.words#model) at the [table](help.topic.words#table) reach a plan and when you have a say.
@@ -798,7 +802,11 @@ The number of rounds says how often at most the models revise and vote.
 
 ## What a run costs {#budget}
 
-Every call of a model uses tokens. A run's [budget](help.topic.words#budget) says how many it may use; when it is used up, the run stops. What a run has used stands in its line under "Table".`,
+Every call of a model uses tokens, and most providers name a list price for them. You give a run's [budget](help.topic.words#budget) in dollars, in tokens or in both; whichever is reached first stops the run.
+
+Below the budget stands before the start what the run is expected to cost: in dollars at list prices, from little (the models agree early) to much (every round, every section revised), and below that in tokens. Under "Each model's share" stands what falls to each model. A model the catalog has no price for says "price unknown" and counts in tokens only. A model signed in through a subscription (such as "Sign in with ChatGPT") is marked: its list price is a guide, it is not charged; it counts against the subscription's quota. When a limit ends the run before the high estimate, such as the operator's in tokens, a line says which and at how much.
+
+During the run its line under "Table" shows first what it has cost in dollars, then the tokens, each against the budget, and beside them what was expected before the start. As a member you are held to the room's budget and the largest one the administrator allows; the dollars per person and day count like the tokens.`,
 		},
 	},
 	{

@@ -33,7 +33,7 @@ const A = {
 		research: "Recherche", researchOn: "Die Modelle dürfen im Web suchen (wo der Raum es erlaubt)", researchDay: (n: number) => `Höchstens ${n} Suchen am Tag für alle Räume zusammen (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
 		limits: "Grenzen", ceiling: (n: number) => n ? `höchstens ${n.toLocaleString("de-DE")}` : "keine Grenze vom Betrieb", inForce: (n: number) => n ? `gilt: ${n.toLocaleString("de-DE")}` : "gilt: keine",
-		perMin: "Modellaufrufe pro Minute", perDay: "Modellaufrufe pro Tag", personTokens: "Tokens pro Person und Tag", runBudget: "Größtes Budget eines Laufs (Tokens)",
+		perMin: "Modellaufrufe pro Minute", perDay: "Modellaufrufe pro Tag", personTokens: "Tokens pro Person und Tag", runBudget: "Größtes Budget eines Laufs (Tokens)", personUsd: "Dollar pro Person und Tag (zu Listenpreisen)", runBudgetUsd: "Größtes Budget eines Laufs ($)",
 	},
 	en: {
 		providers: "Models and providers", noProcs: "No model process reports. Is it running?", filter: "Find a provider", more: (n: number) => `${n} more providers without access`,
@@ -47,7 +47,7 @@ const A = {
 		research: "Research", researchOn: "The models may search the web (where the room allows it)", researchDay: (n: number) => `At most ${n} searches a day for all rooms together (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
 		limits: "Limits", ceiling: (n: number) => n ? `at most ${n.toLocaleString("en-US")}` : "no limit from the operator", inForce: (n: number) => n ? `in force: ${n.toLocaleString("en-US")}` : "in force: none",
-		perMin: "Model calls per minute", perDay: "Model calls per day", personTokens: "Tokens per person and day", runBudget: "Largest budget of a run (tokens)",
+		perMin: "Model calls per minute", perDay: "Model calls per day", personTokens: "Tokens per person and day", runBudget: "Largest budget of a run (tokens)", personUsd: "Dollars per person and day (at list prices)", runBudgetUsd: "Largest budget of a run ($)",
 	},
 } as const;
 
@@ -231,7 +231,8 @@ function ResearchCard({ lang, p }: { lang: Lang; p: PageText }) {
 	);
 }
 
-const FIELDS = [["perMin", "perMin"], ["perDay", "perDay"], ["personTokensPerDay", "personTokens"], ["runBudgetTokens", "runBudget"]] as const;
+const FIELDS = [["perMin", "perMin"], ["perDay", "perDay"], ["personTokensPerDay", "personTokens"], ["personUsdPerDay", "personUsd"], ["runBudgetTokens", "runBudget"], ["runBudgetUsd", "runBudgetUsd"]] as const;
+const MONEY = new Set<string>(["personUsdPerDay", "runBudgetUsd"]);
 
 function LimitsCard({ lang, p }: { lang: Lang; p: PageText }) {
 	const a = A[lang];
@@ -248,7 +249,7 @@ function LimitsCard({ lang, p }: { lang: Lang; p: PageText }) {
 				<form onSubmit={(e) => { e.preventDefault(); void save(); }}>
 					{FIELDS.map(([k, label]) => (
 						<div key={k} className="fp-limit">
-							<Field label={a[label]} tip="limits" lang={lang} type="number" min={1} max={l.ceilings[k] || undefined} placeholder={String(l.ceilings[k] || "")} value={draft[k] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
+							<Field label={a[label]} tip="limits" lang={lang} type="number" min={MONEY.has(k) ? 0.01 : 1} step={MONEY.has(k) ? 0.01 : 1} max={l.ceilings[k] || undefined} placeholder={String(l.ceilings[k] || "")} value={draft[k] ?? ""} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} />
 							<span className="fp-meta">{a.ceiling(l.ceilings[k] ?? 0)} · {a.inForce(l.effective[k] ?? 0)}</span>
 						</div>
 					))}

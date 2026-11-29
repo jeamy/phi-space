@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api, firstLine } from "../lib/api.ts";
-import type { RoomDefaults, Table, TaskPicture } from "../lib/forum-types.ts";
+import type { Forecast, RoomDefaults, Table, TaskPicture } from "../lib/forum-types.ts";
 import { reducePicture, sendPicture } from "../lib/pictures.ts";
 import { authHeaders } from "../lib/me.ts";
 import type { Text } from "../lib/texts.ts";
@@ -120,8 +120,8 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 							</div>
 						) : <p className="fp-empty">{canWrite ? p.noTask : p.viewer}</p>}
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
-						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} /> : null}
-						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
+						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} forecast={snap.forecast} /> : null}
+						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
 						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
@@ -273,7 +273,28 @@ const LIGHT = { green: "🟢", yellow: "🟡", red: "🔴", grey: "⚪" } as con
 const lightText = (t: Text, c: Check | undefined) => !c ? t.notChecked : c.ok ? t.modelOk((c.ms ?? 0) / 1000) : `${t.checkWhy[c.reason ?? "other"] ?? t.checkWhy.other}${c.error && (c.reason === "other" || !t.checkWhy[c.reason ?? ""]) ? `: ${c.error}` : ""}`;
 
 /** Starting a run on the task shown: the models at the table, the way of working, the rounds and the budget. */
-function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, active, heading, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: Array<{ id: string; label: string }>; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+/** What the run would cost (server/forecast.ts), under the budget: dollars first where the models have a price, each
+ *  model's share (a subscription marked, a model without a price in tokens), and the limit that ends the run first. */
+export function CostPreview({ lang, t, cost, models, tooSmall }: { lang: Lang; t: Text; cost: Forecast; models: number; tooSmall: boolean }) {
+	const n = (x: number) => Math.round(x).toLocaleString(lang === "de" ? "de-AT" : "en-GB");
+	const $ = (x: number) => `$${x.toFixed(2)}`;
+	const range = (u: { low: number; high: number }) => `${$(u.low)}–${$(u.high)}`;
+	return (
+		<div className={"fp-cost" + (tooSmall ? " fp-error" : "")}>
+			{cost.usd ? <p>{t.usdIs($(cost.usd.low), $(cost.usd.high), models, cost.sections ?? 0)}{cost.usdPartial ? ` ${t.usdPartial}` : ""}</p> : null}
+			<p className="fp-meta">{t.costIs(n(cost.tokens.low), n(cost.tokens.high), "", cost.measured)}{tooSmall ? ` ${t.costTooSmall}` : ""}</p>
+			{cost.binding ? <p className="fp-meta">{cost.binding.by === "tokens" ? t.bindTokens(n(cost.binding.tokens), cost.binding.usd ? $(cost.binding.usd) : "") : t.bindUsd($(cost.binding.usd ?? 0), n(cost.binding.tokens))}</p> : null}
+			{cost.perModel?.length ? (
+				<details className="fp-shares">
+					<summary>{t.share}</summary>
+					<ul>{cost.perModel.map((m) => <li key={m.label}>{m.label}: {m.usd ? range(m.usd) : `${n(m.tokens.low)}–${n(m.tokens.high)} Tokens`}{m.unknown ? ` · ${t.priceUnknown}` : ""}{m.subscription ? ` · ${t.subscription}` : ""}</li>)}</ul>
+				</details>
+			) : null}
+		</div>
+	);
+}
+
+function StartRun({ lang, p, t, rid, blockId, available, limits, visitorUsd, defaults, active, heading, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: Array<{ id: string; label: string }>; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; visitorUsd: number; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
 	// the room's defaults come first, the page's own otherwise; a member's budget is held to the room's and the largest one
 	const [chosen, setChosen] = useState<Set<string>>(new Set(defaults.models ?? []));
 	const [way, setWay] = useState<"both" | "parallel" | "turns">(defaults.way ?? "both");
@@ -281,16 +302,19 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 	const [vote, setVote] = useState(false);
 	const most = Math.min(...[limits.visitorTokens, defaults.budgetTokens ?? 0].filter((x) => x > 0), Infinity);
 	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(100_000, most)));
+	// the budget in dollars (at list prices), held to the room's and the largest one like the tokens
+	const mostUsd = Math.min(...[visitorUsd, defaults.budgetUsd ?? 0].filter((x) => x > 0), Infinity);
+	const [usd, setUsd] = useState(defaults.budgetUsd ? String(defaults.budgetUsd) : "");
 	const picked = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
 	// the check of the chosen models before the start (hub.checkModels), and what the run would cost (forecast.ts)
 	const [checks, setChecks] = useState<Record<string, Check> | null>(null);
 	const [warned, setWarned] = useState(false);
 	const [checking, setChecking] = useState(false);
-	const [cost, setCost] = useState<{ tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean } | null>(null);
-	const key = `${picked.join(",")}|${way}|${rounds}|${vote}|${blockId}`;
+	const [cost, setCost] = useState<Forecast | null>(null);
+	const key = `${picked.join(",")}|${way}|${rounds}|${vote}|${blockId}|${budget}|${usd}`;
 	useEffect(() => {
 		if (picked.length < 1) { setCost(null); return; }
-		const timer = setTimeout(() => { api<{ tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean }>(`/rooms/${rid}/forecast`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, vote, models: picked }).then(setCost, () => setCost(null)); }, 300);
+		const timer = setTimeout(() => { api<Forecast>(`/rooms/${rid}/forecast`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, vote, models: picked, budgetTokens: budget || undefined, budgetUsd: usd || undefined }).then(setCost, () => setCost(null)); }, 300);
 		return () => clearTimeout(timer);
 	}, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 	// what was checked within the last minutes shows at once (no model is asked); "Prüfen" asks those not checked
@@ -305,8 +329,8 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 	// after the warning: without the red models when enough remain, else with all of them
 	const without = picked.filter((m) => !red.includes(m)), dropRed = warned && red.length > 0 && without.length >= limits.minModels;
 	const n = (x: number) => x.toLocaleString(lang === "de" ? "de-AT" : "en-GB");
-	const tooSmall = !!cost && Number(budget) > 0 && Number(budget) < cost.tokens.low;
-	const start = () => { if (red.length && !warned) { setWarned(true); return; } setWarned(false); askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: dropRed ? without : picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined })); };
+	const tooSmall = !!cost && ((Number(budget) > 0 && Number(budget) < cost.tokens.low) || (!!cost.usd && !cost.usdPartial && Number(usd) > 0 && Number(usd) < cost.usd.low));
+	const start = () => { if (red.length && !warned) { setWarned(true); return; } setWarned(false); askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: dropRed ? without : picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined, budgetUsd: usd || undefined })); };
 	return (
 		<details className="fp-fold" id="fp-startrun" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && available.length) void loadChecks(available.slice(0, 16).map((m) => m.label), true).catch(() => {}); }}>
 			<summary>{heading ?? p.startRun}</summary>
@@ -320,6 +344,7 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 					<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as "both" | "parallel" | "turns")}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
 					<div className="fp-row">
 						<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
+						<Field label={t.usd} tip="budgetusd" lang={lang} type="number" min={0.01} step={0.01} max={Number.isFinite(mostUsd) ? mostUsd : undefined} value={usd} onChange={(e) => setUsd(e.target.value)} />
 						<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
 					</div>
 					{picked.length < limits.minModels ? <p className="fp-meta">{t.need(limits.minModels)}</p> : null}
@@ -327,7 +352,7 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 						<Act label={checking ? t.checkingModels : t.checkModels} tip="modelcheck" lang={lang} disabled={checking || !picked.length} onClick={() => void check()} />
 					</div>
 					{checks ? <ul className="fp-checks">{picked.filter((m) => checks[m]).map((m) => { const c = checks[m]!; return <li key={m} className={c.light === "red" ? "fp-error" : "fp-meta"}>{LIGHT[c.light]} {m}: {lightText(t, c)} <span className="fp-meta">· {t.checkedAgo(Math.max(0, Math.round((Date.now() - c.ts) / 60_000)))}</span></li>; })}</ul> : null}
-					{cost ? <p className={tooSmall ? "fp-error" : "fp-meta"}>{t.costIs(n(cost.tokens.low), n(cost.tokens.high), cost.usd ? `$${cost.usd.low.toFixed(2)}–$${cost.usd.high.toFixed(2)}` : "", cost.measured)}{tooSmall ? ` ${t.costTooSmall}` : ""}</p> : null}
+					{cost ? <CostPreview lang={lang} t={t} cost={cost} models={picked.length} tooSmall={tooSmall} /> : null}
 				</>
 			) : <p className="fp-empty">{p.noModels}</p>}
 			{warned && red.length ? <p className="fp-error" role="alert">{t.redWarn(red.map((m) => `${m}: ${lightText(t, checks?.[m])}`).join("; "))}</p> : null}
@@ -348,16 +373,17 @@ function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang:
 	const [rounds, setRounds] = useState(defaults.rounds === undefined ? "" : String(defaults.rounds));
 	const [perModel, setPerModel] = useState(defaults.perModel === undefined ? "" : String(defaults.perModel));
 	const [budget, setBudget] = useState(defaults.budgetTokens === undefined ? "" : String(defaults.budgetTokens));
+	const [usd, setUsd] = useState(defaults.budgetUsd === undefined ? "" : String(defaults.budgetUsd));
 	const [wait, setWait] = useState(defaults.personWaitS === undefined ? "" : String(defaults.personWaitS));
 	const [onAccept, setOnAccept] = useState(!!defaults.saveOnAccept);
 	const [research, setResearch] = useState(!!defaults.research);
-	const [ceil, setCeil] = useState<{ runBudgetTokens: number; personWaitS: number } | null>(null);
+	const [ceil, setCeil] = useState<{ runBudgetTokens: number; runBudgetUsd?: number; personWaitS: number } | null>(null);
 	const [saved, setSaved] = useState(false);
-	const load = () => api<{ ceilings: { runBudgetTokens: number; personWaitS: number } }>(`/rooms/${rid}/settings`).then((x) => setCeil(x.ceilings)).catch(() => {});
+	const load = () => api<{ ceilings: { runBudgetTokens: number; runBudgetUsd?: number; personWaitS: number } }>(`/rooms/${rid}/settings`).then((x) => setCeil(x.ceilings)).catch(() => {});
 	const num = (v: string) => (v === "" ? undefined : Number(v));
 	const save = () => act(async () => {
 		setSaved(false);
-		await api(`/rooms/${rid}/settings`, { models: [...models], way: way || undefined, rounds: num(rounds), perModel: num(perModel), budgetTokens: num(budget), personWaitS: num(wait), saveOnAccept: onAccept, research });
+		await api(`/rooms/${rid}/settings`, { models: [...models], way: way || undefined, rounds: num(rounds), perModel: num(perModel), budgetTokens: num(budget), budgetUsd: num(usd), personWaitS: num(wait), saveOnAccept: onAccept, research });
 		setSaved(true);
 	});
 	return (
@@ -376,12 +402,15 @@ function RoomDefaultsForm({ lang, p, t, rid, available, defaults, act }: { lang:
 				<Field label={p.perModel} tip="roomdefaults" lang={lang} type="number" min={1} max={3} value={perModel} onChange={(e) => setPerModel(e.target.value)} />
 			</div>
 			<div className="fp-row">
+				<Field label={t.usd} tip="roomdefaults" lang={lang} type="number" min={0.01} step={0.01} max={ceil?.runBudgetUsd || undefined} value={usd} onChange={(e) => setUsd(e.target.value)} />
 				<Field label={t.tokens} tip="roomdefaults" lang={lang} type="number" min={1000} step={1000} max={ceil?.runBudgetTokens || undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
+			</div>
+			<div className="fp-row">
 				<Field label={p.personWait} tip="roomdefaults" lang={lang} type="number" min={0} max={ceil?.personWaitS} value={wait} onChange={(e) => setWait(e.target.value)} />
 			</div>
 			<Tick label={p.saveOnAccept} tip="saveonaccept" lang={lang} checked={onAccept} onChange={(e) => setOnAccept(e.target.checked)} />
 			<Tick label={p.researchRoom} tip="researchroom" lang={lang} checked={research} onChange={(e) => setResearch(e.target.checked)} />
-			{ceil ? <p className="fp-meta">{p.ceilings(ceil.runBudgetTokens, ceil.personWaitS)}</p> : null}
+			{ceil ? <p className="fp-meta">{p.ceilings(ceil.runBudgetTokens, ceil.personWaitS, ceil.runBudgetUsd ?? 0)}</p> : null}
 			<Act kind="primary" label={p.saveDefaults} tip="roomdefaults" lang={lang} onClick={() => void save()} />
 			{saved ? <p className="fp-meta" role="status">{p.saved}</p> : null}
 		</details>

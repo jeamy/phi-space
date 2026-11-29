@@ -28,7 +28,7 @@ export const P = {
 		owned: "Räume, die dir gehören", noneOwned: "Dir gehört noch kein Raum.", people: "Personen", peopleN: (n: number) => `${n} Person${n === 1 ? "" : "en"}`, invite: "ID der Person", asMember: "Als Mitglied einladen", asViewer: "Zum Mitlesen einladen", remove: "Entfernen",
 		roomDefaults: "Voreinstellungen des Raums", roomDefaultsText: "Was ein Lauf in diesem Raum nimmt, wenn niemand etwas anderes wählt. Das Budget ist zugleich das Höchste, das ein Mitglied für einen Lauf verlangen kann.",
 		noDefault: "keine Vorgabe", perModel: "Agenten je Modell", personWait: "Wartezeit auf dich (Sekunden)", saveDefaults: "Voreinstellungen speichern", saved: "Gespeichert.",
-		ceilings: (tokens: number, wait: number) => `Grenzen des Betriebs: ${tokens ? `höchstens ${tokens.toLocaleString("de-DE")} Tokens je Lauf` : "kein Höchstbudget"}, höchstens ${wait} s Wartezeit.`,
+		ceilings: (tokens: number, wait: number, usd = 0) => `Grenzen des Betriebs: ${tokens ? `höchstens ${tokens.toLocaleString("de-DE")} Tokens je Lauf` : "kein Höchstbudget in Tokens"}, ${usd ? `höchstens $${usd.toFixed(2)} je Lauf` : "kein Höchstbudget in Dollar"}, höchstens ${wait} s Wartezeit.`,
 		waitingTitle: "wartet auf dich",
 		crypt: {
 			locked: "Dieser Raum ist verschlüsselt und gerade geschlossen", lockedText: "Sein Inhalt liegt auf dem Server nur verschlüsselt. Mit deinem Raum-Passwort öffnest du ihn; dann lesen ihn auch die Modelle und Prozesse des Forums, bis niemand mehr im Raum ist (30 Minuten) und kein Lauf mehr arbeitet.",
@@ -99,7 +99,7 @@ export const P = {
 		owned: "Rooms you own", noneOwned: "You own no room yet.", people: "People", peopleN: (n: number) => `${n} ${n === 1 ? "person" : "people"}`, invite: "The person's ID", asMember: "Invite as a member", asViewer: "Invite to read along", remove: "Remove",
 		roomDefaults: "The room's defaults", roomDefaultsText: "What a run in this room takes when nobody chooses otherwise. The budget is also the most a member may ask for in one run.",
 		noDefault: "no default", perModel: "Agents per model", personWait: "Waiting for you (seconds)", saveDefaults: "Save the defaults", saved: "Saved.",
-		ceilings: (tokens: number, wait: number) => `The operator's limits: ${tokens ? `at most ${tokens.toLocaleString("en-US")} tokens per run` : "no largest budget"}, at most ${wait} s of waiting.`,
+		ceilings: (tokens: number, wait: number, usd = 0) => `The operator's limits: ${tokens ? `at most ${tokens.toLocaleString("en-US")} tokens per run` : "no largest budget in tokens"}, ${usd ? `at most $${usd.toFixed(2)} per run` : "no largest budget in dollars"}, at most ${wait} s of waiting.`,
 		waitingTitle: "waiting for you",
 		crypt: {
 			locked: "This room is encrypted and closed now", lockedText: "Its contents lie on the server only encrypted. Your room password opens it; then the forum's models and processes read it too, until nobody is in the room any more (30 minutes) and no run works.",

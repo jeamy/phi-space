@@ -207,6 +207,34 @@ test("a run does not go beyond its budget by more than the calls it had admitted
 	} finally { await srv.close(); }
 });
 
+test("a budget in dollars alone ends the run at it; a member's dollars are cut to the largest; the forecast is kept beside the run", async () => {
+	const srv = await startServer();
+	try {
+		// $0.30 an answer against $0.50: the run ends at the dollars, without a token limit. Before the first call has
+		// booked, a call's dollars are not known (run.ts estimate), so the roll call goes out whole; nothing after it
+		const id = room("dear");
+		await task(srv.url, id);
+		await srv.hub.startRun(id, { models: THREE, budgetUsd: 0.5 });
+		const s = await ended(srv.url, id);
+		assert.deepEqual([s.run!.ended, s.run!.budget, s.run!.phase, s.run!.doc], ["budget", { usd: 0.5 }, "rollcall", undefined]);
+		assert.ok(s.run!.usage.costUsd >= 0.5 && (await srv.stack.space.count({ type: "FakeCall", fields: { session: id } })) <= 3, JSON.stringify(s.run!.usage));
+		// what was expected before the start stands beside it
+		assert.ok(s.forecast && s.forecast.tokens.high > s.forecast.tokens.low, JSON.stringify(s.forecast));
+		// a member asks for $5 where the operator allows $0.40 a run: the run gets $0.40 (and the tokens' default)
+		process.env.FORUM_RUN_BUDGET_USD = "0.4";
+		const other = room("dear");
+		await task(srv.url, other);
+		assert.equal((await post(srv.url, `/api/rooms/${other}/run`, { models: THREE, budgetUsd: 5 })).status, 200);
+		const m = await ended(srv.url, other);
+		assert.deepEqual([m.run!.ended, m.run!.budget], ["budget", { tokens: 300_000, usd: 0.4 }]);
+		assert.equal(m.visitorUsd, 0.4);
+		// the dollars per address and day: used up, the next run is refused
+		process.env.FORUM_USD_PER_IP_DAY = "0.5";
+		const r = await post(srv.url, `/api/rooms/${other}/run`, { models: THREE, budgetUsd: 0.4 });
+		assert.match(String(r.body.error), /dollars of today/, JSON.stringify(r.body));
+	} finally { delete process.env.FORUM_RUN_BUDGET_USD; delete process.env.FORUM_USD_PER_IP_DAY; await srv.close(); }
+});
+
 test("a run goes on after the agents were killed and the space and the model process restarted", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "forum-test-"));
 	const stack = await startStack({ dbPath: join(dir, "space.sqlite"), agents: false, model: false });

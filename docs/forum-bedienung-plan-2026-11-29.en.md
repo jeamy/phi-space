@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5 and 1 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5, 1 and 2 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -253,6 +253,38 @@ help.
   member's run when the operator set them.
 - `tests/providers.test.ts` (beside its test of the ceilings): the dollar ceilings are refused above the
   operator's, cut when lowered later, as `checkLimits` does for tokens.
+
+**State of 4.2 (2026-11-29):** done, with these differences.
+- `server/forecast.ts` came with phase 1. Phase 2 adds `priced` and `limits` to its input, and `perModel`,
+  `usdPartial` and `binding` to its output.
+  - Each model gets an equal share of the tokens, at its own price.
+  - The dollar figure counts only the models with a price, and says so.
+  - `binding` is the limit reached first on the way to the high estimate.
+  - The token profile per kind is still the defaults or the installation's measured `Spend` averages. It is not yet
+    set from `tests/live/collect.ts` records. Neither the material's size nor the rounds already reached enter it.
+- `llmInfo` marks a model `subscription` when its provider's credential is a sign-in that pi-ai calls a
+  subscription.
+- `startRun` keeps the forecast as a `ForumForecast` entry. The snapshot carries it as `forecast`, and the largest
+  member's dollar budget as `visitorUsd`.
+- `spentTodayUsd` (`server/models.ts`) is the dollars of an address's day. When `FORUM_USD_PER_IP_DAY` or the
+  administrator's `personUsdPerDay` is used up, a member's start is refused.
+- The page:
+  - The start form has "Budget $" beside "Budget Tokens" (tip `budgetusd`). Whichever is reached first stops the run.
+  - Under them `CostPreview` (`RoomPlace.tsx`) shows the preview, with "Anteil je Modell" as a fold.
+  - The run panel shows the dollars first, then the tokens, then "erwartet" with the stored forecast.
+  - The room's defaults and the administrator's limits have their dollar fields.
+- `server/run.ts` is unchanged. Before the first call of a run has booked, a call's dollars are not known (its
+  `estimate`), so the calls admitted at the start, the roll call, all go out even when a dollar budget alone is smaller.
+  `tests/forum.test.ts` holds that a run ends at the dollars after the roll call.
+- Tests:
+  - `tests/forecast.test.ts`: the shares, a subscription, an unknown price, both tables against one, and the
+    binding limit in either unit.
+  - `tests/forum.test.ts`:
+    - a run with a dollar budget only;
+    - a member's $5 cut to `FORUM_RUN_BUDGET_USD` with the tokens' default kept;
+    - the dollars per address and day used up;
+    - the stored forecast.
+  - `tests/providers.test.ts`: the dollar ceilings.
 
 ### 4.3 Two ways of working and two sets of models (wishes 3 and 4)
 
