@@ -35,7 +35,7 @@ export type Pack = { index: IndexEntry[]; read: (path: string) => Promise<Buffer
 /** One reading call. */
 export type SourceCall = { op: "list"; dir?: string } | { op: "read"; path: string; from?: number; lines?: number } | { op: "search"; query: string; glob?: string }
 	/** A web search (research.ts), answered by the sources process when research is on for the room; `by`: who asked. */
-	| { op: "web"; query: string; by?: string }
+	| { op: "web"; query: string; by?: string; /** who started the run */ client?: { ip: string; admin: boolean } }
 	/** A script's `read` (scripts.ts): a piece of a file's whole text from character `offset`, as JSON { text, size,
 	 *  next } (next: the offset of the next piece, or null). Never asked by a model's reading line. */
 	| { op: "text"; path: string; offset?: number };

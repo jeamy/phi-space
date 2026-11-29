@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -41,6 +41,27 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Closes the room at once: the server forgets its key, a run waits until somebody opens it again.",
 		},
 		article: "help.topic.encrypted_rooms", anchor: "open",
+	},
+	ownaccess: {
+		text: {
+			de: "Deine eigenen API-Schlüssel. Nur Läufe, die du startest, nutzen sie. Entfernst du einen, gilt das ab dem nächsten Aufruf.",
+			en: "Your own API keys. Only runs you start use them. Remove one, and it is no longer used from the next call on.",
+		},
+		article: "help.topic.own_access", anchor: "key",
+	},
+	ownmodels: {
+		text: {
+			de: "Welche deiner Modelle das Startformular anbietet. Du kannst nur Modelle wählen, die deine Schlüssel erreichen.",
+			en: "Which of your models the start form offers. You can only choose models your keys reach.",
+		},
+		article: "help.topic.own_access", anchor: "models",
+	},
+	createaccount: {
+		text: {
+			de: "Legt beim Anmeldedienst ein neues Konto an und bringt dich angemeldet zurück. Für Läufe brauchst du danach eigene Schlüssel.",
+			en: "Makes a new account at the sign-in service and brings you back signed in. For runs you then need keys of your own.",
+		},
+		article: "help.topic.own_access", anchor: "account",
 	},
 	signin: {
 		text: {

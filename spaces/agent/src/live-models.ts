@@ -29,11 +29,14 @@ function authJsonStore(path = AUTH_JSON): Store {
  *  directory this process creates with mode 700. Every write goes to a temporary file that is then renamed over the
  *  old one, so a crash leaves the old file or the new one. Writes of one provider are serialized (two calls may
  *  refresh the same OAuth token at once; the second sees the first's result). `seedFrom` (default the pi CLI's
- *  auth.json) fills the file once while it does not exist; that file is never written. */
-export function fileCredentialStore(path: string, o: { seedFrom?: string | null } = {}): NonNullable<Store> {
+ *  auth.json) fills the file once while it does not exist; that file is never written. `reread`: every access reads the
+ *  file again, and it is made by the first write only (never filled): what another store on the same file removed is
+ *  gone here too, and does not come back with this one's next write. */
+export function fileCredentialStore(path: string, o: { seedFrom?: string | null; reread?: boolean } = {}): NonNullable<Store> {
 	const dir = dirname(path);
 	if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
 	let data: Record<string, Credential> = {};
+	const load = () => { if (o.reread) data = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {}; };
 	const save = () => {
 		const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
 		writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", { mode: 0o600 });
@@ -43,7 +46,7 @@ export function fileCredentialStore(path: string, o: { seedFrom?: string | null 
 	if (existsSync(path)) {
 		data = JSON.parse(readFileSync(path, "utf8"));
 		if ((statSync(path).mode & 0o077) !== 0) chmodSync(path, 0o600);
-	} else {
+	} else if (!o.reread) {
 		const seed = o.seedFrom === undefined ? AUTH_JSON : o.seedFrom;
 		if (seed) try { data = JSON.parse(readFileSync(seed, "utf8")); } catch {}
 		save();
@@ -55,14 +58,16 @@ export function fileCredentialStore(path: string, o: { seedFrom?: string | null 
 		return run;
 	};
 	return {
-		read: async (id) => data[id],
-		list: async () => Object.entries(data).map(([providerId, c]) => ({ providerId, type: (c as { type: "api_key" | "oauth" }).type })),
+		read: async (id) => { load(); return data[id]; },
+		list: async () => { load(); return Object.entries(data).map(([providerId, c]) => ({ providerId, type: (c as { type: "api_key" | "oauth" }).type })); },
 		modify: (id, fn) => serial(id, async () => {
+			load();
 			const next = await fn(data[id]);
+			load(); // read again: `fn` may have waited (no waiting from here to the write)
 			if (next !== undefined) { data = { ...data, [id]: next }; save(); }
 			return data[id];
 		}),
-		delete: (id) => serial(id, async () => { if (id in data) { const { [id]: _gone, ...rest } = data; data = rest; save(); } }),
+		delete: (id) => serial(id, async () => { load(); if (id in data) { const { [id]: _gone, ...rest } = data; data = rest; save(); } }),
 	} as NonNullable<Store>;
 }
 
@@ -77,10 +82,16 @@ export async function liveModels() {
 
 /** The built-in providers with their credentials in a file of their own (fileCredentialStore), for a process that
  *  logs in and keeps refreshed tokens; none needs to be configured. `providers`: further pi-ai `Provider`s beside the
- *  built-in ones (a test's). `seedFrom`: as for fileCredentialStore. */
-export function fileModels(credentialsFile: string, o: { providers?: readonly unknown[]; seedFrom?: string | null } = {}) {
-	const models = builtinModels({ credentials: fileCredentialStore(credentialsFile, { seedFrom: o.seedFrom }) });
+ *  built-in ones (a test's). `seedFrom`, `reread`: as for fileCredentialStore. `only`: no providers but these.
+ *  `ambient: false`: a credential comes from the file alone, never from the environment or a file of this machine.
+ *  (What a provider's SDK reads from the environment by itself, pi-ai cannot keep from it: the caller's to guard.) */
+export function fileModels(credentialsFile: string, o: { providers?: readonly unknown[]; seedFrom?: string | null; reread?: boolean; only?: readonly string[]; ambient?: boolean } = {}) {
+	const models = builtinModels({
+		credentials: fileCredentialStore(credentialsFile, { seedFrom: o.seedFrom, ...(o.reread ? { reread: true } : {}) }),
+		...(o.ambient === false ? { authContext: { env: async () => undefined, fileExists: async () => false } } : {}),
+	});
 	for (const p of o.providers ?? []) models.setProvider(p as Parameters<typeof models.setProvider>[0]);
+	if (o.only) for (const p of [...models.getProviders()]) if (!o.only.includes(p.id)) models.deleteProvider(p.id);
 	return models;
 }
 

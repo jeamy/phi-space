@@ -26,13 +26,16 @@ export const callLimits = () => ({ perMin: Math.min(CALLS_PER_MIN, setLimits.per
 let dayStart = 0, dayCalls = 0;
 /** Admits a call against limits shared with other processes (set by the model process); without one, this process
  *  counts its own calls. */
-let callGate: (() => Promise<void>) | null = null;
-export const setCallGate = (gate: (() => Promise<void>) | null) => { callGate = gate; };
+let callGate: ((owner: string | null) => Promise<void>) | null = null;
+export const setCallGate = (gate: ((owner: string | null) => Promise<void>) | null) => { callGate = gate; };
+/** A person's own access (own-access.ts): their Models in place of the operator's. */
+export type Own = { owner: string; models: any };
 type Shared = { models: any };
 let shared: Promise<Shared | null> | null = null;
 let withProviders: Promise<any | null> | null = null;
-let on = true, inFlight = 0, windowStart = 0, calls = 0;
-const slotWaiters: Array<() => void> = [];
+let on = true, windowStart = 0, calls = 0;
+/** The calls in flight by whose access pays ("": the operator's), two each. */
+const slots = new Map<string, { n: number; waiting: Array<() => void> }>();
 
 /** `images`: the model takes pictures (pi-ai: its `input` includes "image"). */
 /** `usdPerM`: the model's list price per million tokens, blended as a run's calls are made of input mostly (4 to 1);
@@ -71,7 +74,8 @@ export function setLlmOn(value: boolean): void { on = value; }
 /** Whether model calls are on in this process (FORUM_LLM). */
 export const llmEnabled = () => ["1", "true", "on"].includes((process.env.FORUM_LLM ?? "").toLowerCase());
 
-const authFile = () => process.env.FORUM_AUTH_FILE || join(ROOT, ".local", "auth", "credentials.json");
+/** The operator's credential file. */
+export const authFile = () => process.env.FORUM_AUTH_FILE || join(ROOT, ".local", "auth", "credentials.json");
 
 /** This installation's ID, a UUID made on first use and kept beside the credential file (`device-id`, mode 600): a
  *  sign-in that names its installation (Sign in with ChatGPT, since Pi 1.6.1) gets the same one every time. */
@@ -87,6 +91,13 @@ export function deviceId(): string {
 	return id;
 }
 
+/** The providers of FORUM_PROVIDER_MODULE (tests only, FORUM_TEST=1). */
+export async function extraProviders(): Promise<unknown[]> {
+	const extra = process.env.FORUM_PROVIDER_MODULE;
+	if (extra && process.env.FORUM_TEST !== "1") throw new Error("FORUM_PROVIDER_MODULE is for tests only (FORUM_TEST=1)");
+	return extra ? (await import(pathToFileURL(join(ROOT, extra)).href)).providers() : [];
+}
+
 /** pi-ai's Models with this process's credential file, whether model calls are on or not (null: they could not be
  *  made). FORUM_PROVIDER_MODULE (tests only, FORUM_TEST=1) adds the providers its `providers()` returns. */
 export function providerModels(): Promise<any | null> {
@@ -94,9 +105,7 @@ export function providerModels(): Promise<any | null> {
 		try {
 			// loaded only here: a process that calls no real model (the web process) needs no pi-ai
 			const { fileModels } = await import("../../spaces/agent/src/live-models.ts");
-			const extra = process.env.FORUM_PROVIDER_MODULE;
-			if (extra && process.env.FORUM_TEST !== "1") throw new Error("FORUM_PROVIDER_MODULE is for tests only (FORUM_TEST=1)");
-			const providers = extra ? await (await import(pathToFileURL(join(ROOT, extra)).href)).providers() : [];
+			const providers = await extraProviders();
 			const seed = process.env.FORUM_AUTH_SEED;
 			return fileModels(authFile(), { providers, ...(seed === undefined ? {} : { seedFrom: seed || null }) });
 		} catch (e) { console.error("[model] the providers could not be loaded:", (e as Error).message); return null; }
@@ -115,8 +124,8 @@ function sharedModel(): Promise<Shared | null> {
 
 /** One model asked for a word, within the shared limits and with the options a run's call has (a model that must think
  *  gets room for it): what it used, or the error. */
-async function pingModel(s: Shared, model: any): Promise<{ tokens: number; costUsd: number }> {
-	if (callGate) await callGate();
+async function pingModel(s: Shared, model: any, owner: string | null = null): Promise<{ tokens: number; costUsd: number }> {
+	if (callGate) await callGate(owner);
 	const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
 	const res: any = await s.models.completeSimple(model, { systemPrompt: "Answer with the single word OK.", messages: [{ role: "user", content: "Are you there?", timestamp: Date.now() }] }, { ...(mustThink ? { reasoning: "low", maxTokens: 16 + THINKING_ROOM } : { maxTokens: 16 }), signal: AbortSignal.timeout(mustThink ? 120_000 : 45_000) });
 	const u = usageOf(res);
@@ -129,19 +138,20 @@ const priceOf = (m: any) => num(m.cost?.input) + num(m.cost?.output);
 /** The test call of the page: a model of `provider` asked for a word, within the shared limits. The models an admin
  *  allowed come first, then the others, the cheapest first each, and none the reach check found out of reach; a model
  *  that does not answer is noted and the next is tried, at most four. What answered, what all the calls used, and the
- *  models that did not answer with their errors. */
-export async function providerTest(provider: string): Promise<{ model: string; tokens: number; costUsd: number; failed: string[] }> {
-	const s = await sharedModel();
-	if (!s) throw new Error("model calls are off (FORUM_LLM)");
+ *  models that did not answer with their errors. `own`: with a person's own access, within their limits. */
+export async function providerTest(provider: string, own?: Own): Promise<{ model: string; tokens: number; costUsd: number; failed: string[] }> {
+	const operator = await sharedModel();
+	if (!operator) throw new Error("model calls are off (FORUM_LLM)");
+	const s: Shared = own ? { models: own.models } : operator;
 	const avail: any[] = [...(await s.models.getAvailable(provider))];
 	if (!avail.length) throw new Error("no model of this provider answers with these credentials");
-	const allowed = new Set(whitelist(avail).map(labelOf));
-	const order = avail.sort((a, b) => Number(unreachable.has(labelOf(a))) - Number(unreachable.has(labelOf(b))) || Number(allowed.has(labelOf(b))) - Number(allowed.has(labelOf(a))) || priceOf(a) - priceOf(b)).slice(0, 4);
+	const allowed = new Set(own ? [] : whitelist(avail).map(labelOf)), out = (m: any) => !own && unreachable.has(labelOf(m));
+	const order = avail.sort((a, b) => Number(out(a)) - Number(out(b)) || Number(allowed.has(labelOf(b))) - Number(allowed.has(labelOf(a))) || priceOf(a) - priceOf(b)).slice(0, 4);
 	const failed: string[] = [];
 	let tokens = 0, costUsd = 0;
 	for (const model of order) {
 		try {
-			const u = await pingModel(s, model);
+			const u = await pingModel(s, model, own?.owner ?? null);
 			tokens += u.tokens; costUsd += u.costUsd;
 			return { model: labelOf(model), tokens, costUsd, failed };
 		} catch (e) {
@@ -192,15 +202,21 @@ export async function adminModels(): Promise<AdminModels> {
 	};
 }
 
+/** What the page needs of a model: whether it takes pictures, its blended price (LlmInfo). */
+export type ModelFacts = { id: string; label: string; name: string; images?: boolean; usdPerM?: number };
+export function modelFacts(m: any): ModelFacts {
+	const blended = 0.8 * num(m.cost?.input) + 0.2 * num(m.cost?.output);
+	return { id: String(m.id), label: labelOf(m), name: String(m.name ?? m.id), ...(takesImages(m) ? { images: true } : {}), ...(blended > 0 ? { usdPerM: Math.round(blended * 1000) / 1000 } : {}) };
+}
+
 export async function llmInfo(): Promise<LlmInfo> {
 	const s = await sharedModel();
 	if (!s) return { enabled: false, on: false, models: [] };
-	const blended = (m: any) => 0.8 * num(m.cost?.input) + 0.2 * num(m.cost?.output);
 	const models = whitelist(await s.models.getAvailable());
 	// a subscription's models: their list price is a guide, not a bill
 	const subs = new Set<string>();
 	for (const p of new Set(models.map((m) => String(m.provider)))) if (await isSubscription(p)) subs.add(p);
-	return { enabled: true, on, models: models.map((m) => ({ id: String(m.id), label: labelOf(m), ...(takesImages(m) ? { images: true } : {}), ...(blended(m) > 0 ? { usdPerM: Math.round(blended(m) * 1000) / 1000 } : {}), ...(subs.has(String(m.provider)) ? { subscription: true } : {}) })) };
+	return { enabled: true, on, models: models.map((m) => { const { name: _name, ...facts } = modelFacts(m); return { ...facts, ...(subs.has(String(m.provider)) ? { subscription: true } : {}) }; }) };
 }
 
 /** Labels (`provider/id`) of the models that may take part in a run. */
@@ -245,15 +261,21 @@ const THINKING_ROOM = 4_000;
 export type TextCall = { model: string; system: string; user: string; maxTokens: number; images?: Array<{ data: string; mimeType: string }> };
 export type TextAnswer = { text: string; model: string; usage?: Usage };
 
+/** Whether an administrator has model calls switched off (or FORUM_LLM has). */
+export const llmOff = () => !llmEnabled() || !on;
+
 /** One guarded model call (allowed models, day budget, minute window, two in flight): the answer text and the model
- *  label. A full minute window waits for the next one. */
-export async function llmText(c: TextCall): Promise<TextAnswer> {
+ *  label. A full minute window waits for the next one. `own`: with a person's own access and any model it reaches,
+ *  never the operator's; its calls per minute and day are admitted before (model-host.ts), and it has slots of its own. */
+export async function llmText(c: TextCall, own?: Own): Promise<TextAnswer> {
 	const s = await sharedModel();
 	if (!s || !on) throw new Error("model agents are off");
-	const model = whitelist(await s.models.getAvailable()).find((m) => labelOf(m) === c.model);
+	const models = own ? own.models : s.models, avail: any[] = await models.getAvailable();
+	const model = (own ? avail : whitelist(avail)).find((m) => labelOf(m) === c.model);
 	if (!model) throw new Error(`model ${c.model} is not allowed`);
 	const stopSignal = meter.getStore()?.signal;
-	if (callGate) await callGate();
+	if (own) { /* admitted */ }
+	else if (callGate) await callGate(null);
 	else for (;;) {
 		if (Date.now() - windowStart >= 60_000) { windowStart = Date.now(); calls = 0; }
 		if (Date.now() - dayStart >= 86_400_000) { dayStart = Date.now(); dayCalls = 0; }
@@ -261,16 +283,18 @@ export async function llmText(c: TextCall): Promise<TextAnswer> {
 		if (calls < CALLS_PER_MIN) break;
 		await new Promise((ok) => setTimeout(ok, Math.max(250, windowStart + 60_000 - Date.now())));
 	}
-	calls++; dayCalls++;
-	if (inFlight >= 2) await new Promise<void>((ok) => slotWaiters.push(ok)); // wait for a free slot instead of failing
-	if (stopSignal?.aborted) { slotWaiters.shift()?.(); throw new Error("the run is over"); } // not started: nothing paid
-	inFlight++;
+	if (!own) { calls++; dayCalls++; }
+	const payer = own?.owner ?? "", slot = slots.get(payer) ?? { n: 0, waiting: [] };
+	slots.set(payer, slot);
+	if (slot.n >= 2) await new Promise<void>((ok) => slot.waiting.push(ok)); // wait for a free slot instead of failing
+	if (stopSignal?.aborted) { slot.waiting.shift()?.(); throw new Error("the run is over"); } // not started: nothing paid
+	slot.n++;
 	// A model that cannot turn its thinking off spends output tokens on it first: within `maxTokens` alone it may think
 	// to the limit and give no text. Such a model thinks at effort "low" and gets room for it on top, and more time.
 	const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
 	const timeout = AbortSignal.timeout(mustThink ? 180_000 : 60_000);
 	try {
-		const res: any = await s.models.completeSimple(model, {
+		const res: any = await models.completeSimple(model, {
 			systemPrompt: c.system,
 			messages: [{ role: "user", content: c.images?.length && takesImages(model) ? [{ type: "text", text: c.user }, ...c.images.map((x) => ({ type: "image", data: x.data, mimeType: x.mimeType }))] : c.user, timestamp: Date.now() }],
 		}, { ...(mustThink ? { reasoning: "low", maxTokens: c.maxTokens + THINKING_ROOM } : { maxTokens: c.maxTokens }), signal: stopSignal ? AbortSignal.any([timeout, stopSignal]) : timeout });
@@ -279,5 +303,5 @@ export async function llmText(c: TextCall): Promise<TextAnswer> {
 		const text = (res?.content ?? []).filter((x: any) => x?.type === "text").map((x: any) => x.text).join("");
 		if (!text.trim()) throw new Error(res?.errorMessage ?? "empty answer");
 		return { text, model: labelOf(model), usage: usageOf(res) };
-	} finally { inFlight--; slotWaiters.shift()?.(); }
+	} finally { slot.n--; slot.waiting.shift()?.(); if (!slot.n && !slot.waiting.length) slots.delete(payer); }
 }

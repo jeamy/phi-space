@@ -7,6 +7,7 @@
 //   WebResult   one result a model got: the query, the address, title and snippet, who asked (alias and model), the
 //               task. A result the task's document cites comes into the register as a link (register.ts).
 import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { payerOf, type Client } from "./payer.ts";
 import { readRoom } from "./settings.ts";
 import type { SearchResult } from "./search.ts";
 
@@ -19,9 +20,11 @@ export const searchesPerDay = () => { const n = Number(process.env.FORUM_SEARCH_
 export async function researchAllowed(space: SpaceLike): Promise<boolean> {
 	return ((await space.readIfExists({ type: "ForumAdmin", fields: { key: "research" } }, NO_WAIT))?.fields as { on?: unknown } | undefined)?.on === true;
 }
-/** Whether the models of a room may search: the administrator's switch and the room's default, both on. */
-export async function researchOn(space: SpaceLike, session: string): Promise<boolean> {
-	return (await researchAllowed(space)) && (await readRoom(space, session)).research === true;
+/** Whether the models of a room may search, in a run `client` started: the administrator's switch and the room's
+ *  default, both on, and the run on the operator's access. A run on a person's own access never searches: the searches
+ *  are the operator's, and there is no key of one's own to bring (docs/forum-byo-keys-plan-2026-11-29.en.md, 3). */
+export async function researchOn(space: SpaceLike, session: string, client: Client | undefined): Promise<boolean> {
+	return !payerOf(client) && (await researchAllowed(space)) && (await readRoom(space, session)).research === true;
 }
 
 /** The results a block's models got, newest first. */

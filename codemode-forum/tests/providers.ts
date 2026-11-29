@@ -7,12 +7,17 @@
 // (isSubscription, as Sign in with ChatGPT): it does not reach the model "wide" of the catalog, which answers a key.
 //   FORUM_TEST_OAUTH_EXPIRES_MS   how long a signed-in token lives (default an hour; 0: expired at once, so the next use
 //                                 refreshes it); a refreshed one lives an hour
+// A second provider, "fake", has the models of tests/fakes.ts behind a key ("sk-fake-…"), for runs on a person's own
+// access: the fakes answer in place of its models, the credential around them is real. FORUM_TEST_KEYLOG names a file
+// in which forum-test writes each call's model and the key it was made with.
+import { appendFileSync } from "node:fs";
 import { createFauxCore, createProvider, fauxAssistantMessage } from "../../spaces/agent/src/live-models.ts";
 
 export function providers(): unknown[] {
 	const core = createFauxCore({ provider: "forum-test", api: "forum-test-api", models: [{ id: "echo", name: "Echo", cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 } }, { id: "wide", name: "Wide", cost: { input: 0.5, output: 0.5, cacheRead: 0, cacheWrite: 0 } }] });
 	const answer = (fn: (...a: any[]) => any) => (...a: any[]) => {
 		const [model, , options] = a;
+		if (process.env.FORUM_TEST_KEYLOG) appendFileSync(process.env.FORUM_TEST_KEYLOG, `${model?.id} ${options?.apiKey}\n`);
 		const signedIn = String(options?.apiKey ?? "").startsWith("access-");
 		core.appendResponses([model?.id === "wide" && signedIn ? fauxAssistantMessage("", { stopReason: "error", errorMessage: "The 'wide' model is not supported when using Codex with a ChatGPT account." }) : fauxAssistantMessage("OK")]);
 		return fn(...a);
@@ -55,5 +60,14 @@ export function providers(): unknown[] {
 			},
 		},
 	});
-	return [provider];
+	const fake = createFauxCore({ provider: "fake", api: "fake-api", models: ["alpha", "beta", "gamma", "delta"].map((id) => ({ id, name: id, input: id === "alpha" ? ["text", "image"] : ["text"], cost: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } })) as never });
+	const fakeProvider = createProvider({
+		id: "fake", name: "Fake models", api: { stream: fake.stream, streamSimple: fake.streamSimple } as never, models: fake.models as never,
+		auth: { apiKey: {
+			name: "Fake key",
+			async login(ia: any) { return { type: "api_key", key: await ia.prompt({ type: "secret", message: "Paste the key" }) }; },
+			async resolve({ credential }: any) { return credential?.key ? { auth: { apiKey: credential.key }, source: "stored credential" } : undefined; },
+		} },
+	});
+	return [provider, fakeProvider];
 }

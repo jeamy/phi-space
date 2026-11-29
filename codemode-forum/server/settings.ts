@@ -7,6 +7,7 @@
 //   key "room:<room>"   the room owner's defaults: models (three to five) or a set of models, agents per model,
 //                       rounds, the way of working, the run budget (also the most a member's run may ask for), how long
 //                       the table waits for the person
+//   key "own:<userId>"  the models a person chose among those their own access reaches (payer.ts)
 //   key "sets"          an administrator's sets of models ("Stark", "Günstig"), each in place of the one the page makes
 //                       (client/lib/model-sets.ts)
 //
@@ -114,12 +115,12 @@ export function checkRoom(b: Record<string, unknown>, o: { allowed: string[]; ru
 	return d;
 }
 
-async function readSetting<T>(space: SpaceLike, key: string): Promise<T | null> {
+export async function readSetting<T>(space: SpaceLike, key: string): Promise<T | null> {
 	const e = await space.readIfExists({ type: "ForumSetting", fields: { key } }, NO_WAIT);
 	return e ? ((e.fields as { value?: T }).value ?? null) : null;
 }
 /** Replaces the setting `key` in one transaction (the entry is unique per key). */
-async function writeSetting(space: SpaceLike, key: string, value: unknown, by: string): Promise<void> {
+export async function writeSetting(space: SpaceLike, key: string, value: unknown, by: string): Promise<void> {
 	const t = await space.createTransaction(30_000);
 	try {
 		await takeExisting(space, { type: "ForumSetting", fields: { key } }, { txn: t.id });

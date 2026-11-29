@@ -21,11 +21,12 @@ import { NO_WAIT } from "phi-spaces";
 import { upgradeWebSocket } from "phi-spaces/ws";
 import { Auth, loginConfig, type LoginConfig, type Who } from "./auth.ts";
 import { ForumHub } from "./hub.ts";
-import { accessOf, createRoom, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
+import { accessOf, createRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
 import { RoomKeeper, roomCryptOf, roomKeyOf, saveUserKey, userKeyOf } from "./room-keys.ts";
 import { RoomLocked } from "./sealed-space.ts";
-import { answerPrompt, askProvider, cancelLogin, providerState } from "./providers.ts";
+import { answerPrompt, askOwn, askProvider, cancelLogin, ownState, providerState } from "./providers.ts";
+import { accessOfPerson, choose, modelsFor, payerOf } from "./payer.ts";
 import { IMAGE_LIMITS } from "./images.ts";
 import { researchAllowed, searchesPerDay } from "./research.ts";
 import { UPLOAD } from "./files.ts";
@@ -106,6 +107,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const sessionKey = (sid: string) => createHash("sha256").update(sid).digest("hex");
 	const loginTries = quota(10);
 	const OWN_ACCESS = "Runs on this installation's models are for its administrators. Add model access of your own under Settings, My model access.";
+	// FORUM_REGISTER=1: the provider lets anyone make an account (the realm's setting), and the sign-in page says so
+	const registerOpen = () => process.env.FORUM_REGISTER === "1";
 	const isAdmin = async (req: http.IncomingMessage, who?: Who | null): Promise<boolean> => {
 		if (tokenOk(req.headers["x-admin-token"])) return true;
 		// with a sign-in, administrators are named by identity; the password's browser session is not taken
@@ -140,7 +143,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (p === "/healthz") return json(res, 200, { ok: true });
 			if (p.startsWith("/api/") && !allowed(clientIp(req))) return json(res, 429, { error: "Too many requests; retry in a minute" });
 			// ---- the sign-in (server/auth.ts); without FORUM_LOGIN these routes do not exist ----
-			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res);
+			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1");
 			if (auth && p === "/auth/callback" && req.method === "GET") return await auth.complete(req, res, url);
 			if (auth && p === "/auth/logout" && req.method === "POST") { const r = await auth.logout(req); res.writeHead(r.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...r.headers }); return res.end(JSON.stringify(r.body)); }
 			// who asks: with a sign-in every API call needs a person, and one that changes something also our origin and the
@@ -148,7 +151,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			let who: Who | null = null;
 			if (auth && p.startsWith("/api/")) {
 				who = req.method === "GET" ? await auth.who(req) : await auth.whoChanging(req);
-				if (p === "/api/me" && req.method === "GET") return who ? json(res, 200, { login: true, user: { id: who.user.userId, name: who.user.name }, admin: who.admin, csrf: who.csrf }) : json(res, 401, { login: true, user: null });
+				if (p === "/api/me" && req.method === "GET") return who ? json(res, 200, { login: true, user: { id: who.user.userId, name: who.user.name }, admin: who.admin, csrf: who.csrf }) : json(res, 401, { login: true, user: null, ...(registerOpen() ? { register: true } : {}) });
 				if (!who && !tokenOk(req.headers["x-admin-token"])) return json(res, 401, { error: req.method === "GET" ? "Sign in first" : "Sign in first, from this page" });
 			}
 			if (p === "/api/me") {
@@ -169,7 +172,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (req.method !== "POST") return json(res, 405, { error: "GET or POST expected" });
 				const room = String((await readBody(req)).room ?? "").trim();
 				if (!ID.test(room)) return json(res, 400, { error: "A room's name: 1 to 48 letters, digits, dots, dashes or underscores" });
-				await createRoom(conn.space, room, who.user.userId);
+				await createRoom(conn.space, room, who.user.userId, who.admin ? 0 : MAX_ROOMS);
 				return json(res, 200, { room, role: "owner" });
 			}
 			const inRoom = /^\/api\/(?:rooms|plan)\/([^/]+)/.exec(p)?.[1];
@@ -222,8 +225,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			const rs = /^\/api\/rooms\/([^/]+)\/settings$/.exec(p);
 			if (rs) {
 				if (!ID.test(rs[1]!)) return json(res, 400, { error: "Invalid room id" });
-				if (req.method === "POST") await hub.saveRoomSettings(rs[1]!, who ? who.user.name : "script", await readBody(req));
-				return json(res, 200, await hub.roomSettings(rs[1]!));
+				if (req.method === "POST") await hub.saveRoomSettings(rs[1]!, who ? who.user.name : "script", await readBody(req), { ...client(), admin: await isAdmin(req, who) });
+				return json(res, 200, await hub.roomSettings(rs[1]!, { ...client(), admin: await isAdmin(req, who) }));
 			}
 			// ---- a room's link to a spaces-files workspace: its owner makes it, its people see it (files.ts) ----
 			const lk = /^\/api\/rooms\/([^/]+)\/link$/.exec(p);
@@ -313,13 +316,27 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				const b = await readBody(req, 16_000);
 				if (p === "/api/admin/providers/job") return json(res, 200, { jobId: await askProvider(conn.space, actor, b) });
-				if (p === "/api/admin/providers/answer") { await answerPrompt(conn.space, b); return json(res, 200, { ok: true }); }
-				if (p === "/api/admin/providers/cancel") { await cancelLogin(conn.space, String(b.loginId ?? "")); return json(res, 200, { ok: true }); }
+				if (p === "/api/admin/providers/answer") { await answerPrompt(conn.space, "", b); return json(res, 200, { ok: true }); }
+				if (p === "/api/admin/providers/cancel") { await cancelLogin(conn.space, "", String(b.loginId ?? "")); return json(res, 200, { ok: true }); }
+				return json(res, 404, { error: "Not found" });
+			}
+			// ---- model access of a person's own (payer.ts): everyone who signed in, only ever their own ----
+			if (p.startsWith("/api/me/access")) {
+				if (!who) return json(res, 404, { error: "Model access of one's own needs a sign-in" });
+				const owner = who.user.userId;
+				if (p === "/api/me/access" && req.method === "GET") return json(res, 200, await ownState(conn.space, owner));
+				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+				const b = await readBody(req, 16_000);
+				if (p === "/api/me/access/job") return json(res, 200, { jobId: await askOwn(conn.space, owner, b) });
+				if (p === "/api/me/access/answer") { await answerPrompt(conn.space, owner, b); return json(res, 200, { ok: true }); }
+				if (p === "/api/me/access/cancel") { await cancelLogin(conn.space, owner, String(b.loginId ?? "")); return json(res, 200, { ok: true }); }
+				if (p === "/api/me/access/models") return json(res, 200, { chosen: await choose(conn.space, owner, b.models) });
 				return json(res, 404, { error: "Not found" });
 			}
 			if (p === "/api/system") return json(res, 200, await hub.systemInfo());
-			// the allowed models, and the administrator's sets the start form offers (everyone may read them)
-			if (p === "/api/models" && req.method === "GET") return json(res, 200, { ...(await hub.modelInfo()).info, sets: await readSets(conn.space) });
+			// the models whoever asks may start a run with, and the administrator's sets of the operator's; `own`: they are the
+			// person's own access
+			if (p === "/api/models" && req.method === "GET") { const c = { ...client(), admin: await isAdmin(req, who) }, own = !!payerOf(c); return json(res, 200, { ...(await modelsFor(conn.space, c)), ...(own ? { own } : {}), sets: own ? {} : await readSets(conn.space) }); }
 			// the repositories a task may name as a source: only an admin may, so only an admin learns their names
 			if (p === "/api/sources" && req.method === "GET") { const admin = await isAdmin(req, who); return json(res, 200, { repos: admin ? await hub.repos() : [], hosts: admin ? await hub.gitHosts() : [] }); }
 			// ---- admin panel: login with the password from .env, then the choice of models ----
@@ -413,8 +430,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				// a visitor's run: the default token budget at most, counted against the day's allowance of the address
 				if (action === "task") return json(res, 200, { ok: true, ...(await hub.createTask(id, { brief: b.brief, lang: b.lang, outline: b.outline, criteria: b.criteria, docs: b.docs, repo: b.repo, files: b.files, room: b.room, kind: b.kind, name: b.name, admin: await isAdmin(req, who), by: by(b) || "person" })) });
 				// with a sign-in, the installation's model access serves administrators only (docs/forum-byo-keys-plan-2026-11-29.en.md,
-				// decision 1): anyone else runs on model access of their own
-				if ((action === "check" || action === "run") && auth && !(await isAdmin(req, who))) return json(res, 403, { error: OWN_ACCESS });
+				// decision 1): anyone else runs on model access of their own, and without any there is nothing to run on
+				if ((action === "check" || action === "run") && auth && !(await isAdmin(req, who)) && !(who && (await accessOfPerson(conn.space, who.user.userId)).providers.length)) return json(res, 403, { error: OWN_ACCESS });
 				if (action === "check") return json(res, 200, { ok: true, ...(await hub.checkModels(id, { models: b.models, cached: b.cached, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "forecast") return json(res, 200, { ok: true, ...(await hub.forecast(id, { blockId: b.blockId, models: b.models, way: b.way, rounds: b.rounds, vote: b.vote, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "run") return json(res, 200, { ok: true, ...(await hub.startRun(id, { blockId: b.blockId, way: b.way, rounds: b.rounds, vote: b.vote, models: b.models, perModel: b.perModel, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });

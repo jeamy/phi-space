@@ -70,7 +70,7 @@ import type { PlanTask } from "./plantask.ts";
 import { keepAlive, readExisting, StillHeld, takeAll, takeExisting } from "./space.ts";
 import { RoomLocked } from "./sealed-space.ts";
 import { cleanNote, imagesOf, notesOf, type ImageNote } from "./images.ts";
-import { modelInfoOf } from "./models.ts";
+import { callType, seeingModels } from "./payer.ts";
 
 export const rid = () => randomBytes(4).toString("hex");
 /** The entry type of a run: a table of a run with both tables (its id ends in the table) is a TableRun. */
@@ -447,12 +447,12 @@ export async function callModel(space: SpaceLike, txn: string, call: LlmCall, un
 	const tmpl = { type: "LlmResult", fields: { callId: call.callId } };
 	let r = await space.take(tmpl, NO_WAIT, { txn });
 	if (!r) {
-		try { await space.write({ type: "LlmCall", fields: call as never }, null, modelWaitMs() + 60_000, { unique: ["callId"] }); }
+		try { await space.write({ type: callType(call), fields: call as never }, null, modelWaitMs() + 60_000, { unique: ["callId"] }); }
 		catch (e) { if (!(e instanceof UniqueConflict)) throw e; } // asked before, the answer is still coming
 		const end = Math.min(until, Date.now() + modelWaitMs());
 		while (!r && Date.now() < end) r = await space.take(tmpl, Math.min(20_000, Math.max(1, end - Date.now())), { txn });
 		// given up: a call no model process has taken yet is withdrawn, so nobody pays for an answer nobody fetches
-		if (!r) await space.take({ type: "LlmCall", fields: { callId: call.callId } }, NO_WAIT).catch(() => null);
+		if (!r) await space.take({ type: callType(call), fields: { callId: call.callId } }, NO_WAIT).catch(() => null);
 	}
 	return (r?.fields as unknown as LlmResultEntry | undefined) ?? { callId: call.callId, session: call.session, ok: false, error: Date.now() >= until ? "the reply came too late" : "the model process did not answer in time", ts: Date.now() };
 }
@@ -520,7 +520,7 @@ async function workOnce(d: AgentDeps, slot: Slot, present: string[]): Promise<bo
 			// (the answer of its call too, which came back with the aborted transaction, and a call nobody took yet)
 			if (e instanceof RunGone) {
 				await space.take({ id }, NO_WAIT).catch(() => null);
-				for (const type of ["LlmResult", "LlmCall"]) await takeAll(space, { type, fields: { session: it.session, itemId: it.itemId } }).catch(() => null);
+				for (const type of ["LlmResult", "LlmCall", "OwnCall"]) await takeAll(space, { type, fields: { session: it.session, itemId: it.itemId } }).catch(() => null);
 				return false;
 			}
 			if (d.stopping()) return false;
@@ -581,7 +581,7 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
 async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: RunEntry, kind: CallKind, more: Partial<LlmCall>, until = Infinity): Promise<{ text: string; usage?: Usage }> {
 	const { space } = d, sources = await sourcesOf(space, it.session, run.params.blockId);
 	// a model may also search the web when research is on for the room (research.ts)
-	const scripting = await scriptsOn(space), reading = sources.length > 0 || scripting || (await researchOn(space, it.session));
+	const scripting = await scriptsOn(space), reading = sources.length > 0 || scripting || (await researchOn(space, it.session, run.params.client));
 	for (;;) {
 		const steps = reading ? await readSteps(space, it.session, it.itemId) : [];
 		// the steps before were booked as they were kept: the budget may be gone by now
@@ -613,7 +613,7 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 			let text: string;
 			// a call on a source the task does not have is answered here; a search is asked by its model
 			if (r.call.op !== "web" && !sources.some((x) => x.sourceId === r.sourceId)) { texts.push(`> ${r.line}\nThe task has no such source.`); continue; }
-			const call = r.call.op === "web" ? { ...r.call, by: `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})` } : r.call;
+			const call = r.call.op === "web" ? { ...r.call, by: `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, ...(run.params.client ? { client: run.params.client } : {}) } : r.call;
 			try { text = (await askSources(space, { requestId: `${it.itemId}-s${steps.length}-${texts.length}-${rid()}`, session: it.session, blockId: run.params.blockId, op: "call", sourceId: r.sourceId as SourceId, call, ts: Date.now() })).text ?? ""; }
 			catch (e) { if (e instanceof RoomLocked) throw e; throw new ModelFailed(`the sources did not answer: ${(e as Error).message}`, v.usage); }
 			texts.push(`> ${r.line}\n${text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text}`);
@@ -870,7 +870,7 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 				const pictures = await imagesOf(d.space, r.session, r.params.blockId, txn), notes = pictures.length ? await notesOf(d.space, r.session, r.params.blockId, txn) : new Map();
 				const open = pictures.filter((x) => !notes.has(x.imageId));
 				if (open.length) {
-					const sees = new Set((await modelInfoOf(d.space)).info.models.filter((m) => m.images).map((m) => m.label)), by = present.find((m) => sees.has(m));
+					const sees = await seeingModels(d.space, r.params.client), by = present.find((m) => sees.has(m));
 					if (!by) r.info.ended = "pictures";
 					else { r.info.phase = "describe"; items.push(...open.map((x) => newItem(r, "describe", { onlyModel: by, table, imageId: x.imageId }))); }
 				} else items.push(...(await opening(d, r)));

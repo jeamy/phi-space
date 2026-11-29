@@ -44,7 +44,7 @@ export function CostPreview({ lang, t, cost, models, tooSmall }: { lang: Lang; t
 }
 
 /** Starting a run on the task shown: the way of working, the models, the budget, and under "Erweitert" each by itself. */
-export function StartRun({ lang, p, t, rid, blockId, available, sets: named, pictures, roundsSoFar, limits, visitorUsd, defaults, active, heading, act, guided, onPick, onStarted }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: ModelEntry[]; sets?: Models["sets"]; pictures: boolean; roundsSoFar: number; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; visitorUsd: number; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean>;
+export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets: named, pictures, roundsSoFar, limits, visitorUsd, defaults, active, heading, act, guided, onPick, onStarted }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: ModelEntry[]; ownAccess?: boolean; sets?: Models["sets"]; pictures: boolean; roundsSoFar: number; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; visitorUsd: number; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean>;
 	/** In the guide: its step 4 (the models) or step 5 (the way, the budget, the start), not a fold. */
 	guided?: "models" | "run"; onPick?: (x: { picked: number; red: number }) => void; onStarted?: () => void }) {
 	// the room's defaults come first, the page's own otherwise; a member's budget is held to the room's and the largest one
@@ -116,6 +116,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, sets: named, pic
 			{roundsSoFar > 0 && !vote ? <p className="fp-meta">{p.goesOn(roundsSoFar + 1, rounds)}</p> : null}
 		</>
 	);
+	const noneYet = ownAccess ? <p className="fp-empty">{p.noOwnModels} <a href="/settings#access">{p.toAccess}</a></p> : <p className="fp-empty">{p.noModels}</p>;
 	const setChoice = (
 		<Options label={p.modelSet} tip="modelset" lang={lang} value={setId} onChange={chooseSet} options={[
 			{ value: "strong", label: p.strong, detail: setDetail("strong", p.strongIs(providers)), disabled: !!made.strong.why },
@@ -166,13 +167,13 @@ export function StartRun({ lang, p, t, rid, blockId, available, sets: named, pic
 	// the guide (Guide.tsx) shows the models in step 4 and the way, the budget and the start in step 5, from one form
 	if (guided) return (
 		<div className="fp-step">
-			{!available.length ? <p className="fp-empty">{p.noModels}</p> : guided === "models" ? <>{setChoice}{checkPart}{more}</> : <>{presetChoice}{usdField}{preview}{startRow}</>}
+			{!available.length ? noneYet : guided === "models" ? <>{setChoice}{checkPart}{more}</> : <>{presetChoice}{usdField}{preview}{startRow}</>}
 		</div>
 	);
 	return (
 		<details className="fp-fold" id="fp-startrun" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && available.length) void loadChecks(available.slice(0, 16).map((m) => m.label), true).catch(() => {}); }}>
 			<summary>{heading ?? p.startRun}</summary>
-			{available.length ? <>{presetChoice}{setChoice}{usdField}{more}{checkPart}{preview}</> : <p className="fp-empty">{p.noModels}</p>}
+			{available.length ? <>{presetChoice}{setChoice}{usdField}{more}{checkPart}{preview}</> : noneYet}
 			{startRow}
 		</details>
 	);

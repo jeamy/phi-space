@@ -15,6 +15,8 @@ export type StepInput = {
 	canWrite: boolean;
 	/** Models a run may use here (none: nobody allowed any). */
 	models: number;
+	/** The models are the person's own access, which they set up themselves. */
+	own?: boolean;
 	block: Block | null;
 	/** The snapshot's run: the active one, or the last one that ended. */
 	run: RunInfo | null;
@@ -29,6 +31,7 @@ export type StepInput = {
 const S = {
 	de: {
 		noTask: "Noch keine Aufgabe. Schreib, wofür der Plan ist.", makeTask: "Aufgabe anlegen",
+		noOwn: "Noch keine eigenen Modelle: Einstellungen, „Mein Modellzugang“.",
 		noModels: "Keine Modelle frei; eine Administratorin schaltet sie frei.",
 		asked: (who: string, what: string) => `Wartet auf deine Antwort: ${who} fragt: „${what}“`, toQuestion: "Zur Frage",
 		rollcall: (n: number, of: number) => `Appell: ${n} von ${of} Modellen da.`,
@@ -48,6 +51,7 @@ const S = {
 	},
 	en: {
 		noTask: "No task yet. Write what the plan is for.", makeTask: "Create the task",
+		noOwn: "No models of your own yet: Settings, \"My model access\".",
 		noModels: "No models allowed; an administrator allows them.",
 		asked: (who: string, what: string) => `Waiting for your answer: ${who} asks: "${what}"`, toQuestion: "To the question",
 		rollcall: (n: number, of: number) => `Roll call: ${n} of ${of} models here.`,
@@ -95,7 +99,7 @@ export function runHeading(lang: Lang, run: RunInfo | null, blockId: string | un
 export function nextStep(o: StepInput): Step {
 	const s = S[o.lang], b = o.block, act = <A extends StepAction>(a: A, label: string) => (o.canWrite ? { action: a, label } : {});
 	if (!b) return o.canWrite ? { tone: "idle", line: s.noTask, action: "task", label: s.makeTask } : { tone: "idle", line: s.viewer };
-	if (!o.models) return { tone: "warn", line: s.noModels };
+	if (!o.models) return { tone: "warn", line: o.own ? s.noOwn : s.noModels };
 	const run = o.run && o.run.blockId === b.blockId ? o.run : null;
 	const alias = (m: string) => run?.aliases[m] ?? m;
 	// a question to the person outranks whatever the run is doing

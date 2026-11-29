@@ -7,6 +7,7 @@ import { hostname } from "node:os";
 import { NO_WAIT, type SpaceLike } from "phi-spaces";
 import { open, answerAad, loginKeys, type Sealed } from "./seal.ts";
 import { AFTER_MS, LOGIN_LEASE_MS, LOGIN_MAX_MS, type EventShape, type LoginState, type ProviderInfo, type ProviderJob, type ProviderPrompt, type ProviderResult, type ProviderView, type PromptShape } from "./providers.ts";
+import type { OwnProvider } from "./payer.ts";
 import { awaitWork } from "./space.ts";
 
 /** What this module needs of pi-ai's Models, typed loosely: the web process never loads pi-ai, and tests bring their own. */
@@ -53,6 +54,16 @@ const eventShape = (e: any): EventShape | null => {
 	return null;
 };
 
+/** Persons' own access (own-access.ts): their Models, what they may bring a key for, what a typed value must not be,
+ *  their test call, and what is published once a key came or went. */
+export type OwnHost = {
+	providers: () => Promise<OwnProvider[]>; models: (owner: string) => Promise<ModelsLike>; refuse: (value: string) => void;
+	test: (owner: string, provider: string) => Promise<{ model: string; tokens: number; costUsd: number; failed?: string[] }>;
+	publish: (owner: string) => Promise<void>;
+};
+/** Logins of persons this process runs at once, all persons together (each may take ten minutes). */
+const MAX_OWN_LOGINS = 20;
+
 export type ProviderHost = { publish: () => Promise<void>; close: () => Promise<void> };
 
 /** `models`: pi-ai's Models with the credential file (null: none could be made); `llmOn`: whether model calls are on
@@ -65,15 +76,18 @@ export function startProviderHost(o: {
 	/** The reach of a subscription's sign-in: run after such a sign-in and on the administrator's job (model-host.ts
 	 *  keeps it as ProviderReach). */
 	reach?: (provider: string, by: string) => Promise<{ reached: number; refused: number }>;
+	own: OwnHost;
 }): ProviderHost {
 	const { space, procId } = o;
 	const halt = new AbortController();
 	const running = new Set<Promise<void>>();
+	/** The persons entering a key now. */
+	const entering = new Set<string>();
 	let infoLease: string | null = null, last = "";
 
 	const publish = async () => {
 		const models = await o.models();
-		const info: ProviderInfo = { procId, host: process.env.FORUM_HOST_NAME || hostname(), llm: o.llmOn(), providers: models ? await providerViews(models) : [], ts: Date.now() };
+		const info: ProviderInfo = { procId, host: process.env.FORUM_HOST_NAME || hostname(), llm: o.llmOn(), providers: models ? await providerViews(models) : [], own: models ? await o.own.providers() : [], ts: Date.now() };
 		const text = JSON.stringify({ ...info, ts: 0 });
 		if (text === last && infoLease) { try { await space.renew(infoLease, 30_000); return; } catch { infoLease = null; } }
 		if (infoLease) await space.cancel(infoLease).catch(() => {});
@@ -87,7 +101,7 @@ export function startProviderHost(o: {
 
 	const login = async (job: ProviderJob, models: ModelsLike) => {
 		const loginId = job.jobId, keys = loginKeys(), said: string[] = [];
-		const base: Omit<LoginState, "state" | "ts"> = { loginId, procId, provider: job.provider, auth: job.auth!, by: job.by };
+		const base: Omit<LoginState, "state" | "ts"> = { owner: job.owner, loginId, procId, provider: job.provider, auth: job.auth!, by: job.by };
 		let lease = (await space.write({ type: "ProviderLogin", fields: { ...base, state: "running", ts: Date.now() } satisfies LoginState as never }, null, LOGIN_LEASE_MS)).id;
 		const ctl = new AbortController();
 		const cutAt = setTimeout(() => ctl.abort(new Error("The login took longer than ten minutes")), LOGIN_MAX_MS);
@@ -97,9 +111,9 @@ export function startProviderHost(o: {
 		const beat = setInterval(() => { void space.renew(lease, LOGIN_LEASE_MS).catch(() => ctl.abort(new Error("The login was cancelled"))); }, LOGIN_LEASE_MS / 4);
 		const prompts: string[] = [];
 		let seq = 0;
-		const writePrompt = async (p: Omit<ProviderPrompt, "loginId" | "procId" | "promptId" | "seq" | "ts">) => {
+		const writePrompt = async (p: Omit<ProviderPrompt, "owner" | "loginId" | "procId" | "promptId" | "seq" | "ts">) => {
 			const promptId = `p${++seq}`;
-			prompts.push((await space.write({ type: "ProviderPrompt", fields: { loginId, procId, promptId, seq, ...p, ts: Date.now() } satisfies ProviderPrompt as never }, null, LOGIN_MAX_MS + AFTER_MS)).id);
+			prompts.push((await space.write({ type: "ProviderPrompt", fields: { owner: job.owner, loginId, procId, promptId, seq, ...p, ts: Date.now() } satisfies ProviderPrompt as never }, null, LOGIN_MAX_MS + AFTER_MS)).id);
 			return promptId;
 		};
 		const interaction = {
@@ -113,17 +127,18 @@ export function startProviderHost(o: {
 					if (p.signal?.aborted) throw new Error("This question is no longer asked");
 					const a = await space.take({ type: "ProviderAnswer", fields: { loginId, promptId } }, 2_000);
 					if (!a) continue;
-					try {
-						const value = open(keys.privateKey, (a.fields as { sealed: Sealed }).sealed, aad);
-						said.push(value);
-						return value;
-					} catch { await writePrompt({ event: { type: "info", message: "That answer could not be opened; please answer again." } }); }
+					let value: string;
+					try { value = open(keys.privateKey, (a.fields as { sealed: Sealed }).sealed, aad); }
+					catch { await writePrompt({ event: { type: "info", message: "That answer could not be opened; please answer again." } }); continue; }
+					said.push(value);
+					if (job.owner) o.own.refuse(value);
+					return value;
 				}
 			},
 		};
 		let state: LoginState["state"] = "failed", error: string | undefined;
 		try {
-			await models.login(job.provider, job.auth!, interaction, { agentName: "FORUM", ...(o.deviceId ? { getDeviceId: o.deviceId } : {}) });
+			await models.login(job.provider, job.auth!, interaction, { agentName: "FORUM", ...(o.deviceId && !job.owner ? { getDeviceId: o.deviceId } : {}) });
 			state = "done";
 		} catch (e) {
 			error = scrub(String((ctl.signal.aborted ? ctl.signal.reason?.message : undefined) ?? (e as Error)?.message ?? e), said);
@@ -134,6 +149,7 @@ export function startProviderHost(o: {
 			said.length = 0;
 		}
 		lease = (await space.write({ type: "ProviderLogin", fields: { ...base, state, ...(error ? { error } : {}), ts: Date.now() } satisfies LoginState as never }, null, AFTER_MS)).id;
+		if (job.owner) { if (state === "done") await o.own.publish(job.owner); return; }
 		await publish().catch(() => {});
 		// a subscription's sign-in: which of its catalog's models it reaches
 		if (state === "done" && job.auth === "oauth" && o.reach && o.llmOn() && (await providerViews(models)).find((x) => x.id === job.provider)?.subscription) {
@@ -146,19 +162,43 @@ export function startProviderHost(o: {
 		try {
 			if (!o.reach) throw new Error("This process does not check the reach of a sign-in");
 			const r = await o.reach(job.provider, job.by);
-			await result({ jobId: job.jobId, provider: job.provider, kind: "reach", ok: true, ms: Date.now() - t0, reached: r.reached, refused: r.refused });
+			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "reach", ok: true, ms: Date.now() - t0, reached: r.reached, refused: r.refused });
 		} catch (e) {
-			await result({ jobId: job.jobId, provider: job.provider, kind: "reach", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
+			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "reach", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
 		}
 	};
 
+	/** A person's job: with their own Models only, keys only, one login at a time each. */
+	const ownWork = async (job: ProviderJob) => {
+		const t0 = Date.now(), { owner, provider } = job;
+		const say = (r: Partial<ProviderResult> & { ok: boolean }) => result({ owner, jobId: job.jobId, provider, kind: job.kind === "logout" ? "logout" : "test", ...r });
+		try {
+			const models = await o.own.models(owner);
+			if (job.kind === "login") {
+				if (job.auth !== "api_key") throw new Error("Only API keys can be used here");
+				if (entering.has(owner)) throw new Error("You are entering a key already");
+				if (entering.size >= MAX_OWN_LOGINS) throw new Error("Too many people are entering keys now, try again in a few minutes");
+				entering.add(owner);
+				try { await login(job, models); } finally { entering.delete(owner); }
+			} else if (job.kind === "logout") {
+				await models.logout(provider);
+				await o.own.publish(owner);
+				await say({ ok: true });
+			} else if (job.kind === "test") {
+				const r = await o.own.test(owner, provider);
+				await say({ ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
+			}
+		} catch (e) { await say({ ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) }); }
+	};
+
 	const work = async (job: ProviderJob) => {
+		if (job.owner) return ownWork(job);
 		const models = await o.models();
-		if (!models) { await result({ jobId: job.jobId, provider: job.provider, kind: job.kind === "login" ? "test" : job.kind, ok: false, error: "No providers in this process" }); return; }
+		if (!models) { await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: job.kind === "login" ? "test" : job.kind, ok: false, error: "No providers in this process" }); return; }
 		if (job.kind === "login") return login(job, models);
 		if (job.kind === "logout") {
-			try { await models.logout(job.provider); await result({ jobId: job.jobId, provider: job.provider, kind: "logout", ok: true }); }
-			catch (e) { await result({ jobId: job.jobId, provider: job.provider, kind: "logout", ok: false, error: String((e as Error).message).slice(0, 300) }); }
+			try { await models.logout(job.provider); await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "logout", ok: true }); }
+			catch (e) { await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "logout", ok: false, error: String((e as Error).message).slice(0, 300) }); }
 			await publish().catch(() => {});
 			return;
 		}
@@ -167,9 +207,9 @@ export function startProviderHost(o: {
 		try {
 			const r = await o.test(job.provider);
 			await o.onTestSpend?.({ ...r, by: job.by });
-			await result({ jobId: job.jobId, provider: job.provider, kind: "test", ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
+			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "test", ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
 		} catch (e) {
-			await result({ jobId: job.jobId, provider: job.provider, kind: "test", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
+			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "test", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
 		}
 	};
 

@@ -172,12 +172,14 @@ const RAW = Symbol("the space without the layer");
 export const rawSpace = (space: SpaceLike): SpaceLike => ((space as unknown as Record<symbol, SpaceLike>)[RAW]) ?? space;
 
 /** Takes, in `txn`, the oldest entry of the template whose room this process can read now: a request of a locked room
- *  stays where it is for a process that has its key, and does not keep the others waiting behind it. */
-export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100): Promise<Taken | null> {
+ *  stays where it is for a process that has its key, and does not keep the others waiting behind it. `accept`: only an
+ *  entry whose (unsealed) fields it accepts. */
+export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100, accept?: (fields: Record<string, unknown>) => boolean): Promise<Taken | null> {
 	const raw = rawSpace(space);
 	for (const e of await raw.readAll(t, { limit })) {
 		// a sealed entry, or one of a room known to be encrypted (a model call names its room, its prompt is read from it)
 		const f = e.fields as Record<string, unknown>;
+		if (accept && !accept(f)) continue;
 		if (typeof f.session === "string" && ("_sealed" in f || known.has(f.session)) && !(await keyOf(raw, f.session))) continue;
 		const got = await space.take({ id: e.id }, NO_WAIT, { txn });
 		if (got) return got;

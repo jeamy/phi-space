@@ -14,8 +14,8 @@ Registration is opened last. Opened first, every stranger would get the day's al
 | Phase | What | Exit evidence |
 |---|---|---|
 | 1 ✓ | The operator's credentials for administrators only (decision 1) | a non-admin cannot start a run, a check or a description on the operator's models; the run form says why and points to "My model access"; an admin's runs unchanged. Done (2026-11-29): with a sign-in, `check` and `run` answer 403 to anyone else (`server/index.ts`), and the model process refuses a call that names such a person before any model is called (`server/model-host.ts`); the forecast stays. `tests/auth.test.ts`, `tests/forecast.test.ts`; the forum's suite 174 of 174, encrypted 171 and 3 skipped. The run form's note and the place the refusal names come with phase 2, so phases 1 to 3 are deployed together |
-| 2 | Credentials per person: "My model access" on `/settings` (API key or provider login, test, remove), kept by the model process | A's key never serves B's run; a member's run books to the member; removing a provider ends its use at the next call; a person never sees the operator's providers or another's; the web process never holds a key |
-| 3 | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B |
+| 2 ✓ | Credentials per person: "My model access" on `/settings` (API key or provider login, test, remove), kept by the model process | A's key never serves B's run; a member's run books to the member; removing a provider ends its use at the next call; a person never sees the operator's providers or another's; the web process stores no key (it receives what is typed and seals it at once). Done (2026-11-29), API keys only: section 2.1 |
+| 3 ✓ | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B. Done (2026-11-29): section 2.1 |
 | 4 | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin |
 | 5 | Registration: the realm, the "Create account" link (`prompt=create` through the existing PKCE flow of `server/oidc.ts`), what spaces-files shows an unknown account | a new account signs up from the forum's sign-in page and lands back signed in, with no rooms and no model access; on spaces-files the same account gets the no-tenant refusal, no home |
 | 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task |
@@ -60,6 +60,35 @@ Registration is opened last. Opened first, every stranger would get the day's al
   directory is checked in phase 2; a person's keys are not part of any backup (lost on a lost volume: log in again).
 - **Honest note for the help:** the keys lie on the server, readable by its operator; the forum uses them only for runs
   the person starts.
+
+### 2.1 As built (2026-11-29)
+
+- **Files:** `server/own-access.ts` (the model process: one file per person, `people/<userId>.json` beside the
+  operator's, `FORUM_OWN_AUTH_DIR`), `server/payer.ts` (whose access pays, for every process), the owner of each job,
+  login, prompt and result in `server/providers.ts` and `provider-host.ts`, the routes `/api/me/access*`, the page
+  `client/forum/OwnAccess.tsx`. `fileModels` (`spaces/agent/src/live-models.ts`) has `only`, `ambient: false` and
+  `reread`: a person's file is read again on every use, so a key removed during another login does not come back.
+- **Providers:** anthropic, openai, google, mistral, openrouter, groq, xai, deepseek, each with a fixed address. Their
+  SDKs read some variables by themselves (OpenAI's organization, project, headers and admin key, Anthropic's headers,
+  Google's switch to Vertex). While one is set in the model process, the providers that use that SDK are not offered
+  and the process says so when it starts. The token of an Anthropic subscription typed in as a key is refused.
+- **Calls** on a person's access are `OwnCall` entries with six workers of their own (`FORUM_OWN_PARALLEL`), two calls
+  of a person at once. A person whose minute is full leaves their calls in the Space (`FORUM_OWN_PER_MIN` 20,
+  `FORUM_OWN_PER_DAY` 500), so they hold up neither the operator's calls nor anyone else's. A call in the queue that
+  does not fit its payer is refused. Booked on `own:<userId>`, which the operator's allowance does not count.
+- **Models:** what a person reaches is published as `OwnAccess` (per provider, never the key) and shown to them only. They
+  choose at most 40, and the start form, sets, forecast, checks and room defaults use that choice. Which models get
+  pictures follows what they reach. The administrator's switch for model calls holds for both.
+- **One model process**, or all sharing the directory: one without a person's file refuses their call.
+- **Not built:** sign-ins with a subscription (the terms are not checked), and an administrator's choice to use keys of
+  their own (administrators always use the operator's).
+- **Backups:** `deploy/forum-backup.sh` copies the Space's store and Keycloak's database, not the credentials.
+- **Evidence:** `tests/own-access.test.ts` (8 tests: real pi-ai credential files; the test provider logs the key each
+  test call used; the store's files searched for the keys; a whole run, with fake model answers, booked to the member).
+  Forum 182 of 182, encrypted 179 and 3 skipped; agent 117 of 117; root checks 24 of 24, root suites 663 and 6 skipped;
+  typecheck of the forum, the root and the agent package. No real provider was called.
+- **Shared still:** the agents' slots (`FORUM_AGENT_SLOTS`, 16 per agents process). Many runs at once can hold up
+  others. To be settled before registration opens.
 
 ## 3. Registration (phase 5)
 

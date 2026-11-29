@@ -10,6 +10,7 @@ import { PALETTES } from "../lib/palettes.ts";
 import { T } from "../lib/texts.ts";
 import { useTheme, type Lang, type Mode } from "../lib/theme.ts";
 import { AdminPlace } from "./AdminPlace.tsx";
+import { OwnAccess } from "./OwnAccess.tsx";
 import { Act, Choice, Field } from "./controls.tsx";
 import { RoomPlace } from "./RoomPlace.tsx";
 import { ChangeRoomPassword } from "./RoomCrypt.tsx";
@@ -68,6 +69,7 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 					<h1>{p.signInTitle}</h1>
 					<p>{p.signInText}</p>
 					<span className="act"><a className="b b--primary" href="/auth/login">{p.signIn}</a><HelpTip id="signin" lang={lang} label={p.signIn} /></span>
+					{me.register ? <span className="act"><a className="b" href="/auth/login?create=1">{p.createAccount}</a><HelpTip id="createaccount" lang={lang} label={p.createAccount} /></span> : null}
 				</div>
 			</main>
 		</>
@@ -167,7 +169,7 @@ function SettingsPlace({ lang, p, me, setMe, rooms, theme }: { lang: Lang; p: Pa
 					{rooms === null ? <Skeleton label={p.loading} /> : owned.length ? owned.map((r) => <People key={r.room} lang={lang} p={p} room={r.room} setErr={setErr} />) : <p className="fp-empty">{p.noneOwned}</p>}
 				</section>
 			) : null}
-			{me.login && me.admin ? <AdminPlace lang={lang} p={p} /> : null}
+			{me.login && me.admin ? <AdminPlace lang={lang} p={p} /> : person ? <OwnAccess lang={lang} p={p} /> : null}
 			{err ? <p className="fp-error" role="alert">{err}</p> : null}
 		</main>
 	);

@@ -17,7 +17,7 @@ type Proc = { procId: string; host: string; llm: boolean; providers: View[] };
 type Prompt = { promptId: string; seq: number; prompt?: { type: "text" | "secret" | "manual_code" | "select"; message: string; placeholder?: string; options?: Array<{ id: string; label: string; description?: string }> }; event?: { type: string; message?: string; url?: string; instructions?: string; userCode?: string; verificationUri?: string; links?: Array<{ url: string; label?: string }> } };
 type Login = { loginId: string; procId: string; provider: string; auth: "api_key" | "oauth"; state: "running" | "done" | "failed"; error?: string; ts: number; prompts: Prompt[] };
 type Result = { jobId: string; procId: string; provider: string; kind: "logout" | "test" | "reach"; ok: boolean; model?: string; ms?: number; error?: string; failed?: string[]; reached?: number; refused?: number; ts: number };
-type State = { procs: Proc[]; logins: Login[]; results: Result[]; pending: Array<{ jobId: string; procId: string; kind: string; provider: string }> };
+export type ProviderState = { procs: Proc[]; logins: Login[]; results: Result[]; pending: Array<{ jobId: string; procId: string; kind: string; provider: string }> };
 type Limits = { limits: Record<string, number>; ceilings: Record<string, number>; effective: Record<string, number> };
 
 const A = {
@@ -53,15 +53,15 @@ const A = {
 	},
 } as const;
 
-/** The administration, shown on the settings page to administrators. */
-export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
-	const a = A[lang];
-	const [st, setSt] = useState<State | null>(null);
+/** The providers behind `base` (the administrator's, or a person's own: OwnAccess.tsx), read again while something
+ *  works, with the jobs the page started. */
+export function useProviderWork<S extends ProviderState>(base: string) {
+	const [st, setSt] = useState<S | null>(null);
 	const [err, setErr] = useState("");
 	// the tests and reach checks started here: the model process takes a job at once, so the page keeps it until its
 	// result is there (at most five minutes) and says meanwhile what is being done
 	const [started, setStarted] = useState<Started[]>([]);
-	const load = () => api<State>("/admin/providers").then(setSt).catch((e) => setErr((e as Error).message));
+	const load = () => api<S>(base).then(setSt).catch((e) => setErr((e as Error).message));
 	const open = st ? started.filter((x) => !st.results.some((r) => r.jobId === x.jobId) && Date.now() - x.since < 300_000) : started;
 	// read again every two seconds while a login runs or a job waits or runs, every ten otherwise
 	const busy = !!st && (st.logins.some((l) => l.state === "running") || st.pending.length > 0 || open.length > 0);
@@ -73,9 +73,16 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 	const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await load(); } catch (e) { setErr((e as Error).message); } };
 	const job = (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => act(async () => {
 		const since = Date.now();
-		const { jobId } = await api<{ jobId: string }>("/admin/providers/job", { procId, provider, kind, ...(auth ? { auth } : {}) });
+		const { jobId } = await api<{ jobId: string }>(`${base}/job`, { procId, provider, kind, ...(auth ? { auth } : {}) });
 		if (kind === "test" || kind === "reach") setStarted((s) => [...s.filter((x) => Date.now() - x.since < 300_000), { jobId, procId, provider, kind, since }]);
 	});
+	return { st, err, open, act, job, reload: load, noProcs: (lang: Lang) => A[lang].noProcs };
+}
+
+/** The administration, shown on the settings page to administrators. */
+export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
+	const a = A[lang];
+	const { st, err, open, act, job } = useProviderWork<ProviderState>("/admin/providers");
 	// the newest finished reach check: the list of allowed models reads its models again
 	const reachAt = st ? Math.max(0, ...st.results.filter((r) => r.kind === "reach").map((r) => r.ts)) : 0;
 	return (
@@ -83,7 +90,7 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 			<section className="fp-card">
 				<h2>{a.providers}</h2>
 				{!st ? <Skeleton label={p.loading} lines={4} /> : !st.procs.length ? <p className="fp-empty">{a.noProcs}</p> : st.procs.map((proc) => (
-					<Providers key={proc.procId} lang={lang} proc={proc} st={st} open={open} job={job} act={act} many={st.procs.length > 1} />
+					<Providers key={proc.procId} lang={lang} proc={proc} st={st} open={open} job={job} act={act} base="/admin/providers" many={st.procs.length > 1} />
 				))}
 				{err ? <p className="fp-error" role="alert">{err}</p> : null}
 			</section>
@@ -97,7 +104,8 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 
 type Started = { jobId: string; procId: string; provider: string; kind: "test" | "reach"; since: number };
 
-function Providers({ lang, proc, st, open, job, act, many }: { lang: Lang; proc: Proc; st: State; open: Started[]; job: (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
+/** `unfold`: the providers without access show at once (a short list). */
+export function Providers({ lang, proc, st, open, job, act, base, many, unfold }: { lang: Lang; proc: Proc; st: ProviderState; base: string; unfold?: boolean; open: Started[]; job: (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
 	const a = A[lang];
 	const [filter, setFilter] = useState("");
 	const f = filter.trim().toLowerCase();
@@ -123,7 +131,7 @@ function Providers({ lang, proc, st, open, job, act, many }: { lang: Lang; proc:
 					{x.stored ? <Act kind="danger" label={`${a.remove}: ${x.name}`} tip="providerremove" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "logout")}>{a.remove}</Act> : null}
 				</div>
 				{mine && !st.pending.some((j) => j.jobId === mine.jobId) ? <p className="fp-meta fp-working" role="status">{(mine.kind === "reach" ? a.reaching : a.testing)(Math.round((Date.now() - mine.since) / 1000))}</p> : waiting ? <p className="fp-meta fp-working" role="status">{a.waiting}</p> : null}
-				{login ? <LoginBox lang={lang} login={login} act={act} /> : null}
+				{login ? <LoginBox lang={lang} login={login} act={act} base={base} /> : null}
 				{result && !mine && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.kind === "reach" ? (result.ok ? a.reachOk(result.reached ?? 0, result.refused ?? 0) : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
 			</li>
 		);
@@ -135,7 +143,7 @@ function Providers({ lang, proc, st, open, job, act, many }: { lang: Lang; proc:
 			<Field label={a.filter} tip="providers" lang={lang} value={filter} onChange={(e) => setFilter(e.target.value)} />
 			<ul className="fp-providers">{withAccess.map(row)}</ul>
 			{without.length ? (
-				<details className="fp-fold" open={!!f}>
+				<details className="fp-fold" open={!!f || unfold}>
 					<summary>{a.more(without.length)}</summary>
 					<ul className="fp-providers">{without.map(row)}</ul>
 				</details>
@@ -145,13 +153,13 @@ function Providers({ lang, proc, st, open, job, act, many }: { lang: Lang; proc:
 }
 
 /** One login: what the flow said, the open question with its field, the end. */
-function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: () => Promise<unknown>) => Promise<void> }) {
+function LoginBox({ lang, login, act, base }: { lang: Lang; login: Login; base: string; act: (fn: () => Promise<unknown>) => Promise<void> }) {
 	const a = A[lang];
 	const [value, setValue] = useState("");
 	if (login.state !== "running") return <p className={login.state === "done" ? "fp-meta" : "fp-error"} role="status">{login.state === "done" ? a.done : `${a.failed} ${login.error ?? ""}`}</p>;
 	const open = [...login.prompts].reverse().find((x) => x.prompt);
 	const pastesBack = login.prompts.some((x) => x.event?.type === "auth_url" && !!localRedirect(x.event.url));
-	const send = () => act(async () => { await api("/admin/providers/answer", { loginId: login.loginId, promptId: open!.promptId, value }); setValue(""); });
+	const send = () => act(async () => { await api(`${base}/answer`, { loginId: login.loginId, promptId: open!.promptId, value }); setValue(""); });
 	return (
 		<div className="fp-login" role="group" aria-label={a.running}>
 			{login.prompts.filter((x) => x.event).map((x) => {
@@ -178,7 +186,7 @@ function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: ()
 					<Act type="submit" kind="primary" label={a.send} tip="loginanswer" lang={lang} disabled={!value} />
 				</form>
 			) : <p className="fp-meta" role="status">{a.waiting}</p>}
-			<Act label={a.cancel} tip="providersignin" lang={lang} onClick={() => void act(() => api("/admin/providers/cancel", { loginId: login.loginId }))} />
+			<Act label={a.cancel} tip="providersignin" lang={lang} onClick={() => void act(() => api(`${base}/cancel`, { loginId: login.loginId }))} />
 		</div>
 	);
 }

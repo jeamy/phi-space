@@ -43,7 +43,7 @@ import { objectionsOf, outlinesOf, REVIEW_LIMITS } from "./review.ts";
 import { ballotsOf } from "./ballots.ts";
 import { readExisting } from "./space.ts";
 import { imageData, imagesOf, imagesText, imageViews, IMAGE_LIMITS } from "./images.ts";
-import { modelInfoOf } from "./models.ts";
+import { seeingModels } from "./payer.ts";
 import { researchOn, webResultsOf } from "./research.ts";
 import { scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
@@ -231,7 +231,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 	if (!task) throw new Error("the task is gone");
 	// the task's pictures: every prompt names them with their descriptions; a model that takes pictures gets them too
 	const pictures = await imagesOf(space, call.session, run.params.blockId);
-	const takes = pictures.length > 0 && !!(await modelInfoOf(space)).info.models.find((m) => m.label === call.model)?.images;
+	const takes = pictures.length > 0 && (await seeingModels(space, call.client)).has(call.model);
 	const attach = async (ids: string[]) => {
 		const out: Array<{ data: string; mimeType: string }> = [];
 		for (const img of pictures.filter((x) => ids.includes(x.imageId))) { const data = await imageData(space, img); if (data) out.push({ data, mimeType: img.mimeType }); }
@@ -292,7 +292,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 			].join("\n\n"),
 		};
 	}
-	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session), await scriptsOn(space));
+	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session, call.client), await scriptsOn(space));
 	if (call.kind === "kickoff") return {
 		...withImages, model: call.model, system: SYSTEM, maxTokens: 900,
 		user: [

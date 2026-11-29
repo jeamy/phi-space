@@ -33,6 +33,7 @@ import { netTarget, netTransport, type FilesTransport } from "./files-net.ts";
 import { askPdf } from "./sandbox-ask.ts";
 import { takeQuota } from "./quota.ts";
 import { webSearch } from "./search.ts";
+import { payerOf } from "./payer.ts";
 import { researchOn, resultsText, searchesPerDay, type WebResult } from "./research.ts";
 import { fetchRemote, gitHosts, hasCommit, remoteDir, remoteName, remoteUrl } from "./remote.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive } from "./space.ts";
@@ -151,7 +152,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  WebResult with who asked. A refusal is the answer the model reads, not a failure of its work. */
 	const web = async (req: SourceRequest & { op: "call" }, txn: string): Promise<string> => {
 		const call = req.call as Extract<SourceCall, { op: "web" }>, query = call.query.replace(/\s+/g, " ").trim().slice(0, 200);
-		if (!(await researchOn(space, req.session))) return "Web search is switched off for this room.";
+		if (!(await researchOn(space, req.session, call.client))) return payerOf(call.client) ? "Web search is not available in this run." : "Web search is switched off for this room.";
 		if (!query) return "A web search needs words to search for.";
 		const perDay = searchesPerDay();
 		let results;

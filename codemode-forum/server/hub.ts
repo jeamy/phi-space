@@ -10,6 +10,7 @@ import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, readSets, saveRoom, type RoomDefaults } from "./settings.ts";
 import { modelSets, type SetId } from "../client/lib/model-sets.ts";
+import { callType, modelsFor, payerOf, type Client } from "./payer.ts";
 import { modelInfoOf, spentToday, spentTodayUsd, type ModelInfoView, type Spend } from "./models.ts";
 import { DOC_LIMITS, DocRefused, fullDoc, headOf, StaleSection, versionsOf, writeVersion, type FullDoc, type PlanDoc, type Revision } from "./plandoc.ts";
 import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
@@ -685,12 +686,12 @@ export class ForumHub {
 		// what the request leaves open comes from the room's defaults (settings.ts)
 		const room = await readRoom(this.host, s.id), limitsNow = effectiveLimits(await readLimits(this.host));
 		// the request's models, else the room's, else the room's set (model-sets.ts) made now
-		const given = Array.isArray(o.models) && o.models.length ? o.models : room.models?.length ? room.models : room.set ? await this.#fromSet(s.id, room.set, o.blockId) : [];
+		const given = Array.isArray(o.models) && o.models.length ? o.models : room.models?.length ? room.models : room.set ? await this.#fromSet(s.id, room.set, o.blockId, o.client) : [];
 		o = { ...o, way: o.way ?? room.way, rounds: o.rounds ?? room.rounds, perModel: o.perModel ?? room.perModel };
 		const models = [...new Set(given.map(String))];
 		if (models.length < MIN_MODELS) throw new Error(`A run needs at least ${MIN_MODELS} different models`);
 		if (models.length > MAX_MODELS) throw new Error(`A run takes at most ${MAX_MODELS} models`);
-		const { info } = await this.modelInfo();
+		const info = await modelsFor(this.host, o.client);
 		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
 		for (const m of models) if (!allowed.includes(m)) throw new Error(`Model not available: ${m}`);
 		const perModel = Math.min(MAX_AGENTS_PER_MODEL, Math.max(1, Math.floor(Number(o.perModel ?? 1)) || 1));
@@ -709,8 +710,10 @@ export class ForumHub {
 		const budgetUsd = usdCap ? Math.min(usdGiven ?? usdCap, usdCap) : usdGiven;
 		const budget = { ...(budgetTokens ? { tokens: budgetTokens } : {}), ...(budgetUsd ? { usd: Math.round(budgetUsd * 100) / 100 } : {}) };
 		if (!Object.keys(budget).length) throw new Error("A run needs a budget in tokens or dollars");
-		if (visitor && limitsNow.personTokensPerDay && (await spentToday(this.host, visitor.ip)) >= limitsNow.personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY); try again tomorrow");
-		if (visitor && limitsNow.personUsdPerDay && (await spentTodayUsd(this.host, visitor.ip)) >= limitsNow.personUsdPerDay) throw new Error("The dollars of today for your address are used up (FORUM_USD_PER_IP_DAY); try again tomorrow");
+		// the day's allowance is the operator's: a run on a person's own access does not count against it
+		const allowance = payerOf(o.client) ? undefined : visitor;
+		if (allowance && limitsNow.personTokensPerDay && (await spentToday(this.host, allowance.ip)) >= limitsNow.personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY); try again tomorrow");
+		if (allowance && limitsNow.personUsdPerDay && (await spentTodayUsd(this.host, allowance.ip)) >= limitsNow.personUsdPerDay) throw new Error("The dollars of today for your address are used up (FORUM_USD_PER_IP_DAY); try again tomorrow");
 		// the way of working: the models take turns (table A), or all write at the same time and review each other
 		// (table B), in at most `rounds` rounds
 		const table: Table = o.way === "parallel" ? "B" : "A", rounds = Math.min(MAX_ROUNDS, Math.max(0, Math.floor(Number(o.rounds ?? (o.way === "parallel" || o.way === "turns" || o.way === "both" ? 2 : 0))) || 0)), both = o.way === "both";
@@ -762,9 +765,9 @@ export class ForumHub {
 		if (!models.length) throw new Error("Choose the models to check");
 		if (models.length > MAX_MODELS) throw new Error(`At most ${MAX_MODELS} models at a time`);
 		// what was checked within FORUM_CHECK_FRESH_S stands: no model is asked again (`cached`: only those)
-		const fresh = await this.#freshChecks();
+		const fresh = await this.#freshChecks(o.client), payer = payerOf(o.client) ?? "";
 		if (o.cached === true) return { results: models.map((m) => fresh.get(m)).filter((c): c is ModelCheck => !!c) };
-		const { info } = await this.modelInfo();
+		const info = await modelsFor(this.host, o.client);
 		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
 		const ask = models.filter((m) => !fresh.has(m) && allowed.includes(m));
 		if (ask.length && !this.#allow(s, "check", 4)) throw new Error("Too many checks, slow down");
@@ -774,34 +777,35 @@ export class ForumHub {
 			if (!allowed.includes(model)) return { model, ok: false, light: "red", reason: "catalog", error: "not allowed or not available now", ts: Date.now() };
 			const callId = `k${Date.now().toString(36)}${rid()}`, t0 = Date.now();
 			const call: LlmCall = { callId, session: s.id, kind: "ping", agent: 0, model, lang: "en", ...(o.client ? { client: o.client } : {}), ts: Date.now() };
-			await this.host.write({ type: "LlmCall", fields: call as never }, null, CHECK_WAIT_MS + 30_000);
+			await this.host.write({ type: callType(call), fields: call as never }, null, CHECK_WAIT_MS + 30_000);
 			const r = (await this.host.take({ type: "LlmResult", fields: { callId } }, CHECK_WAIT_MS))?.fields as unknown as LlmResultEntry | undefined;
 			let c: ModelCheck;
-			if (!r) { await this.host.take({ type: "LlmCall", fields: { callId } }, NO_WAIT).catch(() => null); c = { model, ok: false, light: "red", reason: "timeout", error: "no answer in time", ts: Date.now() }; }
+			if (!r) { await this.host.take({ type: callType(call), fields: { callId } }, NO_WAIT).catch(() => null); c = { model, ok: false, light: "red", reason: "timeout", error: "no answer in time", ts: Date.now() }; }
 			else if (r.ok) c = { model, ok: true, light: "green", ms: Date.now() - t0, ts: Date.now() };
 			else { const reason = classify(r.error ?? ""); c = { model, ok: false, light: lightOf(false, reason), ms: Date.now() - t0, reason, error: oneLine(r.error ?? ""), ts: Date.now() }; }
 			// kept for the next check while it is fresh; a 429 only briefly, so "check again soon" can
-			await this.host.take({ type: "ModelCheck", fields: { model } }, NO_WAIT).catch(() => null);
-			await this.host.write({ type: "ModelCheck", fields: c as never }, null, c.light === "yellow" ? Math.min(30_000, checkFreshMs()) : checkFreshMs());
+			await this.host.take({ type: "ModelCheck", fields: { model, payer } }, NO_WAIT).catch(() => null);
+			await this.host.write({ type: "ModelCheck", fields: { ...c, payer } as never }, null, c.light === "yellow" ? Math.min(30_000, checkFreshMs()) : checkFreshMs());
 			return c;
 		}));
 		return { results };
 	}
 
-	/** The checks of models that stand now (FORUM_CHECK_FRESH_S), newest by model. */
-	async #freshChecks(): Promise<Map<string, ModelCheck>> {
-		return new Map((await this.host.readAll({ type: "ModelCheck" }, { limit: 400 })).map((e) => e.fields as unknown as ModelCheck).filter((c) => Date.now() - c.ts < checkFreshMs()).sort((a, b) => a.ts - b.ts).map((c) => [c.model, c]));
+	/** The checks of models that stand now (FORUM_CHECK_FRESH_S), newest by model, of the access that pays for whoever
+	 *  asks ("": the operator's): a person never sees what another's key answers. */
+	async #freshChecks(client?: Client): Promise<Map<string, ModelCheck>> {
+		return new Map((await this.host.readAll({ type: "ModelCheck", fields: { payer: payerOf(client) ?? "" } }, { limit: 400 })).map((e) => { const { payer: _payer, ...c } = e.fields as unknown as ModelCheck & { payer: string }; return c as ModelCheck; }).filter((c) => Date.now() - c.ts < checkFreshMs()).sort((a, b) => a.ts - b.ts).map((c) => [c.model, c]));
 	}
 
 	/** A room's set of models made now: from the allowed models, their lights and the task's pictures, or the
 	 *  administrator's set; one that cannot be made is refused with the reason. */
-	async #fromSet(session: string, set: SetId, blockId: unknown): Promise<string[]> {
-		const { info } = await this.modelInfo();
+	async #fromSet(session: string, set: SetId, blockId: unknown, client?: Client): Promise<string[]> {
+		const info = await modelsFor(this.host, client);
 		const models = info.enabled && info.on ? info.models : [];
 		const tasks = await this.#tasks(session), task = blockId ? tasks.find((t) => t.blockId === String(blockId)) : tasks.at(-1);
 		const pictures = !!task && (await imagesOf(this.host, session, task.blockId)).length > 0;
-		const lights = Object.fromEntries([...(await this.#freshChecks())].map(([m, c]) => [m, c.light]));
-		const r = modelSets({ models, lights, pictures, min: MIN_MODELS, max: MAX_MODELS, named: await readSets(this.host) })[set];
+		const lights = Object.fromEntries([...(await this.#freshChecks(client))].map(([m, c]) => [m, c.light]));
+		const r = modelSets({ models, lights, pictures, min: MIN_MODELS, max: MAX_MODELS, named: payerOf(client) ? {} : await readSets(this.host) })[set];
 		if (r.why) throw new Error(`The room's set ${set} cannot be made: ${r.why.code === "providers" ? `only ${r.why.n} provider${r.why.n === 1 ? "" : "s"} with access` : r.why.code === "models" ? `only ${r.why.n} model${r.why.n === 1 ? "" : "s"} that answer` : "no model that takes pictures"}`);
 		return r.models;
 	}
@@ -821,7 +825,7 @@ export class ForumHub {
 		const spends = (await this.host.readAll({ type: "Spend" }, { limit: 1000 })).map((e) => e.fields as unknown as Spend).filter((x) => x.tokens > 0);
 		const measured: Partial<Record<CallKind, number>> = {};
 		for (const k of new Set(spends.map((x) => x.kind))) { const of = spends.filter((x) => x.kind === k); if (of.length >= 3) measured[k as CallKind] = Math.round(of.reduce((a, x) => a + x.tokens, 0) / of.length); }
-		const { info } = await this.modelInfo();
+		const info = await modelsFor(this.host, o.client);
 		const usdPerM = models.map((m) => info.models.find((x) => x.label === m)?.usdPerM ?? 0);
 		const priced = models.map((label) => { const m = info.models.find((x) => x.label === label); return { label, ...(m?.usdPerM ? { usdPerM: m.usdPerM } : {}), ...(m?.subscription ? { subscription: true } : {}) }; });
 		// the limits a start would hold the run to (startRun): its budget, a member's within the largest ones
@@ -834,17 +838,17 @@ export class ForumHub {
 	}
 
 	/** The room's defaults for a run, with the limits a member's run is held to now. */
-	async roomSettings(id: string): Promise<{ defaults: RoomDefaults; ceilings: { runBudgetTokens: number; runBudgetUsd: number; personWaitS: number }; allowed: string[] }> {
+	async roomSettings(id: string, client?: Client): Promise<{ defaults: RoomDefaults; ceilings: { runBudgetTokens: number; runBudgetUsd: number; personWaitS: number }; allowed: string[] }> {
 		const s = await this.session(id);
-		const { info } = await this.modelInfo();
+		const info = await modelsFor(this.host, client);
 		const lim = effectiveLimits(await readLimits(this.host));
 		return { defaults: await readRoom(this.host, s.id), ceilings: { runBudgetTokens: lim.runBudgetTokens, runBudgetUsd: lim.runBudgetUsd, personWaitS: ceilings().personWaitS }, allowed: info.enabled && info.on ? info.models.map((m) => m.label) : [] };
 	}
 
 	/** The owner sets the room's defaults (checked against the ceilings of now); a line in the room says who and what. */
-	async saveRoomSettings(id: string, by: string, b: Record<string, unknown>): Promise<RoomDefaults> {
+	async saveRoomSettings(id: string, by: string, b: Record<string, unknown>, client?: Client): Promise<RoomDefaults> {
 		const s = await this.session(id);
-		const now = await this.roomSettings(s.id);
+		const now = await this.roomSettings(s.id, client);
 		const d = checkRoom(b, { allowed: now.allowed, runCeiling: now.ceilings.runBudgetTokens, usdCeiling: now.ceilings.runBudgetUsd });
 		await saveRoom(this.host, s.id, by, d);
 		const said = [d.models ? `models ${d.models.join(", ")}` : "", d.set ? `set ${d.set}` : "", d.way ? `way ${d.way}` : "", d.rounds !== undefined ? `${d.rounds} rounds` : "", d.perModel ? `${d.perModel} agents per model` : "", d.budgetTokens ? `budget ${d.budgetTokens} tokens` : "", d.budgetUsd ? `budget $${d.budgetUsd}` : "", d.personWaitS !== undefined ? `waits ${d.personWaitS} s for the person` : "", d.research ? "research allowed" : ""].filter(Boolean).join("; ");

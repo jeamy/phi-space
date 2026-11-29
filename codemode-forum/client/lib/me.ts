@@ -1,6 +1,8 @@
 // The signed-in person (docs/forum-seite-plan-2026-11-26.en.md, section 5): GET /api/me says whether this forum has a
 // sign-in and who is signed in, with the session's CSRF token, which every request that changes something carries.
-export type Me = { login: false } | { login: true; user: { id: string; name: string } | null; admin?: boolean; csrf?: string };
+export type Me = { login: false } | { login: true; user: { id: string; name: string } | null; admin?: boolean; csrf?: string;
+	/** Nobody is signed in and a new account can be made (FORUM_REGISTER). */
+	register?: boolean };
 
 let csrf = "";
 /** The headers a request that changes something carries (the CSRF token once a person is signed in). */

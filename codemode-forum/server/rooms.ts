@@ -16,6 +16,8 @@ export const may = (role: Role | null, need: "read" | "write" | "own"): boolean 
 	role !== null && (need === "read" || (need === "write" ? role !== "viewer" : role === "owner"));
 
 const MAX_PEOPLE = 64;
+/** Rooms a person who is not an administrator may own (docs/forum-byo-keys-plan-2026-11-29.en.md, decision 3). */
+export const MAX_ROOMS = 20;
 const USER_ID = /^u[A-Za-z0-9_-]{22}$/;
 
 export function roleIn(a: RoomAccess | null, userId: string): Role | null {
@@ -28,18 +30,25 @@ export async function accessOf(space: SpaceLike, room: string): Promise<RoomAcce
 	return e ? (e.fields as unknown as RoomAccess) : null;
 }
 
-/** Makes a room with `owner`; a room that exists already is refused, whoever owns it. */
-export async function createRoom(space: SpaceLike, room: string, owner: string): Promise<RoomAccess> {
+/** Makes a room with `owner`; a room that exists already is refused, whoever owns it. `max`: how many rooms they may
+ *  own (0: any number); rooms they are invited to do not count. */
+export async function createRoom(space: SpaceLike, room: string, owner: string, max = 0): Promise<RoomAccess> {
 	const a: RoomAccess = { session: room, owner, members: [], viewers: [], ts: Date.now() };
-	try { await space.write({ type: "RoomAccess", fields: a as never }, null, FOREVER, { unique: ["session"] }); }
+	const owned = () => space.count({ type: "RoomAccess", fields: { owner } });
+	const full = () => new Error(`You own ${max} rooms already, the most one person may have`);
+	if (max && (await owned()) >= max) throw full();
+	let id: string;
+	try { id = (await space.write({ type: "RoomAccess", fields: a as never }, null, FOREVER, { unique: ["session"] })).id; }
 	catch { throw new Error("This room name is taken; choose another"); }
+	// counted again with this one: of rooms made at the same moment none stays above the limit
+	if (max && (await owned()) > max) { await space.cancel(id); throw full(); }
 	return a;
 }
 
 /** The rooms a person may enter, with their role there. */
 export async function roomsOf(space: SpaceLike, userId: string): Promise<Array<{ room: string; role: Role }>> {
 	const out: Array<{ room: string; role: Role }> = [];
-	for (const e of await space.readAll({ type: "RoomAccess" }, { limit: 2000 })) {
+	for (const e of await space.readAll({ type: "RoomAccess" }, { limit: 20_000 })) {
 		const a = e.fields as unknown as RoomAccess, role = roleIn(a, userId);
 		if (role) out.push({ room: a.session, role });
 	}

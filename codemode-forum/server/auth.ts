@@ -130,15 +130,18 @@ export class Auth {
 	}
 
 	/** GET /auth/login: a fresh login (state, nonce, verifier) and the way to the provider. The login cookie binds the
-	 *  callback to this browser; it is Lax, since the callback arrives as a navigation from the provider's site. */
-	async begin(res: http.ServerResponse): Promise<void> {
+	 *  callback to this browser; it is Lax, since the callback arrives as a navigation from the provider's site. `create`: the provider shows the form
+	 *  for a new account first (OpenID Connect's prompt=create); the rest of the login is the same. */
+	async begin(res: http.ServerResponse, create = false): Promise<void> {
 		const now = this.now();
 		for (const [k, v] of this.#logins) if (v.exp <= now) this.#logins.delete(k);
 		if (this.#logins.size >= 1024) return page(res, 503, "Sign-in busy", "<p>Too many sign-ins at once. Try again in a minute.</p>");
 		const pending = await this.config.oidc.begin();
 		const binding = randomBytes(32).toString("base64url");
 		this.#logins.set(pending.state, { pending, binding, exp: now + LOGIN_TTL_MS });
-		res.writeHead(302, { location: pending.authorizeUrl, "cache-control": "no-store", "set-cookie": cookie(LOGIN_COOKIE, binding, { maxAgeS: LOGIN_TTL_MS / 1000, sameSite: "Lax" }) });
+		const to = new URL(pending.authorizeUrl);
+		if (create) to.searchParams.set("prompt", "create");
+		res.writeHead(302, { location: to.toString(), "cache-control": "no-store", "set-cookie": cookie(LOGIN_COOKIE, binding, { maxAgeS: LOGIN_TTL_MS / 1000, sameSite: "Lax" }) });
 		res.end();
 	}
 

@@ -19,9 +19,9 @@ import type { PageText } from "./texts.ts";
 
 type Access = { owner: { id: string; name: string }; members: Array<{ id: string; name: string }>; viewers: Array<{ id: string; name: string }> };
 
-export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, available, sets, limits, start, forTask, skipped, onSkip, onLeave, onMade, onDone, act }: {
+export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, available, ownAccess, sets, limits, start, forTask, skipped, onSkip, onLeave, onMade, onDone, act }: {
 	lang: Lang; p: PageText; t: Text; room: string; rid: string; login: boolean; row: RoomRow | null | undefined; snap: Snapshot; blocks: Block[]; block: Block | null;
-	available: ModelEntry[]; sets?: Models["sets"]; limits: Snapshot["limits"]; start: GuideStep; forTask: boolean; skipped: boolean;
+	available: ModelEntry[]; ownAccess?: boolean; sets?: Models["sets"]; limits: Snapshot["limits"]; start: GuideStep; forTask: boolean; skipped: boolean;
 	onSkip: () => void; onLeave: () => void; onMade: (blockId: string) => void; onDone: () => void; act: (fn: () => Promise<unknown>) => Promise<boolean>;
 }) {
 	const [step, setStep] = useState<GuideStep>(start);
@@ -56,7 +56,7 @@ export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, 
 					<NewTask lang={lang} p={p} t={t} rid={rid} open linked={linked} guided others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: b.name ?? firstLine(b.brief, 50) }))} act={act} onMade={(id) => { setMade(id); onMade(id); go(4); }} />
 				)) : null}
 				{(step === 4 || step === 5) && task ? (
-					<StartRun key={task.blockId} lang={lang} p={p} t={t} rid={rid} blockId={task.blockId} available={available} sets={sets} pictures={(task.images ?? 0) > 0} roundsSoFar={0} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!snap.run?.active} heading={null} act={act}
+					<StartRun key={task.blockId} lang={lang} p={p} t={t} rid={rid} blockId={task.blockId} available={available} ownAccess={ownAccess} sets={sets} pictures={(task.images ?? 0) > 0} roundsSoFar={0} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!snap.run?.active} heading={null} act={act}
 						guided={step === 4 ? "models" : "run"} onPick={setPick} onStarted={onDone} />
 				) : null}
 				{step === 4 && pick.red > 0 && !anyway ? <div className="fp-row"><Act label={p.goOnAnyway} tip="guide" lang={lang} onClick={() => { setAnyway(true); go(5); }} /></div> : null}

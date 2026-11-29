@@ -28,7 +28,9 @@ export type Talk = { blockId: string; messages: Message[]; decisions: Decision[]
 /** An allowed model as /api/models gives it (server/llm.ts LlmInfo). */
 export type ModelEntry = { id: string; label: string; images?: boolean; usdPerM?: number; subscription?: boolean };
 /** The allowed models, and the administrator's sets of them (server/settings.ts `sets`). */
-export type Models = { enabled: boolean; on: boolean; models: ModelEntry[]; sets?: Partial<Record<"strong" | "cheap", string[]>> };
+export type Models = { enabled: boolean; on: boolean; models: ModelEntry[];
+	/** They are the person's own access (server/payer.ts), not the operator's. */
+	own?: boolean; sets?: Partial<Record<"strong" | "cheap", string[]>> };
 export type System = { hosts: Array<{ name: string; roles: string[]; host: { cpu: string; cores: number; memGiB: number } }>; today: { calls: number; tokens: number; costUsd: number } };
 /** A task's picture for the models, with the description that counts (server/images.ts ImageView). */
 export type TaskPicture = { blockId: string; imageId: string; name: string; mimeType: string; width: number; height: number; bytes: number; hash: string; by: string; ts: number; note: { text: string; by: string; model?: string; ts: number } | null };

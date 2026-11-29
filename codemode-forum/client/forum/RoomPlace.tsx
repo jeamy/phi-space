@@ -83,7 +83,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 
 	const forPerson = block?.talk.forPerson ?? 0;
 	// in the guide the status line says where the room stands, without its button (the folds it opens are not there)
-	const stepNow = snap ? nextStep({ lang, canWrite, models: available.length, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link }) : null;
+	const stepNow = snap ? nextStep({ lang, canWrite, models: available.length, own: r.models?.own, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link }) : null;
 	const roomBar = (guided: boolean) => (
 		<div className="fp-roombar">
 			<b className="fp-roomname">{room}</b>
@@ -100,7 +100,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 	if (snap && !guideDone && showGuide(guideState)) return (
 		<main className="fp-main fp-guidemain">
 			{roomBar(true)}
-			<Guide key={forTask ? "task" : "room"} lang={lang} p={p} t={t} room={room} rid={rid} login={login} row={row} snap={snap} blocks={blocks} block={block} available={available} sets={r.models?.sets} limits={limits} start={startStep(guideState)} forTask={forTask} skipped={skipped}
+			<Guide key={forTask ? "task" : "room"} lang={lang} p={p} t={t} room={room} rid={rid} login={login} row={row} snap={snap} blocks={blocks} block={block} available={available} ownAccess={r.models?.own} sets={r.models?.sets} limits={limits} start={startStep(guideState)} forTask={forTask} skipped={skipped}
 				onSkip={() => { keep("skipped"); setSkipped(true); }} onLeave={() => { keep("left"); setLeft(true); setForTask(false); }} onMade={(id) => { setFocus(id); setTableSel(null); }} onDone={() => { setGuideDone(true); setForTask(false); }} act={act} />
 			{msg ? <p className="fp-error" role="alert">{msg}</p> : null}
 		</main>
@@ -152,7 +152,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						{canWrite && blocks.length ? <div className="fp-row"><Act label={p.guideTask} tip="guide" lang={lang} onClick={() => { setForTask(true); setGuideDone(false); }} /></div> : null}
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
 						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} forecast={snap.forecast} /> : null}
-						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} sets={r.models?.sets} pictures={(block.images ?? 0) > 0} roundsSoFar={snap.run && !snap.run.active && snap.run.blockId === block.blockId ? (snap.run.roundsBefore ?? 0) + (snap.run.round ?? 0) : 0} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
+						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} ownAccess={r.models?.own} sets={r.models?.sets} pictures={(block.images ?? 0) > 0} roundsSoFar={snap.run && !snap.run.active && snap.run.blockId === block.blockId ? (snap.run.roundsBefore ?? 0) + (snap.run.round ?? 0) : 0} limits={limits} visitorUsd={snap.visitorUsd ?? 0} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
 						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
 						{msg ? <p className="fp-error" role="alert">{msg}</p> : null}

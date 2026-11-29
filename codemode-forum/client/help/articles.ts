@@ -695,6 +695,8 @@ Nach dieser Seite kannst du dich anmelden, den Namen wählen, den andere sehen, 
 
 ## Ein Konto für beides {#account}
 
+Hast du noch kein Konto, siehe [Ein Konto erstellen](help.topic.own_access#account).
+
 FORUM speichert keine Passwörter. Wenn du dich anmeldest, schickt es dich zum Anmeldedienst, und dort gibst du dein Passwort ein. Danach sagt der Dienst FORUM, wer du bist.
 
 Dasselbe Konto öffnet auch die Dateien, den Ort für deine [Workspaces](help.topic.words#workspace) und [Ordner](help.topic.words#folder). Beide halten jeweils eine eigene Sitzung.
@@ -737,6 +739,8 @@ After this page you can sign in, choose the name others see, make a [room](help.
 ![One account, two applications: you open the page, FORUM sends you to the sign-in service, you give your password only there, and the service tells FORUM who you are, never your password. Files uses the same account with a session of its own.](/help/img/forum-signin.svg)
 
 ## One account for both {#account}
+
+If you have no account yet, see [Create an account](help.topic.own_access#account).
 
 FORUM keeps no passwords. When you sign in, it sends you to the sign-in service, and there you enter your password. Then the service tells FORUM who you are.
 
@@ -1248,7 +1252,7 @@ Recherche ist zweimal ausgeschaltet, bis jemand sie einschaltet:
 - Ein Administrator schaltet sie für das ganze Forum ein, unter „Einstellungen“ bei „Recherche“. Dort steht auch, wie viele Suchen am Tag alle [Räume](help.topic.words#room) zusammen haben.
 - Der Besitzer eines Raums erlaubt sie für seinen Raum, bei den Voreinstellungen des Raums.
 
-Erst wenn beides an ist, bieten die Aufrufe den Modellen die Suche an.
+Erst wenn beides an ist, bieten die Aufrufe den Modellen die Suche an. In Läufen auf [eigenen Schlüsseln](help.topic.own_access#limits) gibt es keine Suche.
 
 ## Wie ein Modell sucht {#search}
 
@@ -1285,7 +1289,7 @@ Research is switched off twice until someone switches it on:
 - An administrator switches it on for the whole forum, under "Settings" at "Research". There it also says how many searches a day all [rooms](help.topic.words#room) have together.
 - The owner of a room allows it for the room, in the room's defaults.
 
-Only when both are on do the calls offer the models a search.
+Only when both are on do the calls offer the models a search. Runs on [keys of one's own](help.topic.own_access#limits) have no search.
 
 ## How a model searches {#search}
 
@@ -2523,6 +2527,101 @@ What a model writes is not trusted. The page shows it as text: HTML is escaped, 
 ## What is not verified yet {#open}
 
 The forum is under development. Runs with real models are not evaluated yet: how reliably real models write the forms asked for is not measured.`,
+		},
+	},
+	{
+		id: "help.topic.own_access",
+		section: "configure",
+		title: { de: "Konto und eigener Modellzugang", en: "Account and your own model access" },
+		short: {
+			de: "Ein Konto erstellen, eigene API-Schlüssel eintragen, Modelle wählen: wo die Schlüssel liegen und was sie bezahlen.",
+			en: "Create an account, enter API keys of your own, choose models: where the keys lie and what they pay for.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Nach dieser Seite hast du ein Konto und kannst mit eigenen Schlüsseln Läufe starten. Die Modelle der Installation nutzen nur Administratorinnen und Administratoren. Alle anderen bringen eigene API-Schlüssel mit, auch wer in einen Raum eingeladen wurde.
+
+## Ein Konto erstellen {#account}
+
+Ist die Registrierung offen, steht auf der Anmeldeseite **Konto erstellen**. Der Knopf führt zum Anmeldedienst; nach dem Formular kommst du angemeldet zurück. Deine E-Mail-Adresse wird zurzeit nicht überprüft.
+
+Ein neues Konto hat noch keine Räume und keinen Modellzugang. Räume legst du selbst an, oder jemand lädt dich ein ([Anmelden](help.topic.signing_in#invite)). In den Dateien (spaces-files) bekommt ein neues Konto keinen eigenen Ordner; den richtet der Betrieb ein.
+
+## Einen Schlüssel eintragen {#key}
+
+Unter **Einstellungen → Mein Modellzugang** stehen die Anbieter, für die du einen Schlüssel eintragen kannst. Klick bei deinem Anbieter auf **Schlüssel eintragen** und beantworte die Frage darunter. Du gibst immer nur einen Schlüssel auf einmal ein.
+
+- **Testen** schickt einen kurzen Aufruf an ein Modell. Er kostet ein paar Tokens auf deinem Schlüssel.
+- **Entfernen** löscht den Schlüssel. Ab dem nächsten Aufruf wird er nicht mehr verwendet, auch in einem laufenden Lauf. Ein Aufruf, der gerade beim Anbieter ist, läuft noch zu Ende.
+
+Es gehen nur API-Schlüssel, keine Anmeldung mit einem Abo. Kann ein Anbieter auf diesem Server nicht sicher angeboten werden, fehlt er in der Liste.
+
+## Modelle wählen {#models}
+
+Ist ein Schlüssel eingetragen, stehen unter **Meine Modelle** alle Modelle, die er erreicht. Wähle die Modelle für dein Startformular aus, höchstens 40, und speichere die Auswahl. Ein Lauf braucht mindestens drei verschiedene Modelle. Ein einziger Schlüssel kann dafür reichen.
+
+Die Sätze „Stark“ und „Günstig“ werden aus deiner Auswahl gebildet. „Stark“ nimmt die teuersten Modelle von drei Anbietern. Sieh dir vor dem Start die Kostenvorschau an.
+
+## Wer bezahlt {#costs}
+
+Ein Lauf läuft immer auf dem Zugang der Person, die ihn startet. Das gilt auch in einem Raum, der jemand anderem gehört. Deine Schlüssel nutzt nie jemand anderes, und deine Läufe nutzen nie die Schlüssel der Installation. Fehlt dir ein Modell, startet der Lauf nicht.
+
+Das Budget eines Laufs gilt wie immer. Die Tagesgrenze der Installation pro Person gilt für deine eigenen Schlüssel nicht. Dafür gibt es eine Grenze gegen Läufe, die aus dem Ruder laufen: normalerweise 20 Aufrufe pro Minute und 500 pro Tag. Deine Rechnung kennt nur der Anbieter, FORUM rechnet mit Listenpreisen. Setz deshalb auch beim Anbieter eine Kostengrenze.
+
+## Was nicht dabei ist {#limits}
+
+- In Läufen auf eigenen Schlüsseln gibt es keine Websuche, auch wenn der Raum sie erlaubt.
+- Dir können höchstens 20 Räume gehören. Räume, in die du eingeladen bist, zählen nicht mit.
+- Für Dokumente, Bilder und PDFs gelten dieselben Grenzen wie für alle.
+
+## Wo die Schlüssel liegen {#where}
+
+Dein Schlüssel liegt in einer Datei nur für dich, beim Modell-Prozess auf diesem Server. Er steht nicht im gemeinsamen Space und damit auch nicht in dessen Backups. Dort steht nur, für welche Anbieter du einen Schlüssel hast und welche Modelle er erreicht. Was du eintippst, kommt beim Web-Prozess an. Er verschlüsselt es sofort für den Modell-Prozess und speichert es nicht.
+
+Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigenen Schlüssel nur für FORUM, damit du ihn beim Anbieter jederzeit sperren kannst. Geht der Speicher des Servers verloren, trägst du den Schlüssel neu ein.`,
+			en: `## Overview {#overview}
+
+After this page you have an account and can start runs with keys of your own. Only administrators use the installation's models. Everyone else brings API keys of their own, people invited to a room too.
+
+## Create an account {#account}
+
+When registration is open, the sign-in page shows **Create account**. The button leads to the sign-in service; after the form you come back signed in. Your e-mail address is not verified at present.
+
+A new account has no rooms and no model access yet. You make rooms yourself, or somebody invites you ([Signing in](help.topic.signing_in#invite)). In Files (spaces-files) a new account gets no folder of its own; the operator sets one up.
+
+## Enter a key {#key}
+
+Under **Settings → My model access** are the providers you can enter a key for. Click **Enter a key** at your provider and answer the question below it. You enter only one key at a time.
+
+- **Test** sends one short call to a model. It costs a few tokens on your key.
+- **Remove** deletes the key. From the next call on it is no longer used, in a run that is going too. A call already at the provider still finishes.
+
+Only API keys work, not signing in with a subscription. A provider that cannot be offered safely on this server is missing from the list.
+
+## Choose models {#models}
+
+Once a key is entered, **My models** lists every model it reaches. Choose the models for your start form, at most 40, and save the choice. A run needs at least three different models. A single key can be enough for that.
+
+The sets "Strong" and "Cheap" are made from your choice. "Strong" takes the dearest models of three providers. Look at the cost preview before you start.
+
+## Who pays {#costs}
+
+A run always uses the access of the person who starts it, in a room that belongs to somebody else too. Nobody else ever uses your keys, and your runs never use the installation's. If you lack a model, the run does not start.
+
+A run's budget holds as always. The installation's daily limit per person does not apply to your own keys. Instead there is a limit against runs that get out of hand: normally 20 calls a minute and 500 a day. Only the provider knows your bill; FORUM works with list prices. So set a spending limit at the provider as well.
+
+## What is not included {#limits}
+
+- Runs on your own keys have no web search, even if the room allows it.
+- You can own at most 20 rooms. Rooms you are invited to do not count.
+- Documents, pictures and PDFs have the same limits as for everyone.
+
+## Where the keys lie {#where}
+
+Your key lies in a file just for you, with the model process on this server. It is not in the shared Space, and so not in its backups either. The Space holds only which providers you have a key for and which models it reaches. What you type reaches the web process. It encrypts it for the model process at once and does not store it.
+
+Whoever runs the server could still read the keys. Use a key made just for FORUM, so you can block it at the provider at any time. If the server's storage is lost, you enter the key again.`,
 		},
 	},
 	{
