@@ -35,7 +35,9 @@ let on = true, inFlight = 0, windowStart = 0, calls = 0;
 const slotWaiters: Array<() => void> = [];
 
 /** `images`: the model takes pictures (pi-ai: its `input` includes "image"). */
-export type LlmInfo = { enabled: boolean; on: boolean; models: { id: string; label: string; images?: boolean }[] };
+/** `usdPerM`: the model's list price per million tokens, blended as a run's calls are made of input mostly (4 to 1);
+ *  a guide only, and not what is paid when the access is a subscription. */
+export type LlmInfo = { enabled: boolean; on: boolean; models: { id: string; label: string; images?: boolean; usdPerM?: number }[] };
 export type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean };
 
 /** The models an admin allowed (labels `provider/id`); null: the choice of FORUM_MODELS. */
@@ -103,22 +105,33 @@ function sharedModel(): Promise<Shared | null> {
 	return shared;
 }
 
-/** The test call of the page: one model of `provider` (the cheapest it has with these credentials) asked for a word,
- *  within the shared limits; what it used. */
-export async function providerTest(provider: string): Promise<{ model: string; tokens: number; costUsd: number }> {
+/** The test call of the page: a model of `provider` asked for a word, within the shared limits. The models an admin
+ *  allowed come first, then the others, the cheapest first each; a model that does not answer (a subscription's
+ *  sign-in does not reach every model its catalog lists) is noted and the next is tried, at most four. What answered,
+ *  what all the calls used, and the models that did not answer with their errors. */
+export async function providerTest(provider: string): Promise<{ model: string; tokens: number; costUsd: number; failed: string[] }> {
 	const s = await sharedModel();
 	if (!s) throw new Error("model calls are off (FORUM_LLM)");
 	const avail: any[] = [...(await s.models.getAvailable(provider))];
 	if (!avail.length) throw new Error("no model of this provider answers with these credentials");
 	const price = (m: any) => num(m.cost?.input) + num(m.cost?.output);
-	const model = avail.sort((a, b) => price(a) - price(b))[0];
-	if (callGate) await callGate();
-	const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
-	const res: any = await s.models.completeSimple(model, { systemPrompt: "Answer with the single word OK.", messages: [{ role: "user", content: "Are you there?", timestamp: Date.now() }] }, { ...(mustThink ? { reasoning: "low", maxTokens: 16 + THINKING_ROOM } : { maxTokens: 16 }), signal: AbortSignal.timeout(mustThink ? 120_000 : 45_000) });
-	const u = usageOf(res);
-	const text = (res?.content ?? []).filter((x: any) => x?.type === "text").map((x: any) => x.text).join("");
-	if (!text.trim()) throw new Error(String(res?.errorMessage ?? "empty answer").slice(0, 300));
-	return { model: labelOf(model), tokens: u.total, costUsd: u.costUsd };
+	const allowed = new Set(whitelist(avail).map(labelOf));
+	const order = avail.sort((a, b) => Number(allowed.has(labelOf(b))) - Number(allowed.has(labelOf(a))) || price(a) - price(b)).slice(0, 4);
+	const failed: string[] = [];
+	let tokens = 0, costUsd = 0;
+	for (const model of order) {
+		if (callGate) await callGate();
+		const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
+		try {
+			const res: any = await s.models.completeSimple(model, { systemPrompt: "Answer with the single word OK.", messages: [{ role: "user", content: "Are you there?", timestamp: Date.now() }] }, { ...(mustThink ? { reasoning: "low", maxTokens: 16 + THINKING_ROOM } : { maxTokens: 16 }), signal: AbortSignal.timeout(mustThink ? 120_000 : 45_000) });
+			const u = usageOf(res);
+			tokens += u.total; costUsd += u.costUsd;
+			const text = (res?.content ?? []).filter((x: any) => x?.type === "text").map((x: any) => x.text).join("");
+			if (!text.trim()) throw new Error(String(res?.errorMessage ?? "empty answer"));
+			return { model: labelOf(model), tokens, costUsd, failed };
+		} catch (e) { failed.push(`${labelOf(model)}: ${String((e as Error).message ?? e).slice(0, 160)}`); }
+	}
+	throw new Error(failed.join("; ").slice(0, 300));
 }
 
 /** Every model with credentials, for the admin's choice: label, provider, id, name; and what is allowed now. */
@@ -136,7 +149,8 @@ export async function adminModels(): Promise<AdminModels> {
 export async function llmInfo(): Promise<LlmInfo> {
 	const s = await sharedModel();
 	if (!s) return { enabled: false, on: false, models: [] };
-	return { enabled: true, on, models: whitelist(await s.models.getAvailable()).map((m) => ({ id: String(m.id), label: labelOf(m), ...(takesImages(m) ? { images: true } : {}) })) };
+	const blended = (m: any) => 0.8 * num(m.cost?.input) + 0.2 * num(m.cost?.output);
+	return { enabled: true, on, models: whitelist(await s.models.getAvailable()).map((m) => ({ id: String(m.id), label: labelOf(m), ...(takesImages(m) ? { images: true } : {}), ...(blended(m) > 0 ? { usdPerM: Math.round(blended(m) * 1000) / 1000 } : {}) })) };
 }
 
 /** Labels (`provider/id`) of the models that may take part in a run. */

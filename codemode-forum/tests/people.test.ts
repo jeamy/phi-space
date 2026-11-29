@@ -69,3 +69,27 @@ test("a person who writes after a model gets the model's text back, and a new se
 	assert.match((await post(srv.url, `/api/rooms/${id}/section`, { blockId, table: "A", title: "Goal", text: "Twice.", by: "Lea" })).body.error, /same title/);
 	assert.match((await post(srv.url, `/api/rooms/${id}/section`, { blockId, table: "A", sectionId: "s1", text: "No base.", by: "Lea" })).body.error, /revision the change was written against/);
 });
+
+test("a person renames a heading the task asks for: the task's outline follows, and the other table's document too", async (t) => {
+	const srv = await startServer({ fakes: THREE });
+	t.after(() => srv.close());
+	const space = srv.stack.space, id = room("people");
+	const made = await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF, outline: ["Goal", "Steps"] });
+	assert.equal(made.status, 200, JSON.stringify(made.body));
+	const blockId = made.body.blockId as string;
+	const write = async (table: "A" | "B", r: Parameters<typeof writeVersion>[5]) => { const t = await space.createTransaction(30_000); await writeVersion(space, t.id, 3600_000, { session: id, blockId, table }, { author: "M1", model: "fake/alpha" }, r); await space.commit(t.id); };
+	for (const table of ["A", "B"] as const) await write(table, { changes: [{ title: "Goal", text: "Show the sky." }, { title: "Steps", text: "One." }] });
+	const renamed = await post(srv.url, `/api/rooms/${id}/section`, { blockId, table: "A", sectionId: "s1", base: 1, title: "Target", text: "Show the sky, says Lea.", by: "Lea" });
+	assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
+	const task = (await space.readAll({ type: "PlanTask", fields: { session: id, blockId } }, { limit: 5 })).map((e) => e.fields as { outline: string[] });
+	assert.deepEqual(task.map((x) => x.outline), [["Target", "Steps"]]);
+	const a = (await headOf(space, { session: id, blockId, table: "A" }))!, b = (await headOf(space, { session: id, blockId, table: "B" }))!;
+	assert.deepEqual([a.sections.map((x) => x.title), b.sections.map((x) => x.title), b.sections[0]!.author], [["Target", "Steps"], ["Target", "Steps"], "Lea"]);
+	assert.ok((await snapshot(srv.url, id)).lines.some((l) => l.text.startsWith('Lea renamed the section "Goal" to "Target"')));
+	// a heading the task does not ask for is renamed in its own document only
+	const other = await post(srv.url, `/api/rooms/${id}/section`, { blockId, table: "A", title: "Open questions", text: "Which catalogue?", after: "s2", by: "Lea" });
+	assert.equal(other.status, 200);
+	const s3 = (await headOf(space, { session: id, blockId, table: "A" }))!.sections.find((x) => x.title === "Open questions")!;
+	assert.equal((await post(srv.url, `/api/rooms/${id}/section`, { blockId, table: "A", sectionId: s3.sectionId, base: s3.rev, title: "Questions", text: "Which catalogue?", by: "Lea" })).status, 200);
+	assert.deepEqual((await space.readAll({ type: "PlanTask", fields: { session: id, blockId } }, { limit: 5 })).map((e) => (e.fields as { outline: string[] }).outline), [["Target", "Steps"]]);
+});

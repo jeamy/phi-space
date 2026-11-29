@@ -48,7 +48,8 @@ import { researchOn, webResultsOf } from "./research.ts";
 import { scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
 
-export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare";
+/** `ping`: the check of a model before a run (hub.checkModels): a few tokens, no run. */
+export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare" | "ping";
 /** A request for a model call, as an agent writes it (and the model process takes it). */
 export type LlmCall = {
 	callId: string; session: string; runId?: string; kind: CallKind;
@@ -216,6 +217,8 @@ export async function callPrompt(space: SpaceLike, call: LlmCall): Promise<TextC
 }
 
 async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
+	// the check before a run: the same call options as any other, a few tokens
+	if (call.kind === "ping") return { model: call.model, system: "Answer with the single word OK.", user: "Are you there?", maxTokens: 16 };
 	const run = call.runId ? ((await readExisting(space, { type: runType(call.runId), fields: { session: call.session, runId: call.runId } }))?.fields as unknown as RunEntry | undefined) : undefined;
 	if (!run) throw new Error("the run is over");
 	const aliases = run.params.aliases, me = aliases[call.model] ?? "a model", others = Object.values(aliases).filter((a) => a !== me).sort();

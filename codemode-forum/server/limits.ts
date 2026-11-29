@@ -20,9 +20,12 @@ export const replyWaitMs = () => Math.round(envNumber("FORUM_REPLY_WAIT_S", 300)
 /** How long a model has for its turn at table A, and then for each section it revises in it, before the turn passes
  *  on without it (FORUM_TURN_WAIT_S, default 600 s). */
 export const turnWaitMs = () => Math.round(envNumber("FORUM_TURN_WAIT_S", 600) * 1000);
-/** How long the kickoff waits for the person's answers to the questions addressed to them (FORUM_PERSON_WAIT_S,
- *  default 120 s; 0: not at all). What is not answered by then becomes an assumption. */
-export const personWaitMs = () => Math.round(envNumber("FORUM_PERSON_WAIT_S", 120) * 1000);
+/** How long the table waits for the person's answers to the questions addressed to them, after the kickoff and when it
+ *  is stuck (FORUM_PERSON_WAIT_S, default 900 s; 0: not at all). What is not answered by then becomes an assumption. */
+export const personWaitMs = () => Math.round(envNumber("FORUM_PERSON_WAIT_S", 900) * 1000);
+/** The longest wait for the person a room's owner may set (FORUM_PERSON_WAIT_MAX_S, default 3600 s; never below
+ *  FORUM_PERSON_WAIT_S). */
+export const personWaitMaxS = () => Math.max(Math.round(personWaitMs() / 1000), Math.round(envNumber("FORUM_PERSON_WAIT_MAX_S", 3600)));
 /** Errors of a model call after which no call of the run can succeed: the run ends as over budget. */
 export const FATAL_LLM = /daily model budget used up|model agents are off|model budget of today for your address/i;
 /** Today (UTC), as the key of the per-address allowance. */

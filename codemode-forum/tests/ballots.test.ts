@@ -29,7 +29,7 @@ async function until<T>(what: string, fn: () => Promise<T | null | undefined | f
 	}
 }
 const ended = (url: string, id: string, not?: string) => until(`the end of the run in ${id}`, async () => { const s = await snapshot(url, id); return s.run && !s.run.active && s.run.runId !== not ? s : null; });
-type Talk = { messages: PlanMessage[]; objections: PlanObjection[]; ballots: PlanBallot[] };
+type Talk = { messages: PlanMessage[]; objections: PlanObjection[]; ballots: PlanBallot[]; criteria: string[] };
 const talkOf = async (url: string, id: string, blockId: string) => (await (await fetch(`${url}/api/rooms/${id}/talk/${blockId}`)).json()) as Talk;
 /** A run at table B in a room of the scenario; returns its end. */
 async function runB(url: string, scenario: string, o: Record<string, unknown> = {}) {
@@ -100,6 +100,9 @@ test("everybody approves: accepted in the first round, one vote a model however 
 	assert.deepEqual(votes(talk, 1), THREE.map((m) => [m, "approve", true]));
 	assert.equal(await srv.stack.space.count({ type: "FakeCall", fields: { session: id, kind: "review" } }), 3);
 	for (const b of talk.ballots) assert.deepEqual([b.version, b.criteria.length, b.criteria.every((c) => c.met && c.backed)], [4, 7, true]);
+	// the page names a ballot's criteria by the list the talk gives, in the ballots' order: the seven fixed ones first
+	assert.equal(talk.criteria.length, 7);
+	assert.match(talk.criteria[0]!, /brief/i);
 	const accept = (await srv.stack.space.readAll({ type: "PlanAccept", fields: { session: id } }, { limit: 5 })).map((e) => e.fields as unknown as PlanAccept);
 	assert.deepEqual(accept.map((a) => [a.version, a.by, [...a.approvals].sort(), a.of, a.round]), [[4, "majority", THREE, 3, 1]]);
 	assert.deepEqual(s.blocks[0]!.accepted, { version: 4, by: "majority", approvals: accept[0]!.approvals, of: 3, round: 1 });

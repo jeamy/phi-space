@@ -11,7 +11,7 @@
 // Every change writes a line a later reader can follow (an AdminAudit entry, a line in the room).
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { audit } from "./providers.ts";
-import { ipTokensPerDay, MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, personWaitMs, runBudgetTokens } from "./limits.ts";
+import { ipTokensPerDay, MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, personWaitMaxS, runBudgetTokens } from "./limits.ts";
 import { MAX_ROUNDS } from "./run.ts";
 import { takeExisting } from "./space.ts";
 
@@ -28,7 +28,7 @@ const envNum = (name: string, dflt: number) => { const n = Number(process.env[na
 export const ceilings = () => ({
 	perMin: envNum("FORUM_LLM_PER_MIN", 20), perDay: envNum("FORUM_LLM_PER_DAY", 500),
 	personTokensPerDay: ipTokensPerDay(), runBudgetTokens: runBudgetTokens(),
-	personWaitS: Math.round(personWaitMs() / 1000),
+	personWaitS: personWaitMaxS(),
 });
 export type Ceilings = ReturnType<typeof ceilings>;
 

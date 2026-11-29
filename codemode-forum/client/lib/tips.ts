@@ -5,7 +5,7 @@ import type { Lang } from "./theme.ts";
 
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
-	| "models" | "way" | "rounds" | "vote" | "budget" | "start" | "stop" | "answer" | "say"
+	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
@@ -152,6 +152,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "How often at most the models revise and vote before the run ends.",
 		},
 		article: "help.topic.table", anchor: "ways",
+	},
+	modelcheck: {
+		text: {
+			de: "Fragt jedes gewählte Modell kurz an, bevor der Lauf beginnt: wenige Tokens je Modell. Was nicht antwortet, nimmst du besser nicht an den Tisch.",
+			en: "Asks each chosen model briefly before the run begins: a few tokens a model. What does not answer you better leave away from the table.",
+		},
+		article: "help.topic.runs_and_tables", anchor: "models",
 	},
 	vote: {
 		text: {

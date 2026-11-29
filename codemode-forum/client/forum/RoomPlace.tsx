@@ -259,6 +259,24 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 	const most = Math.min(...[limits.visitorTokens, defaults.budgetTokens ?? 0].filter((x) => x > 0), Infinity);
 	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(100_000, most)));
 	const picked = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
+	// the check of the chosen models before the start (hub.checkModels), and what the run would cost (forecast.ts)
+	const [checks, setChecks] = useState<Record<string, { ok: boolean; ms?: number; reason?: string; error?: string }> | null>(null);
+	const [checking, setChecking] = useState(false);
+	const [cost, setCost] = useState<{ tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean } | null>(null);
+	const key = `${picked.join(",")}|${way}|${rounds}|${vote}|${blockId}`;
+	useEffect(() => {
+		if (picked.length < 1) { setCost(null); return; }
+		const timer = setTimeout(() => { api<{ tokens: { low: number; high: number }; usd?: { low: number; high: number }; measured: boolean }>(`/rooms/${rid}/forecast`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, vote, models: picked }).then(setCost, () => setCost(null)); }, 300);
+		return () => clearTimeout(timer);
+	}, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+	const check = async () => {
+		setChecking(true);
+		try { const r = await api<{ results: Array<{ model: string; ok: boolean; ms?: number; reason?: string; error?: string }> }>(`/rooms/${rid}/check`, { models: picked }); setChecks(Object.fromEntries(r.results.map((x) => [x.model, x]))); }
+		catch { setChecks(null); }
+		finally { setChecking(false); }
+	};
+	const n = (x: number) => x.toLocaleString(lang === "de" ? "de-AT" : "en-GB");
+	const tooSmall = !!cost && Number(budget) > 0 && Number(budget) < cost.tokens.low;
 	const start = () => { askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined })); };
 	return (
 		<details className="fp-fold">
@@ -267,7 +285,7 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 				<>
 					<fieldset className="fp-models">
 						<legend>{t.pick(limits.minModels, limits.maxModels)}</legend>
-						{available.map((m) => <Tick key={m.label} label={m.label} tip="models" lang={lang} checked={chosen.has(m.label)} disabled={!chosen.has(m.label) && picked.length >= limits.maxModels} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(m.label); else n.delete(m.label); return n; })} />)}
+						{available.map((m) => <Tick key={m.label} label={checks?.[m.label] ? `${m.label} ${checks[m.label]!.ok ? "✓" : "✗"}` : m.label} tip="models" lang={lang} checked={chosen.has(m.label)} disabled={!chosen.has(m.label) && picked.length >= limits.maxModels} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(m.label); else n.delete(m.label); return n; })} />)}
 					</fieldset>
 					<Tick label={t.voteOnly} tip="vote" lang={lang} checked={vote} onChange={(e) => { setVote(e.target.checked); if (e.target.checked && way === "both") setWay("parallel"); }} />
 					<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as "both" | "parallel" | "turns")}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
@@ -276,6 +294,11 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 						<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
 					</div>
 					{picked.length < limits.minModels ? <p className="fp-meta">{t.need(limits.minModels)}</p> : null}
+					<div className="fp-row">
+						<Act label={checking ? t.checkingModels : t.checkModels} tip="modelcheck" lang={lang} disabled={checking || !picked.length} onClick={() => void check()} />
+					</div>
+					{checks ? <ul className="fp-checks">{picked.filter((m) => checks[m]).map((m) => { const c = checks[m]!; return <li key={m} className={c.ok ? "fp-meta" : "fp-error"}>{m}: {c.ok ? t.modelOk((c.ms ?? 0) / 1000) : `${t.checkWhy[c.reason ?? "other"] ?? t.checkWhy.other}${c.error ? ` (${c.error})` : ""}`}</li>; })}</ul> : null}
+					{cost ? <p className={tooSmall ? "fp-error" : "fp-meta"}>{t.costIs(n(cost.tokens.low), n(cost.tokens.high), cost.usd ? `$${cost.usd.low.toFixed(2)}–$${cost.usd.high.toFixed(2)}` : "", cost.measured)}{tooSmall ? ` ${t.costTooSmall}` : ""}</p> : null}
 				</>
 			) : <p className="fp-empty">{p.noModels}</p>}
 			<div className="fp-row">

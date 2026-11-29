@@ -308,6 +308,33 @@ export function TalkPane({ t, lang, block, said, docTables, shown, name, who, th
 								<div key={rv} className="msg"><b>{t.roundN(n)} · {t.version} {v}</b>{said.ballots.filter((b) => b.round === n && b.version === v).map((b) => <span key={b.model} className={"chip " + (b.counts ? "chip--ok" : b.vote === "approve" ? "chip--wait" : "chip--bad")} title={b.why ?? ""}>{name(b.model)}: {b.vote === "approve" ? t.approve : t.reject}{b.vote === "approve" && !b.counts ? ` (${t.notCounted}${b.why ? `: ${b.why}` : ""})` : ""}</span>)}</div>
 							); })}
 							{(() => {
+								// why the newest round did not accept: for every ballot that does not count, the criteria it
+								// found not met and the objections it raised in that round, at their section
+								const last = Math.max(...said.ballots.map((b) => b.round)), title = (id: string) => block.doc?.sections.find((x) => x.sectionId === id)?.title ?? id;
+								const against = said.ballots.filter((b) => b.round === last && !b.counts);
+								if (!against.length || block.accepted) return null;
+								return (
+									<div className="whynot">
+										<b>{t.whyNot(last)}</b>
+										{against.map((b) => {
+											const raised = said.objections.filter((o) => o.model === b.model && o.round === last);
+											const unmet = b.criteria.filter((c) => !c.met || c.backed === false);
+											return (
+												<div key={b.model} className="msg">
+													<b>{name(b.model)}</b><span className={"chip " + (b.vote === "approve" ? "chip--wait" : "chip--bad")}>{b.vote === "approve" ? `${t.approve} (${t.notCounted})` : t.reject}</span>
+													<ul>
+														{b.vote === "approve" && b.why ? <li>{b.why}</li> : null}
+														{unmet.map((c) => <li key={`c${c.n}`}>{t.criterionN(c.n, said.criteria?.[c.n - 1])}: {c.met ? t.unbacked : c.text || t.notMet}</li>)}
+														{raised.map((o) => <li key={o.objId}><i>{title(o.sectionId)}:</i> {o.defect}{o.state === "note" ? ` (${t.objStates.note})` : ""} <span className="muted">{t.fix}: {o.fix}</span></li>)}
+														{!unmet.length && !raised.length && !(b.vote === "approve" && b.why) ? <li className="muted">{t.noReason}</li> : null}
+													</ul>
+												</div>
+											);
+										})}
+									</div>
+								);
+							})()}
+							{(() => {
 								const last = Math.max(...said.ballots.map((b) => b.round));
 								return (
 									<details className="ballots">

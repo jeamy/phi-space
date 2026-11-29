@@ -11,7 +11,7 @@ import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, saveRoom, type RoomDefaults } from "./settings.ts";
 import { modelInfoOf, spentToday, type ModelInfoView, type Spend } from "./models.ts";
 import { DOC_LIMITS, DocRefused, fullDoc, headOf, StaleSection, versionsOf, writeVersion, type FullDoc, type PlanDoc, type Revision } from "./plandoc.ts";
-import { planTask, type PlanTask } from "./plantask.ts";
+import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
@@ -25,6 +25,8 @@ import { decisionsOf, messagesOf, newMsgId, owed, PERSON_TABLE, TALK_LIMITS, typ
 import { objectionsOf, type PlanObjection } from "./review.ts";
 import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots.ts";
 import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
+import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
+import { forecast, type Forecast } from "./forecast.ts";
 import { comparesOf, resultOf, standings, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
@@ -74,6 +76,18 @@ export type Snapshot = { /** Over all runs with both tables: how often each tabl
 	defaults?: RoomDefaults;
 	/** The room's link to a spaces-files workspace (files.ts), if it has one. */
 	link?: Pick<RoomLink, "tenant" | "read" | "project"> | null };
+
+/** How long the check of a model waits for its answer. */
+const CHECK_WAIT_MS = 90_000;
+/** One model's check before a run: `reason` sorts a failure for the page. */
+export type ModelCheck = { model: string; ok: boolean; ms?: number; reason?: "quota" | "access" | "param" | "timeout" | "other"; error?: string };
+/** A failed call's error, sorted: used up or too many (quota), not reachable with these credentials (access), a
+ *  parameter the model refuses (param), else other. */
+export const checkReason = (e: string): NonNullable<ModelCheck["reason"]> =>
+	/quota|429|rate.?limit|too many requests|usage limit|budget/i.test(e) ? "quota"
+		: /unsupported (parameter|value)|invalid.*param|not supported with|reasoning/i.test(e) ? "param"
+			: /not allowed|not (found|available|supported)|does not exist|unknown model|no access|permission|unauthori[sz]ed|forbidden|40[134]/i.test(e) ? "access"
+				: /too late|timed? ?out|did not answer/i.test(e) ? "timeout" : "other";
 
 export class ForumHub {
 	/** The shared space of all processes (a RemoteSpace on the space host's socket). */
@@ -419,9 +433,11 @@ export class ForumHub {
 	}
 
 	/** The discussion of a block: its messages, oldest first, and the decisions. */
-	async talk(id: string, blockId: string, table?: unknown): Promise<{ table: Table; messages: Array<Omit<PlanMessage, "session">>; decisions: Array<Omit<PlanDecision, "session">>; objections: Array<Omit<PlanObjection, "session">>; ballots: Array<Omit<PlanBallot, "session" | "slot">> }> {
+	async talk(id: string, blockId: string, table?: unknown): Promise<{ table: Table; messages: Array<Omit<PlanMessage, "session">>; decisions: Array<Omit<PlanDecision, "session">>; objections: Array<Omit<PlanObjection, "session">>; ballots: Array<Omit<PlanBallot, "session" | "slot">>; criteria: string[] }> {
 		const d = { session: id, blockId, table: asTable(table) ?? (await this.#tableOf(id, blockId)) };
-		return { table: d.table, ballots: (await ballotsOf(this.host, d)).map(({ session: _s, slot: _k, ...b }) => b), objections: (await objectionsOf(this.host, d)).map(({ session: _s, ...o }) => o), messages: (await messagesOf(this.host, d)).map(({ session: _s, ...m }) => m), decisions: (await decisionsOf(this.host, d)).map(({ session: _s, ...x }) => x) };
+		// the criteria the ballots number, in their order: the fixed ones, then the task's own
+		const task = (await this.#tasks(id)).find((t) => t.blockId === blockId), criteria = task ? criteriaOf(task) : [];
+		return { table: d.table, criteria, ballots: (await ballotsOf(this.host, d)).map(({ session: _s, slot: _k, ...b }) => b), objections: (await objectionsOf(this.host, d)).map(({ session: _s, ...o }) => o), messages: (await messagesOf(this.host, d)).map(({ session: _s, ...m }) => m), decisions: (await decisionsOf(this.host, d)).map(({ session: _s, ...x }) => x) };
 	}
 
 	/** What a person says to the table: an answer in a thread (`thread`: the id of the message it answers), or a note of
@@ -480,12 +496,29 @@ export class ForumHub {
 		if (sectionId && !Number.isInteger(base)) throw new Error("Name the revision the change was written against");
 		if (!sectionId && !String(o.title ?? "").trim()) throw new Error("A new section needs a title");
 		const who = { author: String(o.by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest", model: "human" };
+		// a heading the task asks for (its outline) that the person renames: the outline follows, so the checks ask for
+		// the new heading, also in a run going on now
+		const newTitle = String(o.title ?? "").replace(/\s+/g, " ").trim(), task = (await this.#tasks(s.id)).find((x) => x.blockId === blockId)!;
+		const oldTitle = sectionId && newTitle ? (await headOf(this.host, d))?.sections.find((x) => x.sectionId === sectionId)?.title : undefined;
+		const renames = oldTitle && oldTitle.toLowerCase() !== newTitle.toLowerCase() && task.outline.some((h) => h.toLowerCase() === oldTitle.toLowerCase());
 		const t = await this.host.createTransaction(30_000);
 		try {
+			if (renames) {
+				await this.host.take({ type: "PlanTask", fields: { session: s.id, blockId } }, NO_WAIT, { txn: t.id });
+				const outline = task.outline.map((h) => (h.toLowerCase() === oldTitle!.toLowerCase() ? newTitle : h));
+				await this.host.write({ type: "PlanTask", fields: { ...task, outline } as never }, t.id, this.#ttl);
+				// the other table's document has the heading as well: it is renamed there too, its text unchanged
+				const other = { ...d, table: d.table === "A" ? "B" as const : "A" as const }, there = await headOf(this.host, other);
+				const same = there?.sections.find((x) => x.title.toLowerCase() === oldTitle!.toLowerCase());
+				if (there && same) {
+					const text = (await fullDoc(this.host, there)).sections.find((x) => x.sectionId === same.sectionId)?.text ?? "";
+					await writeVersion(this.host, t.id, this.#ttl, other, who, { changes: [{ sectionId: same.sectionId, base: same.rev, title: newTitle, text }] });
+				}
+			}
 			const doc = await writeVersion(this.host, t.id, this.#ttl, d, who, { changes: [{ ...(sectionId ? { sectionId, base } : {}), ...(o.title !== undefined && String(o.title).trim() ? { title: String(o.title) } : {}), text: String(o.text ?? ""), ...(!sectionId && o.after !== undefined ? { after: o.after === null ? null : String(o.after) } : {}) }] });
 			await this.host.commit(t.id);
 			const title = doc.sections.find((x) => doc.changed.includes(x.sectionId))?.title ?? "";
-			await systemLine(this.host, null, this.#ttl, s.id, `${who.author} wrote the section "${title}" (version ${doc.version} of table ${d.table})`);
+			await systemLine(this.host, null, this.#ttl, s.id, renames ? `${who.author} renamed the section "${oldTitle}" to "${title}" (version ${doc.version} of table ${d.table}); the task's headings follow` : `${who.author} wrote the section "${title}" (version ${doc.version} of table ${d.table})`);
 			this.push(s);
 			return { version: doc.version };
 		} catch (e) {
@@ -660,6 +693,48 @@ export class ForumHub {
 		});
 		this.push(s);
 		return { runId: params.runId };
+	}
+
+	/** The check of models before a run: each is asked for a word (a call of a few tokens, kind `ping`, booked like any
+	 *  other on the day of whoever asks), at the same time; what answered, how fast, and for what did not why, sorted
+	 *  into a reason the page can name. */
+	async checkModels(id: string, o: { models?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ results: ModelCheck[] }> {
+		const s = await this.session(id);
+		const models = [...new Set((Array.isArray(o.models) ? o.models : []).map(String))];
+		if (!models.length) throw new Error("Choose the models to check");
+		if (models.length > MAX_MODELS) throw new Error(`At most ${MAX_MODELS} models at a time`);
+		const { info } = await this.modelInfo();
+		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
+		if (!this.#allow(s, "check", 4)) throw new Error("Too many checks, slow down");
+		const results = await Promise.all(models.map(async (model): Promise<ModelCheck> => {
+			if (!allowed.includes(model)) return { model, ok: false, reason: "access", error: "not allowed or not available now" };
+			const callId = `k${Date.now().toString(36)}${rid()}`, t0 = Date.now();
+			const call: LlmCall = { callId, session: s.id, kind: "ping", agent: 0, model, lang: "en", ...(o.client ? { client: o.client } : {}), ts: Date.now() };
+			await this.host.write({ type: "LlmCall", fields: call as never }, null, CHECK_WAIT_MS + 30_000);
+			const r = (await this.host.take({ type: "LlmResult", fields: { callId } }, CHECK_WAIT_MS))?.fields as unknown as LlmResultEntry | undefined;
+			if (!r) { await this.host.take({ type: "LlmCall", fields: { callId } }, NO_WAIT).catch(() => null); return { model, ok: false, reason: "timeout", error: "no answer in time" }; }
+			return r.ok ? { model, ok: true, ms: Date.now() - t0 } : { model, ok: false, ms: Date.now() - t0, reason: checkReason(r.error ?? ""), error: String(r.error ?? "").slice(0, 200) };
+		}));
+		return { results };
+	}
+
+	/** What a run would cost (forecast.ts), for the start form: its calls, tokens and (at list prices) dollars, at least
+	 *  and at most. */
+	async forecast(id: string, o: { blockId?: unknown; models?: unknown; way?: unknown; rounds?: unknown; vote?: unknown }): Promise<Forecast & { sections: number }> {
+		const s = await this.session(id), tasks = await this.#tasks(s.id);
+		const task = o.blockId ? tasks.find((t) => t.blockId === String(o.blockId)) : tasks.at(-1);
+		const models = [...new Set((Array.isArray(o.models) ? o.models : []).map(String))];
+		const way = o.way === "parallel" || o.way === "turns" ? o.way : "both", vote = o.vote === true;
+		const rounds = Math.min(MAX_ROUNDS, Math.max(0, Math.floor(Number(o.rounds ?? 2)) || 0));
+		const head = task ? await headOf(this.host, { session: s.id, blockId: task.blockId, table: way === "turns" ? "A" : "B" }) : null;
+		const sections = task?.outline.length || head?.sections.length || 5;
+		// what a call of each kind used lately in this installation (the Spend entries of the last day)
+		const spends = (await this.host.readAll({ type: "Spend" }, { limit: 1000 })).map((e) => e.fields as unknown as Spend).filter((x) => x.tokens > 0);
+		const measured: Partial<Record<CallKind, number>> = {};
+		for (const k of new Set(spends.map((x) => x.kind))) { const of = spends.filter((x) => x.kind === k); if (of.length >= 3) measured[k as CallKind] = Math.round(of.reduce((a, x) => a + x.tokens, 0) / of.length); }
+		const { info } = await this.modelInfo();
+		const usdPerM = models.map((m) => info.models.find((x) => x.label === m)?.usdPerM ?? 0);
+		return { ...forecast({ models: Math.max(models.length, 1), way, rounds, vote, sections, written: !!head && !head.sections.some((x) => x.rev === 1), measured, usdPerM }), sections };
 	}
 
 	/** The room's defaults for a run, with the limits a member's run is held to now. */

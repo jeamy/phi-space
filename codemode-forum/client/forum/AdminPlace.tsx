@@ -16,7 +16,7 @@ type View = { id: string; name: string; models: number; apiKey: string | null; o
 type Proc = { procId: string; host: string; llm: boolean; providers: View[] };
 type Prompt = { promptId: string; seq: number; prompt?: { type: "text" | "secret" | "manual_code" | "select"; message: string; placeholder?: string; options?: Array<{ id: string; label: string; description?: string }> }; event?: { type: string; message?: string; url?: string; instructions?: string; userCode?: string; verificationUri?: string; links?: Array<{ url: string; label?: string }> } };
 type Login = { loginId: string; procId: string; provider: string; auth: "api_key" | "oauth"; state: "running" | "done" | "failed"; error?: string; ts: number; prompts: Prompt[] };
-type Result = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string; ts: number };
+type Result = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string; failed?: string[]; ts: number };
 type State = { procs: Proc[]; logins: Login[]; results: Result[]; pending: Array<{ jobId: string; procId: string; kind: string; provider: string }> };
 type Limits = { limits: Record<string, number>; ceilings: Record<string, number>; effective: Record<string, number> };
 
@@ -28,7 +28,7 @@ const A = {
 		openLink: "Link öffnen", deviceCode: "Gib diesen Code dort ein:",
 		localBack: (host: string) => `Nach der Anmeldung schickt der Anbieter deinen Browser an ${host}. Diese Adresse gibt es nur bei dem Programm, das sich anmeldet, nicht bei dir: dein Browser zeigt dann eine Fehlerseite wie „Verbindung abgelehnt“. Das ist so gewollt. Kopiere die ganze Adresse aus der Adresszeile dieser Fehlerseite und füge sie unten ein.`,
 		pasteHere: "Adresse der Fehlerseite (beginnt mit http://localhost…)", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …",
-		testOk: (m: string, ms: number) => `Antwortet (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test fehlgeschlagen:", removed: "Zugang entfernt.",
+		testOk: (m: string, ms: number) => `Antwortet (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test fehlgeschlagen:", notReached: "Nicht erreicht:", removed: "Zugang entfernt.",
 		research: "Recherche", researchOn: "Die Modelle dürfen im Web suchen (wo der Raum es erlaubt)", researchDay: (n: number) => `Höchstens ${n} Suchen am Tag für alle Räume zusammen (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
 		limits: "Grenzen", ceiling: (n: number) => n ? `höchstens ${n.toLocaleString("de-DE")}` : "keine Grenze vom Betrieb", inForce: (n: number) => n ? `gilt: ${n.toLocaleString("de-DE")}` : "gilt: keine",
@@ -41,7 +41,7 @@ const A = {
 		openLink: "Open the link", deviceCode: "Enter this code there:",
 		localBack: (host: string) => `After signing in, the provider sends your browser to ${host}. That address exists only for the program signing in, not on your computer, so your browser shows an error page such as "connection refused". That is expected: copy the whole address from that page's address bar and paste it below.`,
 		pasteHere: "Address of the error page (starts with http://localhost…)", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …",
-		testOk: (m: string, ms: number) => `Answers (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test failed:", removed: "Access removed.",
+		testOk: (m: string, ms: number) => `Answers (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test failed:", notReached: "Not reached:", removed: "Access removed.",
 		research: "Research", researchOn: "The models may search the web (where the room allows it)", researchDay: (n: number) => `At most ${n} searches a day for all rooms together (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
 		limits: "Limits", ceiling: (n: number) => n ? `at most ${n.toLocaleString("en-US")}` : "no limit from the operator", inForce: (n: number) => n ? `in force: ${n.toLocaleString("en-US")}` : "in force: none",
@@ -105,7 +105,7 @@ function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc;
 				</div>
 				{waiting ? <p className="fp-meta" role="status">{a.waiting}</p> : null}
 				{login ? <LoginBox lang={lang} login={login} act={act} /> : null}
-				{result && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.ok ? a.testOk(result.model ?? "", result.ms ?? 0) : `${a.testBad} ${result.error ?? ""}`}</p> : null}
+				{result && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
 			</li>
 		);
 	};

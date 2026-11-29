@@ -60,7 +60,7 @@ export type ProviderHost = { publish: () => Promise<void>; close: () => Promise<
  *  installation's stable ID, for the sign-ins that name it (OpenAI's agent host ID). */
 export function startProviderHost(o: {
 	space: SpaceLike; procId: string; models: () => Promise<ModelsLike | null>; llmOn: () => boolean; deviceId?: () => string;
-	test: (provider: string) => Promise<{ model: string; tokens: number; costUsd: number }>;
+	test: (provider: string) => Promise<{ model: string; tokens: number; costUsd: number; failed?: string[] }>;
 	onTestSpend?: (s: { model: string; tokens: number; costUsd: number; by: string }) => Promise<void>;
 }): ProviderHost {
 	const { space, procId } = o;
@@ -148,7 +148,7 @@ export function startProviderHost(o: {
 		try {
 			const r = await o.test(job.provider);
 			await o.onTestSpend?.({ ...r, by: job.by });
-			await result({ jobId: job.jobId, provider: job.provider, kind: "test", ok: true, model: r.model, ms: Date.now() - t0 });
+			await result({ jobId: job.jobId, provider: job.provider, kind: "test", ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
 		} catch (e) {
 			await result({ jobId: job.jobId, provider: job.provider, kind: "test", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
 		}

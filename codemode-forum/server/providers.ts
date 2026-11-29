@@ -42,7 +42,9 @@ export type EventShape =
 	| { type: "device_code"; userCode: string; verificationUri: string; expiresInSeconds?: number }
 	| { type: "progress"; message: string };
 export type ProviderPrompt = { loginId: string; procId: string; promptId: string; seq: number; prompt?: PromptShape; event?: EventShape; publicKey?: string; ts: number };
-export type ProviderResult = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string; ts: number };
+export type ProviderResult = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string;
+	/** test: the models tried before the one that answered, each with its error. */
+	failed?: string[]; ts: number };
 export type AdminAudit = { by: string; what: string; detail: string; ts: number };
 
 /** A login in progress is renewed this often by the model process; it lapses after the lease. */

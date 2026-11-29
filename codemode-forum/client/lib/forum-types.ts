@@ -16,7 +16,7 @@ export type Message = { msgId: string; thread: string; kind: "understanding" | "
 export type Decision = { thread: string; text: string; agreed: string[]; against: string[]; of: number };
 export type Objection = { objId: string; sectionId: string; defect: string; fix: string; quote?: string; model: string; round: number; state: "open" | "resolved" | "confirmed" | "declined" | "withdrawn" | "note"; revisedIn?: number };
 export type Ballot = { round: number; version: number; model: string; vote: "approve" | "reject"; counts: boolean; why?: string; criteria: Array<{ n: number; met: boolean; text: string; backed?: boolean }> };
-export type Talk = { blockId: string; messages: Message[]; decisions: Decision[]; objections: Objection[]; ballots: Ballot[] };
+export type Talk = { blockId: string; messages: Message[]; decisions: Decision[]; objections: Objection[]; ballots: Ballot[]; criteria?: string[] };
 export type Models = { enabled: boolean; on: boolean; models: Array<{ id: string; label: string }> };
 export type System = { hosts: Array<{ name: string; roles: string[]; host: { cpu: string; cores: number; memGiB: number } }>; today: { calls: number; tokens: number; costUsd: number } };
 /** A task's picture for the models, with the description that counts (server/images.ts ImageView). */
