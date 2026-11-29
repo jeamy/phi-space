@@ -101,6 +101,13 @@ export function DocPane({ t, lang, locale, rid, block, table, head, titled, resu
 						{block.accepted && block.table === table ? <span className="chip chip--best">{t.acceptedBy(block.accepted.version, block.accepted.by === "person" ? t.byPerson(block.accepted.who ?? "") : t.byMajority(block.accepted.approvals.length, block.accepted.of))}</span> : null}
 						{isResultTable ? <a className="toplink" href={`/api/plan/${rid}/${block.blockId}.md`} target="_blank" rel="noreferrer">{t.exportIt}</a> : null}
 						<a className="toplink" href={`/api/rooms/${rid}/plan/${block.blockId}.md?table=${table}&version=${view.doc.version}&plain=1`} target="_blank" rel="noreferrer">{t.thisVersion}</a>
+						{(() => {
+							// the plan to take along (into a repository): the result without its appendix, else the version shown
+							const result = isResultTable ? (block.result?.version ?? block.accepted?.version) : undefined, version = result ?? view.doc.version;
+							const file = `${(block.name ?? "plan").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "plan"}-v${version}.md`;
+							const href = result !== undefined ? `/api/plan/${rid}/${block.blockId}.md?plain=1&download=1&file=${encodeURIComponent(file)}` : `/api/rooms/${rid}/plan/${block.blockId}.md?table=${table}&version=${version}&plain=1&download=1&file=${encodeURIComponent(file)}`;
+							return <a className="toplink toplink--primary" href={href} download={file} title={result !== undefined ? t.planMdResult : t.planMdShown}>{t.planMd}</a>;
+						})()}
 					</div>
 					{view.check && !view.check.ok ? (
 						<details className="findings" open>

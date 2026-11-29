@@ -279,7 +279,7 @@ Ein Tisch sind die Modelle eines Laufs mit einem eigenen Dokument und einer eige
 
 Ein weiterer Lauf auf einer Aufgabe, die schon ein Dokument hat, macht nach dem Appell gleich mit dem Schreiben und Prüfen dieses Dokuments weiter.
 
-**Fragen an dich** stehen als „Frage an dich“ hervorgehoben, und der Raum steht in der Liste auf „wartet auf dich“. Du antwortest im Feld „Deine Antwort …“ darunter und wählst „Senden“. Nach dem Auftakt wartet der Tisch auf deine Antworten, in der Regel 15 Minuten; die Besitzerin oder der Besitzer kann das bei „Wartezeit auf dich (Sekunden)“ verkürzen oder bis zu einer Stunde verlängern. Was du bis dahin nicht beantwortest, behandeln die Modelle als Annahme und nennen es im Plan. Eine Frage, die ein Modell einem anderen stellt, hat eine eigene Frist von 300 Sekunden.
+**Fragen an dich** stehen als „Frage an dich“ hervorgehoben, und der Raum steht in der Liste auf „wartet auf dich“. Du antwortest im Feld „Deine Antwort …“ darunter und wählst „Senden“. Nach dem Auftakt wartet der Tisch auf deine Antworten, in der Regel 5 Minuten; die Besitzerin oder der Besitzer kann das bei „Wartezeit auf dich (Sekunden)“ verkürzen oder bis zu einer Stunde verlängern. Was du bis dahin nicht beantwortest, behandeln die Modelle als Annahme und nennen es im Plan. Eine Frage, die ein Modell einem anderen stellt, hat eine eigene Frist von 300 Sekunden.
 
 **Dem Tisch etwas sagen** kannst du jederzeit im Feld unter der Diskussion („Dem Tisch etwas sagen (gilt vor jeder Entscheidung) …“). Die Modelle lesen es vor ihrem nächsten Schritt, und es gilt vor jeder Entscheidung der Modelle.
 
@@ -303,7 +303,7 @@ Siehe [Dein Ja und dein Nein](help.topic.discussion_and_ballots#verdict).
 ## 9 Das Ergebnis sichern {#result}
 
 - **In den Projektordner:** Ist der Raum verbunden, schreibt „Speichern“ unter „In den Projektordner speichern“ das Dokument als Markdown mit seinem Anhang in den Projektordner. „Alle … speichern, mit sources.md“ schreibt jedes Dokument des Raums und das Quellenregister. Gespeichert wird die angenommene Fassung, sonst der neueste Entwurf. Hat jemand die Datei inzwischen im Workspace geändert, überschreibt FORUM nichts und zeigt dir beide Texte. Siehe [Speichern in den Projektordner](help.topic.documents#save).
-- **Herunterladen:** Unter „Plan“ lädt „Ergebnis mit Anhang (.md)“ das Ergebnis mit seinen Entscheidungen und seinem Verlauf als Markdown-Datei herunter, „diese Fassung (.md)“ nur die Fassung, die du gerade liest. Welche Fassung das Ergebnis ist, steht in [Export](help.topic.comparison_and_result#export).
+- **Herunterladen:** Unter „Plan“ lädt „Ergebnis mit Anhang (.md)“ das Ergebnis mit seinen Entscheidungen und seinem Verlauf als Markdown-Datei herunter, „diese Fassung (.md)“ nur die Fassung, die du gerade liest. „⬇ Plan als .md“ speichert das Ergebnis ohne Anhang als Datei, benannt nach dem Dokument und seiner Fassung, etwa um es in ein Repository zu legen; gibt es noch kein Ergebnis, die gezeigte Fassung. Welche Fassung das Ergebnis ist, steht in [Export](help.topic.comparison_and_result#export).
 
 Umgesetzt wird der Plan außerhalb von FORUM. FORUM schreibt den Plan, keinen Code, und schreibt in kein Repository. Mit der gespeicherten oder heruntergeladenen Datei arbeitest du oder dein Team weiter.`,
 			en: `## Overview {#overview}
@@ -393,7 +393,7 @@ A table is the models of a run with a document and a discussion of their own; yo
 
 Another run on a task that already has a document goes on after the roll call straight with writing and checking that document.
 
-**Questions to you** are marked "Question to you", and the room's list says "waiting for you". You answer in the field "Your answer …" below and choose "Send". After the kickoff the table waits for your answers, usually 15 minutes; the owner can shorten that at "Waiting for you (seconds)" or lengthen it up to an hour. What you have not answered by then the models treat as an assumption and name in the plan. A question one model asks another has a deadline of its own, 300 seconds.
+**Questions to you** are marked "Question to you", and the room's list says "waiting for you". You answer in the field "Your answer …" below and choose "Send". After the kickoff the table waits for your answers, usually 5 minutes; the owner can shorten that at "Waiting for you (seconds)" or lengthen it up to an hour. What you have not answered by then the models treat as an assumption and name in the plan. A question one model asks another has a deadline of its own, 300 seconds.
 
 **You can say something to the table** at any time in the field below the discussion ("Say something to the table (it outranks any decision) …"). The models read it before their next step, and it outranks any decision of the models.
 
@@ -417,7 +417,7 @@ See [Your yes and your no](help.topic.discussion_and_ballots#verdict).
 ## 9 Securing the result {#result}
 
 - **Into the project folder:** when the room is linked, "Save" under "Save to the project folder" writes the document as Markdown with its appendix into the project folder. "Save all …, with sources.md" writes every document of the room and the register of sources. What is saved is the accepted version, else the newest draft. If someone changed the file in the workspace meanwhile, FORUM overwrites nothing and shows you both texts. See [Saving into the project folder](help.topic.documents#save).
-- **Downloading:** under "Plan", "Result with appendix (.md)" downloads the result with its decisions and its course as a Markdown file, "this version (.md)" only the version you are reading. Which version the result is, is in [Export](help.topic.comparison_and_result#export).
+- **Downloading:** under "Plan", "Result with appendix (.md)" downloads the result with its decisions and its course as a Markdown file, "this version (.md)" only the version you are reading. "⬇ Plan as .md" saves the result without its appendix as a file named after the document and its version, to put it into a repository, say; without a result yet, the version shown. Which version the result is, is in [Export](help.topic.comparison_and_result#export).
 
 The plan is carried out outside FORUM. FORUM writes the plan, no code, and writes into no repository. You or your team go on from the saved or downloaded file.`,
 		},
@@ -659,7 +659,7 @@ Als Besitzerin oder Besitzer öffnest du „Personen im Raum“, gibst die ID ei
 
 ## Abmelden {#signout}
 
-„Abmelden“ im Menü unter deinem Namen beendet deine Sitzung hier und beim Anmeldedienst. Die nächste Anmeldung fragt wieder nach deinem Passwort. Die Dateien behalten ihre eigene Sitzung, bis du dich auch dort abmeldest.
+„Abmelden“ oben rechts in der Leiste (und unter „Einstellungen“ bei deinem Namen) beendet deine Sitzung hier und beim Anmeldedienst. Die nächste Anmeldung fragt wieder nach deinem Passwort. Die Dateien behalten ihre eigene Sitzung, bis du dich auch dort abmeldest.
 
 ## Ein zweiter Faktor {#factor}
 
@@ -702,7 +702,7 @@ As the owner you open "People in this room", enter the ID and choose "as a membe
 
 ## Signing out {#signout}
 
-"Sign out" in the menu under your name ends your session here and at the sign-in service. The next sign-in asks for your password again. Files keeps its own session until you sign out there too.
+"Sign out" at the top right of the bar (and under "Settings" with your name) ends your session here and at the sign-in service. The next sign-in asks for your password again. Files keeps its own session until you sign out there too.
 
 ## A second factor {#factor}
 
@@ -833,7 +833,7 @@ Haben in einem Lauf beide Arbeitsweisen gearbeitet, hat jeder [Tisch](help.topic
 
 ## Herunterladen {#download}
 
-„Ergebnis mit Anhang (.md)“ lädt den Plan mit seinen Entscheidungen und dem Verlauf als Markdown-Datei. „diese Fassung (.md)“ lädt nur die Fassung, die du gerade liest.`,
+„Ergebnis mit Anhang (.md)“ lädt den Plan mit seinen Entscheidungen und dem Verlauf als Markdown-Datei. „diese Fassung (.md)“ lädt nur die Fassung, die du gerade liest. „⬇ Plan als .md“ speichert das Ergebnis ohne Anhang als Datei zum Mitnehmen, ohne Ergebnis die gezeigte Fassung.`,
 			en: `## Overview {#overview}
 
 After this page you can read and compare every [version](help.topic.words#version) of the plan, accept it or object to it, and download it.
@@ -868,7 +868,7 @@ When both ways of working worked in a run, each [table](help.topic.words#table) 
 
 ## Downloading {#download}
 
-"Result with appendix (.md)" downloads the plan with its decisions and its course as a Markdown file. "this version (.md)" downloads only the version you are reading.`,
+"Result with appendix (.md)" downloads the plan with its decisions and its course as a Markdown file. "this version (.md)" downloads only the version you are reading. "⬇ Plan as .md" saves the result without its appendix as a file to take along, without a result the version shown.`,
 		},
 	},
 	{
@@ -2088,7 +2088,7 @@ npm run codemode-forum                   # alle Rollen, aus dem Build
 | \`FORUM_SPACE_SERVER\` | Der Rust-Space-Server \`rust/target/release/forum-space\` statt \`server/space-host.ts\` |
 | \`FORUM_SPACE\` / \`FORUM_LISTEN\` | Wo die Prozesse den Space finden, und wo er lauscht |
 | \`FORUM_RUN_BUDGET_TOKENS\` | Budget eines Besucher-Laufs |
-| \`FORUM_TURN_WAIT_S\`, \`FORUM_REPLY_WAIT_S\`, \`FORUM_PERSON_WAIT_S\`, \`FORUM_PERSON_WAIT_MAX_S\` | Fristen für einen Zug, eine Antwort eines Modells, deine Antworten (Voreinstellung 15 Minuten), die längste Wartezeit, die ein Raum einstellen darf (eine Stunde) |
+| \`FORUM_TURN_WAIT_S\`, \`FORUM_REPLY_WAIT_S\`, \`FORUM_PERSON_WAIT_S\`, \`FORUM_PERSON_WAIT_MAX_S\` | Fristen für einen Zug, eine Antwort eines Modells, deine Antworten (Voreinstellung 5 Minuten), die längste Wartezeit, die ein Raum einstellen darf (eine Stunde) |
 
 Alle Variablen mit ihren Voreinstellungen stehen in \`codemode-forum/.env.example\`.
 
@@ -2170,7 +2170,7 @@ npm run codemode-forum                   # all roles, from the build
 | \`FORUM_SPACE_SERVER\` | The Rust space server \`rust/target/release/forum-space\` instead of \`server/space-host.ts\` |
 | \`FORUM_SPACE\` / \`FORUM_LISTEN\` | Where the processes find the space, and where it listens |
 | \`FORUM_RUN_BUDGET_TOKENS\` | Budget of a visitor's run |
-| \`FORUM_TURN_WAIT_S\`, \`FORUM_REPLY_WAIT_S\`, \`FORUM_PERSON_WAIT_S\`, \`FORUM_PERSON_WAIT_MAX_S\` | Deadlines for a turn, a model's reply, your answers (default 15 minutes), the longest wait a room may set (an hour) |
+| \`FORUM_TURN_WAIT_S\`, \`FORUM_REPLY_WAIT_S\`, \`FORUM_PERSON_WAIT_S\`, \`FORUM_PERSON_WAIT_MAX_S\` | Deadlines for a turn, a model's reply, your answers (default 5 minutes), the longest wait a room may set (an hour) |
 
 All variables with their defaults are in \`codemode-forum/.env.example\`.
 

@@ -29,6 +29,11 @@ import { researchAllowed, searchesPerDay } from "./research.ts";
 import { UPLOAD } from "./files.ts";
 import { ceilings, checkLimits, effectiveLimits, readLimits, saveLimits } from "./settings.ts";
 
+/** The name a downloaded Markdown file gets: the one the page asks for, when it is a plain file name ending in .md, else
+ *  plan-<block>.md. */
+export const mdName = (asked: string | null, block: string) => (asked && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}\.md$/u.test(asked) && !asked.includes("..") ? asked : `plan-${block}.md`).replace(/"/g, "");
+/** A Content-Disposition for a download: an ASCII name for every browser, the full one (UTF-8) for those that read it. */
+export const attachment = (name: string) => `attachment; filename="${name.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/"/g, "") || "plan.md"}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 const ID = /^[a-zA-Z0-9._-]{1,48}$/;
 
 /** The client address: behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer. */
@@ -328,7 +333,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (pl[3]) {
 					const md = await hub.planMarkdown(pl[1]!, pl[2]!, { table: url.searchParams.get("table"), ...(v === null ? {} : { version: Number(v) }), plain: url.searchParams.get("plain") === "1" });
 					if (md === null) return json(res, 404, { error: "No document yet" });
-					res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store", ...(url.searchParams.get("download") === "1" ? { "content-disposition": `attachment; filename="plan-${pl[2]}.md"` } : {}) });
+					res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store", ...(url.searchParams.get("download") === "1" ? { "content-disposition": attachment(mdName(url.searchParams.get("file"), pl[2]!)) } : {}) });
 					return res.end(md);
 				}
 				const got = await hub.plan(pl[1]!, pl[2]!, v === null ? undefined : Number(v), url.searchParams.get("table"));

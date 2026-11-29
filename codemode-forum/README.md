@@ -160,7 +160,7 @@ every model can produce: `question to M2: …`, `question: …` (to the table), 
   `PlanDecision`. Every later prompt has the decisions as binding.
 - **The person** can write to the table at any time (the page, or `POST /api/rooms/<room>/message`), also as an answer
   in a thread. What the person said stands in every later prompt, before the decisions, and outranks them. A question
-  to the person holds the run until it is answered or `FORUM_PERSON_WAIT_S` (default 900 s; a room's owner may set up to `FORUM_PERSON_WAIT_MAX_S`, 3600 s) has passed; what is not
+  to the person holds the run until it is answered or `FORUM_PERSON_WAIT_S` (default 300 s; a room's owner may set up to `FORUM_PERSON_WAIT_MAX_S`, 3600 s) has passed; what is not
   answered by then the writer treats as an assumption to make and to name.
 - **Limits.** A message has at most 2000 characters, a model keeps at most 12 messages a round, a thread at most 8;
   a model has one vote a proposal and none on its own.

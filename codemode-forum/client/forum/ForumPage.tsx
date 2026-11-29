@@ -50,6 +50,8 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 				<a href="/" aria-current={place === "rooms" ? "page" : undefined}>{p.rooms}{waiting ? <span className="fp-dot" aria-label={p.state.waiting}>{waiting}</span> : null}</a>
 				<a href="/settings" aria-current={place === "settings" ? "page" : undefined}>{p.settings}</a>
 				<a href={helpOf(lang)}>{p.help}</a>
+				{/* signing out is also in the settings, with the name; here it is one click from every place */}
+				{signedIn ? <a href="/settings" title={me?.user?.name ? `${p.signOut} (${me.user.name})` : p.signOut} onClick={(e) => { e.preventDefault(); void signOut(); }}>{p.signOut}</a> : null}
 			</nav>
 		</header>
 	);
