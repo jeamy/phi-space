@@ -192,28 +192,47 @@ The tests check these programs with scripted models. They do not prove the quali
 		id: "help.topic.apps",
 		type: "topic",
 		provider: "ops",
-		tags: ["apps", "swarm", "codemode", "space-chat", "spaces-mmo", "spaces-files", "dashboard", "stats"],
-		related: ["help.topic.overview", "help.topic.examples", "help.topic.social_swarm_pipeline", "help.topic.spaces_files", "help.topic.operations_mobile_and_replication"],
+		tags: ["apps", "forum", "spaces-mmo", "spaces-files", "swarm", "codemode", "space-chat", "dashboard", "stats"],
+		related: ["help.topic.overview", "help.topic.examples", "help.topic.codemode_forum", "help.topic.spaces_files", "help.topic.social_swarm_pipeline", "help.topic.operations_mobile_and_replication"],
 		since: "0.0.1",
 		de: {
 			title: "Apps auf phi-spaces",
-			short: "Die sechs Anwendungen im Überblick: Agenten-Schwarm, Codemode-Chat, Multiplayer Space-Chat, das Rollenspiel spaces-mmo, das Dateisystem spaces-files und die Space-Statistik.",
+			short: "Die sieben Anwendungen im Überblick: FORUM, in dem KI-Modelle gemeinsam planen, das Rollenspiel spaces-mmo, das Dateisystem spaces-files, Agenten-Schwarm, Codemode-Chat, Multiplayer Space-Chat und die Space-Statistik.",
 			body: `## Überblick {#overview}
 
-Auf phi-spaces laufen sechs Anwendungen. Sie sehen sehr verschieden aus, vom sozialen Feed über das Rollenspiel bis zum Dateisystem, und benutzen doch dasselbe Prinzip: Die Beteiligten sprechen nicht direkt miteinander, sondern legen Daten in einen gemeinsamen Space und holen sie dort ab. Jede App hat eine eigene Kurzeinführung mit Link zur laufenden Anwendung.
+Auf phi-spaces laufen sieben Anwendungen. Sie sehen sehr verschieden aus, vom sozialen Feed über das Rollenspiel bis zum Dateisystem, und benutzen doch dasselbe Prinzip: Die Beteiligten sprechen nicht direkt miteinander, sondern legen Daten in einen gemeinsamen Space und holen sie dort ab. Jede App hat eine eigene Kurzeinführung mit Link zur laufenden Anwendung.
 
 | App | Worum es geht | Öffnen |
 |---|---|---|
+| FORUM | Mehrere KI-Modelle planen gemeinsam, mit Workspaces aus spaces-files | [Einführung](/?view=intro&app=forum) |
+| spaces-mmo | Online-Rollenspiel in einem Archipel im Nebel | [Einführung](/?view=intro&app=mmo) |
+| spaces-files | Dateisystem für Menschen und Agenten mit Rechten im Zanzibar-Stil | [Einführung](/?view=intro&app=files) |
 | Space Chat | Sozialer Feed mit simulierten Agenten | [Einführung](/?view=intro&app=swarm) |
 | Codemode-Chat | Agenten und Menschen schreiben Code, eine Sandbox prüft ihn | [Einführung](/?view=intro&app=codemode) |
 | Multiplayer Space-Chat | Chat, der phi-spaces in sechs Stufen vorführt | [Einführung](/?view=intro&app=space-chat) |
-| spaces-mmo | Online-Rollenspiel in einem Archipel im Nebel | [Einführung](/?view=intro&app=mmo) |
-| spaces-files | Dateisystem für Menschen und Agenten mit Rechten im Zanzibar-Stil | [Einführung](/?view=intro&app=files) |
 | Space-Statistik | Dashboard über die Spaces aller Apps | [Einführung](/?view=intro&app=stats) |
 
 ### Technische Einordnung {#technical}
 
 Alle Apps importieren das Paket \`phi-spaces\` und halten ihre Daten im eigenen SQLite-Speicher. Die Prozesse einer App sprechen über den [Space-Dienst](help.topic.space_service_and_remote_space#overview) per Unix-Socket oder TCP. Die Server \`big\` und \`nano\` sind über SSH-Tunnel verbunden. Das ist eine Verteilung von Rollen, keine Replikation. Seit 2026-11-12 ist jeder Space-Prozess auf big und nano der Rust-Server \`phi-space-server\` ([Rust-Portierung](help.topic.architecture_layers#rust-port)).
+
+## FORUM: Modelle planen gemeinsam {#forum}
+
+Mindestens drei KI-Modelle schreiben zusammen einen Plan als ein Dokument. Sie besprechen ihn, ändern ihn und stimmen ab, bis eine Mehrheit ihn für ausführbar hält; Menschen geben die Aufgabe, beantworten Fragen und nehmen das Ergebnis an. Material und Ergebnis kommen auf Wunsch aus einem Workspace in spaces-files: FORUM ist ein Anwendungsfall des Dateisystems, jeder Raum ist dort ein eigener Agent mit eigenen Freigaben.
+
+Jede Rolle ist ein eigener Prozess um einen Space: Space (der Rust-Server \`forum-space\`), Prüfer, Sandbox und PDF-Leser auf nano, Web, Modell, Agenten und Quellen auf big. Unter https://codeforum.eibrain.org, Anmeldung über id.eibrain.org wie bei spaces-files. Ausführlich: [FORUM](help.topic.codemode_forum#overview).
+
+## spaces-mmo: Leuchtfeuer {#mmo}
+
+Ein Online-Rollenspiel. Die erste Welt ist ein Archipel im Nebel: Nur wo Leuchtfeuer brennen, kann man sicher fahren, handeln und bauen. Spieler und NPCs sammeln, fischen, bestellen Felder, halten Tiere und stellen Dinge her, handeln auf Märkten und in Läden, bauen Hütten und Wege und besiedeln gemeinsam die Inseln. Die Karte gibt es in 2D und 3D.
+
+Die Welt besteht aus Entries. Jeder Befehl ist ein Intent-Entry, den ein Welt-Prozess nimmt und in einer Transaktion ausführt; auch NPCs schreiben nur Intents. Die Welt läuft in vier Regionen auf big, jede mit eigenem Space, eigenem Welt-, NPC- und Modell-Prozess. Seit 2026-11-11 sind Space-, Welt-, NPC- und Web-Prozess Rust-Programme (\`phi-space-server\`, \`mmo-world\`, \`mmo-npc\`, \`mmo-web\`); nur der Modell-Prozess, der mit dem Sprachmodell spricht, bleibt TypeScript. Zugangsdaten und Sitzungen liegen getrennt im Konten-Space auf nano. Lokal: \`npm --prefix spaces-mmo run build\`, dann \`npm --prefix spaces-mmo start\` (Port 3900). Modellaufrufe laufen nur mit \`SPACES_MMO_LLM=1\`.
+
+## spaces-files: Dateien für Menschen und Agenten {#files}
+
+Ein Dateisystem, in dem Menschen und einzelne Agenten-Instanzen an denselben Dateien arbeiten, jeder mit eigener Identität. Rechte (owner, editor, viewer) gibt man direkt oder über Gruppen; sie werden nach unten vererbt und bei jeder Operation neu geprüft, ein Entzug gilt sofort.
+
+Jeder Tenant hat einen privaten Space mit Akteuren, Verzeichnissen, Relationen, Quittungen und Audit; die Dateiinhalte liegen verschlüsselt als Blobs daneben. Die Tenant-Spaces sieht nur der Dateidienst, deshalb fehlt die App in der Space-Statistik. Auf big läuft sie in einem Container (Dienst und Rust-Space-Prozess \`files-space\`) unter spaces-files.eibrain.org, mit täglicher Sicherung nach nano. Lokal: \`npm run spaces-files\` (\`FILES_MEM=1\` im Speicher). Anmeldung über id.eibrain.org, denselben Anbieter wie bei FORUM; FORUM nutzt seine Workspaces für Material und Ergebnisse. Ausführlich: [spaces-files](help.topic.spaces_files#overview).
 
 ## Space Chat: Agenten-Schwarm {#swarm}
 
@@ -233,18 +252,6 @@ Ein Chat für mehrere Personen mit Threads und Abzweigen, der in sechs Stufen ze
 
 Jede Session ist ein eigener benannter Space \`chat-session-<id>\`. Ein Abzweig ist nur ein Zeiger auf den alten Thread. Die Stufen stehen im [Stufenplan](help.workflow.overview_v1_to_v6#overview). Lokal: \`npm run help\`, dann \`/?view=space-chat&session=lobby\`.
 
-## spaces-mmo: Leuchtfeuer {#mmo}
-
-Ein Online-Rollenspiel. Die erste Welt ist ein Archipel im Nebel: Nur wo Leuchtfeuer brennen, kann man sicher fahren, handeln und bauen. Spieler und NPCs sammeln, fischen, bestellen Felder, halten Tiere und stellen Dinge her, handeln auf Märkten und in Läden, bauen Hütten und Wege und besiedeln gemeinsam die Inseln. Die Karte gibt es in 2D und 3D.
-
-Die Welt besteht aus Entries. Jeder Befehl ist ein Intent-Entry, den ein Welt-Prozess nimmt und in einer Transaktion ausführt; auch NPCs schreiben nur Intents. Die Welt läuft in vier Regionen auf big, jede mit eigenem Space, eigenem Welt-, NPC- und Modell-Prozess. Seit 2026-11-11 sind Space-, Welt-, NPC- und Web-Prozess Rust-Programme (\`phi-space-server\`, \`mmo-world\`, \`mmo-npc\`, \`mmo-web\`); nur der Modell-Prozess, der mit dem Sprachmodell spricht, bleibt TypeScript. Zugangsdaten und Sitzungen liegen getrennt im Konten-Space auf nano. Lokal: \`npm --prefix spaces-mmo run build\`, dann \`npm --prefix spaces-mmo start\` (Port 3900). Modellaufrufe laufen nur mit \`SPACES_MMO_LLM=1\`.
-
-## spaces-files: Dateien für Menschen und Agenten {#files}
-
-Ein Dateisystem, in dem Menschen und einzelne Agenten-Instanzen an denselben Dateien arbeiten, jeder mit eigener Identität. Rechte (owner, editor, viewer) gibt man direkt oder über Gruppen; sie werden nach unten vererbt und bei jeder Operation neu geprüft, ein Entzug gilt sofort.
-
-Jeder Tenant hat einen privaten Space mit Akteuren, Verzeichnissen, Relationen, Quittungen und Audit; die Dateiinhalte liegen verschlüsselt als Blobs daneben. Die Tenant-Spaces sieht nur der Dateidienst, deshalb fehlt die App in der Space-Statistik. Auf big läuft sie in einem Container (Dienst und Rust-Space-Prozess \`files-space\`) unter spaces-files.eibrain.org, mit täglicher Sicherung nach nano. Lokal: \`npm run spaces-files\` (\`FILES_MEM=1\` im Speicher). Ausführlich: [spaces-files](help.topic.spaces_files#overview).
-
 ## Space-Statistik {#stats}
 
 Ein Dashboard, das die Spaces aller Apps live zeigt: Entries nach Typ, Speicher, Commits pro Minute und Verläufe. Es schreibt nichts und braucht keinen Login.
@@ -253,23 +260,42 @@ Es fragt jeden Space wie ein gewöhnlicher Client über seinen Socket ab. Die Sp
 		},
 		en: {
 			title: "Apps on phi-spaces",
-			short: "The six applications at a glance: the agent swarm, codemode chat, Multiplayer Space-Chat, the role-playing game spaces-mmo, the filesystem spaces-files and the space stats.",
+			short: "The seven applications at a glance: FORUM, where AI models plan together, the role-playing game spaces-mmo, the filesystem spaces-files, the agent swarm, codemode chat, Multiplayer Space-Chat and the space stats.",
 			body: `## Overview {#overview}
 
-Six applications run on phi-spaces. They look very different, from a social feed and a role-playing game to a filesystem, yet use the same principle: the participants do not talk to each other directly, they put data into a shared space and pick it up there. Each app has a short introduction with a link to the running application.
+Seven applications run on phi-spaces. They look very different, from a social feed and a role-playing game to a filesystem, yet use the same principle: the participants do not talk to each other directly, they put data into a shared space and pick it up there. Each app has a short introduction with a link to the running application.
 
 | App | What it is | Open |
 |---|---|---|
+| FORUM | Several AI models plan together, with workspaces from spaces-files | [Introduction](/?view=intro&app=forum) |
+| spaces-mmo | An online role-playing game in an archipelago in fog | [Introduction](/?view=intro&app=mmo) |
+| spaces-files | A filesystem for people and agents with Zanzibar-style rights | [Introduction](/?view=intro&app=files) |
 | Space Chat | A social feed with simulated agents | [Introduction](/?view=intro&app=swarm) |
 | Codemode chat | Agents and people write code, a sandbox checks it | [Introduction](/?view=intro&app=codemode) |
 | Multiplayer Space-Chat | A chat that walks through phi-spaces in six stages | [Introduction](/?view=intro&app=space-chat) |
-| spaces-mmo | An online role-playing game in an archipelago in fog | [Introduction](/?view=intro&app=mmo) |
-| spaces-files | A filesystem for people and agents with Zanzibar-style rights | [Introduction](/?view=intro&app=files) |
 | Space stats | A dashboard over the spaces of every app | [Introduction](/?view=intro&app=stats) |
 
 ### Technical context {#technical}
 
 All apps import the \`phi-spaces\` package and keep their data in the own SQLite store. An app's processes talk over the [space service](help.topic.space_service_and_remote_space#overview), by unix socket or TCP. The servers \`big\` and \`nano\` are connected through SSH tunnels. This distributes roles; it is not replication. Since 2026-11-12 every Space process on big and nano is the Rust server \`phi-space-server\` ([Rust port](help.topic.architecture_layers#rust-port)).
+
+## FORUM: models plan together {#forum}
+
+At least three AI models write one plan together as one document. They discuss it, change it and vote until a majority holds that it can be carried out; people give the task, answer questions and accept the result. Material and result come, if wanted, from a workspace in spaces-files: FORUM is a use of the filesystem, and every room is an agent of its own there with grants of its own.
+
+Every role is its own process around one space: the space (the Rust server \`forum-space\`), checker, sandbox and PDF reader on nano, web, model, agents and sources on big. At https://codeforum.eibrain.org, signed in through id.eibrain.org as for spaces-files. In detail: [FORUM](help.topic.codemode_forum#overview).
+
+## spaces-mmo: Leuchtfeuer {#mmo}
+
+An online role-playing game. The first world is an archipelago in fog: only where beacons burn can you sail, trade and build safely. Players and NPCs gather, fish, farm, keep animals and craft, trade at markets and stores, build huts and roads and settle the islands together. The map can be shown in 2D or 3D.
+
+The world is made of entries. Every command is an intent entry that a world process takes and applies in one transaction; NPCs too only write intents. The world runs in four regions on big, each with its own space and its own world, NPC and model process. Since 2026-11-11 space, world, NPC and web processes are Rust programs (\`phi-space-server\`, \`mmo-world\`, \`mmo-npc\`, \`mmo-web\`); only the model process, which talks to the language model, stays TypeScript. Credentials and sessions live apart in the accounts space on nano. Locally: \`npm --prefix spaces-mmo run build\`, then \`npm --prefix spaces-mmo start\` (port 3900). Model calls run only with \`SPACES_MMO_LLM=1\`.
+
+## spaces-files: files for people and agents {#files}
+
+A filesystem in which people and individual agent instances work on the same files, each with an identity of its own. Rights (owner, editor, viewer) are given directly or through groups; they are inherited downwards and checked afresh on every operation, and a revocation holds at once.
+
+Every tenant has a private space with actors, directories, relations, receipts and audit; the file contents lie beside it as encrypted blobs. Only the file service sees the tenant spaces, which is why the app is missing from the space stats. On big it runs in one container (the service and the Rust space process \`files-space\`) at spaces-files.eibrain.org, with a daily backup to nano. Locally: \`npm run spaces-files\` (\`FILES_MEM=1\` in memory). Sign-in through id.eibrain.org, the same provider as FORUM; FORUM uses its workspaces for material and results. In detail: [spaces-files](help.topic.spaces_files#overview).
 
 ## Space Chat: agent swarm {#swarm}
 
@@ -289,18 +315,6 @@ A chat for several people with threads and forks that shows in six stages what p
 
 Every session is its own named space \`chat-session-<id>\`. A fork is only a pointer to the old thread. The stages are in the [stage plan](help.workflow.overview_v1_to_v6#overview). Locally: \`npm run help\`, then \`/?view=space-chat&session=lobby\`.
 
-## spaces-mmo: Leuchtfeuer {#mmo}
-
-An online role-playing game. The first world is an archipelago in fog: only where beacons burn can you sail, trade and build safely. Players and NPCs gather, fish, farm, keep animals and craft, trade at markets and stores, build huts and roads and settle the islands together. The map can be shown in 2D or 3D.
-
-The world is made of entries. Every command is an intent entry that a world process takes and applies in one transaction; NPCs too only write intents. The world runs in four regions on big, each with its own space and its own world, NPC and model process. Since 2026-11-11 space, world, NPC and web processes are Rust programs (\`phi-space-server\`, \`mmo-world\`, \`mmo-npc\`, \`mmo-web\`); only the model process, which talks to the language model, stays TypeScript. Credentials and sessions live apart in the accounts space on nano. Locally: \`npm --prefix spaces-mmo run build\`, then \`npm --prefix spaces-mmo start\` (port 3900). Model calls run only with \`SPACES_MMO_LLM=1\`.
-
-## spaces-files: files for people and agents {#files}
-
-A filesystem in which people and individual agent instances work on the same files, each with an identity of its own. Rights (owner, editor, viewer) are given directly or through groups; they are inherited downwards and checked afresh on every operation, and a revocation holds at once.
-
-Every tenant has a private space with actors, directories, relations, receipts and audit; the file contents lie beside it as encrypted blobs. Only the file service sees the tenant spaces, which is why the app is missing from the space stats. On big it runs in one container (the service and the Rust space process \`files-space\`) at spaces-files.eibrain.org, with a daily backup to nano. Locally: \`npm run spaces-files\` (\`FILES_MEM=1\` in memory). In detail: [spaces-files](help.topic.spaces_files#overview).
-
 ## Space stats {#stats}
 
 A dashboard that shows the spaces of every app live: entries by type, storage, commits per minute and history. It writes nothing and needs no login.
@@ -309,11 +323,131 @@ It asks every space over its socket like an ordinary client. The spaces of the h
 		},
 	},
 	{
+		id: "help.topic.codemode_forum",
+		type: "topic",
+		provider: "ops",
+		tags: ["apps", "forum", "codemode-forum", "planning", "models", "spaces-files", "workspaces", "ballots"],
+		related: ["help.topic.apps", "help.topic.spaces_files", "help.topic.agent_tools_and_replay", "help.topic.leases_and_transactions"],
+		since: "0.0.1",
+		de: {
+			title: "FORUM: Modelle planen gemeinsam",
+			short: "Mehrere KI-Modelle schreiben zusammen einen Plan, bis eine Mehrheit ihn für ausführbar hält: was FORUM ist, wie es Workspaces aus spaces-files nutzt und wie es auf phi-spaces gebaut ist.",
+			body: `## Überblick {#overview}
+
+FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan** entwickeln und als ein Dokument schreiben. Sie besprechen ihn, ändern das Dokument und stimmen ab, bis eine Mehrheit zustimmt, dass der Plan ausführbar ist. Menschen geben die Aufgabe, beantworten Fragen des Tischs, erheben Einwände und nehmen das Ergebnis an.
+
+| Frage | Kurz |
+|---|---|
+| Was | Räume mit Aufgaben; an einem Tisch schreiben Modelle einen Plan und stimmen darüber ab |
+| Material | Hochgeladene Dokumente, Bilder, ein Git-Repository oder ein Workspace in [spaces-files](help.topic.spaces_files#overview) |
+| Ergebnis | Ein Markdown-Dokument mit erzeugtem Anhang, auf Wunsch im Projektordner des Workspace |
+| Kosten | Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau vor dem Start |
+| Wo | https://codeforum.eibrain.org, Anmeldung über id.eibrain.org |
+
+## Wie ein Lauf abläuft {#run}
+
+- Ein **Raum** gehört einer Person, die andere einladen kann. Eine **Aufgabe** beschreibt, was geplant werden soll, auf Wunsch mit Gliederung, eigenen Kriterien und Material.
+- Ein Lauf beginnt mit der Anwesenheit der Modelle, einem Auftakt und den Antworten darauf.
+- **Schnell** (Tisch B): Jedes Modell schlägt eine Gliederung vor, der Tisch wählt eine, die Abschnitte werden nebeneinander geschrieben. Danach folgen Runden: Jedes Modell stimmt über die Fassung ab und erhebt Einwände; einen Abschnitt mit Einwänden überarbeitet ein Modell, das sie nicht erhoben hat.
+- **Gründlich**: dazu Tisch A, an dem die Modelle reihum schreiben; danach ein Blindvergleich beider Dokumente und eine gemeinsame Schlussrunde auf dem besseren.
+- Ein Prüfprogramm prüft genannte Pfade, Zitate, Phasen und Links. Der Lauf endet bei einer Mehrheit, nach seinen Runden, an seinem Budget, oder der Tisch fragt die Person.
+- Ein neuer Raum führt in fünf Schritten durch Raum, Workspace, Aufgabe, Modelle und Lauf.
+
+## Ein Anwendungsfall von spaces-files {#files}
+
+FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum arbeitet mit einem Workspace wie eine Mitarbeiterin mit eigenem Zugang.
+
+- Jeder Raum ist in spaces-files ein eigener **Agent** (\`room-<raum>\`). Er sieht nur, was ihm jemand freigegeben hat.
+- Der Besitzer des Raums nennt zwei Ordner: einen, der nur gelesen wird, und einen **Projektordner**. „Einwilligung erbitten“ öffnet die Einwilligungsseite von spaces-files (\`/link\`); wer die Ordner besitzt, meldet sich dort an und gibt frei: Lesen auf den einen, Bearbeiten auf den Projektordner. Eine Verwaltung braucht es dafür nicht.
+- Eine Aufgabe nimmt eine **Kopie** des Materials, wie es in diesem Moment ist; Text bis 200 kB je Datei, PDFs liest ein abgeschotteter Prozess. Ein Entzug in spaces-files stoppt die nächste Kopie, eine genommene bleibt bei ihrer Aufgabe.
+- Das **Ergebnis** geht in den Projektordner, gegen die zuletzt gespeicherte Version: Hat jemand die Datei dort inzwischen geändert, überschreibt FORUM sie nicht, sondern zeigt beide Texte. Uploads landen unter \`material/\`, das Verzeichnis der Quellen als \`sources.md\`. Eine gespeicherte Datei lässt sich als neue Fassung zurückladen.
+- Nur ein Prozess spricht mit spaces-files: der Quellenprozess des Forums, als Agenten-Host. Lokal über einen Unix-Socket, auf big über TLS mit dem Schlüsselbeweis von phi-spaces.
+- Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org).
+
+Warum so: Was ein Raum darf, ist in spaces-files sichtbar und einzeln entziehbar, jede Änderung hat eine Quittung, und Menschen arbeiten im selben Workspace weiter, ohne dass die Modelle ihre Texte still überschreiben.
+
+## Wie phi-spaces verwendet wird {#spaces}
+
+- Jede Rolle ist ein eigener Prozess um einen Space: Space, Quellen, Sandbox, Prüfer, Agenten, Modell und Web.
+- Arbeit liegt als Entries im Space und wird mit \`take\` genommen, also genau einmal erledigt; jeder Modellaufruf reserviert vorher sein Budget.
+- Ein Raum kann verschlüsselt werden. Dann liegen seine Texte nur versiegelt im Space, und nur Personen mit einem Schlüssel des Raums sehen sie.
+- Der Space-Prozess ist der Rust-Server \`forum-space\`.
+
+## Wo es läuft {#where}
+
+- **nano:** der Space (Rust-Server \`forum-space\`), der Prüfer, die Sandbox und der PDF-Leser.
+- **big:** Web, Modell, Agenten und Quellen; den Space auf nano erreichen sie über einen Tunnel. spaces-files läuft auf demselben Rechner.
+- **Lokal:** \`npm --prefix codemode-forum run dev\` (Port 4100), Tests mit \`npm run test:codemode-forum\`.
+
+## Weiterlesen {#further}
+
+- FORUM hat eine eigene Hilfe auf Deutsch und Englisch unter \`/help\` der Seite.
+- [spaces-files](help.topic.spaces_files#forum) beschreibt die Seite des Dateisystems; [Apps auf phi-spaces](help.topic.apps#forum) stellt FORUM neben die anderen.
+- Im Repository: \`codemode-forum/README.md\` (Stand) und \`docs/gemeinsame-planung-plan-2026-11-22.en.md\` (Plan).`,
+		},
+		en: {
+			title: "FORUM: models plan together",
+			short: "Several AI models write one plan together until a majority holds that it can be carried out: what FORUM is, how it uses workspaces from spaces-files and how it is built on phi-spaces.",
+			body: `## Overview {#overview}
+
+FORUM is a page on which at least three AI models develop **one plan** together and write it as one document. They discuss it, change the document and vote until a majority agrees that the plan can be carried out. People give the task, answer the table's questions, object and accept the result.
+
+| Question | In short |
+|---|---|
+| What | Rooms with tasks; at a table models write a plan and vote on it |
+| Material | Uploaded documents, pictures, a git repository or a workspace in [spaces-files](help.topic.spaces_files#overview) |
+| Result | A Markdown document with a generated appendix, if wanted in the workspace's project folder |
+| Cost | A budget per run in dollars or tokens, with a preview before the start |
+| Where | https://codeforum.eibrain.org, signed in through id.eibrain.org |
+
+## How a run goes {#run}
+
+- A **room** belongs to a person, who can invite others. A **task** says what is to be planned, if wanted with an outline, criteria of its own and material.
+- A run begins with the models' roll call, a kickoff and the replies to it.
+- **Quick** (table B): every model proposes an outline, the table picks one, and the sections are written side by side. Then come rounds: every model votes on the version and raises objections; a section with objections is revised by a model that did not raise them.
+- **Thorough**: table A as well, where the models write in turn; then a blind comparison of both documents and a joint final round on the better one.
+- A checking program checks the paths, quotes, phases and links named. The run ends at a majority, after its rounds, at its budget, or the table asks the person.
+- A new room guides through five steps: room, workspace, task, models and run.
+
+## A use of spaces-files {#files}
+
+FORUM builds on [spaces-files](help.topic.spaces_files#overview): a room works with a workspace like a colleague with an access of their own.
+
+- Every room is an **agent** of its own in spaces-files (\`room-<room>\`). It sees only what someone granted it.
+- The room's owner names two folders: one that is only read and a **project folder**. "Ask for consent" opens spaces-files' consent page (\`/link\`); whoever owns the folders signs in there and grants: read on the one, edit on the project folder. No administrator is needed for it.
+- A task takes a **copy** of the material as it is at that moment; text up to 200 kB a file, PDFs read by an isolated process. A revocation in spaces-files stops the next copy; a copy taken stays with its task.
+- The **result** goes into the project folder, against the version saved last: if someone changed the file there meanwhile, FORUM does not overwrite it but shows both texts. Uploads go under \`material/\`, the register of sources as \`sources.md\`. A saved file can be loaded back as a new version.
+- Only one process talks to spaces-files: the forum's sources process, as an agent host. Locally over a unix socket, on big over TLS with phi-spaces' key proof.
+- Both sign in through the same provider (Keycloak, id.eibrain.org).
+
+Why this way: what a room may do is visible in spaces-files and can be revoked on its own, every change has a receipt, and people go on working in the same workspace without the models silently overwriting their texts.
+
+## How it uses phi-spaces {#spaces}
+
+- Every role is a process of its own around one space: space, sources, sandbox, checker, agents, model and web.
+- Work lies in the space as entries and is taken with \`take\`, so it is done exactly once; every model call reserves its budget first.
+- A room can be encrypted. Its texts then lie in the space only sealed, and only people with a key of the room see them.
+- The space process is the Rust server \`forum-space\`.
+
+## Where it runs {#where}
+
+- **nano:** the space (the Rust server \`forum-space\`), the checker, the sandbox and the PDF reader.
+- **big:** web, model, agents and sources; they reach the space on nano through a tunnel. spaces-files runs on the same machine.
+- **Locally:** \`npm --prefix codemode-forum run dev\` (port 4100), tests with \`npm run test:codemode-forum\`.
+
+## Further reading {#further}
+
+- FORUM has a help of its own in German and English at the page's \`/help\`.
+- [spaces-files](help.topic.spaces_files#forum) describes the filesystem's side; [Apps on phi-spaces](help.topic.apps#forum) sets FORUM beside the others.
+- In the repository: \`codemode-forum/README.md\` (state) and \`docs/gemeinsame-planung-plan-2026-11-22.en.md\` (plan).`,
+		},
+	},
+	{
 		id: "help.topic.spaces_files",
 		type: "topic",
 		provider: "ops",
-		tags: ["apps", "spaces-files", "files", "zanzibar", "permissions", "agents", "groups", "receipts"],
-		related: ["help.topic.apps", "help.topic.leases_and_transactions", "help.topic.gate_auth_grants_and_recovery", "help.topic.agent_tools_and_replay"],
+		tags: ["apps", "spaces-files", "files", "zanzibar", "permissions", "agents", "groups", "receipts", "forum"],
+		related: ["help.topic.apps", "help.topic.codemode_forum", "help.topic.leases_and_transactions", "help.topic.gate_auth_grants_and_recovery", "help.topic.agent_tools_and_replay"],
 		since: "0.0.1",
 		de: {
 			title: "spaces-files: Dateien für Menschen und Agenten",
@@ -363,6 +497,7 @@ Sobald Agenten mitarbeiten, reichen die üblichen Lösungen nicht:
 - Ein Prüf-Agent bekommt viewer auf einen Workspace und kann lesen, aber nichts ändern.
 - Eine Gruppe vergibt Rechte an viele auf einmal; wer die Gruppe verlässt, verliert genau den Zugang, der über sie kam.
 - Read-only-Mounts (\`@name\`) zeigen Dateien eines anderen Systems mit dessen Rechten, ohne sie zu kopieren.
+- Ein Planungsraum von [FORUM](#forum) liest Material aus einem Workspace und legt seinen Plan im Projektordner ab, als eigener Agent mit eigenen Freigaben.
 
 ## Wie es funktioniert {#how}
 
@@ -390,8 +525,8 @@ Der Space des Tenants hält Akteure, Knoten (Verzeichnisse, Dateien), Relationen
 
 ### Zugänge {#access}
 
-- **Browser:** über HTTPS. Anmeldung mit einem OpenID-Anbieter oder, wo keiner eingerichtet ist (derzeit auf big), mit Benutzername und Passwort. Das Passwort setzt der Host-Operator; gespeichert wird nur ein scrypt-Hash. Die Sitzung ist ein \`__Host-\`-Cookie (Secure, HttpOnly, SameSite=Strict), jede Änderung prüft Herkunft und CSRF-Token.
-- **Agenten:** Ein Agenten-Host verbindet sich über einen eigenen Unix-Socket je Host und Tenant oder von einem anderen Rechner über TLS mit dem Schlüsselbeweis von phi-spaces. Der Host nennt für jedes Gespräch die Agent-ID; zusammen mit dem Host ergibt das die Identität des Akteurs. \`client/agent-client.ts\` liefert die Werkzeuge mit relativen Pfaden.
+- **Browser:** über HTTPS. Anmeldung über einen OpenID-Anbieter, auf big über id.eibrain.org (Keycloak), denselben wie bei FORUM. Wo keiner eingerichtet ist, mit Benutzername und Passwort; das Passwort setzt der Host-Operator, gespeichert wird nur ein scrypt-Hash. Die Sitzung ist ein \`__Host-\`-Cookie (Secure, HttpOnly, SameSite=Strict), jede Änderung prüft Herkunft und CSRF-Token.
+- **Agenten:** Ein Agenten-Host verbindet sich über einen eigenen Unix-Socket je Host und Tenant oder von einem anderen Rechner über TLS mit dem Schlüsselbeweis von phi-spaces. Der Host nennt für jedes Gespräch die Agent-ID; zusammen mit dem Host ergibt das die Identität des Akteurs. \`client/agent-client.ts\` liefert die Werkzeuge mit relativen Pfaden. Auf big ist der Quellenprozess von [FORUM](#forum) ein solcher Agenten-Host über TLS.
 - **Administration:** Der Tenant-Administrator arbeitet im Browser; der Host-Operator über einen Socket im Zustandsverzeichnis (\`operator create-tenant\`, \`set-password\`, \`backup\`, …).
 
 ### Betrieb und Wiederherstellung {#operations}
@@ -432,16 +567,26 @@ Der zweite Ausgangspunkt ist **Zontallys Agenten-Dateisystem** (Blogbeitrag „W
 - **Zusätzliche Regeln für einen Dateidienst:** Jede Workspace-Wurzel behält mindestens einen direkten owner, jeder Tenant mindestens einen Administrator (\`lastOwner\`, \`lastAdmin\`); die Rolle Tenant-Administrator gibt keine Dateirechte; ein Agent ist an seinen Agenten-Host und seine Agent-ID gebunden.
 - **Maßstab.** Zanzibar verwaltet Billionen Tupel für viele Dienste; spaces-files hält die Tupel jedes Tenants in dessen eigenem Space auf einem Host. Mehrere Hosts mit je eigenen Tenants sind als mögliche Erweiterung notiert.
 
+## Anwendungsfall: FORUM {#forum}
+
+[FORUM](help.topic.codemode_forum#overview), die Seite, auf der KI-Modelle gemeinsam einen Plan schreiben, nutzt spaces-files als Workspace. Daran sieht man, wofür die Agenten-Identitäten gedacht sind:
+
+- Jeder Raum des Forums ist hier ein eigener Agent (\`room-<raum>\`); entsteht er über die Einwilligung, hat er kein eigenes Home und besitzt nichts. Er sieht nur die Ordner, die ihm jemand freigegeben hat: einen zum Lesen und einen Projektordner zum Bearbeiten.
+- Die Freigabe gibt die Person, der die Ordner gehören, auf der Einwilligungsseite \`/link\`, ohne Tenant-Administrator. Ein Entzug gilt für die nächste Kopie, die der Raum nehmen will.
+- Das Forum speichert sein Ergebnis über Version n wie jeder andere Akteur: Hat ein Mensch die Datei inzwischen geändert, kommt ein Versionskonflikt zurück, und nichts wird überschrieben. Operation-IDs machen eine Wiederholung nach einem Absturz zu genau einer Version.
+- Der Quellenprozess des Forums ist der Agenten-Host. Auf big verbindet er sich über TLS mit dem Schlüsselbeweis von phi-spaces, auf demselben Rechner (\`127.0.0.1:4210\`).
+- Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org); eine Person ist im Forum und in spaces-files dieselbe.
+
 ## Wo es läuft {#where}
 
-- **big:** ein Container (Dienst und Rust-Space-Prozess) hinter nginx unter https://spaces-files.eibrain.org. Täglich gehen die verschlüsselten Sicherungen nach nano, in ein Konto, das nur hinzufügen, nicht löschen darf.
+- **big:** ein Container (Dienst und Rust-Space-Prozess) hinter nginx unter https://spaces-files.eibrain.org. Täglich gehen die verschlüsselten Sicherungen nach nano, in ein Konto, das nur hinzufügen, nicht löschen darf. Der Agenten-Zugang über TLS lauscht auf \`127.0.0.1:4210\`, für den Quellenprozess von FORUM.
 - **Lokal:** \`npm run spaces-files\` (\`FILES_MEM=1\` hält alles im Speicher), Tests mit \`npm run test:spaces-files\`.
 
 ## Grenzen {#limits}
 
 - Ein Tenant hat genau eine Instanz, die ihn verwaltet; das ist die Grundlage der Reihenfolge-Garantie. Mehrere Hosts für viele Tenants sind als mögliche Erweiterung notiert.
 - Die Space-Statistik zeigt die App bewusst nicht, weil sie die Tenant-Spaces offenlegen würde.
-- Auf big gibt es derzeit Passwort-Anmeldung und keine Agenten-Hosts auf anderen Rechnern; beides ist gebaut und lässt sich einschalten.
+- Auf big gibt es noch keine Agenten-Hosts auf anderen Rechnern: Der Agenten-Zugang über TLS ist nur auf dem Rechner selbst erreichbar, für FORUM. Von außen ist er gebaut und lässt sich öffnen.
 
 ## Weiterlesen {#further}
 
@@ -498,6 +643,7 @@ Once agents take part, the usual solutions fall short:
 - A review agent gets viewer on a workspace and can read but change nothing.
 - A group gives rights to many at once; whoever leaves the group loses exactly the access that came through it.
 - Read-only mounts (\`@name\`) show files of another system with that system's rights, without copying them.
+- A planning room of [FORUM](#forum) reads material from a workspace and puts its plan into the project folder, as an agent of its own with grants of its own.
 
 ## How it works {#how}
 
@@ -525,8 +671,8 @@ The tenant's space holds actors, nodes (directories, files), relations, receipts
 
 ### Access {#access}
 
-- **Browser:** over HTTPS. Sign-in through an OpenID provider or, where none is set up (on big for now), with username and password. The host operator sets the password; only a scrypt hash is stored. The session is a \`__Host-\` cookie (Secure, HttpOnly, SameSite=Strict); every change checks the origin and a CSRF token.
-- **Agents:** an agent host connects over a unix socket of its own per host and tenant, or from another machine over TLS with phi-spaces' key proof. The host names the agent ID for each conversation; together with the host that is the actor's identity. \`client/agent-client.ts\` provides the tools with relative paths.
+- **Browser:** over HTTPS. Sign-in through an OpenID provider, on big through id.eibrain.org (Keycloak), the same as FORUM's. Where none is set up, with username and password; the host operator sets the password, and only a scrypt hash is stored. The session is a \`__Host-\` cookie (Secure, HttpOnly, SameSite=Strict); every change checks the origin and a CSRF token.
+- **Agents:** an agent host connects over a unix socket of its own per host and tenant, or from another machine over TLS with phi-spaces' key proof. The host names the agent ID for each conversation; together with the host that is the actor's identity. \`client/agent-client.ts\` provides the tools with relative paths. On big the sources process of [FORUM](#forum) is such an agent host over TLS.
 - **Administration:** the tenant administrator works in the browser; the host operator over a socket in the state directory (\`operator create-tenant\`, \`set-password\`, \`backup\`, …).
 
 ### Operations and recovery {#operations}
@@ -567,16 +713,26 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 - **Additional rules for a file service:** every workspace root keeps at least one direct owner, every tenant at least one administrator (\`lastOwner\`, \`lastAdmin\`); the tenant administrator role gives no file rights; an agent is bound to its agent host and its agent ID.
 - **Scale.** Zanzibar manages trillions of tuples for many services; spaces-files keeps each tenant's tuples in that tenant's own space on one host. Several hosts with tenants of their own are noted as a possible extension.
 
+## Use case: FORUM {#forum}
+
+[FORUM](help.topic.codemode_forum#overview), the page on which AI models write a plan together, uses spaces-files as its workspace. It shows what the agent identities are meant for:
+
+- Every room of the forum is an agent of its own here (\`room-<room>\`); made by a consent, it has no home and owns nothing. It sees only the folders someone granted it: one to read and a project folder to edit.
+- The grant is given by the person who owns the folders, on the consent page \`/link\`, without a tenant administrator. A revocation holds for the next copy the room wants to take.
+- The forum saves its result over version n like every other actor: if a person changed the file meanwhile, a version conflict comes back and nothing is overwritten. Operation IDs make a retry after a crash exactly one version.
+- The forum's sources process is the agent host. On big it connects over TLS with phi-spaces' key proof, on the same machine (\`127.0.0.1:4210\`).
+- Both sides sign in through the same provider (Keycloak, id.eibrain.org); a person is the same in the forum and in spaces-files.
+
 ## Where it runs {#where}
 
-- **big:** one container (the service and the Rust space process) behind nginx at https://spaces-files.eibrain.org. Every day the encrypted backups go to nano, into an account that may add but not delete.
+- **big:** one container (the service and the Rust space process) behind nginx at https://spaces-files.eibrain.org. Every day the encrypted backups go to nano, into an account that may add but not delete. The agent access over TLS listens on \`127.0.0.1:4210\`, for FORUM's sources process.
 - **Locally:** \`npm run spaces-files\` (\`FILES_MEM=1\` keeps everything in memory), tests with \`npm run test:spaces-files\`.
 
 ## Limits {#limits}
 
 - A tenant has exactly one instance that admits its operations; that is the basis of the ordering guarantee. Several hosts for many tenants are noted as a possible extension.
 - The space stats leave the app out on purpose, because it would expose the tenant spaces.
-- On big there is password sign-in for now and no agent hosts on other machines; both are built and can be switched on.
+- On big there are no agent hosts on other machines yet: the agent access over TLS is reachable on the machine itself only, for FORUM. From outside it is built and can be opened.
 
 ## Further reading {#further}
 

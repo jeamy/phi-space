@@ -25,8 +25,8 @@ export type ViewState =
 	| { kind: "intro"; app: IntroApp };
 
 /** The apps that get a short introduction before their link (client/components/AppIntro.tsx). */
-export type IntroApp = "swarm" | "codemode" | "space-chat" | "mmo" | "files" | "stats";
-const INTRO_APPS: readonly string[] = ["swarm", "codemode", "space-chat", "mmo", "files", "stats"];
+export type IntroApp = "forum" | "mmo" | "files" | "swarm" | "codemode" | "space-chat" | "stats";
+const INTRO_APPS: readonly string[] = ["forum", "mmo", "files", "swarm", "codemode", "space-chat", "stats"];
 
 export function parseHelpView(search: string): ViewState {
 	const params = new URLSearchParams(search);

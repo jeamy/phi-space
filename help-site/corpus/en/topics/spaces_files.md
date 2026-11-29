@@ -3,9 +3,9 @@ standard: help_topic
 id: help.topic.spaces_files
 title: "spaces-files: files for people and agents"
 short: "A filesystem with Zanzibar-style rights: what it is, why agents need identities of their own, what it is for and how it is built on phi-spaces."
-tags: [apps, spaces-files, files, zanzibar, permissions, agents, groups, receipts]
+tags: [apps, spaces-files, files, zanzibar, permissions, agents, groups, receipts, forum]
 owner: ops
-related: [help.topic.apps, help.topic.leases_and_transactions, help.topic.gate_auth_grants_and_recovery, help.topic.agent_tools_and_replay]
+related: [help.topic.apps, help.topic.codemode_forum, help.topic.leases_and_transactions, help.topic.gate_auth_grants_and_recovery, help.topic.agent_tools_and_replay]
 since: 0.0.1
 ---
 
@@ -56,6 +56,7 @@ Once agents take part, the usual solutions fall short:
 - A review agent gets viewer on a workspace and can read but change nothing.
 - A group gives rights to many at once; whoever leaves the group loses exactly the access that came through it.
 - Read-only mounts (`@name`) show files of another system with that system's rights, without copying them.
+- A planning room of [FORUM](#forum) reads material from a workspace and puts its plan into the project folder, as an agent of its own with grants of its own.
 
 ## How it works {#how}
 
@@ -83,8 +84,8 @@ The tenant's space holds actors, nodes (directories, files), relations, receipts
 
 ### Access {#access}
 
-- **Browser:** over HTTPS. Sign-in through an OpenID provider or, where none is set up (on big for now), with username and password. The host operator sets the password; only a scrypt hash is stored. The session is a `__Host-` cookie (Secure, HttpOnly, SameSite=Strict); every change checks the origin and a CSRF token.
-- **Agents:** an agent host connects over a unix socket of its own per host and tenant, or from another machine over TLS with phi-spaces' key proof. The host names the agent ID for each conversation; together with the host that is the actor's identity. `client/agent-client.ts` provides the tools with relative paths.
+- **Browser:** over HTTPS. Sign-in through an OpenID provider, on big through id.eibrain.org (Keycloak), the same as FORUM's. Where none is set up, with username and password; the host operator sets the password, and only a scrypt hash is stored. The session is a `__Host-` cookie (Secure, HttpOnly, SameSite=Strict); every change checks the origin and a CSRF token.
+- **Agents:** an agent host connects over a unix socket of its own per host and tenant, or from another machine over TLS with phi-spaces' key proof. The host names the agent ID for each conversation; together with the host that is the actor's identity. `client/agent-client.ts` provides the tools with relative paths. On big the sources process of [FORUM](#forum) is such an agent host over TLS.
 - **Administration:** the tenant administrator works in the browser; the host operator over a socket in the state directory (`operator create-tenant`, `set-password`, `backup`, …).
 
 ### Operations and recovery {#operations}
@@ -125,16 +126,26 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 - **Additional rules for a file service:** every workspace root keeps at least one direct owner, every tenant at least one administrator (`lastOwner`, `lastAdmin`); the tenant administrator role gives no file rights; an agent is bound to its agent host and its agent ID.
 - **Scale.** Zanzibar manages trillions of tuples for many services; spaces-files keeps each tenant's tuples in that tenant's own space on one host. Several hosts with tenants of their own are noted as a possible extension.
 
+## Use case: FORUM {#forum}
+
+[FORUM](help.topic.codemode_forum#overview), the page on which AI models write a plan together, uses spaces-files as its workspace. It shows what the agent identities are meant for:
+
+- Every room of the forum is an agent of its own here (`room-<room>`); made by a consent, it has no home and owns nothing. It sees only the folders someone granted it: one to read and a project folder to edit.
+- The grant is given by the person who owns the folders, on the consent page `/link`, without a tenant administrator. A revocation holds for the next copy the room wants to take.
+- The forum saves its result over version n like every other actor: if a person changed the file meanwhile, a version conflict comes back and nothing is overwritten. Operation IDs make a retry after a crash exactly one version.
+- The forum's sources process is the agent host. On big it connects over TLS with phi-spaces' key proof, on the same machine (`127.0.0.1:4210`).
+- Both sides sign in through the same provider (Keycloak, id.eibrain.org); a person is the same in the forum and in spaces-files.
+
 ## Where it runs {#where}
 
-- **big:** one container (the service and the Rust space process) behind nginx at https://spaces-files.eibrain.org. Every day the encrypted backups go to nano, into an account that may add but not delete.
+- **big:** one container (the service and the Rust space process) behind nginx at https://spaces-files.eibrain.org. Every day the encrypted backups go to nano, into an account that may add but not delete. The agent access over TLS listens on `127.0.0.1:4210`, for FORUM's sources process.
 - **Locally:** `npm run spaces-files` (`FILES_MEM=1` keeps everything in memory), tests with `npm run test:spaces-files`.
 
 ## Limits {#limits}
 
 - A tenant has exactly one instance that admits its operations; that is the basis of the ordering guarantee. Several hosts for many tenants are noted as a possible extension.
 - The space stats leave the app out on purpose, because it would expose the tenant spaces.
-- On big there is password sign-in for now and no agent hosts on other machines; both are built and can be switched on.
+- On big there are no agent hosts on other machines yet: the agent access over TLS is reachable on the machine itself only, for FORUM. From outside it is built and can be opened.
 
 ## Further reading {#further}
 

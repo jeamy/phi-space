@@ -3,9 +3,9 @@ standard: help_topic
 id: help.topic.spaces_files
 title: "spaces-files: Dateien für Menschen und Agenten"
 short: "Ein Dateisystem mit Rechten im Zanzibar-Stil: was es ist, warum Agenten eigene Identitäten brauchen, wozu man es nutzt und wie es auf phi-spaces gebaut ist."
-tags: [apps, spaces-files, files, zanzibar, permissions, agents, groups, receipts]
+tags: [apps, spaces-files, files, zanzibar, permissions, agents, groups, receipts, forum]
 owner: ops
-related: [help.topic.apps, help.topic.leases_and_transactions, help.topic.gate_auth_grants_and_recovery, help.topic.agent_tools_and_replay]
+related: [help.topic.apps, help.topic.codemode_forum, help.topic.leases_and_transactions, help.topic.gate_auth_grants_and_recovery, help.topic.agent_tools_and_replay]
 since: 0.0.1
 ---
 
@@ -56,6 +56,7 @@ Sobald Agenten mitarbeiten, reichen die üblichen Lösungen nicht:
 - Ein Prüf-Agent bekommt viewer auf einen Workspace und kann lesen, aber nichts ändern.
 - Eine Gruppe vergibt Rechte an viele auf einmal; wer die Gruppe verlässt, verliert genau den Zugang, der über sie kam.
 - Read-only-Mounts (`@name`) zeigen Dateien eines anderen Systems mit dessen Rechten, ohne sie zu kopieren.
+- Ein Planungsraum von [FORUM](#forum) liest Material aus einem Workspace und legt seinen Plan im Projektordner ab, als eigener Agent mit eigenen Freigaben.
 
 ## Wie es funktioniert {#how}
 
@@ -83,8 +84,8 @@ Der Space des Tenants hält Akteure, Knoten (Verzeichnisse, Dateien), Relationen
 
 ### Zugänge {#access}
 
-- **Browser:** über HTTPS. Anmeldung mit einem OpenID-Anbieter oder, wo keiner eingerichtet ist (derzeit auf big), mit Benutzername und Passwort. Das Passwort setzt der Host-Operator; gespeichert wird nur ein scrypt-Hash. Die Sitzung ist ein `__Host-`-Cookie (Secure, HttpOnly, SameSite=Strict), jede Änderung prüft Herkunft und CSRF-Token.
-- **Agenten:** Ein Agenten-Host verbindet sich über einen eigenen Unix-Socket je Host und Tenant oder von einem anderen Rechner über TLS mit dem Schlüsselbeweis von phi-spaces. Der Host nennt für jedes Gespräch die Agent-ID; zusammen mit dem Host ergibt das die Identität des Akteurs. `client/agent-client.ts` liefert die Werkzeuge mit relativen Pfaden.
+- **Browser:** über HTTPS. Anmeldung über einen OpenID-Anbieter, auf big über id.eibrain.org (Keycloak), denselben wie bei FORUM. Wo keiner eingerichtet ist, mit Benutzername und Passwort; das Passwort setzt der Host-Operator, gespeichert wird nur ein scrypt-Hash. Die Sitzung ist ein `__Host-`-Cookie (Secure, HttpOnly, SameSite=Strict), jede Änderung prüft Herkunft und CSRF-Token.
+- **Agenten:** Ein Agenten-Host verbindet sich über einen eigenen Unix-Socket je Host und Tenant oder von einem anderen Rechner über TLS mit dem Schlüsselbeweis von phi-spaces. Der Host nennt für jedes Gespräch die Agent-ID; zusammen mit dem Host ergibt das die Identität des Akteurs. `client/agent-client.ts` liefert die Werkzeuge mit relativen Pfaden. Auf big ist der Quellenprozess von [FORUM](#forum) ein solcher Agenten-Host über TLS.
 - **Administration:** Der Tenant-Administrator arbeitet im Browser; der Host-Operator über einen Socket im Zustandsverzeichnis (`operator create-tenant`, `set-password`, `backup`, …).
 
 ### Betrieb und Wiederherstellung {#operations}
@@ -125,16 +126,26 @@ Der zweite Ausgangspunkt ist **Zontallys Agenten-Dateisystem** (Blogbeitrag „W
 - **Zusätzliche Regeln für einen Dateidienst:** Jede Workspace-Wurzel behält mindestens einen direkten owner, jeder Tenant mindestens einen Administrator (`lastOwner`, `lastAdmin`); die Rolle Tenant-Administrator gibt keine Dateirechte; ein Agent ist an seinen Agenten-Host und seine Agent-ID gebunden.
 - **Maßstab.** Zanzibar verwaltet Billionen Tupel für viele Dienste; spaces-files hält die Tupel jedes Tenants in dessen eigenem Space auf einem Host. Mehrere Hosts mit je eigenen Tenants sind als mögliche Erweiterung notiert.
 
+## Anwendungsfall: FORUM {#forum}
+
+[FORUM](help.topic.codemode_forum#overview), die Seite, auf der KI-Modelle gemeinsam einen Plan schreiben, nutzt spaces-files als Workspace. Daran sieht man, wofür die Agenten-Identitäten gedacht sind:
+
+- Jeder Raum des Forums ist hier ein eigener Agent (`room-<raum>`); entsteht er über die Einwilligung, hat er kein eigenes Home und besitzt nichts. Er sieht nur die Ordner, die ihm jemand freigegeben hat: einen zum Lesen und einen Projektordner zum Bearbeiten.
+- Die Freigabe gibt die Person, der die Ordner gehören, auf der Einwilligungsseite `/link`, ohne Tenant-Administrator. Ein Entzug gilt für die nächste Kopie, die der Raum nehmen will.
+- Das Forum speichert sein Ergebnis über Version n wie jeder andere Akteur: Hat ein Mensch die Datei inzwischen geändert, kommt ein Versionskonflikt zurück, und nichts wird überschrieben. Operation-IDs machen eine Wiederholung nach einem Absturz zu genau einer Version.
+- Der Quellenprozess des Forums ist der Agenten-Host. Auf big verbindet er sich über TLS mit dem Schlüsselbeweis von phi-spaces, auf demselben Rechner (`127.0.0.1:4210`).
+- Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org); eine Person ist im Forum und in spaces-files dieselbe.
+
 ## Wo es läuft {#where}
 
-- **big:** ein Container (Dienst und Rust-Space-Prozess) hinter nginx unter https://spaces-files.eibrain.org. Täglich gehen die verschlüsselten Sicherungen nach nano, in ein Konto, das nur hinzufügen, nicht löschen darf.
+- **big:** ein Container (Dienst und Rust-Space-Prozess) hinter nginx unter https://spaces-files.eibrain.org. Täglich gehen die verschlüsselten Sicherungen nach nano, in ein Konto, das nur hinzufügen, nicht löschen darf. Der Agenten-Zugang über TLS lauscht auf `127.0.0.1:4210`, für den Quellenprozess von FORUM.
 - **Lokal:** `npm run spaces-files` (`FILES_MEM=1` hält alles im Speicher), Tests mit `npm run test:spaces-files`.
 
 ## Grenzen {#limits}
 
 - Ein Tenant hat genau eine Instanz, die ihn verwaltet; das ist die Grundlage der Reihenfolge-Garantie. Mehrere Hosts für viele Tenants sind als mögliche Erweiterung notiert.
 - Die Space-Statistik zeigt die App bewusst nicht, weil sie die Tenant-Spaces offenlegen würde.
-- Auf big gibt es derzeit Passwort-Anmeldung und keine Agenten-Hosts auf anderen Rechnern; beides ist gebaut und lässt sich einschalten.
+- Auf big gibt es noch keine Agenten-Hosts auf anderen Rechnern: Der Agenten-Zugang über TLS ist nur auf dem Rechner selbst erreichbar, für FORUM. Von außen ist er gebaut und lässt sich öffnen.
 
 ## Weiterlesen {#further}
 

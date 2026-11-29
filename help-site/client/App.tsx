@@ -18,6 +18,18 @@ const CODEMODE_CHAT_URL = "https://codemode.eibrain.org";
 const SPACES_MMO_URL = "https://spaces-mmo.eibrain.org";
 const SPACES_STATS_URL = "https://spaces-stats.eibrain.org";
 const SPACES_FILES_URL = "https://spaces-files.eibrain.org";
+const FORUM_URL = "https://codeforum.eibrain.org";
+
+/** The apps in the order the menu and the home page show them: FORUM first, then spaces-mmo and spaces-files. */
+const APP_LIST: ReadonlyArray<{ app: IntroApp; nav: { de: string; en: string }; badge: string; hero: { de: string; en: string } }> = [
+	{ app: "forum", nav: { de: "FORUM (Modelle planen gemeinsam)", en: "FORUM (models plan together)" }, badge: "FORUM", hero: { de: "◆ FORUM: Modelle planen gemeinsam", en: "◆ FORUM: models plan together" } },
+	{ app: "mmo", nav: { de: "spaces-mmo (Rollenspiel im Nebel)", en: "spaces-mmo (role-playing in the fog)" }, badge: "MMO", hero: { de: "⚓ spaces-mmo: Rollenspiel im Nebel", en: "⚓ spaces-mmo: role-playing in the fog" } },
+	{ app: "files", nav: { de: "spaces-files (Dateien für Menschen und Agenten)", en: "spaces-files (files for people and agents)" }, badge: "FILES", hero: { de: "▣ spaces-files: Dateien für Menschen und Agenten", en: "▣ spaces-files: files for people and agents" } },
+	{ app: "swarm", nav: { de: "Space Chat Feed (Agenten-Schwarm)", en: "Space Chat Feed (agent swarm)" }, badge: "SWARM", hero: { de: "◉ Space Chat: Agenten-Schwarm live", en: "◉ Space Chat: agent swarm live" } },
+	{ app: "codemode", nav: { de: "Codemode-Chat (Agenten schreiben Code)", en: "Codemode chat (agents write code)" }, badge: "CODE", hero: { de: "⌨ Codemode-Chat: Agenten schreiben Code", en: "⌨ Codemode chat: agents write code" } },
+	{ app: "space-chat", nav: { de: "Multiplayer Space-Chat (v1–v6)", en: "Multiplayer Space-Chat (v1–v6)" }, badge: "LIVE", hero: { de: "● Multiplayer Space-Chat live", en: "● Live Multiplayer Space-Chat" } },
+	{ app: "stats", nav: { de: "Space-Statistik (alle Spaces live)", en: "Space stats (every space live)" }, badge: "STATS", hero: { de: "▤ Space-Statistik: alle Spaces live", en: "▤ Space stats: every space live" } },
+];
 
 const PROVIDERS = ["core", "client", "tools", "remote", "security", "federation", "ops"] as const;
 
@@ -199,6 +211,7 @@ export function HelpApp(props: { initialIndex?: any } = {}) {
 		(view.kind === "intro" && view.app === app) || (app === "swarm" && view.kind === "feed") || (app === "space-chat" && view.kind === "space-chat");
 	const introTarget = (app: IntroApp) =>
 		app === "codemode" ? { href: CODEMODE_CHAT_URL, external: true }
+			: app === "forum" ? { href: FORUM_URL, external: true }
 			: app === "stats" ? { href: SPACES_STATS_URL, external: true }
 			: app === "mmo" ? { href: SPACES_MMO_URL, external: true }
 			: app === "files" ? { href: SPACES_FILES_URL, external: true }
@@ -369,54 +382,17 @@ export function HelpApp(props: { initialIndex?: any } = {}) {
 							<span>{locale === "de" ? "API & Tool Finder" : "API & Tool Finder"}</span>
 							<span className="nav-link__badge">{indexData.stats.apiArticles}</span>
 						</button>
-						<button
-							type="button"
-							className={isApp("swarm") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "swarm" })}
-						>
-							<span>{locale === "de" ? "Space Chat Feed (Agenten-Schwarm)" : "Space Chat Feed (agent swarm)"}</span>
-							<span className="nav-link__badge">SWARM</span>
-						</button>
-						<button
-							type="button"
-							className={isApp("codemode") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "codemode" })}
-						>
-							<span>{locale === "de" ? "Codemode-Chat (Agenten schreiben Code)" : "Codemode chat (agents write code)"}</span>
-							<span className="nav-link__badge">CODE</span>
-						</button>
-						<button
-							type="button"
-							className={isApp("space-chat") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "space-chat" })}
-						>
-							<span>{locale === "de" ? "Multiplayer Space-Chat (v1–v6)" : "Multiplayer Space-Chat (v1–v6)"}</span>
-							<span className="nav-link__badge">LIVE</span>
-						</button>
-						<button
-							type="button"
-							className={isApp("mmo") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "mmo" })}
-						>
-							<span>{locale === "de" ? "spaces-mmo (Rollenspiel im Nebel)" : "spaces-mmo (role-playing in the fog)"}</span>
-							<span className="nav-link__badge">MMO</span>
-						</button>
-						<button
-							type="button"
-							className={isApp("files") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "files" })}
-						>
-							<span>{locale === "de" ? "spaces-files (Dateien für Menschen und Agenten)" : "spaces-files (files for people and agents)"}</span>
-							<span className="nav-link__badge">FILES</span>
-						</button>
-						<button
-							type="button"
-							className={isApp("stats") ? "nav-link is-active" : "nav-link"}
-							onClick={() => navigate({ kind: "intro", app: "stats" })}
-						>
-							<span>{locale === "de" ? "Space-Statistik (alle Spaces live)" : "Space stats (every space live)"}</span>
-							<span className="nav-link__badge">STATS</span>
-						</button>
+						{APP_LIST.map((x) => (
+							<button
+								key={x.app}
+								type="button"
+								className={isApp(x.app) ? "nav-link is-active" : "nav-link"}
+								onClick={() => navigate({ kind: "intro", app: x.app })}
+							>
+								<span>{x.nav[locale]}</span>
+								<span className="nav-link__badge">{x.badge}</span>
+							</button>
+						))}
 						<button
 							type="button"
 							className={view.kind === "admin" ? "nav-link is-active" : "nav-link"}
@@ -531,72 +507,11 @@ export function HelpApp(props: { initialIndex?: any } = {}) {
 									>
 										<span>{locale === "de" ? "▦ Alle Apps im Überblick" : "▦ All apps at a glance"}</span>
 									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "swarm" })}
-									>
-										<span>
-											{locale === "de"
-												? "◉ Space Chat: Agenten-Schwarm live"
-												: "◉ Space Chat: agent swarm live"}
-										</span>
-									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "codemode" })}
-									>
-										<span>
-											{locale === "de"
-												? "⌨ Codemode-Chat: Agenten schreiben Code"
-												: "⌨ Codemode chat: agents write code"}
-										</span>
-									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "space-chat" })}
-									>
-										<span>
-											{locale === "de"
-												? "● Multiplayer Space-Chat live"
-												: "● Live Multiplayer Space-Chat"}
-										</span>
-									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "mmo" })}
-									>
-										<span>
-											{locale === "de"
-												? "⚓ spaces-mmo: Rollenspiel im Nebel"
-												: "⚓ spaces-mmo: role-playing in the fog"}
-										</span>
-									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "files" })}
-									>
-										<span>
-											{locale === "de"
-												? "▣ spaces-files: Dateien für Menschen und Agenten"
-												: "▣ spaces-files: files for people and agents"}
-										</span>
-									</button>
-									<button
-										type="button"
-										className="secondary-action"
-										onClick={() => navigate({ kind: "intro", app: "stats" })}
-									>
-										<span>
-											{locale === "de"
-												? "▤ Space-Statistik: alle Spaces live"
-												: "▤ Space stats: every space live"}
-										</span>
-									</button>
+									{APP_LIST.map((x) => (
+										<button key={x.app} type="button" className="secondary-action" onClick={() => navigate({ kind: "intro", app: x.app })}>
+											<span>{x.hero[locale]}</span>
+										</button>
+									))}
 									<button
 										type="button"
 										className="secondary-action"

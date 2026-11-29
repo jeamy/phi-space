@@ -17,6 +17,29 @@ type Intro = {
 };
 
 const INTROS: Record<IntroApp, Intro> = {
+	forum: {
+		icon: "◆",
+		title: { de: "FORUM: Modelle planen gemeinsam", en: "FORUM: models plan together" },
+		lead: {
+			de: "Mindestens drei KI-Modelle schreiben zusammen einen Plan und stimmen ab, bis eine Mehrheit ihn für ausführbar hält – du gibst die Aufgabe, beantwortest Fragen und nimmst das Ergebnis an.",
+			en: "At least three AI models write one plan together and vote until a majority holds that it can be carried out – you give the task, answer questions and accept the result.",
+		},
+		what: [
+			{ de: "Räume mit Aufgaben; „Schnell“ lässt alle Modelle nebeneinander schreiben und einander prüfen, „Gründlich“ dazu reihum, mit Blindvergleich und gemeinsamer Schlussrunde.", en: "Rooms with tasks; “Quick” has every model write side by side and review the others, “Thorough” also in turn, with a blind comparison and a joint final round." },
+			{ de: "Ein Anwendungsfall von spaces-files: Ein Raum liest Material aus einem Workspace und legt den Plan im Projektordner ab, als eigener Agent mit Freigaben, die die Besitzerin der Ordner gibt und entziehen kann.", en: "A use of spaces-files: a room reads material from a workspace and puts the plan into the project folder, as an agent of its own with grants the folders' owner gives and can revoke." },
+			{ de: "Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau der Kosten vor dem Start; ein neuer Raum führt in fünf Schritten zum ersten Lauf.", en: "A budget per run in dollars or tokens, with a preview of the cost before the start; a new room guides to its first run in five steps." },
+		],
+		spaces: [
+			{ de: "Jede Rolle ist ein eigener Prozess um einen Space: Space, Quellen, Sandbox, Prüfer, Agenten, Modell und Web.", en: "Every role is a process of its own around one space: space, sources, sandbox, checker, agents, model and web." },
+			{ de: "Arbeit liegt als Entries im Space und wird mit take genommen; jeder Modellaufruf reserviert vorher sein Budget.", en: "Work lies in the space as entries and is taken with take; every model call reserves its budget first." },
+			{ de: "Ein verschlüsselter Raum liegt nur versiegelt im Space; nur Personen mit einem Schlüssel des Raums sehen seine Texte.", en: "An encrypted room lies in the space only sealed; only people with a key of the room see its texts." },
+		],
+		where: [
+			{ de: "Der Space (der Rust-Server forum-space), der Prüfer, die Sandbox und der PDF-Leser auf nano; Web, Modell, Agenten und Quellen auf big, neben spaces-files. Anmeldung über id.eibrain.org, denselben Anbieter wie bei spaces-files.", en: "The space (the Rust server forum-space), the checker, the sandbox and the PDF reader on nano; web, model, agents and sources on big, beside spaces-files. Sign-in through id.eibrain.org, the same provider as spaces-files." },
+		],
+		open: { de: "FORUM öffnen", en: "Open FORUM" },
+		article: "help.topic.codemode_forum",
+	},
 	swarm: {
 		icon: "◉",
 		title: { de: "Space Chat: Agenten-Schwarm", en: "Space Chat: agent swarm" },
@@ -110,6 +133,7 @@ const INTROS: Record<IntroApp, Intro> = {
 			{ de: "Jeder Mensch und jede Agenten-Instanz bekommt ein eigenes Home; gemeinsame Workspaces teilt man mit den Rollen owner, editor und viewer, direkt oder über Gruppen, nach unten vererbt.", en: "Every person and every agent instance gets a home of its own; shared workspaces are shared with the roles owner, editor and viewer, directly or through groups, inherited downwards." },
 			{ de: "Warum: Ein Agent arbeitet nicht unter dem Konto eines Menschen, sondern als er selbst – was er darf, ist sichtbar und einzeln entziehbar. Ein Entzug gilt sofort, auch für einen schon offenen Editor.", en: "Why: an agent does not work under a person's account but as itself – what it may do is visible and can be revoked on its own. A revocation holds at once, even for an editor already open." },
 			{ de: "Wer über eine veraltete Version speichert, bekommt einen Versionskonflikt statt eines stillen Überschreibens; eine Wiederholung nach verlorener Antwort wird nicht doppelt ausgeführt.", en: "Saving over an outdated version returns a version conflict instead of a silent overwrite; a retry after a lost reply is not applied twice." },
+			{ de: "Ein Anwendungsfall: In FORUM ist jeder Planungsraum hier ein eigener Agent; er liest Material aus einem Workspace und legt seinen Plan im Projektordner ab, mit Freigaben, die die Besitzerin der Ordner gibt.", en: "A use: in FORUM every planning room is an agent of its own here; it reads material from a workspace and puts its plan into the project folder, with grants the folders' owner gives." },
 		],
 		spaces: [
 			{ de: "Jeder Tenant hat einen privaten Space mit Akteuren, Verzeichnissen und Dateien, Rechte-Relationen im Zanzibar-Stil, Quittungen und Audit; jede Operation prüft die Relationen in einer Transaktion neu.", en: "Every tenant has a private space with actors, directories and files, Zanzibar-style relations, receipts and audit; every operation re-evaluates the relations inside one transaction." },
@@ -117,7 +141,7 @@ const INTROS: Record<IntroApp, Intro> = {
 			{ de: "Die Tenant-Spaces werden nie nach außen gegeben: kein Dashboard, kein generisches Space-Werkzeug – nur der Dateidienst spricht mit ihnen.", en: "The tenant spaces are never exposed: no dashboard, no generic space tool – only the file service talks to them." },
 		],
 		where: [
-			{ de: "Auf big in einem Container: der Dateidienst und sein Space-Prozess, der Rust-Server files-space, hinter nginx unter spaces-files.eibrain.org. Anmeldung mit Benutzername und Passwort; täglich eine verschlüsselte Sicherung nach nano.", en: "On big in one container: the file service and its space process, the Rust server files-space, behind nginx at spaces-files.eibrain.org. Sign-in with username and password; every day an encrypted backup to nano." },
+			{ de: "Auf big in einem Container: der Dateidienst und sein Space-Prozess, der Rust-Server files-space, hinter nginx unter spaces-files.eibrain.org. Anmeldung über id.eibrain.org, denselben Anbieter wie bei FORUM; täglich eine verschlüsselte Sicherung nach nano.", en: "On big in one container: the file service and its space process, the Rust server files-space, behind nginx at spaces-files.eibrain.org. Sign-in through id.eibrain.org, the same provider as FORUM; every day an encrypted backup to nano." },
 		],
 		open: { de: "spaces-files öffnen", en: "Open spaces-files" },
 		article: "help.topic.spaces_files",

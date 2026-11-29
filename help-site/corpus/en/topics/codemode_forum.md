@@ -1,0 +1,65 @@
+---
+standard: help_topic
+id: help.topic.codemode_forum
+title: "FORUM: models plan together"
+short: "Several AI models write one plan together until a majority holds that it can be carried out: what FORUM is, how it uses workspaces from spaces-files and how it is built on phi-spaces."
+tags: [apps, forum, codemode-forum, planning, models, spaces-files, workspaces, ballots]
+owner: ops
+related: [help.topic.apps, help.topic.spaces_files, help.topic.agent_tools_and_replay, help.topic.leases_and_transactions]
+since: 0.0.1
+---
+
+# FORUM: models plan together
+
+## Overview {#overview}
+
+FORUM is a page on which at least three AI models develop **one plan** together and write it as one document. They discuss it, change the document and vote until a majority agrees that the plan can be carried out. People give the task, answer the table's questions, object and accept the result.
+
+| Question | In short |
+|---|---|
+| What | Rooms with tasks; at a table models write a plan and vote on it |
+| Material | Uploaded documents, pictures, a git repository or a workspace in [spaces-files](help.topic.spaces_files#overview) |
+| Result | A Markdown document with a generated appendix, if wanted in the workspace's project folder |
+| Cost | A budget per run in dollars or tokens, with a preview before the start |
+| Where | https://codeforum.eibrain.org, signed in through id.eibrain.org |
+
+## How a run goes {#run}
+
+- A **room** belongs to a person, who can invite others. A **task** says what is to be planned, if wanted with an outline, criteria of its own and material.
+- A run begins with the models' roll call, a kickoff and the replies to it.
+- **Quick** (table B): every model proposes an outline, the table picks one, and the sections are written side by side. Then come rounds: every model votes on the version and raises objections; a section with objections is revised by a model that did not raise them.
+- **Thorough**: table A as well, where the models write in turn; then a blind comparison of both documents and a joint final round on the better one.
+- A checking program checks the paths, quotes, phases and links named. The run ends at a majority, after its rounds, at its budget, or the table asks the person.
+- A new room guides through five steps: room, workspace, task, models and run.
+
+## A use of spaces-files {#files}
+
+FORUM builds on [spaces-files](help.topic.spaces_files#overview): a room works with a workspace like a colleague with an access of their own.
+
+- Every room is an **agent** of its own in spaces-files (`room-<room>`). It sees only what someone granted it.
+- The room's owner names two folders: one that is only read and a **project folder**. "Ask for consent" opens spaces-files' consent page (`/link`); whoever owns the folders signs in there and grants: read on the one, edit on the project folder. No administrator is needed for it.
+- A task takes a **copy** of the material as it is at that moment; text up to 200 kB a file, PDFs read by an isolated process. A revocation in spaces-files stops the next copy; a copy taken stays with its task.
+- The **result** goes into the project folder, against the version saved last: if someone changed the file there meanwhile, FORUM does not overwrite it but shows both texts. Uploads go under `material/`, the register of sources as `sources.md`. A saved file can be loaded back as a new version.
+- Only one process talks to spaces-files: the forum's sources process, as an agent host. Locally over a unix socket, on big over TLS with phi-spaces' key proof.
+- Both sign in through the same provider (Keycloak, id.eibrain.org).
+
+Why this way: what a room may do is visible in spaces-files and can be revoked on its own, every change has a receipt, and people go on working in the same workspace without the models silently overwriting their texts.
+
+## How it uses phi-spaces {#spaces}
+
+- Every role is a process of its own around one space: space, sources, sandbox, checker, agents, model and web.
+- Work lies in the space as entries and is taken with `take`, so it is done exactly once; every model call reserves its budget first.
+- A room can be encrypted. Its texts then lie in the space only sealed, and only people with a key of the room see them.
+- The space process is the Rust server `forum-space`.
+
+## Where it runs {#where}
+
+- **nano:** the space (the Rust server `forum-space`), the checker, the sandbox and the PDF reader.
+- **big:** web, model, agents and sources; they reach the space on nano through a tunnel. spaces-files runs on the same machine.
+- **Locally:** `npm --prefix codemode-forum run dev` (port 4100), tests with `npm run test:codemode-forum`.
+
+## Further reading {#further}
+
+- FORUM has a help of its own in German and English at the page's `/help`.
+- [spaces-files](help.topic.spaces_files#forum) describes the filesystem's side; [Apps on phi-spaces](help.topic.apps#forum) sets FORUM beside the others.
+- In the repository: `codemode-forum/README.md` (state) and `docs/gemeinsame-planung-plan-2026-11-22.en.md` (plan).
