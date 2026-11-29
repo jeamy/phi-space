@@ -11,7 +11,7 @@ use mmo_engine::model::actor_token;
 use mmo_engine::occupancy::{cell_key, free_cell_near, occupied_in};
 use mmo_engine::room_growth::{pin_terrain, spatial_world};
 use mmo_engine::source::{hex, random_bytes, random_int, time_now};
-use mmo_engine::space::{fields, tmpl, Error, Space};
+use mmo_engine::space::{fields, tmpl, Error, Space, FOREVER};
 use mmo_engine::world::walkable;
 use phi_json::{obj, Json};
 use sha2::{Digest, Sha256};
@@ -20,7 +20,6 @@ use crate::regions::RegionSpaces;
 use crate::{env_ms, WebError, WebResult};
 use mmo_engine::rules::{free_cell_radius, spawn_scatter_x, spawn_scatter_y};
 
-const FOREVER: f64 = -1.0;
 const NO_WAIT: f64 = 0.0;
 const HELD_WAIT_MS: f64 = 2_000.0;
 

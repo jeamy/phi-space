@@ -9,7 +9,7 @@ use std::time::Duration;
 use mmo_engine::j;
 use mmo_engine::js;
 use mmo_engine::source::{hex, random_bytes, time_now};
-use mmo_engine::space::{fields, tmpl, Space, NO_WAIT};
+use mmo_engine::space::{fields, tmpl, Space, FOREVER, NO_WAIT};
 use phi_json::{obj, Json, Object};
 use phi_spaces_client::cut_text;
 
@@ -30,7 +30,6 @@ const KEEP: usize = 50;
 const GROUP_MAX: usize = 20;
 const OWN_MAX: f64 = 10.0;
 const REPORT_MS: f64 = 30.0 * 24.0 * 3_600_000.0;
-const FOREVER: f64 = -1.0;
 const NOT_PLAIN: &str = "Chat-Nachrichten gehen nur verschlüsselt, aus dem Chat der Seite (Reiter „Chats“); dort richtest du ihn mit einem Chat-Passwort ein.";
 const UNREACHABLE: &str = "Der Chat ist gerade nicht erreichbar; bitte gleich noch einmal.";
 const BAD_MSG: &str = "Ungültige Nachricht.";

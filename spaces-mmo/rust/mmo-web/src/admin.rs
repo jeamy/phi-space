@@ -7,13 +7,11 @@ use mmo_engine::j;
 use mmo_engine::js;
 use mmo_engine::settings::forget_settings;
 use mmo_engine::source::time_now;
-use mmo_engine::space::{fields, tmpl, Space, NO_WAIT};
+use mmo_engine::space::{fields, tmpl, Space, FOREVER, NO_WAIT};
 use phi_json::{obj, Json, Object};
 
 use crate::regions::RegionSpaces;
 use crate::{WebError, WebResult};
-
-const FOREVER: f64 = -1.0;
 
 /// The settings as the oracle's SETTINGS lists them (key, env, def, min, max, label, unit, help).
 pub fn defs() -> &'static [Json] {
