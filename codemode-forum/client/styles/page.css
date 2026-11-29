@@ -197,3 +197,10 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-ref b, .fp-ref a { overflow-wrap: anywhere; }
 .fp-refadd { display: grid; gap: 6px; margin-top: 8px; }
 .fp-adopt { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+/* the room's status line (client/forum/StatusLine.tsx): a row of its own in the bar */
+.fp-status { flex-basis: 100%; order: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); font-size: 13.5px; }
+.fp-status__line { flex: 1 1 200px; min-width: 0; }
+.fp-status--ask { border-color: var(--accent); }
+.fp-status--warn { border-color: var(--danger); }
+.fp-status .fp-adopt { margin: 0; }
+.fp-roombar { flex-wrap: wrap; row-gap: 6px; }

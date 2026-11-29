@@ -65,7 +65,7 @@ export function SaveDocs({ lang, p, t, rid, blocks, block, folder }: { lang: Lan
 	const title = (id: string) => id === "register" ? p.registerFile : firstLine(blocks.find((b) => b.blockId === id)?.brief ?? id, 50);
 	const here = out.find((o) => o.blockId === block.blockId && o.conflict);
 	return (
-		<details className="fp-fold fp-save" open={!!here}>
+		<details className="fp-fold fp-save" id="fp-save" open={!!here}>
 			<summary>{p.saveTitle} <HelpTip id="save" lang={lang} label={p.saveTitle} /></summary>
 			<p className="fp-meta">{block.saved ? p.savedAs(block.saved.path, block.saved.fileVersion, block.saved.docVersion) : p.notSaved(folder)}</p>
 			<Field label={p.fileName} tip="savename" lang={lang} value={name} placeholder={block.saved?.path.split("/").at(-1) ?? p.saveNameDefault} maxLength={120} onChange={(e) => setName(e.target.value)} />

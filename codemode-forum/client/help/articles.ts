@@ -744,6 +744,10 @@ Nach dieser Seite weißt du, wie die [Modelle](help.topic.words#model) am [Tisch
 - **Etwas sagen** kannst du jederzeit im Feld unter der Diskussion. Die Modelle lesen es vor ihrem nächsten Schritt.
 - Was du sagst, gilt vor jeder Entscheidung der Modelle.
 
+## Die Statuszeile {#status}
+
+Oben im [Raum](help.topic.words#room), auf jeder Ansicht und auch am Telefon, sagt eine Zeile, was der Raum gerade tut und was als Nächstes kommt, mit höchstens einem Knopf dafür: „Aufgabe anlegen“, solange es keine gibt; „Zur Frage“, wenn ein Modell dich etwas fragt (das geht allem anderen vor); während eines Laufs der Appell, die Abstimmung mit den Abschnitten, an denen Einwände stehen, oder die Überarbeitung, mit „Zum Plan“; nach einem Lauf, warum er endete, und was du tun kannst: „Ergebnis übernehmen“, „Weiterarbeiten“ (ein neuer Lauf, der bei der nächsten Runde weitermacht) oder „Modelle prüfen“; nach dem Annehmen „Speichern“ oder „Herunterladen“. Wer nur zusieht, bekommt die Zeile ohne Knopf. Während eines Laufs heißt auch „Einen Lauf starten“ nach dem, was der Lauf gerade tut.
+
 ## Arbeitsweisen und Runden {#ways}
 
 | Arbeitsweise | So arbeiten die Modelle |
@@ -777,6 +781,10 @@ After this page you know how the [models](help.topic.words#model) at the [table]
 - **A question to you** is marked. The table waits a while for your answer; if none comes, it goes on without it.
 - **You can say something** at any time in the field below the discussion. The models read it before their next step.
 - What you say outranks any decision of the models.
+
+## The status line {#status}
+
+At the top of the [room](help.topic.words#room), on every view and also on a phone, a line says what the room is doing and what comes next, with at most one button for it: "Create the task" while there is none; "To the question" when a model asks you something (that comes before everything else); during a run the roll call, the ballots with the sections objections stand at, or the revision, with "To the plan"; after a run why it ended and what you can do: "Take the result over", "Work on" (a new run that goes on at the next round) or "Check the models"; after accepting "Save" or "Download". Whoever only watches gets the line without a button. During a run "Start a run" is named after what the run is doing, too.
 
 ## Ways of working and rounds {#ways}
 

@@ -34,3 +34,10 @@ test("the four places have their routes, the present page stays as the expert vi
 	assert.match(read("app/expert/page.tsx"), /CodemodeForum/);
 	assert.match(read("app/layout.tsx"), /export const viewport[^\n]*viewportFit: "cover"/);
 });
+
+test("the status line sits in the room's bar, on every pane, and the result is taken over at the top of the plan", () => {
+	const room = read("client/forum/RoomPlace.tsx");
+	const bar = room.slice(room.indexOf('<div className="fp-roombar">\n'), room.indexOf("</div>", room.indexOf('<div className="fp-roombar">\n')));
+	assert.match(bar, /<StatusLine /);
+	assert.match(room, /fp-pane--plan[\s\S]*<Adopt /);
+});

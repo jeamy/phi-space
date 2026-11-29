@@ -12,7 +12,8 @@ import type { PageText } from "./texts.ts";
 
 type Answer = { version: number; table: string; saved?: { path: string; fileVersion: number }; notLinked?: true; conflict?: { path: string; gone?: true } };
 
-export function Adopt({ lang, p, rid, block, run }: { lang: Lang; p: PageText; rid: string; block: Block; run: RunInfo | null }) {
+/** `label`: a shorter label (the status line's). */
+export function Adopt({ lang, p, rid, block, run, label }: { lang: Lang; p: PageText; rid: string; block: Block; run: RunInfo | null; label?: string }) {
 	const [busy, setBusy] = useState(false), [line, setLine] = useState(""), [err, setErr] = useState("");
 	const target = adoptTarget(block, run);
 	if (!target) return null;
@@ -30,7 +31,7 @@ export function Adopt({ lang, p, rid, block, run }: { lang: Lang; p: PageText; r
 	};
 	return (
 		<div className="fp-adopt">
-			<Act kind="primary" label={busy ? p.adopt.busy : target.endsRun ? p.adopt.now(target.version, target.table) : p.adopt.it(target.version, target.table)} tip="adopt" lang={lang} disabled={busy} onClick={() => void go()} />
+			<Act kind="primary" label={busy ? p.adopt.busy : label ? label : target.endsRun ? p.adopt.now(target.version, target.table) : p.adopt.it(target.version, target.table)} tip="adopt" lang={lang} disabled={busy} onClick={() => void go()} />
 			{line ? <p className="fp-meta" role="status">{line}</p> : null}
 			{err ? <p className="fp-error" role="alert">{err}</p> : null}
 		</div>

@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phase 4 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4 and 5 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -363,6 +363,15 @@ that change delivers them.
 `server/hub.ts` sends; a question to the person outranks a running ballot; a viewer gets the line without a button.
 `tests/page.test.ts`: the status line sits in the room's bar. The screenshots (`tests/screenshots.ts`) get a room with
 an open question and one after a run that ended at the budget.
+
+**State of 4.5 (2026-11-29):** done. `client/lib/next-step.ts` (`nextStep`, `openQuestion`, `runHeading`) and
+`client/forum/StatusLine.tsx` in `fp-roombar`, a row of its own. The buttons open the fold they lead to (`fp-newtask`,
+`fp-startrun`, `fp-save`) or go to the pane; "Zur Frage" focuses the open question's answer field; "Ergebnis
+übernehmen" is the button of 4.4. The status line also says what a task without a document waits for ("Lauf starten")
+and names a version that is there but not accepted. A viewer gets no button, also not "Herunterladen". The start form's
+fold is named after the run while it goes. Help: section `#status` of `help.topic.table`, tip `status`. Tests:
+`tests/next-step.test.ts`, `tests/page.test.ts`. The screenshots of a waiting room and an ended run are still to be
+taken (`tests/screenshots.ts` needs phi-idp).
 
 ### 4.6 The guided path for a new room (wish 1)
 

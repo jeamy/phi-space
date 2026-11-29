@@ -18,6 +18,8 @@ import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
 import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
 import { Adopt } from "./Adopt.tsx";
+import { StatusLine } from "./StatusLine.tsx";
+import { nextStep, runHeading } from "../lib/next-step.ts";
 import { Register } from "./Register.tsx";
 import { Scripts } from "./Scripts.tsx";
 import { CloseRoom, EncryptRoom, reopen, RoomUnlock } from "./RoomCrypt.tsx";
@@ -98,6 +100,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 				{row ? <span className="fp-meta">{p.role[row.role]}</span> : null}
 				{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span>{canWrite ? <CloseRoom lang={lang} p={p} room={room} /> : null}</> : null}
 				<span className="fp-spacer" />
+				{snap ? <StatusLine lang={lang} p={p} rid={rid} block={block} run={snap.run} step={nextStep({ lang, canWrite, models: available.length, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link })} /> : null}
 				<span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>
 			</div>
 			{files}
@@ -118,7 +121,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						) : <p className="fp-empty">{canWrite ? p.noTask : p.viewer}</p>}
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
 						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} /> : null}
-						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} defaults={snap.defaults ?? {}} active={!!run?.active} act={act} /> : null}
+						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} defaults={snap.defaults ?? {}} active={!!run?.active} heading={runHeading(lang, snap.run, block.blockId)} act={act} /> : null}
 						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
@@ -227,7 +230,7 @@ function NewTask({ lang, p, t, rid, open, linked, others, act, onMade }: { lang:
 		if (failed.length) throw new Error(`${p.pictureFailed} ${failed.join("; ")}`);
 	});
 	return (
-		<details className="fp-fold" open={open}>
+		<details className="fp-fold" id="fp-newtask" open={open}>
 			<summary>{p.newTask}</summary>
 			<div className="fp-row">
 				<Choice label={p.taskKind} tip="taskkind" lang={lang} value={kind} onChange={(e) => setKind(e.target.value as "plan" | "document")}><option value="plan">{p.kindPlan}</option><option value="document">{p.kindDocument}</option></Choice>
@@ -265,7 +268,7 @@ function NewTask({ lang, p, t, rid, open, linked, others, act, onMade }: { lang:
 }
 
 /** Starting a run on the task shown: the models at the table, the way of working, the rounds and the budget. */
-function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, active, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: Array<{ id: string; label: string }>; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; defaults: RoomDefaults; active: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
+function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, active, heading, act }: { lang: Lang; p: PageText; t: Text; rid: string; blockId: string; available: Array<{ id: string; label: string }>; limits: { minModels: number; maxModels: number; maxPerModel: number; visitorTokens: number }; defaults: RoomDefaults; active: boolean; heading: string | null; act: (fn: () => Promise<unknown>) => Promise<boolean> }) {
 	// the room's defaults come first, the page's own otherwise; a member's budget is held to the room's and the largest one
 	const [chosen, setChosen] = useState<Set<string>>(new Set(defaults.models ?? []));
 	const [way, setWay] = useState<"both" | "parallel" | "turns">(defaults.way ?? "both");
@@ -294,8 +297,8 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 	const tooSmall = !!cost && Number(budget) > 0 && Number(budget) < cost.tokens.low;
 	const start = () => { askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined })); };
 	return (
-		<details className="fp-fold">
-			<summary>{p.startRun}</summary>
+		<details className="fp-fold" id="fp-startrun">
+			<summary>{heading ?? p.startRun}</summary>
 			{available.length ? (
 				<>
 					<fieldset className="fp-models">
