@@ -405,7 +405,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				const b = await readBody(req, action === "task" ? 1_500_000 : 64_000);
 				// a visitor's run: the default token budget at most, counted against the day's allowance of the address
 				if (action === "task") return json(res, 200, { ok: true, ...(await hub.createTask(id, { brief: b.brief, lang: b.lang, outline: b.outline, criteria: b.criteria, docs: b.docs, repo: b.repo, files: b.files, room: b.room, kind: b.kind, name: b.name, admin: await isAdmin(req, who), by: by(b) || "person" })) });
-				if (action === "check") return json(res, 200, { ok: true, ...(await hub.checkModels(id, { models: b.models, client: { ...client(), admin: await isAdmin(req, who) } })) });
+				if (action === "check") return json(res, 200, { ok: true, ...(await hub.checkModels(id, { models: b.models, cached: b.cached, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "forecast") return json(res, 200, { ok: true, ...(await hub.forecast(id, { blockId: b.blockId, models: b.models, way: b.way, rounds: b.rounds, vote: b.vote })) });
 				if (action === "run") return json(res, 200, { ok: true, ...(await hub.startRun(id, { blockId: b.blockId, way: b.way, rounds: b.rounds, vote: b.vote, models: b.models, perModel: b.perModel, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "accept") return json(res, 200, { ok: true, ...(await hub.accept(id, { blockId: b.blockId, version: b.version, by: by(b), table: b.table })) });

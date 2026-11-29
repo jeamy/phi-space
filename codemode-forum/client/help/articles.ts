@@ -1699,7 +1699,7 @@ Ein Lauf arbeitet an einer Aufgabe. Du wählst die Modelle, wie viele Agenten je
 - **Modelle:** mindestens drei, höchstens fünf verschiedene. Mit weniger als drei gibt es keine Mehrheit, die etwas bedeutet; ein Lauf, in dem weniger als drei Modelle antworten, endet.
 - **Agenten je Modell:** eins bis drei. Mehr Agenten machen ein Modell schneller, nicht stärker: Jedes Modell hat **eine** Stimme, egal wie viele Agenten es hat.
 - **Budget:** in Tokens, für Admins auch in Dollar. Ist es verbraucht, endet der Lauf mit dem Stand, den das Dokument hat. Besucher bekommen höchstens das voreingestellte Budget.
-- **Modelle prüfen:** Vor dem Start fragt dieser Knopf jedes gewählte Modell kurz an (wenige Tokens je Modell, gebucht auf deinen Tag). Ein Modell, das nicht antwortet, steht mit dem Grund da: Kontingent, kein Zugang mit diesem Konto, ein abgelehnter Parameter oder keine Antwort.
+- **Modelle prüfen:** Vor dem Start fragt dieser Knopf jedes gewählte Modell kurz an (wenige Tokens je Modell, gebucht auf deinen Tag, nie auf einen Lauf). Neben jedem Modell steht dann eine Ampel: grün antwortet (mit der Zeit), gelb gerade zu viele Anfragen beim Anbieter (429, gleich noch einmal prüfen), rot mit dem Grund (Kontingent aufgebraucht, nicht im Katalog der Anmeldung, ein abgelehnter Parameter, Zugang ungültig, keine Antwort), grau noch nicht geprüft. Ein Ergebnis gilt fünf Minuten; so lange fragt ein neuer Klick das Modell nicht noch einmal. Ist ein gewähltes Modell rot, sagt „Lauf starten“ das zuerst und startet beim zweiten Klick ohne es, wenn genug übrig bleiben. Grün heißt „antwortet jetzt“, nicht „für den ganzen Lauf“.
 - **Kostenvorschau:** Unter den Feldern steht, wie viele Tokens der Lauf voraussichtlich braucht, als Spanne, und zu Listenpreisen in Dollar, wenn jedes gewählte Modell einen hat. Sie rechnet mit dem, was Aufrufe derselben Art zuletzt verbraucht haben; bei einem Abo ist der Listenpreis nur ein Anhaltspunkt. Liegt das Budget unter der Spanne, sagt die Seite das.
 - **Namen am Tisch:** Jedes Modell bekommt für den Lauf einen Namen (M1, M2, …), der zufällig gezogen wird. Die Modelle kennen einander nur unter diesen Namen.
 
@@ -1747,7 +1747,7 @@ A run works on one task. You choose the models, how many agents each has, the bu
 - **Models:** at least three, at most five different ones. With fewer than three no majority means anything; a run in which fewer than three models answer ends.
 - **Agents per model:** one to three. More agents make a model faster, not stronger: every model has **one** vote, however many agents it has.
 - **Budget:** in tokens, for admins also in dollars. When it is used up the run ends with the document as it stands. Visitors get the default budget at most.
-- **Check the models:** before the start this button asks each chosen model briefly (a few tokens a model, booked on your day). A model that does not answer is shown with the reason: quota, no access with this account, a refused parameter, or no answer.
+- **Check the models:** before the start this button asks each chosen model briefly (a few tokens a model, booked on your day, never on a run). Beside each model a light then shows: green answers (with the time), yellow too many requests at the provider just now (429, check again in a moment), red with the reason (quota used up, not in the sign-in's catalog, a refused parameter, the access not valid, no answer), grey not checked yet. A result stands for five minutes; meanwhile another click does not ask the model again. If a chosen model is red, "Start a run" says so first and on the second click starts without it, when enough remain. Green means "answers now", not "for the whole run".
 - **Cost preview:** below the fields stands how many tokens the run will probably need, as a range, and in dollars at list prices when every chosen model has one. It counts with what calls of the same kind used lately; with a subscription the list price is a guide only. When the budget lies below the range, the page says so.
 - **Names at the table:** every model gets a name for the run (M1, M2, …), drawn at random. The models know each other only by these names.
 
@@ -2464,6 +2464,10 @@ Was du in ein Feld der Anmeldung schreibst, geht verschlüsselt an den Modell-Pr
 
 **Testen** schickt einem Modell des Anbieters eine Frage von ein paar Tokens und zeigt, ob und wie schnell es antwortet. So merkst du ein abgelaufenes Konto vor einem Lauf und nicht mittendrin. Der Test kostet ein paar Tokens und zählt wie jeder Aufruf. Wenn Modellaufrufe im Prozess aus sind (\`FORUM_LLM\`), kannst du dich anmelden, aber nicht testen.
 
+## Was eine Anmeldung erreicht {#reach}
+
+Eine Anmeldung mit einem Abo (etwa „Mit ChatGPT anmelden“) erreicht nicht jedes Modell, das der Katalog des Anbieters nennt. Nach so einer Anmeldung fragt der Modell-Prozess darum jedes Modell des Katalogs kurz an, das billigste zuerst, und merkt sich, welche antworten. Die anderen stehen unter „Erlaubte Modelle“ in einer geschlossenen Liste „mit dieser Anmeldung nicht erreichbar“, jedes mit der Meldung des Anbieters; niemand kann sie für einen Lauf wählen. „Erreichbarkeit neu prüfen“ fragt noch einmal, etwa nach einem Wechsel des Abos. Das kostet ein paar Tokens je Modell und zählt gegen das Kontingent des Abos. „Testen“ fragt ein erreichbares Modell.
+
 ## Entfernen {#remove}
 
 **Entfernen** löscht einen Zugang, den eine Anmeldung auf der Seite angelegt hat. Zugänge aus der Umgebung des Servers bleiben.
@@ -2504,6 +2508,10 @@ What you write into a field of a login goes encrypted to the model process that 
 ## Testing {#test}
 
 **Test** sends one of the provider's models a question of a few tokens and shows whether and how quickly it answers. So you notice an expired account before a run, not in the middle of one. The test costs a few tokens and counts like every call. When model calls are off in the process (\`FORUM_LLM\`), you can sign in but not test.
+
+## What a sign-in reaches {#reach}
+
+A sign-in with a subscription (such as "Sign in with ChatGPT") does not reach every model the provider's catalog lists. After such a sign-in the model process therefore asks each model of the catalog briefly, the cheapest first, and keeps which answer. The others stand under "Allowed models" in a closed list "not reachable with this sign-in", each with the provider's message; nobody can choose them for a run. "Check the reach again" asks once more, for instance after a change of subscription. That costs a few tokens a model and counts against the subscription's quota. "Test" asks a reachable model.
 
 ## Removing {#remove}
 

@@ -1,6 +1,6 @@
 # FORUM: simpler to operate (plan, 2026-11-29)
 
-Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4 and 5 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
+Status: proposed on 2026-11-29; phase 0 done (9e9d35b), phases 4, 5 and 1 done (2026-11-29, below). Starting point: `codemode-forum/` as of commit `78b8b3a` on master,
 phases 0 to 5 of `docs/forum-seite-plan-2026-11-26.en.md` done and its page as described in section 3 below.
 Depends on a change being made at the same time (section 2, *Dependency*), which this plan does not plan again.
 
@@ -184,6 +184,29 @@ prüfen" (tip `reach`). "Testen" asks the cheapest model that was reached.
 - `tests/providers.ts`: the made-up provider gets a catalog larger than what its sign-in answers; `tests/providers.test.ts`:
   after a sign-in the administrator's list shows only what was reached, "Testen" asks a reached model, the reach is
   kept across a restart of the model process, and a new sign-in checks again.
+
+**State of 4.1 (2026-11-29):** done, with these differences.
+- The check goes the way of a run's call: an `LlmCall` of kind `ping` that the model process answers through
+  `llmText`, the same call options and call gate as every other call. It is booked as a `Spend` of kind `ping` on
+  the day of whoever asked, never on a run. There is no separate `llmCheck` and no `ModelCheck` job.
+- `server/llm-errors.ts` (`classify`, `lightOf`, `oneLine`).
+- `server/hub.ts` keeps each result as a `ModelCheck` entry. It stands for `FORUM_CHECK_FRESH_S` (300 s); a 429 stands
+  30 s, so the check can ask again soon. While a result stands, a check asks no model. `cached: true` asks none; the
+  start form uses it when it opens. A check that asks a model counts against four a minute.
+- The lights are drawn in the start form of `RoomPlace.tsx`, not in a `ModelLights.tsx`. A red model in the choice
+  makes "Lauf starten" warn first; the second click starts without it when enough models remain ("Ohne sie
+  starten"), else with all of them. Phase 3's sets will replace a red model.
+- The reach: `reachCheck` in `server/llm.ts` (the cheapest first, one after the other), `ProviderReach` by host and
+  provider (`server/model-host.ts`, kept for good), the job kind `reach`, `ProviderView.subscription`.
+  `whitelist()` leaves out the models a sign-in does not reach, so `llmInfo` and `llmModels` do too.
+  `adminModels().unreachable` feeds the closed fold in "Erlaubte Modelle". `providerTest` asks the reached models
+  first.
+- Help: the lights in `help.topic.runs_and_tables#models`, `help.topic.models_and_providers#reach`; tip `reach`.
+- Tests: `tests/llm-errors.test.ts`, `tests/checks-models.test.ts` (the fakes' scenario `lights`), and in
+  `tests/providers.test.ts` the made-up provider's sign-in, which does not reach its model "wide".
+- Still open:
+  - the administrator's list in a process without fakes is not covered by a test (the fakes publish their own list);
+  - the check by hand with a real ChatGPT sign-in.
 
 ### 4.2 The budget in dollars, with a preview of the cost (wish 5)
 

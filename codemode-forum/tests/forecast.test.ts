@@ -32,7 +32,7 @@ test("the forecast grows with rounds, models and the way, a vote is the cheapest
 });
 
 test("a failed check is sorted into a reason", () => {
-	assert.deepEqual(["429 Too Many Requests", "You exceeded your current quota", "Unsupported parameter: 'reasoning_effort'", "The model gpt-x does not exist or you do not have access", "model fake/x is not allowed", "the model process did not answer in time", "empty answer"].map(checkReason), ["quota", "quota", "param", "access", "access", "timeout", "other"]);
+	assert.deepEqual(["429 Too Many Requests", "You exceeded your current quota", "Unsupported parameter: 'reasoning_effort'", "The model gpt-x does not exist or you do not have access", "model fake/x is not allowed", "the model process did not answer in time", "empty answer"].map(checkReason), ["rate", "quota", "param", "catalog", "catalog", "timeout", "other"]);
 });
 
 test("the check before a run: each chosen model asked once, what fails with its reason, booked on the day; the forecast from the page", async (t) => {
@@ -43,7 +43,7 @@ test("the check before a run: each chosen model asked once, what fails with its 
 	const r = await post(srv.url, `/api/rooms/${id}/check`, { models: [...THREE, "fake/none"] });
 	assert.equal(r.status, 200, JSON.stringify(r.body));
 	const by = Object.fromEntries((r.body.results as Array<{ model: string; ok: boolean; reason?: string }>).map((x) => [x.model, [x.ok, x.reason]]));
-	assert.deepEqual(by, { "fake/alpha": [true, undefined], "fake/beta": [false, "other"], "fake/gamma": [true, undefined], "fake/none": [false, "access"] });
+	assert.deepEqual(by, { "fake/alpha": [true, undefined], "fake/beta": [false, "other"], "fake/gamma": [true, undefined], "fake/none": [false, "catalog"] });
 	// three calls made (the fourth model is not allowed), every one booked as a check, the failed one too
 	const spends = (await srv.stack.space.readAll({ type: "Spend", fields: { session: id } }, { limit: 20 })).map((e) => e.fields as { kind: string; model: string });
 	assert.deepEqual(spends.map((x) => [x.kind, x.model]).sort(), [["ping", "fake/alpha"], ["ping", "fake/beta"], ["ping", "fake/gamma"]]);

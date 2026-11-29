@@ -25,7 +25,7 @@ export async function providerViews(models: ModelsLike): Promise<ProviderView[]>
 		try { const a = await models.checkAuth(p.id); if (a) state = { type: a.type, ...(a.source ? { source: String(a.source) } : {}) }; } catch { /* unconfigured */ }
 		let n = 0;
 		try { n = p.getModels().length; } catch { /* a provider without a list */ }
-		out.push({ id: String(p.id), name: String(p.name ?? p.id), models: n, apiKey: p.auth?.apiKey?.login ? String(p.auth.apiKey.name ?? "API key") : null, oauth: p.auth?.oauth ? String(p.auth.oauth.loginLabel ?? p.auth.oauth.name ?? "Sign in") : null, state, stored: !!state && (state.type === "oauth" || state.source === "stored credential") });
+		out.push({ id: String(p.id), name: String(p.name ?? p.id), models: n, apiKey: p.auth?.apiKey?.login ? String(p.auth.apiKey.name ?? "API key") : null, oauth: p.auth?.oauth ? String(p.auth.oauth.loginLabel ?? p.auth.oauth.name ?? "Sign in") : null, state, stored: !!state && (state.type === "oauth" || state.source === "stored credential"), ...(state?.type === "oauth" && p.auth?.oauth?.isSubscription ? { subscription: true } : {}) });
 	}
 	// those with credentials first, then by name
 	return out.sort((a, b) => Number(!!b.state) - Number(!!a.state) || a.name.localeCompare(b.name));
@@ -62,6 +62,9 @@ export function startProviderHost(o: {
 	space: SpaceLike; procId: string; models: () => Promise<ModelsLike | null>; llmOn: () => boolean; deviceId?: () => string;
 	test: (provider: string) => Promise<{ model: string; tokens: number; costUsd: number; failed?: string[] }>;
 	onTestSpend?: (s: { model: string; tokens: number; costUsd: number; by: string }) => Promise<void>;
+	/** The reach of a subscription's sign-in: run after such a sign-in and on the administrator's job (model-host.ts
+	 *  keeps it as ProviderReach). */
+	reach?: (provider: string, by: string) => Promise<{ reached: number; refused: number }>;
 }): ProviderHost {
 	const { space, procId } = o;
 	const halt = new AbortController();
@@ -132,6 +135,21 @@ export function startProviderHost(o: {
 		}
 		lease = (await space.write({ type: "ProviderLogin", fields: { ...base, state, ...(error ? { error } : {}), ts: Date.now() } satisfies LoginState as never }, null, AFTER_MS)).id;
 		await publish().catch(() => {});
+		// a subscription's sign-in: which of its catalog's models it reaches
+		if (state === "done" && job.auth === "oauth" && o.reach && o.llmOn() && (await providerViews(models)).find((x) => x.id === job.provider)?.subscription) {
+			await reachJob({ ...job, kind: "reach", jobId: `${job.jobId}r` }).catch((e) => console.error("[model] reach check failed", (e as Error).message));
+		}
+	};
+
+	const reachJob = async (job: ProviderJob) => {
+		const t0 = Date.now();
+		try {
+			if (!o.reach) throw new Error("This process does not check the reach of a sign-in");
+			const r = await o.reach(job.provider, job.by);
+			await result({ jobId: job.jobId, provider: job.provider, kind: "reach", ok: true, ms: Date.now() - t0, reached: r.reached, refused: r.refused });
+		} catch (e) {
+			await result({ jobId: job.jobId, provider: job.provider, kind: "reach", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
+		}
 	};
 
 	const work = async (job: ProviderJob) => {
@@ -144,6 +162,7 @@ export function startProviderHost(o: {
 			await publish().catch(() => {});
 			return;
 		}
+		if (job.kind === "reach") return reachJob(job);
 		const t0 = Date.now();
 		try {
 			const r = await o.test(job.provider);

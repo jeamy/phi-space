@@ -14,8 +14,11 @@ import { ROOT } from "./env.ts";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
-import { adminModels, callLimits, deviceId, llmEnabled, llmInfo, llmModels, llmText, metered, providerModels, providerTest, setAllowedModels, setCallGate, setCallLimits, setLlmOn, type TextAnswer, type TextCall, type Usage } from "./llm.ts";
+import { FOREVER, NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
+import { hostname } from "node:os";
+import { classify } from "./llm-errors.ts";
+import type { ProviderReach } from "./providers.ts";
+import { adminModels, callLimits, deviceId, llmEnabled, llmInfo, llmModels, llmText, metered, providerModels, providerTest, reachCheck, setAllowedModels, setUnreachable, setCallGate, setCallLimits, setLlmOn, type TextAnswer, type TextCall, type Usage } from "./llm.ts";
 import { startProviderHost } from "./provider-host.ts";
 import { effectiveLimits, readLimits } from "./settings.ts";
 import { packModels, spentToday, type ModelInfoView, type Spend } from "./models.ts";
@@ -99,10 +102,31 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 			lastInfo = text;
 		} catch (e) { if (!stopping) console.error("[model] publishing the models failed", (e as Error).message); }
 	};
+	// what this host's subscriptions reach (ProviderReach, kept across restarts): their other models are nobody's choice
+	const host = process.env.FORUM_HOST_NAME || hostname();
+	const applyReach = async () => {
+		const rows = (await space.readAll({ type: "ProviderReach", fields: { host } }, { limit: 50 })).map((e) => e.fields as unknown as ProviderReach);
+		setUnreachable(new Map(rows.flatMap((r) => r.refused.map((x) => [x.label, { cause: x.cause, error: x.error }] as const))));
+	};
+	if (!fakes) await applyReach().catch((e) => console.error("[model] reading the reach failed", (e as Error).message));
+	const reach = async (provider: string, by: string) => {
+		const r = await reachCheck(provider);
+		if (r.tokens > 0) await space.write({ type: "Spend", fields: { ip: by, admin: true, day: today(), tokens: r.tokens, costUsd: r.costUsd, model: provider, kind: "reach", session: "", ts: Date.now() } satisfies Spend as never }, null, SPEND_LEASE_MS);
+		const entry: ProviderReach = { host, provider, reached: r.reached, refused: r.refused.map((x) => ({ ...x, cause: classify(x.error) })), ts: Date.now() };
+		const t = await space.createTransaction(30_000);
+		try {
+			while (await space.take({ type: "ProviderReach", fields: { host, provider } }, NO_WAIT, { txn: t.id })) { /* the last check */ }
+			await space.write({ type: "ProviderReach", fields: entry as never }, t.id, FOREVER);
+			await space.commit(t.id);
+		} catch (e) { await space.abort(t.id).catch(() => {}); throw e; }
+		await applyReach();
+		await publish();
+		return { reached: r.reached.length, refused: r.refused.length };
+	};
 	await publish();
 	// the providers of the page: logins, removals and test calls addressed to this process
 	const providers = startProviderHost({
-		space, procId, models: providerModels, llmOn: llmEnabled, test: providerTest, deviceId,
+		space, procId, models: providerModels, llmOn: llmEnabled, test: providerTest, deviceId, reach,
 		onTestSpend: async (u) => { if (u.tokens > 0) await space.write({ type: "Spend", fields: { ip: u.by, admin: true, day: today(), tokens: u.tokens, costUsd: u.costUsd, model: u.model, kind: "test", session: "", ts: Date.now() } satisfies Spend as never }, null, SPEND_LEASE_MS); },
 	});
 	await providers.publish().catch((e) => console.error("[model] publishing the providers failed", (e as Error).message));

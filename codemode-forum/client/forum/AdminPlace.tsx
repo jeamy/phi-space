@@ -12,11 +12,11 @@ import { Skeleton } from "./ForumPage.tsx";
 import type { PageText } from "./texts.ts";
 import { HelpTip } from "../HelpTip.tsx";
 
-type View = { id: string; name: string; models: number; apiKey: string | null; oauth: string | null; state: { type: "api_key" | "oauth"; source?: string } | null; stored: boolean };
+type View = { id: string; name: string; models: number; apiKey: string | null; oauth: string | null; state: { type: "api_key" | "oauth"; source?: string } | null; stored: boolean; subscription?: boolean };
 type Proc = { procId: string; host: string; llm: boolean; providers: View[] };
 type Prompt = { promptId: string; seq: number; prompt?: { type: "text" | "secret" | "manual_code" | "select"; message: string; placeholder?: string; options?: Array<{ id: string; label: string; description?: string }> }; event?: { type: string; message?: string; url?: string; instructions?: string; userCode?: string; verificationUri?: string; links?: Array<{ url: string; label?: string }> } };
 type Login = { loginId: string; procId: string; provider: string; auth: "api_key" | "oauth"; state: "running" | "done" | "failed"; error?: string; ts: number; prompts: Prompt[] };
-type Result = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string; failed?: string[]; ts: number };
+type Result = { jobId: string; procId: string; provider: string; kind: "logout" | "test" | "reach"; ok: boolean; model?: string; ms?: number; error?: string; failed?: string[]; reached?: number; refused?: number; ts: number };
 type State = { procs: Proc[]; logins: Login[]; results: Result[]; pending: Array<{ jobId: string; procId: string; kind: string; provider: string }> };
 type Limits = { limits: Record<string, number>; ceilings: Record<string, number>; effective: Record<string, number> };
 
@@ -29,6 +29,7 @@ const A = {
 		localBack: (host: string) => `Nach der Anmeldung schickt der Anbieter deinen Browser an ${host}. Diese Adresse gibt es nur bei dem Programm, das sich anmeldet, nicht bei dir: dein Browser zeigt dann eine Fehlerseite wie „Verbindung abgelehnt“. Das ist so gewollt. Kopiere die ganze Adresse aus der Adresszeile dieser Fehlerseite und füge sie unten ein.`,
 		pasteHere: "Adresse der Fehlerseite (beginnt mit http://localhost…)", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …",
 		testOk: (m: string, ms: number) => `Antwortet (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test fehlgeschlagen:", notReached: "Nicht erreicht:", removed: "Zugang entfernt.",
+		reach: "Erreichbarkeit neu prüfen", reachOk: (n: number, m: number) => `Geprüft: ${n} Modelle erreichbar, ${m} nicht.`, unreachable: (n: number) => `mit dieser Anmeldung nicht erreichbar (${n})`,
 		research: "Recherche", researchOn: "Die Modelle dürfen im Web suchen (wo der Raum es erlaubt)", researchDay: (n: number) => `Höchstens ${n} Suchen am Tag für alle Räume zusammen (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
 		limits: "Grenzen", ceiling: (n: number) => n ? `höchstens ${n.toLocaleString("de-DE")}` : "keine Grenze vom Betrieb", inForce: (n: number) => n ? `gilt: ${n.toLocaleString("de-DE")}` : "gilt: keine",
@@ -42,6 +43,7 @@ const A = {
 		localBack: (host: string) => `After signing in, the provider sends your browser to ${host}. That address exists only for the program signing in, not on your computer, so your browser shows an error page such as "connection refused". That is expected: copy the whole address from that page's address bar and paste it below.`,
 		pasteHere: "Address of the error page (starts with http://localhost…)", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …",
 		testOk: (m: string, ms: number) => `Answers (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test failed:", notReached: "Not reached:", removed: "Access removed.",
+		reach: "Check the reach again", reachOk: (n: number, m: number) => `Checked: ${n} models reachable, ${m} not.`, unreachable: (n: number) => `not reachable with this sign-in (${n})`,
 		research: "Research", researchOn: "The models may search the web (where the room allows it)", researchDay: (n: number) => `At most ${n} searches a day for all rooms together (FORUM_SEARCH_PER_DAY).`,
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
 		limits: "Limits", ceiling: (n: number) => n ? `at most ${n.toLocaleString("en-US")}` : "no limit from the operator", inForce: (n: number) => n ? `in force: ${n.toLocaleString("en-US")}` : "in force: none",
@@ -63,7 +65,7 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 		return () => clearInterval(timer);
 	}, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 	const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await load(); } catch (e) { setErr((e as Error).message); } };
-	const job = (procId: string, provider: string, kind: "login" | "logout" | "test", auth?: "api_key" | "oauth") => act(() => api("/admin/providers/job", { procId, provider, kind, ...(auth ? { auth } : {}) }));
+	const job = (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => act(() => api("/admin/providers/job", { procId, provider, kind, ...(auth ? { auth } : {}) }));
 	return (
 		<>
 			<section className="fp-card">
@@ -80,7 +82,7 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 	);
 }
 
-function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc; st: State; job: (procId: string, provider: string, kind: "login" | "logout" | "test", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
+function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc; st: State; job: (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
 	const a = A[lang];
 	const [filter, setFilter] = useState("");
 	const f = filter.trim().toLowerCase();
@@ -101,11 +103,12 @@ function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc;
 					{x.apiKey ? <Act label={`${a.key}: ${x.name}`} tip="providerkey" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "login", "api_key")}>{a.key}</Act> : null}
 					{x.oauth ? <Act label={`${a.signIn}: ${x.name}`} tip="providersignin" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "login", "oauth")}>{x.oauth}</Act> : null}
 					{x.state ? <Act label={`${a.test}: ${x.name}`} tip="providertest" lang={lang} disabled={!proc.llm || running || waiting} onClick={() => void job(proc.procId, x.id, "test")}>{a.test}</Act> : null}
+					{x.subscription ? <Act label={`${a.reach}: ${x.name}`} tip="reach" lang={lang} disabled={!proc.llm || running || waiting} onClick={() => void job(proc.procId, x.id, "reach")}>{a.reach}</Act> : null}
 					{x.stored ? <Act kind="danger" label={`${a.remove}: ${x.name}`} tip="providerremove" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "logout")}>{a.remove}</Act> : null}
 				</div>
 				{waiting ? <p className="fp-meta" role="status">{a.waiting}</p> : null}
 				{login ? <LoginBox lang={lang} login={login} act={act} /> : null}
-				{result && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
+				{result && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.kind === "reach" ? (result.ok ? a.reachOk(result.reached ?? 0, result.refused ?? 0) : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
 			</li>
 		);
 	};
@@ -164,7 +167,7 @@ function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: ()
 	);
 }
 
-type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean };
+type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean; unreachable?: Array<{ label: string; cause: string; error: string }> };
 
 function Allowed({ lang, p }: { lang: Lang; p: PageText }) {
 	const a = A[lang];
@@ -174,6 +177,7 @@ function Allowed({ lang, p }: { lang: Lang; p: PageText }) {
 	const [msg, setMsg] = useState("");
 	const take = (x: AdminModels) => { setM(x); setChosen(new Set(x.allowed)); setOn(x.on); };
 	useEffect(() => { api<AdminModels>("/admin/models").then(take).catch((e) => setMsg((e as Error).message)); }, []);
+	const off = useMemo(() => new Map((m?.unreachable ?? []).map((x) => [x.label, x])), [m]);
 	const groups = useMemo(() => { const g = new Map<string, AdminModels["models"]>(); for (const x of m?.models ?? []) g.set(x.provider, [...(g.get(x.provider) ?? []), x]); return [...g.entries()]; }, [m]);
 	const save = (allowed: string[] | null) => api<AdminModels>("/admin/models", { allowed, on }).then((x) => { take(x); setMsg(a.saved); }).catch((e) => setMsg((e as Error).message));
 	return (
@@ -185,7 +189,13 @@ function Allowed({ lang, p }: { lang: Lang; p: PageText }) {
 					{groups.map(([provider, ms]) => (
 						<details key={provider} className="fp-fold" open={ms.some((x) => chosen.has(x.label))}>
 							<summary><b>{provider}</b> <span className="fp-meta">{ms.filter((x) => chosen.has(x.label)).length} / {ms.length}</span></summary>
-							{ms.map((x) => <Tick key={x.label} label={x.name && x.name !== x.id ? `${x.id} · ${x.name}` : x.id} tip="allowed" lang={lang} checked={chosen.has(x.label)} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(x.label); else n.delete(x.label); return n; })} />)}
+							{ms.filter((x) => !off.has(x.label)).map((x) => <Tick key={x.label} label={x.name && x.name !== x.id ? `${x.id} · ${x.name}` : x.id} tip="allowed" lang={lang} checked={chosen.has(x.label)} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(x.label); else n.delete(x.label); return n; })} />)}
+							{ms.some((x) => off.has(x.label)) ? (
+								<details className="fp-fold">
+									<summary>{a.unreachable(ms.filter((x) => off.has(x.label)).length)} <HelpTip id="reach" lang={lang} label={a.reach} /></summary>
+									<ul className="fp-checks">{ms.filter((x) => off.has(x.label)).map((x) => <li key={x.label} className="fp-meta">{x.id}: {off.get(x.label)!.error}</li>)}</ul>
+								</details>
+							) : null}
 						</details>
 					))}
 					<p className="fp-meta">{m.custom ? `${chosen.size} / ${m.models.length}` : a.std}</p>

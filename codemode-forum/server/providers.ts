@@ -29,9 +29,12 @@ export type ProviderView = {
 	state: { type: AuthKind; source?: string } | null;
 	/** the credentials are in the process's file (a login made them), so the page may remove them */
 	stored: boolean;
+	/** the credentials are a subscription's sign-in (pi-ai's isSubscription): it may not reach every model of its
+	 *  catalog, so the process checks which it reaches (ProviderReach) */
+	subscription?: boolean;
 };
 export type ProviderInfo = { procId: string; host: string; llm: boolean; providers: ProviderView[]; ts: number };
-export type ProviderJob = { jobId: string; procId: string; kind: "login" | "logout" | "test"; provider: string; auth?: AuthKind; by: string; ts: number };
+export type ProviderJob = { jobId: string; procId: string; kind: "login" | "logout" | "test" | "reach"; provider: string; auth?: AuthKind; by: string; ts: number };
 export type LoginState = { loginId: string; procId: string; provider: string; auth: AuthKind; state: "running" | "done" | "failed"; error?: string; by: string; ts: number };
 export type PromptShape =
 	| { type: "text" | "secret" | "manual_code"; message: string; placeholder?: string }
@@ -42,10 +45,15 @@ export type EventShape =
 	| { type: "device_code"; userCode: string; verificationUri: string; expiresInSeconds?: number }
 	| { type: "progress"; message: string };
 export type ProviderPrompt = { loginId: string; procId: string; promptId: string; seq: number; prompt?: PromptShape; event?: EventShape; publicKey?: string; ts: number };
-export type ProviderResult = { jobId: string; procId: string; provider: string; kind: "logout" | "test"; ok: boolean; model?: string; ms?: number; error?: string;
+export type ProviderResult = { jobId: string; procId: string; provider: string; kind: "logout" | "test" | "reach"; ok: boolean; model?: string; ms?: number; error?: string;
+	/** reach: how many models answered and how many not. */
+	reached?: number; refused?: number;
 	/** test: the models tried before the one that answered, each with its error. */
 	failed?: string[]; ts: number };
 export type AdminAudit = { by: string; what: string; detail: string; ts: number };
+/** What a subscription's sign-in reaches of its provider's catalog, by the host of the model process (a credential
+ *  file per host) and the provider; kept until the next check replaces it. */
+export type ProviderReach = { host: string; provider: string; reached: string[]; refused: Array<{ label: string; cause: string; error: string }>; ts: number };
 
 /** A login in progress is renewed this often by the model process; it lapses after the lease. */
 export const LOGIN_LEASE_MS = Number(process.env.FORUM_LOGIN_LEASE_MS || 20_000);
@@ -83,8 +91,8 @@ export async function providerState(space: SpaceLike) {
 /** An administrator's request to a model process; the job's ID (also the login's). */
 export async function askProvider(space: SpaceLike, by: string, b: { procId?: unknown; provider?: unknown; kind?: unknown; auth?: unknown }): Promise<string> {
 	const procId = String(b.procId ?? ""), provider = String(b.provider ?? "");
-	const kind = b.kind === "login" || b.kind === "logout" || b.kind === "test" ? b.kind : null;
-	if (!kind) throw new Error("login, logout or test");
+	const kind = b.kind === "login" || b.kind === "logout" || b.kind === "test" || b.kind === "reach" ? b.kind : null;
+	if (!kind) throw new Error("login, logout, test or reach");
 	if (!PROVIDER.test(provider)) throw new Error("No such provider");
 	const info = (await space.readIfExists({ type: "ProviderInfo", fields: { procId } }, NO_WAIT))?.fields as unknown as ProviderInfo | undefined;
 	if (!info) throw new Error("No such model process (it may have stopped)");
@@ -92,7 +100,8 @@ export async function askProvider(space: SpaceLike, by: string, b: { procId?: un
 	if (!p) throw new Error("No such provider");
 	const auth: AuthKind | undefined = kind === "login" ? (b.auth === "oauth" ? "oauth" : b.auth === "api_key" ? "api_key" : undefined) : undefined;
 	if (kind === "login" && (!auth || (auth === "oauth" ? !p.oauth : !p.apiKey))) throw new Error("This provider has no such login");
-	if (kind === "test" && !info.llm) throw new Error("Model calls are off in this process (FORUM_LLM), so it cannot test");
+	if ((kind === "test" || kind === "reach") && !info.llm) throw new Error("Model calls are off in this process (FORUM_LLM), so it cannot test");
+	if (kind === "reach" && !p.subscription) throw new Error("Only a subscription's sign-in is checked for what it reaches");
 	if (kind === "logout" && !p.stored) throw new Error(p.state ? `These credentials come from ${p.state.source ?? "the environment"}, which only the operator changes` : "There are no credentials to remove");
 	const jobId = newId(kind === "login" ? "l" : "j");
 	const job: ProviderJob = { jobId, procId, kind, provider, ...(auth ? { auth } : {}), by, ts: Date.now() };

@@ -20,7 +20,7 @@ export async function modelInfoOf(space: SpaceLike): Promise<ModelInfoView> {
 	const newest = rows[0]!;
 	return {
 		info: { enabled: rows.some((r) => r.info.enabled), on: rows.some((r) => r.info.on), models: union(rows.map((r) => r.info.models), (m) => m.label) },
-		admin: { ...newest.admin, enabled: rows.some((r) => r.admin.enabled), on: rows.some((r) => r.admin.on), models: union(rows.map((r) => r.admin.models), (m) => m.label), allowed: union(rows.map((r) => r.admin.allowed), (l) => l) },
+		admin: { ...newest.admin, enabled: rows.some((r) => r.admin.enabled), on: rows.some((r) => r.admin.on), models: union(rows.map((r) => r.admin.models), (m) => m.label), allowed: union(rows.map((r) => r.admin.allowed), (l) => l), unreachable: union(rows.map((r) => r.admin.unreachable ?? []), (x) => x.label) },
 	};
 }
 

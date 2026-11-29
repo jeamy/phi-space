@@ -3,14 +3,20 @@
 // prompt pi-ai has (a choice, a line of text, a secret) and says what a flow says (info with a link, progress); its
 // sign-in shows a link to open and a device code and asks for a pasted code, then hands out tokens that it refreshes,
 // counting. A key must begin with "sk-test-" and a code must be "code-ok"; a wrong one fails the login with a message
-// that quotes it, as some providers' messages do (the model process must scrub it).
+// that quotes it, as some providers' messages do (the model process must scrub it). The sign-in is a subscription's
+// (isSubscription, as Sign in with ChatGPT): it does not reach the model "wide" of the catalog, which answers a key.
 //   FORUM_TEST_OAUTH_EXPIRES_MS   how long a signed-in token lives (default an hour; 0: expired at once, so the next use
 //                                 refreshes it); a refreshed one lives an hour
 import { createFauxCore, createProvider, fauxAssistantMessage } from "../../spaces/agent/src/live-models.ts";
 
 export function providers(): unknown[] {
-	const core = createFauxCore({ provider: "forum-test", api: "forum-test-api", models: [{ id: "echo", name: "Echo", cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 } }] });
-	const answer = (fn: (...a: any[]) => any) => (...a: any[]) => { core.appendResponses([fauxAssistantMessage("OK")]); return fn(...a); };
+	const core = createFauxCore({ provider: "forum-test", api: "forum-test-api", models: [{ id: "echo", name: "Echo", cost: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0 } }, { id: "wide", name: "Wide", cost: { input: 0.5, output: 0.5, cacheRead: 0, cacheWrite: 0 } }] });
+	const answer = (fn: (...a: any[]) => any) => (...a: any[]) => {
+		const [model, , options] = a;
+		const signedIn = String(options?.apiKey ?? "").startsWith("access-");
+		core.appendResponses([model?.id === "wide" && signedIn ? fauxAssistantMessage("", { stopReason: "error", errorMessage: "The 'wide' model is not supported when using Codex with a ChatGPT account." }) : fauxAssistantMessage("OK")]);
+		return fn(...a);
+	};
 	const lives = () => Number(process.env.FORUM_TEST_OAUTH_EXPIRES_MS ?? 3_600_000);
 	const provider = createProvider({
 		id: "forum-test", name: "FORUM test provider", api: { stream: answer(core.stream), streamSimple: answer(core.streamSimple) } as never,
@@ -30,7 +36,7 @@ export function providers(): unknown[] {
 				async resolve({ credential }: any) { return credential?.key ? { auth: { apiKey: credential.key }, source: "stored credential" } : undefined; },
 			},
 			oauth: {
-				name: "FORUM test sign-in", loginLabel: "Sign in with the test account",
+				name: "FORUM test sign-in", loginLabel: "Sign in with the test account", isSubscription: true,
 				async login(ia: any, options?: { getDeviceId?: () => string }) {
 					// as Sign in with ChatGPT: the installation names itself by a UUID, the same on every sign-in
 					const device = options?.getDeviceId?.() ?? "";

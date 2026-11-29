@@ -6,7 +6,7 @@ import type { Lang } from "./theme.ts";
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
 	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "start" | "stop" | "answer" | "say"
-	| "version" | "compare" | "accept" | "adopt" | "status" | "object" | "tableview" | "language" | "mode" | "palette"
+	| "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
@@ -251,6 +251,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "You accept this version as the result, even without a majority of the models.",
 		},
 		article: "help.topic.plan", anchor: "accept",
+	},
+	reach: {
+		text: {
+			de: "Fragt jedes Modell des Anbieters kurz an und merkt sich, welche diese Anmeldung erreicht; die anderen kann niemand wählen.",
+			en: "Asks each model of the provider briefly and keeps which this sign-in reaches; nobody can choose the others.",
+		},
+		article: "help.topic.models_and_providers", anchor: "reach",
 	},
 	status: {
 		text: {

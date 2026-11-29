@@ -28,6 +28,7 @@ import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
 import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
 import { forecast, type Forecast } from "./forecast.ts";
 import { comparesOf, resultOf, standings, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
+import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
 import { addImage, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageView } from "./images.ts";
@@ -82,15 +83,14 @@ export type Snapshot = { /** Over all runs with both tables: how often each tabl
 
 /** How long the check of a model waits for its answer. */
 const CHECK_WAIT_MS = 90_000;
-/** One model's check before a run: `reason` sorts a failure for the page. */
-export type ModelCheck = { model: string; ok: boolean; ms?: number; reason?: "quota" | "access" | "param" | "timeout" | "other"; error?: string };
-/** A failed call's error, sorted: used up or too many (quota), not reachable with these credentials (access), a
- *  parameter the model refuses (param), else other. */
-export const checkReason = (e: string): NonNullable<ModelCheck["reason"]> =>
-	/quota|429|rate.?limit|too many requests|usage limit|budget/i.test(e) ? "quota"
-		: /unsupported (parameter|value)|invalid.*param|not supported with|reasoning/i.test(e) ? "param"
-			: /not allowed|not (found|available|supported)|does not exist|unknown model|no access|permission|unauthori[sz]ed|forbidden|40[134]/i.test(e) ? "access"
-				: /too late|timed? ?out|did not answer/i.test(e) ? "timeout" : "other";
+/** One model's check before a run (docs/forum-bedienung-plan-2026-11-29.en.md, 4.1): `reason` sorts a failure for the
+ *  page (llm-errors.ts), `light` is what the page shows, `ts` when it was checked; kept for FORUM_CHECK_FRESH_S as a
+ *  ModelCheck entry, so a second check while it is fresh calls no model. */
+export type ModelCheck = { model: string; ok: boolean; light: Light; ms?: number; reason?: Cause | "access"; error?: string; ts: number };
+/** How long a check's result stands (FORUM_CHECK_FRESH_S, default 5 minutes). */
+const checkFreshMs = () => Number(process.env.FORUM_CHECK_FRESH_S || 300) * 1000;
+/** A failed call's error, sorted (llm-errors.ts). */
+export const checkReason = (e: string): Cause => classify(e);
 
 export class ForumHub {
 	/** The shared space of all processes (a RemoteSpace on the space host's socket). */
@@ -741,22 +741,34 @@ export class ForumHub {
 	/** The check of models before a run: each is asked for a word (a call of a few tokens, kind `ping`, booked like any
 	 *  other on the day of whoever asks), at the same time; what answered, how fast, and for what did not why, sorted
 	 *  into a reason the page can name. */
-	async checkModels(id: string, o: { models?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ results: ModelCheck[] }> {
+	async checkModels(id: string, o: { models?: unknown; cached?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ results: ModelCheck[] }> {
 		const s = await this.session(id);
 		const models = [...new Set((Array.isArray(o.models) ? o.models : []).map(String))];
 		if (!models.length) throw new Error("Choose the models to check");
 		if (models.length > MAX_MODELS) throw new Error(`At most ${MAX_MODELS} models at a time`);
+		// what was checked within FORUM_CHECK_FRESH_S stands: no model is asked again (`cached`: only those)
+		const fresh = new Map((await this.host.readAll({ type: "ModelCheck" }, { limit: 400 })).map((e) => e.fields as unknown as ModelCheck).filter((c) => Date.now() - c.ts < checkFreshMs()).sort((a, b) => a.ts - b.ts).map((c) => [c.model, c]));
+		if (o.cached === true) return { results: models.map((m) => fresh.get(m)).filter((c): c is ModelCheck => !!c) };
 		const { info } = await this.modelInfo();
 		const allowed = info.enabled && info.on ? info.models.map((m) => m.label) : [];
-		if (!this.#allow(s, "check", 4)) throw new Error("Too many checks, slow down");
+		const ask = models.filter((m) => !fresh.has(m) && allowed.includes(m));
+		if (ask.length && !this.#allow(s, "check", 4)) throw new Error("Too many checks, slow down");
 		const results = await Promise.all(models.map(async (model): Promise<ModelCheck> => {
-			if (!allowed.includes(model)) return { model, ok: false, reason: "access", error: "not allowed or not available now" };
+			const had = fresh.get(model);
+			if (had) return had;
+			if (!allowed.includes(model)) return { model, ok: false, light: "red", reason: "catalog", error: "not allowed or not available now", ts: Date.now() };
 			const callId = `k${Date.now().toString(36)}${rid()}`, t0 = Date.now();
 			const call: LlmCall = { callId, session: s.id, kind: "ping", agent: 0, model, lang: "en", ...(o.client ? { client: o.client } : {}), ts: Date.now() };
 			await this.host.write({ type: "LlmCall", fields: call as never }, null, CHECK_WAIT_MS + 30_000);
 			const r = (await this.host.take({ type: "LlmResult", fields: { callId } }, CHECK_WAIT_MS))?.fields as unknown as LlmResultEntry | undefined;
-			if (!r) { await this.host.take({ type: "LlmCall", fields: { callId } }, NO_WAIT).catch(() => null); return { model, ok: false, reason: "timeout", error: "no answer in time" }; }
-			return r.ok ? { model, ok: true, ms: Date.now() - t0 } : { model, ok: false, ms: Date.now() - t0, reason: checkReason(r.error ?? ""), error: String(r.error ?? "").slice(0, 200) };
+			let c: ModelCheck;
+			if (!r) { await this.host.take({ type: "LlmCall", fields: { callId } }, NO_WAIT).catch(() => null); c = { model, ok: false, light: "red", reason: "timeout", error: "no answer in time", ts: Date.now() }; }
+			else if (r.ok) c = { model, ok: true, light: "green", ms: Date.now() - t0, ts: Date.now() };
+			else { const reason = classify(r.error ?? ""); c = { model, ok: false, light: lightOf(false, reason), ms: Date.now() - t0, reason, error: oneLine(r.error ?? ""), ts: Date.now() }; }
+			// kept for the next check while it is fresh; a 429 only briefly, so "check again soon" can
+			await this.host.take({ type: "ModelCheck", fields: { model } }, NO_WAIT).catch(() => null);
+			await this.host.write({ type: "ModelCheck", fields: c as never }, null, c.light === "yellow" ? Math.min(30_000, checkFreshMs()) : checkFreshMs());
+			return c;
 		}));
 		return { results };
 	}

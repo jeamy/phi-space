@@ -125,6 +125,14 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (c.model === "fake/beta") throw Object.assign(new Error("empty answer"), { usage: use(50, 0.005) });
 		return answer(c, call);
 	} }),
+	// the check of the models (tests/checks-models.test.ts): each model fails its own way, as providers say it
+	lights: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind });
+		if (c.model === "fake/beta") throw new Error("You exceeded your current quota, please check your plan and billing details.");
+		if (c.model === "fake/gamma") throw new Error("429 Too Many Requests: Rate limit reached for requests");
+		if (c.model === "fake/delta") throw new Error("Unsupported parameter: 'reasoning_effort' is not supported with this model.");
+		return answer(c, call);
+	} }),
 	// dear answers: 3000 tokens each
 	dear: (_s, _space, log) => ({ text: async (c, call) => { await log({ model: c.model, kind: call.kind }); return { ...answer(c, call), usage: use(3000, 0.3) }; } }),
 	// both tables: everybody approves at both, the comparison prefers X (so two of three models table A), and the final

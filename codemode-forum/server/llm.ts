@@ -38,7 +38,9 @@ const slotWaiters: Array<() => void> = [];
 /** `usdPerM`: the model's list price per million tokens, blended as a run's calls are made of input mostly (4 to 1);
  *  a guide only, and not what is paid when the access is a subscription. */
 export type LlmInfo = { enabled: boolean; on: boolean; models: { id: string; label: string; images?: boolean; usdPerM?: number }[] };
-export type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean };
+export type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean;
+	/** Models a subscription's sign-in does not reach (its reach check, ProviderReach), each with the cause. */
+	unreachable?: Array<{ label: string; cause: string; error: string }> };
 
 /** The models an admin allowed (labels `provider/id`); null: the choice of FORUM_MODELS. */
 let allowedLabels: Set<string> | null = null;
@@ -48,11 +50,17 @@ const takesImages = (m: any) => Array.isArray(m?.input) && m.input.includes("ima
 /** FORUM_MODELS: parts of model ids, comma-separated; a model whose id contains one of them may take part. */
 const named = () => (process.env.FORUM_MODELS ?? "").split(",").map((p) => p.trim().toLowerCase()).filter(Boolean);
 
-/** The models that may take part: what an admin allowed, else those FORUM_MODELS names, else none. */
+/** Models a sign-in does not reach, by label (the reach check of a subscription, ProviderReach): never a member's. */
+let unreachable = new Map<string, { cause: string; error: string }>();
+export function setUnreachable(m: Map<string, { cause: string; error: string }>): void { unreachable = m; }
+
+/** The models that may take part: what an admin allowed, else those FORUM_MODELS names, else none; never one the
+ *  sign-in does not reach. */
 const whitelist = (avail: readonly any[]): any[] => {
-	if (allowedLabels) return avail.filter((m) => allowedLabels!.has(labelOf(m)));
+	const reach = avail.filter((m) => !unreachable.has(labelOf(m)));
+	if (allowedLabels) return reach.filter((m) => allowedLabels!.has(labelOf(m)));
 	const parts = named();
-	return parts.length ? avail.filter((m) => parts.some((p) => String(m.id).toLowerCase().includes(p))) : [];
+	return parts.length ? reach.filter((m) => parts.some((p) => String(m.id).toLowerCase().includes(p))) : [];
 };
 
 /** Sets the allowed models (labels; null: back to the choice of FORUM_MODELS). */
@@ -105,33 +113,70 @@ function sharedModel(): Promise<Shared | null> {
 	return shared;
 }
 
+/** One model asked for a word, within the shared limits and with the options a run's call has (a model that must think
+ *  gets room for it): what it used, or the error. */
+async function pingModel(s: Shared, model: any): Promise<{ tokens: number; costUsd: number }> {
+	if (callGate) await callGate();
+	const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
+	const res: any = await s.models.completeSimple(model, { systemPrompt: "Answer with the single word OK.", messages: [{ role: "user", content: "Are you there?", timestamp: Date.now() }] }, { ...(mustThink ? { reasoning: "low", maxTokens: 16 + THINKING_ROOM } : { maxTokens: 16 }), signal: AbortSignal.timeout(mustThink ? 120_000 : 45_000) });
+	const u = usageOf(res);
+	const text = (res?.content ?? []).filter((x: any) => x?.type === "text").map((x: any) => x.text).join("");
+	if (!text.trim()) throw Object.assign(new Error(String(res?.errorMessage ?? "empty answer")), { usage: u });
+	return { tokens: u.total, costUsd: u.costUsd };
+}
+const priceOf = (m: any) => num(m.cost?.input) + num(m.cost?.output);
+
 /** The test call of the page: a model of `provider` asked for a word, within the shared limits. The models an admin
- *  allowed come first, then the others, the cheapest first each; a model that does not answer (a subscription's
- *  sign-in does not reach every model its catalog lists) is noted and the next is tried, at most four. What answered,
- *  what all the calls used, and the models that did not answer with their errors. */
+ *  allowed come first, then the others, the cheapest first each, and none the reach check found out of reach; a model
+ *  that does not answer is noted and the next is tried, at most four. What answered, what all the calls used, and the
+ *  models that did not answer with their errors. */
 export async function providerTest(provider: string): Promise<{ model: string; tokens: number; costUsd: number; failed: string[] }> {
 	const s = await sharedModel();
 	if (!s) throw new Error("model calls are off (FORUM_LLM)");
 	const avail: any[] = [...(await s.models.getAvailable(provider))];
 	if (!avail.length) throw new Error("no model of this provider answers with these credentials");
-	const price = (m: any) => num(m.cost?.input) + num(m.cost?.output);
 	const allowed = new Set(whitelist(avail).map(labelOf));
-	const order = avail.sort((a, b) => Number(allowed.has(labelOf(b))) - Number(allowed.has(labelOf(a))) || price(a) - price(b)).slice(0, 4);
+	const order = avail.sort((a, b) => Number(unreachable.has(labelOf(a))) - Number(unreachable.has(labelOf(b))) || Number(allowed.has(labelOf(b))) - Number(allowed.has(labelOf(a))) || priceOf(a) - priceOf(b)).slice(0, 4);
 	const failed: string[] = [];
 	let tokens = 0, costUsd = 0;
 	for (const model of order) {
-		if (callGate) await callGate();
-		const mustThink = model.reasoning === true && model.thinkingLevelMap?.off === null;
 		try {
-			const res: any = await s.models.completeSimple(model, { systemPrompt: "Answer with the single word OK.", messages: [{ role: "user", content: "Are you there?", timestamp: Date.now() }] }, { ...(mustThink ? { reasoning: "low", maxTokens: 16 + THINKING_ROOM } : { maxTokens: 16 }), signal: AbortSignal.timeout(mustThink ? 120_000 : 45_000) });
-			const u = usageOf(res);
-			tokens += u.total; costUsd += u.costUsd;
-			const text = (res?.content ?? []).filter((x: any) => x?.type === "text").map((x: any) => x.text).join("");
-			if (!text.trim()) throw new Error(String(res?.errorMessage ?? "empty answer"));
+			const u = await pingModel(s, model);
+			tokens += u.tokens; costUsd += u.costUsd;
 			return { model: labelOf(model), tokens, costUsd, failed };
-		} catch (e) { failed.push(`${labelOf(model)}: ${String((e as Error).message ?? e).slice(0, 160)}`); }
+		} catch (e) {
+			const u = (e as { usage?: Usage }).usage; if (u) { tokens += u.total; costUsd += u.costUsd; }
+			failed.push(`${labelOf(model)}: ${String((e as Error).message ?? e).slice(0, 160)}`);
+		}
 	}
 	throw new Error(failed.join("; ").slice(0, 300));
+}
+
+/** The reach of a sign-in (docs/forum-bedienung-plan-2026-11-29.en.md, 4.1): every model of the provider's catalog
+ *  asked for a word, the cheapest first, one after the other; which answered, and which did not with the error. */
+export async function reachCheck(provider: string): Promise<{ reached: string[]; refused: Array<{ label: string; error: string }>; tokens: number; costUsd: number }> {
+	const s = await sharedModel();
+	if (!s) throw new Error("model calls are off (FORUM_LLM)");
+	const avail: any[] = [...(await s.models.getAvailable(provider))].sort((a, b) => priceOf(a) - priceOf(b));
+	const reached: string[] = [], refused: Array<{ label: string; error: string }> = [];
+	let tokens = 0, costUsd = 0;
+	for (const model of avail) {
+		try { const u = await pingModel(s, model); tokens += u.tokens; costUsd += u.costUsd; reached.push(labelOf(model)); }
+		catch (e) {
+			const u = (e as { usage?: Usage }).usage; if (u) { tokens += u.total; costUsd += u.costUsd; }
+			refused.push({ label: labelOf(model), error: String((e as Error).message ?? e).slice(0, 300) });
+		}
+	}
+	return { reached, refused, tokens, costUsd };
+}
+
+/** Whether `provider`'s credentials here are a subscription's sign-in (pi-ai's isSubscription, e.g. ChatGPT). */
+export async function isSubscription(provider: string): Promise<boolean> {
+	const s = await sharedModel();
+	if (!s) return false;
+	const p = (s.models as any).getProviders?.().find((x: any) => x.id === provider);
+	if (!p?.auth?.oauth?.isSubscription) return false;
+	try { return (await (s.models as any).checkAuth(provider))?.type === "oauth"; } catch { return false; }
 }
 
 /** Every model with credentials, for the admin's choice: label, provider, id, name; and what is allowed now. */
@@ -143,6 +188,7 @@ export async function adminModels(): Promise<AdminModels> {
 		enabled: true, on, custom: allowedLabels !== null,
 		models: avail.map((m) => ({ label: labelOf(m), provider: String(m.provider), id: String(m.id), name: String(m.name ?? m.id) })).sort((a, b) => a.provider.localeCompare(b.provider) || a.id.localeCompare(b.id)),
 		allowed: whitelist(avail).map(labelOf),
+		...(unreachable.size ? { unreachable: [...unreachable].filter(([l]) => avail.some((m) => labelOf(m) === l)).map(([label, r]) => ({ label, ...r })) } : {}),
 	};
 }
 

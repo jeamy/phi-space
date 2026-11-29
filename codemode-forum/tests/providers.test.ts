@@ -96,7 +96,7 @@ test("a key login through every kind of prompt; the key crosses sealed and is no
 		await call(c.srv, "/admin/providers/answer", { loginId: jobId, promptId: q3.promptId, value: key });
 		const done = await until("the login done", async () => { const l = await loginOf(c.srv, jobId); return l && l.state !== "running" ? l : null; });
 		assert.equal(done.state, "done", done.error);
-		assert.deepEqual(await until("the stored key", async () => (await testProvider(c.srv))?.stored && (await testProvider(c.srv))), { id: "forum-test", name: "FORUM test provider", models: 1, apiKey: "Test key", oauth: "Sign in with the test account", state: { type: "api_key", source: "stored credential" }, stored: true });
+		assert.deepEqual(await until("the stored key", async () => (await testProvider(c.srv))?.stored && (await testProvider(c.srv))), { id: "forum-test", name: "FORUM test provider", models: 2, apiKey: "Test key", oauth: "Sign in with the test account", state: { type: "api_key", source: "stored credential" }, stored: true });
 		// the key is in the model process's file (mode 600), and in no file of the space
 		assert.equal(statSync(c.authFile).mode & 0o777, 0o600);
 		assert.equal(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].key, key);
@@ -116,10 +116,10 @@ test("a key login through every kind of prompt; the key crosses sealed and is no
 		assert.equal(failed.state, "failed");
 		assert.match(failed.error, /is not a test key/);
 		assert.ok(!failed.error.includes(wrong) && !failed.error.includes(wrong.slice(-12)), failed.error);
-		// the test call: a few tokens of the cheapest model, booked
+		// the test call: a few tokens of the cheapest model (a key reaches "wide"), booked
 		const t = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "test" })).json.jobId;
 		const r = await until("the test result", async () => ((await call(c.srv, "/admin/providers")).json.results as any[]).find((x) => x.jobId === t));
-		assert.deepEqual([r.ok, r.model], [true, "forum-test/echo"], r.error);
+		assert.deepEqual([r.ok, r.model], [true, "forum-test/wide"], r.error);
 		// removed: the provider has no credentials, the file no key; the audit names every step, never the key
 		const out = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "logout" })).json.jobId;
 		await until("the removal", async () => ((await call(c.srv, "/admin/providers")).json.results as any[]).find((x) => x.jobId === out)?.ok);
@@ -143,7 +143,8 @@ test("a sign-in: its link, its device code, a pasted code; a refreshed token is 
 		assert.deepEqual(events, [{ type: "auth_url", url: "https://auth.example.invalid/authorize?client=forum", instructions: "Open the link and sign in" }, { type: "device_code", userCode: "WXYZ-1234", verificationUri: "https://auth.example.invalid/device", expiresInSeconds: 600 }]);
 		await call(c.srv, "/admin/providers/answer", { loginId: jobId, promptId: q.promptId, value: "code-ok" });
 		assert.equal((await until("signed in", async () => { const l = await loginOf(c.srv, jobId); return l && l.state !== "running" ? l : null; })).state, "done");
-		assert.equal(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].refresh, "refresh-1");
+		// (the reach check after the sign-in may have used the token already: it expired at once, so it was refreshed)
+		assert.match(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].refresh, /^refresh-[12]$/);
 		// the sign-in named this installation by the ID kept beside the credential file
 		const device = readFileSync(join(dirname(c.authFile), "device-id"), "utf8").trim();
 		assert.equal(JSON.parse(readFileSync(c.authFile, "utf8"))["forum-test"].device, device);
@@ -202,4 +203,38 @@ test("a sign-in whose only callback is this machine's own: the page says the err
 	assert.equal(localRedirect("https://a.example/authorize"), null);
 	assert.equal(localRedirect("not a url"), null);
 	assert.equal(localRedirect(undefined), null);
+});
+
+test("a subscription's sign-in: what it reaches of its catalog is checked and kept across a restart, the test asks a reached model, and the administrator checks again", async () => {
+	const c = await setUp();
+	try {
+		let proc = await procWith(c.srv);
+		const { jobId } = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "login", auth: "oauth" })).json;
+		await call(c.srv, "/admin/providers/answer", { loginId: jobId, promptId: (await question(c.srv, jobId, 0)).promptId, value: "code-ok" });
+		// right after the sign-in: every model of the catalog asked, the cheapest first
+		const reach = await until("the reach after the sign-in", async () => (await c.stack.space.readIfExists({ type: "ProviderReach", fields: { provider: "forum-test" } }, 0))?.fields as any);
+		assert.deepEqual([reach.reached, reach.refused.map((x: any) => [x.label, x.cause])], [["forum-test/echo"], [["forum-test/wide", "catalog"]]]);
+		assert.match(reach.refused[0].error, /not supported when using Codex/);
+		const view = await until("the provider marked a subscription", async () => { const v = await testProvider(c.srv); return v?.subscription ? v : null; });
+		assert.equal(view.subscription, true);
+		// the test asks a reached model, though the other is cheaper
+		const t = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "test" })).json.jobId;
+		const tested = await until("the test", async () => ((await call(c.srv, "/admin/providers")).json.results as any[]).find((x) => x.jobId === t));
+		assert.deepEqual([tested.ok, tested.model, tested.failed], [true, "forum-test/echo", undefined]);
+		// a key is no subscription: its reach is not checked
+		const key = await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "nope", kind: "reach" });
+		assert.equal(key.status, 400);
+		// a new process on the same file keeps the reach, and the administrator checks again: one entry, replaced
+		await c.stack.kill(c.model);
+		await c.stack.model({ fakes: true, providers: true, authFile: c.authFile, env: { FORUM_LLM: "1" } });
+		proc = await until("the new process", async () => ((await call(c.srv, "/admin/providers")).json.procs as any[]).find((p) => p.procId !== proc.procId && p.providers.some((x: any) => x.id === "forum-test" && x.subscription)));
+		const r = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "reach" })).json.jobId;
+		const done = await until("the reach job", async () => ((await call(c.srv, "/admin/providers")).json.results as any[]).find((x) => x.jobId === r));
+		assert.deepEqual([done.ok, done.kind, done.reached, done.refused], [true, "reach", 1, 1]);
+		const rows = await c.stack.space.readAll({ type: "ProviderReach", fields: { provider: "forum-test" } }, { limit: 5 });
+		assert.equal(rows.length, 1);
+		assert.ok((rows[0]!.fields as any).ts > reach.ts);
+		// booked as the administrator's, kind reach
+		assert.ok((await c.stack.space.readAll({ type: "Spend", fields: { kind: "reach" } }, { limit: 10 })).length >= 2);
+	} finally { await tearDown(c); }
 });
