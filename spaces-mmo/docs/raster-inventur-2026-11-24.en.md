@@ -1028,10 +1028,20 @@ For the cut's own window the steps that count are:
 - **The check before the backup reads past a held Handover.** A world worker takes a Handover in a transaction of 60 s (`carryOne`, `server/engine/transfer.ts`) and tries again every second while the other region cannot be reached. Once that worker is stopped, its last transaction hides the Handover from every read until it lapses. The check at once and the one 35 s later found nothing; the one 65 s later found it. The migration refuses the store in any case, since a fresh space sees the entry. The check now runs more than 60 s after the world workers stop (plan section 5, step 2).
 - **The Rust web wrote what it keeps for good with a lease of an hour** (b54cc68). `accounts.rs`, `admin.rs` and `chat.rs` had a `FOREVER` of their own, -1, which is `Lease.ANY`: the space's default of an hour.
   - The step 1 player's credential was gone after that hour, so in a first run the player could not log in to the new line. Its registration took the name anew, as a second account.
-  - Also hit: the names lock (once it lapses, every registration answers 503 until the accounts space restarts and seeds it again), aliases, a registered account and its character, chat groups, members and keys, and an operator's settings.
-  - They now use `phi_json::FOREVER`. `tests/leases.test.ts` reads the leases from the spaces' change streams in both webs.
-  - On the copies of 2026-11-27 no account is hit. The 3 registered players' credentials last forever (written by the TypeScript web), and no registered account lacks one. Of the other 95 accounts all are NPCs. The accounts store's change log reaches back four hours and holds no write of a one-hour lease.
-  - The images on big still have the defect until the cut. A registration there after 2026-11-27 lapses after an hour.
+  - Also hit:
+    - the names lock: once it lapses, every registration answers 503 until the accounts space restarts and seeds it again (`mmo-space` `locks: ["names"]`);
+    - a new guest's character and actor token, which the world keeps only by rewriting them while the guest plays;
+    - an alias, and with it what the player owns (sites, buildings, beds, fields, trees, estates, listings, wanted entries are rewritten with the new name, `rename_owned`);
+    - a registered account and its character, an admin's account;
+    - chat groups, members and keys;
+    - an operator's settings.
+  - They now use `phi_json::FOREVER`. `tests/leases.test.ts` reads the leases from the spaces' change streams in both webs. The Rust web of 3111414 fails it on both spaces, the guest's character and token included.
+  - On the copies of 2026-11-27, production was hit once:
+    - Of the 2 guests, both created after the Rust web went live on big (2026-11-12), the one of 2026-11-21 has neither its character nor its token left in any region; only its account, with its own lease of 7 days, remains. The other has both, rewritten by the world.
+    - The 3 registered players were registered before (2026-10-26 to 2026-11-05) by the TypeScript web, and their credentials last forever. The other 95 accounts are NPCs.
+    - The one alias dates from the TypeScript web.
+    - The accounts store's change log reaches back four hours and holds no write of a one-hour lease.
+  - The images on big still have the defect until the cut. Every guest started there, every registration and every alias lapses an hour later unless the world happens to rewrite it.
 
 **What the cut takes from it.**
 - Every mmo process gets `SPACES_MMO_GRID_SCALE=2`; `world.json` names no scale, so without it a process runs at 1. Every codemode-chat process gets `CODEMODE_GRID_SCALE=2`: nano's space and judge, and big's codemode roles.

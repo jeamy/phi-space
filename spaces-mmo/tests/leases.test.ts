@@ -55,10 +55,14 @@ test("the web writes what it keeps FOREVER: credentials, the names lock, aliases
 		const kept = (types: string[]) => (r: { type: string; fields: Record<string, unknown> }) => types.includes(r.type) && !(r.type === "Credential" && r.fields.state === "pending");
 		assert.ok(accounts.some((r) => r.type === "Credential" && r.fields.state === "active"), "an active credential was written");
 		assert.ok(accounts.some((r) => r.type === "NameAlias"), "an alias was written");
-		assert.deepEqual(short(accounts, kept(["Credential", "NameAlias", "Lock"])), [], "kept for good in the accounts' space");
 		assert.ok(world.some((r) => r.type === "Setting" && r.fields.key === "llm.perMin"), "the setting was written");
+		assert.ok(world.some((r) => r.type === "Character" && r.fields.guest === true), "a guest's character was written");
+		// a guest's account has a lease of its own (SPACES_MMO_GUEST_TTL_MS); its character and token do not
 		const registered = (r: { type: string; fields: Record<string, unknown> }) => r.type !== "Account" || r.fields.guest === false;
-		assert.deepEqual(short(world, (r) => kept(["Account", "Character", "ActorToken", "Setting"])(r) && registered(r)), [], "kept for good in the world's space");
+		assert.deepEqual({
+			accounts: short(accounts, kept(["Credential", "NameAlias", "Lock"])),
+			world: short(world, (r) => kept(["Account", "Character", "ActorToken", "Setting"])(r) && registered(r)),
+		}, { accounts: [], world: [] }, "kept for good");
 		await admin.leave(); await guest.leave();
 	} finally { await srv.close(); }
 });
