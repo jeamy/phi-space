@@ -977,3 +977,65 @@ In 3D the figure falls short by two taps (22 and 47 of the scatter). They lie ab
 *Found, not changed.* Chrome on Android adjusts a tap to a nearby button: the map's canvas has no click handler of its own, so a tap a few pixels beside the sign of an exit outside the picture (`.map-edge`, "← Fischerdorf") went to the sign, and the own figure walked to that exit. Twice at scale 2 in 2D. It is also how the figure left the room during the measurement (Fischerdorf, Nebelholm, Klippenkopf). The page's own picking and `elementFromPoint` see the canvas there.
 
 An earlier series aimed at NPCs (Ines at scale 1, Hinnerk at scale 2, who walks off to fetch wood) compared different scenes and is not counted.
+
+## 10. The migration rehearsal (phase 4)
+
+On 2026-11-29 the operating sequence of plan section 5 ran locally on copies of the production stores: big's four region stores and nano's accounts store (copies of 2026-11-27), and nano's codemode-chat Space (copy of 2026-11-28). It included an interruption, a repetition, restarts and the restore. Nothing ran on `big` or `nano`.
+
+**Setup.**
+- **The old line** is what the servers run: the mmo images of big, built from a git archive of bc982e9 (web, world, npc, model), with the accounts space of nano's 76433c4, and codemode-chat's space and judge of 76433c4.
+- **The new line** is b54cc68 at `SPACES_MMO_GRID_SCALE=2` and `CODEMODE_GRID_SCALE=2`.
+- Both lines are built with the `production-rust` target, under tags of their own (`phi-reh-mmo:<commit>`, `phi-reh-codemode:<commit>`).
+- The stack is the servers' compose files of each line. Compose projects of their own, with their own volumes. Ports on loopback only. Model calls off (`SPACES_MMO_LLM=0`, no credentials mounted). `restart: "no"`.
+- The migration scripts ran from the checkout against the spaces' TCP ports.
+
+The scripts, logs and copies are kept outside the repository. One clean pass of every step took 21 minutes.
+
+**The sequence and what each step showed.** The durations are from the clean pass and include the scripts' own waits.
+
+| Step | Duration | Result |
+| --- | --- | --- |
+| 1 · The old line on the copies | 14.5 s start | Every role up. A new player registers and walks a room and back. |
+| 2a · Stopped in the wrong order | 11.2 s | World and npc workers first, while a player steps: 4 `Intent` entries are left in west. |
+| 2b · The old line again | 60.5 s | The Intents are gone: they lapse with their lease of 30 s (`model-host.ts`). |
+| 2c · Stopped in the cut's order | 7.6 s | web, then npc and model, the world workers until nothing is pending (empty at the first check), then the world workers and the spaces. No Handover, no Intent. |
+| 2d · Backup | 3.0 s | Copies of the stopped volumes with their SHA-256 sums. |
+| 2e · A Handover left behind | 214.3 s | nord's space stopped while a player crosses from the Klippenkopf to Möwenstrand: the crossing stays a `Handover` in west. Then the cut's stop. |
+| 2f · The way out | 51.1 s | The old line running again finishes the crossing: the player is in Möwenstrand, nothing pending. |
+| 3e · The copy with the Handover | 129.6 s | west refused with the Handover's ID and the player's name ("a region handover not completed: finish it with the world running at scale 1"); the other three migrate. |
+| 3a · The copy of 2a | 140.7 s | The Intents have lapsed by then; it migrates. |
+| 3b · Killed in its batches | 175.8 s | All four regions get the footprint migration. Then the grid migration of west is killed (`-9`) 0.4 s after "GridFormat gridScale 2 running". A second run is refused ("was cut off … restore the store from its backup"), and so is the new world worker ("has not finished (GridFormat state running)"). The target, rebuilt from the same backup, migrates. |
+| 3c · A second run | 14.5 s | `migrate:grid` says "already" in every region; `migrate:footprints` says "refused" (the store is in the footprint format), not "already". |
+| 3d · A second target from the same backup | 88.5 s | Migrated independently, the same state in all four regions, entry by entry with their IDs. The space process's own `Process` row differs. In ost two `Notice` entries are missing, whose leases ended between the two dumps, 100 s apart. |
+| 3f · codemode-chat | 20.3 + 8.1 + 24.8 + 56.3 s | Judge, then space, stopped and backed up; `--check`, then the migration: 0 entries changed, 22 `BotRoom` taken, GridFormat complete; a second run "already". The new judge at 2 runs on it; at 1 it stops ("the Space is at gridScale 2, this process at 1: set CODEMODE_GRID_SCALE=2"). |
+| 4a, 4b · Release, the new line | 4.5 s, 41.7 s | Target copies into the live volumes; every role up, the four world workers "ready". |
+| 4c · The loader twice | 44.9 s | The world workers restarted twice, each time "ready" in all four regions. |
+| 4d · The player of step 1 | 2.1 s | Login only: the same character, `hello` with gridScale 2 and protocol 2. The accounts store is taken unchanged. |
+| 4e · Across a region boundary and back | 45.1 s | A new player walks from Graue Bucht (west) over the Klippenkopf's footbridge to Möwenstrand (nord) and back to Graue Bucht. |
+| 5a · Restore | 15.0 s | The new line stopped; the backups of 2d back into the volumes, with the backup's checksums. |
+| 5b · The new line on the restore | 27.7 s | The new world worker stops: "the store is in the legacy grid format … migrate it first". |
+| 5c · The old line on the restore | 45.7 s | Every role up; the player of step 1 logs in to the same character and plays. |
+
+For the cut's own window the steps that count are:
+- stopping (2c): 7.6 s;
+- the backup of the stopped volumes (2d): 3.0 s;
+- both migrations of all four regions, target included (3d): 88.5 s;
+- codemode-chat's migration: 24.8 s;
+- starting the new line (4b): 41.7 s.
+
+**Found and fixed.**
+- **The quiesce order.** In the cut's order as first written (web, then all workers at once), 6 Intents were left in west and 3 in ost: the npc workers write them, and the world workers were gone before running them. The order is now: web, then npc and model, then the world workers until nothing is pending, then the world workers and the spaces (plan section 5, step 2).
+- **The check before the backup reads past a held Handover.** A world worker takes a Handover in a transaction of 60 s (`carryOne`, `server/engine/transfer.ts`) and tries again every second while the other region cannot be reached. Once that worker is stopped, its last transaction hides the Handover from every read until it lapses. The check at once and the one 35 s later found nothing; the one 65 s later found it. The migration refuses the store in any case, since a fresh space sees the entry. The check now runs more than 60 s after the world workers stop (plan section 5, step 2).
+- **The Rust web wrote what it keeps for good with a lease of an hour** (b54cc68). `accounts.rs`, `admin.rs` and `chat.rs` had a `FOREVER` of their own, -1, which is `Lease.ANY`: the space's default of an hour.
+  - The step 1 player's credential was gone after that hour, so in a first run the player could not log in to the new line. Its registration took the name anew, as a second account.
+  - Also hit: the names lock (once it lapses, every registration answers 503 until the accounts space restarts and seeds it again), aliases, a registered account and its character, chat groups, members and keys, and an operator's settings.
+  - They now use `phi_json::FOREVER`. `tests/leases.test.ts` reads the leases from the spaces' change streams in both webs.
+  - On the copies of 2026-11-27 no account is hit. The 3 registered players' credentials last forever (written by the TypeScript web), and no registered account lacks one. Of the other 95 accounts all are NPCs. The accounts store's change log reaches back four hours and holds no write of a one-hour lease.
+  - The images on big still have the defect until the cut. A registration there after 2026-11-27 lapses after an hour.
+
+**What the cut takes from it.**
+- Every mmo process gets `SPACES_MMO_GRID_SCALE=2`; `world.json` names no scale, so without it a process runs at 1. Every codemode-chat process gets `CODEMODE_GRID_SCALE=2`: nano's space and judge, and big's codemode roles.
+- The arena on big (a `phi-spaces-mmo:prod` image of 2026-11-16) starts a fresh world per bot and moves to the new line with the rest.
+- The NPC dialogue stores (`mmo-agent-data`, one per region) hold conversation history and no cells; they are kept as they are.
+- Leases are absolute times. A backup restored later than planned loses what lapsed in between, as a running store would.
+- A player whose crossing is held by a Handover is not lost: the old line running again finishes it before the next backup (2f).
