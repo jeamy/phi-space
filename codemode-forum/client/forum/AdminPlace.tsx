@@ -27,7 +27,7 @@ const A = {
 		llmOff: "Modellaufrufe sind in diesem Prozess aus (FORUM_LLM): Anmelden geht, Testen nicht.", running: "Anmeldung läuft", cancel: "Abbrechen", send: "Senden", answer: "Antwort",
 		openLink: "Link öffnen", deviceCode: "Gib diesen Code dort ein:",
 		localBack: (host: string) => `Nach der Anmeldung schickt der Anbieter deinen Browser an ${host}. Diese Adresse gibt es nur bei dem Programm, das sich anmeldet, nicht bei dir: dein Browser zeigt dann eine Fehlerseite wie „Verbindung abgelehnt“. Das ist so gewollt. Kopiere die ganze Adresse aus der Adresszeile dieser Fehlerseite und füge sie unten ein.`,
-		pasteHere: "Adresse der Fehlerseite (beginnt mit http://localhost…)", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …",
+		pasteHere: "Adresse der Fehlerseite (beginnt mit http://localhost…)", done: "Angemeldet.", failed: "Nicht angemeldet:", waiting: "Wartet auf den Modell-Prozess …", testing: (sec: number) => `Testet den Zugang mit einem kurzen Aufruf … (${sec} s)`, reaching: (sec: number) => `Prüft, welche Modelle diese Anmeldung erreicht: jedes mit einem kurzen Aufruf … (${sec} s)`,
 		testOk: (m: string, ms: number) => `Antwortet (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test fehlgeschlagen:", notReached: "Nicht erreicht:", removed: "Zugang entfernt.",
 		reach: "Erreichbarkeit neu prüfen", reachOk: (n: number, m: number) => `Geprüft: ${n} Modelle erreichbar, ${m} nicht.`, unreachable: (n: number) => `mit dieser Anmeldung nicht erreichbar (${n})`,
 		research: "Recherche", researchOn: "Die Modelle dürfen im Web suchen (wo der Raum es erlaubt)", researchDay: (n: number) => `Höchstens ${n} Suchen am Tag für alle Räume zusammen (FORUM_SEARCH_PER_DAY).`,
@@ -42,7 +42,7 @@ const A = {
 		llmOff: "Model calls are off in this process (FORUM_LLM): signing in works, testing does not.", running: "Login in progress", cancel: "Cancel", send: "Send", answer: "Answer",
 		openLink: "Open the link", deviceCode: "Enter this code there:",
 		localBack: (host: string) => `After signing in, the provider sends your browser to ${host}. That address exists only for the program signing in, not on your computer, so your browser shows an error page such as "connection refused". That is expected: copy the whole address from that page's address bar and paste it below.`,
-		pasteHere: "Address of the error page (starts with http://localhost…)", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …",
+		pasteHere: "Address of the error page (starts with http://localhost…)", done: "Signed in.", failed: "Not signed in:", waiting: "Waiting for the model process …", testing: (sec: number) => `Testing the access with a short call … (${sec} s)`, reaching: (sec: number) => `Checking which models this sign-in reaches, each with a short call … (${sec} s)`,
 		testOk: (m: string, ms: number) => `Answers (${m}, ${(ms / 1000).toFixed(1)} s)`, testBad: "Test failed:", notReached: "Not reached:", removed: "Access removed.",
 		reach: "Check the reach again", reachOk: (n: number, m: number) => `Checked: ${n} models reachable, ${m} not.`, unreachable: (n: number) => `not reachable with this sign-in (${n})`,
 		research: "Research", researchOn: "The models may search the web (where the room allows it)", researchDay: (n: number) => `At most ${n} searches a day for all rooms together (FORUM_SEARCH_PER_DAY).`,
@@ -58,26 +58,36 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 	const a = A[lang];
 	const [st, setSt] = useState<State | null>(null);
 	const [err, setErr] = useState("");
+	// the tests and reach checks started here: the model process takes a job at once, so the page keeps it until its
+	// result is there (at most five minutes) and says meanwhile what is being done
+	const [started, setStarted] = useState<Started[]>([]);
 	const load = () => api<State>("/admin/providers").then(setSt).catch((e) => setErr((e as Error).message));
-	// read again every two seconds while a login runs or a job waits, every ten otherwise
-	const busy = !!st && (st.logins.some((l) => l.state === "running") || st.pending.length > 0);
+	const open = st ? started.filter((x) => !st.results.some((r) => r.jobId === x.jobId) && Date.now() - x.since < 300_000) : started;
+	// read again every two seconds while a login runs or a job waits or runs, every ten otherwise
+	const busy = !!st && (st.logins.some((l) => l.state === "running") || st.pending.length > 0 || open.length > 0);
 	useEffect(() => {
 		void load();
 		const timer = setInterval(() => { if (document.visibilityState === "visible") void load(); }, busy ? 2000 : 10_000);
 		return () => clearInterval(timer);
 	}, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 	const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await load(); } catch (e) { setErr((e as Error).message); } };
-	const job = (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => act(() => api("/admin/providers/job", { procId, provider, kind, ...(auth ? { auth } : {}) }));
+	const job = (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => act(async () => {
+		const since = Date.now();
+		const { jobId } = await api<{ jobId: string }>("/admin/providers/job", { procId, provider, kind, ...(auth ? { auth } : {}) });
+		if (kind === "test" || kind === "reach") setStarted((s) => [...s.filter((x) => Date.now() - x.since < 300_000), { jobId, procId, provider, kind, since }]);
+	});
+	// the newest finished reach check: the list of allowed models reads its models again
+	const reachAt = st ? Math.max(0, ...st.results.filter((r) => r.kind === "reach").map((r) => r.ts)) : 0;
 	return (
 		<>
 			<section className="fp-card">
 				<h2>{a.providers}</h2>
 				{!st ? <Skeleton label={p.loading} lines={4} /> : !st.procs.length ? <p className="fp-empty">{a.noProcs}</p> : st.procs.map((proc) => (
-					<Providers key={proc.procId} lang={lang} proc={proc} st={st} job={job} act={act} many={st.procs.length > 1} />
+					<Providers key={proc.procId} lang={lang} proc={proc} st={st} open={open} job={job} act={act} many={st.procs.length > 1} />
 				))}
 				{err ? <p className="fp-error" role="alert">{err}</p> : null}
 			</section>
-			<Allowed lang={lang} p={p} />
+			<Allowed lang={lang} p={p} reachAt={reachAt} />
 			<ResearchCard lang={lang} p={p} />
 			<SetsCard lang={lang} p={p} />
 			<LimitsCard lang={lang} p={p} />
@@ -85,7 +95,9 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 	);
 }
 
-function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc; st: State; job: (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
+type Started = { jobId: string; procId: string; provider: string; kind: "test" | "reach"; since: number };
+
+function Providers({ lang, proc, st, open, job, act, many }: { lang: Lang; proc: Proc; st: State; open: Started[]; job: (procId: string, provider: string, kind: "login" | "logout" | "test" | "reach", auth?: "api_key" | "oauth") => Promise<void>; act: (fn: () => Promise<unknown>) => Promise<void>; many: boolean }) {
 	const a = A[lang];
 	const [filter, setFilter] = useState("");
 	const f = filter.trim().toLowerCase();
@@ -94,7 +106,8 @@ function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc;
 	const row = (x: View) => {
 		const login = st.logins.find((l) => l.procId === proc.procId && l.provider === x.id);
 		const result = st.results.find((r) => r.procId === proc.procId && r.provider === x.id);
-		const waiting = st.pending.some((j) => j.procId === proc.procId && j.provider === x.id);
+		const mine = open.find((j) => j.procId === proc.procId && j.provider === x.id);
+		const waiting = st.pending.some((j) => j.procId === proc.procId && j.provider === x.id) || !!mine;
 		const running = login?.state === "running";
 		return (
 			<li key={x.id} className="fp-provider">
@@ -109,9 +122,9 @@ function Providers({ lang, proc, st, job, act, many }: { lang: Lang; proc: Proc;
 					{x.subscription ? <Act label={`${a.reach}: ${x.name}`} tip="reach" lang={lang} disabled={!proc.llm || running || waiting} onClick={() => void job(proc.procId, x.id, "reach")}>{a.reach}</Act> : null}
 					{x.stored ? <Act kind="danger" label={`${a.remove}: ${x.name}`} tip="providerremove" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "logout")}>{a.remove}</Act> : null}
 				</div>
-				{waiting ? <p className="fp-meta" role="status">{a.waiting}</p> : null}
+				{mine && !st.pending.some((j) => j.jobId === mine.jobId) ? <p className="fp-meta fp-working" role="status">{(mine.kind === "reach" ? a.reaching : a.testing)(Math.round((Date.now() - mine.since) / 1000))}</p> : waiting ? <p className="fp-meta fp-working" role="status">{a.waiting}</p> : null}
 				{login ? <LoginBox lang={lang} login={login} act={act} /> : null}
-				{result && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.kind === "reach" ? (result.ok ? a.reachOk(result.reached ?? 0, result.refused ?? 0) : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
+				{result && !mine && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.kind === "reach" ? (result.ok ? a.reachOk(result.reached ?? 0, result.refused ?? 0) : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}
 			</li>
 		);
 	};
@@ -172,7 +185,7 @@ function LoginBox({ lang, login, act }: { lang: Lang; login: Login; act: (fn: ()
 
 type AdminModels = { enabled: boolean; on: boolean; models: Array<{ label: string; provider: string; id: string; name: string }>; allowed: string[]; custom: boolean; unreachable?: Array<{ label: string; cause: string; error: string }> };
 
-function Allowed({ lang, p }: { lang: Lang; p: PageText }) {
+function Allowed({ lang, p, reachAt }: { lang: Lang; p: PageText; reachAt: number }) {
 	const a = A[lang];
 	const [m, setM] = useState<AdminModels | null>(null);
 	const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -180,6 +193,8 @@ function Allowed({ lang, p }: { lang: Lang; p: PageText }) {
 	const [msg, setMsg] = useState("");
 	const take = (x: AdminModels) => { setM(x); setChosen(new Set(x.allowed)); setOn(x.on); };
 	useEffect(() => { api<AdminModels>("/admin/models").then(take).catch((e) => setMsg((e as Error).message)); }, []);
+	// after a reach check the models and which are not reached change; the ticks not yet saved stay
+	useEffect(() => { if (reachAt) api<AdminModels>("/admin/models").then(setM).catch((e) => setMsg((e as Error).message)); }, [reachAt]);
 	const off = useMemo(() => new Map((m?.unreachable ?? []).map((x) => [x.label, x])), [m]);
 	const groups = useMemo(() => { const g = new Map<string, AdminModels["models"]>(); for (const x of m?.models ?? []) g.set(x.provider, [...(g.get(x.provider) ?? []), x]); return [...g.entries()]; }, [m]);
 	const save = (allowed: string[] | null) => api<AdminModels>("/admin/models", { allowed, on }).then((x) => { take(x); setMsg(a.saved); }).catch((e) => setMsg((e as Error).message));
