@@ -28,11 +28,20 @@ export function persistentSpaceLimits(env: Readonly<Record<string, string | unde
 	const maxClaimBytes = bytes("FORUM_MAX_CLAIM_MIB", 1024);
 	const maxDocBytes = bytes("FORUM_MAX_DOC_MIB", 1280);
 	if (maxDocBytes <= maxClaimBytes) throw new Error("FORUM_MAX_DOC_MIB must exceed FORUM_MAX_CLAIM_MIB");
-	return { maxClaimBytes, maxDocBytes };
+	return { maxClaimBytes, maxDocBytes, ...retentionLimits(env) };
+}
+
+/** Tests only (unset in production, the core's defaults: 4 MiB, 24 h): how many KiB of changes the space keeps
+ *  (FORUM_MAX_LOG_KIB) and how long a decided call's answer (FORUM_CLAIM_RESULT_S). An encrypted room's plain text
+ *  written before it was encrypted stays in both until they pass (compact-store.ts). */
+export function retentionLimits(env: Readonly<Record<string, string | undefined>> = process.env): { maxLogBytes?: number; claimResultMs?: number } {
+	const n = (name: string) => { const raw = env[name]?.trim(); if (!raw) return undefined; const v = Number(raw); if (!Number.isSafeInteger(v) || v < 1) throw new Error(`${name} must be a positive integer`); return v; };
+	const log = n("FORUM_MAX_LOG_KIB"), claim = n("FORUM_CLAIM_RESULT_S");
+	return { ...(log ? { maxLogBytes: log * 1024 } : {}), ...(claim ? { claimResultMs: claim * 1000 } : {}) };
 }
 
 export async function startSpaceHost(o: { listen?: string; dbPath?: string | null } = {}) {
-	const capacity = o.dbPath ? persistentSpaceLimits() : {};
+	const capacity = o.dbPath ? persistentSpaceLimits() : retentionLimits();
 	// the store of the space (no agent tools: every process reaches the space over the socket)
 	const harness = o.dbPath ? await (async () => { await mkdir(dirname(o.dbPath!), { recursive: true }); return openSqliteHost(o.dbPath!); })() : openOwnMemoryHost();
 	const stopService = await startService(harness, ctx, { watchDebounceMs: 50 });

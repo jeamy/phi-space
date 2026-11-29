@@ -118,7 +118,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						{!canWrite ? (block ? <p className="fp-meta">{p.viewer}</p> : null) : <NewTask lang={lang} p={p} t={t} rid={rid} open={!block} linked={!!snap.link} others={blocks.filter((b) => b.doc).map((b) => ({ blockId: b.blockId, label: `${b.name ?? firstLine(b.brief, 50)}${b.accepted ? ` · ${p.isAccepted(b.accepted.version)}` : ` · ${p.isDraft}`}` }))} act={act} onMade={(id) => { setFocus(id); setTableSel(null); }} />}
 						{runHere ? <RunPanel t={t} locale={locale} runHere={runHere} table={table} answers={answers} /> : null}
 						{canWrite && block ? <StartRun key={JSON.stringify(snap.defaults ?? {})} lang={lang} p={p} t={t} rid={rid} blockId={block.blockId} available={available} limits={limits} defaults={snap.defaults ?? {}} active={!!run?.active} act={act} /> : null}
-						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !blocks.length ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
+						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomLinkForm lang={lang} p={p} rid={rid} act={act} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
 						{msg ? <p className="fp-error" role="alert">{msg}</p> : null}

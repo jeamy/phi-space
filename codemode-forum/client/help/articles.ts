@@ -222,7 +222,7 @@ Wen du dazuholst, lädst du über seine ID ein. Die Person findet sie unter „D
 
 Siehe [Jemanden einladen](help.topic.signing_in#invite).
 
-Soll nur, wer im Raum ist, seinen Inhalt lesen können, verschlüsselst du den Raum jetzt, solange er noch leer ist: Unter „Tisch“ öffnest du „Raum verschlüsseln“, legst dein Raum-Passwort fest und wählst „Verschlüsseln“. Wer dazukommt, legt unter „Einstellungen“ sein eigenes Raum-Passwort fest. Ein verschlüsselter Raum öffnet sich nur mit diesem Passwort; vergessen kann es niemand wiederherstellen. Siehe [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
+Soll nur, wer im Raum ist, seinen Inhalt lesen können, verschlüsselst du den Raum am besten jetzt, solange er noch leer ist (später geht es auch, nur nicht während eines Laufs): Unter „Tisch“ öffnest du „Raum verschlüsseln“, legst dein Raum-Passwort fest und wählst „Verschlüsseln“. Wer dazukommt, legt unter „Einstellungen“ sein eigenes Raum-Passwort fest. Ein verschlüsselter Raum öffnet sich nur mit diesem Passwort; vergessen kann es niemand wiederherstellen. Siehe [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
 
 ## 3 Einen Workspace verbinden {#workspace}
 
@@ -338,7 +338,7 @@ You invite whoever you bring in by their ID. The person finds it at "Your ID for
 
 See [Inviting someone](help.topic.signing_in#invite).
 
-If only the people in the room should be able to read its contents, encrypt the room now, while it is still empty: under "Table" you open "Encrypt the room", set your room password and choose "Encrypt". Whoever joins sets their own room password under "Settings". An encrypted room opens only with that password; forgotten, nobody can recover it. See [Encrypted rooms](help.topic.encrypted_rooms#overview).
+If only the people in the room should be able to read its contents, encrypt the room best now, while it is still empty (later works too, only not during a run): under "Table" you open "Encrypt the room", set your room password and choose "Encrypt". Whoever joins sets their own room password under "Settings". An encrypted room opens only with that password; forgotten, nobody can recover it. See [Encrypted rooms](help.topic.encrypted_rooms#overview).
 
 ## 3 Linking a workspace {#workspace}
 
@@ -1573,7 +1573,7 @@ Das Raum-Passwort ist ein eigenes Passwort, nicht das der Anmeldung. Dein Browse
 
 ## Einen Raum verschlüsseln {#encrypt}
 
-Wem der Raum gehört, verschlüsselt ihn unter „Raum verschlüsseln“, solange er noch keine Aufgabe hat. Das lässt sich nicht zurücknehmen. Wer schon ein Raum-Passwort hat, bekommt den Schlüssel sofort; wer später eines festlegt oder später eingeladen wird, bekommt ihn, sobald ein Mitglied den Raum das nächste Mal öffnet. Wer den Raum verlässt, verliert seinen Schlüssel.
+Wem der Raum gehört, verschlüsselt ihn unter „Raum verschlüsseln“, auch wenn er schon Aufgaben und Dateien enthält, nur nicht während eines Laufs. Was er enthält, wird dabei neu und verschlüsselt geschrieben; Zwischenstände der Modelle (Antworten, Prüfungen, Teile von Dateien, die schon verarbeitet sind) werden gelöscht. Der frühere Klartext bleibt noch eine Weile im Änderungsprotokoll des Speichers (bis neuere Änderungen ihn verdrängen) und in zwischengespeicherten Antworten (24 Stunden); danach verdichtet der Betrieb die Datei des Speichers einmal, damit auch in freien Seiten nichts bleibt. Ältere Sicherungen enthalten ihn, bis sie ablaufen. Das Verschlüsseln lässt sich nicht zurücknehmen. Wer schon ein Raum-Passwort hat, bekommt den Schlüssel sofort; wer später eines festlegt oder später eingeladen wird, bekommt ihn, sobald ein Mitglied den Raum das nächste Mal öffnet. Wer den Raum verlässt, verliert seinen Schlüssel.
 
 ## Offen und geschlossen {#open}
 
@@ -1598,7 +1598,7 @@ The room password is a password of its own, not the one you sign in with. Your b
 
 ## Encrypting a room {#encrypt}
 
-The owner of a room encrypts it under "Encrypt the room" while it has no task yet. This cannot be undone. Whoever has a room password already gets the key at once; whoever sets one later or is invited later gets it the next time a member opens the room. Whoever leaves the room loses their key.
+The owner of a room encrypts it under "Encrypt the room", also when it holds tasks and files already, only not during a run. What it holds is written anew, encrypted; the models' intermediate results (answers, checks, parts of files already processed) are deleted. The earlier plain text stays a while in the store's change log (until newer changes push it out) and in kept answers (24 hours); after that the operators compact the store's file once, so nothing stays in free pages either. Older backups hold it until they expire. Encrypting cannot be undone. Whoever has a room password already gets the key at once; whoever sets one later or is invited later gets it the next time a member opens the room. Whoever leaves the room loses their key.
 
 ## Open and closed {#open}
 

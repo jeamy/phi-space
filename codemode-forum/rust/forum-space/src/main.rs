@@ -37,6 +37,18 @@ fn instances() -> (Vec<Instance>, String) {
 		}
 		make_parent(f);
 	}
+	// `retentionLimits`: tests only, unset in production
+	if let Json::Object(o) = &mut limits {
+		for (name, key, unit) in [("FORUM_MAX_LOG_KIB", "maxLogBytes", 1024.0), ("FORUM_CLAIM_RESULT_S", "claimResultMs", 1000.0)] {
+			if let Some(raw) = env(name).map(|v| v.trim().to_owned()).filter(|v| !v.is_empty()) {
+				let v = raw.parse::<f64>().unwrap_or(f64::NAN);
+				if !(v >= 1.0 && v.trunc() == v && v * unit <= FOREVER) {
+					fail(format!("{name} must be a positive integer"));
+				}
+				o.insert(key, Json::Number(v * unit));
+			}
+		}
+	}
 	let listen = env("FORUM_LISTEN").unwrap_or_else(|| "unix:/tmp/codemode-forum-space.sock".to_owned());
 	let line = format!("[space] ready on {listen} (db {})", file.as_ref().map_or_else(|| "memory".to_owned(), |f| f.display().to_string()));
 	(vec![Instance { listen, file, peer: "peer-forum", wake_on_commit: false, max_inflight: 32, limits, locks: vec![], presence: Some("FORUM_HOST_NAME"), compact_ms: 0, task: None }], line)

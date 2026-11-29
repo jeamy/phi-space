@@ -57,7 +57,7 @@ Text wird beim Eintritt repariert: `wellFormed` ersetzt ein unpaariges Surrogat 
 Drei Vorgänge heißen ähnlich:
 
 - `host.compact()` gibt freie Seiten der SQLite-Datei zurück: `{ freedPages, converted, error? }`, im Speicher `null`. Der erste Aufruf schreibt die Datei einmal mit `VACUUM` neu, Commits warten so lange.
-- `compactErasedSqlite(path, assertExclusiveFenced)` aus `src/erasure-sqlite.ts` bereinigt eine gestoppte Datei nach einer Löschung, damit keine gelöschten Bytes in freien Seiten oder im WAL bleiben. Das Paket `phi-spaces` exportiert diese Funktion nicht; sie ist ein Werkzeug des Repositorys.
+- `compactErasedSqlite(path, assertExclusiveFenced)` aus `phi-spaces/erasure-sqlite` bereinigt eine gestoppte Datei nach einer Löschung, damit keine gelöschten Bytes in freien Seiten oder im WAL bleiben.
 - `EntryReplicationController.compact(id)` verdichtet die Historie replizierter Entries; siehe [Federation](help.api.federation_controller#parameters).
 
 ## Typische Anwendungsfälle {#use-cases}

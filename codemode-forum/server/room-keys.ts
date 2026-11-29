@@ -11,18 +11,22 @@
 // sends the key), for as long as a page of the room is connected or asked within FORUM_ROOM_OPEN_S, or a run is active.
 // Then the other processes get it too (room-grants.ts). Closed, nobody on the servers can read the room. While a room is
 // open the web process boxes its key for every person of the room who has a key but no box yet (invited before they
-// made their key, or after a new key).
+// made their key, or after a new key). Encrypting a room rewrites what it holds already (`sealRoom`); the bytes of the
+// plain entries can stay in the space's file until it is compacted (server/compact-store.ts) and in older backups.
 import { randomBytes } from "node:crypto";
 import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import { boxRoomKey, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
 import { Granter } from "./room-grants.ts";
 import { accessOf } from "./rooms.ts";
-import { holdRoomKey, PLAIN, roomCheck } from "./sealed-space.ts";
-import { takeAll, takeExisting } from "./space.ts";
+import { holdRoomKey, PLAIN, rawSpace, roomCheck } from "./sealed-space.ts";
+import { entryLeaseMs, readExisting, takeAll, takeExisting } from "./space.ts";
 
 export type UserKey = KeyBackup & { userId: string; ts: number };
 export type RoomCrypt = { session: string; check: string; by: string; ts: number };
 export type RoomKey = { session: string; userId: string; pub: string; box: Box; ts: number };
+
+/** Entries of an operation that is over when a room is encrypted: removed rather than rewritten. */
+const TRANSIENT = new Set(["LlmResult", "ScriptRequest", "ScriptResult", "CheckResult", "SourceRequest", "SourceResult", "FilesRequest", "FilesResult", "PdfPart", "PdfResult", "UploadPart", "PreviewPart"]);
 
 /** How long a room stays open after its last page asked, unless a page is connected or a run is active. */
 export const roomOpenMs = () => Math.max(60, Number(process.env.FORUM_ROOM_OPEN_S || 1800)) * 1000;
@@ -92,17 +96,49 @@ export class RoomKeeper {
 	/** A page of the room asked: it stays open. */
 	touch(room: string): void { const r = this.#open.get(room); if (r) r.seen = Date.now(); }
 
-	/** Encrypts a room that has no task yet (its owner; the rooms with contents follow in phase D). */
-	async encrypt(room: string, ownerId: string): Promise<void> {
+	/** Encrypts a room (its owner): the key is made, RoomCrypt written, and every entry of the room's contents written
+	 *  so far is rewritten sealed (`sealRoom`). Not while a run works in it. */
+	async encrypt(room: string, ownerId: string): Promise<{ sealed: number; removed: number }> {
 		if (!(await userKeyOf(this.#space, ownerId))) throw new Error("Set your room password first");
 		if (await roomCryptOf(this.#space, room)) throw new Error("The room is encrypted already");
-		// nothing of the room's contents may be there yet (rewriting a room's entries is phase D): no task, upload, line or
-		// register entry would stay readable in a room its people believe sealed
-		for (const type of Object.keys(PLAIN)) if ((await this.#space.count({ type, fields: { session: room } })) > 0) throw new Error("Only a room without contents (no task, upload or source yet) can be encrypted so far");
+		if (await readExisting(this.#space, { type: "ForumRun", fields: { session: room } }).catch(() => true)) throw new Error("A run works in this room: stop it or let it end first");
 		const key = randomBytes(32);
 		try { await this.#space.write({ type: "RoomCrypt", fields: { session: room, check: roomCheck(room, key), by: ownerId, ts: Date.now() } as never }, null, FOREVER, { unique: ["session"] }); }
 		catch (e) { if (e instanceof UniqueConflict) throw new Error("The room is encrypted already"); throw e; }
-		await this.#hold(room, key);
+		await this.#hold(room, key, false);
+		return this.sealRoom(room);
+	}
+
+	/** Rewrites the entries of an open encrypted room that are still plain (written before it was encrypted, or left
+	 *  when that was cut off: it is done again at every unlock). Each entry is taken and written sealed in one
+	 *  transaction, with the room's usual lifetime (the space keeps no lease to carry over). What belonged to an
+	 *  operation that is over (requests, answers, parts) is removed instead. Entries a transaction holds now wait for the
+	 *  next time. */
+	async sealRoom(room: string): Promise<{ sealed: number; removed: number }> {
+		if (!this.#open.has(room)) return { sealed: 0, removed: 0 };
+		const raw = rawSpace(this.#space), ttl = entryLeaseMs();
+		let sealed = 0, removed = 0;
+		for (const type of Object.keys(PLAIN)) {
+			for (let more = true; more; ) {
+				const plain = (await raw.readAll({ type, fields: { session: room } }, { limit: 200 })).filter((e) => !("_sealed" in (e.fields as object)));
+				more = plain.length > 0;
+				let moved = 0;
+				for (const e of plain) {
+					const t = await this.#space.createTransaction(30_000);
+					try {
+						const got = await raw.take({ id: e.id }, NO_WAIT, { txn: t.id });
+						if (got) {
+							if (TRANSIENT.has(type)) removed++;
+							else { await this.#space.write({ type, fields: got.fields as never }, t.id, ttl); sealed++; }
+							moved++;
+						}
+						await this.#space.commit(t.id);
+					} catch (err) { await this.#space.abort(t.id).catch(() => {}); throw err; }
+				}
+				if (!moved) more = false; // only held ones are left: the next unlock takes them
+			}
+		}
+		return { sealed, removed };
 	}
 
 	/** A member's page sends the room's key it opened: refused unless it is the room's key. */
@@ -142,11 +178,14 @@ export class RoomKeeper {
 	/** A person made their key: a box in every open room of theirs. */
 	async boxOpenRooms(): Promise<void> { for (const room of [...this.#open.keys()]) await this.boxForPeople(room); }
 
-	async #hold(room: string, key: Buffer): Promise<void> {
+	async #hold(room: string, key: Buffer, reseal = true): Promise<void> {
 		this.#open.set(room, { key, seen: Date.now() });
 		holdRoomKey(room, key);
 		await this.#granter.grant(room, key);
 		await this.boxForPeople(room);
+		// a rewriting that was cut off goes on (in the background: the unlock does not wait for it)
+		// (cut off again when the room closes or the process stops: no error then)
+		if (reseal) void this.sealRoom(room).catch((e) => { if (this.#open.has(room)) console.error("[forum] sealing a room", (e as Error).message); });
 	}
 
 	/** Closes the rooms nobody asked for within FORUM_ROOM_OPEN_S and that are not busy; renews the others' grants. */

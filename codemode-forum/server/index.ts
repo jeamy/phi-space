@@ -198,7 +198,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				if (act === "unlock") await keeper.unlock(room, (await readBody(req, 2_000)).key);
 				else if (act === "lock") await keeper.close(room);
-				else if (act === "encrypt") await keeper.encrypt(room, who.user.userId);
+				else if (act === "encrypt") { const done = await keeper.encrypt(room, who.user.userId); hub.refresh(room); return json(res, 200, { ok: true, encrypted: true, open: true, ...done }); }
 				else return json(res, 404, { error: "Not found" });
 				hub.refresh(room);
 				return json(res, 200, { ok: true, encrypted: true, open: keeper.isOpen(room) });

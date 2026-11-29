@@ -6,10 +6,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { connectSpace as rawConnect } from "phi-spaces";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { NO_WAIT, connectSpace as rawConnect } from "phi-spaces";
 import { loginConfig } from "../server/auth.ts";
 import { startServer as startWeb } from "../server/index.ts";
 import { newKey, openRoomKey, toB64, unlock, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
+import { compactStore, residue } from "../server/compact-store.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN } from "./support/browser.ts";
@@ -62,7 +66,7 @@ async function roomKeyFrom(b: Browser, id: string, backup: KeyBackup, password: 
 /** The same browser on another address (the web process started anew): its cookie and token stay valid. */
 const moved = (b: Browser, base: string) => Object.assign(new Browser(base), { jar: b.jar, csrf: b.csrf });
 
-test("keys: the owner encrypts an empty room, a member gets a box once they have a key, a wrong password or key is refused, a locked room shows nothing, the space holds no text and no key", { skip }, async (t) => {
+test("keys: the owner encrypts a room, a member gets a box once they have a key, a wrong password or key is refused, a locked room shows nothing, the space holds no text and no key", { skip }, async (t) => {
 	const srv = await web();
 	t.after(() => srv.close());
 	const raw = rawConnect(stack.spec);
@@ -97,11 +101,6 @@ test("keys: the owner encrypts an empty room, a member gets a box once they have
 	const grants = (await raw.space.readAll({ type: "RoomGrant", fields: { session: r } }, { limit: 200 })).map((e) => (e.fields as { procId: string }).procId).sort();
 	assert.ok(procs.length >= 3, `agents, model and checker take grants: ${procs.length}`);
 	assert.deepEqual(grants, procs);
-	// a room with contents is not encrypted (that is phase D)
-	const full = room("crowd");
-	assert.equal((await lea.b.post("/api/rooms", { room: full })).status, 200);
-	assert.equal((await lea.b.post(`/api/rooms/${full}/task`, { brief: "A plain room with a task already, so it stays as it is." })).status, 200);
-	assert.match(String((await lea.b.post(`/api/rooms/${full}/encrypt`, {})).json.error), /without contents/);
 	// a key that is not the room's is refused
 	const wrong = await ada.post(`/api/rooms/${r}/unlock`, { key: randomBytes(32).toString("base64") });
 	assert.equal(wrong.status, 400);
@@ -163,4 +162,67 @@ test("a run in an encrypted room: the other processes work on their grants, the 
 	const end = await until("the end of the run", async () => { const x = (await b.request("GET", `/api/rooms/${r}`)).json; return x.run && !x.run.active ? x : null; }, 120_000);
 	assert.ok(end.run.accepted, JSON.stringify(end.run));
 	assert.equal(end.blocks[0].brief, SECRET);
+});
+
+test("phase D: a room with a task and a finished run is encrypted later: its entries rewritten sealed, what its operations left removed; compacting is refused while its plain text is in the change log or a kept answer, and once they passed the compacted file holds none of it and opens again", { skip }, async (t) => {
+	const dir = await mkdtemp(join(tmpdir(), "forum-compact-"));
+	t.after(() => rm(dir, { recursive: true, force: true }));
+	const dbPath = join(dir, "space.sqlite");
+	// a short change log and short-lived answers, so their window passes within the test (production: 4 MiB, 24 h)
+	Object.assign(process.env, { FORUM_MAX_LOG_KIB: "64", FORUM_CLAIM_RESULT_S: "3" });
+	let own = await startStack({ dbPath });
+	delete process.env.FORUM_MAX_LOG_KIB; delete process.env.FORUM_CLAIM_RESULT_S;
+	let up = true;
+	t.after(async () => { if (up) await own.close(); });
+	let srv = await startWeb({ port: 0, space: own.spec, login: login() });
+	t.after(() => srv.close());
+	let raw = rawConnect(own.spec);
+	t.after(() => raw.close());
+	const lea = await person(srv.url, "lea");
+	const r = room("crowd");
+	const TEXT = "Plan the archive of Kaltenbrunn so that only its wardens can read the registers.";
+	assert.equal((await lea.b.post("/api/rooms", { room: r })).status, 200);
+	assert.equal((await lea.b.post(`/api/rooms/${r}/task`, { brief: TEXT })).status, 200);
+	assert.equal((await lea.b.post(`/api/rooms/${r}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", rounds: 1 })).status, 200);
+	const done = await until("the end of the run", async () => { const x = (await lea.b.request("GET", `/api/rooms/${r}`)).json; return x.run && !x.run.active ? x : null; }, 120_000);
+	assert.ok(done.run.accepted, JSON.stringify(done.run));
+	// (FakeCall is the fake models' log of their prompts, a test's entry only: taken, it is no part of the room)
+	while (await raw.space.take({ type: "FakeCall", fields: { session: r } }, NO_WAIT)) { /* each */ }
+	const scan = async () => JSON.stringify(await raw.space.readAll(undefined, { limit: 5000 }));
+	// the counter-probe: plain so far, and an operation's leftover in it
+	assert.ok((await scan()).includes("Kaltenbrunn"));
+	await raw.space.write({ type: "CheckResult", fields: { session: r, reqId: "left", text: TEXT } as never }, null, 600_000);
+	const enc = await lea.b.post(`/api/rooms/${r}/encrypt`, {});
+	assert.equal(enc.status, 200, enc.body);
+	assert.ok(enc.json.sealed > 0 && enc.json.removed >= 1, JSON.stringify(enc.json));
+	assert.ok(!(await scan()).includes("Kaltenbrunn"), "nothing of the room is plain in the space");
+	assert.equal((await raw.space.readAll({ type: "CheckResult", fields: { session: r } }, { limit: 10 })).length, 0);
+	const back = (await lea.b.request("GET", `/api/rooms/${r}`)).json;
+	assert.equal(back.crypt.encrypted, true);
+	assert.deepEqual(back.blocks[0], done.blocks[0], "the same block, its fields only in another order");
+	// the change log and the kept answers still hold it: compacting is refused
+	const first = residue(dbPath);
+	assert.equal(first.entries, 0);
+	assert.ok(first.log + first.answers > 0, JSON.stringify(first));
+	await assert.rejects(compactStore(dbPath), /still in the space's live rows/);
+	// later writes push the old changes out of the log, and the answers expire
+	await until("the plain text out of the live rows", async () => {
+		for (let i = 0; i < 20; i++) await raw.space.write({ type: "Filler", fields: { n: i, pad: "x".repeat(4000) } }, null, 1_000);
+		const left = residue(dbPath);
+		return left.entries + left.log + left.answers === 0;
+	}, 60_000);
+	// stopped and compacted: the file holds none of it
+	await srv.close(); raw.close(); await own.close(); up = false;
+	const bytes = async () => Buffer.concat(await Promise.all(["", "-wal"].map((x) => readFile(dbPath + x).catch(() => Buffer.alloc(0)))));
+	const before = (await bytes()).includes("Kaltenbrunn");
+	await compactStore(dbPath);
+	assert.ok(!(await bytes()).includes("Kaltenbrunn"), `the compacted file holds the room's text (before compacting: ${before})`);
+	t.diagnostic(`the text was in the file's free pages before compacting: ${before}`);
+	// and the space starts on it: the room opens with lea's key and reads as before
+	own = await startStack({ dbPath }); up = true;
+	srv = await startWeb({ port: 0, space: own.spec, login: login() });
+	const b = moved(lea.b, srv.url);
+	const key = toB64(await roomKeyFrom(b, lea.id, lea.backup, PW.lea, r));
+	assert.equal((await b.post(`/api/rooms/${r}/unlock`, { key })).status, 200);
+	assert.deepEqual((await b.request("GET", `/api/rooms/${r}`)).json.blocks[0], done.blocks[0]);
 });

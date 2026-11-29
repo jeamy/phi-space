@@ -13,6 +13,7 @@
     "./store/sqlite": "./src/store/sqlite.ts",
     "./store/documents": "./src/store/documents.ts",
     "./ws": "./src/ws.ts",
+    "./erasure-sqlite": "./src/erasure-sqlite.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

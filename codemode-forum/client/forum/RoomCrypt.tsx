@@ -1,7 +1,7 @@
 "use client";
 // Encrypted rooms on the page (docs/forum-verschluesselung-plan-2026-11-29.en.md, phase B): the room password and the
 // person's key (made here, client/lib/roomcrypto.ts), the prompt in a closed room, "Raum verschlüsseln" for the owner
-// of a room without a task, closing a room, and changing the password. The password never leaves this page; the page
+// of a room not encrypted yet (its contents are rewritten sealed, phase D), closing a room, and changing the password. The password never leaves this page; the page
 // sends the server the room's key it opened from the person's box.
 import { useEffect, useState } from "react";
 import { api } from "../lib/api.ts";
@@ -97,7 +97,7 @@ export function RoomUnlock({ lang, p, room, userId }: { lang: Lang; p: PageText;
 	);
 }
 
-/** The owner of a room without a task encrypts it, after setting a room password if they have none. */
+/** The owner encrypts a room (its contents rewritten sealed), after setting a room password if they have none. */
 export function EncryptRoom({ lang, p, room, onDone }: { lang: Lang; p: PageText; room: string; onDone: () => void }) {
 	const [key, setKey] = useState<KeyBackup | null | undefined>(undefined);
 	const [err, setErr] = useState(""), [busy, setBusy] = useState(false);

@@ -168,10 +168,13 @@ export function checkTemplate(t: Template | undefined): void {
 
 const RAW = Symbol("the space without the layer");
 
+/** The space without the layer (a space that has none is itself): what the rewriting of a room reads (room-keys.ts). */
+export const rawSpace = (space: SpaceLike): SpaceLike => ((space as unknown as Record<symbol, SpaceLike>)[RAW]) ?? space;
+
 /** Takes, in `txn`, the oldest entry of the template whose room this process can read now: a request of a locked room
  *  stays where it is for a process that has its key, and does not keep the others waiting behind it. */
 export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100): Promise<Taken | null> {
-	const raw = ((space as unknown as Record<symbol, SpaceLike>)[RAW]) ?? space;
+	const raw = rawSpace(space);
 	for (const e of await raw.readAll(t, { limit })) {
 		// a sealed entry, or one of a room known to be encrypted (a model call names its room, its prompt is read from it)
 		const f = e.fields as Record<string, unknown>;

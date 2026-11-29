@@ -90,7 +90,7 @@ would have had no key): `server/room-keys.ts` (ForumUserKey, RoomCrypt, RoomKey,
 `server/room-grants.ts` (process keys in the Process entries, RoomGrant), `client/lib/roomcrypto.ts` on the copy
 `client/lib/chatcrypto.ts`, `client/forum/RoomCrypt.tsx`, the help article `help.topic.encrypted_rooms`, and
 `tests/rooms-crypt.test.ts`. A worker takes only requests of rooms it can read (`takeOpen`), so a closed room keeps no
-other room waiting. So far only a room without a task can be encrypted: the rewriting of existing rooms is phase D.
+other room waiting. Phase D (below) encrypts rooms with contents as well.
 
 **B. Person and room keys, unlock on the page.**
 - Browser side (`client/lib/roomcrypto.ts`): the person's key, the room key, unlock, rewrap for a new member,
@@ -110,10 +110,33 @@ other room waiting. So far only a room without a task can be encrypted: the rewr
   finishes after a member unlocks it on the restarted web process.
 
 **D. Migration, help, rollout.**
-- Encrypting an existing room rewrites its entries (one transaction per entry group, resumable); the
-  space's file is vacuumed afterwards where the store allows it (to check in phi-store).
+- Encrypting an existing room rewrites its entries (one transaction per entry, resumable); the
+  space's file is compacted afterwards (`server/compact-store.ts`).
 - Help (DE, EN): what is encrypted, what is not, the password and what losing it means.
 - Rollout: per room, by its owner; nothing is encrypted at the deploy.
+
+**State of D (2026-11-29):** done. The owner encrypts a room with contents too, not during a run
+(`RoomKeeper.encrypt`). `sealRoom` takes each plain entry of the room by its ID and writes it sealed in the same
+transaction, with a lease of `entryLeaseMs()` (the store does not say how long an entry had left), and removes what
+an operation left over (`TRANSIENT`: model answers, check and script results, the parts of PDFs, uploads and
+previews). It stops when a pass moves nothing and goes on at the next unlock if it was cut off.
+The old plain text stays outside the entries for a while. Compacting alone does not remove it:
+- in the space's change log, until the newest 4 MiB of changes no longer reach back to it (`maxLogBytes`);
+- in the answers of decided calls, which the core keeps 24 h (`claimResultMs`) so a retried call finds its answer;
+- in the file's free pages and the WAL.
+
+The first two are live rows. A restart must keep them, because a process of big retries its calls across it.
+`server/compact-store.ts` therefore reads the stopped file first. It refuses while any entry, change batch or kept
+answer holds a sealed field of an encrypted room in plain, and says why; `--force` compacts anyway. Once none is
+left, it rewrites the file with secure_delete (`phi-spaces/erasure-sqlite`, now an exported subpath).
+On nano the command is `npm --prefix codemode-forum run docker:nano:compact`: it stops the space container, runs the
+compaction and starts the container again. Backups made before keep the plain text until they expire.
+`tests/rooms-crypt.test.ts` covers this on the TypeScript and the Rust space, with short windows (the test knobs
+`FORUM_MAX_LOG_KIB`, `FORUM_CLAIM_RESULT_S`):
+- a room with a task and a finished run is encrypted; nothing of it is plain in the space, and the leftovers are gone;
+- compacting is refused while the change log and the answers still hold the text;
+- after they have passed, the compacted file holds none of it;
+- the space starts on that file, and the room opens and reads as before.
 
 ## 4. Risks
 
