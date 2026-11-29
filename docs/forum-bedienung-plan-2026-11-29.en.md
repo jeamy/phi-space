@@ -456,8 +456,10 @@ an open question and one after a run that ended at the budget.
 übernehmen" is the button of 4.4. The status line also says what a task without a document waits for ("Lauf starten")
 and names a version that is there but not accepted. A viewer gets no button, also not "Herunterladen". The start form's
 fold is named after the run while it goes. Help: section `#status` of `help.topic.table`, tip `status`. Tests:
-`tests/next-step.test.ts`, `tests/page.test.ts`. The screenshots of a waiting room and an ended run are still to be
-taken (`tests/screenshots.ts` needs phi-idp).
+`tests/next-step.test.ts`, `tests/page.test.ts`. Screenshots (`codemode-forum/docs/screenshots/`): a room waiting for
+the person's answer (`room-table-*` of `talk-fragen`, the line with "Zur Frage") and a room whose run ended
+(`room-plan-*` of `both-sternenhimmel`). That run ends done, not at its budget; the fakes have no scenario that ends at
+the budget in the screenshots' stack.
 
 ### 4.6 The guided path for a new room (wish 1)
 
@@ -527,9 +529,11 @@ others. The screenshots get the five steps on a desk and on a phone.
     the cheap set and Schnell's way and rounds; against the spaces-files fixture the workspace step links the room,
     the guide resumes at the task, and the task takes the material;
   - `tests/page.test.ts` holds the moved files with the others (it reads every file of `client/forum/`).
-- Still open:
-  - the screenshots of the five steps on a desk and a phone. They need phi-idp, whose port the running preview
-    server of another project holds.
+- Screenshots: `guide-1` to `guide-5` at 1280 px (dark) and 390 px (light) in `codemode-forum/docs/screenshots/`, taken
+  by `tests/screenshots.ts` in rooms of the fakes' scenario `roll` (a new room, one whose workspace was skipped, one
+  with a task; steps 2 and 5 by pressing "Weiter").
+- Found by the screenshots: the reason a set cannot be made read "nur 1 Modell, die antworten"; now "nur 1 Modell, das
+  antwortet" (EN "only 1 model that answers").
 
 ## 5. Help
 

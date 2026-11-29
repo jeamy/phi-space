@@ -69,11 +69,19 @@ try {
 	console.log("rooms:", JSON.stringify((await ev(`fetch("/api/rooms").then((r) => r.json())`)).rooms));
 
 	let shots = 0;
-	const shot = async (name: string, url: string, w: number, lang: string, mode: string, h = w < 760 ? 820 : 900) => {
+	const shot = async (name: string, url: string, w: number, lang: string, mode: string, h = w < 760 ? 820 : 900, before = 0) => {
 		await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 760 }, s);
 		await ev(`localStorage.setItem("forum.lang", ${JSON.stringify(lang)}); localStorage.setItem("forum.mode", ${JSON.stringify(mode)}); true`);
 		// a new query each time: the same address with another hash is not loaded again
 		await go(url.replace(/(#|$)/, `${url.includes("?") ? "&" : "?"}shot=${++shots}$1`), 2500);
+		// the guide: "Weiter" pressed `before` times (the steps a reload does not resume at)
+		for (let i = 0; i < before; i++) {
+			let pressed = false;
+			// step 4 opens its Weiter once the models' lights are back
+			for (let t = 0; t < 20 && !pressed; t++) if (!(pressed = await ev(`(() => { const b = [...document.querySelectorAll(".fp-guidenav button")].find((x) => x.textContent.trim() === ${JSON.stringify(lang === "de" ? "Weiter" : "Next")}); if (!b || b.disabled) return false; b.click(); return true; })()`))) await sleep(500);
+			if (!pressed) throw new Error(`${name}: no open Weiter`);
+			await sleep(1500);
+		}
 		const overflow = await ev("document.documentElement.scrollWidth - document.documentElement.clientWidth");
 		const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 72 }, s);
 		const file = `${OUT}/${name}-${w}-${lang}-${mode}.jpg`;
@@ -91,6 +99,18 @@ try {
 	await shot("settings", "http://localhost:4100/settings", 390, "en", "dark");
 	await shot("help", "http://localhost:4100/help?lang=de&article=help.topic.table", 1280, "de", "dark");
 	await shot("expert", "http://localhost:4100/expert#both-sternenhimmel", 1280, "de", "dark");
+	// the guided path for a new room, its five steps on a desk and a phone (docs/forum-bedienung-plan-2026-11-29.en.md,
+	// 4.6): the fakes of "roll" answer the check; a new room at steps 1 and 2, one whose workspace was skipped at step 3, one with a task at steps 4 and 5
+	for (const room of ["roll-neu", "roll-ohne", "roll-aufgabe"]) console.log("room", room, JSON.stringify((await call("/api/rooms", { room }))[0]));
+	console.log("task", JSON.stringify((await call("/api/rooms/roll-aufgabe/task", { brief, lang: "de" }))[0]));
+	await ev(`localStorage.setItem("forum-guide-skipped:roll-ohne", "1"); true`);
+	for (const [w, mode] of [[1280, "dark"], [390, "light"]] as const) {
+		await shot("guide-1", "http://localhost:4100/r/roll-neu", w, "de", mode);
+		await shot("guide-2", "http://localhost:4100/r/roll-neu", w, "de", mode, undefined, 1);
+		await shot("guide-3", "http://localhost:4100/r/roll-ohne", w, "de", mode);
+		await shot("guide-4", "http://localhost:4100/r/roll-aufgabe", w, "de", mode);
+		await shot("guide-5", "http://localhost:4100/r/roll-aufgabe", w, "de", mode, undefined, 1);
+	}
 	// signing out ends the session here and goes on to Keycloak
 	const out = await call("/auth/logout", {});
 	console.log("sign-out:", JSON.stringify(out[0]), String(out[1]?.next ?? "").startsWith("http://localhost:4300/") ? "goes on to Keycloak" : out[1]);
