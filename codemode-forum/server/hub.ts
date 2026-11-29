@@ -599,7 +599,7 @@ export class ForumHub {
 	 *  (compare.ts); without a way table A writes a first draft only (`rounds` 0 unless named).
 	 *  `client` is set by the server, never from the request body: a visitor's run gets the default budget at most and
 	 *  counts against the day's allowance of the address. Without it (tests, scripts in-process) it counts as admin. */
-	async startRun(id: string, o: { blockId?: unknown; way?: unknown; rounds?: unknown; models?: unknown; perModel?: unknown; budgetTokens?: unknown; budgetUsd?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ runId: string }> {
+	async startRun(id: string, o: { blockId?: unknown; way?: unknown; rounds?: unknown; vote?: unknown; models?: unknown; perModel?: unknown; budgetTokens?: unknown; budgetUsd?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ runId: string }> {
 		const s = await this.session(id);
 		// what the request leaves open comes from the room's defaults (settings.ts)
 		const room = await readRoom(this.host, s.id), limitsNow = effectiveLimits(await readLimits(this.host));
@@ -630,7 +630,16 @@ export class ForumHub {
 		if (!task) throw new Error(o.blockId ? "Unknown plan task" : "No plan task yet: create one first");
 		// a task with pictures: one model at the table describes them for the others, so one must take pictures
 		if ((await imagesOf(this.host, s.id, task.blockId)).length && !models.some((m) => info.models.find((x) => x.label === m)?.images)) throw new Error("The task has pictures: at least one model at the table must take pictures");
-		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds, startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
+		// a run that only votes: one round of ballots, the closing one, on the table's document as it is; every section
+		// must be written (else there is nothing to vote on), and it is one table's vote, not both
+		const vote = o.vote === true || o.vote === "true";
+		if (vote) {
+			if (both) throw new Error("A vote is held at one table: choose table A or B");
+			const head = await headOf(this.host, { session: s.id, blockId: task.blockId, table });
+			if (!head) throw new Error(`Table ${table} has no document to vote on yet`);
+			if (head.sections.some((x) => x.rev === 1)) throw new Error(`The document of table ${table} still has sections that are not written; a vote needs every section written`);
+		}
+		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
 		// a request that was refused above started nothing and does not count
 		if (!this.#allow(s, "run", 6)) throw new Error("Too many runs, slow down");
 		await this.#trimLines(s);
@@ -642,7 +651,7 @@ export class ForumHub {
 			const t = await this.host.createTransaction(30_000);
 			try {
 				await startSpaceRun(this.host, t.id, this.#ttl, { session: s.id, params });
-				await systemLine(this.host, t.id, this.#ttl, s.id, both ? `Run started at both tables (A: the models take turns, B: all write; ${rounds} round${rounds === 1 ? "" : "s"} each, ${Math.round(TABLE_SHARE * 100)} % of the budget each, then the comparison and the final round): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}` : `Run started at table ${table} (${table === "B" ? `all write, ${rounds} review round${rounds === 1 ? "" : "s"}` : rounds ? `the models take turns, ${rounds} round${rounds === 1 ? "" : "s"}` : "one model writes"}): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}`);
+				await systemLine(this.host, t.id, this.#ttl, s.id, vote ? `Vote started at table ${table}: one closing round of ballots on the document as it is, no revisions: ${models.length} models, budget ${limits}` : both ? `Run started at both tables (A: the models take turns, B: all write; ${rounds} round${rounds === 1 ? "" : "s"} each, ${Math.round(TABLE_SHARE * 100)} % of the budget each, then the comparison and the final round): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}` : `Run started at table ${table} (${table === "B" ? `all write, ${rounds} review round${rounds === 1 ? "" : "s"}` : rounds ? `the models take turns, ${rounds} round${rounds === 1 ? "" : "s"}` : "one model writes"}): ${models.length} models, ${perModel} agent${perModel === 1 ? "" : "s"} each, budget ${limits}`);
 				await this.host.commit(t.id);
 			} catch (e) {
 				await this.host.abort(t.id).catch(() => {});

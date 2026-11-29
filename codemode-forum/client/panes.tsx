@@ -373,8 +373,11 @@ export function RunPanel({ t, locale, runHere, table, answers }: { t: Text; loca
 				<span className="pill">{t.items(runHere.items.done, runHere.items.open)}</span>
 				<span className="pill">{runHere.usage.tokens.toLocaleString(locale)}{runHere.budget.tokens ? ` / ${runHere.budget.tokens.toLocaleString(locale)}` : ""} Tokens{runHere.usage.costUsd ? ` · $${runHere.usage.costUsd.toFixed(4)}` : ""}{runHere.budget.usd ? ` / $${runHere.budget.usd}` : ""}</span>
 				{runHere.ballots ? <span className="pill">{t.byMajority(runHere.ballots.approve, runHere.ballots.of)} {t.approve}</span> : null}
-				{runHere.ended ? <span className="pill">{runHere.ended === "budget" ? t.budgetUsed : runHere.ended === "models" ? t.fewModels : runHere.ended === "rounds" ? t.noMajority : runHere.ended === "checks" ? t.failsChecks : t.stuckEnd}</span> : null}
+				{runHere.closing ? <span className="pill">{t.closingRound}</span> : null}
+				{runHere.roundsBefore ? <span className="pill">{t.roundsTotal(runHere.roundsBefore + (runHere.round ?? 0), runHere.roundsBefore)}</span> : null}
+				{runHere.ended ? <span className="pill">{t.endedBy[runHere.ended] ?? t.stuckEnd}</span> : null}
 			</div>
+			{runHere.ended && !runHere.active && !runHere.accepted ? <p className="hint">{t.nextStep[runHere.ended] ?? ""}</p> : null}
 			{runHere.both ? (
 				<div className="runline">
 					{(["A", "B"] as const).map((x) => { const i = runHere.tables?.[x]; return i ? <span key={x} className={"pill" + (i.active ? " pill--accent" : "")}>{t.tableName(x)}: {i.accepted ? t.acceptedBy(i.accepted.version, t.byMajority(i.accepted.approvals, i.accepted.of)) : i.ended === "other" ? t.otherFirst : t.phase[i.phase]}{i.round && !i.accepted ? ` · ${t.round(i.round, i.rounds ?? i.round)}` : ""}{i.turn ? ` · ${runHere.aliases[i.turn] ?? "?"} ${t.hasTurn}` : ""} · {i.usage.tokens.toLocaleString(locale)} Tokens</span> : null; })}

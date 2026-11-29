@@ -104,16 +104,24 @@ export type RunInfo = { active: boolean; runId: string; blockId: string;
 	items: { open: number; done: number }; usage: { tokens: number; costUsd: number };
 	/** Limits of the run's model calls; whichever is reached first ends it. */
 	budget: { tokens?: number; usd?: number }; note?: string;
+	/** On a document earlier runs already voted on: how many rounds of ballots they held. They count towards the round
+	 *  from which a new objection against an unchanged section no longer blocks (ballots.ts SETTLED_FROM_ROUND). */
+	roundsBefore?: number;
+	/** The ballots now are the closing ones: no revision follows them (after the last round's revisions at table B, or a
+	 *  run that only votes). */
+	closing?: boolean;
 	/** Why the run ended, when it was not stopped and did not finish its work: the budget, or fewer than three models
 	 *  answered the roll call. */
 	ended?: "budget" | "models" | "pictures" | "checks" | "rounds" | "stalled" | "other" };
 /** What the page shows of one table of a run with both. */
-export type TableInfo = Pick<RunInfo, "phase" | "round" | "rounds" | "accepted" | "ended" | "usage" | "doc" | "ballots" | "objections" | "turn" | "present" | "note" | "check" | "items"> & { active: boolean };
-const TABLE_KEYS = ["phase", "round", "rounds", "accepted", "ended", "usage", "doc", "ballots", "objections", "turn", "present", "note", "check", "items"] as const;
+export type TableInfo = Pick<RunInfo, "phase" | "round" | "rounds" | "accepted" | "ended" | "usage" | "doc" | "ballots" | "objections" | "turn" | "present" | "note" | "check" | "items" | "roundsBefore" | "closing"> & { active: boolean };
+const TABLE_KEYS = ["phase", "round", "rounds", "accepted", "ended", "usage", "doc", "ballots", "objections", "turn", "present", "note", "check", "items", "roundsBefore", "closing"] as const;
 export const tableInfo = (i: RunInfo, active: boolean): TableInfo => ({ active, ...Object.fromEntries(TABLE_KEYS.filter((k) => i[k] !== undefined).map((k) => [k, i[k]])) } as TableInfo);
 /** What a run was started with. `way`: how its table works (else table A takes turns, table B writes in parallel).
  *  `both`: a run with both tables. `parent`: the run a table belongs to; `final`: its joint final round. */
-export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: string; final?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
+export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: string; final?: boolean;
+	/** The run only votes: one round of ballots on the written document as it is, no revisions. */
+	vote?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
 	/** Who started it: a visitor's usage counts against the day's allowance of their address; an admin's does not. */
 	client?: { ip: string; admin: boolean };
 	/** How long the table waits for the person in this run (the room's setting; else FORUM_PERSON_WAIT_S). */
@@ -151,7 +159,7 @@ export const ITEM_LEASE_MS = Math.max(1000, Number(process.env.FORUM_AGENT_LEASE
 /** Failed tries of an item before it is given up (it then counts as done, with nothing handed in). */
 const MAX_TRIES = 3;
 /** A failure that trying again will not mend. */
-const FINAL = /is not allowed|has no |the run's budget is used up|stopped \d+ times while|is gone$|came too late/i;
+const FINAL = /is not allowed|has no |the run's budget is used up|kept for the ballots|stopped \d+ times while|is gone$|came too late/i;
 /** Checks of a document in one run: the one after the drafts, and one after each of two rounds of revisions. */
 export const CHECK_ROUNDS = 3;
 /** Review rounds a run at table B may have at most. */
@@ -218,13 +226,26 @@ const FIRST_CALL_TOKENS = 4000;
 /** What the next call is expected to cost: the run's average per booked call. */
 const estimate = (r: RunEntry) => (r.booked ? { tokens: Math.ceil(r.info.usage.tokens / r.booked), usd: r.info.usage.costUsd / r.booked } : { tokens: FIRST_CALL_TOKENS, usd: 0 });
 
+/** The kinds of work that revise a written document. Their calls leave a reserve of the budget for one more round of
+ *  ballots, so a run does not spend its last tokens on revisions nobody votes on. */
+const REVISING: ReadonlySet<WorkKind> = new Set<WorkKind>(["revise", "reply", "turn"]);
+/** A ballot reads the whole document and is dearer than the run's average call: the reserve counts it this much. */
+const BALLOT_WEIGHT = 1.5;
+/** What one round of ballots of the models at the table is expected to cost. */
+export const ballotReserve = (r: Pick<RunEntry, "booked" | "info">) => {
+	const n = r.info.present?.length ?? 0, e = estimate(r as RunEntry);
+	return { tokens: Math.ceil(n * e.tokens * BALLOT_WEIGHT), usd: n * e.usd * BALLOT_WEIGHT };
+};
+
 /** Admits a model call of an item against the run's budget, under the run's lock and committed before the call: the
  *  call may go when what was booked plus what the calls in flight hold stays below the budget, and then holds its
  *  estimate itself. Otherwise it waits (Wait) for those calls to book; once the booked usage alone reaches the budget
  *  the run is over (ModelFailed). An item that comes back after a crash finds its own reservation and goes. So the
- *  run ends at most one call's estimate (plus the estimates' error) beyond its budget. */
+ *  run ends at most one call's estimate (plus the estimates' error) beyond its budget. A revising call also leaves the
+ *  reserve for a round of ballots: when nothing is in flight and its call would reach into it, the item is given up
+ *  (its objections stay open) and the run goes on to the ballots. */
 async function admit(d: AgentDeps, it: WorkItem): Promise<void> {
-	let verdict = "go" as "go" | "wait" | "over";
+	let verdict = "go" as "go" | "wait" | "over" | "kept";
 	await inTxn(d.space, d.open, (t) => updateRun(d.space, t, d.ttl, it.session, it.runId, (r) => {
 		const b = r.info.budget;
 		if (r.reserved?.[it.itemId]) return;
@@ -232,10 +253,15 @@ async function admit(d: AgentDeps, it: WorkItem): Promise<void> {
 		const held = Object.values(r.reserved ?? {});
 		const tokens = r.info.usage.tokens + held.reduce((n, x) => n + x.tokens, 0), usd = r.info.usage.costUsd + held.reduce((n, x) => n + x.usd, 0);
 		if ((b.tokens !== undefined && tokens >= b.tokens) || (b.usd !== undefined && usd >= b.usd)) { verdict = "wait"; return; }
+		if (REVISING.has(it.kind)) {
+			const keep = ballotReserve(r), e = estimate(r);
+			if ((b.tokens !== undefined && tokens + e.tokens + keep.tokens > b.tokens) || (b.usd !== undefined && usd + e.usd + keep.usd > b.usd)) { verdict = held.length ? "wait" : "kept"; return; }
+		}
 		r.reserved = { ...r.reserved, [it.itemId]: estimate(r) };
 	}));
 	if (verdict === "wait") throw new Wait();
 	if (verdict === "over") throw new ModelFailed("the run's budget is used up");
+	if (verdict === "kept") throw new ModelFailed("the budget left is kept for the ballots");
 }
 
 /** The closing line of a run (how it ended, how far it got). */
@@ -609,6 +635,9 @@ async function writing(d: AgentDeps, r: RunEntry): Promise<WorkItem[]> {
 	const open = head.sections.filter((x) => x.rev === 1);
 	r.owners ??= ownersFor(r, head.sections.map((x) => x.sectionId));
 	r.info.doc = { table, version: head.version, sections: head.sections.length, written: head.sections.length - open.length };
+	// the rounds of ballots earlier runs held on this document count on: a new run does not start the target moving again
+	const earlier = new Set((await ballotsOf(d.space, docOf(r))).filter((x) => x.runId !== r.runId).map((x) => `${x.runId}:${x.round}`)).size;
+	if (earlier) r.info.roundsBefore = earlier;
 	// every section is written: the document is checked (again)
 	r.info.phase = open.length ? "draft" : "check";
 	return open.length ? draftsFor(r, open.map((x) => x.sectionId)) : [newItem(r, "check", { table })];
@@ -714,7 +743,22 @@ async function afterCheck(d: AgentDeps, txn: string, r: RunEntry): Promise<WorkI
 	// a version that fails the checks gets no ballots
 	if (r.info.check && !r.info.check.ok) { r.info.ended = "checks"; return []; }
 	if (!parallel(r) && r.info.turn) return passOn(d, txn, r);
-	if ((r.info.round ?? 0) >= r.params.rounds) { r.info.ended = "rounds"; return []; }
+	// a run that only votes: one round of ballots on the document as it is, the closing one
+	if (r.params.vote) {
+		if (r.info.round) { r.info.ended = "rounds"; return []; }
+		r.info.round = 1; r.checks = 0; r.info.closing = true; r.info.phase = "review";
+		return (r.info.present ?? []).map((model) => newItem(r, "review", { onlyModel: model, table: r.params.table }));
+	}
+	if ((r.info.round ?? 0) >= r.params.rounds) {
+		// table B ends its last round with revisions: the table votes once more on what they made of the document, and
+		// nothing is revised after these closing ballots (table A's rounds end with ballots in any case)
+		const head = parallel(r) && r.info.round && !r.info.closing ? await headOf(d.space, docOf(r)) : null;
+		if (head && r.balloted !== undefined && head.version !== r.balloted) {
+			r.info.round = (r.info.round ?? 0) + 1; r.checks = 0; r.info.closing = true; r.info.phase = "review";
+			return (r.info.present ?? []).map((model) => newItem(r, "review", { onlyModel: model, table: r.params.table }));
+		}
+		r.info.ended = "rounds"; return [];
+	}
 	// a run with both tables: the other table agreed first, so this one finished the round it was in and begins no other
 	// (its first round it has in any case: a document nobody voted on is not compared)
 	if (r.params.parent && !r.params.final && r.info.round) {
@@ -765,6 +809,8 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 		if (not.length) await systemLine(d.space, txn, d.ttl, r.session, unacceptedLine(head.version, not));
 		return [];
 	}
+	// the closing ballots: no majority, and nothing is revised after them
+	if (r.info.closing) { r.info.ended = "rounds"; r.info.phase = "done"; return []; }
 	r.history = [...(r.history ?? []), { round, standing: all.filter(stands).map((o) => o.objId).sort(), approvals: t.approvals.length }];
 	// table B: the open objections go to their revisions. Table A: they wait for the turns of the next round
 	const items = parallel(r) ? revisions(r, all) : [];
@@ -856,6 +902,17 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 	}
 }
 
+/** Whether a round is one from which a new objection against an unchanged section no longer blocks: the rounds of
+ *  ballots earlier runs held on the document count on (ballots.ts SETTLED_FROM_ROUND). */
+export const settledAt = (run: { info: Pick<RunInfo, "roundsBefore"> }, round: number) => (run.info.roundsBefore ?? 0) + round >= SETTLED_FROM_ROUND;
+
+/** The sections of `head` that did not change since the model's last ballot on this document (in any run). */
+async function unchangedSince(space: SpaceLike, doc: { session: string; blockId: string; table: string }, head: PlanDoc, model: string, txn: string): Promise<Set<string>> {
+	const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === model).sort((a, b) => a.ts - b.ts).at(-1);
+	const before = last ? await headOf(space, doc, last.version) : null;
+	return new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+}
+
 /** Does an item in `txn`. A run that ended (budget, too few models) only drains its items. */
 async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Promise<void> {
 	const { space } = d;
@@ -936,12 +993,12 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 			if (e) await space.write({ type: "PlanObjection", fields: { ...o, state, ...(state === "open" ? { reopened: (o.reopened ?? 0) + 1 } : {}) } as never }, txn, d.ttl);
 			o.state = state;
 		}
-		// new objections block, except from the third round on against a section that did not change since its last ballot
-		const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === slot.model && x.runId === it.runId).at(-1), before = last ? await headOf(space, doc, last.version) : null;
-		const unchanged = new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+		// new objections block, except from the third round on (earlier runs' rounds on this document count) against a
+		// section that did not change since its last ballot on this document, in this run or an earlier one
+		const unchanged = await unchangedSince(space, doc, head, slot.model, txn), settled = settledAt(run, round);
 		let blocking = 0;
 		for (const [n, o] of b.objections.entries()) {
-			const state = round >= SETTLED_FROM_ROUND && unchanged.has(o.sectionId) ? "note" : "open";
+			const state = settled && unchanged.has(o.sectionId) ? "note" : "open";
 			if (state === "open") blocking++;
 			const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state, ts: Date.now() + n };
 			await space.write({ type: "PlanObjection", fields: objection as never }, txn, d.ttl);
@@ -981,11 +1038,10 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 			const v = await work(d, txn, it, slot, run, "turn", { table: doc.table }, it.deadline);
 			usage = v.usage;
 			const said = parseReview(String(v.text), head.sections);
-			const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === slot.model && x.runId === it.runId).at(-1), before = last ? await headOf(space, doc, last.version) : null;
-			const unchanged = new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+			const unchanged = await unchangedSince(space, doc, head, slot.model, txn), settled = settledAt(run, round);
 			const open = (await objectionsOf(space, doc, txn)).filter((o) => o.state === "open");
 			for (const [n, o] of said.objections.entries()) {
-				const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state: round >= SETTLED_FROM_ROUND && unchanged.has(o.sectionId) ? "note" : "open", ts: Date.now() + n };
+				const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state: settled && unchanged.has(o.sectionId) ? "note" : "open", ts: Date.now() + n };
 				await space.write({ type: "PlanObjection", fields: objection as never }, txn, d.ttl);
 				if (objection.state === "open") open.push(objection);
 			}

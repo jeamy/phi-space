@@ -114,7 +114,7 @@ The page FORUM had before stays at /expert: with the standings of the two ways o
 		body: {
 			de: `## Überblick {#overview}
 
-Nach dieser Seite hast du einen [Raum](help.topic.words#room) angelegt, ihm einen [Auftrag](help.topic.words#brief) gegeben und die [Modelle](help.topic.words#model) einen ersten Plan ausarbeiten lassen. Das Beispiel: eine App, die den Sternenhimmel für einen Ort und eine Zeit zeigt.
+Nach dieser Seite hast du einen [Raum](help.topic.words#room) angelegt, ihm einen [Auftrag](help.topic.words#brief) gegeben und die [Modelle](help.topic.words#model) einen ersten Plan ausarbeiten lassen. Das Beispiel: eine App, die den Sternenhimmel für einen Ort und eine Zeit zeigt. Jeden Schritt ausführlich, vom Anmelden bis zum gesicherten Ergebnis, zeigt [Vom Raum zum fertigen Plan: die ganze Anleitung](help.topic.room_to_plan#overview).
 
 ## 1 Einen Raum anlegen {#room}
 
@@ -148,7 +148,7 @@ Unter „Plan“ wächst das Dokument [Fassung](help.topic.words#version) für F
 „Ergebnis mit Anhang (.md)“ lädt den Plan mit seinen Entscheidungen als Markdown-Datei herunter.`,
 			en: `## Overview {#overview}
 
-After this page you have made a [room](help.topic.words#room), given it a [brief](help.topic.words#brief) and let the [models](help.topic.words#model) work out a first plan. The example: an app that shows the starry sky for a place and a time.
+After this page you have made a [room](help.topic.words#room), given it a [brief](help.topic.words#brief) and let the [models](help.topic.words#model) work out a first plan. The example: an app that shows the starry sky for a place and a time. Every step in detail, from signing in to the secured result, is in [From a room to the finished plan: the whole guide](help.topic.room_to_plan#overview).
 
 ## 1 Make a room {#room}
 
@@ -180,6 +180,246 @@ Under "Plan" the document grows [version](help.topic.words#version) by version. 
 ## 6 Take it with you {#download}
 
 "Result with appendix (.md)" downloads the plan with its decisions as a Markdown file.`,
+		},
+	},
+	{
+		id: "help.topic.room_to_plan",
+		section: "start",
+		plain: true,
+		title: { de: "Vom Raum zum fertigen Plan: die ganze Anleitung", en: "From a room to the finished plan: the whole guide" },
+		short: {
+			de: "Jeder Schritt vom Anmelden bis zum gesicherten Ergebnis: was du anklickst, was dann geschieht und wo die Einzelheiten stehen.",
+			en: "Every step from signing in to the secured result: what you click, what happens then and where the details are.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Nach dieser Seite kennst du den ganzen Weg zu einem fertigen Plan, Schritt für Schritt, so wie die Seite heute arbeitet. Du meldest dich an, legst einen [Raum](help.topic.words#room) an, verbindest einen [Workspace](help.topic.words#workspace), dessen [Ordner](help.topic.words#folder) der Raum mit einer [Freigabe](help.topic.words#grant) liest, und schreibst den [Auftrag](help.topic.words#brief). Dann arbeiten die [Modelle](help.topic.words#model) am [Tisch](help.topic.words#table) mit einem [Budget](help.topic.words#budget), erheben [Einwände](help.topic.words#objection) und stimmen ab, bis eine [Fassung](help.topic.words#version) angenommen ist. Am Ende sicherst du das Ergebnis.
+
+Jeder Schritt sagt, was du anklickst und was dann geschieht. Die Einzelheiten stehen auf den Seiten, auf die er verweist. Für einen schnellen Anfang reicht [Dein erster Plan in sechs Schritten](help.topic.first_plan#overview).
+
+## 1 Anmelden und die Modelle einrichten {#signin}
+
+Du wählst „Anmelden“. FORUM schickt dich zum Anmeldedienst, und dort gibst du dein Passwort ein. Dasselbe Konto öffnet auch die Dateien. Siehe [Anmelden](help.topic.signing_in#account).
+
+Damit ein Lauf Modelle hat, braucht jeder Anbieter einmal einen Zugang. Das richtet eine Administratorin oder ein Administrator unter „Einstellungen“ bei „Modelle und Anbieter“ ein; alle anderen sehen diesen Teil nicht.
+
+- **Schlüssel eintragen:** Die Anmeldung des Anbieters fragt nach dem Schlüssel aus seiner Konsole. Du fügst ihn ins Feld ein und wählst „Senden“.
+- **Anmelden:** mit einem Abo oder Konto beim Anbieter statt eines Schlüssels. Die Seite zeigt „Link öffnen“, manchmal mit einem Code, den du dort eingibst.
+- **Anmelden mit einem ChatGPT-Konto (OpenAI):** Nach der Anmeldung schickt OpenAI deinen Browser an eine Adresse, die mit \`http://localhost\` beginnt. Diese Adresse gibt es nur beim Modell-Prozess, nicht bei dir, also zeigt dein Browser eine Fehlerseite wie „Verbindung abgelehnt“. Das ist so gewollt. Kopiere die ganze Adresse aus der Adresszeile dieser Fehlerseite in das Feld „Adresse der Fehlerseite (beginnt mit http://localhost…)“ und wähle „Senden“.
+- **Testen** schickt einem Modell des Anbieters eine kurze Frage und zeigt, ob es antwortet. Das kostet ein paar Tokens.
+
+Unter „Erlaubte Modelle“ legt die Verwaltung fest, welche Modelle die Räume wählen dürfen (ohne eigene Wahl gilt die Auswahl des Betriebs), und lässt „Modell-Agenten an“ eingeschaltet. Fehlt das, steht beim Start eines Laufs „Gerade sind keine Modelle frei“. Einzelheiten in [Modelle und Anbieter](help.topic.models_and_providers#signin) und [Erlaubte Modelle](help.topic.models_and_providers#allowed).
+
+## 2 Einen Raum anlegen und Personen einladen {#room}
+
+Unter „Räume“ gibst du bei „Name des neuen Raums“ einen Namen ein, etwa \`sternenhimmel\`, und wählst „Raum anlegen“. Der Raum gehört dir.
+
+Wen du dazuholst, lädst du über seine ID ein. Die Person findet sie unter „Deine ID zum Einladen“ und nennt sie dir. Unter „Einstellungen“ öffnest du bei „Räume, die dir gehören“ deinen Raum, trägst die ID bei „ID der Person“ ein und wählst:
+
+- **„Als Mitglied einladen“:** Die Person schreibt mit: Aufgaben, Läufe, Antworten, Annehmen und Einwände.
+- **„Zum Mitlesen einladen“:** Die Person sieht alles im Raum und ändert nichts.
+
+Siehe [Jemanden einladen](help.topic.signing_in#invite).
+
+## 3 Einen Workspace verbinden {#workspace}
+
+Soll der Plan auf Material aufbauen, etwa Anforderungen, Tabellen, Notizen oder Bilder, verbindest du den Raum mit Ordnern in spaces-files. Das kann nur, wem der Raum gehört. Der Schritt ist freiwillig: Ohne ihn gibst du Dokumente direkt der Aufgabe mit (Schritt 4). Verbinde den Raum vor dem Anlegen der Aufgabe, denn die Aufgabe nimmt ihre Kopie beim Anlegen.
+
+1. Im Raum zeigt der Bereich „Workspace“ unter dem Tisch den Agenten des Raums (\`room-<Raum>\`). Du trägst den „Ordner zum Lesen (frei lassen: keiner)“ und den „Projektordner“ ein, je mit „Workspace“ und „Pfad darin (leer: der ganze Workspace)“.
+2. „Einwilligung erbitten“ öffnet die Einwilligungsseite von spaces-files (\`/link\`) mit dem Agenten und den beiden Ordnern. Wer die Ordner besitzt, meldet sich dort an und wählt „Freigeben“: Der Agent darf dann den Ordner zum Lesen lesen und den Projektordner bearbeiten. Das geschieht einmal, und eine Verwaltung braucht es dafür nicht.
+3. Zurück im Raum wählst du „Prüfen“. Die Seite sagt, was der Agent sieht. Dann wählst du „Verbinden“.
+
+Eine Aufgabe arbeitet nie in den Ordnern selbst, sondern auf einer Kopie, die sie beim Anlegen nimmt. Der Ordner zum Lesen heißt darin \`reference/\`, der Projektordner \`project/\`. Was danach im Workspace geschieht, ändert diese Kopie nicht; Dateien, die du später hochlädst, nimmt erst die nächste Aufgabe mit.
+
+Unter „Voreinstellungen des Raums“ kannst du „Beim Annehmen in den Projektordner speichern“ anhaken. Dann kommt jede angenommene Fassung von selbst in den Projektordner. Einzelheiten in [Verbinden](help.topic.material#link), [Einwilligung](help.topic.material#consent) und [Material für eine Aufgabe](help.topic.material#task).
+
+## 4 Die Aufgabe festlegen {#task}
+
+Im Raum öffnest du „Neue Aufgabe“. Bei „Art“ wählst du „Plan“ oder „Dokument“ ([Plan oder Dokument](help.topic.documents#kinds)). Dann füllst du aus:
+
+- **Der Auftrag** („Auftrag: wofür ist der Plan, was muss er leisten?“): mindestens 20, höchstens 8000 Zeichen. Je genauer er ist, desto weniger müssen die Modelle annehmen.
+- **„Sprache des Dokuments“:** In dieser Sprache schreiben die Modelle.
+- **Die Gliederung** („Gliederung vorgeben (optional, eine Überschrift je Zeile)“): höchstens 20 Überschriften. Wähle sie mit Bedacht. Eine Aufgabe lässt sich nach dem Anlegen nicht mehr ändern, und das Prüfprogramm verlangt jede vorgegebene Überschrift. Ohne Vorgabe schlagen die Modelle im ersten Lauf eine Gliederung vor. So oder so bleiben die Abschnitte dann: Die Modelle überarbeiten sie, fügen aber keine hinzu und streichen keine, auch nicht in einem späteren Lauf auf derselben Aufgabe.
+- **Die Kriterien** („Eigene Kriterien (optional, eines je Zeile)“): höchstens 12. Sie sind dein stärkster Hebel. Eine Zustimmung zählt nur, wenn das Modell jedes Kriterium als erfüllt zeigt, mit Worten, die im Plan stehen. Schreib sie also so, dass ein Satz des Plans sie belegen kann, etwa „Jede Phase nennt, wer sie abnimmt“.
+- **Dokumente** (.md, .txt, .csv, .json, .yaml; bis 10, zusammen 800 kB) und, wenn der Raum verbunden ist, „Material aus dem Workspace mitnehmen (eine Kopie, jetzt genommen)“.
+- **Bilder:** „Bilder hinzufügen (Kamera oder Fotos)“, bis zwölf. Die Seite verkleinert jedes Bild und entfernt Ort und Kameradaten.
+
+„Aufgabe anlegen“ legt sie an. Weitere Bilder fügst du später im Bereich „Dateien“ unter „Bilder für die Modelle“ hinzu; ein Bild aus der Kopie des Workspace gibst du mit „Den Modellen zeigen“ dazu. Beschrieben werden Bilder nur zu Beginn eines Laufs. Ein Bild, das während eines Laufs dazukommt, beschreibt erst der nächste Lauf, oder du schreibst die Beschreibung selbst. Siehe [Gliederung und Kriterien](help.topic.tasks_and_sources#outline) und [Die Beschreibung](help.topic.pictures#describe).
+
+## 5 Die Modelle wählen {#models}
+
+Bei der Aufgabe öffnest du „Einen Lauf starten“. Unter „Modelle am Tisch (3 bis 5)“ hakst du drei bis fünf verschiedene an; mit weniger lässt sich „Lauf starten“ nicht wählen. Nimm am besten Modelle verschiedener Anbieter: Modelle, die nicht dieselben Schwächen haben, finden mehr in der Arbeit der anderen.
+
+Hat die Aufgabe Bilder, muss mindestens eines der Modelle Bilder nehmen, sonst wird der Lauf abgelehnt. Jedes Modell bekommt am Tisch einen Namen (M1, M2, …) und hat genau eine Stimme. Wie viele Agenten jedes Modell hat, nimmt der Lauf aus den Voreinstellungen des Raums. Siehe [Modelle, Agenten und Budget](help.topic.runs_and_tables#models).
+
+## 6 Die Arbeitsweise wählen {#way}
+
+Ein Tisch sind die Modelle eines Laufs mit einem eigenen Dokument und einer eigenen Diskussion; du sitzt mit daran. Unter „Arbeitsweise“ wählst du:
+
+| Wahl | So arbeiten die Modelle |
+|---|---|
+| Tisch A: abwechselnd, ein Modell nach dem anderen ist am Zug | Eines schreibt Gliederung und ersten Entwurf, dann geht das Dokument reihum. Wer am Zug ist, liest alles, erhebt Einwände und überarbeitet. |
+| Tisch B: alle schreiben gleichzeitig und prüfen einander | Ohne vorgegebene Gliederung schlägt jedes eine vor, und die meistgewählte gilt. Die Abschnitte werden verteilt und gleichzeitig geschrieben, dann prüfen die Modelle einander. |
+| Beide Tische im Wettbewerb, dann Vergleich und gemeinsame Schlussrunde | Die Voreinstellung. Beide Tische arbeiten mit allen Modellen, jeder mit 45 % des Budgets. Danach vergleichen die Modelle beide Dokumente blind, und eine gemeinsame Schlussrunde arbeitet ins bessere ein, was das andere besser macht. |
+
+„Runden“ sagt, wie oft die Modelle höchstens abstimmen und überarbeiten: voreingestellt zwei, höchstens acht. „Budget Tokens“ begrenzt, wie viele Tokens der Lauf verbrauchen darf. Ist es aufgebraucht, endet der Lauf mit dem Stand, den das Dokument hat. Was der Raum voreinstellt, legt seine Besitzerin oder sein Besitzer fest ([Die Voreinstellungen eines Raums](help.topic.budgets_and_limits#room)). Mehr in [Beide Tische](help.topic.runs_and_tables#both) und [Runden und Ende](help.topic.runs_and_tables#rounds).
+
+## 7 Der Ablauf eines Laufs {#course}
+
+„Lauf starten“ beginnt den Lauf; in einem Raum läuft immer nur einer. Der Browser fragt dabei, ob FORUM dir Mitteilungen zeigen darf. Unter „Tisch“ siehst du, wo der Lauf steht:
+
+1. **Appell:** Jedes Modell meldet sich. Antworten weniger als drei, endet der Lauf.
+2. **Bilder beschreiben:** Hat die Aufgabe Bilder ohne Beschreibung, beschreibt das erste Modell am Tisch, das Bilder nimmt, jedes einmal. Die Beschreibung bekommen alle Modelle.
+3. **Auftakt:** Jedes Modell sagt, wie es den Auftrag versteht, stellt Fragen und macht Vorschläge.
+4. **Diskussion:** Die Modelle antworten einander und stimmen über die Vorschläge ab.
+5. **Gliederung und Entwurf:** erst die Abschnitte, dann ihr Text.
+6. **Prüfung:** Das Prüfprogramm hält die Fassung gegen die Quellen, etwa ob eine zitierte Zeile wirklich im Material steht. Was es findet, überarbeitet der Autor des Abschnitts, höchstens dreimal je Runde. Siehe [Das Prüfprogramm](help.topic.checker#overview).
+7. **Abstimmen und überarbeiten:** In jeder Runde gibt jedes Modell eine Stimme mit seinen Einwänden ab. Die Einwände werden überarbeitet, und die nächste Runde stimmt über die neue Fassung ab. Folgen auf die letzte Runde noch Überarbeitungen, stimmt der Tisch ein letztes Mal ab, die Schlussabstimmung; danach wird nichts mehr überarbeitet. Ein späterer Lauf zählt die Runden weiter. Mit „Nur abstimmen“ hält ein Lauf nur diese Schlussabstimmung, siehe [Runden und Ende](help.topic.runs_and_tables#rounds).
+
+Ein weiterer Lauf auf einer Aufgabe, die schon ein Dokument hat, macht nach dem Appell gleich mit dem Schreiben und Prüfen dieses Dokuments weiter.
+
+**Fragen an dich** stehen als „Frage an dich“ hervorgehoben, und der Raum steht in der Liste auf „wartet auf dich“. Du antwortest im Feld „Deine Antwort …“ darunter und wählst „Senden“. Nach dem Auftakt wartet der Tisch auf deine Antworten, in der Regel 120 Sekunden; die Besitzerin oder der Besitzer kann das bei „Wartezeit auf dich (Sekunden)“ verkürzen. Was du bis dahin nicht beantwortest, behandeln die Modelle als Annahme und nennen es im Plan. Eine Frage, die ein Modell einem anderen stellt, hat eine eigene Frist von 300 Sekunden.
+
+**Dem Tisch etwas sagen** kannst du jederzeit im Feld unter der Diskussion („Dem Tisch etwas sagen (gilt vor jeder Entscheidung) …“). Die Modelle lesen es vor ihrem nächsten Schritt, und es gilt vor jeder Entscheidung der Modelle.
+
+**„Stopp“** hält den Lauf sofort an; was geschrieben ist, bleibt. Siehe [Die Schritte](help.topic.table#steps) und [Was du sagst](help.topic.discussion_and_ballots#person).
+
+## 8 Wie entschieden wird {#decisions}
+
+- **Entscheidungen:** Ein Vorschlag wird zur Entscheidung, wenn mehr als die Hälfte der Modelle am Tisch dafür ist. Danach steht er in jedem Aufruf an die Modelle, und alle halten sich daran.
+- **Einwände:** Ein Einwand nennt einen Abschnitt, den Mangel und eine Abhilfe. Er ist offen, aufgegriffen, bestätigt, abgelehnt, zurückgezogen oder eine Notiz. Die noch stehenden zeigt die Seite bei ihrem Abschnitt. Siehe [Einwände](help.topic.discussion_and_ballots#objections).
+- **Stimmen:** Jedes Modell stimmt je Runde einmal über die neueste Fassung ab. Eine Zustimmung zählt nur, wenn jedes Kriterium als erfüllt bewertet ist, jeweils mit mindestens drei Worten aus dem Plan, wenn die Stimme keinen neuen Einwand erhebt und kein eigener früherer Einwand des Modells noch steht. Siehe [Abstimmung](help.topic.discussion_and_ballots#ballots).
+- **Angenommen** ist eine Fassung, wenn mehr als die Hälfte der Modelle mit einer zählenden Stimme zustimmt, nicht nur die Autoren der geänderten Abschnitte zustimmen, die Fassung die Prüfung besteht und kein Einwand von dir offen ist. Siehe [Wann eine Fassung angenommen ist](help.topic.discussion_and_ballots#acceptance).
+- **Festgefahren:** Stehen nach einer Runde dieselben Einwände wie nach der vorigen und stimmen nicht mehr Modelle zu, fragt dich der Tisch. Ohne deine Antwort endet der Lauf dort.
+
+Das letzte Wort hast du, unter „Plan“:
+
+- **„Diese Fassung annehmen“** macht die gezeigte Fassung zum Ergebnis, auch ohne Mehrheit. Ein laufender Lauf auf der Aufgabe endet damit.
+- **„Einwand gegen einen Abschnitt“:** Du wählst den Abschnitt und schreibst, was nicht stimmt. Kein Modell kann den Einwand ablehnen, und solange er offen ist, nimmt der Tisch keine Fassung an.
+
+Siehe [Dein Ja und dein Nein](help.topic.discussion_and_ballots#verdict).
+
+## 9 Das Ergebnis sichern {#result}
+
+- **In den Projektordner:** Ist der Raum verbunden, schreibt „Speichern“ unter „In den Projektordner speichern“ das Dokument als Markdown mit seinem Anhang in den Projektordner. „Alle … speichern, mit sources.md“ schreibt jedes Dokument des Raums und das Quellenregister. Gespeichert wird die angenommene Fassung, sonst der neueste Entwurf. Hat jemand die Datei inzwischen im Workspace geändert, überschreibt FORUM nichts und zeigt dir beide Texte. Siehe [Speichern in den Projektordner](help.topic.documents#save).
+- **Herunterladen:** Unter „Plan“ lädt „Ergebnis mit Anhang (.md)“ das Ergebnis mit seinen Entscheidungen und seinem Verlauf als Markdown-Datei herunter, „diese Fassung (.md)“ nur die Fassung, die du gerade liest. Welche Fassung das Ergebnis ist, steht in [Export](help.topic.comparison_and_result#export).
+
+Umgesetzt wird der Plan außerhalb von FORUM. FORUM schreibt den Plan, keinen Code, und schreibt in kein Repository. Mit der gespeicherten oder heruntergeladenen Datei arbeitest du oder dein Team weiter.`,
+			en: `## Overview {#overview}
+
+After this page you know the whole way to a finished plan, step by step, as the page works today. You sign in, make a [room](help.topic.words#room), link a [workspace](help.topic.words#workspace) whose [folders](help.topic.words#folder) the room reads through a [grant](help.topic.words#grant), and write the [brief](help.topic.words#brief). Then the [models](help.topic.words#model) work at the [table](help.topic.words#table) within a [budget](help.topic.words#budget), raise [objections](help.topic.words#objection) and vote until a [version](help.topic.words#version) is accepted. In the end you secure the result.
+
+Every step says what you click and what happens then. The details are on the pages it links to. For a quick start, [Your first plan in six steps](help.topic.first_plan#overview) is enough.
+
+## 1 Signing in and setting up the models {#signin}
+
+You choose "Sign in". FORUM sends you to the sign-in service, and there you enter your password. The same account also opens Files. See [Signing in](help.topic.signing_in#account).
+
+For a run to have models, each provider needs access once. An administrator sets it up under "Settings" at "Models and providers"; nobody else sees that part.
+
+- **Enter a key:** the provider's login asks for the key from its console. You paste it into the field and choose "Send".
+- **Sign in:** with a subscription or account at the provider instead of a key. The page shows "Open the link", sometimes with a code you enter there.
+- **Signing in with a ChatGPT account (OpenAI):** after the sign-in OpenAI sends your browser to an address that begins with \`http://localhost\`. That address exists only for the model process, not on your computer, so your browser shows an error page such as "connection refused". That is expected. Copy the whole address from that error page's address bar into the field "Address of the error page (starts with http://localhost…)" and choose "Send".
+- **Test** sends one of the provider's models a short question and shows whether it answers. That costs a few tokens.
+
+Under "Allowed models" the administrators set which models the rooms may choose (without a choice of their own, the operator's applies), and leave "Model agents on" switched on. Without that, starting a run says "No models are free right now". Details in [Models and providers](help.topic.models_and_providers#signin) and [Allowed models](help.topic.models_and_providers#allowed).
+
+## 2 Making a room and inviting people {#room}
+
+Under "Rooms" you enter a name at "Name of the new room", such as \`starry-sky\`, and choose "Create room". The room belongs to you.
+
+You invite whoever you bring in by their ID. The person finds it at "Your ID for invitations" and tells you. Under "Settings" you open your room at "Rooms you own", enter the ID at "The person's ID" and choose:
+
+- **"Invite as a member":** the person writes in the room: tasks, runs, answers, accepting and objections.
+- **"Invite to read along":** the person sees everything in the room and changes nothing.
+
+See [Inviting someone](help.topic.signing_in#invite).
+
+## 3 Linking a workspace {#workspace}
+
+When the plan is to build on material, such as requirements, spreadsheets, notes or pictures, you link the room to folders in spaces-files. Only the room's owner can. The step is optional: without it you give documents to the task directly (step 4). Link the room before you create the task, because the task takes its copy when it is created.
+
+1. In the room, the part "Workspace" under the table shows the room's agent (\`room-<room>\`). You enter the "Folder to read (leave empty: none)" and the "Project folder", each with "Workspace" and "Path in it (empty: the whole workspace)".
+2. "Ask for consent" opens spaces-files' consent page (\`/link\`) with the agent and the two folders. Whoever owns the folders signs in there and chooses "Grant": the agent may then read the folder to read and edit the project folder. That happens once, and no administrator is needed for it.
+3. Back in the room you choose "Check". The page says what the agent sees. Then you choose "Link".
+
+A task never works in the folders themselves but on a copy it takes when it is created. In it the folder to read is \`reference/\`, the project folder \`project/\`. What happens in the workspace afterwards does not change that copy; files you upload later only the next task takes along.
+
+Under "The room's defaults" you can tick "Save to the project folder when a version is accepted". Then every accepted version goes into the project folder by itself. Details in [Linking](help.topic.material#link), [Consent](help.topic.material#consent) and [Material for a task](help.topic.material#task).
+
+## 4 Setting the task {#task}
+
+In the room you open "New task". At "Kind" you choose "Plan" or "Document" ([Plan or document](help.topic.documents#kinds)). Then you fill in:
+
+- **The brief** ("Brief: what is the plan for, what must it achieve?"): at least 20, at most 8000 characters. The more exact it is, the less the models must assume.
+- **"Language of the document":** the models write in this language.
+- **The outline** ("Fix the outline (optional, one heading a line)"): at most 20 headings. Choose them with care. A task cannot be changed after it is created, and the checking program asks for every heading you fixed. Without one, the models propose an outline in the first run. Either way the sections then stay: the models revise them but add none and remove none, not in a later run on the same task either.
+- **The criteria** ("Criteria of your own (optional, one a line)"): at most 12. They are your strongest lever. An approval counts only when the model shows every criterion met, with words that stand in the plan. So write them in a way a sentence of the plan can prove, such as "Every phase names who signs it off".
+- **Documents** (.md, .txt, .csv, .json, .yaml; up to 10, 800 kB together) and, when the room is linked, "Take material from the workspace (a copy, taken now)".
+- **Pictures:** "Add pictures (camera or photos)", up to twelve. The page reduces each picture and removes the place and camera data.
+
+"Create task" creates it. You add more pictures later in the part "Files" under "Pictures for the models"; a picture from the workspace's copy you add with "Show it to the models". Pictures are described only when a run begins. A picture added during a run is described by the next run, or you write the description yourself. See [Outline and criteria](help.topic.tasks_and_sources#outline) and [The description](help.topic.pictures#describe).
+
+## 5 Choosing the models {#models}
+
+At the task you open "Start a run". Under "Models at the table (3 to 5)" you tick three to five different ones; with fewer, "Start run" cannot be chosen. Best take models of different providers: models that do not share the same weaknesses find more in each other's work.
+
+When the task has pictures, at least one of the models must take pictures, or the run is refused. Every model gets a name at the table (M1, M2, …) and has exactly one vote. How many agents each model has the run takes from the room's defaults. See [Models, agents and budget](help.topic.runs_and_tables#models).
+
+## 6 Choosing the way of working {#way}
+
+A table is the models of a run with a document and a discussion of their own; you sit at it with them. Under "Way of working" you choose:
+
+| Choice | How the models work |
+|---|---|
+| Table A: taking turns, one model after the other | One writes the outline and the first draft, then the document goes round. Whoever has the turn reads everything, raises objections and revises. |
+| Table B: all write at the same time and review each other | Without a fixed outline each proposes one, and the one chosen most is taken. The sections are dealt out and written at the same time, then the models review each other. |
+| Both tables in competition, then the comparison and a joint final round | The default. Both tables work with all models, each on 45 % of the budget. Then the models compare both documents blind, and a joint final round works into the better one what the other does better. |
+
+"Rounds" says how often at most the models vote and revise: two by default, eight at most. "Budget tokens" limits how many tokens the run may use. When it is used up, the run ends with the document as it stands. What the room sets as defaults is up to its owner ([A room's defaults](help.topic.budgets_and_limits#room)). More in [Both tables](help.topic.runs_and_tables#both) and [Rounds and the end](help.topic.runs_and_tables#rounds).
+
+## 7 How a run goes {#course}
+
+"Start run" begins the run; a room has one run at a time. The browser asks whether FORUM may show you notifications. Under "Table" you see where the run is:
+
+1. **Roll call:** every model reports. When fewer than three answer, the run ends.
+2. **Describing pictures:** when the task has pictures without a description, the first model at the table that takes pictures describes each once. Every model gets the description.
+3. **Kickoff:** every model says how it understands the brief, asks questions and makes proposals.
+4. **Discussion:** the models answer each other and vote on the proposals.
+5. **Outline and draft:** first the sections, then their text.
+6. **Check:** the checking program holds the version against the sources, such as whether a quoted line really stands in the material. What it finds the section's author revises, at most three times a round. See [The checking program](help.topic.checker#overview).
+7. **Voting and revising:** in every round each model casts a ballot with its objections. The objections are revised, and the next round votes on the new version. When revisions follow the last round, the table votes one last time, the closing ballots; nothing is revised after them. A later run goes on counting the rounds. With "Vote only" a run holds just these closing ballots, see [Rounds and the end](help.topic.runs_and_tables#rounds).
+
+Another run on a task that already has a document goes on after the roll call straight with writing and checking that document.
+
+**Questions to you** are marked "Question to you", and the room's list says "waiting for you". You answer in the field "Your answer …" below and choose "Send". After the kickoff the table waits for your answers, usually 120 seconds; the owner can shorten that at "Waiting for you (seconds)". What you have not answered by then the models treat as an assumption and name in the plan. A question one model asks another has a deadline of its own, 300 seconds.
+
+**You can say something to the table** at any time in the field below the discussion ("Say something to the table (it outranks any decision) …"). The models read it before their next step, and it outranks any decision of the models.
+
+**"Stop"** ends the run at once; what is written stays. See [The steps](help.topic.table#steps) and [What you say](help.topic.discussion_and_ballots#person).
+
+## 8 How decisions are made {#decisions}
+
+- **Decisions:** a proposal becomes a decision when more than half of the models at the table agree. From then on it is part of every call to the models, and everyone keeps to it.
+- **Objections:** an objection names a section, the defect and a fix. It is open, taken up, confirmed, declined, withdrawn or a note. The page shows those still standing at their section. See [Objections](help.topic.discussion_and_ballots#objections).
+- **Ballots:** every model votes once a round on the newest version. An approval counts only when every criterion is rated as met, each with at least three words from the plan, when the ballot raises no new objection and none of the model's own earlier objections still stands. See [Ballots](help.topic.discussion_and_ballots#ballots).
+- **Accepted** is a version when more than half of the models approve with a ballot that counts, not only the authors of the changed sections approve, the version passes the check and no objection of yours is open. See [When a version is accepted](help.topic.discussion_and_ballots#acceptance).
+- **Stuck:** when after a round the same objections stand as after the one before and no more models approve, the table asks you. Without your answer the run ends there.
+
+The last word is yours, under "Plan":
+
+- **"Accept this version"** makes the version shown the result, even without a majority. A run on the task ends with it.
+- **"Object to a section":** you choose the section and write what is wrong. No model can decline the objection, and while it is open the table accepts no version.
+
+See [Your yes and your no](help.topic.discussion_and_ballots#verdict).
+
+## 9 Securing the result {#result}
+
+- **Into the project folder:** when the room is linked, "Save" under "Save to the project folder" writes the document as Markdown with its appendix into the project folder. "Save all …, with sources.md" writes every document of the room and the register of sources. What is saved is the accepted version, else the newest draft. If someone changed the file in the workspace meanwhile, FORUM overwrites nothing and shows you both texts. See [Saving into the project folder](help.topic.documents#save).
+- **Downloading:** under "Plan", "Result with appendix (.md)" downloads the result with its decisions and its course as a Markdown file, "this version (.md)" only the version you are reading. Which version the result is, is in [Export](help.topic.comparison_and_result#export).
+
+The plan is carried out outside FORUM. FORUM writes the plan, no code, and writes into no repository. You or your team go on from the saved or downloaded file.`,
 		},
 	},
 	{
@@ -1402,6 +1642,14 @@ Eine Runde ist eine Abstimmung über die neueste Fassung, mit den Überarbeitung
 - die Fassung nach drei Prüfungen noch Befunde des Prüfprogramms hat, oder
 - der Tisch festgefahren ist und du seine Frage nicht beantwortest.
 
+Endet die letzte Runde an Tisch B mit Überarbeitungen, stimmt der Tisch noch einmal über die überarbeitete Fassung ab: die **Schlussabstimmung**. Danach wird nichts mehr überarbeitet; findet sie keine Mehrheit, endet der Lauf. Für diese Stimmen hält der Lauf einen Rest des Budgets zurück: Eine Überarbeitung, die ihn angreifen würde, unterbleibt.
+
+Die Runden zählen über Läufe hinweg. Ein neuer Lauf auf demselben Dokument beginnt bei der Zählung, wo der letzte aufhörte (die Seite zeigt „Runde 3 auf diesem Dokument (2 in früheren Läufen)“), und die Regel für späte Einwände ([Einwände](help.topic.discussion_and_ballots#objections)) gilt dann sofort.
+
+**Nur abstimmen:** Mit diesem Kästchen beim Start hält der Lauf an einem Tisch genau eine Schlussabstimmung über das Dokument, wie es ist, ohne Überarbeitung. Das geht nur, wenn jeder Abschnitt geschrieben ist, und nicht mit beiden Tischen.
+
+Nach dem Ende sagt die Seite, warum der Lauf endete und was du als Nächstes tun kannst.
+
 ## Wenn ein Prozess ausfällt {#recovery}
 
 Jeder Schritt ist ein Eintrag im Space. Fällt ein Agenten-, Modell-, Quellen- oder Prüfprozess aus, kommt seine Arbeit nach Ablauf der Frist zurück und wird einmal weitergeführt; eine schon bezahlte Modellantwort wird nicht noch einmal angefordert.`,
@@ -1439,6 +1687,14 @@ A round is one vote on the newest version, with the revisions that follow from i
 - the budget is used up,
 - the version still has findings of the checking program after three checks, or
 - the table is stuck and you do not answer its question.
+
+When the last round at table B ends with revisions, the table votes once more on the revised version: the **closing ballots**. Nothing is revised after them; without a majority the run ends. The run keeps a rest of the budget for these ballots: a revision that would eat into it is left out.
+
+The rounds count across runs. A new run on the same document goes on counting where the last one stopped (the page shows "round 3 on this document (2 in earlier runs)"), and the rule for late objections ([Objections](help.topic.discussion_and_ballots#objections)) then holds at once.
+
+**Vote only:** with this box ticked at the start, the run holds exactly one closing round of ballots at one table on the document as it is, without revisions. It needs every section written, and does not work with both tables.
+
+After the end the page says why the run ended and what you can do next.
 
 ## When a process fails {#recovery}
 
@@ -1488,7 +1744,7 @@ Ein Einwand nennt einen Abschnitt, den Mangel und eine Abhilfe. Ohne Abschnitt o
 | zurückgezogen | Vom Einwender selbst |
 | Notiz | Zu spät erhoben gegen einen Abschnitt, der sich nicht geändert hat |
 
-Ab der dritten Runde blockiert ein neuer Einwand nur noch, wenn er einen Abschnitt trifft, der sich seit der letzten Stimme des Modells geändert hat. Sonst wird er als Notiz festgehalten. So wandert das Ziel nicht endlos.
+Ab der dritten Runde auf dem Dokument (die Runden früherer Läufe zählen mit) blockiert ein neuer Einwand nur noch, wenn er einen Abschnitt trifft, der sich seit der letzten Stimme des Modells geändert hat, auch einer Stimme aus einem früheren Lauf. Sonst wird er als Notiz festgehalten. So wandert das Ziel nicht endlos.
 
 Die Seite zeigt die noch stehenden Einwände direkt bei ihrem Abschnitt.
 
@@ -1555,7 +1811,7 @@ An objection names a section, the defect and a fix. Without a section or a fix i
 | withdrawn | By its raiser |
 | note | Raised too late against a section that did not change |
 
-From the third round on a new objection blocks only when it is against a section that changed since the model's last ballot. Otherwise it is kept as a note. That keeps the target from moving for ever.
+From the third round on the document (the rounds of earlier runs count) a new objection blocks only when it is against a section that changed since the model's last ballot, also a ballot of an earlier run. Otherwise it is kept as a note. That keeps the target from moving for ever.
 
 The page shows the objections still standing right at their section.
 

@@ -5,7 +5,7 @@ import type { Lang } from "./theme.ts";
 
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
-	| "models" | "way" | "rounds" | "budget" | "start" | "stop" | "answer" | "say"
+	| "models" | "way" | "rounds" | "vote" | "budget" | "start" | "stop" | "answer" | "say"
 	| "version" | "compare" | "accept" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
@@ -150,6 +150,13 @@ export const TIPS: Record<TipId, Tip> = {
 		text: {
 			de: "Wie oft die Modelle höchstens überarbeiten und abstimmen, bevor der Lauf endet.",
 			en: "How often at most the models revise and vote before the run ends.",
+		},
+		article: "help.topic.table", anchor: "ways",
+	},
+	vote: {
+		text: {
+			de: "Eine Schlussrunde auf dem Dokument, wie es ist: alle Modelle stimmen ab, nichts wird mehr überarbeitet. Nur an einem Tisch, wenn jeder Abschnitt geschrieben ist.",
+			en: "One closing round on the document as it is: every model votes, nothing is revised any more. At one table only, when every section is written.",
 		},
 		article: "help.topic.table", anchor: "ways",
 	},

@@ -255,10 +255,11 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 	const [chosen, setChosen] = useState<Set<string>>(new Set(defaults.models ?? []));
 	const [way, setWay] = useState<"both" | "parallel" | "turns">(defaults.way ?? "both");
 	const [rounds, setRounds] = useState(defaults.rounds ?? 2);
+	const [vote, setVote] = useState(false);
 	const most = Math.min(...[limits.visitorTokens, defaults.budgetTokens ?? 0].filter((x) => x > 0), Infinity);
 	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(100_000, most)));
 	const picked = available.filter((m) => chosen.has(m.label)).map((m) => m.label);
-	const start = () => { askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way, rounds, models: picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined })); };
+	const start = () => { askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: vote && way === "both" ? "parallel" : way, rounds, ...(vote ? { vote: true } : {}), models: picked, perModel: defaults.perModel ?? 1, budgetTokens: budget || undefined })); };
 	return (
 		<details className="fp-fold">
 			<summary>{p.startRun}</summary>
@@ -268,9 +269,10 @@ function StartRun({ lang, p, t, rid, blockId, available, limits, defaults, activ
 						<legend>{t.pick(limits.minModels, limits.maxModels)}</legend>
 						{available.map((m) => <Tick key={m.label} label={m.label} tip="models" lang={lang} checked={chosen.has(m.label)} disabled={!chosen.has(m.label) && picked.length >= limits.maxModels} onChange={(e) => setChosen((cur) => { const n = new Set(cur); if (e.target.checked) n.add(m.label); else n.delete(m.label); return n; })} />)}
 					</fieldset>
-					<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as "both" | "parallel" | "turns")}><option value="both">{t.wayBoth}</option><option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
+					<Tick label={t.voteOnly} tip="vote" lang={lang} checked={vote} onChange={(e) => { setVote(e.target.checked); if (e.target.checked && way === "both") setWay("parallel"); }} />
+					<Choice label={t.way} tip="way" lang={lang} value={way} onChange={(e) => setWay(e.target.value as "both" | "parallel" | "turns")}>{vote ? null : <option value="both">{t.wayBoth}</option>}<option value="parallel">{t.wayB}</option><option value="turns">{t.wayA}</option></Choice>
 					<div className="fp-row">
-						<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} value={rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
+						<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
 						<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
 					</div>
 					{picked.length < limits.minModels ? <p className="fp-meta">{t.need(limits.minModels)}</p> : null}

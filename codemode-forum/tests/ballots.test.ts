@@ -8,6 +8,7 @@ import { counts, parseBallot, quoted, stalled, tally, type PlanAccept, type Plan
 import type { Snapshot } from "../server/hub.ts";
 import type { PlanObjection } from "../server/review.ts";
 import type { PlanMessage } from "../server/talk.ts";
+import { ballotReserve, settledAt, type RunEntry } from "../server/run.ts";
 import { startServer, startStack } from "./stack.ts";
 
 const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
@@ -208,4 +209,15 @@ test("a reviser cannot leave a section as it is when more than half of the other
 	assert.deepEqual(talk.objections.map((o) => [o.model, o.state]).sort(), [["fake/beta", "open"], ["fake/gamma", "open"]]);
 	const revise = (await srv.stack.space.readAll({ type: "FakeCall", fields: { session: id, kind: "revise" } }, { limit: 5 })).map((e) => e.fields as unknown as { prompt: string });
 	assert.match(revise[0]!.prompt, /More than half of the other models object to this section: it must change/);
+});
+
+test("the settled rule counts the rounds of earlier runs on the document, and the reserve is one round of ballots", () => {
+	// SETTLED_FROM_ROUND is 3: a new run's first round after two earlier rounds is the third on the document
+	assert.deepEqual([settledAt({ info: {} }, 1), settledAt({ info: {} }, 3), settledAt({ info: { roundsBefore: 2 } }, 1), settledAt({ info: { roundsBefore: 1 } }, 1)], [false, true, true, false]);
+	const run = (booked: number, tokens: number, costUsd: number, present: number) => ({ booked, info: { usage: { tokens, costUsd }, present: Array.from({ length: present }, (_, i) => `m${i}`) } }) as unknown as Pick<RunEntry, "booked" | "info">;
+	// three models whose calls cost 2000 tokens and $0.01 on average: three ballots at one and a half times that
+	const r = ballotReserve(run(10, 20_000, 0.1, 3));
+	assert.equal(r.tokens, 9000);
+	assert.ok(Math.abs(r.usd - 0.045) < 1e-9);
+	assert.equal(ballotReserve(run(0, 0, 0, 0)).tokens, 0);
 });

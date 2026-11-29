@@ -112,17 +112,20 @@ test("objections of two models to one section are one revision by the third; a s
 	const s = await ended(srv.url, id), aliases = s.run!.aliases;
 	// of alpha's three lines only the one that names a section and a fix is an objection
 	const all = await objections(srv.stack.space, id);
-	assert.deepEqual(all.map((o) => [o.model, o.sectionId, o.state]).sort(), [["fake/alpha", "s2", "resolved"], ["fake/beta", "s1", "resolved"], ["fake/gamma", "s1", "resolved"]]); // one round: nobody confirmed yet
+	assert.deepEqual(all.map((o) => [o.model, o.sectionId, o.state]).sort(), [["fake/alpha", "s2", "confirmed"], ["fake/beta", "s1", "confirmed"], ["fake/gamma", "s1", "confirmed"]]); // confirmed in the closing ballots
 	const revises = await callsOf(srv.stack.space, id, "revise");
 	assert.equal(revises.length, 2);
 	const goal = revises.find((c) => c.prompt.includes('Write the section "Goal" anew'))!, steps = revises.find((c) => c.prompt.includes('Write the section "Steps" anew'))!;
 	assert.equal(goal.model, "fake/alpha"); // the only one that did not object to it
 	assert.ok(["fake/beta", "fake/gamma"].includes(steps.model));
 	for (const who of ["fake/beta", "fake/gamma"]) assert.ok(goal.prompt.includes(`- ${aliases[who]}: `), who);
-	// one round was asked for: no majority within it
-	assert.deepEqual([s.run!.round, s.run!.objections, s.run!.doc!.version, s.run!.ended, s.run!.ballots], [1, { raised: 3, open: 0 }, 6, "rounds", { round: 1, approve: 0, of: 3 }]);
-	assert.equal((await callsOf(srv.stack.space, id, "review")).length, 3);
-	assert.match(s.lines.at(-1)!.text, /^Run finished \(no majority within 1 round\)/);
+	// one round was asked for, and it ended with revisions: the table votes once more on them, the closing ballots,
+	// and accepts what they made of the document; nothing would have been revised after them
+	assert.deepEqual([s.run!.round, s.run!.closing, s.run!.objections, s.run!.doc!.version, s.run!.ended, s.run!.ballots, s.run!.accepted?.version], [2, true, { raised: 3, open: 0 }, 6, undefined, { round: 2, approve: 3, of: 3 }, 6]);
+	const reviews = await callsOf(srv.stack.space, id, "review");
+	assert.equal(reviews.length, 6);
+	assert.equal(reviews.filter((c) => c.prompt.includes("It is the closing round: nothing is revised after it")).length, 3);
+	assert.equal((await callsOf(srv.stack.space, id, "revise")).length, 2);
 });
 
 test("a round goes on after every process was restarted in the middle of it: the objections are still one revision, and the table agrees", async (t) => {
@@ -157,4 +160,27 @@ test("a round goes on after every process was restarted in the middle of it: the
 	// one ballot a model and round, across the restart
 	assert.equal(await stack.space.count({ type: "PlanBallot", fields: { session: id } }), 6);
 	assert.equal(await stack.space.count({ type: "WorkItem", fields: { session: id } }), 0);
+});
+
+test("a vote after a run: one closing round of ballots at one table, the earlier rounds counted on, no revision; refused at both tables or without a document", async (t) => {
+	const srv = await startServer();
+	t.after(() => srv.close());
+	const id = room("crowd");
+	const { blockId } = (await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF })).body;
+	// nothing to vote on yet, and a vote is held at one table
+	assert.match(String((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", vote: true })).body.error), /has no document to vote on yet/);
+	assert.match(String((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 200_000, way: "both", vote: true })).body.error), /one table/);
+	assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", rounds: 1 })).status, 200);
+	const first = await ended(srv.url, id);
+	assert.equal(first.run!.round, 2, JSON.stringify(first.run));
+	const before = (await callsOf(srv.stack.space, id)).length;
+	assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 200_000, way: "parallel", vote: true })).status, 200);
+	const s = await until("the vote to end", async () => { const x = await snapshot(srv.url, id); return x.run && x.run.runId !== first.run!.runId && !x.run.active ? x : null; });
+	assert.deepEqual([s.run!.round, s.run!.roundsBefore, s.run!.closing, s.run!.ballots, s.run!.accepted?.version], [1, 2, true, { round: 1, approve: 3, of: 3 }, 6]);
+	const calls = (await callsOf(srv.stack.space, id)).slice(before), kinds = calls.map((c) => c.kind).filter((k) => k !== "rollcall");
+	assert.deepEqual(kinds, ["review", "review", "review"]);
+	for (const c of calls.filter((x) => x.kind === "review")) assert.ok(c.prompt.includes("This is round 3 of the ballots on this document (2 in earlier runs). It is the closing round"), c.prompt.slice(-800));
+	assert.ok(s.lines.some((l) => l.text.startsWith("Vote started at table B: one closing round of ballots")));
+	// the view of the plan task: table A has no document, so a vote there is refused too
+	assert.match(String((await post(srv.url, `/api/rooms/${id}/run`, { blockId, models: THREE, budgetTokens: 200_000, way: "turns", vote: true })).body.error), /Table A has no document/);
 });

@@ -34,13 +34,13 @@ import type { TextCall, Usage } from "./llm.ts";
 import { conventionsOf, type PlanCheck } from "./checks.ts";
 import { cleanText, cleanTitle, DOC_LIMITS, fullDoc, headOf } from "./plandoc.ts";
 import { criteriaOf, TASK_LIMITS, type PlanTask } from "./plantask.ts";
-import { runType, type RunEntry } from "./run.ts";
+import { runType, settledAt, type RunEntry } from "./run.ts";
 import { COMPARE_LIMITS, sides } from "./compare.ts";
 import type { PlanDoc } from "./plandoc.ts";
 import type { PlanSource, SourceCall } from "./sources.ts";
 import { decisionsOf, discussionText, messagesOf, nameOf, TALK_LIMITS } from "./talk.ts";
 import { objectionsOf, outlinesOf, REVIEW_LIMITS } from "./review.ts";
-import { ballotsOf, SETTLED_FROM_ROUND } from "./ballots.ts";
+import { ballotsOf } from "./ballots.ts";
 import { readExisting } from "./space.ts";
 import { imageData, imagesOf, imagesText, imageViews, IMAGE_LIMITS } from "./images.ts";
 import { modelInfoOf } from "./models.ts";
@@ -325,7 +325,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 		if (!head) throw new Error("the document is gone");
 		const whole = await fullDoc(space, head), all = await objectionsOf(space, d), title = (id: string) => whole.sections.find((x) => x.sectionId === id)?.title ?? "?";
 		const open = all.filter((o) => o.state === "open"), round = run.info.round ?? 1;
-		const last = (await ballotsOf(space, d)).filter((x) => x.model === call.model && x.runId === run.runId).at(-1);
+		const last = (await ballotsOf(space, d)).filter((x) => x.model === call.model).sort((a, b) => a.ts - b.ts).at(-1);
 		const before = last ? await headOf(space, d, last.version) : null;
 		const changed = before ? whole.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev !== x.rev).map((x) => x.title) : [];
 		return {
@@ -335,7 +335,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 				`The plan document as it is now (version ${head.version}):\n"""\n${whole.sections.map((x) => `## ${x.title}\n${x.text}`).join("\n\n")}\n"""`,
 				...(await exchangeText(space, run)),
 				...(open.length ? [`Objections that are open already (do not raise them again). They are yours to take up in this turn: after your answer you revise each of these sections.\n${open.map((o) => `- on "${title(o.sectionId)}" by ${o.model === call.model ? "you" : aliases[o.model] ?? (o.model === "human" ? "the person" : "an earlier participant")}: ${o.defect}`).join("\n")}`] : []),
-				`It is your turn at the table (round ${round}): only you change the document now, then the turn passes to the next model. Can this plan be carried out as it stands? If a section has a defect that stands in the way, raise an objection: it names the section, a concrete defect and what would resolve it; "could be more detailed" is none. At most ${REVIEW_LIMITS.objections}. You will then revise each section you objected to yourself, one after the other, so object only to what you can mend. If you find nothing, say so: after the turns of all, everybody votes.${round >= SETTLED_FROM_ROUND ? ` From this round on a new objection counts only against a section that changed since your last ballot (${changed.length ? changed.map((x) => `"${x}"`).join(", ") : "none did"}); against any other section it is kept as a note.` : ""}`,
+				`It is your turn at the table (round ${round}): only you change the document now, then the turn passes to the next model. Can this plan be carried out as it stands? If a section has a defect that stands in the way, raise an objection: it names the section, a concrete defect and what would resolve it; "could be more detailed" is none. At most ${REVIEW_LIMITS.objections}. You will then revise each section you objected to yourself, one after the other, so object only to what you can mend. If you find nothing, say so: after the turns of all, everybody votes.${settledAt(run, round) ? ` From this round on a new objection counts only against a section that changed since your last ballot (${changed.length ? changed.map((x) => `"${x}"`).join(", ") : "none did"}); against any other section it is kept as a note.` : ""}`,
 				[
 					`${reading.length ? "When you hand in: answer" : "Answer"} in this form:`,
 					"NO OBJECTIONS   (if you have none; else one line for each:)",
@@ -353,7 +353,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 		// its own objections it must speak to: taken up by a revision, or declined by the reviser
 		const mine = all.filter((o) => o.model === call.model && (o.state === "resolved" || o.state === "declined" || o.state === "open"));
 		// what changed since its last ballot (from the third round on only there a new objection blocks)
-		const last = (await ballotsOf(space, d)).filter((x) => x.model === call.model && x.runId === run.runId).at(-1);
+		const last = (await ballotsOf(space, d)).filter((x) => x.model === call.model).sort((a, b) => a.ts - b.ts).at(-1);
 		const before = last ? await headOf(space, d, last.version) : null;
 		const changed = before ? whole.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev !== x.rev).map((x) => x.title) : [];
 		// the links this version cites that nobody decided on yet: the table says whether to keep each (register.ts)
@@ -367,7 +367,7 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 				...(mine.length ? [`Your own earlier objections. Say under CONFIRM what became of each:\n${mine.map((o) => `#${o.objId} on "${title(o.sectionId)}": ${o.defect} (${o.state === "resolved" ? `a revision took it up in version ${o.revisedIn}` : o.state === "declined" ? "the reviser left the section as it was: it found your objection wrong" : "still open, nobody revised the section yet"})`).join("\n")}`] : []),
 				...(open.length ? [`Objections of the others that are open already (do not raise them again):\n${open.map((o) => `- on "${title(o.sectionId)}" by ${aliases[o.model] ?? (o.model === "human" ? "the person" : "an earlier participant")}: ${o.defect}`).join("\n")}`] : []),
 				...(toVote.length ? [`Sources this version cites that nobody has decided on yet. You only see what is listed here; no page was opened. Say for each whether the table should keep it: is it current, may it be used, does it say what the plan claims? Keep only what you can stand behind.\n${toVote.map((x) => `- ${x.address}  "${x.title}", brought by ${x.by}${x.note ? ` (${x.note})` : ""}`).join("\n")}`] : []),
-				`This is round ${round} of the ballots. Vote on this version: can this plan be carried out as it stands? Approve only if every criterion is met, and show it: for each criterion quote words of the plan (at least three, exactly as they stand there) that meet it. If a criterion is not met, reject and raise an objection: it names the section, a concrete defect and what would resolve it; "could be more detailed" is none. At most ${REVIEW_LIMITS.objections}.${round >= SETTLED_FROM_ROUND ? ` From this round on a new objection counts only against a section that changed since your last ballot (${changed.length ? changed.map((x) => `"${x}"`).join(", ") : "none did"}); against any other section it is kept as a note and does not hold the plan up.` : ""}`,
+				`This is round ${(run.info.roundsBefore ?? 0) + round} of the ballots on this document${run.info.roundsBefore ? ` (${run.info.roundsBefore} in earlier runs)` : ""}.${run.info.closing ? " It is the closing round: nothing is revised after it, so an objection now only says why you reject." : ""} Vote on this version: can this plan be carried out as it stands? Approve only if every criterion is met, and show it: for each criterion quote words of the plan (at least three, exactly as they stand there) that meet it. If a criterion is not met, reject and raise an objection: it names the section, a concrete defect and what would resolve it; "could be more detailed" is none. At most ${REVIEW_LIMITS.objections}.${settledAt(run, round) ? ` From this round on a new objection counts only against a section that changed since your last ballot (${changed.length ? changed.map((x) => `"${x}"`).join(", ") : "none did"}); against any other section it is kept as a note and does not hold the plan up.` : ""}`,
 				[
 					`${reading.length ? "When you hand in: answer" : "Answer"} in this form:`,
 					"BALLOT: APPROVE   (or BALLOT: REJECT)",
