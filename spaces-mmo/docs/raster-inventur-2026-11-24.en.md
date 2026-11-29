@@ -900,7 +900,7 @@ With that the walks act at scale 2 as at scale 1 and found one rule the inventor
 | maximal | 1 | 32,188 | 2,132 | 39,992 | 807 | 36 × 24 |
 | maximal | 2 | 37,575 | 7,461 | 40,115 | 807 | 72 × 48 |
 
-The atlas of the 37 base rooms stays under the target of 25 KiB (25,600 bytes) at scale 2: its preview samples 2 × 2 cells (plan section 4), 123 bytes more than at scale 1 for the rooms' `w`, `h` and `sample`. The room's share of `hello` grows with its cells (3.1 and 3.5 times; no target was set before this measurement): 11 % of `hello` for a base room, 20 % for a maximal one. The time of a room change on the phone is open (below).
+The atlas of the 37 base rooms stays under the target of 25 KiB (25,600 bytes) at scale 2: its preview samples 2 × 2 cells (plan section 4), 123 bytes more than at scale 1 for the rooms' `w`, `h` and `sample`. The room's share of `hello` grows with its cells (3.1 and 3.5 times; no target was set before this measurement): 11 % of `hello` for a base room, 20 % for a maximal one. The time of a room change on the phone is below ("On the phone").
 
 **Case 6, the server** (medians; scale 1 / scale 2):
 
@@ -927,4 +927,53 @@ In the window after the growth runs ("load again") the answers drift at both sca
 
 The bound is case 6's, the room's cells plus the candidates of `TARGET_RINGS` (6 and 12). The script's `legacy` column keeps the search of before with its limit of 1,024 cells and finds no way across the largest room at scale 2; the client has not used it since step 5.
 
-**Open, on the phone.** These need the phone in hand and are not measured: the time of a room change (case 4), the tap's time against one tick of 150 ms (case 6), the 50 taps each on a figure, a 2×2 thing and an exit (step 5), and the whole of case 5 (`messprotokoll-fall5.en.md`).
+### On the phone (cases 4 to 6, step 5)
+
+**Setup, 2026-11-29.** One Android phone, Chrome 158, device ratio 2.75 (392 × 736 CSS pixels). The page was built at c8725bc, and the taps also carry the change below. The world ran in memory on this machine (`SPACES_MMO_MEM=1`, the TypeScript processes of `npm start`), one fresh world per scale. The phone reached it through an adb reverse port, not over the LAN test bed of the [protocol](messprotokoll-fall5.en.md). Everything was driven through the browser's remote debugger and `adb input`; scripts and data are in `~/phi-backup/2026-11-29-phone/`. During case 5 the phone ran without the charger, at 57 to 53 % at scale 1 and at 41 to 33 % at scale 2; the protocol wants above 50 % or the charger. The taps ran on the charger.
+
+**Cases 4 and 5, the 3D view** (`?ratio=1.375`, half the device ratio, a picture of 540 × 1012 pixels; Graue Bucht at the start view's angle and tilt; three runs of the FPS button each, their median; the clock paused at 14:01 and 23:02, at scale 2 the night on the second day):
+
+| Scene, zoom | FPS | Frame p50 ms | Frame p95 ms | Draw calls | Thousand triangles | Full shadow updates | Room change ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Day, room 1.4 | 25.3 / 25.9 | 40.1 / 40.1 | 40.2 / 60.1 | 91 / 92 | 105.2 / 98.7 | 30 / 30 | 353 / 353 |
+| Day, close 3.42 | 21.8 / 22.4 | 40.1 / 40.1 | 60.2 / 60.2 | 75 / 72 | 120.9 / 101.0 | 29 / 30 | – |
+| Day, island 0.29 | 41.2 / 41.9 | 20.1 / 20.1 | 40.1 / 40.1 | 149 / 139 | 87.2 / 78.2 | 30 / 30 | – |
+| Night, room 1.4 | 25.6 / 26.7 | 40.1 / 40.1 | 40.2 / 60.2 | 90 / 90 | 103.2 / 92.5 | 30 / 29 | 351 / 323 |
+
+Each cell gives scale 1 / scale 2. The room changes ranged from 333 to 383 ms (day) and 261 to 441 ms (night) at scale 1, and from 284 to 362 ms and 300 to 334 ms at scale 2. The first night runs at scale 2 found the clock running (it had not paused): they drew the shadow map whole 50 to 57 times. They were run again with the pause checked, and the table gives those runs.
+
+The grid switch alone stays within case 5's bounds. The medians of the draw calls and the triangles are at most 1.1 % above scale 1 (the day room's draw calls), all others lower. The median frame time is 40.1 ms at both scales, two display frames, and the spread of the three runs is 0. One close run at scale 2 drew 226,000 triangles, against about 101,000 in the other two. At the room zoom the frame time's 95 % rose from 40 to 60 ms while the FPS rose a little; case 5 sets no bound on it.
+
+**Case 6, the tap's choice on the phone.** The phone's browser ran `chooseTarget` and the first move of `nextMove` (`client/walk.ts` as the page has it), 60 times each, in the largest room with the scenes of `target-choice.ts`:
+
+| Case | Scale 1 (36 × 24): cells looked at, bound, median, longest | Scale 2 (72 × 48): cells looked at, bound, median, longest |
+| --- | --- | --- |
+| unreachable | 312 of 1,032, 0.1 ms, 5.7 ms | 1,152 of 4,080, 0.1 ms, 3.3 ms |
+| occupied and enclosed | 863 of 1,032, 0.2 ms, 5.8 ms | 3,455 of 4,080, 0.3 ms, 0.9 ms |
+
+All of them are far below one tick of 150 ms. Real taps in Graue Bucht (a base room) were also timed with the page's Event Timing: the longest handling of a tap's events was 18 to 35 ms at both scales. The bench does not include the page's grid of free cells (`freeCells`), which the real taps do include.
+
+**Step 5, 50 taps each at nominal zoom.** Each target was tapped 50 times with `adb input tap`. Each tap aimed at the target's middle (a figure: the middle of its body), with the same seeded scatter at both scales: normal, 2 mm a side on each axis. A hit means the cell menu names the target; for an exit, arriving in Dünen.
+
+The scene was Graue Bucht with the NPCs off (`SPACES_MMO_NPCS=none`, so nobody walks into it):
+
+- the thing: the fire, 1 × 1 at scale 1 and 2 × 2 at scale 2;
+- the exit: süd, 1 × 1 and 2 × 2;
+- the figure: a second player standing still on the cell left of the fire;
+- the own figure: below the fire's right corner, and for the exit two cells of scale 1 north of it.
+
+| Target | 2D, scale 1 | 2D, scale 2 | 3D, scale 1 | 3D, scale 2 |
+| --- | --- | --- | --- | --- |
+| A figure beside the fire | 35 | 34 of 49 | 42 | 40 |
+| The fire | 41 | 42 | 36 | 41 |
+| The exit | 42 | 46 | 39 | 46 |
+
+The exit series ran before the change below. Of the 2D figure taps at scale 2, two went to an exit's sign (below); on the 47 taps both scales count it is 33 at scale 1 and 34 at scale 2.
+
+In 3D the figure falls short by two taps (22 and 47 of the scatter). They lie about 15 px below the figure's feet: in the start view the figure's body middle is 9 px above its feet and a cell of scale 2 is about 13 × 11 px. At scale 1 the figure's own, larger cell takes them; at scale 2 the fire's cells do. So the criterion "at least as many as at scale 1" holds for the thing and the exit in both views and for the figure in 2D; for the figure in 3D it is missed by two of 50, within the scatter of such a count.
+
+*Found and fixed.* A figure is drawn a cell of scale 1 wide, so at scale 2 it covers half of the cells beside it. `touchPick` named the cell under the finger whenever something stood on it, so a tap on the figure's drawn half over the fire named the fire. With the NPC Hinnerk beside the fire, scale 2 hit him 37 times in 2D and 34 times in 3D, against 42 and 42 at scale 1 (scenes not held still), and 8 and 11 of the misses opened the fire. Now a finger in the square of a scale-1 cell's width around a figure's feet or body middle names the figure before a thing under it (`client/touch.ts`; the width is the longer side of its cell on the screen, times `gridScale`; at scale 1 in 2D that square is the figure's own cell; `tests/touch.test.ts`).
+
+*Found, not changed.* Chrome on Android adjusts a tap to a nearby button: the map's canvas has no click handler of its own, so a tap a few pixels beside the sign of an exit outside the picture (`.map-edge`, "← Fischerdorf") went to the sign, and the own figure walked to that exit. Twice at scale 2 in 2D. It is also how the figure left the room during the measurement (Fischerdorf, Nebelholm, Klippenkopf). The page's own picking and `elementFromPoint` see the canvas there.
+
+An earlier series aimed at NPCs (Ines at scale 1, Hinnerk at scale 2, who walks off to fetch wood) compared different scenes and is not counted.

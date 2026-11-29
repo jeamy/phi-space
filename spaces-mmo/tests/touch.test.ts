@@ -37,6 +37,26 @@ test("a finger names what is near it on the screen; a cell with something on it,
 	assert.deepEqual(touchPick({ x: 1, y: 0 }, { x: 19, y: 8 }, two, screen), { x: 0, y: 0 });
 });
 
+test("a figure drawn over a thing's cell beside it (scale 2): the finger on the drawn figure names the figure", () => {
+	// a figure is a cell of scale 1 wide: at scale 2 its 32 pixels cover half of the fire's cell beside it
+	const targets = touchTargets(new Map([char("hinnerk", 10, 10)]), new Map([obj("fire", "beacon", 11, 10, { w: 2, h: 2 })]), "r", "me");
+	const at = (x: number, y: number) => ({ x: Math.floor(x / 16), y: Math.floor(y / 16) });
+	// on the fire's cell, 12 px right of his feet (within his half width of 16): him, not the fire
+	assert.deepEqual(touchPick(at(180, 168), { x: 180, y: 168 }, targets, screen, TOUCH_PX, 2), { x: 10, y: 10 });
+	// beside his body, above the fire's corner cell: him
+	assert.deepEqual(touchPick(at(182, 150), { x: 182, y: 150 }, targets, screen, TOUCH_PX, 2), { x: 10, y: 10 });
+	// below and beside his feet, in the corner of his drawn square (21 px away, but 14 on each axis): him
+	assert.deepEqual(touchPick(at(182, 182), { x: 182, y: 182 }, targets, screen, TOUCH_PX, 2), { x: 10, y: 10 });
+	// farther into the fire than his drawn half: the fire's cell
+	assert.deepEqual(touchPick(at(186, 168), { x: 186, y: 168 }, targets, screen, TOUCH_PX, 2), { x: 11, y: 10 });
+	assert.deepEqual(touchPick(at(200, 180), { x: 200, y: 180 }, targets, screen, TOUCH_PX, 2), { x: 12, y: 11 });
+	// a view that shortens one axis (3D: x half as long on the screen as y): the longer side gives his width
+	const short = (x: number, y: number, body: boolean) => ({ x: (x + 0.5) * 8, y: (y + 0.5) * 16 - (body ? 16 : 0) });
+	assert.deepEqual(touchPick({ x: 11, y: 11 }, { x: 89, y: 181 }, targets, short, TOUCH_PX, 2), { x: 10, y: 10 });
+	// at scale 1 the drawn figure is its cell: the fire's cell beside it stays the fire
+	assert.deepEqual(touchPick(at(180, 168), { x: 180, y: 168 }, targets, screen, TOUCH_PX, 1), { x: 11, y: 10 });
+});
+
 test("four figures side by side: four names, none covering another, the own one where it is", () => {
 	const meets = (a: LabelBox, b: LabelBox) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 	for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {

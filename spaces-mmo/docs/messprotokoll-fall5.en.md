@@ -2,6 +2,8 @@
 
 **Plan:** [3D world and grid plan](3d-welt-und-raster-plan-2026-11-21.en.md), section 6, case 5 · **Phase:** 0 (scale-1 reference), repeated in phase 2 (grid switch alone) and phase 3 (rendering work)
 
+**Series:** phase 2 (scale 1 against scale 2), 2026-11-29: [inventories](raster-inventur-2026-11-24.en.md) section 9, "On the phone".
+
 Case 5 compares the 3D view before and after on the same phone. The comparison is only valid when everything but the change stays the same: the phone, its browser, the world data, the resolution and the scene. This protocol fixes those, step by step. Fill in the tables at the end and keep them, with the screenshots, beside the result.
 
 ## What the page measures
