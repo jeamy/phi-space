@@ -25,6 +25,9 @@ test("the forecast grows with rounds, models and the way, a vote is the cheapest
 	assert.deepEqual([vote.calls, vote.tokens.low], [{ low: 6, high: 6 }, 3 * DEFAULT_TOKENS.rollcall + 3 * DEFAULT_TOKENS.review]);
 	// measured averages replace the defaults
 	assert.equal(forecast({ ...base, vote: true, written: true, measured: { review: 1000, rollcall: 100 } }).tokens.low, 3300);
+	assert.equal(forecast({ ...base, vote: true, written: true, measured: { review: 1000 } }).measured, true);
+	// the checks of the models (pings) and a roll call alone leave it a guess (seen in a live run on a new store)
+	assert.equal(forecast({ ...base, vote: true, written: true, measured: { ping: 25, rollcall: 100 } }).measured, false);
 	assert.equal(two.usd, undefined);
 	assert.equal(forecast({ ...base, usdPerM: [1, 2] }).usd, undefined); // a model without a price: no dollar figure
 	const usd = forecast({ ...base, usdPerM: [1, 2, 3] }).usd!;

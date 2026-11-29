@@ -4,8 +4,10 @@
 // how often the table revises depends on what the models find.
 import type { CallKind } from "./calls.ts";
 
-/** Tokens of one call of a kind when the installation has no recent calls of it. */
-export const DEFAULT_TOKENS: Record<CallKind, number> = { ping: 30, rollcall: 300, describe: 2_000, kickoff: 2_000, reply: 1_500, outline: 2_000, pick: 2_500, draft: 3_500, revise: 5_000, review: 7_000, turn: 7_000, compare: 9_000 };
+/** Tokens of one call of a kind when the installation has no recent calls of it. Draft, revise and review as a live run
+ *  of table B measured them (2026-11-29: the website brief with its 3.4 kB document, 8 sections, three models; a review
+ *  and a revision read the whole document). */
+export const DEFAULT_TOKENS: Record<CallKind, number> = { ping: 30, rollcall: 300, describe: 2_000, kickoff: 2_000, reply: 1_500, outline: 2_000, pick: 2_500, draft: 5_000, revise: 14_000, review: 13_500, turn: 7_000, compare: 9_000 };
 
 export type ForecastInput = {
 	models: number; way: "both" | "parallel" | "turns"; rounds: number; vote?: boolean;
@@ -45,6 +47,10 @@ function table(t: "A" | "B", i: ForecastInput, rounds: number): { low: Calls; hi
 	return { low, high };
 }
 
+/** Whether the figure rests on measured calls: a kind of work this run makes (not the roll call, not a check's ping)
+ *  was measured. A few checks of the models alone leave the estimate a guess. */
+const measuredFor = (calls: Calls, m: ForecastInput["measured"]) => (Object.keys(calls) as CallKind[]).some((k) => k !== "rollcall" && k !== "ping" && m?.[k] !== undefined);
+
 export function forecast(i: ForecastInput): Forecast {
 	const n = i.models;
 	let low: Calls = { rollcall: n }, high: Calls = { rollcall: n };
@@ -65,7 +71,7 @@ export function forecast(i: ForecastInput): Forecast {
 	const prices = (i.usdPerM ?? []).filter((x) => x > 0);
 	// every model makes about the same share of the calls: the average of their prices
 	const price = prices.length === n && n > 0 ? prices.reduce((a, b) => a + b, 0) / n : 0;
-	const out: Forecast = { calls: { low: count(low), high: count(high) }, tokens, ...(price ? { usd: { low: (tokens.low * price) / 1e6, high: (tokens.high * price) / 1e6 } } : {}), measured: !!i.measured && Object.keys(i.measured).length > 0 };
+	const out: Forecast = { calls: { low: count(low), high: count(high) }, tokens, ...(price ? { usd: { low: (tokens.low * price) / 1e6, high: (tokens.high * price) / 1e6 } } : {}), measured: measuredFor(high, i.measured)};
 	if (!i.priced?.length) return out;
 	// by model: an equal share of the tokens, at its own price
 	const share = { low: Math.round(tokens.low / i.priced.length), high: Math.round(tokens.high / i.priced.length) };

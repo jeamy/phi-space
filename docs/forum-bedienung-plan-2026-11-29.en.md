@@ -260,8 +260,9 @@ help.
   - Each model gets an equal share of the tokens, at its own price.
   - The dollar figure counts only the models with a price, and says so.
   - `binding` is the limit reached first on the way to the high estimate.
-  - The token profile per kind is still the defaults or the installation's measured `Spend` averages. It is not yet
-    set from `tests/live/collect.ts` records. Neither the material's size nor the rounds already reached enter it.
+  - The token profile per kind is the installation's measured `Spend` averages, else the defaults; those of draft,
+    revise and review come from the live run below. Neither the material's size nor the rounds already reached enter
+    it.
 - `llmInfo` marks a model `subscription` when its provider's credential is a sign-in that pi-ai calls a
   subscription.
 - `startRun` keeps the forecast as a `ForumForecast` entry. The snapshot carries it as `forecast`, and the largest
@@ -285,6 +286,26 @@ help.
     - the dollars per address and day used up;
     - the stored forecast.
   - `tests/providers.test.ts`: the dollar ceilings.
+- The live run (phase 2's evidence), on this machine, a stack of its own on a new store:
+  - The website brief (`docs/live/brief-website.md` with `website-requirements.md`), Schnell (table B, 2 rounds),
+    budget $2, three models: `openrouter/mistralai/codestral-2508`, `openrouter/openai/gpt-6.1-terra` and
+    `openai/gpt-6.1-terra` through the ChatGPT sign-in (a subscription). Made by `tests/live/run.ts`, read by
+    `tests/live/collect.ts`.
+  - Before it, the preview said 22 to 36 calls, 68 900 to 150 900 tokens, $0.09 to $0.20, with 5 sections guessed.
+  - The run took 10.1 minutes and ended after its rounds, with no majority. It made 55 calls, used 391 027 tokens and
+    cost $0.34 at list prices; the subscription's share, $0.15, is a list price, not charged. It wrote 8 sections.
+  - Why it was out by 2.6 times:
+    - The default tokens of a call were too low. A revision used 13 900 on average (default 5 000), a review 13 500
+      (7 000), a draft 5 100 (3 500): each reads the whole document.
+    - The section guess was 5 against 8 written.
+    - The discussion's replies (7 calls, 11 000 tokens) are not counted.
+  - After it, with the run's calls measured, the same task's preview says 111 400 to 303 500 tokens and $0.15 to
+    $0.41. The dollars hold the run; the tokens stay under it by the sections.
+  - Two changes came of it:
+    - The defaults of draft, revise and review are the measured ones (5 000, 14 000, 13 500).
+    - The preview says "nach den Aufrufen der letzten Zeit" only when a kind of work the run makes was measured. The
+      checks of the models (`ping`) and the roll call alone left it saying so before the first run, which was wrong.
+  - Still open: the sections when the task has no outline (a guess of 5) and the discussion's replies.
 
 ### 4.3 Two ways of working and two sets of models (wishes 3 and 4)
 
