@@ -119,3 +119,9 @@ own. Rights, work and state sit in one place, and so they can be checked.
   process to a federated cluster, the agent swarm's live feed and a multiplayer Space-Chat to try.
 - [codeforum.eibrain.org](https://codeforum.eibrain.org): FORUM (sign-in required).
 - [spaces-stats.eibrain.org](https://spaces-stats.eibrain.org): the live dashboard, figures of every app's Spaces.
+
+## Thanks
+
+Thanks to Mario Zechner (mariozechner.at on Bluesky) for pointing to the post that started this:
+[Why we built a Zanzibar agent filesystem](https://www.zontally.com/blogs/technical/why-we-built-a-zanzibar-agent-filesystem)
+(Zontally).
