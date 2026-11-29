@@ -109,7 +109,7 @@ export function saveName(raw: unknown): string {
 	return name;
 }
 /** The largest file a person uploads (spaces-files keeps up to 16 MiB a file), and the characters of a part. */
-export const UPLOAD = { bytes: 16 * 1024 * 1024, part: 48_000, name: 120 };
+export const UPLOAD = { bytes: 16 * 1024 * 1024, part: 40_000, name: 120 };
 /** A file's name as a person sent it: no directories, no control characters, not one the readers are denied. */
 export function uploadName(raw: unknown): string {
 	const name = String(raw ?? "").split(/[\\/]/).at(-1)!.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, UPLOAD.name);

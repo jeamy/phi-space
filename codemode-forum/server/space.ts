@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { awaitWork as awaitWorkFor, connectSpace as connect, FOREVER, readExisting as readHeld, takeExisting as takeHeld, type RemoteSpace, type SpaceLike, type Taken, type Template } from "phi-spaces";
 
 export { keepAlive, parseTarget, StillHeld, takeAll } from "phi-spaces";
+import { sealedSpace } from "./sealed-space.ts";
 
 /** Where the space host listens and every other process connects, unless FORUM_LISTEN / FORUM_SPACE say else. */
 export const DEFAULT_SPACE = "unix:/tmp/codemode-forum-space.sock";
@@ -20,7 +21,9 @@ export function entryLeaseMs(raw = process.env.FORUM_TTL_HOURS): number {
 /** A client of the shared space (FORUM_SPACE). One call may take `callTimeoutMs` (default 30 s); a blocking wait
  *  must stay below it, or it ends as "outcome unknown". `close()` frees the connection. */
 export function connectSpace(spec = process.env.FORUM_SPACE || DEFAULT_SPACE, o: { callTimeoutMs?: number } = {}): { space: RemoteSpace; close: () => void } {
-	return connect(spec, { callTimeoutMs: o.callTimeoutMs ?? Number(process.env.FORUM_SPACE_CALL_TIMEOUT ?? 30_000), connectTimeoutMs: Number(process.env.FORUM_SPACE_CONNECT_TIMEOUT ?? 5_000) });
+	const c = connect(spec, { callTimeoutMs: o.callTimeoutMs ?? Number(process.env.FORUM_SPACE_CALL_TIMEOUT ?? 30_000), connectTimeoutMs: Number(process.env.FORUM_SPACE_CONNECT_TIMEOUT ?? 5_000) });
+	// encrypted rooms: every process reads and writes through the sealing layer (sealed-space.ts)
+	return { ...c, space: sealedSpace(c.space) };
 }
 
 export type HostFacts = { name: string; cpu: string; cores: number; memGiB: number; platform: string; startedAt: number };

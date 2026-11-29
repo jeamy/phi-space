@@ -252,7 +252,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		for (const type of ["SourceFile", "SourceIndex"]) while (await space.take({ type, fields: key }, NO_WAIT)) { /* an earlier attempt's */ }
 		const c = clientFor(req.session);
 		let walked;
-		try { walked = await walkFolders(c, link, undefined, (bytes, lim) => askPdf(space, bytes, lim)); }
+		try { walked = await walkFolders(c, link, undefined, (bytes, lim) => askPdf(space, req.session, bytes, lim)); }
 		catch (e) { const r = refusal(e, "The workspace"); throw Object.assign(new Error(e instanceof FilesError ? r.error : (e as Error).message), { code: r.code }); }
 		finally { c.close(); }
 		if (!walked.length) throw Object.assign(new Error("The linked folders hold no file"), { code: "empty" });

@@ -93,7 +93,7 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 			const whole = parts.length === req.parts && parts.every((p, i) => p.part === i) && createHash("sha256").update(bytes).digest("hex") === req.hash;
 			const result: PdfResult["result"] = !whole ? { ok: false, code: "sandbox", message: "the PDF arrived incomplete" }
 				: await extractIsolated(bytes, { pages: Math.min(req.maxPages, PDF_LIMITS.pages), textBytes: Math.min(req.maxText, PDF_LIMITS.textBytes) }, { iso: iso!, hide, timeoutMs, memoryMb });
-			await space.write({ type: "PdfResult", fields: { jobId: req.jobId, result, ms: Date.now() - began, ts: Date.now() } satisfies PdfResult as never }, t.id, RESULT_LEASE_MS);
+			await space.write({ type: "PdfResult", fields: { jobId: req.jobId, session: req.session, result, ms: Date.now() - began, ts: Date.now() } satisfies PdfResult as never }, t.id, RESULT_LEASE_MS);
 			await space.commit(t.id);
 			// the parts are nobody's now (the sources process also removes them; their lease ends them in any case)
 			while (await space.take({ type: "PdfPart", fields: { jobId: req.jobId } }, NO_WAIT).catch(() => null)) { /* every part */ }

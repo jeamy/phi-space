@@ -16,7 +16,7 @@ import { NO_WAIT, type SpaceLike } from "phi-spaces";
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
 export const IMAGE_LIMITS = { perTask: 12, bytes: 400_000, side: 1568, note: 2000, name: 120 };
 /** Base64 characters a part holds. */
-const PART = 48_000;
+const PART = 40_000;
 
 export type TaskImage = { session: string; blockId: string; imageId: string; name: string; mimeType: "image/jpeg"; width: number; height: number; bytes: number; hash: string; parts: number; by: string; ts: number };
 export type ImageNote = { session: string; blockId: string; imageId: string; text: string; by: string; model?: string; ts: number };
