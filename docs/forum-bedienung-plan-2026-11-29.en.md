@@ -524,10 +524,10 @@ others. The screenshots get the five steps on a desk and on a phone.
 - Tests:
   - `tests/guide.test.ts`;
   - `tests/guide-flow.test.ts`: the requests of the five steps against the stack, with the fakes, start a run with
-    the cheap set and Schnell's way and rounds;
+    the cheap set and Schnell's way and rounds; against the spaces-files fixture the workspace step links the room,
+    the guide resumes at the task, and the task takes the material;
   - `tests/page.test.ts` holds the moved files with the others (it reads every file of `client/forum/`).
 - Still open:
-  - the guide's workspace step against the files fixture (the link itself is the fold's, held by `tests/files.test.ts`);
   - the screenshots of the five steps on a desk and a phone. They need phi-idp, whose port the running preview
     server of another project holds.
 

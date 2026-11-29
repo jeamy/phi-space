@@ -1,7 +1,7 @@
 // The guided path against the stack with the fake models (docs/forum-bedienung-plan-2026-11-29.en.md, 4.6): the
 // requests its five steps make (the room, the task, the check of the sets' models on entering step 4, the forecast,
-// the start) start a run with the set's models and the way's `way` and `rounds`. The workspace step's link is the
-// fold's own (tests/files.test.ts).
+// the start) start a run with the set's models and the way's `way` and `rounds`; against the spaces-files fixture the
+// workspace step links the room and the guide goes on at the task, which takes the material.
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Snapshot } from "../server/hub.ts";
@@ -49,4 +49,32 @@ test("the five steps' requests start a run with the set's models and the way's w
 	assert.deepEqual([snap.run!.models, snap.run!.table, snap.run!.rounds], [set.cheap.models, "B", 2]);
 	// the run started: the room shows its panes
 	assert.equal(showGuide(state(snap)), false);
+});
+
+test("the workspace step against spaces-files: linked there, the guide goes on at the task, which takes the material", async (t) => {
+	const { filesService } = await import("./support/files-service.ts");
+	const f = await filesService();
+	const srv = await startServer();
+	t.after(async () => { await srv.close(); await f.close(); });
+	await srv.stack.sources({ env: f.env });
+	const id = `workspace-guide-${process.pid}`, agent = `room-${id}`;
+	for (const end = Date.now() + 40_000; !(await get<{ files: unknown }>(srv.url, `/api/rooms/${id}/link`)).files; ) { if (Date.now() > end) throw new Error("no spaces-files"); await new Promise((r) => setTimeout(r, 100)); }
+	await f.must({ op: "agent", id: agent });
+	await f.must({ op: "workspace", name: "sky" });
+	await f.must({ op: "write", ws: "sky", path: "plan/needs.md", text: "# Needs\nShow every Messier object above the horizon.\n" });
+	await f.must({ op: "grant", ws: "sky", path: ".", relation: "editor", agent });
+	const state = (s: Snapshot) => ({ canWrite: true, tasks: s.blocks.length, ran: hadRun(s.run, s.blocks), linked: !!s.link, skipped: false, left: false, forTask: false });
+	assert.equal(startStep(state(await get<Snapshot>(srv.url, `/api/rooms/${id}`))), 1);
+	// step 2: check, then link (the requests of RoomLinkForm)
+	assert.equal((await post(srv.url, `/api/rooms/${id}/link`, { action: "check", project: { workspace: "sky", path: "plan" } })).status, 200);
+	const linked = await post(srv.url, `/api/rooms/${id}/link`, { action: "link", project: { workspace: "sky", path: "plan" } });
+	assert.equal(linked.status, 200, JSON.stringify(linked.body));
+	const snap = await get<Snapshot>(srv.url, `/api/rooms/${id}`);
+	assert.deepEqual([showGuide(state(snap)), startStep(state(snap))], [true, 3]); // a reload resumes at the task
+	// step 3 with "Material aus dem Workspace mitnehmen" ticked
+	const task = await post(srv.url, `/api/rooms/${id}/task`, { brief: "Plan an app that shows the starry sky at a time and place.", files: true });
+	assert.equal(task.status, 200, JSON.stringify(task.body));
+	const after = await get<Snapshot>(srv.url, `/api/rooms/${id}`);
+	assert.ok(after.blocks[0]!.sources.some((x) => x.kind === "files"), JSON.stringify(after.blocks[0]!.sources));
+	assert.equal(startStep(state(after)), 4);
 });
