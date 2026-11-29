@@ -111,4 +111,11 @@ public dashboard, spaces-stats.eibrain.org, that shows figures only, never conte
 The pattern behind all of them: a Space as a shared, transactional store, around which every role is a process of its
 own. Rights, work and state sit in one place, and so they can be checked.
 
-Links: codeforum.eibrain.org (FORUM), spaces.eibrain.org (help), spaces-stats.eibrain.org (dashboard).
+## Links
+
+- [spaces.eibrain.org](https://spaces.eibrain.org): the help site of phi-spaces, in German and English. It has the
+  technical reference (the Space model, the API, workflows and examples), an introduction to each of the seven apps
+  (FORUM first, then spaces-mmo, spaces-files and the rest, with who can read what), the Space-Chat stages from one
+  process to a federated cluster, the agent swarm's live feed and a multiplayer Space-Chat to try.
+- [codeforum.eibrain.org](https://codeforum.eibrain.org): FORUM (sign-in required).
+- [spaces-stats.eibrain.org](https://spaces-stats.eibrain.org): the live dashboard, figures of every app's Spaces.
