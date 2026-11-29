@@ -9,6 +9,17 @@ import type { CallKind } from "./calls.ts";
  *  and a revision read the whole document). */
 export const DEFAULT_TOKENS: Record<CallKind, number> = { ping: 30, rollcall: 300, describe: 2_000, kickoff: 2_000, reply: 1_500, outline: 2_000, pick: 2_500, draft: 5_000, revise: 14_000, review: 13_500, turn: 7_000, compare: 9_000 };
 
+/** The sections a document gets when the task names no outline and the installation has no finished run to go by
+ *  (the live run of 2026-11-29 wrote 8). */
+export const DEFAULT_SECTIONS = 8;
+
+/** The sections to expect of a task without an outline: the average of the documents the installation's last runs
+ *  wrote (the newest 20 that wrote any), else the default. */
+export function sectionsGuess(written: readonly number[]): number {
+	const xs = written.filter((n) => Number.isFinite(n) && n > 0).slice(0, 20);
+	return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : DEFAULT_SECTIONS;
+}
+
 export type ForecastInput = {
 	models: number; way: "both" | "parallel" | "turns"; rounds: number; vote?: boolean;
 	/** The sections of the document: the task's outline, else the table's document, else a guess. */
@@ -37,13 +48,15 @@ type Calls = Partial<Record<CallKind, number>>;
 const add = (a: Calls, b: Calls): Calls => { const o = { ...a }; for (const [k, v] of Object.entries(b) as Array<[CallKind, number]>) o[k] = (o[k] ?? 0) + v; return o; };
 
 /** The calls of one table, at least (every round's ballots, few revisions, agreed early) and at most (every round, every
- *  section revised in each, the closing ballots). */
+ *  section revised in each, the closing ballots). Table B also talks: each model answers the kickoff (at least), and at
+ *  most two more kickoffs each and an answer each in every round, the closing one too (the live run: 8 kickoffs, 7
+ *  answers for three models and 2 rounds). */
 function table(t: "A" | "B", i: ForecastInput, rounds: number): { low: Calls; high: Calls } {
 	const n = i.models, s = i.sections;
 	const start: Calls = i.written ? {} : t === "B" ? { kickoff: n, outline: n, pick: n, draft: s } : { kickoff: n, outline: 1, draft: s };
 	const one = Math.max(1, rounds);
-	const low: Calls = add(start, t === "B" ? { review: n, revise: Math.ceil(s * 0.3) } : { turn: n - 1, revise: Math.ceil(s * 0.3), review: n });
-	const high: Calls = add(start, t === "B" ? { review: n * (one + 1), revise: s * one } : { turn: n * one, revise: s * one, review: n * one });
+	const low: Calls = add(start, t === "B" ? { review: n, revise: Math.ceil(s * 0.3), reply: n } : { turn: n - 1, revise: Math.ceil(s * 0.3), review: n });
+	const high: Calls = add(start, t === "B" ? { review: n * (one + 1), revise: s * one, kickoff: 2 * n, reply: n * (one + 1) } : { turn: n * one, revise: s * one, review: n * one });
 	return { low, high };
 }
 

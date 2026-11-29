@@ -27,7 +27,7 @@ import { objectionsOf, type PlanObjection } from "./review.ts";
 import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots.ts";
 import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
 import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
-import { forecast, type Forecast } from "./forecast.ts";
+import { forecast, sectionsGuess, type Forecast } from "./forecast.ts";
 import { comparesOf, resultOf, standings, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
@@ -815,7 +815,8 @@ export class ForumHub {
 		const way = o.way === "parallel" || o.way === "turns" ? o.way : "both", vote = o.vote === true;
 		const rounds = Math.min(MAX_ROUNDS, Math.max(0, Math.floor(Number(o.rounds ?? 2)) || 0));
 		const head = task ? await headOf(this.host, { session: s.id, blockId: task.blockId, table: way === "turns" ? "A" : "B" }) : null;
-		const sections = task?.outline.length || head?.sections.length || 5;
+		// without an outline or a document: what the installation's last runs wrote (their ForumRunDone), else the default
+		const sections = task?.outline.length || head?.sections.length || sectionsGuess((await this.host.readAll({ type: "ForumRunDone" }, { limit: 200 })).map((e) => e.fields as unknown as { info?: RunInfo; ts: number }).sort((a, b) => b.ts - a.ts).map((x) => x.info?.doc?.sections ?? 0));
 		// what a call of each kind used lately in this installation (the Spend entries of the last day)
 		const spends = (await this.host.readAll({ type: "Spend" }, { limit: 1000 })).map((e) => e.fields as unknown as Spend).filter((x) => x.tokens > 0);
 		const measured: Partial<Record<CallKind, number>> = {};

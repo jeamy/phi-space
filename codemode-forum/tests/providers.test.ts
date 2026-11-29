@@ -213,6 +213,31 @@ test("a sign-in whose only callback is this machine's own: the page says the err
 	assert.equal(localRedirect(undefined), null);
 });
 
+test("the administrator's list from a model process without fakes: the catalog of the sign-in, the ones it does not reach apart, the choice saved, the person's list only what is allowed and reached", async () => {
+	const c = await setUp();
+	try {
+		// the same process without the fake models: pi-ai's Models with only the made-up provider's credentials
+		await c.stack.kill(c.model);
+		c.model = await c.stack.model({ providers: true, authFile: c.authFile, env: { FORUM_LLM: "1" } });
+		const proc = await procWith(c.srv);
+		const { jobId } = (await call(c.srv, "/admin/providers/job", { procId: proc.procId, provider: "forum-test", kind: "login", auth: "oauth" })).json;
+		await call(c.srv, "/admin/providers/answer", { loginId: jobId, promptId: (await question(c.srv, jobId, 0)).promptId, value: "code-ok" });
+		// after the sign-in and its reach check: both models of the catalog, "wide" among those not reached, with its cause
+		const list = await until("the list with the reach", async () => { const m = (await call(c.srv, "/admin/models")).json; return m.unreachable?.length ? m : null; });
+		assert.deepEqual(list.models.map((m: any) => m.label).sort(), ["forum-test/echo", "forum-test/wide"]);
+		assert.deepEqual(list.unreachable.map((x: any) => [x.label, x.cause]), [["forum-test/wide", "catalog"]]);
+		assert.ok(!list.models.some((m: any) => m.label.startsWith("fake/")), "no fake model in the list");
+		// the administrator allows both; the person's list has only the one the sign-in reaches
+		const saved = await call(c.srv, "/admin/models", { allowed: ["forum-test/echo", "forum-test/wide"], on: true });
+		assert.equal(saved.status, 200, JSON.stringify(saved.json));
+		assert.deepEqual([...saved.json.allowed].sort(), ["forum-test/echo", "forum-test/wide"]);
+		const person = await until("the allowed models published", async () => { const m = (await call(c.srv, "/models")).json; return m.models?.length ? m : null; }, 30_000);
+		assert.deepEqual(person.models.map((m: any) => m.label), ["forum-test/echo"]);
+		// an unknown label is refused
+		assert.equal((await call(c.srv, "/admin/models", { allowed: ["forum-test/none"] })).status, 400);
+	} finally { await tearDown(c); }
+});
+
 test("a subscription's sign-in: what it reaches of its catalog is checked and kept across a restart, the test asks a reached model, and the administrator checks again", async () => {
 	const c = await setUp();
 	try {

@@ -205,7 +205,8 @@ prüfen" (tip `reach`). "Testen" asks the cheapest model that was reached.
 - Tests: `tests/llm-errors.test.ts`, `tests/checks-models.test.ts` (the fakes' scenario `lights`), and in
   `tests/providers.test.ts` the made-up provider's sign-in, which does not reach its model "wide".
 - Still open:
-  - the administrator's list in a process without fakes is not covered by a test (the fakes publish their own list);
+  - the administrator's list in a process without fakes: covered since by `tests/providers.test.ts` ("the
+    administrator's list from a model process without fakes"), pi-ai's Models with the made-up provider's sign-in;
   - the check by hand with a real ChatGPT sign-in: on big (2026-11-29) "Test" of OpenAI answers through the sign-in
     ("Answers (openai/gpt-6.1-terra, 3.6 s)"), and the live run of phase 2 had `openai/gpt-6.1-terra` through it at the
     table. The list of allowed models on big shows all 37 OpenAI models open, without the fold of those not reached:
@@ -311,7 +312,12 @@ help.
     - The defaults of draft, revise and review are the measured ones (5 000, 14 000, 13 500).
     - The preview says "nach den Aufrufen der letzten Zeit" only when a kind of work the run makes was measured. The
       checks of the models (`ping`) and the roll call alone left it saying so before the first run, which was wrong.
-  - Still open: the sections when the task has no outline (a guess of 5) and the discussion's replies.
+  - Done since: a task without an outline takes the average sections of the documents the installation's last runs
+    wrote (`sectionsGuess`, the newest 20 `ForumRunDone`), else 8 (`DEFAULT_SECTIONS`); table B's discussion counts
+    (each model answers the kickoff at least; at most two more kickoffs each and an answer each in every round).
+    `tests/forecast.test.ts` holds that this run lies within the forecast made of its own averages (55 calls in 29 to
+    60, 391 027 tokens in about 145 000 to 423 000). Still open: table A and the comparison were not measured (a run
+    with Gründlich).
 
 ### 4.3 Two ways of working and two sets of models (wishes 3 and 4)
 

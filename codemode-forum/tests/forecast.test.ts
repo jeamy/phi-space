@@ -2,7 +2,7 @@
 // few tokens each, with a failure sorted into a reason, and the forecast of what the run would cost.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_TOKENS, forecast } from "../server/forecast.ts";
+import { DEFAULT_SECTIONS, DEFAULT_TOKENS, forecast, sectionsGuess } from "../server/forecast.ts";
 import { checkReason } from "../server/hub.ts";
 import { startServer } from "./stack.ts";
 
@@ -60,6 +60,23 @@ test("the preview by model: each a share, a subscription marked, a model without
 	assert.equal(forecast({ ...base, priced, limits: { tokens: all.tokens.high * 2, usd: high * 2 } }).binding, undefined);
 });
 
+test("the live run of 2026-11-29 (Schnell, three models, 2 rounds, 8 sections) lies within the forecast made of its own averages", () => {
+	// the averages its calls used, by kind; it made 55 calls and used 391 027 tokens
+	const measured = { rollcall: 163, kickoff: 1114, reply: 1594, outline: 2232, pick: 2430, draft: 5062, revise: 13891, review: 13498 };
+	const f = forecast({ models: 3, way: "parallel", rounds: 2, sections: 8, written: false, measured });
+	assert.ok(f.calls.low <= 55 && 55 <= f.calls.high, JSON.stringify(f.calls));
+	assert.ok(f.tokens.low <= 391_027 && 391_027 <= f.tokens.high, JSON.stringify(f.tokens));
+	// the discussion counts, at least an answer of each model
+	assert.ok(forecast({ models: 3, way: "parallel", rounds: 2, sections: 8, written: false, measured: { reply: 1_000_000 } }).tokens.low >= 3_000_000);
+});
+
+test("the sections of a task without an outline: the average of the last runs' documents, else the default", () => {
+	assert.equal(sectionsGuess([]), DEFAULT_SECTIONS);
+	assert.equal(sectionsGuess([0, 0]), DEFAULT_SECTIONS); // runs that wrote nothing say nothing
+	assert.equal(sectionsGuess([8, 12, 0, 10]), 10);
+	assert.equal(sectionsGuess([...Array(20).fill(6), ...Array(10).fill(30)]), 6); // the newest 20
+});
+
 test("a failed check is sorted into a reason", () => {
 	assert.deepEqual(["429 Too Many Requests", "You exceeded your current quota", "Unsupported parameter: 'reasoning_effort'", "The model gpt-x does not exist or you do not have access", "model fake/x is not allowed", "the model process did not answer in time", "empty answer"].map(checkReason), ["rate", "quota", "param", "catalog", "catalog", "timeout", "other"]);
 });
@@ -79,5 +96,5 @@ test("the check before a run: each chosen model asked once, what fails with its 
 	assert.match(String((await post(srv.url, `/api/rooms/${id}/check`, { models: [] })).body.error), /Choose the models/);
 	const f = await post(srv.url, `/api/rooms/${id}/forecast`, { blockId, models: THREE, way: "parallel", rounds: 2 });
 	assert.equal(f.status, 200);
-	assert.ok(f.body.tokens.low > 0 && f.body.tokens.high > f.body.tokens.low && f.body.sections === 5, JSON.stringify(f.body));
+	assert.ok(f.body.tokens.low > 0 && f.body.tokens.high > f.body.tokens.low && f.body.sections === DEFAULT_SECTIONS, JSON.stringify(f.body));
 });

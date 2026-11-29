@@ -826,6 +826,8 @@ Jeder Aufruf eines Modells verbraucht Tokens, und die meisten Anbieter nennen da
 
 Unter dem Budget steht vor dem Start, was der Lauf voraussichtlich kostet: in Dollar zu Listenpreisen, von wenig (die Modelle sind sich früh einig) bis viel (jede Runde, jeder Abschnitt überarbeitet), und darunter in Tokens. Unter „Anteil je Modell“ steht, was auf jedes Modell entfällt. Ein Modell, für das der Katalog keinen Preis kennt, sagt „Preis unbekannt“ und zählt nur in Tokens. Ein Modell, das über ein Abo angemeldet ist (etwa „Mit ChatGPT anmelden“), ist markiert: sein Listenpreis dient zur Orientierung, berechnet wird er nicht; es zählt gegen das [Kontingent](help.topic.words#quota) des Abos. Endet eine Grenze den Lauf vor der hohen Schätzung, etwa die des Betriebs in Tokens, sagt eine Zeile, welche und bei wie viel.
 
+Gerechnet wird mit dem, was die Aufrufe hier zuletzt gebraucht haben; vor dem ersten Lauf mit Werten aus einem gemessenen Lauf („grob geschätzt“). Die Zahl der Abschnitte nimmt die Vorschau aus der Gliederung der Aufgabe; ohne Gliederung aus den Dokumenten der letzten Läufe, sonst acht. Die Diskussion am Tisch zählt mit. Die Vorschau ist eine Schätzung: Wie oft der Tisch überarbeitet, hängt davon ab, was die Modelle finden.
+
 Während des Laufs steht in seiner Zeile unter „Tisch“ zuerst, was er in Dollar gekostet hat, dann die Tokens, jeweils gegen das Budget, und daneben, was vor dem Start erwartet war. Als Mitglied hält dich das Budget des Raums und das größte, das die Administratorin erlaubt; die Dollar pro Person und Tag zählen wie die Tokens.`,
 			en: `## Overview {#overview}
 
@@ -867,6 +869,8 @@ The number of rounds says how often at most the models revise and vote.
 Every call of a model uses tokens, and most providers name a [list price](help.topic.words#listprice) for them. You give a run's [budget](help.topic.words#budget) in dollars, in tokens or in both; whichever is reached first stops the run.
 
 Below the budget stands before the start what the run is expected to cost: in dollars at list prices, from little (the models agree early) to much (every round, every section revised), and below that in tokens. Under "Each model's share" stands what falls to each model. A model the catalog has no price for says "price unknown" and counts in tokens only. A model signed in through a subscription (such as "Sign in with ChatGPT") is marked: its list price is a guide, it is not charged; it counts against the subscription's [quota](help.topic.words#quota). When a limit ends the run before the high estimate, such as the operator's in tokens, a line says which and at how much.
+
+It counts with what the calls here used lately; before the first run with figures from a measured run ("a rough guess"). The number of sections comes from the task's outline; without one from the documents of the last runs, else eight. The discussion at the table counts too. The preview is an estimate: how often the table revises depends on what the models find.
 
 During the run its line under "Table" shows first what it has cost in dollars, then the tokens, each against the budget, and beside them what was expected before the start. As a member you are held to the room's budget and the largest one the administrator allows; the dollars per person and day count like the tokens.`,
 		},
