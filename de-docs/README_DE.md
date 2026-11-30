@@ -13,10 +13,10 @@
 > keinen Dokumenttyp-Namespace; ein neuer leerer Namespace bedeutet nicht, dass die bisherigen Daten gelöscht sind.
 
 phi-spaces ist eine Space-Bibliothek in TypeScript und Rust mit eigenem Speicher (SQLite im Besitz eines Prozesses oder Arbeitsspeicher).
-Die Bibliothek ist das Paket in `spaces/`; die Anwendungen darauf (`spaces-mmo/`, `codemode-chat/`, `help-site/`) liegen
-daneben. Die Rust-Portierung (`spaces/rust/`) liest und schreibt dieselben Store-Dateien und spricht dasselbe Protokoll;
-auf ihrer Bibliothek `phi-space-host` hat jede Anwendung ihren eigenen Space-Server (`mmo-space`, `codemode-space`,
-`help-space`, im `rust/`-Workspace der Anwendung), der ihre Spaces in der Produktion bedient.
+Die Bibliothek ist das Paket in `spaces/`; die Anwendungen darauf (`codemode-forum/`, `spaces-files/`, `spaces-mmo/`,
+`codemode-chat/`, `help-site/`) liegen daneben. Die Rust-Portierung (`spaces/rust/`) liest und schreibt dieselben Store-Dateien und spricht dasselbe Protokoll;
+auf ihrer Bibliothek `phi-space-host` hat jede Anwendung ihren eigenen Space-Server (`forum-space`, `files-space`,
+`mmo-space`, `codemode-space`, `help-space`, im `rust/`-Workspace der Anwendung), der ihre Spaces in der Produktion bedient.
 Sie braucht kein Agenten-Framework; das optionale Paket `spaces/agent/` gibt
 [`@earendil-works/pi-durable`](https://github.com/earendil-works/pi/tree/main/packages/durable)-Agenten die Space-Werkzeuge.
 Stores, die ältere Versionen über pi-durable geschrieben haben, werden verworfen, nicht übernommen. Es ist ein
@@ -201,6 +201,8 @@ Die Dateien des Pakets unten liegen in `spaces/`; die Anwendungen liegen daneben
 | `src/federated-space.ts`, `src/router.ts` | Policy-basiertes Föderationsrouting und journalisierte Koordination |
 | `src/entry-replication.ts`, `src/primary-sync.ts`, `src/replica-control.ts` | Merge-Replikation, synchrone Commit-Replikation und abgesicherte Übergänge; Abnahmegrenzen beachten |
 | `src/run-controller.ts`, `src/workers.ts`, `src/space-lifecycle.ts` | Lauf-, Worker- und Space-Verwaltung |
+| `codemode-forum/` | FORUM: Mehrere KI-Modelle und Menschen schreiben gemeinsam einen Plan oder ein Dokument, mit Diskussion und Abstimmungen |
+| `spaces-files/` | FILES: Dateisystem für Menschen und Agenten mit Rechten nach dem Vorbild von Googles Zanzibar, Dateiversionen und verschlüsselten Inhalten |
 | `help-site/` | Zweisprachige Hilfe, Social Swarm, Space-Chat-Stufen und authentifiziertes Web Admin |
 | `codemode-chat/` | Agenten und Menschen lösen Programmieraufgaben gemeinsam um einen Space; jede Rolle ist ein eigener Prozess |
 | `spaces-mmo/` | Online-Rollenspiel-Engine auf Spaces, erste Welt Leuchtfeuer |
@@ -380,6 +382,8 @@ Die Dateien liegen in `spaces/`; die Befehle laufen im Wurzelverzeichnis des Rep
 | `examples/golomb.ts` | Lokale kooperative DFS mit transaktionalen Tasks und isolierten Läufen; persistente abgeschlossene Tasks werden fortgesetzt; `--checkpoint` schreibt Abschlussquittungen, keine partiellen DFS-Cursor | – (Host-Code) |
 | `examples/codemode-evolve.ts` | Zufällige Code-Kandidaten werden über Generationen in einer Sandbox bewertet; `agent/examples/codemode-evolve-live.ts` lässt sie ein Modell schreiben | – (Generatoren mit Seed); live: echtes Modell |
 | `agent/examples/dark-energy-research.ts` | 7-stufige Recherche-Pipeline (crawl → classify → summarize → analyse → present → optionaler `--query`-Chat); hostseitiger Monitor schreibt `SystemStatus`; `--resume --dir` setzt einen Lauf fort | echtes Modell, Netz |
+| [`codemode-forum/`](../codemode-forum/README.md) | FORUM (https://codeforum.eibrain.org, mit Anmeldung): Drei bis fünf KI-Modelle schreiben gemeinsam einen Plan oder ein Dokument und stimmen darüber ab; Menschen wenden ein, schreiben mit und übernehmen das Ergebnis. Wer kein Administrator ist, nutzt eigene API-Schlüssel. Funktioniert auch ohne Workspace | `npm --prefix codemode-forum run dev` → Port 4100; Modellaufrufe nur mit `FORUM_LLM=1` und Zugangsdaten (sie kosten Tokens) |
+| [`spaces-files/`](../spaces-files/README.md) | FILES (https://spaces-files.eibrain.org, mit Anmeldung und eigenem Konto in FILES): Dateisystem für Menschen und Agenten. Rollen gelten auch für Unterordner, außer für eingeschränkte; jeder Zugriff wird neu geprüft. FORUM kann dort Material lesen und Ergebnisse speichern ([wie beide zusammenarbeiten](../docs/spaces-files-and-forum-2026-11-29.en.md)) | `npm run spaces-files` → https://localhost:4200; vorher Zertifikat, Anmeldedienst und Tenant einrichten ([erster lokaler Start](../spaces-files/README.md)) |
 | [`help-site/`](../help-site/README.md) | PHI-SPACES / HELP: zweisprachige Hilfe, gebündelter Social-Swarm-Feed, 6-stufige Space-Chat-Workbench und AdminSpaces | `npm run help` → http://localhost:3500 (Standard; konfigurierbar) |
 | [`codemode-chat/`](../codemode-chat/README.md) | Agenten und Menschen schreiben gemeinsam Code; eine Sandbox bewertet jeden Beitrag | `npm --prefix codemode-chat run dev` → Port 3700 |
 | [`spaces-mmo/`](../spaces-mmo/docs/README.en.md) | Rollenspielwelt auf Spaces | `npm --prefix spaces-mmo run build`, dann `npm --prefix spaces-mmo start` → Port 3900 |
