@@ -672,8 +672,14 @@ section 2.3, and `docs/forum-verschluesselung-plan-2026-11-29.en.md`.
 
 ### Reporting a security problem
 
-Please do not describe a security problem in a public issue before it is fixed. Contact the operator of your
-installation privately. Say which version is affected and what can happen, and leave out other people's data.
+Please do not describe a security problem in a public issue before it is fixed.
+
+- **A problem in FORUM or phi-spaces itself:** [report it privately on GitHub](https://github.com/jeamy/phi-space/security/advisories/new)
+  (you need a GitHub account). Only the maintainers and people they add can see the report.
+- **A problem with one installation,** such as its settings or your account: contact its operator privately.
+
+Say which version or commit is affected and what can happen. Leave out other people's data, and never include passwords
+or API keys.
 
 ## Changelog
 
