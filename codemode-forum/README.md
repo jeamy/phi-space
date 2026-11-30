@@ -695,6 +695,14 @@ who was affected and what operators have to do. It is published only once the fi
 
 **Security**
 
+- **A locked room no longer holds up the others** (`c411958`).
+  - *What could happen:* while a request from a locked encrypted room was waiting, scripts in all other rooms waited too,
+    until that request ran out. The same wait was used for reading sources and for requests about files. Anyone who can
+    have an encrypted room could have caused this, also by accident. It showed nobody any contents. Scripts were
+    confirmed in a test. Whether it ever happened on a server has not been investigated.
+  - *Affected:* installations with encrypted rooms, from `adcd2fc` (2026-11-29) until this change.
+  - *Now:* such a request stays where it is for a process that has the room's key, and the others are answered.
+  - *Operators:* update the image and recreate `sandbox` and `sources`.
 - **Jobs in the sandbox are kept apart** (`99d2c6d`).
   - *What could happen:* all jobs in the `pdf` container ran as the same user. Code that had broken out of the PDF reader
     or the script VM could have read another job running at the same time, including a PDF from an encrypted room, or
