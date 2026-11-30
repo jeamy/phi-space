@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { awaitWork as awaitWorkFor, connectSpace as connect, FOREVER, peek, readExisting as readHeld, takeExisting as takeHeld, type RemoteSpace, type SpaceLike, type Taken, type Template } from "phi-spaces";
 
 export { keepAlive, parseTarget, StillHeld, takeAll } from "phi-spaces";
-import { sealedSpace } from "./sealed-space.ts";
+import { onlyLocked, rawSpace, sealedSpace } from "./sealed-space.ts";
 import { acceptGrants } from "./room-grants.ts";
 
 /** Where the space host listens and every other process connects, unless FORUM_LISTEN / FORUM_SPACE say else. */
@@ -81,11 +81,21 @@ export const HELD_WAIT_MS = 10_000;
  *  the call timeout (FORUM_IDLE_WAIT_MS). */
 export const IDLE_WAIT_MS = Math.max(1000, Number(process.env.FORUM_IDLE_WAIT_MS ?? 60_000));
 
+const LOCKED_LOOK_MS = 1000;
+
 /** Waits until an entry of `tmpl` is there, holding nothing: a read without a transaction. An idle role so costs one
  *  request (one claim, kept for a day) per wait, not a transaction begun, a take and an abort every few seconds. True when one is there to take; false when the wait ran out or `halt`
- *  ended it (a role that stops does not wait for the read; the space drops it at its deadline). */
-export function awaitWork(space: SpaceLike, tmpl: Template, halt?: AbortSignal, waitMs = IDLE_WAIT_MS): Promise<boolean> {
-	return awaitWorkFor(space, tmpl, waitMs, halt);
+ *  ended it (a role that stops does not wait for the read; the space drops it at its deadline). Only whether one is
+ *  there is asked, so it is not opened: takeOpen picks one whose room this process can read. While all there are is of
+ *  rooms it cannot read, it looks again every second, which leaves no claim. */
+export async function awaitWork(space: SpaceLike, tmpl: Template, halt?: AbortSignal, waitMs = IDLE_WAIT_MS): Promise<boolean> {
+	const end = Date.now() + waitMs;
+	if (!(await awaitWorkFor(rawSpace(space), tmpl, waitMs, halt))) return false;
+	while (await onlyLocked(space, tmpl)) {
+		if (halt?.aborted || Date.now() >= end) return false;
+		await new Promise((r) => setTimeout(r, LOCKED_LOOK_MS));
+	}
+	return !halt?.aborted;
 }
 
 /** readIfExists that tells a missing entry from a held one (phi-spaces readExisting): null means gone; matches held

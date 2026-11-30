@@ -171,16 +171,29 @@ const RAW = Symbol("the space without the layer");
 /** The space without the layer (a space that has none is itself): what the rewriting of a room reads (room-keys.ts). */
 export const rawSpace = (space: SpaceLike): SpaceLike => ((space as unknown as Record<symbol, SpaceLike>)[RAW]) ?? space;
 
+/** Whether this process can read an entry now (given as it is in the space): not one that is sealed, or of a room known
+ *  to be encrypted (a model call names its room, its prompt is read from it), without the room's key here. */
+async function readable(raw: SpaceLike, f: Record<string, unknown>): Promise<boolean> {
+	return !(typeof f.session === "string" && ("_sealed" in f || known.has(f.session)) && !(await keyOf(raw, f.session)));
+}
+
+/** Whether all there is of the template now is of rooms this process cannot read (false when there is nothing). It
+ *  looks with readAll, which leaves no claim. */
+export async function onlyLocked(space: SpaceLike, t: Template, limit = 100): Promise<boolean> {
+	const raw = rawSpace(space), all = await raw.readAll(t, { limit });
+	for (const e of all) if (await readable(raw, e.fields as Record<string, unknown>)) return false;
+	return all.length > 0;
+}
+
 /** Takes, in `txn`, the oldest entry of the template whose room this process can read now: a request of a locked room
  *  stays where it is for a process that has its key, and does not keep the others waiting behind it. `accept`: only an
  *  entry whose (unsealed) fields it accepts. */
 export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100, accept?: (fields: Record<string, unknown>) => boolean): Promise<Taken | null> {
 	const raw = rawSpace(space);
 	for (const e of await raw.readAll(t, { limit })) {
-		// a sealed entry, or one of a room known to be encrypted (a model call names its room, its prompt is read from it)
 		const f = e.fields as Record<string, unknown>;
 		if (accept && !accept(f)) continue;
-		if (typeof f.session === "string" && ("_sealed" in f || known.has(f.session)) && !(await keyOf(raw, f.session))) continue;
+		if (!(await readable(raw, f))) continue;
 		const got = await space.take({ id: e.id }, NO_WAIT, { txn });
 		if (got) return got;
 	}
