@@ -48,7 +48,8 @@
 		the owner of the folders, what that agent may do. Nobody else can answer it for you: only an owner of a folder can
 		grant it, and a tenant administrator is not needed.</p>
 		<ul>
-			<li><b>read</b> (viewer): the agent sees the folder and everything in it. A whole workspace, or a restricted folder.</li>
+			<li><b>read</b> (viewer): the agent reads what is in it. Read can be given on a whole workspace, or on a restricted folder.
+			For a restricted folder, the agent also needs read on the workspace.</li>
 			<li><b>read and edit</b> (editor): it may also write, make folders, move and remove there.</li>
 			<li>Untick what you do not want; add a folder of yours if the application asked for too little.</li>
 			<li><b>Grant</b> gives all ticked folders at once, or nothing: if one of them is not yours, nothing is granted.</li>
@@ -58,7 +59,11 @@
 			then refuse. Workspaces are created by an administrator in Files.</li>
 			<li><b>Read on the whole workspace</b>: an agent reaches a folder inside a workspace only if it may read that
 			workspace. So the page proposes this, unticked. If you tick it, the agent reads <b>everything</b> in the workspace
-			except restricted folders. To share only one folder, use a workspace of its own for it.</li>
+			except restricted folders. To share only one folder, use a workspace of its own for it.
+			FORUM works only with the folders entered in the room. But the room's owner can change them, and for other folders
+			the agent may read already, you are not asked again.</li>
+			<li><b>Accounts</b>: signing in to FORUM is not an account here. You need one in Files, and an administrator of Files
+			creates it. After granting, go back to the room and choose Check and then Link.</li>
 		</ul>
 		<p>The agent never owns anything, so it can never grant anyone anything. To take a grant back, open the folder in
 		your files and revoke the agent's grant there.</p>
@@ -69,7 +74,8 @@
 		dich als Besitzer der Ordner, was dieser Agent darf. Niemand sonst kann das für dich beantworten: Nur wer einen
 		Ordner besitzt, kann ihn freigeben, eine Tenant-Verwaltung braucht es nicht.</p>
 		<ul>
-			<li><b>lesen</b> (viewer): Der Agent sieht den Ordner und alles darin. Ein ganzer Workspace oder ein geschützter Ordner.</li>
+			<li><b>lesen</b> (viewer): Der Agent liest, was darin ist. Lesen gibt es auf einen ganzen Workspace oder auf einen eingeschränkten
+			Ordner. Für einen eingeschränkten Ordner braucht der Agent auch das Leserecht auf den Workspace.</li>
 			<li><b>lesen und bearbeiten</b> (editor): Er darf dort auch schreiben, Ordner anlegen, verschieben und löschen.</li>
 			<li>Nimm das Häkchen weg, wo du nicht willst; füge einen Ordner von dir hinzu, wenn die Anwendung zu wenig verlangt hat.</li>
 			<li><b>Freigeben</b> gibt alle angehakten Ordner auf einmal oder keinen: Ist einer davon nicht deiner, wird nichts freigegeben.</li>
@@ -79,7 +85,11 @@
 			Der neue Ordner bleibt, auch wenn du danach ablehnst. Workspaces legt eine Verwaltung in Files an.</li>
 			<li><b>Den ganzen Workspace lesen</b>: Einen Ordner in einem Workspace erreicht ein Agent nur, wenn er diesen
 			Workspace lesen darf. Die Seite schlägt das deshalb vor, ohne Häkchen. Hakst du es an, liest der Agent <b>alles</b>
-			im Workspace außer geschützten Ordnern. Willst du nur einen Ordner teilen, nimm dafür einen eigenen Workspace.</li>
+			im Workspace außer eingeschränkten Ordnern. Willst du nur einen Ordner teilen, nimm dafür einen eigenen Workspace.
+			FORUM arbeitet nur mit den Ordnern, die im Raum eingetragen sind. Wem der Raum gehört, kann sie aber ändern, und für
+			andere Ordner, die der Agent schon lesen darf, wirst du nicht noch einmal gefragt.</li>
+			<li><b>Konten</b>: Eine Anmeldung in FORUM ist hier noch kein Konto. Du brauchst eines in Files, und das legt eine
+			Verwaltung von Files an. Nach dem Freigeben gehst du zurück in den Raum und wählst „Prüfen“ und dann „Verbinden“.</li>
 		</ul>
 		<p>Der Agent besitzt nie etwas und kann deshalb nie jemandem etwas freigeben. Zurücknehmen: den Ordner in deinen
 		Dateien öffnen und die Freigabe des Agenten dort entziehen.</p>
