@@ -158,6 +158,8 @@ account with pictures could have filled it. So for rooms whose owner is not an a
 - **Evidence (reading without claims, 2026-11-30):** two more tests in `tests/storage.test.ts` (an entry that is there,
   held, given back, locked by a read, gone; requests and rooms over HTTP, a run seen and a held one within the minute).
   Forum 191 of 191, on the Rust space server 191 of 191, encrypted 188 and 3 skipped; typecheck and root checks clean.
+  On big since 2026-11-30 (e69d7bc; web, agents, model, sources; nano unchanged; nothing ran before the restart).
+  Checked there against nano's `forum-space`: 60 requests with a made-up session got 401, and the claims did not grow.
 
 ## 3. Registration (phase 5)
 
