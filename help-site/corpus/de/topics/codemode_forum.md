@@ -2,7 +2,7 @@
 standard: help_topic
 id: help.topic.codemode_forum
 title: "FORUM: Modelle planen gemeinsam"
-short: "Mehrere KI-Modelle schreiben zusammen einen Plan, bis eine Mehrheit ihn für ausführbar hält: was FORUM ist, wie es Workspaces aus spaces-files nutzt und wie es auf phi-spaces gebaut ist."
+short: "Mehrere KI-Modelle schreiben zusammen einen Plan, bis eine Mehrheit ihn für ausführbar hält: was FORUM ist, wie es auf Wunsch Workspaces aus spaces-files nutzt und wie es auf phi-spaces gebaut ist."
 tags: [apps, forum, codemode-forum, planning, models, spaces-files, workspaces, ballots]
 owner: ops
 related: [help.topic.apps, help.topic.spaces_files, help.topic.agent_tools_and_replay, help.topic.leases_and_transactions]
@@ -19,7 +19,8 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 |---|---|
 | Was | Räume mit Aufgaben; an einem Tisch schreiben Modelle einen Plan und stimmen darüber ab |
 | Material | Hochgeladene Dokumente, Bilder, ein Git-Repository oder ein Workspace in [spaces-files](help.topic.spaces_files#overview) |
-| Ergebnis | Ein Markdown-Dokument mit erzeugtem Anhang, auf Wunsch im Projektordner des Workspace |
+| Ergebnis | Ein Markdown-Dokument mit erzeugtem Anhang zum Herunterladen, auf Wunsch auch im Projektordner des Workspace |
+| Workspace nötig? | Nein, FORUM funktioniert auch ohne ([mehr](#files)) |
 | Kosten | Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau vor dem Start |
 | Wer liest | Nur Mitglieder und die Prozesse des Raums; auf Wunsch verschlüsselt ([mehr](#who-reads)) |
 | Wo | https://codeforum.eibrain.org, Anmeldung über id.eibrain.org |
@@ -31,7 +32,7 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 - **Schnell** (Tisch B): Jedes Modell schlägt eine Gliederung vor, der Tisch wählt eine, die Abschnitte werden nebeneinander geschrieben. Danach folgen Runden: Jedes Modell stimmt über die Fassung ab und erhebt Einwände; einen Abschnitt mit Einwänden überarbeitet ein Modell, das sie nicht erhoben hat.
 - **Gründlich**: dazu Tisch A, an dem die Modelle reihum schreiben; danach ein Blindvergleich beider Dokumente und eine gemeinsame Schlussrunde auf dem besseren.
 - Ein Prüfprogramm prüft genannte Pfade, Zitate, Phasen und Links. Der Lauf endet bei einer Mehrheit, nach seinen Runden, an seinem Budget, oder der Tisch fragt die Person.
-- Ein neuer Raum führt in fünf Schritten durch Raum, Workspace, Aufgabe, Modelle und Lauf.
+- Ein neuer Raum führt in fünf Schritten durch Raum, Workspace (freiwillig), Aufgabe, Modelle und Lauf.
 
 ## Ein Beispiel: forumsky {#example}
 
@@ -39,9 +40,11 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 
 ## Ein Anwendungsfall von spaces-files {#files}
 
-FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum arbeitet mit einem Workspace wie eine Mitarbeiterin mit eigenem Zugang.
+**FORUM funktioniert auch ohne Workspace.** Alle Läufe, Abstimmungen und Fassungen gehen auch ohne Workspace. Dokumente (.md, .txt, .csv, .json, .yaml) und Bilder gibst du direkt der Aufgabe mit, das Ergebnis lädst du herunter. Ein Konto in FILES brauchst du dafür nicht. Ohne Workspace gibt es nur das nicht: Material aus FILES mitnehmen, Dateien (auch PDFs) in den Projektordner hochladen, dort speichern und von dort wieder laden.
 
-- Jeder Raum ist in spaces-files ein eigener **Agent** (`room-<raum>`). Er sieht nur, was ihm jemand freigegeben hat.
+Mit einem Workspace aus [spaces-files](help.topic.spaces_files#overview) arbeitet ein Raum wie eine Mitarbeiterin mit eigenem Zugang.
+
+- Ein verbundener Raum ist in spaces-files ein eigener **Agent** (`room-<raum>`). Er sieht nur, was ihm jemand freigegeben hat.
 - **Zwei Anwendungen, zwei Konten:** Eine Anmeldung in FORUM ist noch kein Konto in spaces-files. Konten (mit einem eigenen Workspace) und weitere Workspaces legt dort ein Tenant-Administrator an. Ordner legt an, wer dort bearbeiten darf. FORUM legt keine Workspaces an. Wer Ordner freigibt, braucht ein Konto in spaces-files und muss sie besitzen. Wer nur im Raum mitarbeitet, braucht keines.
 - Der Besitzer des Raums nennt zwei Ordner: einen, der nur gelesen wird, und einen **Projektordner**. „Einwilligung erbitten“ öffnet die Einwilligungsseite von spaces-files (`/link`); wer die Ordner besitzt, meldet sich dort an und gibt frei: Lesen auf den einen, Bearbeiten auf den Projektordner. Eine Verwaltung braucht es dafür nicht. Fehlt der Projektordner, kann ihn dort anlegen, wer das darf. Danach prüft und verbindet der Besitzer im Raum.
 - **Das Recht auf den ganzen Workspace:** Der Agent sieht einen Workspace nur mit einem Recht auf dessen oberste Ebene. Liegt ein Ordner in einem Workspace, braucht er deshalb zusätzlich Lesen auf den ganzen Workspace, und er darf dann alles darin lesen außer eingeschränkten Ordnern. Die Einwilligungsseite schlägt das ohne Häkchen vor. FORUM arbeitet nur mit den zwei eingetragenen Ordnern; der Besitzer des Raums kann sie aber ändern, und für andere Ordner, die der Agent schon lesen darf, braucht er keine neue Einwilligung. Für nur ein Projekt nimmt man einen eigenen Workspace und lässt den Pfad leer.

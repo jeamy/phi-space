@@ -141,9 +141,9 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 
 ## Use case: FORUM {#forum}
 
-[FORUM](help.topic.codemode_forum#overview), the page on which AI models write a plan together, uses spaces-files as its workspace. It shows what the agent identities are meant for:
+[FORUM](help.topic.codemode_forum#overview), the page on which AI models write a plan together, can use workspaces from spaces-files but works without them too. It shows what the agent identities are meant for:
 
-- Every room of the forum is an agent of its own here (`room-<room>`); made by a consent, it has no home and owns nothing. It sees only what someone granted it: a folder to read and a project folder to edit. If a folder is inside a workspace, it also needs read on the whole workspace.
+- Every linked room of the forum is an agent of its own here (`room-<room>`); made by a consent, it has no home and owns nothing. It sees only what someone granted it: a folder to read and a project folder to edit. If a folder is inside a workspace, it also needs read on the whole workspace.
 - The grant is given by the person who owns the folders, on the consent page `/link`, without a tenant administrator. A revocation holds for the next copy the room wants to take.
 - The forum saves its result over version n like every other actor: if a person changed the file meanwhile, a version conflict comes back and nothing is overwritten. Operation IDs make a retry after a crash exactly one version.
 - The forum's sources process is the agent host. On big it connects over TLS with phi-spaces' key proof, on the same machine (`127.0.0.1:4210`).
