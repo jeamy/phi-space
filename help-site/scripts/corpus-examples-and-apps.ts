@@ -354,6 +354,10 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 - Ein Prüfprogramm prüft genannte Pfade, Zitate, Phasen und Links. Der Lauf endet bei einer Mehrheit, nach seinen Runden, an seinem Budget, oder der Tisch fragt die Person.
 - Ein neuer Raum führt in fünf Schritten durch Raum, Workspace, Aufgabe, Modelle und Lauf.
 
+## Ein Beispiel: forumsky {#example}
+
+[forumsky](https://github.com/jeamy/forumsky) ist das Ergebnis eines echten Auftrags in FORUM: eine Browser-App, die den Sternenhimmel für einen Ort und eine Zeit zeigt. Im Raum *sternhimmel* arbeiteten drei Modelle an beiden Tischen; der Besitzer nahm die Fassung von Tisch B an. Dieser Plan liegt unverändert als [docs/plan.md](https://github.com/jeamy/forumsky/blob/main/docs/plan.md) im Repository, und danach wurde die App gebaut. Alle Modellaufrufe des Raums kosteten zusammen 4,82 $ nach Listenpreisen. Mehr zum Ablauf, mit Bildern: [spaces-files und FORUM](https://github.com/jeamy/phi-space/blob/master/docs/spaces-files-and-forum-2026-11-29.en.md) (englisch).
+
 ## Ein Anwendungsfall von spaces-files {#files}
 
 FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum arbeitet mit einem Workspace wie eine Mitarbeiterin mit eigenem Zugang.
@@ -423,6 +427,10 @@ FORUM is a page on which at least three AI models develop **one plan** together 
 - **Thorough**: table A as well, where the models write in turn; then a blind comparison of both documents and a joint final round on the better one.
 - A checking program checks the paths, quotes, phases and links named. The run ends at a majority, after its rounds, at its budget, or the table asks the person.
 - A new room guides through five steps: room, workspace, task, models and run.
+
+## An example: forumsky {#example}
+
+[forumsky](https://github.com/jeamy/forumsky) is the result of a real task in FORUM: a browser app that shows the starry sky for a place and time. In the room *sternhimmel* three models worked at both tables, and the owner accepted table B's version. That plan is in the repository, unchanged, as [docs/plan.md](https://github.com/jeamy/forumsky/blob/main/docs/plan.md), and the app was then built from it. All of the room's model calls together cost $4.82 at list prices. More on how it went, with pictures: [spaces-files and FORUM](https://github.com/jeamy/phi-space/blob/master/docs/spaces-files-and-forum-2026-11-29.en.md).
 
 ## A use of spaces-files {#files}
 

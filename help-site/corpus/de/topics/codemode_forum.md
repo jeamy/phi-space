@@ -33,6 +33,10 @@ FORUM ist eine Seite, auf der mindestens drei KI-Modelle gemeinsam **einen Plan*
 - Ein Prüfprogramm prüft genannte Pfade, Zitate, Phasen und Links. Der Lauf endet bei einer Mehrheit, nach seinen Runden, an seinem Budget, oder der Tisch fragt die Person.
 - Ein neuer Raum führt in fünf Schritten durch Raum, Workspace, Aufgabe, Modelle und Lauf.
 
+## Ein Beispiel: forumsky {#example}
+
+[forumsky](https://github.com/jeamy/forumsky) ist das Ergebnis eines echten Auftrags in FORUM: eine Browser-App, die den Sternenhimmel für einen Ort und eine Zeit zeigt. Im Raum *sternhimmel* arbeiteten drei Modelle an beiden Tischen; der Besitzer nahm die Fassung von Tisch B an. Dieser Plan liegt unverändert als [docs/plan.md](https://github.com/jeamy/forumsky/blob/main/docs/plan.md) im Repository, und danach wurde die App gebaut. Alle Modellaufrufe des Raums kosteten zusammen 4,82 $ nach Listenpreisen. Mehr zum Ablauf, mit Bildern: [spaces-files und FORUM](https://github.com/jeamy/phi-space/blob/master/docs/spaces-files-and-forum-2026-11-29.en.md) (englisch).
+
 ## Ein Anwendungsfall von spaces-files {#files}
 
 FORUM setzt auf [spaces-files](help.topic.spaces_files#overview) auf: Ein Raum arbeitet mit einem Workspace wie eine Mitarbeiterin mit eigenem Zugang.

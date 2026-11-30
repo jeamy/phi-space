@@ -33,6 +33,10 @@ FORUM is a page on which at least three AI models develop **one plan** together 
 - A checking program checks the paths, quotes, phases and links named. The run ends at a majority, after its rounds, at its budget, or the table asks the person.
 - A new room guides through five steps: room, workspace, task, models and run.
 
+## An example: forumsky {#example}
+
+[forumsky](https://github.com/jeamy/forumsky) is the result of a real task in FORUM: a browser app that shows the starry sky for a place and time. In the room *sternhimmel* three models worked at both tables, and the owner accepted table B's version. That plan is in the repository, unchanged, as [docs/plan.md](https://github.com/jeamy/forumsky/blob/main/docs/plan.md), and the app was then built from it. All of the room's model calls together cost $4.82 at list prices. More on how it went, with pictures: [spaces-files and FORUM](https://github.com/jeamy/phi-space/blob/master/docs/spaces-files-and-forum-2026-11-29.en.md).
+
 ## A use of spaces-files {#files}
 
 FORUM builds on [spaces-files](help.topic.spaces_files#overview): a room works with a workspace like a colleague with an access of their own.
