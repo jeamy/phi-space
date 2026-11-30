@@ -2,7 +2,8 @@
 
 Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
 run JavaScript today, but not Python. This is the plan for Python. **Nothing of it is in the product.** The person asked
-for phase 0 (2026-11-30); its results are in section 13. Phase 1 waits for the person's decisions. The plan
+for phase 0 (2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked
+for phase 1. The plan
 extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
 
 ## 1. What it is for
@@ -280,11 +281,11 @@ Where Docker is missing, the container tests are reported as skipped. Skipped te
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Add `pyodide` as a dependency, at a fixed version and only in the `python` image? Phase 0 already needs a throwaway download | Yes for phase 0; decide on the product afterwards |
-| 2 | Run Python in a container of its own, not in `pdf`? | Yes, this is a condition of the plan |
-| 3 | Who may run Python at first? | `off` by default, then `admins`; `members` only through phase 5 |
-| 4 | Standard library only, or fixed packages too? | Standard library only. Each package makes the image larger and adds code to review |
-| 5 | Is stage 2 wanted at all, and where would it run? | Decide after using stage 1. It gets a plan of its own |
+| 1 | Add `pyodide` as a dependency, at a fixed version and only in the `python` image? Phase 0 already needs a throwaway download | **Yes (the person, 2026-11-30):** a fixed version, only in the `python` image |
+| 2 | Run Python in a container of its own, not in `pdf`? | **Yes (the person, 2026-11-30).** It is a condition of the plan |
+| 3 | Who may run Python at first? | **`off` by default, then `admins` (the person, 2026-11-30);** `members` only through phase 5 |
+| 4 | Standard library only, or fixed packages too? | **Standard library only (the person, 2026-11-30).** Each package makes the image larger and adds code to review |
+| 5 | Is stage 2 wanted at all, and where would it run? | Open. Decide after using stage 1. It gets a plan of its own |
 | 6 | Correct `parseRun` now, without waiting for Python? | Yes (the person, 2026-11-30), as a small change of its own: until Python exists, it refuses every language but JavaScript |
 
 ## 13. Results of phase 0 (2026-11-30)
@@ -333,4 +334,4 @@ root.
 
 **Recommendation:** nothing measured speaks against stage 1 with option A. Before phase 4, starts have to be measured
 while models are working. A native memory bomb, `setInterruptBuffer`, the output limit and checks from real tasks belong
-to phase 1. Decisions 1 to 5 of section 12 are still the person's to make.
+to phase 1. Of section 12, only decision 5 (stage 2) is open.
