@@ -72,8 +72,9 @@ export async function startAgentHost(o: { space?: string; slots?: number } = {})
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const host = await startAgentHost();
-	console.log(`[agents] working from ${process.env.FORUM_SPACE || DEFAULT_SPACE}`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 4000).unref(); await host.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[agents] working from ${process.env.FORUM_SPACE || DEFAULT_SPACE}`);
 }

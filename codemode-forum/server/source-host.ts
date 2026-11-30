@@ -481,8 +481,9 @@ export async function askSources(space: SpaceLike, req: SourceRequest, waitMs = 
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const host = await startSourceHost();
-	console.log(`[sources] reading for ${process.env.FORUM_SPACE || DEFAULT_SPACE}; repositories: ${host.repos.join(", ") || "none"}; remote hosts: ${host.hosts.join(", ") || "none"}; spaces-files: ${host.files ? `${host.files.tenant} as ${host.files.host}` : "none"}`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 4000).unref(); await host.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[sources] reading for ${process.env.FORUM_SPACE || DEFAULT_SPACE}; repositories: ${host.repos.join(", ") || "none"}; remote hosts: ${host.hosts.join(", ") || "none"}; spaces-files: ${host.files ? `${host.files.tenant} as ${host.files.host}` : "none"}`);
 }
