@@ -18,7 +18,7 @@ import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
-import { askScript, codeProblem, scriptFile, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type ScriptRun, type ScriptSaved } from "./scripts.ts";
+import { askScript, codeProblem, pythonProblem, scriptFile, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { remoteLimits } from "./remote.ts";
@@ -1082,6 +1082,8 @@ export class ForumHub {
 		if (!cited.length) return got;
 		const dir = [link.project.path, "scripts"].filter(Boolean).join("/"), done: ScriptSaved[] = [], scriptSaves = await savesOf(this.host, s.id, SCRIPTS_BLOCK);
 		for (const r of cited) {
+			// (a Python run is not saved until it has a file form of its own: phase 3 of the plan)
+			if (r.language === "python") { done.push({ scriptId: r.scriptId, path: `${dir}/${r.scriptId}.py`, error: "Python scripts cannot be saved yet" }); continue; }
 			const saveId = `sc${createHash("sha256").update(`${o.saveId}\n${r.scriptId}`).digest("hex").slice(0, 24)}`;
 			try {
 				const one = await this.#writeFile(s, { saveId, blockId: SCRIPTS_BLOCK, path: `${dir}/${r.scriptId}.js`, text: scriptFile(r, `${name} version ${x.chosen.version}`), table: "-", docVersion: x.chosen.version, by: o.by, saves: scriptSaves, mkdir: dir });
@@ -1118,23 +1120,26 @@ export class ForumHub {
 		return { conflict: { ...res.conflict, text, mine: o.text } };
 	}
 
-	/** The script runs of a room (of one task with `blockId`), newest first. */
-	async scripts(id: string, blockId?: string | null): Promise<{ runs: ScriptRun[]; on: boolean; limits: { ms: number; perItem: number; codeChars: number } }> {
+	/** The script runs of a room (of one task with `blockId`), newest first; `python`: whether `client` may run Python now. */
+	async scripts(id: string, blockId?: string | null, client?: Client): Promise<{ runs: ScriptRun[]; on: boolean; python: boolean; limits: { ms: number; perItem: number; codeChars: number } }> {
 		const s = await this.session(id), lim = scriptLimits();
-		return { runs: (await scriptRunsOf(this.host, s.id, blockId || undefined)).slice(0, 100), on: await scriptsOn(this.host), limits: { ms: lim.ms, perItem: lim.perItem, codeChars: lim.codeChars } };
+		return { runs: (await scriptRunsOf(this.host, s.id, blockId || undefined)).slice(0, 100), on: await scriptsOn(this.host), python: !(await pythonProblem(this.host, client)), limits: { ms: lim.ms, perItem: lim.perItem, codeChars: lim.codeChars } };
 	}
 
 	/** A member runs a script on the page, on a task's sources (scripts.ts): the run is kept like a model's and is a
-	 *  line in the room. */
-	async runScript(id: string, o: { blockId?: unknown; code?: unknown; by: string }): Promise<{ run: ScriptRun }> {
+	 *  line in the room. `language`: JavaScript unless it names Python. `client` is set by the server, never from the
+	 *  request body: whether they may run Python, and whom the run counts for. */
+	async runScript(id: string, o: { blockId?: unknown; code?: unknown; language?: unknown; by: string; client?: Client }): Promise<{ run: ScriptRun }> {
 		const s = await this.session(id), blockId = String(o.blockId ?? ""), code = typeof o.code === "string" ? o.code : "";
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("No such task in this room");
-		const bad = codeProblem(code);
+		const language = o.language === undefined || o.language === "js" ? "js" : o.language === "python" ? "python" : null;
+		if (!language) throw new Error("A script is in JavaScript (js) or Python (python)");
+		const bad = codeProblem(code) ?? (language === "python" ? await pythonProblem(this.host, o.client) : null);
 		if (bad) throw new Error(bad);
 		if (!this.#allow(s, "script", 20)) throw new Error("Too many scripts, slow down");
 		const by = o.by.replace(/\s+/g, " ").trim().slice(0, 40) || "guest", requestId = `page-${rid()}${rid()}`;
-		const { requestId: _r, session: _s, ts: _t, ...result } = await askScript(this.host, { session: s.id, blockId, code, by, requestId });
-		const run: ScriptRun = { session: s.id, blockId, scriptId: scriptIdOf(requestId), code, result, by, ts: Date.now() };
+		const { requestId: _r, session: _s, ts: _t, ...result } = await askScript(this.host, { session: s.id, blockId, code, by, requestId, language, ...(o.client ? { client: o.client } : {}) });
+		const run: ScriptRun = { session: s.id, blockId, scriptId: scriptIdOf(requestId), code, language, result, by, ts: Date.now() };
 		await this.host.write({ type: "ScriptRun", fields: run as never }, null, this.#ttl);
 		await systemLine(this.host, null, this.#ttl, s.id, `${by} ran script:${run.scriptId}: ${result.ok ? `it returned ${String(result.value).slice(0, 120)}` : `it failed: ${String(result.error).slice(0, 160)}`}`);
 		this.push(s);

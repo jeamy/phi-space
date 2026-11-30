@@ -44,11 +44,12 @@ async function until<T>(what: string, fn: () => Promise<T | null | undefined | f
 const vms = () => { try { return execFileSync("pgrep", ["-f", "server/script-vm.ts"], { encoding: "utf8" }).split("\n").filter(Boolean).length; } catch { return 0; } };
 
 test("parseRun: a first line RUN and a fenced program; anything else is no run", () => {
-	assert.deepEqual(parseRun("RUN\n```js\nreturn 1 + 1;\n```"), { code: "return 1 + 1;" });
-	assert.deepEqual(parseRun("```\nRUN\n```js\nreturn 2;\n```\n```"), { code: "return 2;" });
-	assert.deepEqual(parseRun("RUN\nreturn 3;"), { code: "return 3;" });
-	for (const name of ["", "JS", "javascript", "js title=sum"]) assert.deepEqual(parseRun(`RUN\n\`\`\`${name}\nreturn 4;\n\`\`\``), { code: "return 4;" }, name);
-	for (const name of ["python", "Py", "c++", "typescript"]) assert.equal(parseRun(`RUN\n\`\`\`${name}\nprint(4)\n\`\`\``)?.other, name.toLowerCase());
+	const js = (code: string, name = "js") => ({ code, language: "js", name });
+	assert.deepEqual(parseRun("RUN\n```js\nreturn 1 + 1;\n```"), js("return 1 + 1;"));
+	assert.deepEqual(parseRun("```\nRUN\n```js\nreturn 2;\n```\n```"), js("return 2;"));
+	assert.deepEqual(parseRun("RUN\nreturn 3;"), js("return 3;", ""));
+	for (const name of ["", "JS", "javascript", "js title=sum"]) assert.deepEqual(parseRun(`RUN\n\`\`\`${name}\nreturn 4;\n\`\`\``), js("return 4;", name.toLowerCase().split(" ")[0]), name);
+	for (const [name, language] of [["python", "python"], ["Py", "python"], ["python title=x", "python"], ["c++", null], ["typescript", null], ["python2", null]] as const) assert.deepEqual(parseRun(`RUN\n\`\`\`${name}\nprint(4)\n\`\`\``), { code: "print(4)", language, name: name.toLowerCase().split(" ")[0] });
 	assert.equal(parseRun("READ\nread a.md"), null);
 	assert.equal(parseRun("## Goal\nRUN a script later"), null);
 });
@@ -264,9 +265,13 @@ test("the scripts an accepted version cites are saved to scripts/ beside it", as
 	const { blockId } = (await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF })).body;
 	const ran = (await post(srv.url, `/api/rooms/${id}/scripts`, { blockId, code: "return 365.25 * 24", by: "Lea" })).body.run as ScriptRun;
 	assert.equal(ran.result.value, "8766");
+	// a Python run has no file form yet (docs/forum-python-plan-2026-11-30.en.md, phase 3): never written as JavaScript
+	const py = { session: id, blockId, scriptId: "s0123abcd", code: "365.25 * 24", language: "python", result: { ok: true, value: "8766.0", reads: [], ms: 1 }, by: "Lea", ts: Date.now() } satisfies ScriptRun;
+	await space.write({ type: "ScriptRun", fields: py as never }, null, 3600_000);
+	const notSaved = { scriptId: py.scriptId, path: `plan/scripts/${py.scriptId}.py`, error: "Python scripts cannot be saved yet" };
 	const d = { session: id, blockId, table: "A" };
 	const txn = await space.createTransaction(30_000);
-	await writeVersion(space, txn.id, 3600_000, d, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: `A year has 8766 hours (script:${ran.scriptId}).` }, { title: "Steps", text: "1. Catalogue." }] } satisfies Revision);
+	await writeVersion(space, txn.id, 3600_000, d, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: `A year has 8766 hours (script:${ran.scriptId}, script:${py.scriptId}).` }, { title: "Steps", text: "1. Catalogue." }] } satisfies Revision);
 	await space.commit(txn.id);
 
 	// not accepted: the document alone
@@ -276,10 +281,10 @@ test("the scripts an accepted version cites are saved to scripts/ beside it", as
 	// accepted: the script beside it, once however often it is saved
 	assert.equal((await post(srv.url, `/api/rooms/${id}/accept`, { blockId, by: "Lea" })).status, 200);
 	const saved = await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0002" });
-	assert.deepEqual(saved.body.scripts, [{ scriptId: ran.scriptId, path: `plan/scripts/${ran.scriptId}.js`, fileVersion: 1 }], JSON.stringify(saved.body));
+	assert.deepEqual(saved.body.scripts, [{ scriptId: ran.scriptId, path: `plan/scripts/${ran.scriptId}.js`, fileVersion: 1 }, notSaved], JSON.stringify(saved.body));
 	const file = Buffer.from((await f.must({ op: "read", ws: "sky", path: `plan/scripts/${ran.scriptId}.js` })).base64, "base64").toString("utf8");
 	assert.match(file, new RegExp(`^// script:${ran.scriptId}, run by Lea on \\d{4}-\\d\\d-\\d\\d; cited by plan\\.md version 1\\n// It returned \\(in \\d+ ms\\): 8766\\n\\nreturn 365\\.25 \\* 24\\n$`));
 	assert.equal((await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0002" })).body.again, true);
 	const again = await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0003" });
-	assert.deepEqual(again.body.scripts.map((x: { fileVersion: number }) => x.fileVersion), [2]);
+	assert.deepEqual(again.body.scripts.map((x: { fileVersion?: number }) => x.fileVersion), [2, undefined]);
 });

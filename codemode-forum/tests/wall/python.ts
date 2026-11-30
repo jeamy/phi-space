@@ -1,8 +1,8 @@
 // The Python worker (server/python-worker.ts) in its container, from the image as it was built and with the settings
 // of docker/docker-compose.yml: the boundary, cleanup and protocol of docs/forum-python-plan-2026-11-30.en.md,
 // section 11, and what a program can do. The asking side runs in a second container that shares the socket's volume
-// alone, as the sandbox process is to. Three rounds: real programs; a hostile program in the place of Python's
-// child; and a worker whose cleanup fails. Run it after a change to the worker, its image, Node or Pyodide, and on a
+// alone, as the sandbox process does. Four rounds: real programs; a hostile program in the place of Python's
+// child; a worker whose cleanup fails; and the forum's own way to it (tests/python-flow.test.ts). Run it after a change to the worker, its image, Node or Pyodide, and on a
 // server of another kind. Not part of npm test: it needs Docker and the images (docker:image:python, docker:image;
 // this checkout's server is mounted over the latter's). It changes nothing but a compose project of its own, which
 // it removes.
@@ -10,7 +10,7 @@
 //   npm run docker:image:python && npm run test:wall:python
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -58,7 +58,7 @@ const ask = (job: Job | string) => asker.ask(job);
 const goesOn = async (after: string, code = "6 * 7", value = "42") => { const n = left(), r = await ask(code); check(`${after}: nothing is left and the next program runs`, n === 0 && r.ok && r.value === value, { left: n, ...r }); };
 
 /** The container with `mounts` over its files. */
-async function start(mounts: string[], settings: Record<string, string> = {}) {
+async function start(mounts: string[], settings: Record<string, string> = {}, asks = true) {
 	compose("down", "-v", "--remove-orphans");
 	env = settings;
 	writeFileSync(over, JSON.stringify({ name: NAME, services: { python: { container_name: NAME, volumes: [`${join(ROOT, "tests", "wall")}:/wall:ro`, ...mounts] } } }));
@@ -67,7 +67,7 @@ async function start(mounts: string[], settings: Record<string, string> = {}) {
 	const ready = await until(() => /running Python on/.test(docker(["logs", NAME]).out), 15_000);
 	check("the worker starts and has checked its wall", ready, docker(["logs", NAME]).out.slice(-500));
 	if (!ready) throw new Error("no worker");
-	asker = startAsker();
+	if (asks) asker = startAsker();
 }
 
 const STARS = "name,mag\nSirius,-1.46\nCanopus,-0.74\nPolaris,1.98\nAlcor,3.99\nFaint,7.2\n";
@@ -237,9 +237,21 @@ try {
 		await start([`${join(dir, "job-users.ts")}:${APP}/job-users.ts:ro`]);
 		await stuck(); asker.end();
 	}
+	if (!only || only === "flow") {
+		console.log("---- a run of models and the page, through this worker");
+		// (the socket's directory is here, so that the sandbox process of the suite reaches it; it needs user 1000)
+		const run = join(dir, "run"), name = "a run of models in both languages";
+		mkdirSync(run, { mode: 0o700 });
+		await start([`${run}:/run/python`], {}, false);
+		const r = spawnSync(process.execPath, ["--no-warnings", "--experimental-strip-types", "--import", "./tests/test-env.ts", "--test", "--test-reporter=tap", `--test-name-pattern=${name}`, "tests/python-flow.test.ts"], { cwd: ROOT, encoding: "utf8", timeout: 300_000, env: { ...process.env, FORUM_TEST_PYTHON: join(run, "python.sock") } });
+		check(`tests/python-flow.test.ts: "${name}"`, r.status === 0 && /^# pass 1$/m.test(r.stdout), `${r.stdout}${r.stderr}`.slice(-2000));
+		check("the programs ran in this container, and nothing of them is left", left() === 0, `${left()}`);
+	}
 } finally {
 	for (let n = 1; n <= askers; n++) docker(["rm", "-f", `${NAME}-ask-${n}`]);
 	compose("down", "-v", "--remove-orphans");
+	// (the last round mounts a directory in its place, and compose then leaves the volume)
+	docker(["volume", "rm", "-f", `${NAME}_forum-python`]);
 	rmSync(dir, { recursive: true, force: true });
 }
 console.log(failed ? `${failed} failed` : "the wall holds");

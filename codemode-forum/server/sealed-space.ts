@@ -39,6 +39,7 @@ export const PLAIN: Readonly<Record<string, readonly string[]>> = {
 	WebResult: ["session", "blockId", "ts"],
 	ScriptRun: ["session", "blockId", "scriptId", "runId", "ts"],
 	ScriptRequest: ["requestId", "session", "ts"],
+	PythonRequest: ["requestId", "session", "ts"],
 	ScriptResult: ["requestId", "session", "ts"],
 	CheckResult: ["requestId", "session", "ts"],
 	SourceRequest: ["requestId", "session", "blockId", "ts"],

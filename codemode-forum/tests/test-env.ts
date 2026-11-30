@@ -30,4 +30,5 @@ process.env.FORUM_TLS_CERT = ""; process.env.FORUM_TLS_KEY = ""; // the suites s
 process.env.FORUM_AUTH_FILE = ""; // tests/stack.ts gives every model process a credential file of its own
 process.env.FORUM_AUTH_SEED = ""; // never the developer's pi login
 process.env.FORUM_PROVIDER_MODULE = "";
+for (const k of ["", "_WORKER", "_PER_DAY", "_PER_PERSON_DAY", "_WAITING", "_WAIT_S", "_PROBE_MS"]) process.env[`FORUM_PYTHON${k}`] = ""; // Python is off (tests/python-flow.test.ts sets its own)
 process.env.FORUM_ROOM_OPEN_S = ""; process.env.FORUM_GRANT_CACHE_MS = ""; process.env.FORUM_ROOM_SWEEP_MS = ""; process.env.FORUM_MAX_LOG_KIB = ""; process.env.FORUM_CHECK_FRESH_S = ""; process.env.FORUM_CLAIM_RESULT_S = ""; // encrypted rooms (tests/rooms-crypt.test.ts sets its own)

@@ -111,10 +111,17 @@ services:
       FORUM_SCRIPT_MEMORY_MB: "${FORUM_SCRIPT_MEMORY_MB:-32}"
       FORUM_SCRIPT_RESULT_BYTES: "${FORUM_SCRIPT_RESULT_BYTES:-16384}"
       FORUM_SCRIPTS_PER_DAY: "${FORUM_SCRIPTS_PER_DAY:-500}"
+      # Python (server/scripts.ts): who may run it is set here alone, the other roles go by what the sandbox announces.
+      # Without the python container (its own profile) nothing is announced, and Python stays off
+      FORUM_PYTHON: "${FORUM_PYTHON:-off}"
+      FORUM_PYTHON_WORKER: /run/python/python.sock
+      FORUM_PYTHON_PER_DAY: "${FORUM_PYTHON_PER_DAY:-200}"
+      FORUM_PYTHON_PER_PERSON_DAY: "${FORUM_PYTHON_PER_PERSON_DAY:-40}"
     cpus: "${NANO_CPUS:-0}"
     read_only: true
     volumes:
       - forum-pdf:/run/pdf
+      - forum-python:/run/python
     depends_on:
       space:
         condition: service_healthy
@@ -164,8 +171,8 @@ services:
     volumes:
       - forum-pdf:/run/pdf
 
-  # the Python worker (server/python-worker.ts; docs/forum-python-plan-2026-11-30.en.md): no role uses it yet, so it has
-  # a profile of its own, which only its test starts (tests/wall/python.ts). The settings are the pdf worker's (the reasons are there); its image
+  # the Python worker (server/python-worker.ts; docs/forum-python-plan-2026-11-30.en.md): it has a profile of
+  # its own, which only its test starts (tests/wall/python.ts); the sandbox uses it when FORUM_PYTHON says so. The settings are the pdf worker's (the reasons are there); its image
   # holds nothing of the forum but the worker. A program gets out of Pyodide, so this container is the wall: it always
   # has a limit for its memory and its CPU, and runs one program at a time.
   python:

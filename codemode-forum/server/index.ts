@@ -427,10 +427,10 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			const sc = /^\/api\/rooms\/([^/]+)\/scripts$/.exec(p);
 			if (sc) {
 				if (!ID.test(sc[1]!)) return json(res, 400, { error: "Invalid room id" });
-				if (req.method === "GET") return json(res, 200, await hub.scripts(sc[1]!, url.searchParams.get("block")));
+				if (req.method === "GET") return json(res, 200, await hub.scripts(sc[1]!, url.searchParams.get("block"), { ...client(), admin: await isAdmin(req, who) }));
 				if (req.method !== "POST") return json(res, 405, { error: "GET or POST expected" });
 				const b = await readBody(req, 40_000);
-				return json(res, 200, { ok: true, ...(await hub.runScript(sc[1]!, { blockId: b.blockId, code: b.code, by: by(b) || "person" })) });
+				return json(res, 200, { ok: true, ...(await hub.runScript(sc[1]!, { blockId: b.blockId, code: b.code, language: b.language, by: by(b) || "person", client: { ...client(), admin: await isAdmin(req, who) } })) });
 			}
 			const oc = /^\/api\/rooms\/([^/]+)\/outcome\/([a-z0-9]{1,40})$/.exec(p);
 			if (oc && req.method === "GET") return ID.test(oc[1]!) ? json(res, 200, await hub.outcome(oc[1]!, oc[2]!)) : json(res, 400, { error: "Invalid room id" });

@@ -45,7 +45,7 @@ import { readExisting } from "./space.ts";
 import { imageData, imagesOf, imagesText, imageViews, IMAGE_LIMITS } from "./images.ts";
 import { seeingModels } from "./payer.ts";
 import { researchOn, webResultsOf } from "./research.ts";
-import { scriptLimits, scriptsOn } from "./scripts.ts";
+import { pythonProblem, scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
 
 /** `ping`: the check of a model before a run (hub.checkModels): a few tokens, no run. */
@@ -100,8 +100,9 @@ export async function sourcesOf(space: SpaceLike, session: string, blockId: stri
 /** Whether a work item may still read: steps and calls left. */
 export const mayRead = (steps: ReadStep[]) => steps.length < READING.steps && steps.reduce((n, s) => n + s.requests.length, 0) < READING.calls;
 
-/** The part of a prompt about the sources: what there is, what was read so far, and how to ask for more. */
-function readingText(sources: PlanSource[], steps: ReadStep[], web = false, scripts = false): string[] {
+/** The part of a prompt about the sources: what there is, what was read so far, and how to ask for more. `python`: the
+ *  run may use Python too; without it the text says nothing of Python. (Exported for tests/python-flow.test.ts.) */
+export function readingText(sources: PlanSource[], steps: ReadStep[], web = false, scripts = false, python = false): string[] {
 	if (!sources.length && !web && !scripts) return [];
 	const one = sources.length === 1, name = (s: PlanSource) => (s.kind === "repo" ? `the git repository "${s.name}" at commit ${s.commit!.slice(0, 12)}` : s.kind === "files" ? `a copy of the room's workspace (reference/: material that is only read, project/: the project's folder; ${s.texts ?? 0} files as text, the others listed with their kind)` : s.kind === "room" ? `the room's other documents as they were when this task was created (${s.name})` : "the documents the person uploaded");
 	const parts = [sources.length ? `Sources you can read (read-only):\n${sources.map((s) => `- ${s.sourceId}: ${name(s)}, ${s.files} files`).join("\n")}` : web ? "The task has no files to read, but you may search the web." : "The task has no files to read."];
@@ -125,6 +126,7 @@ function readingText(sources: PlanSource[], steps: ReadStep[], web = false, scri
 		parts.push([
 			...lead,
 			...(runs > 0 ? [`${lead.length ? "Or, to" : "To"} check something by computing (a formula, a count over a file, whether a format parses), answer with exactly this and nothing else: a first line RUN, then a \`\`\`js block with a short JavaScript program. It runs in a sandbox without network, files or modules${sources.length ? '; `await read("<source>:<path>")` gives the whole text of a file of the sources above' : ""}. \`return\` its result (as JSON); console.log is shown too. At most ${scriptLimits().ms} ms of computing. You may run ${runs} more. What it returns comes back as data; cite a run your text relies on as script:<id>.`] : []),
+			...(runs > 0 && python ? [`The program may also be Python, in a \`\`\`python block instead of the \`\`\`js block: Python 3.14 with its standard library only, without time zone data.${sources.length ? ' `await read("<source>:<path>")` works there too, outside of functions that are not async.' : ""} The value of its last expression is the result (as JSON; there is no top-level \`return\`), print is shown too, a failed assert is a failed run, and run_tests() as the last expression runs the unittest classes you defined. A few seconds of computing. These runs count together with those in JavaScript.`] : []),
 			`You have ${READING.steps - steps.length} such answer${READING.steps - steps.length === 1 ? "" : "s"} left. ${lead.length ? "Read" : "Check"} what you need to be concrete, then hand in your work.`,
 		].join("\n"));
 	} else parts.push("You cannot read any more: hand in your work now.");
@@ -294,7 +296,8 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 			].join("\n\n"),
 		};
 	}
-	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session, call.client), await scriptsOn(space));
+	const scripts = await scriptsOn(space);
+	const reading = readingText(await sourcesOf(space, call.session, run.params.blockId), call.itemId ? await readSteps(space, call.session, call.itemId) : [], await researchOn(space, call.session, call.client), scripts, scripts && !(await pythonProblem(space, call.client)));
 	if (call.kind === "kickoff") return {
 		...withImages, model: call.model, system: SYSTEM, maxTokens: 900,
 		user: [

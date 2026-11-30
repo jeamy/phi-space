@@ -6,8 +6,10 @@
 //                hash, the limits
 //   PdfResult    the text with a mark at every page, or what the PDF is instead (pdf-extract.ts)
 //   ScriptRequest a script to run, ScriptResult what it gave (scripts.ts); its VM runs in a child isolated the same way
+//   PythonRequest a script in Python, run by the Python worker in its own container (FORUM_PYTHON_WORKER=<its socket>;
+//                python-ask.ts), for those FORUM_PYTHON names (off, admins or members); the result is a ScriptResult too
 //   SandboxInfo  that a sandbox is there, how it isolates and whether it runs scripts (renewed every 10 s); without one
-//                no PDF is read and no script runs
+//                no PDF is read and no script runs. It says it runs Python only after a test job succeeded
 //
 // The process itself holds no key and reads no file of the forum, but it does reach the Space. So it never opens a PDF
 // itself: each one goes to a child (pdf-extract.ts) that runs isolated, and without isolation no PDF is opened.
@@ -28,7 +30,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync, writeFileSync } from "node:fs";
-import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { ROOT } from "./env.ts";
 import { PDF_LIMITS } from "./pdf-extract.ts";
 import { extractIsolated, hiddenDirs, isolation } from "./isolate.ts";
@@ -38,13 +40,16 @@ export { PDF_MAX_BYTES };
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, parseTarget } from "./space.ts";
 import { RoomLocked, takeOpen } from "./sealed-space.ts";
 import { takeQuota } from "./quota.ts";
-import { scriptLimits, type ScriptRequest, type ScriptResult } from "./scripts.ts";
+import { askPython, type PythonResult } from "./python-ask.ts";
+import { codeProblem, mayPython, pythonLimits, pythonPerson, pythonSetting, scriptLimits, type PythonRequest, type ScriptRequest, type ScriptResult } from "./scripts.ts";
 import { askSources } from "./source-host.ts";
 import type { SourceId } from "./sources.ts";
 
 /** A request's lease, renewed while it is answered: a sandbox that dies gives its request back after it (FORUM_SANDBOX_LEASE_MS). */
 const LEASE_MS = Math.max(2000, Number(process.env.FORUM_SANDBOX_LEASE_MS || 30_000));
 const RESULT_LEASE_MS = 10 * 60_000;
+/** How often a Python worker that does not work is tried again (FORUM_PYTHON_PROBE_MS, tests). */
+const PROBE_MS = Math.max(100, Number(process.env.FORUM_PYTHON_PROBE_MS || 10_000));
 /** Tests only (FORUM_TEST=1): a sandbox that holds the first script it takes until it is killed, after writing the
  *  marker file FORUM_TEST_SCRIPT_PAUSE names. */
 async function holdScript(): Promise<void> {
@@ -70,12 +75,31 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 	// without isolation the process says so and takes nothing: a PDF stays unread rather than opened unguarded
 	const procId = randomBytes(6).toString("hex");
 	let infoLease: string | null = null;
-	const publish = async () => {
+	// Python: for whom, over which socket, and whether its worker works now (its last test job or run)
+	const setting = pythonSetting(), pythonSocket = process.env.FORUM_PYTHON_WORKER?.trim() ?? "";
+	let python = false;
+	const announceNow = async () => {
 		if (!iso) return;
 		try {
 			if (infoLease) { try { await space.renew(infoLease, 30_000); return; } catch { infoLease = null; } }
-			infoLease = (await space.write({ type: "SandboxInfo", fields: { procId, isolation: iso.mode, pdf: true, scripts: !!runner, ts: Date.now() } satisfies SandboxInfo as never }, null, 30_000)).id;
+			infoLease = (await space.write({ type: "SandboxInfo", fields: { procId, isolation: iso.mode, pdf: true, scripts: !!runner, ...(python && setting !== "off" ? { python: true as const, pythonFor: setting } : {}), ts: Date.now() } satisfies SandboxInfo as never }, null, 30_000)).id;
 		} catch (e) { if (!stopping) console.error("[sandbox] publishing failed", (e as Error).message); }
+	};
+	// one at a time: a beat never renews an entry that a change of `python` is replacing
+	let publishing = Promise.resolve();
+	const publish = () => (publishing = publishing.then(announceNow));
+	const setPython = async (on: boolean) => {
+		if (python === on) return;
+		python = on;
+		console.log(`[sandbox] ${on ? `Python runs for ${setting}` : "the Python worker does not work now"}`);
+		// the new entry first: there is never a moment in which no sandbox seems to be there
+		publishing = publishing.then(async () => {
+			const old = infoLease;
+			infoLease = null;
+			await announceNow();
+			if (old) await space.cancel(old).catch(() => {});
+		});
+		await publishing;
 	};
 	await publish();
 	const beat = setInterval(() => void publish(), 10_000); beat.unref?.();
@@ -148,6 +172,63 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 			throw err;
 		} finally { stop(); open.delete(t.id); }
 	};
+	/** Runs a Python request, or says why not. The setting and the person's right are asked again here, for each job. */
+	const runPython = async (req: PythonRequest): Promise<PythonResult> => {
+		const refused = (error: string, kind: string): PythonResult => ({ ok: false, error, kind, reads: [], ms: 0 });
+		if (setting === "off") return refused("Python is switched off", "rights");
+		if (!mayPython(setting, req.client)) return refused("Python is not open to you here", "rights");
+		const bad = codeProblem(req.code);
+		if (bad) return refused(bad, "sandbox");
+		const lim = pythonLimits(), n = { calls: 0 };
+		if (!(lim.perPerson > 0 && (await takeQuota(space, `python:${pythonPerson(req.client)}`, { perDay: lim.perPerson })).ok)) return refused("Your Python programs of the day are used up (FORUM_PYTHON_PER_PERSON_DAY)", "quota");
+		if (!(lim.perDay > 0 && (await takeQuota(space, "python", { perDay: lim.perDay })).ok)) return refused("The Python programs of the day are used up (FORUM_PYTHON_PER_DAY)", "quota");
+		for (;;) {
+			const r = await askPython(pythonSocket, req.code, { read: (p) => readFor(req, p, n) });
+			// another sandbox uses the worker now: this one keeps the request (and its one use of the day) and asks again
+			if (r.kind === "busy" && !stopping) { await new Promise((ok) => setTimeout(ok, 500)); continue; }
+			// (no test job while it works; after one of these, Python is announced again only when one succeeds)
+			if (r.kind === "unavailable" || r.kind === "start") await setPython(false);
+			return r;
+		}
+	};
+	/** Answers one PythonRequest with `run`. */
+	const answerPython = async (run: (req: PythonRequest) => Promise<PythonResult>): Promise<void> => {
+		const t = await space.createTransaction(LEASE_MS);
+		open.add(t.id);
+		const stop = keepAlive(space, t.id, LEASE_MS);
+		try {
+			const e = await takeOpen(space, { type: "PythonRequest" }, t.id);
+			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return; }
+			const req = e.fields as unknown as PythonRequest;
+			await holdScript();
+			const result = await run(req);
+			await space.write({ type: "ScriptResult", fields: { requestId: req.requestId, session: req.session, ...result, ts: Date.now() } satisfies ScriptResult as never }, t.id, RESULT_LEASE_MS);
+			await space.commit(t.id);
+		} catch (err) {
+			await space.abort(t.id).catch(() => {});
+			if (!(err instanceof TransactionError)) throw err;
+		} finally { stop(); open.delete(t.id); }
+	};
+	/** One round of Python: one job at a time, since the worker runs one. */
+	const pythonRound = async (): Promise<void> => {
+		const pause = () => new Promise<void>((r) => { const timer = setTimeout(done, PROBE_MS); function done() { clearTimeout(timer); halt.signal.removeEventListener("abort", done); r(); } halt.signal.addEventListener("abort", done); });
+		if (setting === "off") {
+			// requests from before it was turned off get an answer, unless another sandbox runs Python (looked at now and
+			// then, with a count, which leaves no claim)
+			if ((await space.count({ type: "PythonRequest" })) > 0 && !(await peek(space, { type: "SandboxInfo", fields: { python: true } }))) await answerPython(runPython);
+			else await pause();
+		} else if (!python) {
+			// a test job, not only a socket; a worker that is busy with another sandbox's job is asked again
+			const r = await askPython(pythonSocket, "6 * 7", { read: async () => { throw new Error("no file"); } });
+			if (r.ok && r.value === "42") await setPython(true); else await pause();
+		} else if (await awaitWork(space, { type: "PythonRequest" }, halt.signal)) await answerPython(runPython);
+	};
+	const pythonLoops = runner && (setting === "off" || pythonSocket) ? [(async () => {
+		while (!stopping) {
+			try { await pythonRound(); }
+			catch (e) { if (stopping) return; console.error("[sandbox] Python failed", (e as Error).message); await new Promise((r) => setTimeout(r, 1000)); }
+		}
+	})()] : [];
 	const scriptLoops = runner ? Array.from({ length: Math.max(1, Number(process.env.FORUM_SCRIPT_PARALLEL || 2)) }, async () => {
 		while (!stopping) {
 			try { await answerScript(); }
@@ -166,7 +247,8 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 		async close() {
 			stopping = true; halt.abort(); clearInterval(beat);
 			await Promise.allSettled([...open].map((id) => space.abort(id)));
-			await Promise.race([Promise.allSettled([...loops, ...scriptLoops]), new Promise((r) => setTimeout(r, 3000))]);
+			await Promise.race([Promise.allSettled([...loops, ...scriptLoops, ...pythonLoops]), new Promise((r) => setTimeout(r, 3000))]);
+			await publishing;
 			if (infoLease) await space.cancel(infoLease).catch(() => {});
 			await presence.stop(); conn.close();
 		},

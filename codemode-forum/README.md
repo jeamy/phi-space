@@ -574,9 +574,12 @@ container's root is the account Docker runs as, so the worker itself parses noth
 answer, in a fixed form. What comes from a script's VM is bounded while it is read (`server/lines.ts`). `npm --prefix
 codemode-forum run test:wall` checks all of this in the container itself (`tests/wall/`, needs Docker and the image).
 
-A worker for Python exists (`server/python-worker.ts`, the image `docker:image:python`), but no role
-uses it yet and no deployment starts it: scripts are JavaScript only. `npm --prefix codemode-forum run test:wall:python` tests it in its
-container ([plan](../docs/forum-python-plan-2026-11-30.en.md), section 14).
+Python is off by default, and no deployment starts its worker: scripts are JavaScript only. The worker
+(`server/python-worker.ts`, the image `docker:image:python`) runs one program at a time in a container of its own.
+`FORUM_PYTHON` (`off`, `admins` or `members`) is read by the sandbox process alone. It announces Python after a test job
+succeeded, and the other roles go by that (`server/scripts.ts`). `tests/python-flow.test.ts` tests the way to the worker
+with a stand-in, and `npm --prefix codemode-forum run test:wall:python` the worker in its container and one run of models
+through it ([plan](../docs/forum-python-plan-2026-11-30.en.md), sections 14 and 15).
 
 ### A person's own model access
 
@@ -733,6 +736,9 @@ who was affected and what operators have to do. It is published only once the fi
 
 **Changed**
 
+- Groundwork for checks in Python, which stays off (`FORUM_PYTHON=off`): the page does not offer it yet.
+  *Operators:* the `sandbox` service has new `FORUM_PYTHON*` variables and the new volume `forum-python`. Build the image
+  before you recreate `sandbox`, or the volume gets the wrong owner.
 - The `pdf` worker starts again after its container was stopped, restarted or recreated (`5f1a241`). Since `99d2c6d` it failed if
   its predecessor had left its socket in the volume, so PDFs could not be read and scripts could not run.
   *Operators:* update the image and recreate `pdf`. If it keeps restarting with `EADDRINUSE`, the update fixes it.

@@ -9,7 +9,7 @@ import { Act, Area } from "./controls.tsx";
 import { HelpTip } from "../HelpTip.tsx";
 import type { PageText } from "./texts.ts";
 
-export type ScriptRunView = { scriptId: string; blockId: string; code: string; by: string; ts: number; result: { ok: boolean; value?: string; output?: string; error?: string; kind?: string; reads: string[]; ms: number } };
+export type ScriptRunView = { scriptId: string; blockId: string; code: string; language?: "js" | "python"; by: string; ts: number; result: { ok: boolean; value?: string; output?: string; error?: string; kind?: string; reads: string[]; ms: number } };
 
 export function Scripts({ lang, p, rid, blockId, canWrite, act, stamp }: { lang: Lang; p: PageText; rid: string; blockId: string; canWrite: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean>; stamp: string }) {
 	const [runs, setRuns] = useState<ScriptRunView[] | null>(null);
@@ -18,7 +18,7 @@ export function Scripts({ lang, p, rid, blockId, canWrite, act, stamp }: { lang:
 	const load = () => api<{ runs: ScriptRunView[]; on: boolean }>(`/rooms/${rid}/scripts?block=${blockId}`).then((x) => { setRuns(x.runs); setOn(x.on); }).catch(() => setRuns([]));
 	// every run is a line in the room: the list is read again with the lines
 	useEffect(() => { void load(); }, [rid, blockId, stamp]);
-	const run = (program: string) => act(async () => { await api(`/rooms/${rid}/scripts`, { blockId, code: program }); await load(); });
+	const run = (program: string, language?: "js" | "python") => act(async () => { await api(`/rooms/${rid}/scripts`, { blockId, code: program, ...(language ? { language } : {}) }); await load(); });
 	return (
 		<details className="fp-fold fp-scripts">
 			<summary>{p.scripts}{runs?.length ? ` (${runs.length})` : ""} <HelpTip id="scripts" lang={lang} label={p.scripts} /></summary>
@@ -26,7 +26,7 @@ export function Scripts({ lang, p, rid, blockId, canWrite, act, stamp }: { lang:
 				<ul className="fp-runs">{runs.map((r) => (
 					<li key={r.scriptId} className={`fp-run fp-run--${r.result.ok ? "ok" : "bad"}`}>
 						<ScriptResultView p={p} r={r} />
-						{canWrite && on ? <Act label={`${p.scriptAgain}: script:${r.scriptId}`} tip="runscript" lang={lang} onClick={() => void run(r.code)}>{p.scriptAgain}</Act> : null}
+						{canWrite && on ? <Act label={`${p.scriptAgain}: script:${r.scriptId}`} tip="runscript" lang={lang} onClick={() => void run(r.code, r.language)}>{p.scriptAgain}</Act> : null}
 					</li>
 				))}</ul>
 			) : <p className="fp-empty">{p.scriptsEmpty}</p>}

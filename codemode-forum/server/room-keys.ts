@@ -26,7 +26,7 @@ export type RoomCrypt = { session: string; check: string; by: string; ts: number
 export type RoomKey = { session: string; userId: string; pub: string; box: Box; ts: number };
 
 /** Entries of an operation that is over when a room is encrypted: removed rather than rewritten. */
-const TRANSIENT = new Set(["LlmResult", "ScriptRequest", "ScriptResult", "CheckResult", "SourceRequest", "SourceResult", "FilesRequest", "FilesResult", "PdfPart", "PdfResult", "UploadPart", "PreviewPart"]);
+const TRANSIENT = new Set(["LlmResult", "ScriptRequest", "PythonRequest", "ScriptResult", "CheckResult", "SourceRequest", "SourceResult", "FilesRequest", "FilesResult", "PdfPart", "PdfResult", "UploadPart", "PreviewPart"]);
 
 /** How long a room stays open after its last page asked, unless a page is connected or a run is active. */
 export const roomOpenMs = () => Math.max(60, Number(process.env.FORUM_ROOM_OPEN_S || 1800)) * 1000;

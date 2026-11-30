@@ -10,9 +10,19 @@
 //   ScriptResult   the value (as JSON) or the error, what it printed, what it read, the time used
 //   ScriptRun      a run as the room keeps it: the program, the result, who asked, the task; cited as `script:<id>`
 //
+// Python (docs/forum-python-plan-2026-11-30.en.md): the sandbox hands such a program to the Python worker in its own
+// container (python-ask.ts, python-worker.ts). Who may run it says the sandbox's FORUM_PYTHON alone; the sandbox
+// announces it (SandboxInfo) once a test job succeeded, and every other process goes by that (`pythonProblem`).
+//
+//   PythonRequest  a ScriptRequest for Python, with the person it runs for. A type of its own: a sandbox of an older
+//                  version takes every ScriptRequest and runs it as JavaScript
+//   PythonWait     one of a person's few places for requests that wait or run (unique per slot, renewed by the caller)
+//
 // This module holds no VM and loads nothing of pi-codemode: every process may import it.
 import { createHash, randomBytes } from "node:crypto";
-import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
+import type { Client } from "./payer.ts";
+import type { SandboxInfo } from "./sandbox-ask.ts";
 
 const num = (name: string, dflt: number, min: number) => { const v = process.env[name]; if (v === undefined || v.trim() === "") return dflt; const n = Number(v); return Number.isFinite(n) && n >= min ? Math.floor(n) : dflt; };
 /** The limits of a run, each a variable: time (FORUM_SCRIPT_MS, 2000), the VM's memory (FORUM_SCRIPT_MEMORY_MB, 32),
@@ -29,9 +39,13 @@ export const scriptLimits = () => ({
 	readBytes: 256_000,
 });
 
+export type Language = "js" | "python";
 export type ScriptRequest = { requestId: string; session: string; blockId: string; code: string; by: string; ts: number };
+/** `client`: whom the run counts for: who started the run of models, or the person on the page. The server sets it. */
+export type PythonRequest = ScriptRequest & { client: Client };
 export type ScriptResult = { requestId: string; session: string; ok: boolean; value?: string; output?: string; error?: string; kind?: string; reads: string[]; ms: number; ts: number };
-export type ScriptRun = { session: string; blockId: string; scriptId: string; code: string; result: Omit<ScriptResult, "requestId" | "session" | "ts">; by: string; runId?: string; ts: number };
+/** `language`: one without it is JavaScript. */
+export type ScriptRun = { session: string; blockId: string; scriptId: string; code: string; language?: Language; result: Omit<ScriptResult, "requestId" | "session" | "ts">; by: string; runId?: string; ts: number };
 
 /** A script's id: `s` and 8 hex characters, from its request. */
 export const scriptIdOf = (requestId: string) => `s${createHash("sha256").update(requestId).digest("hex").slice(0, 8)}`;
@@ -41,16 +55,36 @@ export async function scriptsOn(space: SpaceLike): Promise<boolean> {
 	return !!(await peek(space, { type: "SandboxInfo", fields: { scripts: true } }));
 }
 
+/** Who may run Python (FORUM_PYTHON, read by the sandbox process alone): nobody, administrators, or everyone with an
+ *  account. Anything else is nobody. */
+export type PythonFor = "admins" | "members";
+export const pythonSetting = (): PythonFor | "off" => { const v = (process.env.FORUM_PYTHON ?? "").trim(); return v === "admins" || v === "members" ? v : "off"; };
+/** Python's own limits: runs a day for all rooms together (FORUM_PYTHON_PER_DAY, 200; 0: none) and for a person
+ *  (FORUM_PYTHON_PER_PERSON_DAY, 40; 0: none), both kept by the sandbox; a person's requests that wait or run at once
+ *  (FORUM_PYTHON_WAITING, 2), kept by the callers. */
+export const pythonLimits = () => ({ perDay: num("FORUM_PYTHON_PER_DAY", 200, 0), perPerson: num("FORUM_PYTHON_PER_PERSON_DAY", 40, 0), waiting: num("FORUM_PYTHON_WAITING", 2, 1) });
+/** Whether `client` may run Python under a setting. Without an account only an administrator may: an address is nobody. */
+export const mayPython = (to: PythonFor | "off" | undefined, client: Client | undefined | null): boolean =>
+	!!client && ((to === "admins" && client.admin === true) || (to === "members" && (client.admin === true || client.ip.startsWith("user:"))));
+/** Whom a Python run counts for: the account; an administrator without one (the admin password) is the operator. */
+export const pythonPerson = (client: Client): string => (client.ip.startsWith("user:") ? client.ip : "operator");
+/** Why `client` cannot run Python now, or null. Of several sandboxes the strictest setting holds: any may take it. */
+export async function pythonProblem(space: SpaceLike, client: Client | undefined | null): Promise<string | null> {
+	const there = (await space.readAll({ type: "SandboxInfo", fields: { python: true } }, { limit: 50 })).map((e) => e.fields as unknown as SandboxInfo);
+	if (!there.length) return "No sandbox that runs Python is there now";
+	return there.every((s) => mayPython(s.pythonFor, client)) ? null : "Python is not open to you here";
+}
+
 /** The program of a model's answer when it asks to run one (a first line RUN, then a fenced block); null when the
- *  answer is something else. A block without a fence is taken as it stands. `other`: the language its fence names when
- *  that is not JavaScript; such a program is not run. */
-export function parseRun(text: string): { code: string; other?: string } | null {
+ *  answer is something else. A block without a fence is taken as it stands, as JavaScript. `name`: what its fence says;
+ *  `language` is null when that is neither JavaScript nor Python: such a program is not run. */
+export function parseRun(text: string): { code: string; language: Language | null; name: string } | null {
 	const t = text.replace(/\r\n/g, "\n").trim().replace(/^```\w*\n(RUN:?\n[\s\S]*)\n```$/i, "$1");
 	const m = /^RUN:?[ \t]*\n([\s\S]*)$/i.exec(t);
 	if (!m) return null;
 	const body = m[1]!.trim(), fenced = /^```([^\n`]*)\n([\s\S]*?)\n```\s*$/.exec(body) ?? /^```([^\n`]*)\n([\s\S]*?)\n```/.exec(body);
-	const language = (fenced?.[1] ?? "").trim().split(/\s+/)[0]!.toLowerCase();
-	return { code: (fenced ? fenced[2]! : body).trim(), ...(["", "js", "javascript"].includes(language) ? {} : { other: language.slice(0, 30) }) };
+	const name = (fenced?.[1] ?? "").trim().split(/\s+/)[0]!.toLowerCase().slice(0, 30);
+	return { code: (fenced ? fenced[2]! : body).trim(), language: ["", "js", "javascript"].includes(name) ? "js" : ["py", "python"].includes(name) ? "python" : null, name };
 }
 
 /** Why a program cannot be run (empty, too long), or null. */
@@ -68,23 +102,61 @@ export function resultText(r: Pick<ScriptResult, "ok" | "value" | "output" | "er
 /** How long a caller waits for a run (the run's time, the child's start, the queue: FORUM_SCRIPT_WAIT_S, 30 s). */
 export const scriptWaitMs = () => Math.max(2000, num("FORUM_SCRIPT_WAIT_S", 30, 1) * 1000);
 
+/** The same for Python: one program runs at a time, and each starts Python anew (FORUM_PYTHON_WAIT_S, 180 s). */
+export const pythonWaitMs = () => Math.max(2000, num("FORUM_PYTHON_WAIT_S", 180, 1) * 1000);
+/** How long a request that a sandbox took just before its caller stopped waiting may still take: a script's run, or
+ *  longer than askPython waits for its worker. */
+const LATE_MS = { js: 10_000, python: 150_000 };
+const PLACE_LEASE_MS = 30_000;
+
+/** One of the person's places for Python requests, waited for until `end`; null when none came free. It is kept until
+ *  `free` is called; a caller that dies gives it back with its lease. */
+async function pythonPlace(space: SpaceLike, person: string, end: number): Promise<{ free: () => Promise<void> } | null> {
+	for (;;) {
+		// (looked at with readAll first, which leaves no claim: only a place that seems free is written)
+		const taken = new Set((await space.readAll({ type: "PythonWait", fields: { person } }, { limit: 100 })).map((e) => String(e.fields.slot)));
+		for (let n = 0; n < pythonLimits().waiting; n++) {
+			const slot = `${person} ${n}`;
+			if (taken.has(slot)) continue;
+			try {
+				const id = (await space.write({ type: "PythonWait", fields: { person, slot, ts: Date.now() } }, null, PLACE_LEASE_MS, { unique: ["slot"] })).id;
+				const beat = setInterval(() => void space.renew(id, PLACE_LEASE_MS).catch(() => {}), PLACE_LEASE_MS / 3);
+				beat.unref?.();
+				return { free: async () => { clearInterval(beat); await space.cancel(id).catch(() => {}); } };
+			} catch (e) { if (!(e instanceof UniqueConflict)) throw e; }
+		}
+		if (Date.now() + 500 >= end) return null;
+		await new Promise((r) => setTimeout(r, 500));
+	}
+}
+
 /** Hands a program to the sandbox and waits for its result. A result says no sandbox runs scripts, or none answered
  *  in time (the request is then withdrawn): that is an answer the caller shows, not a failure of its work. */
-export async function askScript(space: SpaceLike, o: { session: string; blockId: string; code: string; by: string; requestId?: string }, waitMs = scriptWaitMs()): Promise<ScriptResult> {
-	const requestId = o.requestId ?? `script-${randomBytes(8).toString("hex")}`;
-	const failed = (error: string): ScriptResult => ({ requestId, session: o.session, ok: false, error, kind: "sandbox", reads: [], ms: 0, ts: Date.now() });
+export async function askScript(space: SpaceLike, o: { session: string; blockId: string; code: string; by: string; requestId?: string; language?: Language; client?: Client }, waitMs = o.language === "python" ? pythonWaitMs() : scriptWaitMs()): Promise<ScriptResult> {
+	const requestId = o.requestId ?? `script-${randomBytes(8).toString("hex")}`, python = o.language === "python", end = Date.now() + waitMs;
+	const failed = (error: string, kind = "sandbox"): ScriptResult => ({ requestId, session: o.session, ok: false, error, kind, reads: [], ms: 0, ts: Date.now() });
 	const bad = codeProblem(o.code);
 	if (bad) return failed(bad);
-	if (!(await scriptsOn(space))) return failed("No sandbox that runs scripts is there now");
-	const req: ScriptRequest = { requestId, session: o.session, blockId: o.blockId, code: o.code, by: o.by.slice(0, 80), ts: Date.now() };
-	await space.write({ type: "ScriptRequest", fields: req as never }, null, waitMs + 120_000);
-	let r = null as Awaited<ReturnType<SpaceLike["take"]>>;
-	for (const end = Date.now() + waitMs; !r && Date.now() < end; ) r = await space.take({ type: "ScriptResult", fields: { requestId } }, Math.min(20_000, Math.max(1, end - Date.now())));
-	if (r) return r.fields as unknown as ScriptResult;
-	const withdrawn = await space.take({ type: "ScriptRequest", fields: { requestId } }, NO_WAIT).catch(() => null);
-	// taken by a sandbox just now: its result comes after all
-	if (!withdrawn) { const late = await space.take({ type: "ScriptResult", fields: { requestId } }, 10_000); if (late) return late.fields as unknown as ScriptResult; }
-	return failed(`No sandbox answered within ${Math.round(waitMs / 1000)} s`);
+	const problem = python ? await pythonProblem(space, o.client) : (await scriptsOn(space)) ? null : "No sandbox that runs scripts is there now";
+	if (problem) return failed(problem);
+	const place = python ? await pythonPlace(space, pythonPerson(o.client!), end) : null;
+	if (python && !place) return failed(`Too many Python programs of yours wait already (at most ${pythonLimits().waiting} at once)`, "quota");
+	try {
+		const type = python ? "PythonRequest" : "ScriptRequest";
+		const req: ScriptRequest = { requestId, session: o.session, blockId: o.blockId, code: o.code, by: o.by.slice(0, 80), ts: Date.now() };
+		await space.write({ type, fields: (python ? { ...req, client: o.client! } satisfies PythonRequest : req) as never }, null, waitMs + 120_000);
+		const answer = async (until: number) => {
+			let r = null as Awaited<ReturnType<SpaceLike["take"]>>;
+			while (!r && Date.now() < until) r = await space.take({ type: "ScriptResult", fields: { requestId } }, Math.min(20_000, Math.max(1, until - Date.now())));
+			return r ? (r.fields as unknown as ScriptResult) : null;
+		};
+		const r = await answer(end);
+		if (r) return r;
+		const withdrawn = await space.take({ type, fields: { requestId } }, NO_WAIT).catch(() => null);
+		// taken by a sandbox just now: its result comes after all
+		if (!withdrawn) { const late = await answer(Date.now() + LATE_MS[python ? "python" : "js"]); if (late) return late; }
+		return failed(`No sandbox answered within ${Math.round(waitMs / 1000)} s`);
+	} finally { await place?.free(); }
 }
 
 /** The runs of a room (of one task with `blockId`), newest first. */

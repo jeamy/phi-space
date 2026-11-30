@@ -1,10 +1,10 @@
 # FORUM: Python checks in the sandbox (plan, 2026-11-30)
 
 Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
-run JavaScript today, but not Python. This is the plan for Python. **Nobody can use Python yet:** the worker of phase 1
-exists, but no role of the forum uses it, and only its container test starts it. The person asked for phase 0
+run JavaScript today, but not Python. This is the plan for Python. **Nobody can use Python yet:** the worker (phase 1) and
+the way to it (phase 2) exist, but `FORUM_PYTHON` is `off` by default, and no deployment starts the worker. The person asked for phase 0
 (2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked for phase 1,
-which is built and tested on this machine (section 14). The plan
+which is built and tested on this machine (section 14), and then for phase 2 (section 15). The plan
 extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
 
 ## 1. What it is for
@@ -179,7 +179,9 @@ less likely but removes none of the boundaries in section 3.
 - **Page:** `Scripts.tsx` gets a language choice with a label and a tip, through the wrappers of `controls.tsx`. Each
   run shows its language, and "run again" keeps it. When Python is off, the page says whether it is the setting, the
   person's rights or the sandbox.
-- **Saving:** a cited Python run becomes `scripts/<id>.py`, with the result as `#` comments. JavaScript keeps `.js` and
+- **Saving:** a cited Python run becomes `scripts/<id>.py`, with the result as `#` comments. Python also looks for an
+  encoding in comments on the first two lines (such as `coding: utf-7`), and text from a result there could turn comments
+  into code. The first line must therefore be a fixed `# -*- coding: utf-8 -*-`, with a test. JavaScript keeps `.js` and
   `//`. **Every** line of a result is written as a comment. For Python that includes lines separated by a lone carriage
   return or another character that could start a new line. The same rule holds for both languages, each with its own
   line ends. Loading saved files back, exports and the plan appendix must
@@ -211,7 +213,7 @@ phase 4.
 |---|---|---|
 | 0 ✓ | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
 | 1 ✓ | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
-| 2 | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
+| 2 ✓ | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
 | 3 | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
 | 4 | **Servers:** first with `off`, then with `admins` | The boundary tests pass in the container on the server; the test job succeeds; one run as an administrator on the page, then one by a model (it costs tokens, so ask first); memory and load are measured |
 | 5 | **Opening to `members`**, a decision of its own | The limits per person are tested at their edge; the figures of phase 4 and the known escapes from the version in use have been reviewed; the person decides |
@@ -420,3 +422,50 @@ that the image's files import only each other, and that the version and checksum
 - shared memory, message queues and semaphores as something a job leaves behind: they cannot be created, so there is
   nothing to clear
 - the limits for `FORUM_PYTHON_PER_DAY` and per person, rights, requests and encrypted rooms: these are phase 2
+
+## 15. Results of phase 2 (2026-11-30)
+
+Built and tested on this machine; no part of it has been deployed.
+
+**What was decided while building it**
+
+- **The setting is in one place.** Only the sandbox process reads `FORUM_PYTHON`. It announces `python: true` and
+  `pythonFor` (`admins` or `members`) in its `SandboxInfo`, and web, agents and model go by that. The roles run on two
+  servers with different settings files, so separate copies of the setting could disagree. If several sandboxes run
+  Python, the strictest setting counts for the callers, and each sandbox checks its own again before every job.
+- **The announcement follows the worker.** It is written after a test job gave the right result and withdrawn when a run
+  finds the worker gone or Python does not start. The test job is then repeated every 10 s. JavaScript goes on.
+- **Turning it off:** a sandbox with `off` answers waiting requests with "Python is switched off", unless another sandbox
+  announces Python. A sandbox that is set to run Python but has no working worker leaves them alone.
+- **Who it is:** `mayPython` in `server/scripts.ts` decides for the prompt, a model's answer, the page and, before each
+  job, the sandbox. The server puts the person into the request. In a run of models, that is who started it. `members`
+  needs an account; without a sign-in only an administrator may run Python, because an address is not a person.
+- **Limits:** 200 programs a day for all rooms and 40 for each person, kept by the sandbox. Each person can have two
+  requests waiting or running at once, kept by the callers (`FORUM_PYTHON_WAITING`). Their places are entries of their
+  own (`PythonWait`), so the person stays sealed in the `PythonRequest` of an encrypted room. A caller that dies gives
+  its place back within 30 s. If it dies, its request can still run.
+- **Waiting:** a caller waits up to 180 s (`FORUM_PYTHON_WAIT_S`) for a place, the queue and the run together. If a
+  sandbox took the request just before that, the caller waits up to another 150 s for its result. If the worker is busy
+  with another sandbox's job, the sandbox keeps the request and asks again, without a second use of the day's limit.
+- **Saving:** a cited Python run is reported as not saved until phase 3, so that it never becomes a `.js` file.
+  "Run it again" already keeps the language. The choice of language on the page is part of phase 3.
+
+**Open for phase 4:**
+
+- A run on the page can take longer than the time a proxy in front of the forum waits for an answer. The run is still
+  kept and appears in the room, but the page shows an error. Check that limit first.
+- The server that runs the sandbox has no settings file for the forum. Decide where `FORUM_PYTHON` is set there.
+- Build the forum's image before `sandbox` is recreated with the new compose file. Otherwise the volume `forum-python` is
+  made without the owner that `/run/python` has in the new image.
+
+**Tests:** `tests/python-flow.test.ts` uses a stand-in worker that runs no code. It covers rights, the announcement, the
+limits at their edge, places, turning Python off, failures, encrypted rooms, the page with a sign-in, and runs of models
+in both languages. Its last test, with the models and the page, also runs with the real worker: it is the fourth round of
+`npm run test:wall:python`. The prompt's reading part without Python was compared byte for byte with the one before
+phase 2, in four cases.
+
+**An older sandbox:** the sandbox process of `9fd4ea8` (before phase 2) was started from its own files beside a Space
+with a waiting `PythonRequest`. It ran the JavaScript requests before and after a pause of 3 s and left the
+`PythonRequest` alone. This was run once by hand and is not part of `npm test`.
+
+**Not tested:** the server, real models, and more than one sandbox using the real worker.

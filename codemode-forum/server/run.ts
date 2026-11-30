@@ -49,7 +49,7 @@ import type { Usage } from "./llm.ts";
 import { otherTable } from "./calls.ts";
 import { mayRead, parseOutline, parseReads, parseSection, READING, readSteps, ROLLCALL_CHARS, sourcesOf, type CallKind, type LlmCall, type LlmResultEntry, type ReadStep } from "./calls.ts";
 import { researchOn, webResultsOf } from "./research.ts";
-import { askScript, parseRun, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
+import { askScript, parseRun, pythonProblem, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
 import { citedLinks, linksToVote, parseSourceVotes, proposeRefs, refsOf, tableDecides, unacceptedIn, unacceptedLine, type SourceVote } from "./register.ts";
 import { askSources } from "./source-host.ts";
 import type { SourceId } from "./sources.ts";
@@ -592,10 +592,12 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 		const v = await ask(d, txn, it, slot, run, steps.length, kind, more, until) as { text: string; usage?: Usage };
 		// a script (scripts.ts): run in the sandbox, kept as a ScriptRun with its step, its result shown as data
 		const asked = scripting ? parseRun(String(v.text)) : null;
-		if (asked?.other !== undefined) {
-			// a program in another language: not run, and the model is told (a step like a reading, no run used up)
+		// (asked anew for each program: what the prompt offered is no permission)
+		const python = asked && asked.language !== "js" ? !(await pythonProblem(space, run.params.client)) : false;
+		if (asked && asked.language !== "js" && !(asked.language === "python" && python)) {
+			// a program in a language that may not be used: not run, and the model is told (a step like a reading, no run used up)
 			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
-			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run ${asked.other}`], text: `> run ${asked.other}\nNot run: the sandbox runs JavaScript only, in a \`\`\`js block. Write the program in JavaScript or hand in your work.`, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run ${asked.name}`], text: `> run ${asked.name}\nNot run: ${python ? "the sandbox runs JavaScript, in a \`\`\`js block, and Python, in a \`\`\`python block. Write the program in one of them" : "the sandbox runs JavaScript only, in a \`\`\`js block. Write the program in JavaScript"} or hand in your work.`, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
 			await inTxn(space, d.open, async (t) => {
 				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
 				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
@@ -604,18 +606,18 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 			paid.set(it, undefined);
 			continue;
 		}
-		const code = asked ? asked.code : null;
-		if (code !== null) {
+		if (asked) {
+			const { code } = asked, language = asked.language!;
 			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
 			const by = `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, left = scriptLimits().perItem - steps.filter((x) => x.script).length;
 			const requestId = `${it.itemId}-x${steps.length}-${rid()}`, scriptId = scriptIdOf(requestId);
-			const result = left > 0 ? await askScript(space, { session: it.session, blockId: run.params.blockId, code, by, requestId }) : null;
-			const text = `> run script:${scriptId}\n\`\`\`js\n${code.slice(0, 4000)}\n\`\`\`\n${result ? resultText(result) : "Not run: this work has no runs left. Hand in your work."}`;
+			const result = left > 0 ? await askScript(space, { session: it.session, blockId: run.params.blockId, code, by, requestId, language, ...(run.params.client ? { client: run.params.client } : {}) }) : null;
+			const text = `> run script:${scriptId}\n\`\`\`${language}\n${code.slice(0, 4000)}\n\`\`\`\n${result ? resultText(result) : "Not run: this work has no runs left. Hand in your work."}`;
 			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run script:${scriptId}`], text: text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text, ...(result ? { script: scriptId } : {}), ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
 			await inTxn(space, d.open, async (t) => {
 				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
 				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
-				if (result) { const { requestId: _r, session: _s, ts: _t, ...kept } = result; await space.write({ type: "ScriptRun", fields: { session: it.session, blockId: run.params.blockId, scriptId, code, result: kept, by, runId: it.runId, ts: Date.now() } satisfies ScriptRun as never }, t, d.ttl); }
+				if (result) { const { requestId: _r, session: _s, ts: _t, ...kept } = result; await space.write({ type: "ScriptRun", fields: { session: it.session, blockId: run.params.blockId, scriptId, code, language, result: kept, by, runId: it.runId, ts: Date.now() } satisfies ScriptRun as never }, t, d.ttl); }
 				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
 			});
 			paid.set(it, undefined);

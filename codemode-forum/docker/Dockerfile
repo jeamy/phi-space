@@ -73,8 +73,9 @@ COPY --from=builder --chown=node:node /opt/phi-spaces/codemode-forum/server ./co
 COPY --from=builder --chown=node:node /opt/phi-spaces/codemode-forum/public ./codemode-forum/public
 # /auth: the model process's credential file (FORUM_AUTH_FILE), a volume of its own; mode 700, the node user's alone
 # /run/pdf: the pdf worker's socket, a volume the sandbox and the pdf container share (server/pdf-worker.ts)
+# /run/python: the Python worker's socket, a volume the sandbox and the python container share (server/python-worker.ts)
 # /keys: the sources process's host key for spaces-files over TLS and the certificate it trusts (server/files-net.ts)
-RUN mkdir -p /data /repos /cache /auth /run/pdf /keys && chown -R node:node /data /cache /auth /run/pdf /keys && chmod 700 /auth /run/pdf /keys
+RUN mkdir -p /data /repos /cache /auth /run/pdf /run/python /keys && chown -R node:node /data /cache /auth /run/pdf /run/python /keys && chmod 700 /auth /run/pdf /run/python /keys
 USER node
 EXPOSE 4100 4180
 WORKDIR /opt/phi-spaces/codemode-forum

@@ -253,6 +253,18 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (call.kind === "draft" && sectionOf(c) === "Goal" && ran) { const d = draft(c); return { ...d, text: `${d.text} ${got} stars are brighter than magnitude 6 (script:${ran}).` }; }
 		return answer(c, call);
 	} }),
+	// Python (python-flow.test.ts): the Goal's writer asks for Ruby, then counts the bright stars in Python and again in
+	// JavaScript, and cites both runs; where Python is refused, it goes on with JavaScript
+	python: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, prompt: c.user });
+		if (call.kind !== "draft" || sectionOf(c) !== "Goal" || !c.user.includes("a first line RUN")) return answer(c, call);
+		const run = (lang: string, code: string) => ({ text: `RUN\n\`\`\`${lang}\n${code}\n\`\`\``, model: c.model, usage: use(200, 0.02) });
+		if (c.user.includes("may also be Python") && !c.user.includes("> run ruby")) return run("ruby", "puts 4");
+		if (!c.user.includes("> run python") && !c.user.includes("```python\nrows")) return run("python", 'rows = (await read("docs:stars.csv")).strip().split("\\n")[1:]\nlen([r for r in rows if float(r.split(",")[1]) < 6])');
+		if (!c.user.includes("```js\nconst rows")) return run("js", 'const rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);\nreturn rows.filter((r) => Number(r.split(",")[1]) < 6).length;');
+		const d = draft(c);
+		return { ...d, text: `${d.text} 4 stars are brighter than magnitude 6 (${[...c.user.matchAll(/> run (script:s[0-9a-f]{8})/g)].map((m) => m[1]).join(", ")}).` };
+	} }),
 	// a writer that reads as long as it may: the outline is handed in only when the prompt says it must be
 	greedy: (_s, _space, log) => ({ text: async (c, call) => {
 		const must = c.user.includes("You cannot read any more");
