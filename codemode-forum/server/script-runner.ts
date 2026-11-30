@@ -6,9 +6,9 @@
 // Only the sandbox process and the pdf worker load this module (and with it pi-codemode): it refuses to load anywhere
 // else, and tests/scripts.test.ts holds the import graphs of web, agents, model and sources free of it.
 import net from "node:net";
-import { createInterface } from "node:readline";
 import { RemoteCodemodeSandbox, type CodemodeRemote, type CodemodeRemoteMessage, type CodemodeRemoteReply } from "@earendil-works/pi-codemode";
 import { spawnIsolated, VM_READS, type Isolation } from "./isolate.ts";
+import { boundedLines } from "./lines.ts";
 import { scriptLimits, type ScriptResult } from "./scripts.ts";
 
 if (!/(sandbox-host|pdf-worker)\.ts$/.test(process.argv[1] ?? "")) throw new Error("script-runner.ts runs in the sandbox process or the pdf worker only");
@@ -19,21 +19,18 @@ const BUDGET = 2_000_000_000;
 /** A channel of JSON lines to a VM: a child of this process, or one the pdf worker starts. */
 type Channel = { send(line: string): void; lines: AsyncIterable<string>; close(): void; ended: Promise<void> };
 
-function childChannel(iso: { mode: "unshare" } | { mode: "contained" }, hide: string[], memoryMb: number): Channel {
+function childChannel(iso: { mode: "unshare" }, hide: string[], memoryMb: number, over: (why: string) => void): Channel {
 	const c = spawnIsolated(VM_READS[0]!, [], { iso, hide, read: VM_READS, memoryMb, pdf: false });
 	c.stdin.on("error", () => {});
 	const ended = new Promise<void>((r) => { c.on("exit", () => r()); c.on("error", () => r()); });
-	const lines = createInterface({ input: c.stdout, crlfDelay: Infinity });
-	return { send: (l) => { if (!c.stdin.destroyed) c.stdin.write(l + "\n"); }, lines, close: () => { c.kill("SIGKILL"); lines.close(); }, ended };
+	return { send: (l) => { if (!c.stdin.destroyed) c.stdin.write(l + "\n"); }, lines: boundedLines(c.stdout, over), close: () => { c.kill("SIGKILL"); c.stdout.destroy(); }, ended };
 }
-function socketChannel(path: string, head: unknown): Channel {
+function socketChannel(path: string, head: unknown, over: (why: string) => void): Channel {
 	const s = net.createConnection(path);
 	s.on("error", () => {});
 	const ended = new Promise<void>((r) => s.on("close", () => r()));
 	s.write(JSON.stringify(head) + "\n");
-	const lines = createInterface({ input: s, crlfDelay: Infinity });
-	// a socket destroyed ends no line reader by itself
-	return { send: (l) => { if (!s.destroyed) s.write(l + "\n"); }, lines, close: () => { s.destroy(); lines.close(); }, ended };
+	return { send: (l) => { if (!s.destroyed) s.write(l + "\n"); }, lines: boundedLines(s, over), close: () => { s.destroy(); }, ended };
 }
 
 /** A VM for one execution: the start goes down the channel, each exchange comes up as a line and its reply goes down. */
@@ -50,7 +47,7 @@ function remoteOn(open: () => Channel, maxMemory: number, onOpen: (c: Channel) =
 					try { const got = JSON.parse(line) as { m?: CodemodeRemoteMessage[]; message?: unknown }; if (!Array.isArray(got.m)) { refused.message = String(got.message ?? "the sandbox's worker refused the script").slice(0, 200); break; } messages = got.m; } catch { break; }
 					const reply: CodemodeRemoteReply = await exchange(messages);
 					ch.send(JSON.stringify(reply));
-					if (messages.some((m) => (m as { type?: string }).type === "done" || (m as { type?: string }).type === "failure")) break;
+					if (messages.some((m) => (m as { type?: string } | null)?.type === "done" || (m as { type?: string } | null)?.type === "failure")) break;
 				}
 			} finally { ch.close(); }
 		},
@@ -67,7 +64,8 @@ export async function runScript(code: string, o: { iso: Isolation; hide: string[
 	const channels: Channel[] = [];
 	let waited = 0, waiting = 0, since = 0, cut = false;
 	const refused: { message?: string } = {};
-	const open = o.iso.mode === "worker" ? (() => socketChannel((o.iso as { socket: string }).socket, { script: true, ms: lim.ms + START_MS + 60_000 })) : (() => childChannel(o.iso as { mode: "unshare" } | { mode: "contained" }, o.hide, 64 + lim.memoryMb));
+	const over = (why: string) => { refused.message = why; };
+	const open = o.iso.mode === "worker" ? (() => socketChannel((o.iso as { socket: string }).socket, { script: true, ms: lim.ms + START_MS + 60_000 }, over)) : (() => childChannel(o.iso as { mode: "unshare" }, o.hide, 64 + lim.memoryMb, over));
 	const sandbox = new RemoteCodemodeSandbox({
 		remote: () => remoteOn(open, maxMemory, (c) => channels.push(c), refused),
 		// the deadline is kept by the watch below; this one only ends a run that waits on its reads for long
@@ -95,7 +93,8 @@ export async function runScript(code: string, o: { iso: Isolation; hide: string[
 		return { ok: false, error, kind, ...(output ? { output } : {}), reads, ms: kind === "timeout" ? lim.ms : ms };
 	}
 	let value: string;
-	try { value = JSON.stringify(res.value) ?? "undefined"; } catch { value = String(res.value); }
+	try { value = JSON.stringify(res.value) ?? "undefined"; }
+	catch { return { ok: false, error: "its result cannot be written as JSON", kind: "result", ...(output ? { output } : {}), reads, ms }; }
 	if (Buffer.byteLength(value) > lim.resultBytes) return { ok: false, error: `its result has ${Buffer.byteLength(value)} bytes, more than ${lim.resultBytes}`, kind: "result", ...(output ? { output } : {}), reads, ms };
 	return { ok: true, value, ...(output ? { output } : {}), reads, ms };
 }

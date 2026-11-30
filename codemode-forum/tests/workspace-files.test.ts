@@ -185,11 +185,12 @@ test("the sandbox's child reaches no file, not the Space's socket and no network
 	assert.deepEqual(slow, { ok: false, code: "sandbox", message: "reading the PDF took longer than 0 s" });
 });
 
+// (FORUM_TEST_WORKER: the socket of a worker in its container, tests/wall/run.ts)
 test("the pdf worker of the containers reads a PDF handed over its socket and refuses anything else", { skip: iso ? false : "no isolation on this machine (user namespaces)" }, async (t) => {
-	const dir = mkdtempSync(join(tmpdir(), "fp-")), sock = join(dir, "pdf.sock");
-	const w = await startPdfWorker(sock, { timeoutMs: 20_000 });
-	t.after(async () => { await w.close(); await rm(dir, { recursive: true, force: true }); });
-	assert.equal(w.isolation, "unshare");
+	const other = process.env.FORUM_TEST_WORKER, dir = mkdtempSync(join(tmpdir(), "fp-")), sock = other || join(dir, "pdf.sock");
+	const w = other ? null : await startPdfWorker(sock, { timeoutMs: 20_000 });
+	t.after(async () => { await w?.close(); await rm(dir, { recursive: true, force: true }); });
+	if (w) assert.equal(w.isolation, "unshare");
 	const via = { iso: { mode: "worker" as const, socket: sock }, hide: [] };
 	assert.deepEqual(await extractIsolated(makePdf([["one"], ["two"]]), { pages: 300, textBytes: 2_000_000 }, via), { ok: true, pages: 2, text: "--- page 1 ---\none\n\n--- page 2 ---\ntwo\n" });
 	assert.equal((await extractIsolated(makePdf([["a"], ["b"]]), { pages: 1, textBytes: 2_000_000 }, via) as { code: string }).code, "pages");

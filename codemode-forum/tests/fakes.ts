@@ -244,10 +244,11 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		return answer(c, call);
 	} }),
 	// scripts (scripts.test.ts): the Goal's writer counts the bright stars of the uploaded catalogue with a script, then
-	// writes the count and cites the run
+	// writes the count and cites the run; its first program is in Python, which is not run
 	script: (_s, _space, log) => ({ text: async (c, call) => {
 		const ran = /> run script:(s[0-9a-f]{8})/.exec(c.user)?.[1], got = /It returned \(in \d+ ms\): (\d+)/.exec(c.user)?.[1];
 		await log({ model: c.model, kind: call.kind, callId: call.callId, ran: ran ?? "", prompt: c.user });
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && c.user.includes("a first line RUN") && !c.user.includes("> run python")) return { text: "RUN\n```python\nprint(4)\n```", model: c.model, usage: use(200, 0.02) };
 		if (call.kind === "draft" && sectionOf(c) === "Goal" && c.user.includes("a first line RUN") && !ran) return { text: 'RUN\n```js\nconst rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);\nconsole.log(rows.length + " rows");\nreturn rows.filter((r) => Number(r.split(",")[1]) < 6).length;\n```', model: c.model, usage: use(200, 0.02) };
 		if (call.kind === "draft" && sectionOf(c) === "Goal" && ran) { const d = draft(c); return { ...d, text: `${d.text} ${got} stars are brighter than magnitude 6 (script:${ran}).` }; }
 		return answer(c, call);

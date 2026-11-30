@@ -591,7 +591,20 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 		if (steps.length) { const now = await readRun(space, it.session, it.runId); if (!now) throw new RunGone(); if (now.info.ended || overBudget(now)) throw new ModelFailed("the run's budget is used up"); }
 		const v = await ask(d, txn, it, slot, run, steps.length, kind, more, until) as { text: string; usage?: Usage };
 		// a script (scripts.ts): run in the sandbox, kept as a ScriptRun with its step, its result shown as data
-		const code = scripting ? parseRun(String(v.text)) : null;
+		const asked = scripting ? parseRun(String(v.text)) : null;
+		if (asked?.other !== undefined) {
+			// a program in another language: not run, and the model is told (a step like a reading, no run used up)
+			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run ${asked.other}`], text: `> run ${asked.other}\nNot run: the sandbox runs JavaScript only, in a \`\`\`js block. Write the program in JavaScript or hand in your work.`, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
+			paid.set(it, undefined);
+			continue;
+		}
+		const code = asked ? asked.code : null;
 		if (code !== null) {
 			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
 			const by = `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, left = scriptLimits().perItem - steps.filter((x) => x.script).length;

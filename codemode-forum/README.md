@@ -563,6 +563,14 @@ cited as `script:<id>`; a member runs one on the page (`/api/rooms/<room>/script
 accepted version cites are saved to `scripts/` beside it; and no import path leads from web, agents, model, sources or
 checker to the VM, which refuses to load anywhere but the sandbox and the pdf worker.
 
+In the container each job of the pdf worker runs as a user of its own without rights (`server/job-users.ts`): it can
+write nowhere and has at most 32 processes and threads. After a job the worker ends every process of its user before the
+user is given to another job, and ends itself when it cannot. For this it is the container's root with the capabilities
+SETUID, SETGID and KILL alone; it checks its container at the start and does not run otherwise. In a rootless Docker the
+container's root is the account Docker runs as, so the worker itself parses nothing a job sends but a PDF reader's one
+answer, in a fixed form. What comes from a script's VM is bounded while it is read (`server/lines.ts`). `npm --prefix
+codemode-forum run test:wall` checks all of this in the container itself (`tests/wall/`, needs Docker and the image).
+
 ### A person's own model access
 
 With a sign-in, the credentials above serve administrators only. Everyone else brings API keys of their own

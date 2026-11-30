@@ -127,16 +127,31 @@ services:
     profiles: [nano]
     init: true
     restart: unless-stopped
-    user: "node"
+    # each job runs as a user of its own without any rights, and everything of it is ended before that user is used
+    # again (server/job-users.ts): for this the worker is the container's root with these three capabilities and no
+    # others. A job can write nowhere. The worker checks all of it at its start and does not run otherwise.
+    user: "0:0"
     network_mode: none
+    ipc: private
     read_only: true
     cap_drop:
       - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp:size=16m
-    pids_limit: 64
+      - /tmp:size=16m,mode=0700
+      - /dev/shm:size=1m,mode=0700
+    sysctls:
+      kernel.shmmni: "0"
+      kernel.msgmni: "0"
+      kernel.sem: "0 0 0 0"
+      fs.mqueue.queues_max: "0"
+    # (32 for each job, server/job-users.ts)
+    pids_limit: 128
     mem_limit: 768m
     cpus: "${NANO_CPUS:-0}"
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/pdf-worker.ts"]

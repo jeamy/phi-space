@@ -5,7 +5,7 @@
 //             directory of the Space's socket is covered by an empty one
 //   worker    (FORUM_PDF_WORKER=<unix socket path>; Docker) the work goes over that socket to the pdf worker in a
 //             container of its own with no network, no Space and no file of the forum
-//   contained inside that container: the child as it is, the container is the wall
+//   contained inside that container: the child as a user of its own (job-users.ts), the container is the wall
 //
 // The child itself: Node's permission model lets it read its own entry and what it is handed and nothing else, with a
 // bounded heap.
@@ -16,10 +16,11 @@ import { fileURLToPath } from "node:url";
 import { parseTarget } from "phi-spaces";
 import { ROOT } from "./env.ts";
 import type { PdfText } from "./pdf-extract.ts";
+import { JOB_LIMITS } from "./job-users.ts";
 import { DEFAULT_SPACE } from "./space.ts";
 
 /** How a child is kept from the rest: "contained" only inside the pdf worker's container without a network. */
-export type Isolation = { mode: "unshare" } | { mode: "worker"; socket: string } | { mode: "contained" };
+export type Isolation = { mode: "unshare" } | { mode: "worker"; socket: string } | { mode: "contained"; uid: number };
 
 const EXTRACTOR = fileURLToPath(new URL("./pdf-extract.ts", import.meta.url));
 const PDFJS = join(ROOT, "node_modules", "pdfjs-dist");
@@ -48,13 +49,22 @@ export function hiddenDirs(spaceSpec = process.env.FORUM_SPACE || DEFAULT_SPACE)
 
 /** Starts `script` (with `args`) isolated as described above; `read`: further paths the child may read (pdfjs-dist
  *  unless `pdf` is false). */
-export function spawnIsolated(script: string, args: string[], o: { iso: { mode: "unshare" } | { mode: "contained" }; hide: string[]; read?: string[]; memoryMb?: number; pdf?: boolean }): import("node:child_process").ChildProcessByStdio<import("node:stream").Writable, import("node:stream").Readable, null> {
+export function spawnIsolated(script: string, args: string[], o: { iso: { mode: "unshare" } | { mode: "contained"; uid: number }; hide: string[]; read?: string[]; memoryMb?: number; pdf?: boolean }): import("node:child_process").ChildProcessByStdio<import("node:stream").Writable, import("node:stream").Readable, null> {
 	const node = [process.execPath, "--no-warnings", "--experimental-strip-types", "--permission", ...[script, join(ROOT, "package.json"), ...(o.pdf === false ? [] : [PDFJS]), ...(o.read ?? [])].map((p) => `--allow-fs-read=${p}`), `--max-old-space-size=${o.memoryMb ?? 256}`, script, ...args];
 	const env = { PATH: "/usr/bin:/bin", NODE_OPTIONS: "" } as unknown as NodeJS.ProcessEnv;
-	if (o.iso.mode === "contained") return spawn(node[0]!, node.slice(1), { stdio: ["pipe", "pipe", "ignore"], env, cwd: "/" });
+	if (o.iso.mode === "contained") return spawn(JOB_LIMITS[0]!, [...JOB_LIMITS.slice(1), ...node], { stdio: ["pipe", "pipe", "ignore"], env, cwd: "/", uid: o.iso.uid, gid: o.iso.uid });
 	// a mount namespace of its own: an empty file system over every hidden directory, then the child
 	const cover = 'for d in "$@"; do [ "$d" = -- ] && break; mount -t tmpfs -o size=64k,mode=0 none "$d" || exit 97; done; while [ "$1" != -- ]; do shift; done; shift; exec "$@"';
 	return spawn("unshare", ["-rnm", "--", "/bin/sh", "-c", cover, "sh", ...o.hide, "--", ...node], { stdio: ["pipe", "pipe", "ignore"], env, cwd: "/" });
+}
+
+/** What a PDF's reader answered, in the one form it has; anything else throws. */
+export function pdfAnswer(line: string): PdfText {
+	const r = JSON.parse(line) as Record<string, unknown> | null;
+	const pages = Number.isInteger(r?.pages) ? (r!.pages as number) : undefined;
+	if (r?.ok === true && typeof r.text === "string" && pages !== undefined) return { ok: true, pages, text: r.text };
+	if (r?.ok === false && typeof r.code === "string" && typeof r.message === "string") return { ok: false, code: r.code.slice(0, 20), ...(pages !== undefined ? { pages } : {}), message: r.message.slice(0, 300) } as PdfText;
+	throw new Error("no answer of a PDF's reader");
 }
 
 /** The text of a PDF from an isolated child; what went wrong with the child itself is a result too. */
@@ -72,7 +82,7 @@ export async function extractIsolated(bytes: Buffer, lim: { pages: number; textB
 		child.on("error", () => { clearTimeout(timer); ok("error"); });
 	});
 	if (code === "timeout") return { ok: false, code: "sandbox", message: `reading the PDF took longer than ${Math.round(timeoutMs / 1000)} s` };
-	try { return JSON.parse(Buffer.concat(out).toString("utf8").trim().split("\n").at(-1) ?? "") as PdfText; }
+	try { return pdfAnswer(Buffer.concat(out).toString("utf8").trim().split("\n").at(-1) ?? ""); }
 	catch { return { ok: false, code: "sandbox", message: code === 97 ? "the sandbox could not isolate the reader" : `the reader ended without an answer (${String(code)}; memory or a crash)` }; }
 }
 
@@ -90,7 +100,7 @@ export function askWorker(socket: string, bytes: Buffer, lim: { pages: number; t
 		c.on("close", () => {
 			clearTimeout(timer);
 			if (over) return;
-			try { done(JSON.parse(Buffer.concat(out).toString("utf8").trim()) as PdfText); }
+			try { done(pdfAnswer(Buffer.concat(out).toString("utf8").trim())); }
 			catch { done({ ok: false, code: "sandbox", message: "the pdf worker ended without an answer" }); }
 		});
 	});

@@ -42,13 +42,15 @@ export async function scriptsOn(space: SpaceLike): Promise<boolean> {
 }
 
 /** The program of a model's answer when it asks to run one (a first line RUN, then a fenced block); null when the
- *  answer is something else. A block without a fence is taken as it stands. */
-export function parseRun(text: string): string | null {
+ *  answer is something else. A block without a fence is taken as it stands. `other`: the language its fence names when
+ *  that is not JavaScript; such a program is not run. */
+export function parseRun(text: string): { code: string; other?: string } | null {
 	const t = text.replace(/\r\n/g, "\n").trim().replace(/^```\w*\n(RUN:?\n[\s\S]*)\n```$/i, "$1");
 	const m = /^RUN:?[ \t]*\n([\s\S]*)$/i.exec(t);
 	if (!m) return null;
-	const body = m[1]!.trim(), fenced = /^```[\w-]*\n([\s\S]*?)\n```\s*$/.exec(body) ?? /^```[\w-]*\n([\s\S]*?)\n```/.exec(body);
-	return (fenced ? fenced[1]! : body).trim();
+	const body = m[1]!.trim(), fenced = /^```([^\n`]*)\n([\s\S]*?)\n```\s*$/.exec(body) ?? /^```([^\n`]*)\n([\s\S]*?)\n```/.exec(body);
+	const language = (fenced?.[1] ?? "").trim().split(/\s+/)[0]!.toLowerCase();
+	return { code: (fenced ? fenced[2]! : body).trim(), ...(["", "js", "javascript"].includes(language) ? {} : { other: language.slice(0, 30) }) };
 }
 
 /** Why a program cannot be run (empty, too long), or null. */
@@ -96,7 +98,9 @@ export const scriptsIn = (text: string) => [...new Set([...text.matchAll(/\bscri
 export const SCRIPTS_BLOCK = "scripts";
 /** What a save of a document said of each script it cites: saved (with the file version), or why not. */
 export type ScriptSaved = { scriptId: string; path: string; fileVersion?: number; conflict?: "changed" | "removed"; error?: string };
+/** A text as comments: JavaScript ends a line, and with it a comment, at each of these. */
+const comments = (text: string) => text.split(/\r\n|[\n\r\u2028\u2029]/).map((l) => `// ${l}`);
 /** A run as a file of scripts/: who ran it for what, its result as comments, then the program. */
 export function scriptFile(r: ScriptRun, of: string): string {
-	return [`// script:${r.scriptId}, run by ${r.by} on ${new Date(r.ts).toISOString().slice(0, 10)}; cited by ${of}`, ...resultText(r.result).split("\n").map((l) => `// ${l}`), "", r.code.trimEnd(), ""].join("\n");
+	return [...comments(`script:${r.scriptId}, run by ${r.by} on ${new Date(r.ts).toISOString().slice(0, 10)}; cited by ${of}`), ...comments(resultText(r.result)), "", r.code.trimEnd(), ""].join("\n");
 }
