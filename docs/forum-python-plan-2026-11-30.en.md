@@ -1,7 +1,8 @@
 # FORUM: Python checks in the sandbox (plan, 2026-11-30)
 
 Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
-run JavaScript today, but not Python. This is the plan for Python. **Nothing in it is built, installed or decided.** It
+run JavaScript today, but not Python. This is the plan for Python. **Nothing of it is in the product.** The person asked
+for phase 0 (2026-11-30); its results on this machine are in section 13, the check on the server is open. The plan
 extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
 
 ## 1. What it is for
@@ -132,8 +133,8 @@ counts and failures. Whether synchronous tests can call `read` is open, so the h
 
 - `js` and `javascript` are JavaScript; `python` and `py` are Python.
 - A block without a language, or without a fence, stays JavaScript.
-- Any other language is refused, with a message that names the allowed ones. Today `parseRun` ignores the language, so a
-  `python` block runs as JavaScript and fails with a misleading syntax error. **This can be fixed without Python.**
+- Any other language is refused, with a message that names the allowed ones. Until Python exists this includes `python`
+  (`parseRun`, decision 6).
 - The prompt offers Python only if the caller may use it and a sandbox announces it. The code checks this again when it
   receives the answer: a prompt is not a permission.
 - In the reading step that records the run, the code block is marked with its language.
@@ -206,7 +207,7 @@ phase 4.
 
 | Phase | What | Exit evidence |
 |---|---|---|
-| 0 | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
+| 0 (this machine ✓) | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
 | 1 | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
 | 2 | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
 | 3 | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
@@ -284,4 +285,35 @@ Where Docker is missing, the container tests are reported as skipped. Skipped te
 | 3 | Who may run Python at first? | `off` by default, then `admins`; `members` only through phase 5 |
 | 4 | Standard library only, or fixed packages too? | Standard library only. Each package makes the image larger and adds code to review |
 | 5 | Is stage 2 wanted at all, and where would it run? | Decide after using stage 1. It gets a plan of its own |
-| 6 | Correct `parseRun` now, without waiting for Python? | Yes, as a small change of its own: until Python exists, it refuses every language but JavaScript |
+| 6 | Correct `parseRun` now, without waiting for Python? | Yes (the person, 2026-11-30), as a small change of its own: until Python exists, it refuses every language but JavaScript |
+
+## 13. Results of phase 0 on this machine (2026-11-30)
+
+Pyodide 314.0.8 (Python 3.14.2, MPL-2.0) came from the npm registry as one file, `pyodide-314.0.8.tgz` (6.5 MB, sha512
+checked). It was unpacked without its dependencies and mounted read-only into throwaway containers of
+`node:22-bookworm-slim` (Node 22.23.4): no network, a read-only root file system, a user without rights, 32 processes
+and threads, and one CPU unless stated otherwise. Docker is not rootless here.
+
+| Section 10 | Result |
+|---|---|
+| 1 Offline | It loads from local files with `--permission` and read access to its directory and the child's own script alone. One thing is missing: it reads the file open flags from `process.binding("constants")`, which `--permission` refuses. A function in the child that returns Node's public `fs.constants` for this one name, and nothing else, is enough. Any new version has to be checked for this again |
+| 2 Start and memory | Ready after 2.9 to 3.3 s on one CPU and after 2.4 s on two (one run). Each job starts a new process. About 150 MB when ready, 173 MB at the peak. `1 + 1` runs with a container limit of 192 MB, but not of 128 MB. The files used take up 13 MB, next to the node image's 227 MB. Not measured: the first start after a reboot, or a start while the machine is busy |
+| 3 Stopping | Each of these was stopped or ended in four rounds (512 MB twice, 1 GB, 6 GB): an endless loop, also one that catches every exception; `pow(7, 10**9)`, which holds the interpreter; endless output; deep recursion; a memory bomb. Afterwards no process of the user was left, and the next job ran. Endless output reached the limit of 1 MiB in two rounds; in the other two, its time limit ended it first. Why is open. Ending the job never depended on `setInterruptBuffer`, which was not tested |
+| 3 Memory | With 512 MB and 1 GB, the kernel killed two jobs in each round and never the supervisor, also without a higher `oom_score_adj` for the job. With 6 GB, the memory bomb ended by itself after the container had reached a peak of 4.2 GB. Pyodide does not keep a job small; the container's limit does. If a job ends with SIGKILL that the supervisor did not send, it has to be reported as "probably out of memory" |
+| 4 The boundary | Tested with option A's settings on the `pdf` container, which now uses the same means (`server/job-users.ts`, `npm run test:wall` in `codemode-forum`). A native program running as another job's user could not read or signal another process, use or replace the socket, write to any file system, create shared memory, message queues or semaphores, or gain rights. It saw no network. Detached processes and a fork bomb were gone after the job, the bomb with and without the process limit, and the container did not restart. Not tested: a native memory bomb, and abstract Unix sockets between two jobs (Python runs only one) |
+| 5 The extra layers | **The escape works, so the assumption of section 2 holds.** `ctypes` reached JavaScript in the child process in every setting, also with an empty `jsglobals`. Without `--permission`, it then read a file and started a program. With `--permission`, both were refused. An empty `jsglobals` (without a prototype) loads and closes the direct paths (`js`, `run_js`) but not `ctypes`. A build of our own has not been tried |
+| 6 Options | **A.** It needs SETUID, SETGID and KILL; the job's process has none of them. Clearing a user took 2 to 36 ms. **B is ruled out:** with jobs of one second, Docker's delay raised the time between starts from 1.3 s to 26.8 s, with 10 starts in 100 s |
+| 7 The real server | **Open**, it needs the person's word. It must show above all that a rootless Docker allows the users, the capabilities and the `sysctls` |
+| 8 Use | `csv`, `json`, `statistics`, `decimal`, `sqlite3`, `zoneinfo`, `tomllib`, `xml.etree` and `unittest` load; two `unittest` tests gave one pass and one failure, as expected. Parsing 28,000 CSV lines took 0.15 s. numpy and pytest are not included. `ssl`, `socket`, `subprocess`, `threading` and `multiprocessing` can be imported; whether they work was not tested, and the boundary must not depend on it. No real tasks have been tried |
+
+**Proposed values** for section 5, to be checked on the server: 5 s of computing time and up to 10 s for the start,
+measured separately. 512 MB for the container, 32 processes and threads for the job, and one job at a time with one CPU.
+A simple check takes about 3 s because of the start. Keeping a process ready would shorten that, but a process may never
+be reused for a second job.
+
+**Option A's remaining risk:** the supervisor is the container's root with three capabilities. In a rootless Docker, the
+container's root is the account Docker runs as. The supervisor must therefore stay small, and the job must never run as
+root.
+
+**Recommendation:** nothing measured here speaks against stage 1 with option A. Phase 0 is complete only with the check
+on the server.
