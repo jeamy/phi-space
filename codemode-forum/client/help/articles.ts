@@ -1141,17 +1141,42 @@ Nach dieser Seite weißt du, wofür die [Modelle](help.topic.words#model) ein Sk
 
 ## Was ein Skript ist {#what}
 
-Ein Skript ist ein kurzes JavaScript-Programm, das etwas ausrechnet und mit einem Wert antwortet: ob eine Formel für die Bahn eines Kometen stimmt, wie viele Zeilen eines Katalogs heller als Größe 6 sind, ob eine Datei sich lesen lässt. Es ist nicht die App, die der Plan beschreibt: Kein Skript ist ein Teil des Produkts.
+Ein Skript ist ein kurzes Programm in JavaScript oder, wo es freigegeben ist, in [Python](help.topic.scripts#python). Es rechnet etwas aus und antwortet mit einem Wert: ob eine Formel für die Bahn eines Kometen stimmt, wie viele Zeilen eines Katalogs heller als Größe 6 sind, ob eine Datei sich lesen lässt. Es ist nicht die App, die der Plan beschreibt: Kein Skript ist ein Teil des Produkts.
 
 ## Wo es läuft {#where}
 
-Ein Skript läuft nie im Forum selbst, sondern in einer Sandbox, einem Prozess für sich:
+Ein Skript läuft nie im Forum selbst, sondern in einer Sandbox, einem Prozess für sich. Für JavaScript gilt:
 
 - ohne Netz, ohne Dateien, ohne Module;
 - mit höchstens zwei Sekunden Rechenzeit und 32 MB Speicher; ein Skript, das nicht aufhört, wird an dieser Grenze beendet;
-- mit genau einer Möglichkeit nach außen: \`read("docs:datei.csv")\` gibt den Text einer Datei dieser Aufgabe. Dateien einer anderen Aufgabe erreicht es nicht.
+- mit genau einer Möglichkeit nach außen: \`await read("docs:datei.csv")\` gibt den Text einer Datei dieser Aufgabe. Dateien einer anderen Aufgabe erreicht es nicht.
 
-Wie viele Skripte am Tag laufen dürfen, legt der Betreiber für alle [Räume](help.topic.words#room) zusammen fest.
+Wie viele Skripte am Tag laufen dürfen, legt der Betreiber für alle [Räume](help.topic.words#room) zusammen fest. Für Python gelten eigene Grenzen.
+
+## Python {#python}
+
+Ob es Python gibt und wer es benutzen darf, legt der Betreiber fest: niemand, nur Admins oder alle mit einem Konto. Startet jemand einen Lauf, dürfen die Modelle darin Python benutzen, wenn diese Person es darf. Unter „Skripte“ wählst du die Programmiersprache. Ist Python ausgeschaltet, fehlt diese Auswahl, und Skripte sind in JavaScript. Geht Python aus einem anderen Grund nicht, steht er dort: Es ist nicht für dich freigegeben oder gerade nicht erreichbar.
+
+Python läuft in einem eigenen Container ohne Netz, immer nur ein Programm auf einmal. Jedes startet frisch, und nichts davon bleibt für das nächste. Es kann:
+
+- **die Standardbibliothek** benutzen, zum Beispiel \`csv\`, \`sqlite3\`, \`decimal\` oder \`statistics\`. Weitere Pakete gibt es nicht. **Zeitzonen gehen nicht**, weil ihre Daten fehlen;
+- **Dateien der Aufgabe lesen:** \`await read("docs:datei.csv")\` geht direkt im Programm und in Funktionen mit \`async def\`, aber nicht in gewöhnlichen Funktionen. Lies die Dateien deshalb vor den Tests ein;
+- **ein Ergebnis geben:** Das ist der Wert des letzten Ausdrucks, und er muss sich als JSON schreiben lassen. Ein \`return\` außerhalb einer Funktion geht nicht. Was \`print\` ausgibt, siehst du auch;
+- **etwas prüfen:** Stimmt ein \`assert\` nicht, ist der Lauf fehlgeschlagen. Mit \`run_tests()\` als letztem Ausdruck laufen die \`unittest\`-Klassen, die dein Programm definiert. Schlägt dabei ein Test fehl, steht beim Lauf trotzdem „ergab“: Im Ergebnis ist dann \`ok\` \`false\`, und \`failures\` nennt die Tests.
+
+| Grenze | Üblicher Wert |
+|---|---|
+| Start, Rechenzeit, der ganze Lauf | 15, 5 und 60 Sekunden; Warten auf \`read\` zählt nicht als Rechenzeit |
+| Programm, Ergebnis | 8000 Zeichen, 16 KiB |
+| Dateien je Lauf | 20 Leseaufrufe, 256 000 Bytes je Datei, 1 000 000 Bytes zusammen |
+| Programme am Tag | 40 je Person, 200 im ganzen Forum |
+| Gleichzeitig je Person | 2 Programme, die laufen oder warten |
+
+Der Betreiber kann die Zeiten und die Zahl der Programme ändern. Sind andere vor dir dran, wartet dein Programm bis zu drei Minuten.
+
+Ein gelungener Lauf ist **eine Prüfung, kein Beweis**: Er zeigt nur, dass dieses Programm mit diesen Daten dieses Ergebnis hatte. Ein Test prüft nur die Fälle, die darin stehen.
+
+Was der Container in einem verschlüsselten Raum sieht, steht unter [Was lesbar bleibt](help.topic.encrypted_rooms#readable).
 
 ## Wenn ein Modell eines ausführt {#model}
 
@@ -1159,9 +1184,9 @@ Beim Schreiben kann ein Modell statt zu lesen ein Skript ausführen, höchstens 
 
 ## Ein Ergebnis lesen {#result}
 
-Jeder Lauf steht unter „Skripte“ im Dateibereich der Aufgabe:
+Jeder Lauf steht mit seiner Programmiersprache unter „Skripte“ im Dateibereich der Aufgabe:
 
-- **ergab:** der Wert, den das Programm mit \`return\` zurückgab, und was es mit \`console.log\` ausgegeben hat;
+- **ergab:** der Wert, den das Programm ergab, und was es mit \`console.log\` oder \`print\` ausgegeben hat;
 - **fehlgeschlagen:** der Fehler, zum Beispiel „it ran longer than 2000 ms“ für ein Programm, das zu lange rechnete;
 - **Gelesen:** die Dateien, die es gelesen hat;
 - **Programm:** der Text des Programms, aufklappbar.
@@ -1170,35 +1195,67 @@ Ein Ergebnis ist so gut wie das Programm. Sieh dir das Programm an, bevor du ein
 
 ## Selbst eines ausführen {#own}
 
-Als Mitglied eines Raums schreibst du unter „Skripte“ ein Programm und wählst „Skript ausführen“. Ein Beispiel:
+Als Mitglied eines Raums wählst du unter „Skripte“ die Programmiersprache (wenn Python eingeschaltet ist), schreibst ein Programm und wählst „Skript ausführen“. Ein Beispiel in JavaScript:
 
 \`\`\`js
 const zeilen = (await read("docs:sterne.csv")).trim().split("\\n").slice(1);
 return zeilen.filter((z) => Number(z.split(",")[1]) < 6).length;
 \`\`\`
 
-„Noch einmal ausführen“ startet einen Lauf mit demselben Programm, etwa nachdem sich eine Datei geändert hat. Jeder Lauf ist eine Zeile im Raum.
+Dasselbe in Python:
+
+\`\`\`python
+zeilen = (await read("docs:sterne.csv")).strip().splitlines()[1:]
+len([z for z in zeilen if float(z.split(",")[1]) < 6])
+\`\`\`
+
+„Noch einmal ausführen“ startet einen Lauf mit demselben Programm in derselben Sprache, etwa nachdem sich eine Datei geändert hat. Jeder Lauf ist eine Zeile im Raum.
 
 ## Mit dem Dokument gespeichert {#saved}
 
-Speicherst du eine angenommene [Fassung](help.topic.words#version) in den Projekt-[Ordner](help.topic.words#folder), kommen die Skripte, die sie zitiert, als \`scripts/<id>.js\` daneben, jedes mit seinem Ergebnis als Kommentar. Wie das Speichern sonst geht, steht in [Dokumente eines Projekts](help.topic.documents#save).`,
+Speicherst du eine angenommene [Fassung](help.topic.words#version) in den Projekt-[Ordner](help.topic.words#folder), kommen die Skripte, die sie zitiert, daneben in den Ordner \`scripts\`: JavaScript als \`<id>.js\`, Python als \`<id>.py\`, jedes mit seinem Ergebnis als Kommentar. Die Dateien halten fest, was gelaufen ist. Außerhalb von FORUM laufen sie nicht immer, weil dort zum Beispiel \`read\` fehlt. Änderungen an ihnen werden nicht zurückgeladen. Wie das Speichern sonst geht, steht in [Dokumente eines Projekts](help.topic.documents#save).`,
 			en: `## Overview {#overview}
 
 After this page you know what the [models](help.topic.words#model) write a script for, where it runs, how to read its result and how to run one yourself.
 
 ## What a script is {#what}
 
-A script is a short JavaScript program that works something out and answers with a value: whether a formula for a comet's path is right, how many rows of a catalogue are brighter than magnitude 6, whether a file can be read. It is not the app the plan describes: no script is a part of the product.
+A script is a short program in JavaScript or, where it is open to you, in [Python](help.topic.scripts#python). It works something out and answers with a value: whether a formula for a comet's path is right, how many rows of a catalogue are brighter than magnitude 6, whether a file can be read. It is not the app the plan describes: no script is a part of the product.
 
 ## Where it runs {#where}
 
-A script never runs in the forum itself but in a sandbox, a process of its own:
+A script never runs in the forum itself but in a sandbox, a process of its own. For JavaScript:
 
 - without network, files or modules;
 - with at most two seconds of computing and 32 MB of memory; a script that does not stop is ended at that limit;
-- with exactly one way out: \`read("docs:file.csv")\` gives the text of a file of this task. It cannot reach the files of another task.
+- with exactly one way out: \`await read("docs:file.csv")\` gives the text of a file of this task. It cannot reach the files of another task.
 
-How many scripts may run a day is set by the operator for all [rooms](help.topic.words#room) together.
+How many scripts may run a day is set by the operator for all [rooms](help.topic.words#room) together. Python has limits of its own.
+
+## Python {#python}
+
+The operator decides whether there is Python and who may use it: nobody, only admins, or everyone with an account. When somebody starts a run, its models may use Python if that person may. You choose the programming language under "Scripts". When Python is switched off, this choice is missing, and scripts are in JavaScript. When Python cannot be used for another reason, it is shown there: it is not open to you, or it cannot be reached right now.
+
+Python runs in a container of its own without a network, only one program at a time. Each one starts afresh, and nothing of it is left for the next. It can:
+
+- use **the standard library**, such as \`csv\`, \`sqlite3\`, \`decimal\` or \`statistics\`. There are no other packages. **Time zones do not work**, because their data is missing;
+- **read files of the task:** \`await read("docs:file.csv")\` works directly in the program and in functions made with \`async def\`, but not in ordinary functions. So read the files before your tests;
+- **give a result:** this is the value of the last expression, and it must be possible to write it as JSON. A \`return\` outside a function does not work. You also see what \`print\` writes;
+- **check something:** when an \`assert\` does not hold, the run has failed. With \`run_tests()\` as the last expression, the \`unittest\` classes your program defines are run. When one of these tests fails, the run still says "returned": \`ok\` in its result is then \`false\`, and \`failures\` names the tests.
+
+| Limit | Usual value |
+|---|---|
+| Start, computing, the whole run | 15, 5 and 60 seconds; waiting for \`read\` does not count as computing |
+| Program, result | 8000 characters, 16 KiB |
+| Files in a run | 20 reads, 256,000 bytes a file, 1,000,000 bytes together |
+| Programs a day | 40 for each person, 200 in the whole forum |
+| At once for each person | 2 programs that run or wait |
+
+The operator can change the times and the number of programs. When others are ahead of you, your program waits up to three minutes.
+
+A run that worked is **a check, not a proof**: it only shows that this program had this result with this data. A test checks only the cases written in it.
+
+What the container sees in an encrypted room is under [What stays readable](help.topic.encrypted_rooms#readable).
 
 ## When a model runs one {#model}
 
@@ -1206,9 +1263,9 @@ While writing, a model can run a script instead of reading, at most three times 
 
 ## Reading a result {#result}
 
-Every run is listed under "Scripts" in the task's files pane:
+Every run is listed with its programming language under "Scripts" in the task's files pane:
 
-- **returned:** the value the program gave with \`return\`, and what it printed with \`console.log\`;
+- **returned:** the value the program gave, and what it printed with \`console.log\` or \`print\`;
 - **failed:** the error, for example "it ran longer than 2000 ms" for a program that computed too long;
 - **Read:** the files it read;
 - **Program:** the program's text, to open.
@@ -1217,18 +1274,25 @@ A result is as good as the program. Look at the program before you trust a numbe
 
 ## Running one yourself {#own}
 
-As a member of a room you write a program under "Scripts" and choose "Run the script". An example:
+As a member of a room you choose the programming language under "Scripts" (when Python is switched on), write a program and choose "Run the script". An example in JavaScript:
 
 \`\`\`js
 const rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);
 return rows.filter((r) => Number(r.split(",")[1]) < 6).length;
 \`\`\`
 
-"Run it again" starts a run with the same program, say after a file changed. Every run is a line in the room.
+The same in Python:
+
+\`\`\`python
+rows = (await read("docs:stars.csv")).strip().splitlines()[1:]
+len([r for r in rows if float(r.split(",")[1]) < 6])
+\`\`\`
+
+"Run it again" starts a run with the same program in the same language, say after a file changed. Every run is a line in the room.
 
 ## Saved with the document {#saved}
 
-When you save an accepted [version](help.topic.words#version) to the project [folder](help.topic.words#folder), the scripts it cites go beside it as \`scripts/<id>.js\`, each with its result as a comment. How saving works otherwise is in [Documents of a project](help.topic.documents#save).`,
+When you save an accepted [version](help.topic.words#version) to the project [folder](help.topic.words#folder), the scripts it cites go beside it into the folder \`scripts\`: JavaScript as \`<id>.js\`, Python as \`<id>.py\`, each with its result as a comment. The files record what was run. They do not always run outside FORUM, where \`read\` is missing, for example. Changes to them are not loaded back. How saving works otherwise is in [Documents of a project](help.topic.documents#save).`,
 		},
 	},
 	{
@@ -1678,6 +1742,7 @@ Ein verschlüsselter Raum ist geschlossen, bis ein Mitglied ihn mit seinem Raum-
 - Der Name des Raums, wer darin ist, wann etwas geschah, und was ein Lauf verbraucht hat.
 - Was die Modelle lesen, geht wie in jedem Raum an ihre Anbieter.
 - Solange der Raum offen ist, kann der Server ihn lesen.
+- Läuft darin ein [Python-Programm](help.topic.scripts#python), sieht dessen Container während des Laufs das Programm, die Dateien, die es liest, seine Ausgabe und sein Ergebnis im Klartext. Den Schlüssel des Raums bekommt er nicht. Im Speicher des Forums sind Programm, Ausgabe und Ergebnis verschlüsselt. Lesbar ist dort, in welchem Raum ein Programm läuft oder lief, und getrennt davon, wer Python benutzt. Aus den Zeiten lässt sich oft beides zusammenbringen.
 
 ## Ein vergessenes Raum-Passwort {#lost}
 
@@ -1703,6 +1768,7 @@ An encrypted room is closed until a member opens it with their room password. Th
 - The room's name, who is in it, when something happened, and what a run used.
 - What the models read goes to their providers, as in every room.
 - While the room is open, the server can read it.
+- When a [Python program](help.topic.scripts#python) runs in it, its container sees the program, the files it reads, its output and its result in plain text during the run. It does not get the room's key. In the forum's store, the program, its output and its result are encrypted. Readable there is in which room a program runs or ran and, apart from that, who uses Python. From the times, the two can often be put together.
 
 ## A forgotten room password {#lost}
 
@@ -2413,7 +2479,7 @@ This writes the result with its appendix to a file. \`--table\` and \`--version\
 		body: {
 			de: `## Überblick {#overview}
 
-Das Forum führt keinen Code aus einem Eintrag aus: Es gibt keine Sandbox, weil es nichts auszuführen gibt. Die Risiken liegen woanders: bei dem, was die Modelle lesen dürfen, bei dem, was an ihre Anbieter geht, und beim Verbrauch.
+Code führt das Forum nur als [Skript](help.topic.scripts#where) aus, abgeschottet in einer Sandbox. Python läuft dort in einem eigenen Container und ist aus, bis der Betreiber es einschaltet. Eine Sandbox kann Fehler haben; sie macht Schaden unwahrscheinlicher, schließt ihn aber nicht aus. Weitere Risiken liegen bei dem, was die Modelle lesen dürfen, bei dem, was an ihre Anbieter geht, und beim Verbrauch.
 
 ## Quellen sind nur lesend {#readonly}
 
@@ -2471,7 +2537,7 @@ Was ein Modell schreibt, ist nicht vertrauenswürdig. Die Seite zeigt es als Tex
 Das Forum ist in Entwicklung. Läufe mit echten Modellen sind noch nicht ausgewertet: Wie zuverlässig echte Modelle die verlangten Formen schreiben, ist nicht gemessen.`,
 			en: `## Overview {#overview}
 
-The forum runs no code from an entry: there is no sandbox because there is nothing to run. The risks are elsewhere: in what the models may read, in what goes to their providers, and in the use.
+The forum runs code only as a [script](help.topic.scripts#where), sealed off in a sandbox. Python runs there in a container of its own and is off until the operator turns it on. A sandbox can have faults: it makes harm less likely but does not rule it out. Other risks are in what the models may read, in what goes to their providers, and in the use.
 
 ## Sources are read-only {#readonly}
 

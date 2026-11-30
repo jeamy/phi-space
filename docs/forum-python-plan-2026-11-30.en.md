@@ -1,11 +1,11 @@
 # FORUM: Python checks in the sandbox (plan, 2026-11-30)
 
 Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
-run JavaScript today, but not Python. This is the plan for Python. **Nobody can use Python yet:** the worker (phase 1) and
-the way to it (phase 2) exist, but `FORUM_PYTHON` is `off` by default, and no deployment starts the worker. The person asked for phase 0
-(2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked for phase 1,
-which is built and tested on this machine (section 14), and then for phase 2 (section 15). The plan
-extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
+run JavaScript today, but not Python. This is the plan for Python. **Nobody can use Python yet:** the worker (phase 1),
+the way to it (phase 2) and the page (phase 3) exist, but `FORUM_PYTHON` is `off` by default, and no deployment starts
+the worker. The person asked for phase 0 (2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked for phase 1,
+which is built and tested on this machine (section 14), and then for phases 2 (section 15) and 3 (section 16, on this
+machine). The plan extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
 
 ## 1. What it is for
 
@@ -177,8 +177,9 @@ less likely but removes none of the boundaries in section 3.
 ## 7. Page, files, help
 
 - **Page:** `Scripts.tsx` gets a language choice with a label and a tip, through the wrappers of `controls.tsx`. Each
-  run shows its language, and "run again" keeps it. When Python is off, the page says whether it is the setting, the
-  person's rights or the sandbox.
+  run shows its language, and "run again" keeps it. When Python cannot be used, the page says whether it is the
+  person's rights or the sandbox. With the setting `off`, it shows no language choice and no reason (decided by the
+  person on 2026-11-30).
 - **Saving:** a cited Python run becomes `scripts/<id>.py`, with the result as `#` comments. Python also looks for an
   encoding in comments on the first two lines (such as `coding: utf-7`), and text from a result there could turn comments
   into code. The first line must therefore be a fixed `# -*- coding: utf-8 -*-`, with a test. JavaScript keeps `.js` and
@@ -214,7 +215,7 @@ phase 4.
 | 0 ✓ | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
 | 1 ✓ | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
 | 2 ✓ | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
-| 3 | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
+| 3 ✓ | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
 | 4 | **Servers:** first with `off`, then with `admins` | The boundary tests pass in the container on the server; the test job succeeds; one run as an administrator on the page, then one by a model (it costs tokens, so ask first); memory and load are measured |
 | 5 | **Opening to `members`**, a decision of its own | The limits per person are tested at their edge; the figures of phase 4 and the known escapes from the version in use have been reviewed; the person decides |
 
@@ -430,9 +431,10 @@ Built and tested on this machine; no part of it has been deployed.
 **What was decided while building it**
 
 - **The setting is in one place.** Only the sandbox process reads `FORUM_PYTHON`. It announces `python: true` and
-  `pythonFor` (`admins` or `members`) in its `SandboxInfo`, and web, agents and model go by that. The roles run on two
-  servers with different settings files, so separate copies of the setting could disagree. If several sandboxes run
-  Python, the strictest setting counts for the callers, and each sandbox checks its own again before every job.
+  `pythonFor` (`admins` or `members`) in its `SandboxInfo`, and web, agents and model go by that. Since phase 3 it always
+  announces `pythonFor`, `off` included. The roles run on two servers with different settings files, so separate copies
+  of the setting could disagree. If several sandboxes run Python, the strictest setting counts for the callers, and each
+  sandbox checks its own again before every job.
 - **The announcement follows the worker.** It is written after a test job gave the right result and withdrawn when a run
   finds the worker gone or Python does not start. The test job is then repeated every 10 s. JavaScript goes on.
 - **Turning it off:** a sandbox with `off` answers waiting requests with "Python is switched off", unless another sandbox
@@ -448,7 +450,7 @@ Built and tested on this machine; no part of it has been deployed.
   sandbox took the request just before that, the caller waits up to another 150 s for its result. If the worker is busy
   with another sandbox's job, the sandbox keeps the request and asks again, without a second use of the day's limit.
 - **Saving:** a cited Python run is reported as not saved until phase 3, so that it never becomes a `.js` file.
-  "Run it again" already keeps the language. The choice of language on the page is part of phase 3.
+  "Run it again" already keeps the language. The choice of language on the page is part of phase 3 (section 16).
 
 **Open for phase 4:**
 
@@ -469,3 +471,56 @@ with a waiting `PythonRequest`. It ran the JavaScript requests before and after 
 `PythonRequest` alone. This was run once by hand and is not part of `npm test`.
 
 **Not tested:** the server, real models, and more than one sandbox using the real worker.
+
+## 16. Results of phase 3 (2026-11-30)
+
+Built and tested on this machine; no part of it has been deployed.
+
+**What was decided while building it**
+
+- **Why Python cannot be used:** a sandbox now announces its setting (`pythonFor`, `off` included) whether its worker
+  works or not. `python: true` still means that the worker works. `pythonOff` in `server/scripts.ts` gives the reason:
+  the setting, the person's rights or the sandbox. `pythonProblem` puts it into words, and `GET /scripts` returns it. A
+  sandbox from before this change counts as one without Python.
+- **The page** offers both languages. When the person's rights or the sandbox rule Python out, its entry cannot be
+  chosen, and one line says why. With the setting `off`, there is no choice and no line, and the field is called
+  "Program (JavaScript)". The person decided this after seeing the first form. Only if Python is turned off after
+  somebody chose it do the choice and the reason stay, as the way back to JavaScript.
+  Each run shows its language, also beside a section that cites it. A program stays in its language: if Python
+  goes away while somebody writes, the program waits and never runs as JavaScript. A Python run has no "Run it again"
+  while Python cannot be used. While a program runs or waits, the buttons that start one are off, because a second click
+  would use up a second run of the day.
+- **Saved files:** a Python run becomes `scripts/<id>.py`. Its first line is the fixed `# -*- coding: utf-8 -*-`. A
+  check with Python 3.15 on this machine showed the need: `coding: utf-7` on the first or second line made a comment run
+  as code, and behind the fixed line it did not. Both languages now start a new comment at every character that ends a
+  line in either language or in Python's `splitlines`. Other control characters in comments, except tabs, are written as
+  their number, because Python reads no file that holds a NUL. The program itself is saved as it ran, without white
+  space at its end. A saved file is a record: outside FORUM it may not run, for example because `read` is missing.
+- **Loading back** still means documents, as the person confirmed. No script file was ever loaded back, and phase 3 adds no way to do it. The exit
+  evidence "both file types saved and loaded back" is read like this: both files are read back from the workspace as they
+  were saved, a changed one is not overwritten, and the document beside them loads back with both citations.
+- **Exports and the appendix** needed no change. They keep a citation as `script:<id>`, whatever its language, and list
+  no runs.
+- **Help** in German and English: a section on Python in the article on scripts, and what the container sees in the
+  article on encrypted rooms. There it also says what stays readable in the store: in which room a program runs or ran
+  and, apart from that, who uses Python, which can often be put together from the times. A failed test in `run_tests()`
+  does not fail the run, and the help says so. The article on safety said that there is no sandbox, which has been wrong
+  since scripts exist; it is corrected.
+
+**Tests:** `tests/scripts.test.ts` covers hostile results in both file forms, and saving, changing and loading back.
+`tests/python-flow.test.ts` covers the three reasons, also with several sandboxes. In the fourth round of
+`npm run test:wall:python`, the real worker runs saved files with hostile results as programs: whatever ends a line, their comments
+stay comments, and the program gives its value. Python looks for no encoding in a program, which is text. So the worker
+also reads a saved file as bytes, as from a disk: with the fixed first line, `coding: utf-7` in a result stays a comment.
+Without that line, the same file runs the code hidden in it, which shows that the test can fail.
+
+**The page** was built and checked in headless Chromium, with a made-up sign-in and a stand-in worker that runs no code:
+at 360 and 390 px in German and English, in both themes, and once at 1280 px. The check covered what the page shows for each reason, Python turned off after it was chosen, a run and
+"Run it again", a worker that goes away while somebody writes, a cited run in the plan, and the help. It found no sideways
+scroll and no error in the page. It was run by hand and is not part of `npm test`.
+
+**Suites:** 218 of 218 tests passed, on the TypeScript and on the Rust Space server. In the encrypted suite 210 passed and
+8 were skipped. After that, the language choice was hidden with the setting `off`, and only the normal suite (218 of
+218) and the page check ran again. `npm run test:wall:python` passed with the real worker.
+
+**Not tested:** the server, real models, Keycloak, other browsers, and real phones.

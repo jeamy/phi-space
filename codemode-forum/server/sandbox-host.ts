@@ -82,7 +82,7 @@ export async function startSandboxHost(o: { space?: string } = {}) {
 		if (!iso) return;
 		try {
 			if (infoLease) { try { await space.renew(infoLease, 30_000); return; } catch { infoLease = null; } }
-			infoLease = (await space.write({ type: "SandboxInfo", fields: { procId, isolation: iso.mode, pdf: true, scripts: !!runner, ...(python && setting !== "off" ? { python: true as const, pythonFor: setting } : {}), ts: Date.now() } satisfies SandboxInfo as never }, null, 30_000)).id;
+			infoLease = (await space.write({ type: "SandboxInfo", fields: { procId, isolation: iso.mode, pdf: true, scripts: !!runner, pythonFor: setting, ...(python && setting !== "off" ? { python: true as const } : {}), ts: Date.now() } satisfies SandboxInfo as never }, null, 30_000)).id;
 		} catch (e) { if (!stopping) console.error("[sandbox] publishing failed", (e as Error).message); }
 	};
 	// one at a time: a beat never renews an entry that a change of `python` is replacing

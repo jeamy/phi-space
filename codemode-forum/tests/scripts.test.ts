@@ -14,10 +14,10 @@ import { dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Snapshot } from "../server/hub.ts";
-import { writeVersion, type Revision } from "../server/plandoc.ts";
+import { fullDoc, headOf, writeVersion, type Revision } from "../server/plandoc.ts";
 import { boundedLines } from "../server/lines.ts";
 import { pdfAnswer } from "../server/isolate.ts";
-import { askScript, parseRun, scriptFile, type ScriptRun } from "../server/scripts.ts";
+import { askScript, parseRun, PYTHON_FIRST, scriptFile, type ScriptRun } from "../server/scripts.ts";
 import { startServer } from "./stack.ts";
 import { filesService } from "./support/files-service.ts";
 import { startPdfWorker } from "../server/pdf-worker.ts";
@@ -64,6 +64,25 @@ test("a saved script: nothing of its result, its name or its document leaves the
 			assert.ok(lines.slice(0, blank).every((l) => l.startsWith("// ")), JSON.stringify(text));
 		}
 	}
+});
+
+test("a saved Python script: a fixed first line, and nothing of its result, its name or its document becomes code", () => {
+	const ends = ["\n", "\r", "\r\n", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029", "\0", "\x1a"];
+	for (const end of ends) {
+		// (in UTF-7, +AAo- is a line end)
+		const evil = `coding: utf-7${end}coding: utf-7 +AAo-ran=1${end}ran = 1`;
+		for (const result of [{ ok: true, value: evil, output: evil, reads: [evil], ms: 1 }, { ok: false, error: evil, kind: "error", reads: [], ms: 1 }]) {
+			const text = scriptFile({ session: "r", blockId: "b", scriptId: "s00000000", code: "x = 1\nx", language: "python", result, by: evil, ts: 0 }, evil);
+			const lines = text.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/), blank = lines.indexOf("");
+			assert.equal(lines[0], "# -*- coding: utf-8 -*-");
+			assert.deepEqual(lines.slice(blank), ["", "x = 1", "x", ""]);
+			assert.ok(lines.slice(1, blank).every((l) => l.startsWith("# ")), JSON.stringify(text));
+			assert.doesNotMatch(text, /[\x00-\x08\x0b-\x1f\x7f]/);
+		}
+	}
+	assert.equal(PYTHON_FIRST, "# -*- coding: utf-8 -*-");
+	// a run from before the language was kept is JavaScript
+	assert.match(scriptFile({ session: "r", blockId: "b", scriptId: "s00000000", code: "return 1", result: { ok: true, value: "1", reads: [], ms: 1 }, by: "Lea", ts: 0 }, "plan.md version 1"), /^\/\/ script:s00000000, run by Lea/);
 });
 
 test("what comes from a VM or a PDF's reader is bounded and has one form", async () => {
@@ -265,10 +284,9 @@ test("the scripts an accepted version cites are saved to scripts/ beside it", as
 	const { blockId } = (await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF })).body;
 	const ran = (await post(srv.url, `/api/rooms/${id}/scripts`, { blockId, code: "return 365.25 * 24", by: "Lea" })).body.run as ScriptRun;
 	assert.equal(ran.result.value, "8766");
-	// a Python run has no file form yet (docs/forum-python-plan-2026-11-30.en.md, phase 3): never written as JavaScript
-	const py = { session: id, blockId, scriptId: "s0123abcd", code: "365.25 * 24", language: "python", result: { ok: true, value: "8766.0", reads: [], ms: 1 }, by: "Lea", ts: Date.now() } satisfies ScriptRun;
+	// a Python run beside it, its result with a line end of its own
+	const py = { session: id, blockId, scriptId: "s0123abcd", code: "365.25 * 24", language: "python", result: { ok: true, value: "8766.0", output: "a\r1/0", reads: [], ms: 1 }, by: "Lea", ts: Date.now() } satisfies ScriptRun;
 	await space.write({ type: "ScriptRun", fields: py as never }, null, 3600_000);
-	const notSaved = { scriptId: py.scriptId, path: `plan/scripts/${py.scriptId}.py`, error: "Python scripts cannot be saved yet" };
 	const d = { session: id, blockId, table: "A" };
 	const txn = await space.createTransaction(30_000);
 	await writeVersion(space, txn.id, 3600_000, d, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: `A year has 8766 hours (script:${ran.scriptId}, script:${py.scriptId}).` }, { title: "Steps", text: "1. Catalogue." }] } satisfies Revision);
@@ -281,10 +299,24 @@ test("the scripts an accepted version cites are saved to scripts/ beside it", as
 	// accepted: the script beside it, once however often it is saved
 	assert.equal((await post(srv.url, `/api/rooms/${id}/accept`, { blockId, by: "Lea" })).status, 200);
 	const saved = await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0002" });
-	assert.deepEqual(saved.body.scripts, [{ scriptId: ran.scriptId, path: `plan/scripts/${ran.scriptId}.js`, fileVersion: 1 }, notSaved], JSON.stringify(saved.body));
+	assert.deepEqual(saved.body.scripts, [{ scriptId: ran.scriptId, path: `plan/scripts/${ran.scriptId}.js`, fileVersion: 1 }, { scriptId: py.scriptId, path: `plan/scripts/${py.scriptId}.py`, fileVersion: 1 }], JSON.stringify(saved.body));
 	const file = Buffer.from((await f.must({ op: "read", ws: "sky", path: `plan/scripts/${ran.scriptId}.js` })).base64, "base64").toString("utf8");
 	assert.match(file, new RegExp(`^// script:${ran.scriptId}, run by Lea on \\d{4}-\\d\\d-\\d\\d; cited by plan\\.md version 1\\n// It returned \\(in \\d+ ms\\): 8766\\n\\nreturn 365\\.25 \\* 24\\n$`));
 	assert.equal((await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0002" })).body.again, true);
 	const again = await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0003" });
-	assert.deepEqual(again.body.scripts.map((x: { fileVersion?: number }) => x.fileVersion), [2, undefined]);
+	assert.deepEqual(again.body.scripts.map((x: { fileVersion?: number }) => x.fileVersion), [2, 2]);
+	// the Python file, read back from the workspace
+	const read = async (path: string) => Buffer.from((await f.must({ op: "read", ws: "sky", path })).base64, "base64").toString("utf8");
+	assert.match(await read(`plan/scripts/${py.scriptId}.py`), new RegExp(`^# -\\*- coding: utf-8 -\\*-\\n# script:${py.scriptId}, run by Lea on \\d{4}-\\d\\d-\\d\\d; cited by plan\\.md version 1\\n# It returned \\(in 1 ms\\): 8766\\.0\\n# It printed:\\n# a\\n# 1/0\\n\\n365\\.25 \\* 24\\n$`));
+	// a file changed in the workspace is not overwritten, and the document is loaded back with both citations
+	await f.must({ op: "write", ws: "sky", path: `plan/scripts/${py.scriptId}.py`, text: "changed = True\n", expected: 2 });
+	const kept = await post(srv.url, `/api/rooms/${id}/save/${blockId}`, { id: "script-save-0004" });
+	assert.deepEqual(kept.body.scripts[1], { scriptId: py.scriptId, path: `plan/scripts/${py.scriptId}.py`, conflict: "changed" }, JSON.stringify(kept.body));
+	assert.equal(await read(`plan/scripts/${py.scriptId}.py`), "changed = True\n");
+	const doc = await read("plan/plan.md");
+	await f.must({ op: "write", ws: "sky", path: "plan/plan.md", text: doc.replace("1. Catalogue.", "1. Star catalogue."), expected: kept.body.save.fileVersion });
+	const loaded = await post(srv.url, `/api/rooms/${id}/load/${blockId}`, { by: "Lea" });
+	assert.equal(loaded.status, 200, JSON.stringify(loaded.body));
+	const now = (await fullDoc(space, (await headOf(space, d))!)).sections.map((x) => x.text).join("\n");
+	assert.ok(now.includes("Star catalogue") && now.includes(`script:${ran.scriptId}`) && now.includes(`script:${py.scriptId}`), now);
 });

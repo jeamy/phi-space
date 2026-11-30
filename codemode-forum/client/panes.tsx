@@ -9,7 +9,7 @@ import { authHeaders } from "./lib/me.ts";
 import type { Answer, Block, Forecast, Message, Objection, Outcome, PlanView, RunInfo, Snapshot, Table, Talk, TaskPicture } from "./lib/forum-types.ts";
 import type { Lang } from "./lib/theme.ts";
 import { renderSection } from "./lib/safe-markdown.ts";
-import type { ScriptRunView } from "./forum/Scripts.tsx";
+import { languageName, type ScriptRunView } from "./forum/Scripts.tsx";
 import type { Named, Text } from "./lib/texts.ts";
 
 /** One table's document: a version of it, optionally as the difference to another version, with the objections beside
@@ -164,7 +164,7 @@ function CitedScripts({ t, ids, runs }: { t: Text; ids: string[]; runs: ScriptRu
 				const r = runs.find((x) => x.scriptId === sid);
 				return (
 					<details key={sid} className={`fp-run fp-run--${r ? (r.result.ok ? "ok" : "bad") : "bad"}`}>
-						<summary><code>script:{sid}</code> {r ? <>{r.result.ok ? t.scriptReturned : t.scriptFailed} <code>{String(r.result.ok ? r.result.value : r.result.error).slice(0, 120)}</code></> : <span className="muted">{t.scriptGone}</span>}</summary>
+						<summary><code>script:{sid}</code> {r ? <>{languageName(r.language)}: {r.result.ok ? t.scriptReturned : t.scriptFailed} <code>{String(r.result.ok ? r.result.value : r.result.error).slice(0, 120)}</code></> : <span className="muted">{t.scriptGone}</span>}</summary>
 						{r ? <pre className="fp-program" aria-label={t.scriptProgram}>{r.code}</pre> : null}
 					</details>
 				);

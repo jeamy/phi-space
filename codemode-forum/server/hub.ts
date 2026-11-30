@@ -18,7 +18,7 @@ import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
-import { askScript, codeProblem, pythonProblem, scriptFile, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type ScriptRun, type ScriptSaved } from "./scripts.ts";
+import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { remoteLimits } from "./remote.ts";
@@ -1082,13 +1082,11 @@ export class ForumHub {
 		if (!cited.length) return got;
 		const dir = [link.project.path, "scripts"].filter(Boolean).join("/"), done: ScriptSaved[] = [], scriptSaves = await savesOf(this.host, s.id, SCRIPTS_BLOCK);
 		for (const r of cited) {
-			// (a Python run is not saved until it has a file form of its own: phase 3 of the plan)
-			if (r.language === "python") { done.push({ scriptId: r.scriptId, path: `${dir}/${r.scriptId}.py`, error: "Python scripts cannot be saved yet" }); continue; }
-			const saveId = `sc${createHash("sha256").update(`${o.saveId}\n${r.scriptId}`).digest("hex").slice(0, 24)}`;
+			const file = `${dir}/${scriptFileName(r)}`, saveId = `sc${createHash("sha256").update(`${o.saveId}\n${r.scriptId}`).digest("hex").slice(0, 24)}`;
 			try {
-				const one = await this.#writeFile(s, { saveId, blockId: SCRIPTS_BLOCK, path: `${dir}/${r.scriptId}.js`, text: scriptFile(r, `${name} version ${x.chosen.version}`), table: "-", docVersion: x.chosen.version, by: o.by, saves: scriptSaves, mkdir: dir });
+				const one = await this.#writeFile(s, { saveId, blockId: SCRIPTS_BLOCK, path: file, text: scriptFile(r, `${name} version ${x.chosen.version}`), table: "-", docVersion: x.chosen.version, by: o.by, saves: scriptSaves, mkdir: dir });
 				done.push("conflict" in one ? { scriptId: r.scriptId, path: one.conflict.path, conflict: one.conflict.gone ? "removed" : "changed" } : { scriptId: r.scriptId, path: one.save.path, fileVersion: one.save.fileVersion });
-			} catch (e) { done.push({ scriptId: r.scriptId, path: `${dir}/${r.scriptId}.js`, error: String((e as Error).message ?? e).slice(0, 200) }); }
+			} catch (e) { done.push({ scriptId: r.scriptId, path: file, error: String((e as Error).message ?? e).slice(0, 200) }); }
 		}
 		const not = done.filter((d) => !d.fileVersion);
 		if (not.length) await systemLine(this.host, null, this.#ttl, s.id, `Not saved beside ${path}: ${not.map((d) => `${d.path} (${d.conflict ? `${d.conflict} in the workspace` : d.error})`).join("; ").slice(0, 400)}`);
@@ -1120,10 +1118,11 @@ export class ForumHub {
 		return { conflict: { ...res.conflict, text, mine: o.text } };
 	}
 
-	/** The script runs of a room (of one task with `blockId`), newest first; `python`: whether `client` may run Python now. */
-	async scripts(id: string, blockId?: string | null, client?: Client): Promise<{ runs: ScriptRun[]; on: boolean; python: boolean; limits: { ms: number; perItem: number; codeChars: number } }> {
-		const s = await this.session(id), lim = scriptLimits();
-		return { runs: (await scriptRunsOf(this.host, s.id, blockId || undefined)).slice(0, 100), on: await scriptsOn(this.host), python: !(await pythonProblem(this.host, client)), limits: { ms: lim.ms, perItem: lim.perItem, codeChars: lim.codeChars } };
+	/** The script runs of a room (of one task with `blockId`), newest first; `python`: whether `client` may run Python now,
+	 *  `pythonOff`: what keeps them from it. */
+	async scripts(id: string, blockId?: string | null, client?: Client): Promise<{ runs: ScriptRun[]; on: boolean; python: boolean; pythonOff: PythonOff | null; limits: { ms: number; perItem: number; codeChars: number } }> {
+		const s = await this.session(id), lim = scriptLimits(), off = await pythonOff(this.host, client);
+		return { runs: (await scriptRunsOf(this.host, s.id, blockId || undefined)).slice(0, 100), on: await scriptsOn(this.host), python: !off, pythonOff: off, limits: { ms: lim.ms, perItem: lim.perItem, codeChars: lim.codeChars } };
 	}
 
 	/** A member runs a script on the page, on a task's sources (scripts.ts): the run is kept like a model's and is a

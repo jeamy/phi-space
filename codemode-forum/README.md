@@ -736,7 +736,9 @@ who was affected and what operators have to do. It is published only once the fi
 
 **Changed**
 
-- Groundwork for checks in Python, which stays off (`FORUM_PYTHON=off`): the page does not offer it yet.
+- Checks in Python, which stay off (`FORUM_PYTHON=off`) until the operators turn them on. When it is on, the page
+  lets you choose the programming language and says why Python cannot be used. Each run shows its language. Cited Python runs are saved as
+  `scripts/<id>.py`, and the help explains Python in German and English.
   *Operators:* the `sandbox` service has new `FORUM_PYTHON*` variables and the new volume `forum-python`. Build the image
   before you recreate `sandbox`, or the volume gets the wrong owner.
 - The `pdf` worker starts again after its container was stopped, restarted or recreated (`5f1a241`). Since `99d2c6d` it failed if

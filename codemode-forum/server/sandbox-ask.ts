@@ -14,9 +14,9 @@ export const PDF_MAX_BYTES = 16 * 1024 * 1024;
 
 export type PdfRequest = { jobId: string; session: string; parts: number; hash: string; bytes: number; maxPages: number; maxText: number; ts: number };
 export type PdfResult = { jobId: string; session: string; result: PdfText | { ok: false; code: "sandbox"; message: string }; ms: number; ts: number };
-/** `scripts`: it also runs scripts (scripts.ts), pi-codemode could be loaded. `python`: it also runs Python (a test job
- *  succeeded), for those `pythonFor` names; without it, Python is off. */
-export type SandboxInfo = { procId: string; isolation: "unshare" | "worker"; pdf: true; scripts: boolean; python?: true; pythonFor?: PythonFor; ts: number };
+/** `scripts`: it also runs scripts (scripts.ts), pi-codemode could be loaded. `pythonFor`: its FORUM_PYTHON, whether
+ *  its Python worker works or not. `python`: the worker works (a test job succeeded), and Python runs for those. */
+export type SandboxInfo = { procId: string; isolation: "unshare" | "worker"; pdf: true; scripts: boolean; python?: true; pythonFor?: PythonFor | "off"; ts: number };
 /** How long the sources process waits for a PDF's text (FORUM_PDF_WAIT_S, default 60 s). */
 export const pdfWaitMs = () => Math.max(1000, Number(process.env.FORUM_PDF_WAIT_S || 60) * 1000);
 

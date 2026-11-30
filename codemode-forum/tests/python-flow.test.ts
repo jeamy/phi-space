@@ -13,7 +13,7 @@ import type { Snapshot } from "../server/hub.ts";
 import { loginConfig, userIdOf } from "../server/auth.ts";
 import { readingText, type ReadStep } from "../server/calls.ts";
 import type { Client } from "../server/payer.ts";
-import { askScript, mayPython, pythonPerson, pythonProblem, pythonSetting, type ScriptRun } from "../server/scripts.ts";
+import { askScript, mayPython, pythonOff, pythonPerson, pythonProblem, pythonSetting, scriptFile, type ScriptRun } from "../server/scripts.ts";
 import { openFields, rawSpace, sealFields } from "../server/sealed-space.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { Browser } from "./support/browser.ts";
@@ -136,9 +136,12 @@ test("announced only after a test job, withdrawn when the worker goes away, and 
 	await sleep(800);
 	assert.equal(await space.count({ type: "SandboxInfo", fields: { python: true } }), 0, "a socket alone is not enough");
 	assert.equal((await ask("1", OLAF)).error, "No sandbox that runs Python is there now");
+	// set to run Python, and its worker does not work: the sandbox for those who may, their rights for the others
+	assert.deepEqual([await pythonOff(space, OLAF), await pythonOff(space, GUEST)], ["sandbox", "rights"]);
 	w.silent = false;
 	await there(stack);
 	assert.equal(await until("one entry", async () => (await space.count({ type: "SandboxInfo" })) === 1), true);
+	assert.deepEqual([await pythonOff(space, OLAF), await pythonOff(space, GUEST)], [null, "rights"]);
 	assert.deepEqual([(await ask("1", OLAF)).value, (await ask("1", GUEST)).error, (await ask("1", undefined)).error], ["1", "Python is not open to you here", "Python is not open to you here"]);
 	w.silent = true;
 	const gone = await ask("2", OLAF);
@@ -153,6 +156,22 @@ test("announced only after a test job, withdrawn when the worker goes away, and 
 	assert.equal((await ask("busy", OLAF)).value, "1");
 	assert.equal(w.codes.filter((c) => c === "busy").length, 3);
 	assert.equal(await space.count({ type: "QuotaUse", fields: { key: "python:user:olaf" } }), 4);
+});
+
+test("why Python cannot be used: the setting, the rights or the sandbox", async (t) => {
+	const { stack, space } = await bare(t);
+	assert.equal(await pythonOff(space, ADMIN), "sandbox", "no sandbox at all");
+	// one from before this was announced
+	const old = await space.write({ type: "SandboxInfo", fields: { procId: "old", isolation: "worker", pdf: true, scripts: true, ts: 1 } }, null, 60_000);
+	assert.equal(await pythonOff(space, ADMIN), "sandbox");
+	await space.cancel(old.id);
+	await stack.sandbox({ env: { FORUM_PYTHON: "off", FORUM_PYTHON_WORKER: "" } });
+	await until("the sandbox", async () => (await space.count({ type: "SandboxInfo" })) === 1);
+	assert.deepEqual([await pythonOff(space, ADMIN), await pythonProblem(space, ADMIN)], ["setting", "Python is switched off"]);
+	// beside it one that is set to run Python but has no worker
+	await stack.sandbox({ env: { FORUM_PYTHON: "admins", FORUM_PYTHON_WORKER: "" } });
+	await until("the second", async () => (await space.count({ type: "SandboxInfo" })) === 2);
+	assert.deepEqual([await pythonOff(space, ADMIN), await pythonOff(space, OLAF)], ["sandbox", "rights"]);
 });
 
 test("the setting holds in the sandbox too, and the strictest of several counts", async (t) => {
@@ -274,6 +293,7 @@ test("the page with a sign-in: the same rule as in the sandbox, whatever the req
 	const forged = { language: "python", client: { ip: "user:ada", admin: true }, admin: true, by: "ada" };
 	assert.equal((await olaf.run(forged)).json.error, "Python is not open to you here");
 	assert.match((await ada.run({ language: "ruby" })).json.error, /in JavaScript \(js\) or Python \(python\)/);
+	assert.deepEqual([(await ada.b.request("GET", `/api/rooms/${ada.id}/scripts`)).json.pythonOff, (await olaf.b.request("GET", `/api/rooms/${olaf.id}/scripts`)).json.pythonOff], [null, "rights"]);
 	assert.deepEqual([(await ada.b.request("GET", `/api/rooms/${ada.id}/scripts`)).json.python, (await olaf.b.request("GET", `/api/rooms/${olaf.id}/scripts`)).json.python], [true, false]);
 	assert.equal(w.codes.length, 1);
 	assert.equal((await olaf.run({ code: "return 1 + 1" })).json.run.language, "js");
@@ -320,6 +340,24 @@ test("a run of models in both languages, and the page, through the worker", asyn
 	assert.equal((await post(`/api/rooms/${a.id}/scripts`, { blockId: a.blockId, code: "1", language: "python" }, false)).error, "Python is not open to you here");
 	const page = (await post(`/api/rooms/${a.id}/scripts`, { blockId: a.blockId, code: 'len((await read("docs:stars.csv")).split("\\n")) - 4', language: "python" })).run as ScriptRun;
 	assert.deepEqual([page.language, page.result.value, page.result.reads], ["python", "4", ["docs:stars.csv"]], JSON.stringify(page));
+	// a saved file whose result would be code, run by the real worker: its comments stay comments, its program runs
+	if (real) {
+		for (const end of ["\n", "\r", "\r\n", "\f", "\v", "\x85", "\u2028", "\0"]) {
+			const evil = `coding: utf-7${end}coding: utf-7 +AAo-1/0${end}1/0`;
+			const saved = scriptFile({ ...page, code: "6 * 7", by: evil, result: { ok: true, value: evil, output: evil, reads: [evil], ms: 1 } }, evil);
+			const again = (await post(`/api/rooms/${a.id}/scripts`, { blockId: a.blockId, code: saved, language: "python" })).run as ScriptRun;
+			assert.deepEqual([again.result.ok, again.result.value], [true, "42"], `${JSON.stringify(end)}: ${JSON.stringify(again.result)}`);
+		}
+		// a program is text, where Python looks for no encoding: here it reads the file's bytes, as from a disk. Without
+		// the first line the comment is code, so this can fail
+		const evil = "coding: utf-7 +AAo-ran=1 #";
+		const saved = scriptFile({ ...page, code: "6 * 7", by: evil, result: { ok: true, value: evil, output: evil, reads: [evil], ms: 1 } }, evil);
+		for (const [file, want] of [[saved, "comment"], [saved.slice(saved.indexOf("\n") + 1), "ran"]] as const) {
+			const code = `space = {}\nexec(compile(bytes.fromhex("${Buffer.from(file, "utf8").toString("hex")}"), "f.py", "exec"), space)\n"ran" if "ran" in space else "comment"`;
+			const read = (await post(`/api/rooms/${a.id}/scripts`, { blockId: a.blockId, code, language: "python" })).run as ScriptRun;
+			assert.deepEqual([read.result.ok, read.result.value], [true, JSON.stringify(want)], JSON.stringify(read.result));
+		}
+	}
 	await srv.stack.space.write({ type: "ScriptRun", fields: { session: a.id, blockId: a.blockId, scriptId: "s0000old0", code: "return 1", result: { ok: true, value: "1", reads: [], ms: 1 }, by: "Lea", ts: 1 } }, null, 60_000);
-	assert.deepEqual(((await get(`/api/rooms/${a.id}/scripts`)).runs as ScriptRun[]).map((r) => r.language).sort(), ["js", "python", "python", undefined]);
+	assert.deepEqual(((await get(`/api/rooms/${a.id}/scripts`)).runs as ScriptRun[]).map((r) => r.language).sort(), ["js", "python", ...(real ? Array(10).fill("python") : []), "python", undefined]);
 });

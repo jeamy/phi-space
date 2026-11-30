@@ -6,7 +6,7 @@ import type { Lang } from "./theme.ts";
 export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invite" | "yourid"
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
 	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "guide" | "start" | "stop" | "answer" | "say"
-	| "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
+	| "scriptlanguage" | "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
@@ -541,17 +541,24 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	scripts: {
 		text: {
-			de: "Kleine Programme, mit denen der Tisch etwas nachrechnet. Sie laufen in einer Sandbox ohne Netz und ohne Dateien; lesen dürfen sie nur die Dateien dieser Aufgabe.",
-			en: "Small programs the table checks something with. They run in a sandbox without network or files; they may read only this task's files.",
+			de: "Kleine Programme, mit denen der Tisch etwas nachrechnet. Sie laufen abgeschottet und ohne Netz; von FORUM dürfen sie nur die Dateien dieser Aufgabe lesen.",
+			en: "Small programs the table checks something with. They run sealed off and without a network; of FORUM they may read only this task's files.",
 		},
 		article: "help.topic.scripts", anchor: "overview",
 	},
 	runscript: {
 		text: {
-			de: "Führt das Programm in der Sandbox aus. read(\"docs:datei.csv\") gibt den Text einer Datei der Aufgabe, return das Ergebnis. Höchstens zwei Sekunden Rechenzeit.",
-			en: "Runs the program in the sandbox. read(\"docs:file.csv\") gives the text of a file of the task, return the result. At most two seconds of computing.",
+			de: "Führt das Programm in der Sandbox aus. await read(\"docs:datei.csv\") gibt den Text einer Datei der Aufgabe. In JavaScript gibt return das Ergebnis zurück, in Python ist es der letzte Ausdruck.",
+			en: "Runs the program in the sandbox. await read(\"docs:file.csv\") gives the text of a file of the task. In JavaScript return gives the result, in Python it is the last expression.",
 		},
 		article: "help.topic.scripts", anchor: "own",
+	},
+	scriptlanguage: {
+		text: {
+			de: "JavaScript oder Python. Python bringt seine Standardbibliothek mit, startet aber langsamer. Wer es benutzen darf, legt der Betreiber fest.",
+			en: "JavaScript or Python. Python brings its standard library but starts more slowly. The operator decides who may use it.",
+		},
+		article: "help.topic.scripts", anchor: "python",
 	},
 	research: {
 		text: {

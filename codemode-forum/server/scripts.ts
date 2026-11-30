@@ -68,11 +68,23 @@ export const mayPython = (to: PythonFor | "off" | undefined, client: Client | un
 	!!client && ((to === "admins" && client.admin === true) || (to === "members" && (client.admin === true || client.ip.startsWith("user:"))));
 /** Whom a Python run counts for: the account; an administrator without one (the admin password) is the operator. */
 export const pythonPerson = (client: Client): string => (client.ip.startsWith("user:") ? client.ip : "operator");
-/** Why `client` cannot run Python now, or null. Of several sandboxes the strictest setting holds: any may take it. */
+/** What keeps `client` from running Python now: the setting (off), their rights, or the sandbox (none is there, or its
+ *  Python worker does not work); null when nothing does. Of several sandboxes whose worker works the strictest setting
+ *  holds, since any may take the request; when none works, the settings of those that are set to run Python. */
+export type PythonOff = "setting" | "rights" | "sandbox";
+export async function pythonOff(space: SpaceLike, client: Client | undefined | null): Promise<PythonOff | null> {
+	const all = (await space.readAll({ type: "SandboxInfo" }, { limit: 50 })).map((e) => e.fields as unknown as SandboxInfo);
+	const works = all.filter((s) => s.python);
+	if (works.length) return works.every((s) => mayPython(s.pythonFor, client)) ? null : "rights";
+	const set = all.filter((s) => s.pythonFor && s.pythonFor !== "off");
+	if (set.length) return set.every((s) => mayPython(s.pythonFor, client)) ? "sandbox" : "rights";
+	return all.some((s) => s.pythonFor === "off") ? "setting" : "sandbox";
+}
+const PYTHON_OFF: Record<PythonOff, string> = { setting: "Python is switched off", rights: "Python is not open to you here", sandbox: "No sandbox that runs Python is there now" };
+/** The same in words, or null. */
 export async function pythonProblem(space: SpaceLike, client: Client | undefined | null): Promise<string | null> {
-	const there = (await space.readAll({ type: "SandboxInfo", fields: { python: true } }, { limit: 50 })).map((e) => e.fields as unknown as SandboxInfo);
-	if (!there.length) return "No sandbox that runs Python is there now";
-	return there.every((s) => mayPython(s.pythonFor, client)) ? null : "Python is not open to you here";
+	const off = await pythonOff(space, client);
+	return off && PYTHON_OFF[off];
 }
 
 /** The program of a model's answer when it asks to run one (a first line RUN, then a fenced block); null when the
@@ -170,9 +182,18 @@ export const scriptsIn = (text: string) => [...new Set([...text.matchAll(/\bscri
 export const SCRIPTS_BLOCK = "scripts";
 /** What a save of a document said of each script it cites: saved (with the file version), or why not. */
 export type ScriptSaved = { scriptId: string; path: string; fileVersion?: number; conflict?: "changed" | "removed"; error?: string };
-/** A text as comments: JavaScript ends a line, and with it a comment, at each of these. */
-const comments = (text: string) => text.split(/\r\n|[\n\r\u2028\u2029]/).map((l) => `// ${l}`);
+/** A text as comments, cut wherever a line may end: JavaScript ends one, and with it a comment, at \n, \r, U+2028 and
+ *  U+2029, Python at \n and \r. The others end a line for other readers (Python's splitlines, editors). Other control
+ *  characters are written as their number: Python reads no file that holds a NUL. */
+const comments = (text: string, mark: string) => text.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/)
+	.map((l) => `${mark} ${l.replace(/[\x00-\x08\x0e-\x1b\x1f\x7f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}`);
+/** The first line of every Python file. Python takes the encoding a comment on its first two lines names, the first one
+ *  it finds, and in some encodings the text of a comment becomes code ("coding: utf-7" in a result). */
+export const PYTHON_FIRST = "# -*- coding: utf-8 -*-";
+/** The name of a run's file in scripts/. */
+export const scriptFileName = (r: Pick<ScriptRun, "scriptId" | "language">) => `${r.scriptId}.${r.language === "python" ? "py" : "js"}`;
 /** A run as a file of scripts/: who ran it for what, its result as comments, then the program. */
 export function scriptFile(r: ScriptRun, of: string): string {
-	return [...comments(`script:${r.scriptId}, run by ${r.by} on ${new Date(r.ts).toISOString().slice(0, 10)}; cited by ${of}`), ...comments(resultText(r.result)), "", r.code.trimEnd(), ""].join("\n");
+	const python = r.language === "python", say = (text: string) => comments(text, python ? "#" : "//");
+	return [...(python ? [PYTHON_FIRST] : []), ...say(`script:${r.scriptId}, run by ${r.by} on ${new Date(r.ts).toISOString().slice(0, 10)}; cited by ${of}`), ...say(resultText(r.result)), "", r.code.trimEnd(), ""].join("\n");
 }

@@ -35,6 +35,17 @@ test("the four places have their routes, the present page stays as the expert vi
 	assert.match(read("app/layout.tsx"), /export const viewport[^\n]*viewportFit: "cover"/);
 });
 
+test("a script is written in a chosen language, keeps it when it is run again, and shows it", () => {
+	const src = read("client/forum/Scripts.tsx");
+	assert.match(src, /<Choice label=\{p\.scriptLanguage\} tip="scriptlanguage"/);
+	assert.match(src, /run\(code, language\)/);
+	assert.match(src, /canWrite && may\(r\.language\) \?[^\n]*run\(r\.code, r\.language\)/);
+	assert.match(src, /p\.pythonOff\[pythonOff\]/);
+	// switched off: no choice, but for a program already in Python
+	assert.match(src, /const choice = pythonOff !== "setting" \|\| language === "python";/);
+	for (const f of ["client/forum/Scripts.tsx", "client/panes.tsx"]) assert.match(read(f), /\{languageName\(r\.language\)\}/, f);
+});
+
 test("the status line sits in the room's bar, on every pane, and the result is taken over at the top of the plan", () => {
 	const room = read("client/forum/RoomPlace.tsx");
 	const bar = room.slice(room.indexOf('<div className="fp-roombar">\n'), room.indexOf("</div>", room.indexOf('<div className="fp-roombar">\n')));
