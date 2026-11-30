@@ -1529,10 +1529,21 @@ Nur wem der Raum gehört, verbindet ihn. Unter dem [Tisch](help.topic.words#tabl
 **Einwilligung erbitten** öffnet die Einwilligungsseite von spaces-files mit dem Agenten und den beiden Ordnern. Wer die Ordner besitzt, meldet sich dort mit dem eigenen Konto an und sieht die Frage: welcher Agent, welcher Host, welche Ordner mit welchem Recht. Dort lässt sich ein Ordner abwählen oder ein weiterer eigener hinzufügen.
 
 - **Freigeben** gibt alle angehakten Ordner auf einmal oder keinen. Ist einer davon nicht im Besitz der Person, wird nichts freigegeben.
-- **Ablehnen** schreibt nichts.
-- Eine Verwaltung braucht es nicht. Der Agent entsteht dabei ohne eigenen Bereich: Er besitzt nichts und kann deshalb nie selbst etwas weitergeben.
+- **Ablehnen** gibt nichts frei.
+- Eine Verwaltung braucht es für die Freigabe nicht. Der Agent entsteht dabei ohne eigenen Bereich: Er besitzt nichts und kann deshalb nie selbst etwas weitergeben.
 
 Die Adresse schlägt nur vor. Was der Agent bekommt, entscheidet die Person auf der Seite von spaces-files.
+
+## Workspaces und Ordner anlegen {#create}
+
+Im Raum trägst du nur ein, was es in FILES (spaces-files) schon gibt. „FILES öffnen“ bringt dich dorthin, wenn der Betrieb die Adresse eingestellt hat.
+
+- **Konto:** Ein Konto in FORUM ist noch kein Konto in FILES. Das legt die Verwaltung von FILES an. Dabei bekommst du auch einen eigenen Workspace.
+- **Weitere Workspaces** legt nur die Verwaltung von FILES an. Sie bestimmt, wem sie gehören.
+- **Ordner** legst du in FILES überall dort an, wo du bearbeiten darfst.
+- **Ein fehlender Projektordner** lässt sich auch auf der Einwilligungsseite anlegen: Sie zeigt, welche Ordner sie anlegt, und „Ordner anlegen“ tut es mit deinem Konto und deinen Rechten. Freigegeben ist damit noch nichts. Der Ordner bleibt, auch wenn du danach ablehnst. Zum Freigeben muss er dir gehören, zum Anlegen reicht es, dass du dort bearbeiten darfst.
+
+**Ein Ordner in einem Workspace reicht allein nicht.** Der Agent erreicht ihn nur, wenn er den ganzen Workspace lesen darf. Die Einwilligungsseite schlägt dieses Recht ohne Häkchen vor. Hakst du es an, liest der Agent **alles** darin außer geschützten Ordnern. Welche Dateien dabei in die Kopie einer Aufgabe kommen, bestimmen weiter die zwei eingetragenen Ordner. Wem der Raum gehört, kann sie aber später ändern: Für einen anderen Ordner, den der Agent schon lesen darf, fragt niemand noch einmal um Einwilligung. Soll der Agent sonst nichts lesen dürfen, nimm für das Projekt einen eigenen Workspace und lass den Pfad leer.
 
 ## Prüfen {#check}
 
@@ -1570,10 +1581,21 @@ Only the room's owner links it. Under the [table](help.topic.words#table), the p
 **Ask for consent** opens spaces-files' consent page with the agent and the two folders. Whoever owns the folders signs in there with their own account and sees the question: which agent, which host, which folders with which right. A folder can be unticked there, or another folder of theirs added.
 
 - **Grant** gives all ticked folders at once, or none. If one of them is not that person's, nothing is granted.
-- **Refuse** writes nothing.
-- No administrator is needed. The agent is created without a space of its own: it owns nothing, so it can never pass anything on itself.
+- **Refuse** grants nothing.
+- No administrator is needed for the grant. The agent is created without a space of its own: it owns nothing, so it can never pass anything on itself.
 
 The address only proposes. What the agent gets is decided by the person on spaces-files' page.
+
+## Creating workspaces and folders {#create}
+
+In the room you only enter what exists in FILES (spaces-files) already. "Open FILES" takes you there, if the operators have set its address.
+
+- **Account:** an account in FORUM is not yet an account in FILES. The administrators of FILES create that one, and with it you get a workspace of your own.
+- **More workspaces** are created only by the administrators of FILES. They decide who owns them.
+- **Folders** you create in FILES wherever you may edit.
+- **A missing project folder** can also be created on the consent page: it shows which folders it creates, and "Create folder" does it with your account and your rights. Nothing is granted by that. The folder stays, even if you then refuse. To grant it you must own it; to create it, the right to edit there is enough.
+
+**A folder in a workspace is not enough on its own.** The agent reaches it only if it may read the whole workspace. The consent page proposes that right unticked. If you tick it, the agent reads **everything** in there except restricted folders. Which files go into a task's copy is still decided by the two folders you entered. But the room's owner can change them later: for another folder the agent may read already, nobody is asked for consent again. If the agent must not be able to read anything else, use a workspace of its own for the project and leave the path empty.
 
 ## Checking {#check}
 

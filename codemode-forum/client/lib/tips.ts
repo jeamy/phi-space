@@ -8,7 +8,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "guide" | "start" | "stop" | "answer" | "say"
 	| "scriptlanguage" | "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
-	| "roomlink" | "consent" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
+	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
 	| "ownaccess" | "ownmodels" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
@@ -447,6 +447,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Opens spaces-files' consent page: whoever owns the folders grants the agent there themselves, no administrator needed.",
 		},
 		article: "help.topic.material", anchor: "consent",
+	},
+	openfiles: {
+		text: {
+			de: "Öffnet FILES (spaces-files). Dort brauchst du ein eigenes Konto, das die Verwaltung anlegt. Sie legt auch Workspaces an, Ordner legst du dort selbst an.",
+			en: "Opens FILES (spaces-files). You need an account of your own there, which the administrators create. They create workspaces too; you create folders there yourself.",
+		},
+		article: "help.topic.material", anchor: "create",
 	},
 	folders: {
 		text: {

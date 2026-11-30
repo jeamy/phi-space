@@ -219,7 +219,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	const refusal = (e: unknown, what: string): { code: string; error: string } => {
 		if (!(e instanceof FilesError)) return { code: "error", error: `${what}: ${String((e as Error)?.message ?? e).slice(0, 240)}` };
 		const why = e.code === "unauthenticated" ? "the room's agent is not registered in spaces-files, or is disabled"
-			: e.code === "notFound" ? "the room's agent cannot see it (not granted, revoked, or not there)"
+			: e.code === "notFound" ? "the room's agent cannot see it (not granted, revoked, or not there; for a folder in a workspace, the agent also needs read on the whole workspace)"
 			: e.code === "permissionDenied" ? "the room's agent may not do that there" : e.message;
 		return { code: e.code, error: `${what}: ${why} (${e.code})` };
 	};

@@ -59,6 +59,11 @@ export function RoomLinkForm({ lang, p, rid, act, guided, onLinked }: { lang: La
 					<p className="fp-meta">{p.linkIntro}</p>
 					<ol className="fp-meta fp-steps">{p.linkSteps(st.agent, st.files.host, st.files.tenant).map((x) => <li key={x}>{x}</li>)}</ol>
 					{st.link ? <p role="status">{p.linked(st.link.read ? name(st.link.read) : null, name(st.link.project))}</p> : null}
+					<p>
+						{st.files.page ? <><span className="act"><a className="b" href={st.files.page} target="_blank" rel="noopener noreferrer">{p.toFiles}</a>
+							<HelpTip id="openfiles" lang={lang} label={p.toFiles} /></span>{" "}</> : null}
+						<span className="fp-meta">{p.toFilesNote}</span>
+					</p>
 					{folder(p.readFolder, read, setRead)}
 					{folder(p.projectFolder, project, setProject)}
 					<datalist id={`fp-ws-${rid}`}>{(seen ?? []).map((w) => <option key={w} value={w} />)}</datalist>
