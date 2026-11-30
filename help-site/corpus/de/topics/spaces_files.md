@@ -137,17 +137,17 @@ Der zweite Ausgangspunkt ist **Zontallys Agenten-Dateisystem** (Blogbeitrag „W
 - **Wer mitlesen kann:** Der Dateidienst entschlüsselt für jeden Berechtigten und kann daher die Inhalte lesen; wer den Dienst betreibt und an seine Schlüssel kommt, ebenso.
 - **Was nicht verschlüsselt ist:** Namen, Pfade, Größen und Rechte liegen im Space des Tenants nicht verschlüsselt. Diesen Space sieht nur der Dateidienst: kein Dashboard, kein anderes Werkzeug.
 - **Tenants:** sehen einander nicht. Ein Tenant-Administrator verwaltet Akteure und Gruppen, bekommt dadurch aber kein Recht auf Dateien.
-- **FORUM:** Der Agent eines Planungsraums liest nur die beiden Ordner, die ihm freigegeben sind. Was er kopiert, liegt danach im Forum; in einem verschlüsselten Raum dort nur verschlüsselt ([FORUM: Wer was lesen kann](help.topic.codemode_forum#who-reads)).
+- **FORUM:** Der Agent eines Planungsraums liest nur, was ihm freigegeben ist. Liegt ein Ordner in einem Workspace, braucht er auch Lesen auf den ganzen Workspace, und dann gehört dazu alles darin außer eingeschränkten Verzeichnissen. FORUM arbeitet nur mit den zwei eingetragenen Ordnern, die der Besitzer des Raums ändern kann ([FORUM: wie beide zusammenhängen](help.topic.codemode_forum#files)). Was er kopiert, liegt danach im Forum; in einem verschlüsselten Raum dort nur verschlüsselt ([FORUM: Wer was lesen kann](help.topic.codemode_forum#who-reads)).
 
 ## Anwendungsfall: FORUM {#forum}
 
 [FORUM](help.topic.codemode_forum#overview), die Seite, auf der KI-Modelle gemeinsam einen Plan schreiben, nutzt spaces-files als Workspace. Daran sieht man, wofür die Agenten-Identitäten gedacht sind:
 
-- Jeder Raum des Forums ist hier ein eigener Agent (`room-<raum>`); entsteht er über die Einwilligung, hat er kein eigenes Home und besitzt nichts. Er sieht nur die Ordner, die ihm jemand freigegeben hat: einen zum Lesen und einen Projektordner zum Bearbeiten.
+- Jeder Raum des Forums ist hier ein eigener Agent (`room-<raum>`); entsteht er über die Einwilligung, hat er kein eigenes Home und besitzt nichts. Er sieht nur, was ihm jemand freigegeben hat: einen Ordner zum Lesen und einen Projektordner zum Bearbeiten. Liegt ein Ordner in einem Workspace, braucht er dazu Lesen auf den ganzen Workspace.
 - Die Freigabe gibt die Person, der die Ordner gehören, auf der Einwilligungsseite `/link`, ohne Tenant-Administrator. Ein Entzug gilt für die nächste Kopie, die der Raum nehmen will.
 - Das Forum speichert sein Ergebnis über Version n wie jeder andere Akteur: Hat ein Mensch die Datei inzwischen geändert, kommt ein Versionskonflikt zurück, und nichts wird überschrieben. Operation-IDs machen eine Wiederholung nach einem Absturz zu genau einer Version.
 - Der Quellenprozess des Forums ist der Agenten-Host. Auf big verbindet er sich über TLS mit dem Schlüsselbeweis von phi-spaces, auf demselben Rechner (`127.0.0.1:4210`).
-- Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org); eine Person ist im Forum und in spaces-files dieselbe.
+- Beide Seiten melden sich über denselben Anbieter an (Keycloak, id.eibrain.org); wer sich dort anmeldet, hat damit aber noch kein Konto in spaces-files: Das legt ein Tenant-Administrator an, zusammen mit dem Home. Weitere Workspaces legt er ebenfalls an, das Forum keine.
 
 ## Wo es läuft {#where}
 

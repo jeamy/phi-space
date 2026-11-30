@@ -137,17 +137,17 @@ The second starting point is **Zontally's agent filesystem** (the blog post "Why
 - **Who can read along:** the file service decrypts for everyone with a right and can therefore read the contents; so can whoever runs the service and reaches its keys.
 - **What is not encrypted:** names, paths, sizes and rights lie in the tenant's space unencrypted. Only the file service sees that space: no dashboard, no other tool.
 - **Tenants:** do not see each other. A tenant administrator manages actors and groups but gets no right to files by it.
-- **FORUM:** a planning room's agent reads only the two folders granted to it. What it copies then lies in the forum; in an encrypted room there only encrypted ([FORUM: who can read what](help.topic.codemode_forum#who-reads)).
+- **FORUM:** a planning room's agent reads only what was granted to it. If a folder is inside a workspace, it also needs read on the whole workspace, and that then includes everything in it except restricted directories. FORUM works only with the two folders entered, which the room's owner can change ([FORUM: how the two belong together](help.topic.codemode_forum#files)). What it copies then lies in the forum; in an encrypted room there only encrypted ([FORUM: who can read what](help.topic.codemode_forum#who-reads)).
 
 ## Use case: FORUM {#forum}
 
 [FORUM](help.topic.codemode_forum#overview), the page on which AI models write a plan together, uses spaces-files as its workspace. It shows what the agent identities are meant for:
 
-- Every room of the forum is an agent of its own here (`room-<room>`); made by a consent, it has no home and owns nothing. It sees only the folders someone granted it: one to read and a project folder to edit.
+- Every room of the forum is an agent of its own here (`room-<room>`); made by a consent, it has no home and owns nothing. It sees only what someone granted it: a folder to read and a project folder to edit. If a folder is inside a workspace, it also needs read on the whole workspace.
 - The grant is given by the person who owns the folders, on the consent page `/link`, without a tenant administrator. A revocation holds for the next copy the room wants to take.
 - The forum saves its result over version n like every other actor: if a person changed the file meanwhile, a version conflict comes back and nothing is overwritten. Operation IDs make a retry after a crash exactly one version.
 - The forum's sources process is the agent host. On big it connects over TLS with phi-spaces' key proof, on the same machine (`127.0.0.1:4210`).
-- Both sides sign in through the same provider (Keycloak, id.eibrain.org); a person is the same in the forum and in spaces-files.
+- Both sides sign in through the same provider (Keycloak, id.eibrain.org); but signing in there is not yet an account in spaces-files: a tenant administrator creates that, together with the home. Further workspaces are created by one too, none by the forum.
 
 ## Where it runs {#where}
 
