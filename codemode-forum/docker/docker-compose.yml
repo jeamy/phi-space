@@ -164,6 +164,47 @@ services:
     volumes:
       - forum-pdf:/run/pdf
 
+  # the Python worker (server/python-worker.ts; docs/forum-python-plan-2026-11-30.en.md): no role uses it yet, so it has
+  # a profile of its own, which only its test starts (tests/wall/python.ts). The settings are the pdf worker's (the reasons are there); its image
+  # holds nothing of the forum but the worker. A program gets out of Pyodide, so this container is the wall: it always
+  # has a limit for its memory and its CPU, and runs one program at a time.
+  python:
+    image: phi-spaces-forum:python
+    profiles: [python]
+    init: true
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    ipc: private
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=0700
+      - /dev/shm:size=1m,mode=0700
+    sysctls:
+      kernel.shmmni: "0"
+      kernel.msgmni: "0"
+      kernel.sem: "0 0 0 0"
+      fs.mqueue.queues_max: "0"
+    pids_limit: 96
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: "1"
+    environment:
+      FORUM_PYTHON_WORKER: /run/python/python.sock
+      FORUM_PYTHON_START_MS: "${FORUM_PYTHON_START_MS:-15000}"
+      FORUM_PYTHON_MS: "${FORUM_PYTHON_MS:-5000}"
+      FORUM_PYTHON_RUN_MS: "${FORUM_PYTHON_RUN_MS:-60000}"
+    volumes:
+      - forum-python:/run/python
+
   # ---- big: web, agents, the model process, the sources ----
   web:
     <<: *big
@@ -276,4 +317,5 @@ volumes:
   forum-git-cache: {}
   forum-auth: {}
   forum-pdf: {}
+  forum-python: {}
   forum-files-key: {}

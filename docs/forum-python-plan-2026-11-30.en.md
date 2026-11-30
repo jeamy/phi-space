@@ -1,9 +1,10 @@
 # FORUM: Python checks in the sandbox (plan, 2026-11-30)
 
 Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
-run JavaScript today, but not Python. This is the plan for Python. **Nothing of it is in the product.** The person asked
-for phase 0 (2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked
-for phase 1. The plan
+run JavaScript today, but not Python. This is the plan for Python. **Nobody can use Python yet:** the worker of phase 1
+exists, but no role of the forum uses it, and only its container test starts it. The person asked for phase 0
+(2026-11-30); its results are in section 13. The person then took decisions 1 to 4 as recommended and asked for phase 1,
+which is built and tested on this machine (section 14). The plan
 extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
 
 ## 1. What it is for
@@ -209,7 +210,7 @@ phase 4.
 | Phase | What | Exit evidence |
 |---|---|---|
 | 0 ✓ | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
-| 1 | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
+| 1 ✓ | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
 | 2 | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
 | 3 | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
 | 4 | **Servers:** first with `off`, then with `admins` | The boundary tests pass in the container on the server; the test job succeeds; one run as an administrator on the page, then one by a model (it costs tokens, so ask first); memory and load are measured |
@@ -335,3 +336,87 @@ root.
 **Recommendation:** nothing measured speaks against stage 1 with option A. Before phase 4, starts have to be measured
 while models are working. A native memory bomb, `setInterruptBuffer`, the output limit and checks from real tasks belong
 to phase 1. Of section 12, only decision 5 (stage 2) is open.
+
+## 14. Results of phase 1 (2026-11-30)
+
+Built and tested on this machine, where Docker is not rootless. No part of Python has been deployed. The fix to the `pdf`
+worker (`5f1a241`, under the faults below) has run on nano since 2026-11-30.
+
+**What there is**
+
+- **The worker** `server/python-worker.ts` is the supervisor of option A. `server/python-child.mjs` runs one program and
+  ends with it. `server/python-limits.ts` holds the limits, and `server/python-ask.ts` is the asking side for phase 2.
+- **The image** is the target `python` (`npm run docker:image:python`, 254 MB). It holds Node, five files of Pyodide, the
+  worker's five source files and a `package.json`. Pyodide comes from the lock file in `codemode-forum/python/`, which
+  nothing else installs. The lock file also names `ws` and `@types/emscripten`, on which Pyodide depends. Neither is in
+  the image, and nothing needed them.
+- **The container** `python` is in `docker/docker-compose.yml` under a profile of its own, `python`, which only
+  the container test uses. It has the settings of `pdf`, plus 512 MB without swap, one CPU and a volume of its own. The sandbox does not
+  mount that volume yet. Before it does (phase 2), the forum's image needs the directory `/run/python`, owned by `node`
+  with mode 700, or the volume may get the wrong owner.
+
+**Who checks what.** The supervisor is the container's root, so it interprets nothing a program sends. Each line starts
+with a character that says what it is. The supervisor checks only that character and the order of the lines, counts
+lines and bytes, and runs the clocks of section 5. Reading the JSON is left to the asking side, which has no special
+rights: it checks the nesting before it parses, and takes each message only in its one form. The supervisor's own last
+line starts with a character no program may use, and it comes only when nothing of the program is left. Without it, no
+result is taken.
+
+| Limit | Value |
+|---|---|
+| Start, computing, the whole run | 15 s, 5 s, 60 s (`FORUM_PYTHON_START_MS`, `FORUM_PYTHON_MS`, `FORUM_PYTHON_RUN_MS`, set for the worker alone). The clock for computing stops while a `read` waits |
+| From the program | 128 KiB for a line, 1 MiB in all, 2000 lines |
+| To the program | 8 MiB in all |
+| Reads | 20 for a run, 256,000 bytes for a file, 1,000,000 bytes for a run |
+| Result | 16 KiB, nested at most 64 deep |
+
+`readBytes` stays unenforced for JavaScript. Enforcing it could break scripts that read larger files today, so that
+would need a decision of its own.
+
+**What was open after phase 0**
+
+- **Output limit:** explained and fixed. Node writes to the child's pipe as long as there is room and keeps the rest until
+  Python stops computing, so it never reached the supervisor. With Node's queue, the limit was missed in both rounds of
+  a comparison; with direct writes, it ended both after 0.2 s. The child now writes directly. In the container test,
+  the limit ended endless output all three times.
+- **`setInterruptBuffer`:** not used. Something has to set the buffer while Python computes, such as a second thread in
+  the child, and `--permission` refuses those. A clearer error is not worth giving that up. Whether the buffer would
+  work has not been tested.
+- **Native memory bomb:** the kernel ended only the job, twice. The worker did not restart, and the next program ran.
+  Jobs have an `oom_score_adj` of 1000. Deep recursion with a raised limit also ended with SIGKILL.
+- **Checks like those of real tasks** work with the standard library: sidereal time against a known value, foreign keys
+  in `sqlite3`, `decimal`, `statistics`, `re`, `tomllib`, `csv` and `unittest`. They were written for this test; none
+  comes from a run of models. **Time zones do not work:** phase 0 only found that `zoneinfo` can be imported, but the
+  zone data is missing (`ZoneInfoNotFoundError`). It is a package of its own, `tzdata`, so decision 4 rules it out. The
+  help has to say so (phase 3).
+
+**Exit evidence:** `npm run test:wall:python` in `codemode-forum` runs three rounds in the container:
+
+1. **Real programs:** the contents of the image and the container's settings; values, errors, reads and their limits;
+   stopping; the way out through `ctypes`. It still works, and each of eight things tried from there was refused. A native
+   program reached nothing, either as another user during a job or as the jobs' user between jobs. Detached processes
+   and a fork bomb were gone before the next program ran. Runs ended properly when the container or the asking side was
+   killed, and the worker came back.
+2. **A hostile program in the child's place:** the protocol cases of section 11 that start in the child. Each ended for
+   the expected reason, and the next program ran.
+3. **A cleanup that always fails:** the result is not taken, the worker ends, and its container starts afresh.
+
+`tests/python.test.ts` (in `npm test`, without Docker) checks the asking side against a stand-in worker that sends
+hostile lines, goes silent or goes away. It also checks that no other file of the forum imports Pyodide or the worker,
+that the image's files import only each other, and that the version and checksum in the lock file are the checked ones.
+
+**Faults the container tests found**
+
+- **A worker could not start again if its predecessor had left its socket.** It looked for the old socket with
+  `existsSync`, which asks for the process's real user. That is the container's root, which may not enter the directory,
+  so the answer was always "no". The `pdf` worker had the same fault and was fixed with it; `test:wall` now restarts it.
+- **`read` failed** because the child's pipe does not block. The calls are now repeated until they succeed.
+- **The asking side** did not notice while it waited for a file that the worker had ended the run.
+
+**Not tested:**
+
+- anything on the server: its rootless Docker, starts while models are working (both before phase 4)
+- abstract Unix sockets between two jobs (there is only ever one job)
+- shared memory, message queues and semaphores as something a job leaves behind: they cannot be created, so there is
+  nothing to clear
+- the limits for `FORUM_PYTHON_PER_DAY` and per person, rights, requests and encrypted rooms: these are phase 2

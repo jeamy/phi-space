@@ -1,0 +1,10 @@
+{
+  "name": "phi-spaces-forum-python",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Python for the forum's python container alone (docker/Dockerfile, target python); never installed beside the forum",
+  "dependencies": {
+    "pyodide": "314.0.8"
+  }
+}

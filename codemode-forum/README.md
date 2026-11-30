@@ -574,6 +574,10 @@ container's root is the account Docker runs as, so the worker itself parses noth
 answer, in a fixed form. What comes from a script's VM is bounded while it is read (`server/lines.ts`). `npm --prefix
 codemode-forum run test:wall` checks all of this in the container itself (`tests/wall/`, needs Docker and the image).
 
+A worker for Python exists (`server/python-worker.ts`, the image `docker:image:python`), but no role
+uses it yet and no deployment starts it: scripts are JavaScript only. `npm --prefix codemode-forum run test:wall:python` tests it in its
+container ([plan](../docs/forum-python-plan-2026-11-30.en.md), section 14).
+
 ### A person's own model access
 
 With a sign-in, the credentials above serve administrators only. Everyone else brings API keys of their own

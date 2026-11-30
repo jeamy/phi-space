@@ -5,6 +5,7 @@
 # Targets:
 #   - dev-test:   the test runner in Docker
 #   - production-rust: the same with the Rust space server (rust/forum-space), which docker-compose.rust.yml runs
+#   - python:     the Python worker alone (docs/forum-python-plan-2026-11-30.en.md, section 3.2), nothing else of the forum
 #   - production: every role of the forum (space, sources, sandbox, pdf worker, checker, agents, model, web) from one image: by default all
 #                 of them in one container (server/launch.ts); docker/docker-compose.yml runs one container per role
 
@@ -95,3 +96,25 @@ RUN cargo build --release --locked -p forum-space
 
 FROM production AS production-rust
 COPY --from=rust-builder /opt/phi-spaces/codemode-forum/rust/target/release/forum-space /usr/local/bin/forum-space
+
+# ---- python: the Python worker (server/python-worker.ts), which runs programs in Pyodide ----
+# From the bare Node image, not from a stage above: it holds Node, five files of Pyodide and the worker's own, and
+# nothing else of the forum. Pyodide comes from a lock file of its own (codemode-forum/python) and is in no other image.
+FROM ${NODE_IMAGE} AS python-deps
+WORKDIR /opt/python
+COPY codemode-forum/python/package.json codemode-forum/python/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund \
+    && mkdir /pyodide && cd node_modules/pyodide \
+    && cp pyodide.mjs pyodide.asm.mjs pyodide.asm.wasm python_stdlib.zip pyodide-lock.json /pyodide/ \
+    && chmod -R a+rX,go-w /pyodide
+
+FROM ${NODE_IMAGE} AS python
+ENV NODE_ENV=production
+WORKDIR /opt/forum-python
+COPY --from=python-deps /pyodide ./pyodide
+COPY codemode-forum/python/package.json codemode-forum/server/python-worker.ts codemode-forum/server/python-child.mjs codemode-forum/server/python-limits.ts codemode-forum/server/job-users.ts codemode-forum/server/lines.ts ./
+# the worker's socket, a volume it shares with the sandbox process alone; the user node's, mode 700
+RUN chmod -R a+rX,go-w /opt/forum-python && mkdir /run/python && chown node:node /run/python && chmod 700 /run/python
+# (docker-compose.yml starts it as the container's root with three capabilities; started otherwise it refuses to run)
+USER node
+CMD ["node", "--no-warnings", "--experimental-strip-types", "python-worker.ts"]
