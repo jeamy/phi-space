@@ -12,6 +12,7 @@
 // "no camera metadata" holds whatever the browser did.
 import { createHash } from "node:crypto";
 import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { rawSpace } from "./sealed-space.ts";
 
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
 export const IMAGE_LIMITS = { perTask: 12, bytes: 400_000, side: 1568, note: 2000, name: 120 };
@@ -82,6 +83,16 @@ export async function imageData(space: SpaceLike, img: Pick<TaskImage, "session"
 	return createHash("sha256").update(Buffer.from(data, "base64")).digest("hex") === img.hash ? data : null;
 }
 
+/** Removes every entry of a type with these fields. By its ID, not taken: the space keeps what a take returned for a
+ *  day, so pictures added and removed again and again would fill it although none is left. */
+async function dropAll(space: SpaceLike, type: string, fields: Record<string, string>): Promise<void> {
+	for (let tries = 0; ; tries++) {
+		const left = await rawSpace(space).readAll({ type, fields }, { limit: 1000 });
+		if (!left.length) return;
+		for (const e of left) { try { await space.cancel(e.id); } catch (err) { if (tries >= 3) throw err; } } // gone already: the next look says so
+	}
+}
+
 /** Adds a picture to a task, or answers with the one already added under this ID (a request sent again after a lost
  *  reply). The parts go first, outside a transaction (one holds 192 kB, a picture up to 533 kB as base64), the
  *  TaskImage last: a picture is there once its TaskImage is, and parts an attempt cut off left behind are removed by
@@ -97,7 +108,7 @@ export async function addImage(space: SpaceLike, ttl: number, o: { session: stri
 	const image: TaskImage = { session: o.session, blockId: o.blockId, imageId: o.imageId, name: nameOf(o.name), mimeType: "image/jpeg", width, height, bytes: o.bytes.length, hash: createHash("sha256").update(o.bytes).digest("hex"), parts, by: o.by, ts: Date.now() };
 	if ((await imagesOf(space, o.session, o.blockId)).length >= IMAGE_LIMITS.perTask) throw new Error(`A task holds at most ${IMAGE_LIMITS.perTask} pictures`);
 	const key = { session: o.session, blockId: o.blockId, imageId: o.imageId };
-	while (await space.take({ type: "ImagePart", fields: key }, NO_WAIT)) { /* left by an attempt cut off */ }
+	await dropAll(space, "ImagePart", key); // left by an attempt cut off
 	for (let part = 0; part < parts; part++) await space.write({ type: "ImagePart", fields: { ...key, part, data: data.slice(part * PART, (part + 1) * PART) } }, null, ttl);
 	await space.write({ type: "TaskImage", fields: image as never }, null, ttl);
 	return { image, again: false };
@@ -107,8 +118,7 @@ export async function addImage(space: SpaceLike, ttl: number, o: { session: stri
 export async function removeImage(space: SpaceLike, session: string, blockId: string, imageId: string): Promise<boolean> {
 	// the TaskImage first: without it the parts are nobody's, and go one by one
 	const had = await space.take({ type: "TaskImage", fields: { session, blockId, imageId } }, NO_WAIT);
-	while (await space.take({ type: "ImageNote", fields: { session, blockId, imageId } }, NO_WAIT)) { /* every description */ }
-	while (await space.take({ type: "ImagePart", fields: { session, blockId, imageId } }, NO_WAIT)) { /* every part */ }
+	for (const type of ["ImageNote", "ImagePart"]) await dropAll(space, type, { session, blockId, imageId });
 	return !!had;
 }
 

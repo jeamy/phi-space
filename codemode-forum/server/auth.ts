@@ -85,6 +85,13 @@ function page(res: http.ServerResponse, status: number, title: string, body: str
 }
 
 export class Auth {
+	/** The administrators' user IDs. */
+	#adminIds: Set<string> | null = null;
+	/** Whether a user ID is an administrator's, also when they are not the one who asks. */
+	isAdminId(userId: string): boolean {
+		this.#adminIds ??= new Set([...this.config.admins].map((k) => { const i = k.indexOf(" "); return userIdOf(k.slice(0, i), k.slice(i + 1)); }));
+		return this.#adminIds.has(userId);
+	}
 	readonly #logins = new Map<string, { pending: Pending; binding: string; exp: number }>();
 	readonly #renewed = new Map<string, number>();
 	readonly config: LoginConfig;

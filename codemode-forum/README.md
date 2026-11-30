@@ -575,10 +575,13 @@ With a sign-in, the credentials above serve administrators only. Everyone else b
 - **Calls** have a queue and limits of their own: `FORUM_OWN_PARALLEL`, `FORUM_OWN_PER_MIN`, `FORUM_OWN_PER_DAY`.
 - **Runs** have agents and places of their own (`server/places.ts`): one run of a person at a time, `FORUM_OWN_RUNS`
   together (the same value for web and agents). The next start ends those over `FORUM_OWN_RUN_HOURS`.
+- **Storage** (`server/storage.ts`, `tests/storage.test.ts`): the rooms of one owner who is no administrator hold
+  `FORUM_OWN_STORE_MIB` (8) together. Once the whole space holds `FORUM_OWN_SPACE_MIB` (44 of its 64), these rooms take
+  nothing more. The same values for web and model. It is measured in the space, not booked.
 - **Other limits:** no web search on a person's own access, and at most 20 rooms.
 - **Accounts:** `FORUM_REGISTER=1` shows "Create account". The provider must allow registration (`idp/README.md`).
 
-`tests/own-access.test.ts` covers this.
+`tests/own-access.test.ts` and `tests/storage.test.ts` cover this.
 
 ## Sign-in
 

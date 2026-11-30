@@ -2574,6 +2574,7 @@ Das Budget eines Laufs gilt wie immer. Die Tagesgrenze der Installation pro Pers
 - In Läufen auf eigenen Schlüsseln gibt es keine Websuche, auch wenn der Raum sie erlaubt.
 - Du kannst immer nur einen Lauf gleichzeitig starten, mit einem Agenten pro Modell. Für Läufe auf eigenen Schlüsseln gibt es normalerweise vier Plätze. Sind alle belegt, versuch es später noch einmal. Dauert ein Lauf länger als normalerweise sechs Stunden, wird er beendet, sobald jemand den nächsten Lauf auf eigenen Schlüsseln startet. Das gilt auch für einen Lauf, der in einem geschlossenen verschlüsselten Raum wartet.
 - Dir können höchstens 20 Räume gehören. Räume, in die du eingeladen bist, zählen nicht mit.
+- Alle deine Räume zusammen haben normalerweise 8 MB Speicher. Dazu zählt alles, was darin liegt, auch Beiträge anderer und Ergebnisse von Läufen. Wie viel belegt ist, steht unter **Mein Modellzugang**. Ist der Speicher voll, kommt in deinen Räumen nichts mehr dazu, und ein Lauf auf eigenen Schlüsseln endet dort beim nächsten Modellaufruf. Platz schaffst du, indem du Bilder entfernst. Räume und Aufgaben lassen sich nicht löschen. Auch der gemeinsame Speicher für die Räume aller Personen kann voll sein, dann hilft nur der Betreiber.
 - Für Dokumente, Bilder und PDFs gelten dieselben Grenzen wie für alle.
 
 ## Wo die Schlüssel liegen {#where}
@@ -2617,6 +2618,7 @@ A run's budget holds as always. The installation's daily limit per person does n
 - Runs on your own keys have no web search, even if the room allows it.
 - You can have only one run going at a time, with one agent per model. Runs on people's own keys normally have four places. If all are taken, try again later. A run that takes longer than normally six hours is ended when someone starts the next run on their own keys. This includes a run waiting in a closed encrypted room.
 - You can own at most 20 rooms. Rooms you are invited to do not count.
+- All your rooms together normally have 8 MB of storage. Everything in them counts, what others add and the results of runs too. **My model access** shows how much is used. When it is full, nothing more can be added to your rooms, and a run on people's own keys there ends at its next model call. Removing pictures frees storage. Rooms and tasks cannot be deleted. The shared storage for everyone's rooms can be full as well; then only the operator can help.
 - Documents, pictures and PDFs have the same limits as for everyone.
 
 ## Where the keys lie {#where}

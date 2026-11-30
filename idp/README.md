@@ -20,7 +20,8 @@ docker compose -p phi-idp stop      # `down -v` also removes the database with e
   one user for development, `dev`, with a fixed ID so that a tenant can be created for it. Secrets, origins and that
   user's password come from the environment of the first start.
 - **Registration:** a new realm lets people create an account (without e-mail verification: there is no SMTP server).
-  In a realm that exists it is switched in the console: realm `phi`, Realm settings, Login, User registration. The forum
+  In a realm that exists it is switched in the console (realm `phi`, Realm settings, Login, User registration), on big
+  with `kcadm` (below). The forum
   shows "Create account" only with `FORUM_REGISTER=1`. A new account has no tenant on spaces-files, and in the forum no
   models but those of its own keys (`docs/forum-byo-keys-plan-2026-11-29.en.md`). Open it only for a forum that has this.
 - **Admin console:** `http://localhost:4300/admin/`, the bootstrap account of `.env`. On a server it gets a personal
@@ -86,8 +87,18 @@ idp/server.sh      # on big, in the checkout: idp/.env with new secrets if there
                    # without the development user into idp/realm-server/, up, and wait for the issuer
 ```
 
-- Only `/realms/` and `/resources/` pass nginx (and not the `master` realm). The admin console is reached through an
-  ssh tunnel: `ssh -L 4300:127.0.0.1:4300 big`, then `http://localhost:4300/admin/` (`KC_HOSTNAME_ADMIN`).
+- Only `/realms/` and `/resources/` pass nginx (and not the `master` realm). The admin console does not
+  load through an ssh tunnel either ("Timeout when waiting for 3rd party check iframe message"): it signs in at the
+  public address, where the `master` realm answers 404. Use `kcadm` instead: `ssh -t big docker exec -it
+  phi-idp-keycloak-1 bash`, then in one line (it asks for the password; `=false` closes registration again):
+
+  ```bash
+  K=/opt/keycloak/bin/kcadm.sh; C=/tmp/kcadm.config; $K config credentials --config $C --server http://localhost:8080 --realm master --user admin && $K update realms/phi --config $C -s registrationAllowed=true && $K get realms/phi --config $C --fields registrationAllowed; rm -f $C
+  ```
+
+  An account with a second factor probably cannot sign in this way (not tried). With `attributes.frontendUrl` of the
+  `master` realm set to `http://localhost:4300`, the console names only that address (checked on a throwaway Keycloak
+  26.8.2, without a browser; not set on big). The local `phi-idp` holds port 4300 as well: stop it before a tunnel.
 - The first sign-in to the console is the bootstrap account of `idp/.env` on big. The person then creates their own
   administrator in the `master` realm with a second factor, removes the bootstrap account, and creates their own
   account in the realm `phi`; nobody else types these passwords.

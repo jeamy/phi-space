@@ -682,7 +682,7 @@ export class ForumHub {
 	 *  (compare.ts); without a way table A writes a first draft only (`rounds` 0 unless named).
 	 *  `client` is set by the server, never from the request body: a visitor's run gets the default budget at most and
 	 *  counts against the day's allowance of the address. Without it (tests, scripts in-process) it counts as admin. */
-	async startRun(id: string, o: { blockId?: unknown; way?: unknown; rounds?: unknown; vote?: unknown; models?: unknown; perModel?: unknown; budgetTokens?: unknown; budgetUsd?: unknown; client?: { ip: string; admin: boolean } }): Promise<{ runId: string }> {
+	async startRun(id: string, o: { blockId?: unknown; way?: unknown; rounds?: unknown; vote?: unknown; models?: unknown; perModel?: unknown; budgetTokens?: unknown; budgetUsd?: unknown; client?: { ip: string; admin: boolean }; /** the owner whose storage it adds to */ store?: string }): Promise<{ runId: string }> {
 		const s = await this.session(id);
 		// what the request leaves open comes from the room's defaults (settings.ts)
 		const room = await readRoom(this.host, s.id), limitsNow = effectiveLimits(await readLimits(this.host));
@@ -732,7 +732,7 @@ export class ForumHub {
 			if (!head) throw new Error(`Table ${table} has no document to vote on yet`);
 			if (head.sections.some((x) => x.rev === 1)) throw new Error(`The document of table ${table} still has sections that are not written; a vote needs every section written`);
 		}
-		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
+		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.store ? { store: o.store } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
 		// a request that was refused above started nothing and does not count
 		if (!this.#allow(s, "run", 6)) throw new Error("Too many runs, slow down");
 		// what the run is expected to cost, kept beside it (the page shows it beside what it used)

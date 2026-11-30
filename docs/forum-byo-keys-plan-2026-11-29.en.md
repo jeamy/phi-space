@@ -16,9 +16,9 @@ Registration is opened last. Opened first, every stranger would get the day's al
 | 1 ✓ | The operator's credentials for administrators only (decision 1) | a non-admin cannot start a run, a check or a description on the operator's models; the run form says why and points to "My model access"; an admin's runs unchanged. Done (2026-11-29): with a sign-in, `check` and `run` answer 403 to anyone else (`server/index.ts`), and the model process refuses a call that names such a person before any model is called (`server/model-host.ts`); the forecast stays. `tests/auth.test.ts`, `tests/forecast.test.ts`; the forum's suite 174 of 174, encrypted 171 and 3 skipped. The run form's note and the place the refusal names come with phase 2, so phases 1 to 3 are deployed together |
 | 2 ✓ | Credentials per person: "My model access" on `/settings` (API key or provider login, test, remove), kept by the model process | A's key never serves B's run; a member's run books to the member; removing a provider ends its use at the next call; a person never sees the operator's providers or another's; the web process stores no key (it receives what is typed and seals it at once). Done (2026-11-29), API keys only: section 2.1 |
 | 3 ✓ | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B. Done (2026-11-29): section 2.1 |
-| 4 ✓ | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin. Done (2026-11-30): no web search, 20 rooms and one more, the uploaded documents at their last byte and last document (`tests/own-access.test.ts`); pictures and PDF pages as before (`tests/images.test.ts`, `tests/workspace-files.test.ts`). Also the places for runs: section 2.2. Not limited: the storage of one person in total (section 2.3) |
+| 4 ✓ | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin. Done (2026-11-30): no web search, 20 rooms and one more, the uploaded documents at their last byte and last document (`tests/own-access.test.ts`); pictures and PDF pages as before (`tests/images.test.ts`, `tests/workspace-files.test.ts`). Also the places for runs: section 2.2. What persons store in total: section 2.4 |
 | 5 (code ✓) | Registration: the realm, the "Create account" link (`prompt=create` through the existing PKCE flow of `server/oidc.ts`), what spaces-files shows an unknown account | a new account signs up from the forum's sign-in page and lands back signed in, with no rooms and no model access; on spaces-files the same account gets the no-tenant refusal, no home. Checked locally (2026-11-30): section 3.1. On big it is opened by the person, after phase 6's deploy |
-| 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task. The help is written, and phases 1 to 5 are on big (e98f1b7, 2026-11-30; web, agents, model, sources; nano unchanged) with `FORUM_REGISTER` unset. Checked there: the containers are up, the page answers, the API without a session answers 401 and the login has no `prompt=create`. Open, for the person: the realm's switch, `FORUM_REGISTER=1`, the test account with its key and a small run |
+| 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task. The help is written, and phases 1 to 5 are on big (e98f1b7, 2026-11-30; web, agents, model, sources; nano unchanged) with `FORUM_REGISTER` unset. Checked there: the containers are up, the page answers, the API without a session answers 401 and the login has no `prompt=create`. Registration is open since 2026-11-30: the person turned the realm's switch on with `kcadm`, then `FORUM_REGISTER=1` was set and the web container recreated; the forum's link leads to Keycloak's registration form. Open, for the person: the test account with its key and a small run |
 
 ## 2. Credentials per person (phases 2 and 3)
 
@@ -112,16 +112,47 @@ agents and places of their own (`server/places.ts`):
 
 ### 2.3 Known limits
 
-- **Storage:** there are 20 rooms per person and limits per task and request, but none on what one person stores in
-  total. All rooms share the Space's capacity (`FORUM_MAX_CLAIM_MIB`, 1024 by default). With open, unverified
-  registration, a few accounts can fill it for everyone.
+- **Storage:** a few accounts can use up the part of the Space for persons' rooms (section 2.4). Nobody but an
+  administrator can then add to a room; their own rooms are not affected. There is no way yet to delete a room or a task.
+- **Claims:** the Space keeps its answer to each request for a day, with the whole entry when a single one was read or
+  taken (`readIfExists`, `take`), up to `FORUM_MAX_CLAIM_MIB` (1024) for everyone. Beyond that it refuses new requests,
+  the administrators' too. On big they took 223 MB on 2026-11-30, with one person. Each API request adds some, and only
+  `FORUM_REQ_PER_MIN` per address bounds them. Not limited per person; pictures no longer add theirs (section 2.4).
 - **Places:** four accounts can hold all places, each run for up to six hours and then again.
+
+### 2.4 Storage (2026-11-30)
+
+An earlier version of section 2.3 named `FORUM_MAX_CLAIM_MIB` as the capacity all rooms share. That is wrong: it bounds
+the claims. The entries have the core's default of **64 MiB** (`maxSpaceBytes`), which neither space server raises. One
+account with pictures could have filled it. So for rooms whose owner is not an administrator (`server/storage.ts`):
+
+- **An owner's rooms** hold `FORUM_OWN_STORE_MIB` (8) together. Everything in them counts, whoever wrote it, runs included.
+- **The whole Space:** once it holds `FORUM_OWN_SPACE_MIB` (44), these rooms take nothing more. A limit per account
+  alone would not help, since anyone can make several. The rest is left to the administrators' rooms.
+- **Measured, not booked:** the bytes as they lie in the Space, sealed ones included. `readAll` and `stats` leave no
+  claim. A measure is used for a minute, with what was admitted since at its largest; a refusal measures again after
+  five seconds at the earliest, and removing a picture at once. Requests still at work count in addition, so
+  simultaneous ones do not pass a limit together. This holds for one web process, which is what big runs.
+- **Where:** the web process before each request that adds to a room, by the length of its body (a body without a length
+  is refused with 411). The model process before each call on a person's own access in such a room: when it is full,
+  the run ends. Calls already out may still write, so a run can go a little over. A run on the operator's access is not
+  stopped. Removing, stopping, roles and settings always work.
+- **Not counted:** files on their way to or from spaces-files. They lapse within the hour and need a room linked to a
+  workspace, which is refused unless the room's agent sees the folder there. A copy of a workspace for a task counts
+  once it is made; the next request finds the storage full.
+- **Removed pictures** are cancelled by their ID, not taken. A probe on both space servers (five entries of 40 kB each):
+  taking them put about 204 kB into the claims for a day, and cancelling one adds about 0.6 kB.
+- **Shown** to each person under "My model access".
+- **Evidence:** `tests/storage.test.ts` (4 tests) and the model process's refusal in `tests/own-access.test.ts`.
+  Forum 189 of 189, on the Rust space server 189 of 189, encrypted 186 and 3 skipped; typecheck of the forum; root
+  checks (24 tests of the shared copies, layering, root scripts, imports, branding) clean. Not deployed yet; the line
+  under "My model access" was not looked at in a browser.
 
 ## 3. Registration (phase 5)
 
-- **The realm:** `registrationAllowed` is read from `phi.json` only on the realm's first import, so on big it is turned
-  on in the console (ssh tunnel to `127.0.0.1:4300`, realm `phi`, Realm settings, Login, User registration). The
-  person does this; nobody else types the console's password. `idp/realm/phi.json` and `idp/README.md` follow.
+- **The realm:** `registrationAllowed` is read from `phi.json` only on the realm's first import, so on big it was
+  turned on with `kcadm` in Keycloak's container (`idp/README.md`, "On big"; the console does not load there). The
+  person does this; nobody else types the administrator's password. `idp/realm/phi.json` and `idp/README.md` follow.
 - **E-mail:** the realm has no SMTP server, so registration without e-mail verification (decision 2).
 - **The link:** Keycloak 26.8 accepts `prompt=create` on the authorization request. The forum's sign-in offers "Create
   account", which starts the same flow as "Sign in" with that parameter; the person returns signed in.

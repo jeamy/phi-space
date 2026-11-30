@@ -66,6 +66,8 @@ export type LlmCall = {
 	objections?: string[];
 	/** Who started the run: a visitor's calls count against the day's allowance of their address. */
 	client?: { ip: string; admin: boolean };
+	/** The room's owner whose storage the answer adds to (storage.ts). */
+	store?: string;
 	ts: number;
 };
 /** The answer the model process writes for a call (`itemId`: the work item it belongs to, which removes it when its run

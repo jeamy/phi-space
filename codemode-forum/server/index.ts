@@ -23,6 +23,7 @@ import { Auth, loginConfig, type LoginConfig, type Who } from "./auth.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
+import { addsAtMost, Storage } from "./storage.ts";
 import { RoomKeeper, roomCryptOf, roomKeyOf, saveUserKey, userKeyOf } from "./room-keys.ts";
 import { RoomLocked } from "./sealed-space.ts";
 import { answerPrompt, askOwn, askProvider, cancelLogin, ownState, providerState } from "./providers.ts";
@@ -84,6 +85,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const conn = connectSpace(o.space);
 	const hub = new ForumHub(conn.space);
 	const auth = login ? new Auth(login, conn.space, o.now) : null;
+	const storage = new Storage(conn.space);
 	const presence = announce(conn.space, "web");
 	// encrypted rooms (room-keys.ts): only with a sign-in, a room's key is a person's. Open while a page is connected or
 	// a run is active (a ForumRun an agent holds counts as one)
@@ -137,6 +139,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	});
 
 	const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+		// what this request may add to a person's room stays reserved until it is done (storage.ts)
+		const reserved: Array<() => void> = [];
 		try {
 			const url = new URL(req.url ?? "/", "http://localhost");
 			const p = url.pathname;
@@ -146,6 +150,9 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1");
 			if (auth && p === "/auth/callback" && req.method === "GET") return await auth.complete(req, res, url);
 			if (auth && p === "/auth/logout" && req.method === "POST") { const r = await auth.logout(req); res.writeHead(r.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...r.headers }); return res.end(JSON.stringify(r.body)); }
+			// the owner whose storage a room's entries count on; none without a sign-in and for an administrator's room
+			let store: string | undefined;
+			const reserve = async (bytes: number) => { if (store) reserved.push(await storage.admit(store, bytes)); };
 			// who asks: with a sign-in every API call needs a person, and one that changes something also our origin and the
 			// session's CSRF token (a script with the admin password as x-admin-token passes as an administrator)
 			let who: Who | null = null;
@@ -179,10 +186,20 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (auth && inRoom !== undefined) {
 				// a script with the admin password stands for the operator; a person needs a role in the room, and a room
 				// they have none in does not exist for them
-				const role: Role | null = who ? roleIn(await accessOf(conn.space, inRoom), who.user.userId) : "owner";
+				const room = await accessOf(conn.space, inRoom);
+				const role: Role | null = who ? roleIn(room, who.user.userId) : "owner";
 				const need = req.method === "GET" || /^\/api\/rooms\/[^/]+\/unlock$/.test(p) ? "read" : /\/(access|settings|link|encrypt)$/.test(p) ? "own" : "write";
 				if (!may(role, need)) return role ? json(res, 403, { error: "Your role in this room does not allow this" }) : json(res, 404, { error: "No such room" });
 				keeper?.touch(inRoom);
+				if (room && !auth.isAdminId(room.owner)) store = room.owner;
+				// what adds to the room needs storage left: by the length of its body (a task adds the documents it copies below).
+				// Not what removes, stops or only asks, nor what goes to spaces-files (a room linked to a workspace only)
+				if (store && req.method === "POST" && !/\/(access|settings|link|crypt|unlock|lock|encrypt|stop|check|forecast|upload|remove)$|\/save\/[^/]+$/.test(p)) {
+					if (req.headers["transfer-encoding"] !== undefined) return json(res, 411, { error: "The request must say its length" });
+					const length = Number(req.headers["content-length"] ?? 0);
+					// more than any of these takes: refused where its body is read, with the limit it has
+					if (length <= 1_500_000) await reserve(addsAtMost(length, /\/(adopt|load\/[^/]+)$/.test(p) ? 1 : /\/run$/.test(p) ? 4 : 0));
+				}
 			}
 			// ---- encrypted rooms (room-keys.ts): a person's key, a room's state and the person's box, unlock, close, encrypt ----
 			if (p === "/api/me/key") {
@@ -295,7 +312,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				}
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				if (act === "note") return json(res, 200, await hub.noteImage(room, block, img, (await readBody(req, 16_000)).text, name));
-				if (act === "remove") return json(res, 200, await hub.removeImage(room, block, img, name));
+				if (act === "remove") { const done = await hub.removeImage(room, block, img, name); if (store) storage.forget(store); return json(res, 200, done); }
 				return json(res, 404, { error: "Not found" });
 			}
 			// ---- models and providers, limits: administrators only (providers.ts, settings.ts) ----
@@ -324,7 +341,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (p.startsWith("/api/me/access")) {
 				if (!who) return json(res, 404, { error: "Model access of one's own needs a sign-in" });
 				const owner = who.user.userId;
-				if (p === "/api/me/access" && req.method === "GET") return json(res, 200, await ownState(conn.space, owner));
+				if (p === "/api/me/access" && req.method === "GET") return json(res, 200, { ...(await ownState(conn.space, owner)), ...(who.admin ? {} : { storage: await storage.usage(owner) }) });
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				const b = await readBody(req, 16_000);
 				if (p === "/api/me/access/job") return json(res, 200, { jobId: await askOwn(conn.space, owner, b) });
@@ -427,6 +444,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (!action || req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				// a task may bring documents (sources.ts: at most 800 kB together)
 				const b = await readBody(req, action === "task" ? 1_500_000 : 64_000);
+				if (action === "task" && Array.isArray(b.room) && b.room.length) await reserve(addsAtMost(0, Math.min(30, new Set(b.room.map(String)).size)));
 				// a visitor's run: the default token budget at most, counted against the day's allowance of the address
 				if (action === "task") return json(res, 200, { ok: true, ...(await hub.createTask(id, { brief: b.brief, lang: b.lang, outline: b.outline, criteria: b.criteria, docs: b.docs, repo: b.repo, files: b.files, room: b.room, kind: b.kind, name: b.name, admin: await isAdmin(req, who), by: by(b) || "person" })) });
 				// with a sign-in, the installation's model access serves administrators only (docs/forum-byo-keys-plan-2026-11-29.en.md,
@@ -434,7 +452,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if ((action === "check" || action === "run") && auth && !(await isAdmin(req, who)) && !(who && (await accessOfPerson(conn.space, who.user.userId)).providers.length)) return json(res, 403, { error: OWN_ACCESS });
 				if (action === "check") return json(res, 200, { ok: true, ...(await hub.checkModels(id, { models: b.models, cached: b.cached, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "forecast") return json(res, 200, { ok: true, ...(await hub.forecast(id, { blockId: b.blockId, models: b.models, way: b.way, rounds: b.rounds, vote: b.vote, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
-				if (action === "run") return json(res, 200, { ok: true, ...(await hub.startRun(id, { blockId: b.blockId, way: b.way, rounds: b.rounds, vote: b.vote, models: b.models, perModel: b.perModel, budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
+				if (action === "run") return json(res, 200, { ok: true, ...(await hub.startRun(id, { blockId: b.blockId, way: b.way, rounds: b.rounds, vote: b.vote, models: b.models, perModel: b.perModel, ...(store ? { store } : {}), budgetTokens: b.budgetTokens, budgetUsd: b.budgetUsd, client: { ...client(), admin: await isAdmin(req, who) } })) });
 				if (action === "accept") return json(res, 200, { ok: true, ...(await hub.accept(id, { blockId: b.blockId, version: b.version, by: by(b), table: b.table })) });
 				if (action === "adopt") return json(res, 200, { ok: true, ...(await hub.adopt(id, { blockId: b.blockId, version: b.version, table: b.table, by: by(b) })) });
 				if (action === "objection") return json(res, 200, { ok: true, ...(await hub.object(id, { blockId: b.blockId, section: b.section, text: b.text, fix: b.fix, by: by(b), table: b.table })) });
@@ -450,7 +468,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			// an encrypted room whose key is not here: 423, the page asks for the room password
 			if (e instanceof RoomLocked) return json(res, 423, { error: "This room is locked: unlock it with your room password", locked: true });
 			json(res, 400, { error: (e as Error).message });
-		}
+		} finally { for (const done of reserved) done(); }
 	};
 
 	// FORUM_TLS_CERT and FORUM_TLS_KEY (PEM files): https here, for a test from another device on the LAN (idp/README.md,

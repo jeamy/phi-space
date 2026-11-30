@@ -210,16 +210,16 @@ test("a run on the starter's own access: a member's run books to the member, nev
 });
 
 test("the model process: the queue must fit the payer, a removed key counts at the next call, a full minute holds up its person alone", async () => {
-	const c = await setUp({ fakes: true, env: { FORUM_OWN_PER_MIN: "2" } });
+	const c = await setUp({ fakes: true, env: { FORUM_OWN_PER_MIN: "2", FORUM_OWN_STORE_MIB: "1" } });
 	try {
 		const nora = await c.person("nora"), olaf = await c.person("olaf");
 		await enter(nora.b, "fake", "sk-fake-nora");
 		await enter(olaf.b, "fake", "sk-fake-olaf");
 		await room(nora.b, "roll-queue");
 		let n = 0;
-		const ask = async (type: string, client: unknown) => {
+		const ask = async (type: string, client: unknown, more: Record<string, unknown> = {}) => {
 			const callId = `c${n++}`;
-			await c.stack.space.write({ type, fields: { callId, session: "roll-queue", kind: "ping", agent: 0, model: "fake/alpha", lang: "en", ...(client ? { client } : {}), ts: Date.now() } as never }, null, 120_000);
+			await c.stack.space.write({ type, fields: { callId, session: "roll-queue", kind: "ping", agent: 0, model: "fake/alpha", lang: "en", ...(client ? { client } : {}), ...more, ts: Date.now() } as never }, null, 120_000);
 			return callId;
 		};
 		const answer = async (callId: string, ms = 30_000) => (await c.stack.space.take({ type: "LlmResult", fields: { callId } }, ms))?.fields as { ok: boolean; error?: string } | undefined;
@@ -237,6 +237,12 @@ test("the model process: the queue must fit the payer, a removed key counts at t
 		assert.equal((await answer(await ask("LlmCall", { ip: "user:x", admin: true }), 8_000))?.ok, true);
 		assert.equal(await c.stack.space.count({ type: "LlmResult" }), 0, "hers still wait");
 		for (const callId of waits) await c.stack.space.take({ type: "OwnCall", fields: { callId } }, 2_000);
+		// in a room whose owner's storage is full no call is made and nothing booked (storage.ts; 1 MiB in this test)
+		const booked = () => c.stack.space.count({ type: "Spend", fields: { ip: `own:${olaf.id}` } }), once = await booked();
+		await createRoom(c.stack.space, "full", "owner-full");
+		for (let i = 0; i < 27; i++) await c.stack.space.write({ type: "Note", fields: { session: "full", i, text: "x".repeat(40_000) } }, null, 600_000);
+		assert.match((await answer(await ask("OwnCall", him, { store: "owner-full" })))!.error!, /storage of this room's owner is full/);
+		assert.equal(await booked(), once);
 		// his key removed: his next call is refused, and nothing is booked for it
 		const ip = `own:${olaf.id}`, before = await c.stack.space.count({ type: "Spend", fields: { ip } });
 		await resultOf(olaf.b, (await job(olaf.b, "fake", "logout")).json.jobId);

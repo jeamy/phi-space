@@ -31,6 +31,6 @@ export const personWaitMs = () => Math.round(envNumber("FORUM_PERSON_WAIT_S", 30
  *  FORUM_PERSON_WAIT_S). */
 export const personWaitMaxS = () => Math.max(Math.round(personWaitMs() / 1000), Math.round(envNumber("FORUM_PERSON_WAIT_MAX_S", 3600)));
 /** Errors of a model call after which no call of the run can succeed: the run ends as over budget. */
-export const FATAL_LLM = /daily model budget used up|model agents are off|model budget of today for your address/i;
+export const FATAL_LLM = /daily model budget used up|model agents are off|model budget of today for your address|The storage of this room's owner is full|The forum's storage for people's rooms is full/i;
 /** Today (UTC), as the key of the per-address allowance. */
 export const today = () => new Date().toISOString().slice(0, 10);

@@ -125,6 +125,8 @@ export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: s
 	vote?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
 	/** Who started it: a visitor's usage counts against the day's allowance of their address; an admin's does not. */
 	client?: { ip: string; admin: boolean };
+	/** The room's owner whose storage the run adds to (storage.ts); none: no limit. */
+	store?: string;
 	/** How long the table waits for the person in this run (the room's setting; else FORUM_PERSON_WAIT_S). */
 	personWaitMs?: number };
 export type RunEntry = { session: string; runId: string; params: RunParams; info: RunInfo;
@@ -568,7 +570,7 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
 	if (deaths >= MAX_DEATHS) throw new ModelFailed(`the agents process stopped ${deaths} times while working on this item`);
 	const start = await d.space.write({ type: "ItemStart", fields: k }, null, modelWaitMs() + 120_000);
 	let res: LlmResultEntry;
-	try { res = await callModel(d.space, txn, { callId: `${it.itemId}-t${it.tries ?? 0}-c${n}`, session: it.session, runId: it.runId, itemId: it.itemId, kind, agent: slot.agent, model: slot.model, lang: run.params.lang, ...(run.params.client ? { client: run.params.client } : {}), ts: Date.now(), ...more }, until); }
+	try { res = await callModel(d.space, txn, { callId: `${it.itemId}-t${it.tries ?? 0}-c${n}`, session: it.session, runId: it.runId, itemId: it.itemId, kind, agent: slot.agent, model: slot.model, lang: run.params.lang, ...(run.params.client ? { client: run.params.client } : {}), ...(run.params.store ? { store: run.params.store } : {}), ts: Date.now(), ...more }, until); }
 	finally { await d.space.cancel(start.id).catch(() => {}); }
 	if (!res.ok || !res.value) throw new ModelFailed(res.error ?? "the model call failed", res.usage);
 	paid.set(it, res.usage ?? (res.value.usage as Usage | undefined));

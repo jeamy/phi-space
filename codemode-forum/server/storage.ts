@@ -1,0 +1,117 @@
+// How much persons may store (docs/forum-byo-keys-plan-2026-11-29.en.md, section 2.4). The Space holds 64 MiB of entries
+// for everyone (the core's maxSpaceBytes, which neither space server raises), so with open registration there are two
+// limits, for rooms whose owner is not an administrator:
+//
+//   FORUM_OWN_STORE_MIB   what all rooms of one owner hold together (8), whoever wrote it, runs included
+//   FORUM_OWN_SPACE_MIB   once the whole Space holds this much (44), these rooms take nothing more: any number of
+//                         accounts leaves the rest to the administrators' rooms
+//
+// What is stored is measured, as it lies in the Space (sealed in an encrypted room), not booked: what lapses or is
+// removed counts no longer, and nothing can drift. Measuring reads with readAll and stats, which leave no claim behind
+// (a read of one entry keeps its content there for a day). In between a measure is kept and what was admitted is
+// added to it. Files on their way to or from spaces-files are not counted: they go within the hour, and only a room
+// linked to a workspace has any.
+import type { SpaceLike } from "phi-spaces";
+import { rawSpace } from "./sealed-space.ts";
+
+const MiB = 1024 * 1024;
+const mib = (name: string, dflt: number) => { const n = Number(process.env[name] || dflt); return Math.round((Number.isFinite(n) && n > 0 ? n : dflt) * MiB); };
+export const ownStoreBytes = () => mib("FORUM_OWN_STORE_MIB", 8);
+export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", 44);
+
+const PASSING = new Set(["UploadPart", "PreviewPart", "PdfPart"]);
+
+/** The bytes all rooms of `owner` hold, as the Space counts them (the JSON of each entry's fields). */
+export async function storedBy(space: SpaceLike, owner: string): Promise<number> {
+	const raw = rawSpace(space);
+	let bytes = 0;
+	for (const a of await raw.readAll({ type: "RoomAccess", fields: { owner } })) {
+		const session = (a.fields as { session: string }).session;
+		for (const e of await raw.readAll({ fields: { session } })) if (!PASSING.has(e.type)) bytes += Buffer.byteLength(JSON.stringify(e.fields));
+	}
+	return bytes;
+}
+
+/** What a request may add to the Space at most, from the bytes of its body: base64 (a picture, or anything sealed) is
+ *  4/3 of them, and each entry has fields of its own. `copies`: documents it copies that are not in its body. */
+export const addsAtMost = (body: number, copies = 0) => Math.ceil((body + copies * 96_000) * 1.4) + 16 * 1024;
+
+/** How long a measure is used, and how long before one that refuses is taken again. */
+const FRESH_MS = 60_000, AGAIN_MS = 5_000;
+
+/** One measured amount. What was admitted counts at its largest until the next measure, and while its request is
+ *  still at work beyond that, so requests at the same moment do not pass the limit together. */
+class Amount {
+	#read: () => Promise<number>;
+	#bytes = 0;
+	#at = -Infinity;
+	#pending = 0;
+	#tail: Promise<unknown> = Promise.resolve();
+	constructor(read: () => Promise<number>) { this.#read = read; }
+	get idle(): boolean { return this.#pending === 0 && Date.now() - this.#at > FRESH_MS; }
+	forget(): void { this.#at = -Infinity; }
+	async #measure(): Promise<void> {
+		// what is at work now may be in the measure or not: it counts in any case
+		const pending = this.#pending, at = Date.now();
+		this.#bytes = (await this.#read()) + pending;
+		this.#at = at;
+	}
+	#one<T>(fn: () => Promise<T>): Promise<T> { const p = this.#tail.then(fn, fn); this.#tail = p.catch(() => {}); return p; }
+	/** The amount, measured at most `maxAge` ago. */
+	now(maxAge = FRESH_MS): Promise<number> { return this.#one(async () => { if (Date.now() - this.#at > maxAge) await this.#measure(); return this.#bytes; }); }
+	/** Admits `need` more bytes below `limit`; the caller calls what it returns once its request is done
+	 *  (`undo`: it added nothing). Null: full. */
+	take(need: number, limit: number): Promise<((undo?: boolean) => void) | null> {
+		return this.#one(async () => {
+			if (Date.now() - this.#at > FRESH_MS) await this.#measure();
+			if (this.#bytes + need > limit && Date.now() - this.#at > AGAIN_MS) await this.#measure();
+			if (this.#bytes + need > limit) return null;
+			this.#bytes += need; this.#pending += need;
+			let done = false;
+			return (undo = false) => { if (!done) { done = true; this.#pending -= need; if (undo) this.#bytes -= need; } };
+		});
+	}
+}
+
+const shown = (bytes: number) => (bytes / MiB).toFixed(1);
+/** The refusals; the model process's also ends the run it happens in (limits.ts FATAL_LLM). */
+export const OWNER_FULL = "The storage of this room's owner is full";
+export const SPACE_FULL = "The forum's storage for people's rooms is full";
+
+/** The limits as one process keeps them: the web process before each request that adds to a room, the model process
+ *  before each call on a person's own access. Requests of one web process never pass a limit together; with several
+ *  of them each may admit what the others have not stored yet. */
+export class Storage {
+	#space: SpaceLike;
+	#owners = new Map<string, Amount>();
+	#all: Amount;
+	constructor(space: SpaceLike) { this.#space = space; this.#all = new Amount(async () => (await rawSpace(space).stats()).bytes!.entries); }
+	#of(owner: string): Amount {
+		let a = this.#owners.get(owner);
+		if (!a) {
+			if (this.#owners.size >= 1000) for (const [k, v] of this.#owners) if (v.idle) this.#owners.delete(k);
+			a = new Amount(() => storedBy(this.#space, owner));
+			this.#owners.set(owner, a);
+		}
+		return a;
+	}
+	/** What the person's rooms hold, and how much they may. */
+	async usage(owner: string): Promise<{ used: number; limit: number }> { return { used: await this.#of(owner).now(), limit: ownStoreBytes() }; }
+	/** Something was removed: the next look measures anew. */
+	forget(owner: string): void { this.#of(owner).forget(); this.#all.forget(); }
+	/** Admits a request that adds at most `need` bytes to a room of `owner`, or throws why not. */
+	async admit(owner: string, need: number): Promise<() => void> {
+		const all = await this.#all.take(need, ownSpaceBytes());
+		if (!all) throw new Error(`${SPACE_FULL}; nothing can be added to this room now`);
+		try {
+			const own = await this.#of(owner).take(need, ownStoreBytes());
+			if (!own) { const { used, limit } = await this.usage(owner); throw new Error(`${OWNER_FULL}: about ${shown(used)} of ${shown(limit)} MiB are used, and this may need up to ${shown(need)} MiB. Removing pictures frees some`); }
+			return () => { own(); all(); };
+		} catch (e) { all(true); throw e; }
+	}
+	/** Why a run in a room of `owner` may add nothing more; null: it may. */
+	async full(owner: string): Promise<string | null> {
+		if ((await this.#all.now(AGAIN_MS * 2)) >= ownSpaceBytes()) return SPACE_FULL;
+		return (await this.#of(owner).now(AGAIN_MS * 4)) >= ownStoreBytes() ? OWNER_FULL : null;
+	}
+}

@@ -35,6 +35,7 @@ import { runType } from "./run.ts";
 import { awaitQuota, takeQuota } from "./quota.ts";
 import { today } from "./limits.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, readExisting } from "./space.ts";
+import { Storage } from "./storage.ts";
 import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
 /** What the model process can be asked for; a test module may stand in for the real models. `text` gets the call it
@@ -179,6 +180,7 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 	const beat = setInterval(() => { void publish(); void providers.publish().catch(() => {}); }, 10_000); beat.unref?.();
 	const runOf = (call: LlmCall) => ({ type: runType(call.runId!), fields: { session: call.session, runId: call.runId! } });
 
+	const storage = new Storage(space);
 	/** Each person's calls in progress here, and until when those whose minute is full wait. */
 	const busy = new Map<string, number>(), fullUntil = new Map<string, number>();
 	const ownerOf = (f: Record<string, unknown>) => payerOf((f as { client?: LlmCall["client"] }).client) ?? "";
@@ -222,6 +224,9 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 					const reach: any[] = await own.models.getAvailable();
 					if (!reach.some((m) => `${m.provider}/${m.id}` === call.model)) throw new Error(`model ${call.model} is not allowed: no model access of your own reaches it`);
 				} else if (!(await api.models()).includes(call.model)) throw new Error(`model ${call.model} is not allowed`);
+				// what a run writes rests on its calls: in a room whose storage is full none is made, and the run ends
+				const full = own && call.store ? await storage.full(call.store) : null;
+				if (full) throw new Error(full);
 				const prompt = await callPrompt(space, call);
 				if (own) {
 					const q = await takeQuota(space, `llm:${own.owner}`, ownLimits());
