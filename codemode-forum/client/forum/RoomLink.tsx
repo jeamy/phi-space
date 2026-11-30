@@ -64,9 +64,10 @@ export function RoomLinkForm({ lang, p, rid, act, guided, onLinked }: { lang: La
 					<datalist id={`fp-ws-${rid}`}>{(seen ?? []).map((w) => <option key={w} value={w} />)}</datalist>
 					{seen ? <p className="fp-meta" role="status">{p.sees(seen)}</p> : null}
 					{st.files.page ? (
-						<p className="fp-meta">
-							<a className="btn" href={consentUrl(st.files as NonNullable<LinkState["files"]> & { page: string })} target="_blank" rel="noopener noreferrer">{p.askConsent}</a>{" "}
-							<HelpTip id="consent" lang={lang} label={p.askConsent} /> {p.consentNote}
+						<p>
+							<span className="act"><a className="b" href={consentUrl(st.files as NonNullable<LinkState["files"]> & { page: string })} target="_blank" rel="noopener noreferrer">{p.askConsent}</a>
+							<HelpTip id="consent" lang={lang} label={p.askConsent} /></span>{" "}
+							<span className="fp-meta">{p.consentNote}</span>
 						</p>
 					) : null}
 					<p className="fp-meta">{p.excerpts}</p>

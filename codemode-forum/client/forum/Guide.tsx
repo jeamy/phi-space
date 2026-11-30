@@ -81,7 +81,7 @@ function RoomStep({ lang, p, room, login, row }: { lang: Lang; p: PageText; room
 			<p><b>{room}</b>{row ? <span className="fp-meta"> · {p.role[row.role]}</span> : null}</p>
 			<p className="fp-meta">{p.roomStep}</p>
 			{access ? <p className="fp-meta">{p.inRoom([access.owner, ...access.members, ...access.viewers].map((x) => x.name).join(", "))}</p> : null}
-			{owner ? <p><a className="btn" href="/settings">{p.invitePeople}</a> <HelpTip id="invite" lang={lang} label={p.invitePeople} /></p> : null}
+			{owner ? <p><span className="act"><a className="b" href="/settings">{p.invitePeople}</a><HelpTip id="invite" lang={lang} label={p.invitePeople} /></span></p> : null}
 		</div>
 	);
 }
