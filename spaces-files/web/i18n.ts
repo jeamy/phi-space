@@ -20,6 +20,13 @@ const T: Record<string, [en: string, de: string]> = {
 	"tip.help": ["What every field means", "Was jedes Feld bedeutet"],
 	"tip.lang": ["Language of the page", "Sprache der Seite"],
 	"cancel": ["Cancel", "Abbrechen"],
+	"noaccess.title": ["No access", "Kein Zugang"],
+	"noaccess.none": ["You are signed in, but this account has no access to any tenant.", "Du bist angemeldet, aber dieses Konto hat zu keinem Tenant Zugang."],
+	"noaccess.there": ["You are signed in, but this account has no access there.", "Du bist angemeldet, aber dieses Konto hat dort keinen Zugang."],
+	"noaccess.ask": ["Signing in is not yet an account in FILES. Ask a FILES administrator to register you.", "Mit der Anmeldung hast du noch kein Konto in FILES. Bitte einen FILES-Administrator, dich anzulegen."],
+	"noaccess.forum": ["You can also use FORUM without an account in FILES.", "FORUM kannst du auch ohne Konto in FILES nutzen."],
+	"noaccess.other": ["Sign in with another account", "Mit anderem Konto anmelden"],
+	"noaccess.signout": ["This signs you out at the sign-in service first. Then sign in again here.", "Dabei wirst du zuerst beim Anmeldedienst abgemeldet. Melde dich danach hier wieder an."],
 	"signin.title": ["Sign in", "Anmelden"],
 	"signin.text": ["Your files, your workspaces and what others share with you.", "Deine Dateien, deine Workspaces und was andere mit dir teilen."],
 	// browsing

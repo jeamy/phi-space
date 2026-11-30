@@ -120,10 +120,27 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	};
 	let inflight = 0;
 
-	const page = (res: import("node:http").ServerResponse, status: number, title: string, body: string, extra: Record<string, string | string[]> = {}) => {
+	/** `bilingual`: the page's texts are keys of web/i18n.ts; it gets the language switch. */
+	const page = (res: import("node:http").ServerResponse, status: number, title: string, body: string, extra: Record<string, string | string[]> = {}, bilingual = false) => {
 		res.writeHead(status, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...extra });
-		res.end(versioned(`<!doctype html><html lang="en" data-mode="dark" data-palette="spaces_default"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · PHI-SPACES Files</title><link rel="stylesheet" href="/app/style.css"><script type="module" src="/app/theme.ts"></script>`
-			+ `<header class="top"><a class="brand" href="/">PHI-<b>SPACES</b> <span class="sub">Files</span></a><span class="spacer"></span><div class="theme-controls"></div></header><main class="note"><h1>${esc(title)}</h1>${body}</main></html>`));
+		res.end(versioned(`<!doctype html><html lang="en" data-mode="dark" data-palette="spaces_default"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · PHI-SPACES Files</title><link rel="stylesheet" href="/app/style.css"><script type="module" src="/app/theme.ts"></script>${bilingual ? `<script type="module" src="/app/i18n.ts"></script>` : ""}`
+			+ `<header class="top"><a class="brand" href="/">PHI-<b>SPACES</b> <span class="sub">Files</span></a><span class="spacer"></span>${bilingual ? `<div class="lang-switch" role="group" data-aria="tip.lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div>` : ""}<div class="theme-controls"></div></header><main class="note"><h1${bilingual ? ` data-t="noaccess.title"` : ""}>${esc(title)}</h1>${body}</main></html>`));
+	};
+	/** A verified identity without an account here: what to do, and a way to another account. The texts are keys of
+	 *  web/i18n.ts with their English text. With a provider the way leads through its sign-out: its session would give
+	 *  the same account again (and asking it to sign in anew keeps the account). Where it cannot be named there is no
+	 *  such button. */
+	const noAccess = async (res: import("node:http").ServerResponse, where: "none" | "there", extra: Record<string, string | string[]> = {}) => {
+		let other: string | null = "/auth/login";
+		if (o.oidc) try { other = await o.oidc.endSessionUrl(`${origin}/`); } catch { other = null; }
+		const p = (key: string, text: string, cls = "") => `<p${cls ? ` class="${cls}"` : ""} data-t="${key}">${text}</p>`;
+		return page(res, 403, "No access",
+			(where === "none" ? p("noaccess.none", "You are signed in, but this account has no access to any tenant.") : p("noaccess.there", "You are signed in, but this account has no access there."))
+			+ p("noaccess.ask", "Signing in is not yet an account in FILES. Ask a FILES administrator to register you.")
+			+ p("noaccess.forum", "You can also use FORUM without an account in FILES.")
+			+ (other === null ? "" : `<p><a class="action" href="${esc(other)}" data-t="noaccess.other">Sign in with another account</a></p>`
+				+ (o.oidc ? p("noaccess.signout", "This signs you out at the sign-in service first. Then sign in again here.", "consent-note") : "")),
+			extra, true);
 	};
 	const json = (res: import("node:http").ServerResponse, status: number, v: unknown, extra: Record<string, string | string[]> = {}) => {
 		res.writeHead(status, { ...PAGE_HEADERS, ...hsts, "content-type": "application/json", "cache-control": "no-store", ...extra });
@@ -161,9 +178,9 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 				{ "set-cookie": [cookie(RECOVERY_COOKIE, r.handle, { maxAgeS, sameSite: "Strict" }), clear(LOGIN_COOKIE)] });
 		}
 		const tenants = svc.state.tenantsFor(who.issuer, who.subject);
-		if (tenant !== null && !tenants.includes(tenant)) return page(res, 403, "No access", `<p>This account has no access there.</p>`, { "set-cookie": clear(LOGIN_COOKIE) });
+		if (tenant !== null && !tenants.includes(tenant)) return noAccess(res, "there", { "set-cookie": clear(LOGIN_COOKIE) });
 		const pick = tenant ?? (tenants.length === 1 ? tenants[0] : null);
-		if (tenants.length === 0) return page(res, 403, "No access", `<p>This account has no access to any tenant.</p>`, { "set-cookie": clear(LOGIN_COOKIE) });
+		if (tenants.length === 0) return noAccess(res, "none", { "set-cookie": clear(LOGIN_COOKIE) });
 		if (pick !== null) return enter(res, jar, who, pick, next);
 		prune(choices);
 		const token = randomBytes(24).toString("base64url");
@@ -268,7 +285,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const body = await readBody(req);
 			const tenant = body === null ? null : new URLSearchParams(body.toString("utf8")).get("tenant");
 			if (!c || c.exp <= now()) return page(res, 400, "Sign-in failed", `<p>The choice has expired. <a href="/auth/login">Sign in again</a></p>`);
-			if (tenant === null || !c.tenants.includes(tenant)) return page(res, 403, "No access", "<p>This account has no access there.</p>");
+			if (tenant === null || !c.tenants.includes(tenant)) return noAccess(res, "there");
 			choices.delete(token);
 			return enter(res, jar, c.who, tenant, c.next);
 		}

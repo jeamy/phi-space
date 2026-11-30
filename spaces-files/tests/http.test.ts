@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { startDevIdp } from "../server/dev-idp.ts";
 import { OidcClient } from "../server/oidc.ts";
 import { FilesService } from "../server/service.ts";
@@ -73,6 +74,45 @@ test("two tenants with the same user name: a choice among the bindings only, a f
 		assert.equal((await other.signIn(web.idp, "lea", "initech")).status, 403);
 		assert.equal((await other.signIn(web.idp, "nobody")).status, 403, "an identity without a binding");
 	} finally { await done(); }
+});
+
+test("no access: the page says what to do in both languages, and its way to another account ends the provider's session", async () => {
+	const { web, done } = await setup();
+	try {
+		const b = web.browser();
+		const r = await b.signIn(web.idp, "nobody");
+		assert.equal(r.status, 403);
+		assert.equal((await b.session()).status, 401, "no session");
+		// every text is a key of the page's texts and carries its English text; the switch and the script are there
+		const texts = readFileSync(new URL("../web/i18n.ts", import.meta.url), "utf8");
+		const keys = [...r.body.matchAll(/data-t="([^"]+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]);
+		assert.deepEqual(keys.map(([k]) => k), ["noaccess.title", "noaccess.none", "noaccess.ask", "noaccess.forum", "noaccess.other", "noaccess.signout"]);
+		for (const [k, en] of keys) assert.ok(texts.includes(`"${k}": ["${en}", "`), `${k}: the same English text in web/i18n.ts`);
+		assert.match(r.body, /class="lang-switch"/);
+		assert.match(r.body, /src="\/app\/i18n\.ts/);
+		// through the provider's sign-out (the sign-in alone would give the same account again), back to the page
+		const to = new URL(/<a class="action" href="([^"]+)"/.exec(r.body)![1].replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replaceAll("&amp;", "&"));
+		assert.equal(to.origin + to.pathname, `${web.idp.issuer}/logout`);
+		assert.equal(to.searchParams.get("post_logout_redirect_uri"), `${web.origin}/`);
+		const out = await fetch(to, { redirect: "manual" });
+		assert.deepEqual([out.status, out.headers.get("location")], [302, `${web.origin}/`], "the provider accepts it");
+		// a named tenant without a binding: the same page, its own first text
+		assert.match((await web.browser().signIn(web.idp, "lea", "initech")).body, /data-t="noaccess\.there"/);
+	} finally { await done(); }
+});
+
+test("no access: where the provider names no sign-out, or cannot be asked, the page has no way that leads in a circle", async () => {
+	const { web, done } = await setup();
+	const real = OidcClient.prototype.endSessionUrl;
+	try {
+		for (const [what, f] of [["none named", async () => null], ["not reached", async () => { throw new Error("down"); }]] as Array<[string, typeof real]>) {
+			OidcClient.prototype.endSessionUrl = f;
+			const r = await web.browser().signIn(web.idp, "nobody");
+			assert.equal(r.status, 403, what);
+			assert.match(r.body, /noaccess\.ask/, what);
+			assert.doesNotMatch(r.body, /class="action"|noaccess\.signout/, what);
+		}
+	} finally { OidcClient.prototype.endSessionUrl = real; await done(); }
 });
 
 test("cross-origin and unbound requests change nothing", async () => {

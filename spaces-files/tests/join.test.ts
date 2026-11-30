@@ -72,6 +72,8 @@ test("launched with FILES_AGENT_NET behind a proxy: the listener with its own ce
 			const again = new Browser(origin, `http://127.0.0.1:${http}`);
 			const r = await again.passwordSignIn("lea", "correct horse battery");
 			assert.match(r.body, /no access to any tenant/, "the old identity signs in nowhere");
+			assert.match(r.body, /<a class="action" href="\/auth\/login"/, "with passwords, another account is the sign-in form");
+			assert.doesNotMatch(r.body, /noaccess\.signout/, "there is no sign-in service to sign out of");
 			assert.match(await op("rebind-actor", "acme", "lea", "https://id.example/realms/phi", "f7307df9"), /"status": "unchanged"/);
 			// the operator accepts a reviewed clock step (nothing jumped here: it only moves the floor to now)
 			assert.match(await op("accept-clock"), /"now": "20\d\d-/);
