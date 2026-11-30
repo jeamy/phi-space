@@ -1,0 +1,287 @@
+# FORUM: Python checks in the sandbox (plan, 2026-11-30)
+
+Asked by the person (2026-11-30): can the agents test scripts, for example Python or JavaScript, in a sandbox? They can
+run JavaScript today, but not Python. This is the plan for Python. **Nothing in it is built, installed or decided.** It
+extends section 6, *Scripts*, of `docs/forum-seite-plan-2026-11-26.en.md` (decisions 2 and 11).
+
+## 1. What it is for
+
+A model or a member runs a short Python program to check something: a formula, a count over a file of the task, whether
+a format parses, a small function against its assertions. As with JavaScript, the run is kept in the room, can be cited
+as `script:<id>` and is saved beside an accepted document.
+
+Stage 1 is Python compiled to WebAssembly (Pyodide), with the standard library or a part of it. It does not include:
+
+- `pip` or any other installation while a script runs
+- network access, processes, or files other than the task's, read through `read`
+- packages with native code (numpy and others), unless decision 4 adds them when the image is built
+- `pytest`, several files or a checkout: those are stage 2 (section 8)
+
+A script is still not a module of the product. `assert` and `unittest` are there to test a function inside the program.
+They do not test a repository.
+
+## 2. What we assume about the boundary
+
+**We assume a hostile Python program can get out of Pyodide and run any code in its child process.** Registration is
+open, and a model's program can be steered by text in a file it reads. The operating system has to contain the program;
+Python cannot.
+
+- Pyodide connects Python to the JavaScript around it. [Cyera's study](https://www.cyera.com/research/sandcastles-not-sandboxes-how-one-architectural-flaw-exposed-seven-products)
+  describes escapes from seven products. `ctypes` reached Emscripten's exports (such as `emscripten_run_script`), which
+  run JavaScript in the host. Import denylists did not stop this, and restricting `jsglobals` closed only the direct path.
+- [CERT/CC VU#414811](https://www.kb.cert.org/vuls/id/414811) (cohere-terrarium) describes another path. An object
+  handed over in `jsglobals` was an ordinary object, and its prototype chain led to `globalThis`.
+- Node's `--permission` does not guarantee security against malicious code. [Its documentation](https://nodejs.org/api/permissions.html)
+  says so and recommends isolation by the operating system. The
+  [documentation of `node:wasi`](https://nodejs.org/download/release/v24.14.1/docs/api/wasi.html) also says not to rely
+  on it for untrusted code, so CPython on `node:wasi` would not be a boundary either.
+
+We still use an empty `jsglobals` without a prototype, a restricted set of modules and `--permission`, but only as
+**extra layers**. No exit criterion depends on them alone. The current design already has one important property: the
+VM never runs in the process that talks to the Space, but in a child process with no connection to it.
+
+## 3. What escaped code could reach
+
+### 3.1 What Python needs that the present modes were not built for
+
+`unshare` and the `pdf` container were built for programs without FFI and for reading PDFs. They were not built on the
+assumption of section 2, so Python is not added to either. Its container must ensure that escaped code reaches:
+
+- **no network and no Space**
+- **no files** but the image's and the job's own: no `.env`, no credentials, no checkout
+- **no other work**: no other job, no PDF and no process but its own, whichever room they belong to
+- **nothing later**: no process, file or socket that it could leave or replace for the next job
+
+What follows:
+
+- **Development:** real Python runs only in the new container. With `unshare`, Python is off and the page says so. The
+  tests of the request flow use a stand-in worker that runs no code. The escape tests run in the container.
+- **Servers:** Python gets a container of its own, not the `pdf` container.
+
+QuickJS has no FFI, and JavaScript scripts stay as they are. Any change to their isolation would be a separate job.
+
+### 3.2 The new container `python`
+
+It starts with the settings of `pdf`: no network, a read-only root file system, `cap_drop: ALL`, `no-new-privileges`,
+and limits on processes, memory and `/tmp`. It has no `.env`, no Space and no PDFs, and it gets its own socket volume,
+shared only with `sandbox`. A CPU limit is always set. It has its own image target, with only Node, Pyodide, the fixed
+packages and the worker's files. The forum's source code and dependencies are not in it.
+
+**It runs one job at a time, and nothing of a job may remain when the next one starts.** Killing the child is not
+enough. Phase 0 compares two ways:
+
+- **A. Another user for the child (preferred, if it works).** A small supervisor starts the child as a user of its own,
+  which cannot signal the supervisor, read its memory or open its socket and the directory that holds it. After each
+  job, the supervisor kills *every* process of that user, clears everything that user could write (including
+  `/dev/shm`, shared memory and message queues) and checks the result before it takes the next job. If the check fails,
+  it ends and the container starts afresh. The supervisor needs a few capabilities (probably `SETUID`, `SETGID` and
+  `KILL`), so `cap_drop: ALL` needs exceptions. The child must have none.
+- **B. A fresh container for each job.** The worker takes one job and ends, and Docker's restart policy starts it
+  again. That clears its processes and `/tmp`, but not the socket volume. Docker also delays quick restarts.
+  Here, during a job, the worker and the child are the same user, so the child can attack the worker and replace the
+  socket. B is only acceptable if the child cannot leave anything in that volume.
+
+If neither holds, there is no stage 1. The Docker socket is never given to a FORUM process so that it can start
+containers: whoever controls that socket controls the Docker daemon and every container it runs.
+
+**What remains:** all containers share the host's kernel. An escape from Pyodide combined with a kernel flaw gets out of
+the container. A rootless Docker limits what is gained on the host, but it is not a second kernel. This remaining risk is
+why decision 3 recommends administrators only at first.
+
+### 3.3 What holds after an escape
+
+- **Files:** `read` is answered by the sandbox process, for the task in the request. An escaped program gets nothing
+  through it that an ordinary one cannot read, and the sandbox process counts the calls.
+- **Results:** a result was never trusted. An escaped program can make up its own result, but an ordinary program can
+  also return any value. A citation proves what the run reported, not that it is true. Prompts continue to show it as
+  data.
+- **Load:** the container's CPU, memory and process limits bound it, together with the quotas in section 5.
+- **The channel:** everything the worker sends is hostile input. `sandbox` and the supervisor limit the length of each
+  line *while reading it*, as well as the total bytes, the number of messages, the nesting and the time. They check each
+  message against a fixed form. This is new code, not the script runner's channel.
+
+## 4. How a run works
+
+1. The caller writes a **`PythonRequest`**, an entry type of its own with the fields of `ScriptRequest`. A `language`
+   field on `ScriptRequest` would not be safe: a sandbox from an older version takes every `ScriptRequest` and would
+   run Python as JavaScript.
+2. A sandbox with a working Python worker announces `python: true` in its `SandboxInfo`. This needs a successful test
+   job, not only a socket. Without the field, Python is off, so older versions work without any change.
+3. The sandbox takes the request under its lease and takes the quota, as it does for JavaScript. It sends the program to
+   the worker, answers `read` and writes a `ScriptResult`. If a sandbox is killed, its request becomes available again.
+   The same program may then run twice, which is harmless because it has no outside effects.
+4. The caller keeps a `ScriptRun`, now with the optional field **`language`** (`"js"` or `"python"`). A run without it
+   is JavaScript, so existing runs need no change.
+
+In encrypted rooms, `PythonRequest` gets the same clear fields as `ScriptRequest` in `sealed-space.ts`, and it joins the
+transient types in `room-keys.ts`. `language` stays sealed. The supervisor and the child see the program and the files
+it reads as plain text in memory, and neither writes them to disk or to a log. Section 3.2 makes sure nothing
+remains for the next job.
+
+**The worker's protocol.** The current one belongs to pi-codemode and QuickJS. Python gets its own, with messages for
+the program, `read`, its answer, output, and the result or the error. The supervisor sets the limits. The child can
+neither raise them nor decide when a job is over.
+
+**What a program looks like.** `await read("docs:stars.csv")` returns the file's whole text, as in JavaScript. The value
+of the last expression is the result, which Python turns into JSON before it leaves the child, so no Python object
+crosses the boundary. `print` is kept as output. An exception comes back with its type, its message and a shortened
+traceback. A failed `assert` is a failed run. `unittest` tests must run through a small fixed helper that returns the
+counts and failures. Whether synchronous tests can call `read` is open, so the help says to read the files first.
+
+**What models can ask for.** They answer with `RUN` and a fenced block:
+
+- `js` and `javascript` are JavaScript; `python` and `py` are Python.
+- A block without a language, or without a fence, stays JavaScript.
+- Any other language is refused, with a message that names the allowed ones. Today `parseRun` ignores the language, so a
+  `python` block runs as JavaScript and fails with a misleading syntax error. **This can be fixed without Python.**
+- The prompt offers Python only if the caller may use it and a sandbox announces it. The code checks this again when it
+  receives the answer: a prompt is not a permission.
+- In the reading step that records the run, the code block is marked with its language.
+
+## 5. Limits
+
+Python keeps JavaScript's limits for code (8000 characters), result (16 KiB), output (4000 characters), reads (20 per
+run) and runs per work item (3, both languages together). `scriptLimits()` also has a `readBytes` value (256,000), but no
+server code uses it for scripts. Phase 1 applies it to each file a Python program reads, adds a limit for each run and
+decides separately whether to enforce it for JavaScript.
+
+| Limit | How it is set |
+|---|---|
+| Computing time (`FORUM_PYTHON_MS`) | From phase 0. Waiting for `read` is not counted; a separate limit ends the whole run in any case. Both run in the supervisor and end with SIGKILL. `setInterruptBuffer` may give a clearer error first, but nothing depends on it |
+| Start | Measured separately. JavaScript's allowance of 800 ms is probably too short for Pyodide |
+| Memory | The operating system enforces it, with the container's limit as the last bound. `--max-old-space-size` may not cover WebAssembly memory, and JavaScript's 32 MB will probably not be enough. Phase 0 tests whether the child alone can be limited. If not, running out of memory ends the container, and the caller must get a clear error |
+| Parallel jobs | 1 per container. Other requests wait in the Space, and the caller's waiting time must include that queue and the start |
+| Day, all rooms (`FORUM_PYTHON_PER_DAY`) | Its own number, 0 for none, so that Python cannot use up JavaScript's |
+| Day, per person (`FORUM_PYTHON_PER_PERSON_DAY`) | By account, not by address, for model runs and runs on the page alike. A model's run counts for the person who started it. Required before Python opens to everyone |
+
+The sandbox takes the quota. The server sets the person in the request, and a value sent by the browser is ignored.
+Waiting requests are limited per person as well, or one person could block the single worker for everyone.
+
+## 6. Who may run it
+
+One server function decides this for model runs, runs on the page and "run again". Hiding the choice on the page is not
+enough. `FORUM_PYTHON` is `off` (the default), `admins` or `members`:
+
+- **A run of models:** the person who started the run counts, as that person's record in the run says (`params.client`).
+  Members who join later change nothing, in either direction.
+- **The page:** the signed-in person counts. They also need the rights in the room that JavaScript needs.
+- The setting is checked again before each job. If it is turned off, no new job starts, and waiting requests get a clear
+  error.
+
+Administrators are not harmless by definition. Their models also read files from other people, so `admins` makes attacks
+less likely but removes none of the boundaries in section 3.
+
+## 7. Page, files, help
+
+- **Page:** `Scripts.tsx` gets a language choice with a label and a tip, through the wrappers of `controls.tsx`. Each
+  run shows its language, and "run again" keeps it. When Python is off, the page says whether it is the setting, the
+  person's rights or the sandbox.
+- **Saving:** a cited Python run becomes `scripts/<id>.py`, with the result as `#` comments. JavaScript keeps `.js` and
+  `//`. **Every** line of a result is written as a comment. For Python that includes lines separated by a lone carriage
+  return or another character that could start a new line. The same rule holds for both languages, each with its own
+  line ends. Loading saved files back, exports and the plan appendix must
+  know both languages.
+- **Help, in German and English:** what Python can do, `await read`, the result, assertions, the limits, what the
+  `python` container sees of an encrypted room, and that a successful run is a check, not a proof.
+
+## 8. Stage 2: native Python and projects (not part of this plan)
+
+`pytest` over a project, packages with native code and several files need CPython, a writable directory and more
+resources. Native code also removes the WebAssembly layer. Stage 2 needs a stronger boundary than a container with
+limited rights, a plan of its own and a decision by the person, with administrators first at most.
+
+| Option | What is known | Open |
+|---|---|---|
+| gVisor | Its Systrap platform does not need KVM ([platforms](https://gvisor.dev/docs/architecture_guide/platforms)), and there is a [guide for rootless Docker](https://gvisor.dev/docs/user_guide/rootless/) | Whether it works with rootless Docker and cgroup v2 on our server. It needs a new runtime there. It could also strengthen stage 1 |
+| MicroVM | A kernel of its own | It needs KVM, which the server for the sandbox does not have. It would need another machine |
+| A separate machine | Fits the design: a sandbox only needs the Space | It would need access to the Space but must not run the code in the same process. Its operation and cost |
+| An outside service | A boundary run by someone else | It costs money, and room contents leave our servers. Not for encrypted rooms |
+| Nested namespaces in the container | No new runtime | They may need rights that the container does not have. They share the kernel and are no substitute for the options above |
+
+## 9. Phases
+
+A phase starts only when the one before has met its exit criteria. Building starts only after decisions 1 to 4. Phases
+0 to 3 run on this machine, except for the check of phase 0 on the server, which needs the person's word. So does
+phase 4.
+
+| Phase | What | Exit evidence |
+|---|---|---|
+| 0 | **Feasibility and escape test**, in a throwaway directory and container, not in the product: a fixed Pyodide version, options A and B, and the measurements of section 10 | Every point of section 10 has a recorded result, A or B meets section 3.2, and the limits of section 5 have proposed values. Otherwise the plan ends here. The person sees the results before phase 1 |
+| 1 | **The worker:** image target, supervisor, protocol, limits, container; the dependency fixed by the lock file | The tests of section 11 for the boundary, cleanup and protocol pass in the container. The image contains none of the forum's code, and the import tests keep Pyodide out of every other process |
+| 2 | **The request flow:** `PythonRequest`, `SandboxInfo.python`, `ScriptRun.language`, rights, quotas, `parseRun`, prompts, encrypted rooms | Both languages run with scripted models; an older sandbox never takes a `PythonRequest`; with `off`, the prompts are unchanged apart from the corrected language check; the forum suites pass plain, encrypted and on the Rust server |
+| 3 | **Page, saving and help** | Page tests; both file types saved and loaded back; hostile results stay comments; help in both languages; the page checked at phone width and in both themes |
+| 4 | **Servers:** first with `off`, then with `admins` | The boundary tests pass in the container on the server; the test job succeeds; one run as an administrator on the page, then one by a model (it costs tokens, so ask first); memory and load are measured |
+| 5 | **Opening to `members`**, a decision of its own | The limits per person are tested at their edge; the figures of phase 4 and the known escapes from the version in use have been reviewed; the person decides |
+
+**Rollout:** first the sandbox and the `python` container, then agents and web, all with `off`. Only then is the setting
+changed. Pyodide is updated like any other part of the boundary: section 11 runs again for each new version, and a known
+escape does not wait for the next release.
+
+**Rollback:** set `FORUM_PYTHON=off`, let the running job end or stop the container, and JavaScript goes on. Python runs
+stay in their rooms. An older version ignores `language`: it shows a Python run as JavaScript, offers to run it again as
+JavaScript and saves it as `.js`. Returning to a version before phase 2 after Python runs exist is therefore not a clean
+way back. The way back is `off`, on a version that knows the field.
+
+## 10. What phase 0 must measure
+
+None of this has been tested yet. The [Pyodide documentation](https://pyodide.org/en/stable/usage/index.html) showed
+version 314.0.8 when this plan was written. Phase 0 picks and records one exact version and checks its package, licence
+and contents.
+
+1. **Offline:** does it load from the read-only image with no network, using fixed local paths
+   ([`indexURL`, `lockFileURL`, `stdLibURL`](https://pyodide.org/en/stable/usage/api/js-api.html))? Which files must
+   `--allow-fs-read` allow, and does it need anything else?
+2. **Start and memory:** time until ready and peak memory, cold and repeated, with one job and while the server is under
+   its normal load; the size of the image.
+3. **Stopping:** an endless loop in Python, a long call inside the WebAssembly module, a memory bomb and endless output.
+   Does each end in time, and can the next job run?
+4. **The operating system's boundary:** this does not depend on finding an escape. A **native test program takes the
+   place of the Python child** and tries to:
+   - read the memory, environment and file descriptors of other processes, and send them signals
+   - use or replace the worker's socket
+   - reach the network, also through abstract Unix sockets
+   - find other mounted files, and gain rights
+   - leave something for the next job: a detached process, a file, shared memory or a message queue
+   - fill up the processes, memory and `/tmp`
+5. **The extra layers:** can the known paths (`js`, `ctypes`, `object.__subclasses__()`, Emscripten's exports) still be
+   used? The result is recorded, but a closed path does not replace any check in item 4. Is it worth building a version
+   without `ctypes` and `emscripten_run_script*`, which we would then have to maintain?
+6. **Options A and B:** which capabilities A needs, and whether the child really has none. Whether the cleanup misses
+   anything. For B, how long restarts take under constant load, and whether the volume stays clean.
+7. **The real server:** items 1 to 4 and 6 again under its rootless Docker. Results from this machine are not enough,
+   because the kernel and its settings differ (such as `ptrace_scope`).
+8. **Use:** which checks from real tasks work with the standard library alone? This informs decision 4.
+
+## 11. Tests that stay
+
+- **Boundary** (in the container, on every change to the image, Node or Pyodide): the native test program from section
+  10, item 4, and the known escapes. A test fails if the program reaches anything, not only if the escape works.
+- **Cleanup:** job A leaves processes, files and shared memory behind. Job B, from another room, finds none of them. If
+  the cleanup fails, no further job starts.
+- **Protocol:** an endless line, too many messages, deep nesting, forged and repeated `read` numbers, messages after the
+  result, a closed connection, and a worker that never answers. The sandbox process stays up, and its memory stays
+  bounded.
+- **Limits:** each limit at its edge, including one job over the quota, per person and per day. Waiting for `read` does
+  not count as computing time, but the limit for the whole run still ends the job.
+- **Failures:** the worker, its container and the sandbox are killed, each during a job. The request is answered or
+  becomes available again, and only one run is kept.
+- **Rights:** `off`, `admins` and `members`, each for a model run, the page and "run again", and turned off while
+  requests wait. A request sent directly to the server follows the same rules as the page.
+- **Language:** each fence name, none, and an unknown one. An older sandbox leaves a `PythonRequest` alone, and
+  `ScriptRun` entries without `language` still work.
+- **Encrypted rooms:** no program, file text or result is in the Space in plain text. A locked room's request stays for
+  a sandbox that has its key.
+- **Existing behaviour:** all current script tests still pass.
+
+Where Docker is missing, the container tests are reported as skipped. Skipped tests are not exit evidence for any phase.
+
+## 12. Decisions for the person
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Add `pyodide` as a dependency, at a fixed version and only in the `python` image? Phase 0 already needs a throwaway download | Yes for phase 0; decide on the product afterwards |
+| 2 | Run Python in a container of its own, not in `pdf`? | Yes, this is a condition of the plan |
+| 3 | Who may run Python at first? | `off` by default, then `admins`; `members` only through phase 5 |
+| 4 | Standard library only, or fixed packages too? | Standard library only. Each package makes the image larger and adds code to review |
+| 5 | Is stage 2 wanted at all, and where would it run? | Decide after using stage 1. It gets a plan of its own |
+| 6 | Correct `parseRun` now, without waiting for Python? | Yes, as a small change of its own: until Python exists, it refuses every language but JavaScript |
