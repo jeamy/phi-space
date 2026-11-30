@@ -12,7 +12,7 @@
 // Not here yet (phase 9, with research): a source questioned and voted on at the table, and the checker's report on
 // claims of an accepted document that rest on a source not accepted.
 import { createHash } from "node:crypto";
-import { NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
 import { pathsIn, quotesIn } from "./checks.ts";
 import type { PlanSource } from "./sources.ts";
 import { normalUrl, urlsIn, type WebResult } from "./research.ts";
@@ -92,7 +92,7 @@ export async function addRef(space: SpaceLike, ttl: number, session: string, o: 
 	if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("A source added by hand is named by its address (https://…)");
 	const title = clip(o.title, REGISTER_LIMITS.title) || url.hostname;
 	const refId = refIdOf("link", normalUrl(url.href) ?? url.href);
-	const had = (await space.readIfExists({ type: "SourceRef", fields: { session, refId } }, NO_WAIT))?.fields as unknown as SourceRef | undefined;
+	const had = (await peek(space, { type: "SourceRef", fields: { session, refId } }))?.fields as unknown as SourceRef | undefined;
 	if (had) return { ref: had, again: true };
 	if ((await space.count({ type: "SourceRef", fields: { session } })) >= REGISTER_LIMITS.refs) throw new Error(`A room's register holds at most ${REGISTER_LIMITS.refs} sources`);
 	const ref: SourceRef = { session, refId, kind: "link", address: url.href, title, ...(clip(o.note, REGISTER_LIMITS.note) ? { note: clip(o.note, REGISTER_LIMITS.note) } : {}), ...(clip(o.licence, REGISTER_LIMITS.licence) ? { licence: clip(o.licence, REGISTER_LIMITS.licence) } : {}), by: o.by, uses: [], state: "proposed", ts: Date.now() };

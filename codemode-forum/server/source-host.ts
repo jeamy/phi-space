@@ -25,7 +25,7 @@ import "./env.ts";
 import { existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
-import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
 import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
 import { FilesAgentClient, FilesError } from "./files-client.ts";
@@ -113,7 +113,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	const beat = setInterval(() => void publish(), 10_000); beat.unref?.();
 
 	const packOf = async (req: SourceRequest & { op: "call" }): Promise<Pack> => {
-		const src = (await space.readIfExists({ type: "PlanSource", fields: { session: req.session, blockId: req.blockId, sourceId: req.sourceId } }, NO_WAIT))?.fields as unknown as PlanSource | undefined;
+		const src = (await peek(space, { type: "PlanSource", fields: { session: req.session, blockId: req.blockId, sourceId: req.sourceId } }))?.fields as unknown as PlanSource | undefined;
 		if (!src) throw new Error("This task has no such source");
 		if (src.kind === "repo" && src.url) return cached(`remote:${src.url}@${src.commit}`, async () => {
 			// a remote repository lies in this process's cache; one that is gone from there (another machine, a cleared
@@ -249,7 +249,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  its own; parts of an attempt cut off before are removed first. `alive` turns false when the request's lease is
 	 *  lost, so a walk that outlived it writes nothing more. */
 	const snapshot = async (req: FilesRequest & { op: "snapshot" }, alive: () => boolean): Promise<SnapshotAnswer> => {
-		const link = (await space.readIfExists({ type: "RoomLink", fields: { session: req.session } }, NO_WAIT))?.fields as unknown as RoomLink | undefined;
+		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
 		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
 		const key = { session: req.session, blockId: req.blockId, sourceId: "files" };
 		for (const type of ["SourceFile", "SourceIndex"]) while (await space.take({ type, fields: key }, NO_WAIT)) { /* an earlier attempt's */ }
@@ -277,7 +277,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	/** `upload`, its first step: the file's name in `material/` of the project folder (the first free one) and the
 	 *  operation ID, kept in the request before anything is written. */
 	const nameUpload = async (req: FilesRequest & { op: "upload" }): Promise<{ path: string; opId: string }> => {
-		const link = (await space.readIfExists({ type: "RoomLink", fields: { session: req.session } }, NO_WAIT))?.fields as unknown as RoomLink | undefined;
+		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
 		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
 		const c = clientFor(req.session), dir = [link.project.path, "material"].filter(Boolean).join("/");
 		try {
@@ -292,7 +292,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  request's operation ID (sent again, spaces-files answers from its receipt). A name taken meanwhile is
 	 *  `versionConflict`: null, the request is named anew. */
 	const doUpload = async (req: FilesRequest & { op: "upload"; path: string; opId: string }): Promise<UploadAnswer | null> => {
-		const link = (await space.readIfExists({ type: "RoomLink", fields: { session: req.session } }, NO_WAIT))?.fields as unknown as RoomLink | undefined;
+		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
 		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
 		const parts = (await space.readAll({ type: "UploadPart", fields: { session: req.session, uploadId: req.uploadId } }, { limit: req.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 		const bytes = Buffer.from(parts.map((p) => p.data).join(""), "base64");
@@ -312,7 +312,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  returned under the request's operation ID (sent again after a crash, spaces-files answers from its receipt). A
 	 *  file changed or removed meanwhile is not touched: the answer is the conflict, with the workspace's text. */
 	const doSave = async (req: FilesRequest & { op: "save"; opId: string }): Promise<{ save: SaveAnswer } | { conflict: ConflictAnswer }> => {
-		const link = (await space.readIfExists({ type: "RoomLink", fields: { session: req.session } }, NO_WAIT))?.fields as unknown as RoomLink | undefined;
+		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
 		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
 		const parts = (await space.readAll({ type: "UploadPart", fields: { session: req.session, uploadId: req.saveId } }, { limit: req.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 		const bytes = Buffer.from(parts.map((p) => p.data).join(""), "base64");
@@ -349,7 +349,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	/** `preview`: a picture of the linked folders as it is now, its bytes in PreviewPart entries (outside the
 	 *  transaction, ten minutes); anything but a picture is refused. */
 	const preview = async (req: FilesRequest & { op: "preview" }): Promise<PreviewAnswer> => {
-		const link = (await space.readIfExists({ type: "RoomLink", fields: { session: req.session } }, NO_WAIT))?.fields as unknown as RoomLink | undefined;
+		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
 		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
 		const at = workspacePath(link, req.path);
 		if (!at || denied(req.path)) throw Object.assign(new Error("Not a file of the linked folders"), { code: "notFound" });

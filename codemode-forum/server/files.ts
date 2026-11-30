@@ -14,7 +14,7 @@
 // that copy, and name the other files with their kind and size. A copy is written in parts outside any transaction
 // (a transaction holds at most 192 kB), each part under the copy's own ID, and the task's PlanSource names the copy
 // only once it is whole: a walk cut off leaves parts nobody reads, which the next attempt removes.
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { denied, safePath, type IndexEntry } from "./sources.ts";
 import { PDF_LIMITS, type PdfText } from "./pdf-extract.ts";
 
@@ -254,7 +254,7 @@ export async function saveFileNote(space: SpaceLike, ttl: number, n: Omit<FileNo
 }
 
 export async function readLink(space: SpaceLike, room: string): Promise<RoomLink | null> {
-	return ((await space.readIfExists({ type: "RoomLink", fields: { session: room } }, NO_WAIT))?.fields as unknown as RoomLink | undefined) ?? null;
+	return ((await peek(space, { type: "RoomLink", fields: { session: room } }))?.fields as unknown as RoomLink | undefined) ?? null;
 }
 /** Writes or removes (`link` null) a room's link, replacing the one before in one transaction. */
 export async function saveLink(space: SpaceLike, room: string, link: RoomLink | null, ttl?: number): Promise<void> {

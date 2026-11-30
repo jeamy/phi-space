@@ -11,7 +11,7 @@
 // (an APP1 segment, Exif or XMP; any application segment but JFIF and the colour profile; a comment). So the promise
 // "no camera metadata" holds whatever the browser did.
 import { createHash } from "node:crypto";
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { rawSpace } from "./sealed-space.ts";
 
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
@@ -99,7 +99,7 @@ async function dropAll(space: SpaceLike, type: string, fields: Record<string, st
  *  the next attempt under the same ID. */
 export async function addImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: TaskImage; again: boolean }> {
 	if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.imageId)) throw new Error("A picture needs an ID of 8 to 40 letters and digits");
-	const had = (await space.readIfExists({ type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }, NO_WAIT))?.fields as unknown as TaskImage | undefined;
+	const had = (await peek(space, { type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }))?.fields as unknown as TaskImage | undefined;
 	if (had) return { image: had, again: true };
 	if (o.bytes.length > IMAGE_LIMITS.bytes) throw new Error(`A picture has at most ${IMAGE_LIMITS.bytes / 1000} kB (this one ${Math.ceil(o.bytes.length / 1000)} kB)`);
 	const { width, height } = checkJpeg(o.bytes);
@@ -129,7 +129,7 @@ export const cleanNote = (raw: unknown) => String(raw ?? "").replace(/\r\n/g, "\
 export async function noteImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; text: unknown; by: string }): Promise<ImageNote> {
 	const text = cleanNote(o.text);
 	if (!text) throw new Error("Say what the picture shows");
-	if (!(await space.readIfExists({ type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }, NO_WAIT))) throw new Error("No such picture");
+	if (!(await peek(space, { type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }))) throw new Error("No such picture");
 	const note: ImageNote = { session: o.session, blockId: o.blockId, imageId: o.imageId, text, by: o.by, ts: Date.now() };
 	await space.write({ type: "ImageNote", fields: note as never }, null, ttl);
 	return note;

@@ -142,13 +142,22 @@ account with pictures could have filled it. So for rooms whose owner is not an a
   once it is made; the next request finds the storage full.
 - **Removed pictures** are cancelled by their ID, not taken. A probe on both space servers (five entries of 40 kB each):
   taking them put about 204 kB into the claims for a day, and cancelling one adds about 0.6 kB.
+- **Reading leaves no claims:** the processes look entries up with `peek` (`readAll` with `limit: 1`) instead of
+  `readIfExists` without a wait: sign-in, rooms, settings, links and keys. Both see the same entries, also those a
+  transaction holds and sealed ones. `readExisting` peeks first and asks the Space only after a miss, since only that
+  tells gone from held; under a transaction it reads as before, because that read locks. What the page shows as a
+  room's run uses a "there is none" for a minute (`#runForView` in `server/hub.ts`); starting a run forgets it, and
+  decisions such as starting a run always ask. Writes and takes still leave claims.
 - **Shown** to each person under "My model access".
-- **Evidence:** `tests/storage.test.ts` (4 tests) and the model process's refusal in `tests/own-access.test.ts`.
+- **Evidence (the limits, 27dd72d):** `tests/storage.test.ts` (4 tests) and the model process's refusal in `tests/own-access.test.ts`.
   Forum 189 of 189, on the Rust space server 189 of 189, encrypted 186 and 3 skipped; typecheck of the forum; root
   checks (24 tests of the shared copies, layering, root scripts, imports, branding) clean. On big since 2026-11-30
   (27dd72d; web, agents, model, sources; nano unchanged; nothing ran before the restart): all four run the new image,
   web and model use 8 and 44 MiB, the page answers, and the API without a session answers 401. Not checked there: a
   refusal. The line under "My model access" was not looked at in a browser.
+- **Evidence (reading without claims, 2026-11-30):** two more tests in `tests/storage.test.ts` (an entry that is there,
+  held, given back, locked by a read, gone; requests and rooms over HTTP, a run seen and a held one within the minute).
+  Forum 191 of 191, on the Rust space server 191 of 191, encrypted 188 and 3 skipped; typecheck and root checks clean.
 
 ## 3. Registration (phase 5)
 

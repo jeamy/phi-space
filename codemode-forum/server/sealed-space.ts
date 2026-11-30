@@ -8,7 +8,7 @@
 // A room that is not encrypted is written and read as before.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { NO_WAIT, type SpaceLike, type Taken, type Template } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike, type Taken, type Template } from "phi-spaces";
 
 /** The fields of each room-scoped type that stay readable: what templates match on, and the room. Every other field of
  *  an entry of these types is sealed. A type not named here is not touched (run state, processes, quotas, Spend). */
@@ -94,7 +94,7 @@ export async function roomStateOf(space: SpaceLike, session: string): Promise<Ro
 	if (override) return override(session);
 	if (testMode()) return { encrypted: true, key: testKey(session) };
 	if (!known.has(session)) {
-		if (!(await space.readIfExists({ type: "RoomCrypt", fields: { session } }, NO_WAIT))) return { encrypted: false };
+		if (!(await peek(space, { type: "RoomCrypt", fields: { session } }))) return { encrypted: false };
 		known.add(session);
 	}
 	return { encrypted: true, key: await keyOf(space, session) };

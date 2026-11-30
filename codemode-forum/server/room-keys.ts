@@ -14,7 +14,7 @@
 // made their key, or after a new key). Encrypting a room rewrites what it holds already (`sealRoom`); the bytes of the
 // plain entries can stay in the space's file until it is compacted (server/compact-store.ts) and in older backups.
 import { randomBytes } from "node:crypto";
-import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
+import { FOREVER, NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
 import { boxRoomKey, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
 import { Granter } from "./room-grants.ts";
 import { accessOf } from "./rooms.ts";
@@ -54,13 +54,13 @@ function boxOk(x: unknown): x is Box {
 }
 
 export async function userKeyOf(space: SpaceLike, userId: string): Promise<UserKey | null> {
-	return ((await space.readIfExists({ type: "ForumUserKey", fields: { userId } }, NO_WAIT))?.fields as unknown as UserKey | undefined) ?? null;
+	return ((await peek(space, { type: "ForumUserKey", fields: { userId } }))?.fields as unknown as UserKey | undefined) ?? null;
 }
 export async function roomCryptOf(space: SpaceLike, room: string): Promise<RoomCrypt | null> {
-	return ((await space.readIfExists({ type: "RoomCrypt", fields: { session: room } }, NO_WAIT))?.fields as unknown as RoomCrypt | undefined) ?? null;
+	return ((await peek(space, { type: "RoomCrypt", fields: { session: room } }))?.fields as unknown as RoomCrypt | undefined) ?? null;
 }
 export async function roomKeyOf(space: SpaceLike, room: string, userId: string): Promise<RoomKey | null> {
-	return ((await space.readIfExists({ type: "RoomKey", fields: { session: room, userId } }, NO_WAIT))?.fields as unknown as RoomKey | undefined) ?? null;
+	return ((await peek(space, { type: "RoomKey", fields: { session: room, userId } }))?.fields as unknown as RoomKey | undefined) ?? null;
 }
 
 /** Saves a person's key. The same key under a new password replaces it; a new key only with `reset` (the boxes of the

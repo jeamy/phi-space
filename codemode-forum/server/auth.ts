@@ -16,7 +16,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type http from "node:http";
-import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
+import { FOREVER, NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { OidcClient, type Pending, type Verified } from "./oidc.ts";
 import { takeExisting } from "./space.ts";
 
@@ -112,12 +112,12 @@ export class Auth {
 		const h = cookieOf(req, SESSION_COOKIE);
 		if (!h || !/^[A-Za-z0-9_-]{43}$/.test(h)) return null;
 		const key = sha(h);
-		const e = await this.space.readIfExists({ type: "UserSession", fields: { key } }, NO_WAIT);
+		const e = await peek(this.space, { type: "UserSession", fields: { key } });
 		if (!e) return null;
 		const s = e.fields as unknown as UserSession;
 		const now = this.now();
 		if (s.expiresAt <= now) return null;
-		const user = await this.space.readIfExists({ type: "ForumUser", fields: { userId: s.userId } }, NO_WAIT);
+		const user = await peek(this.space, { type: "ForumUser", fields: { userId: s.userId } });
 		if (!user) return null;
 		if (now - (this.#renewed.get(key) ?? 0) >= RENEW_EVERY_MS) {
 			this.#renewed.set(key, now);
@@ -210,7 +210,7 @@ export class Auth {
 	async #person(who: Verified): Promise<ForumUser> {
 		const userId = userIdOf(who.issuer, who.subject), now = this.now();
 		for (let attempt = 0; attempt < 3; attempt++) {
-			const e = await this.space.readIfExists({ type: "ForumUser", fields: { userId } }, NO_WAIT);
+			const e = await peek(this.space, { type: "ForumUser", fields: { userId } });
 			if (e) {
 				const u = e.fields as unknown as ForumUser;
 				if (u.issuer !== who.issuer || u.subject !== who.subject) throw new Error("an identity collides with another person's ID");

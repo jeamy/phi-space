@@ -5,7 +5,7 @@
 //
 //   RoomAccess   one room: its owner, members and viewers by user ID; unique per room, kept for good (an access that
 //                lapsed would leave the room's entries to whoever made the room anew)
-import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
+import { FOREVER, peek, type SpaceLike } from "phi-spaces";
 import { takeExisting } from "./space.ts";
 
 export type Role = "owner" | "member" | "viewer";
@@ -26,7 +26,7 @@ export function roleIn(a: RoomAccess | null, userId: string): Role | null {
 }
 
 export async function accessOf(space: SpaceLike, room: string): Promise<RoomAccess | null> {
-	const e = await space.readIfExists({ type: "RoomAccess", fields: { session: room } }, NO_WAIT);
+	const e = await peek(space, { type: "RoomAccess", fields: { session: room } });
 	return e ? (e.fields as unknown as RoomAccess) : null;
 }
 

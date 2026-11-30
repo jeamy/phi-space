@@ -5,7 +5,7 @@
 // The pattern (change stream, debounced pushes, the room lock, the admin's choices) is taken over from
 // codemode-chat/server/hub.ts.
 import { createHash } from "node:crypto";
-import { FOREVER, NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
+import { FOREVER, NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, readSets, saveRoom, type RoomDefaults } from "./settings.ts";
@@ -99,6 +99,9 @@ const checkFreshMs = () => Number(process.env.FORUM_CHECK_FRESH_S || 300) * 1000
 /** A failed call's error, sorted (llm-errors.ts). */
 export const checkReason = (e: string): Cause => classify(e);
 
+/** How long the page's views take a room for one without a run after the Space said so (#runForView). */
+const NO_RUN_MS = 60_000;
+
 export class ForumHub {
 	/** The shared space of all processes (a RemoteSpace on the space host's socket). */
 	readonly host: SpaceLike;
@@ -107,6 +110,9 @@ export class ForumHub {
 	/** Saves under way by save ID: a second save under the same ID (the button and the save on acceptance) waits for
 	 *  the first and is answered as it is. */
 	#saving = new Map<string, Promise<Awaited<ReturnType<ForumHub["save"]>>>>();
+	/** Rooms the Space said have no run, and when; and how many runs this process started (#runForView). */
+	#noRun = new Map<string, number>();
+	#starts = 0;
 	/** Lease of every room entry (FORUM_TTL_HOURS). */
 	readonly #ttl: number;
 	constructor(space: SpaceLike, o: { ttlMs?: number } = {}) {
@@ -228,7 +234,7 @@ export class ForumHub {
 	}
 
 	async #load(s: Session): Promise<void> {
-		if (!(await this.host.readIfExists({ type: "ForumRoom", fields: { session: s.id } }, NO_WAIT))) await this.host.write({ type: "ForumRoom", fields: { session: s.id, ts: Date.now() } }, null, this.#ttl);
+		if (!(await peek(this.host, { type: "ForumRoom", fields: { session: s.id } }))) await this.host.write({ type: "ForumRoom", fields: { session: s.id, ts: Date.now() } }, null, this.#ttl);
 		// work items of runs that are gone (an item an agent held while the run was stopped comes back later)
 		const gone = new Map<string, boolean>();
 		for (const e of await this.host.readAll({ type: "WorkItem", fields: { session: s.id } }, { limit: 2000 })) {
@@ -243,8 +249,8 @@ export class ForumHub {
 
 	/** The admin's choices as saved in the space (what the model process takes over within 10 s). */
 	async adminChoice(): Promise<{ allowed?: string[]; custom?: boolean; on?: boolean }> {
-		const m = (await this.host.readIfExists({ type: "ForumAdmin", fields: { key: "models" } }, NO_WAIT))?.fields as { allowed?: unknown } | undefined;
-		const l = (await this.host.readIfExists({ type: "ForumAdmin", fields: { key: "llm" } }, NO_WAIT))?.fields as { on?: unknown } | undefined;
+		const m = (await peek(this.host, { type: "ForumAdmin", fields: { key: "models" } }))?.fields as { allowed?: unknown } | undefined;
+		const l = (await peek(this.host, { type: "ForumAdmin", fields: { key: "llm" } }))?.fields as { on?: unknown } | undefined;
 		return { ...(Array.isArray(m?.allowed) ? { allowed: m!.allowed.map(String), custom: true } : {}), ...(typeof l?.on === "boolean" ? { on: l.on } : {}) };
 	}
 
@@ -266,10 +272,27 @@ export class ForumHub {
 		if (labels) await this.host.write({ type: "ForumAdmin", fields: { key: "models", allowed: labels, ts: Date.now() } }, null, FOREVER);
 	}
 
+	/** The room's ForumRun for what the page shows, never for a decision. That there is none (and not one an agent holds)
+	 *  is asked with a read that leaves a claim for a day, a list of rooms one for each; so that answer is used for
+	 *  NO_RUN_MS. A run that can be seen shows at once. One started here forgets the answer, also one still on its way. */
+	async #runForView(session: string) {
+		const tmpl = { type: "ForumRun", fields: { session } };
+		const seen = await peek(this.host, tmpl);
+		if (seen) { this.#noRun.delete(session); return seen; }
+		if (Date.now() - (this.#noRun.get(session) ?? -Infinity) < NO_RUN_MS) return null;
+		const starts = this.#starts, e = await readExisting(this.host, tmpl);
+		if (e || starts !== this.#starts) this.#noRun.delete(session);
+		else {
+			if (this.#noRun.size >= 4096) this.#noRun.clear();
+			this.#noRun.set(session, Date.now());
+		}
+		return e;
+	}
+
 	/** The room's active run (one an agent holds for a moment is waited for; one held for longer throws StillHeld rather
 	 *  than pass for no run). */
-	async #runNow(s: Session): Promise<RunInfo | null> {
-		const r = (await readExisting(this.host, { type: "ForumRun", fields: { session: s.id } }))?.fields as unknown as RunEntry | undefined;
+	async #runNow(s: Session, view = false): Promise<RunInfo | null> {
+		const r = (view ? await this.#runForView(s.id) : await readExisting(this.host, { type: "ForumRun", fields: { session: s.id } }))?.fields as unknown as RunEntry | undefined;
 		if (!r) return null;
 		// slots no agents process took up: those agents' work waits, which the page says
 		const waiting = await this.host.count({ type: slotType(r.params), fields: { session: s.id, ...(r.params.both ? {} : { runId: r.runId }) } });
@@ -288,7 +311,7 @@ export class ForumHub {
 
 	/** What the page shows as the room's run: the active one, else how the last one ended. */
 	async #runShown(s: Session): Promise<RunInfo | null> {
-		const now = await this.#runNow(s);
+		const now = await this.#runNow(s, true);
 		if (now) return now;
 		const last = (await this.host.readAll({ type: "ForumRunDone", fields: { session: s.id } }, { limit: 5 })).map((e) => e.fields as unknown as { info: RunInfo; ts: number }).sort((a, b) => b.ts - a.ts)[0];
 		return last?.info ?? null;
@@ -299,7 +322,7 @@ export class ForumHub {
 
 	/** Whether the room's owner encrypted it (its RoomCrypt entry; the test mode FORUM_TEST_ENCRYPT seals every room
 	 *  without one, and the page does not call those encrypted). */
-	async #encrypted(id: string): Promise<boolean> { return !!(await this.host.readIfExists({ type: "RoomCrypt", fields: { session: id } }, NO_WAIT)); }
+	async #encrypted(id: string): Promise<boolean> { return !!(await peek(this.host, { type: "RoomCrypt", fields: { session: id } })); }
 
 	/** Whether a page of the room is connected here now. */
 	watching(id: string): boolean { return (this.#sessions.get(id)?.clients.size ?? 0) > 0; }
@@ -331,7 +354,7 @@ export class ForumHub {
 			const sv = (await savesOf(this.host, s.id, t.blockId))[0];
 			return { ...t, saved: sv ? { workspace: sv.workspace, path: sv.path, fileVersion: sv.fileVersion, docVersion: sv.docVersion, table: sv.table, by: sv.by, ts: sv.ts } : null, images: await this.host.count({ type: "TaskImage", fields: { session: s.id, blockId: t.blockId } }), table: TABLE, heads, result: res ? { table: res.table, version: res.version } : null, accepted: acc ? { version: acc.version, by: acc.by, ...(acc.who ? { who: acc.who } : {}), approvals: acc.approvals, of: acc.of, ...(acc.round ? { round: acc.round } : {}) } : null, sources, talk, doc: head ? { table: TABLE, version: head.version, versions: versions.length, bytes: head.bytes, sections: head.sections, check: check ? { ok: check.ok, failures: check.failures } : null } : null };
 		}));
-		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, visitorUsd: effectiveLimits(await readLimits(this.host)).runBudgetUsd, forecast: run ? (((await this.host.readIfExists({ type: "ForumForecast", fields: { session: s.id, runId: run.runId } }, NO_WAIT))?.fields as { forecast?: Forecast } | undefined)?.forecast ?? null) : null, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
+		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, visitorUsd: effectiveLimits(await readLimits(this.host)).runBudgetUsd, forecast: run ? (((await peek(this.host, { type: "ForumForecast", fields: { session: s.id, runId: run.runId } }))?.fields as { forecast?: Forecast } | undefined)?.forecast ?? null) : null, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
 	}
 
 	/** A room's state for a list of rooms, read without opening the room (no session, no ForumRoom entry): "waiting" while
@@ -344,7 +367,7 @@ export class ForumHub {
 	}
 	async #summary(id: string): Promise<{ state: "new" | "idle" | "running" | "waiting" | "ready"; tasks: number }> {
 		const tasks = await this.#tasks(id);
-		const r = await readExisting(this.host, { type: "ForumRun", fields: { session: id } }).catch(() => "held" as const);
+		const r = await this.#runForView(id).catch(() => "held" as const);
 		if (r) {
 			if (r === "held") return { state: "running", tasks: tasks.length };
 			const info = (r.fields as unknown as RunEntry).info;
@@ -754,7 +777,7 @@ export class ForumHub {
 			} catch (e) {
 				await this.host.abort(t.id).catch(() => {});
 				throw e instanceof UniqueConflict ? new Error("A run is already active") : e;
-			}
+			} finally { this.#starts++; this.#noRun.delete(s.id); } // also when the commit's answer got lost
 		});
 		this.push(s);
 		return { runId: params.runId };
@@ -912,7 +935,7 @@ export class ForumHub {
 	async filesIndex(id: string, blockId: string): Promise<{ files: Array<{ path: string; size: number; kind: string; readable: boolean; note?: string }> }> {
 		const s = await this.session(id);
 		const notes = await fileNotes(this.host, s.id);
-		const src = (await this.host.readIfExists({ type: "PlanSource", fields: { session: s.id, blockId, sourceId: "files" } }, NO_WAIT))?.fields as unknown as PlanSource | undefined;
+		const src = (await peek(this.host, { type: "PlanSource", fields: { session: s.id, blockId, sourceId: "files" } }))?.fields as unknown as PlanSource | undefined;
 		if (!src?.copy) return { files: [] };
 		const pages = await this.host.readAll({ type: "SourceIndex", fields: { session: s.id, blockId, sourceId: "files", copy: src.copy } }, { limit: 2000 });
 		const index = pages.sort((a, b) => Number(a.fields.part) - Number(b.fields.part)).flatMap((e) => (e.fields as unknown as { paths: IndexEntry[] }).paths);
@@ -1006,7 +1029,7 @@ export class ForumHub {
 	async upload(id: string, o: { uploadId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ upload: UploadAnswer; again: boolean }> {
 		const s = await this.session(id);
 		if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.uploadId)) throw new Error("An upload needs an ID of 8 to 40 letters and digits");
-		const had = (await this.host.readIfExists({ type: "UploadDone", fields: { session: s.id, uploadId: o.uploadId } }, NO_WAIT))?.fields as unknown as UploadDone | undefined;
+		const had = (await peek(this.host, { type: "UploadDone", fields: { session: s.id, uploadId: o.uploadId } }))?.fields as unknown as UploadDone | undefined;
 		if (had) return { upload: { workspace: had.workspace, path: had.path, version: had.version, kind: had.kind, bytes: had.bytes }, again: true };
 		if (!(await readLink(this.host, s.id))) throw new Error("The room is not linked to a workspace");
 		const name = uploadName(o.name);

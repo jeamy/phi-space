@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ROOT } from "./env.ts";
 import { pathToFileURL } from "node:url";
-import { NO_WAIT } from "phi-spaces";
+import { peek } from "phi-spaces";
 import { upgradeWebSocket } from "phi-spaces/ws";
 import { Auth, loginConfig, type LoginConfig, type Who } from "./auth.ts";
 import { ForumHub } from "./hub.ts";
@@ -117,7 +117,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 		if (auth) return !!who?.admin;
 		const sid = cookieOf(req, ADMIN_COOKIE);
 		if (!sid || !/^[0-9a-f]{48}$/.test(sid)) return false;
-		if (!(await conn.space.readIfExists({ type: "AdminSession", fields: { key: sessionKey(sid) } }, NO_WAIT))) return false;
+		if (!(await peek(conn.space, { type: "AdminSession", fields: { key: sessionKey(sid) } }))) return false;
 		return req.method === "GET" || req.headers["x-forum-admin"] === "1";
 	};
 	const json = (res: http.ServerResponse, status: number, body: unknown) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(body)); };
@@ -235,7 +235,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				}
 				const a = await accessOf(conn.space, ac[1]!);
 				if (!a) return json(res, 404, { error: "No such room" });
-				const named = async (id: string) => ({ id, name: ((await conn.space.readIfExists({ type: "ForumUser", fields: { userId: id } }, NO_WAIT))?.fields as { name?: string } | undefined)?.name ?? id });
+				const named = async (id: string) => ({ id, name: ((await peek(conn.space, { type: "ForumUser", fields: { userId: id } }))?.fields as { name?: string } | undefined)?.name ?? id });
 				return json(res, 200, { owner: await named(a.owner), members: await Promise.all(a.members.map(named)), viewers: await Promise.all(a.viewers.map(named)) });
 			}
 			// ---- a room's defaults: its owner sets them, its people read them (settings.ts) ----

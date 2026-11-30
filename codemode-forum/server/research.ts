@@ -6,7 +6,7 @@
 //
 //   WebResult   one result a model got: the query, the address, title and snippet, who asked (alias and model), the
 //               task. A result the task's document cites comes into the register as a link (register.ts).
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { peek, type SpaceLike } from "phi-spaces";
 import { payerOf, type Client } from "./payer.ts";
 import { readRoom } from "./settings.ts";
 import type { SearchResult } from "./search.ts";
@@ -18,7 +18,7 @@ export const searchesPerDay = () => { const n = Number(process.env.FORUM_SEARCH_
 
 /** The administrator's switch (ForumAdmin "research"): off unless switched on. */
 export async function researchAllowed(space: SpaceLike): Promise<boolean> {
-	return ((await space.readIfExists({ type: "ForumAdmin", fields: { key: "research" } }, NO_WAIT))?.fields as { on?: unknown } | undefined)?.on === true;
+	return ((await peek(space, { type: "ForumAdmin", fields: { key: "research" } }))?.fields as { on?: unknown } | undefined)?.on === true;
 }
 /** Whether the models of a room may search, in a run `client` started: the administrator's switch and the room's
  *  default, both on, and the run on the operator's access. A run on a person's own access never searches: the searches

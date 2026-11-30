@@ -6,7 +6,7 @@
 //   FORUM_SPACE=unix:/tmp/codemode-forum-space.sock   (default) or tcp:host:4180
 import "./env.ts";
 import { pathToFileURL } from "node:url";
-import { NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { checkDoc, type PlanCheck, type SourceFiles } from "./checks.ts";
 import { fullDoc, headOf } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
@@ -63,7 +63,7 @@ export async function startCheckHost(o: { space?: string } = {}) {
 			try {
 				const d = { session: req.session, blockId: req.blockId, table: req.table };
 				const doc = await headOf(space, d, req.version);
-				const task = (await space.readIfExists({ type: "PlanTask", fields: { session: req.session, blockId: req.blockId } }, NO_WAIT))?.fields as unknown as PlanTask | undefined;
+				const task = (await peek(space, { type: "PlanTask", fields: { session: req.session, blockId: req.blockId } }))?.fields as unknown as PlanTask | undefined;
 				if (!doc || !task) throw new Error("the document or its task is gone");
 				// a line is in a file when a search for it in that file finds it (the sources process; fixed text, any case)
 				const quoted = async (source: string, path: string, line: string) => source !== "picture" && !/^No line contains/.test((await askSources(space, { requestId: `${req.requestId}-q${Math.random().toString(36).slice(2, 8)}`, session: req.session, blockId: req.blockId, op: "call", sourceId: source as SourceId, call: { op: "search", query: line.slice(0, 200), glob: path }, ts: Date.now() })).text ?? "");

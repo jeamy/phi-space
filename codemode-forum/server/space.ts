@@ -2,7 +2,7 @@
 // connects to it, how long a room's entries live, and the Process entry each process keeps there while it runs.
 import os from "node:os";
 import { randomBytes } from "node:crypto";
-import { awaitWork as awaitWorkFor, connectSpace as connect, FOREVER, readExisting as readHeld, takeExisting as takeHeld, type RemoteSpace, type SpaceLike, type Taken, type Template } from "phi-spaces";
+import { awaitWork as awaitWorkFor, connectSpace as connect, FOREVER, peek, readExisting as readHeld, takeExisting as takeHeld, type RemoteSpace, type SpaceLike, type Taken, type Template } from "phi-spaces";
 
 export { keepAlive, parseTarget, StillHeld, takeAll } from "phi-spaces";
 import { sealedSpace } from "./sealed-space.ts";
@@ -89,9 +89,10 @@ export function awaitWork(space: SpaceLike, tmpl: Template, halt?: AbortSignal, 
 }
 
 /** readIfExists that tells a missing entry from a held one (phi-spaces readExisting): null means gone; matches held
- *  for all of `waitMs` throw StillHeld. */
-export function readExisting(space: SpaceLike, tmpl: Template, o: { txn?: string | null } = {}, waitMs = HELD_WAIT_MS): Promise<Taken | null> {
-	return readHeld(space, tmpl, waitMs, o);
+ *  for all of `waitMs` throw StillHeld. Without a transaction an entry that is there is peeked at, which leaves no claim;
+ *  only a miss is asked again, since a peek cannot tell gone from held. Under one the read locks the entry. */
+export async function readExisting(space: SpaceLike, tmpl: Template, o: { txn?: string | null } = {}, waitMs = HELD_WAIT_MS): Promise<Taken | null> {
+	return (o.txn ? null : await peek(space, tmpl)) ?? readHeld(space, tmpl, waitMs, o);
 }
 /** takeIfExists with the same distinction (see readExisting). */
 export function takeExisting(space: SpaceLike, tmpl: Template, o: { txn?: string | null } = {}, waitMs = HELD_WAIT_MS): Promise<Taken | null> {

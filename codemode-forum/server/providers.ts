@@ -17,7 +17,7 @@
 // the person whose own access it is about (payer.ts). Each side reads, answers and ends only what is its own.
 //   AdminAudit        who did what, when: every login, removal, test and setting (never a secret)
 import { randomBytes } from "node:crypto";
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { accessOfPerson, chosenOf, type OwnProvider } from "./payer.ts";
 import { takeQuota } from "./quota.ts";
 import { answerAad, seal } from "./seal.ts";
@@ -112,7 +112,7 @@ export async function askProvider(space: SpaceLike, by: string, b: { procId?: un
 	const kind = b.kind === "login" || b.kind === "logout" || b.kind === "test" || b.kind === "reach" ? b.kind : null;
 	if (!kind) throw new Error("login, logout, test or reach");
 	if (!PROVIDER.test(provider)) throw new Error("No such provider");
-	const info = (await space.readIfExists({ type: "ProviderInfo", fields: { procId } }, NO_WAIT))?.fields as unknown as ProviderInfo | undefined;
+	const info = (await peek(space, { type: "ProviderInfo", fields: { procId } }))?.fields as unknown as ProviderInfo | undefined;
 	if (!info) throw new Error("No such model process (it may have stopped)");
 	const p = info.providers.find((x) => x.id === provider);
 	if (!p) throw new Error("No such provider");
@@ -156,9 +156,9 @@ export async function answerPrompt(space: SpaceLike, owner: string, b: { loginId
 	const loginId = String(b.loginId ?? ""), promptId = String(b.promptId ?? "");
 	const value = typeof b.value === "string" ? b.value : "";
 	if (!value || value.length > 8000) throw new Error("An answer of 1 to 8000 characters");
-	const p = (await space.readIfExists({ type: "ProviderPrompt", fields: { owner, loginId, promptId } }, NO_WAIT))?.fields as unknown as ProviderPrompt | undefined;
+	const p = (await peek(space, { type: "ProviderPrompt", fields: { owner, loginId, promptId } }))?.fields as unknown as ProviderPrompt | undefined;
 	if (!p?.prompt || !p.publicKey) throw new Error("This question is no longer open");
-	if (!(await space.readIfExists({ type: "ProviderLogin", fields: { owner, loginId, state: "running" } }, NO_WAIT))) throw new Error("This login is over");
+	if (!(await peek(space, { type: "ProviderLogin", fields: { owner, loginId, state: "running" } }))) throw new Error("This login is over");
 	const sealed = seal(p.publicKey, value, answerAad(loginId, promptId, p.procId));
 	await space.write({ type: "ProviderAnswer", fields: { loginId, promptId, procId: p.procId, sealed } as never }, null, ANSWER_LEASE_MS);
 }

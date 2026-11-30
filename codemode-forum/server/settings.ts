@@ -12,7 +12,7 @@
 //                       (client/lib/model-sets.ts)
 //
 // Every change writes a line a later reader can follow (an AdminAudit entry, a line in the room).
-import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
+import { FOREVER, peek, type SpaceLike } from "phi-spaces";
 import { audit } from "./providers.ts";
 import { ipTokensPerDay, ipUsdPerDay, MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, personWaitMaxS, runBudgetTokens, runBudgetUsd } from "./limits.ts";
 import { MAX_ROUNDS } from "./run.ts";
@@ -116,7 +116,7 @@ export function checkRoom(b: Record<string, unknown>, o: { allowed: string[]; ru
 }
 
 export async function readSetting<T>(space: SpaceLike, key: string): Promise<T | null> {
-	const e = await space.readIfExists({ type: "ForumSetting", fields: { key } }, NO_WAIT);
+	const e = await peek(space, { type: "ForumSetting", fields: { key } });
 	return e ? ((e.fields as { value?: T }).value ?? null) : null;
 }
 /** Replaces the setting `key` in one transaction (the entry is unique per key). */

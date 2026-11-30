@@ -1,6 +1,7 @@
 // How much persons may store (server/storage.ts, docs/forum-byo-keys-plan-2026-11-29.en.md, section 2.4): all rooms of
 // one owner together, whoever writes; a part of the Space left to the administrators however many accounts there are;
-// pictures added and removed again leave nothing behind; a full room ends the runs that write to it.
+// pictures added and removed again leave nothing behind; a full room ends the runs that write to it. And what is only
+// read leaves nothing in the claims.
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -11,6 +12,7 @@ import { FATAL_LLM } from "../server/limits.ts";
 import { createRoom } from "../server/rooms.ts";
 import { rawSpace } from "../server/sealed-space.ts";
 import { addsAtMost, OWNER_FULL, ownSpaceBytes, ownStoreBytes, SPACE_FULL, Storage, storedBy } from "../server/storage.ts";
+import { readExisting, StillHeld } from "../server/space.ts";
 import { startServer, startStack } from "./stack.ts";
 import { startDevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN } from "./support/browser.ts";
@@ -145,5 +147,70 @@ test("over HTTP: the owner's storage counts whoever writes, an administrator's r
 			assert.equal((await nora.b.post(`/api/rooms/hers/images/${hers}/picture-1/remove`, {})).status, 200);
 			assert.equal((await picture(nora.b, "hers", hers, "picture-4")).status, 200);
 		});
+	} finally { await srv.close(); await idp.close(); await stack.close(); }
+});
+
+test("readExisting leaves no claim for an entry that is there, and still tells a held one from one that is gone", async () => {
+	const stack = await startStack({ agents: false, model: false });
+	try {
+		const { space } = stack, claims = async () => (await space.stats()).bytes!.claims, tmpl = { type: "Held", fields: { session: "h" } };
+		await space.write({ ...tmpl, fields: { ...tmpl.fields, text: "x".repeat(20_000) } }, null, 600_000);
+		const before = await claims();
+		for (let i = 0; i < 10; i++) assert.equal((await readExisting(space, tmpl))?.fields.session, "h");
+		// one read that leaves its entry would be 20 kB; a beat of the processes may fall in between
+		assert.ok((await claims()) - before < 5_000, String((await claims()) - before));
+		const t = await space.createTransaction(30_000);
+		assert.ok(await space.take(tmpl, 0, { txn: t.id }));
+		await assert.rejects(readExisting(space, tmpl, {}, 300), StillHeld);
+		// held, then given back while it waits
+		const back = readExisting(space, tmpl, {}, 5_000);
+		await space.abort(t.id);
+		assert.equal((await back)?.fields.session, "h");
+		// under a transaction the read locks the entry: nobody else takes it
+		const r = await space.createTransaction(30_000);
+		assert.ok(await readExisting(space, tmpl, { txn: r.id }));
+		assert.equal(await space.take(tmpl, 0), null);
+		await space.abort(r.id);
+		assert.ok(await space.take(tmpl, 0));
+		assert.equal(await readExisting(space, tmpl), null);
+	} finally { await stack.close(); }
+});
+
+test("over HTTP: reading leaves no claims, with a session, with a made-up one and in a room", async () => {
+	const stack = await startStack({ agents: false, model: false });
+	const idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
+	const srv = await startServer({ stack, login: loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: `${idp.issuer} root` }) });
+	try {
+		const b = new Browser(srv.url), made = new Browser(srv.url);
+		await b.signIn(idp, "nora");
+		for (const k of b.jar.keys()) made.jar.set(k, "A".repeat(43));
+		assert.equal((await b.post("/api/rooms", { room: "quiet" })).status, 200);
+		const left = async (who: Browser, path: string, status: number) => {
+			assert.equal((await who.request("GET", path)).status, status);
+			const before = (await stack.space.stats()).bytes!.claims;
+			for (let i = 0; i < 20; i++) assert.equal((await who.request("GET", path)).status, status, path);
+			return ((await stack.space.stats()).bytes!.claims - before) / 20;
+		};
+		for (const path of ["/api/me", "/api/rooms", "/api/me/access"]) { const n = await left(b, path, 200); assert.ok(n < 150, `${path}: ${n}`); }
+		const n = await left(made, "/api/me", 401);
+		assert.ok(n < 150, `a made-up session: ${n}`);
+		// rooms without a run, alone and in the list: that nothing holds one either is asked once a minute, not each time
+		const room = await left(b, "/api/rooms/quiet", 200);
+		assert.ok(room < 150, `a room: ${room}`);
+		for (let i = 0; i < 5; i++) assert.equal((await b.post("/api/rooms", { room: `quiet-${i}` })).status, 200);
+		const list = await left(b, "/api/rooms", 200);
+		assert.ok(list < 150, `the list: ${list}`);
+		// a run shows at once all the same
+		const state = async () => ((await b.request("GET", "/api/rooms")).json.rooms as Array<{ session?: string; room?: string; id?: string; state: string }>).find((r) => [r.session, r.room, r.id].includes("quiet"))!.state;
+		assert.equal(await state(), "new");
+		const run = await stack.space.write({ type: "ForumRun", fields: { session: "quiet", runId: "r1", info: { phase: "stalled", blockId: "b", table: "B" } } }, null, 60_000);
+		assert.equal(await state(), "waiting");
+		// and one an agent holds then is still taken for one
+		const t = await stack.space.createTransaction(30_000);
+		assert.ok(await stack.space.take({ id: run.id }, 0, { txn: t.id }));
+		const held = state();
+		await new Promise((r) => setTimeout(r, 300));
+		await stack.space.abort(t.id);
+		assert.equal(await held, "waiting");
 	} finally { await srv.close(); await idp.close(); await stack.close(); }
 });

@@ -20,7 +20,7 @@ import { ROOT } from "./env.ts";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { FOREVER, NO_WAIT, TransactionError, type SpaceLike } from "phi-spaces";
+import { FOREVER, NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { hostname } from "node:os";
 import { classify } from "./llm-errors.ts";
 import type { ProviderReach } from "./providers.ts";
@@ -79,9 +79,9 @@ async function applyLimits(space: SpaceLike): Promise<void> {
 
 /** The admin's choices kept in the space, applied to the real models: the allowed models, on/off. */
 async function applyAdmin(space: SpaceLike): Promise<void> {
-	const models = (await space.readIfExists({ type: "ForumAdmin", fields: { key: "models" } }, NO_WAIT))?.fields as { allowed?: unknown } | undefined;
+	const models = (await peek(space, { type: "ForumAdmin", fields: { key: "models" } }))?.fields as { allowed?: unknown } | undefined;
 	setAllowedModels(Array.isArray(models?.allowed) ? models!.allowed.map(String) : null);
-	const llm = (await space.readIfExists({ type: "ForumAdmin", fields: { key: "llm" } }, NO_WAIT))?.fields as { on?: unknown } | undefined;
+	const llm = (await peek(space, { type: "ForumAdmin", fields: { key: "llm" } }))?.fields as { on?: unknown } | undefined;
 	setLlmOn(typeof llm?.on === "boolean" ? llm.on : true);
 }
 

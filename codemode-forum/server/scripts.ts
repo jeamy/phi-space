@@ -12,7 +12,7 @@
 //
 // This module holds no VM and loads nothing of pi-codemode: every process may import it.
 import { createHash, randomBytes } from "node:crypto";
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 
 const num = (name: string, dflt: number, min: number) => { const v = process.env[name]; if (v === undefined || v.trim() === "") return dflt; const n = Number(v); return Number.isFinite(n) && n >= min ? Math.floor(n) : dflt; };
 /** The limits of a run, each a variable: time (FORUM_SCRIPT_MS, 2000), the VM's memory (FORUM_SCRIPT_MEMORY_MB, 32),
@@ -38,7 +38,7 @@ export const scriptIdOf = (requestId: string) => `s${createHash("sha256").update
 
 /** Whether a sandbox that runs scripts is there now. */
 export async function scriptsOn(space: SpaceLike): Promise<boolean> {
-	return !!(await space.readIfExists({ type: "SandboxInfo", fields: { scripts: true } }, NO_WAIT));
+	return !!(await peek(space, { type: "SandboxInfo", fields: { scripts: true } }));
 }
 
 /** The program of a model's answer when it asks to run one (a first line RUN, then a fenced block); null when the

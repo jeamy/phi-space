@@ -9,7 +9,7 @@
 // the provider logins (seal.ts).
 //
 //   RoomGrant   one open room's key for one process: { session, procId, sealed, ts }, lease GRANT_LEASE_MS
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { loginKeys, open, seal, type Sealed } from "./seal.ts";
 import { roomCheck, setGrantSource } from "./sealed-space.ts";
 import type { ProcessInfo } from "./space.ts";
@@ -28,11 +28,11 @@ export function acceptGrants(procId: string): string {
 		const c = cache.get(session), now = Date.now();
 		if (c && c.until > now) return c.key;
 		let key: Buffer | null = null;
-		const g = (await space.readIfExists({ type: "RoomGrant", fields: { session, procId } }, NO_WAIT))?.fields as unknown as RoomGrant | undefined;
+		const g = (await peek(space, { type: "RoomGrant", fields: { session, procId } }))?.fields as unknown as RoomGrant | undefined;
 		if (g) {
 			try {
 				const k = Buffer.from(open(privateKey, g.sealed, grantAad(session, procId)), "base64");
-				const rc = (await space.readIfExists({ type: "RoomCrypt", fields: { session } }, NO_WAIT))?.fields as { check?: string } | undefined;
+				const rc = (await peek(space, { type: "RoomCrypt", fields: { session } }))?.fields as { check?: string } | undefined;
 				if (k.length === 32 && rc?.check === roomCheck(session, k)) key = k;
 			} catch { /* not for this process, or changed: no key */ }
 		}

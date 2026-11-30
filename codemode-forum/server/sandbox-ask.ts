@@ -3,7 +3,7 @@
 // sandbox process itself (and with it script-runner.ts and pi-codemode) is never imported by web, agents, model or
 // sources (tests/scripts.test.ts).
 import { createHash, randomBytes } from "node:crypto";
-import { NO_WAIT, type SpaceLike } from "phi-spaces";
+import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import type { PdfText } from "./pdf-extract.ts";
 
 /** Base64 characters a PdfPart holds. */
@@ -21,7 +21,7 @@ export const pdfWaitMs = () => Math.max(1000, Number(process.env.FORUM_PDF_WAIT_
 /** The sources process's side: hands a PDF to the sandbox and waits for its text. Null when no sandbox is there to
  *  read it, or none answered in time (the request is then withdrawn). */
 export async function askPdf(space: SpaceLike, session: string, bytes: Buffer, lim: { pages: number; textBytes: number }, waitMs = pdfWaitMs()): Promise<PdfResult["result"] | null> {
-	if (!(await space.readIfExists({ type: "SandboxInfo" }, NO_WAIT))) return null;
+	if (!(await peek(space, { type: "SandboxInfo" }))) return null;
 	const jobId = `pdf-${randomBytes(8).toString("hex")}`, data = bytes.toString("base64"), parts = Math.ceil(data.length / PDF_PART);
 	const ttl = waitMs + 120_000;
 	try {
