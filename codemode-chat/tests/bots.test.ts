@@ -357,54 +357,65 @@ t("a run with memory: each generation recalls what the ones before it reached, f
 	const srv = await startServer({ port: 0, bind: "127.0.0.1", judges: [{ host: "arena", arena: arena.address, workers: 2 }] });
 	try {
 		const post = (path: string, body: unknown) => fetch(srv.url + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-		assert.equal((await post("/api/sessions/mem1/task", { taskId: "beacon-insel-memory" })).status, 200);
-		assert.equal((await post("/api/sessions/mem1/run", { agents: 3, gens: 3, perAgent: 1, polish: 1, contenders: ["scripted"] })).status, 200);
-		let snap: any;
-		for (const end = Date.now() + 240_000; ;) {
-			const s = await (await fetch(srv.url + "/api/sessions/mem1")).json() as any;
-			snap = { ...s, ...(s.blocks.find((b: any) => b.blockId === s.current) ?? {}) };
-			if (snap.run && !snap.run.active && snap.contributions?.length >= 6 && snap.contributions.every((c: any) => c.ok !== null)) break;
-			if (Date.now() > end) throw new Error(`timeout: ${JSON.stringify([snap.run, snap.contributions?.map((c: any) => [c.author, c.gen, c.ok])])}`);
-			await new Promise((r) => setTimeout(r, 200));
+		// a scripted agent draws one of the task's four variants, and two of them reach nothing without a memory: in one run
+		// of eight the first generation leaves nothing to recall. Such a run is done again in another room. Only the
+		// verdicts decide that, never the memory or a freeze, so paths that get lost still fail below
+		let snap: any, room = "";
+		for (let n = 1; ; n++) {
+			room = `mem${n}`;
+			assert.equal((await post(`/api/sessions/${room}/task`, { taskId: "beacon-insel-memory" })).status, 200);
+			assert.equal((await post(`/api/sessions/${room}/run`, { agents: 3, gens: 3, perAgent: 1, polish: 1, contenders: ["scripted"] })).status, 200);
+			for (const end = Date.now() + 240_000; ;) {
+				const s = await (await fetch(`${srv.url}/api/sessions/${room}`)).json() as any;
+				snap = { ...s, ...(s.blocks.find((b: any) => b.blockId === s.current) ?? {}) };
+				if (snap.run && !snap.run.active && snap.contributions?.length >= 6 && snap.contributions.every((c: any) => c.ok !== null)) break;
+				if (Date.now() > end) throw new Error(`timeout: ${JSON.stringify([snap.run, snap.contributions?.map((c: any) => [c.author, c.gen, c.ok])])}`);
+				await new Promise((r) => setTimeout(r, 200));
+			}
+			const verdicts = (await srv.stack.space.readAll({ type: "CodeScore", fields: { session: room, gen: 1 } })).map((e: any) => e.fields);
+			assert.equal(verdicts.length, 3, "every agent of the first generation has its verdict");
+			if (verdicts.some((v: any) => v.passed > 0)) break;
+			assert.ok(n < 8, "eight first generations in a row reached nothing: that is not the draw");
 		}
 		assert.equal(snap.task.memory, true);
 		const space = srv.stack.space;
-		const freezes = (await space.readAll({ type: "MemoryFreeze", fields: { session: "mem1" } })).map((e: any) => e.fields).sort((a: any, b: any) => a.freezeId.localeCompare(b.freezeId));
+		const freezes = (await space.readAll({ type: "MemoryFreeze", fields: { session: room } })).map((e: any) => e.fields).sort((a: any, b: any) => a.freezeId.localeCompare(b.freezeId));
 		assert.ok(freezes.length >= 2, JSON.stringify(freezes.map((f: any) => f.freezeId)));
 		assert.deepEqual(freezes[0].memoryIds, [], "the first generation recalls nothing");
 		assert.ok(freezes[1].memoryIds.length > 0, "the second recalls what the first reached");
 		// every candidate carries its generation's freeze; the first generation's verdicts cover nothing (its own paths
 		// came in while it was judged), the second's cover H6
-		const scores = (await space.readAll({ type: "CodeScore", fields: { session: "mem1" } })).map((e: any) => e.fields);
+		const scores = (await space.readAll({ type: "CodeScore", fields: { session: room } })).map((e: any) => e.fields);
 		const byGen = (g: number) => snap.contributions.filter((c: any) => c.gen === g);
 		assert.ok(byGen(1).length && byGen(1).every((c: any) => c.coverage === 0), JSON.stringify(byGen(1).map((c: any) => c.coverage)));
 		assert.ok(byGen(2).length && byGen(2).every((c: any) => c.coverage > 0), JSON.stringify(byGen(2).map((c: any) => c.coverage)));
 		assert.ok(scores.length >= 6);
-		const memories = await space.readAll({ type: "PlanMemory", fields: { session: "mem1" } });
+		const memories = await space.readAll({ type: "PlanMemory", fields: { session: room } });
 		assert.ok(memories.length >= 3 && memories.every((e: any) => /^S\d$/.test(e.fields.episode)), "only shown episodes, each path once");
 		// the memory view
-		const view = await (await fetch(`${srv.url}/api/sessions/mem1/memory/${snap.current}`)).json() as any;
+		const view = await (await fetch(`${srv.url}/api/sessions/${room}/memory/${snap.current}`)).json() as any;
 		assert.equal(view.memories.length, memories.length);
 		assert.ok(view.rooms.length >= 3);
 		// a contribution by hand gets a freeze of its own, of the memory as it stands
-		const own = await (await post("/api/sessions/mem1/code", { author: "hand", source: mRecaller })).json() as any;
-		const cand = (await space.readAll({ type: "CodeCandidate", fields: { session: "mem1", candidateId: own.candidateId } }))[0]
-			?? (await space.readAll({ type: "CodeJudging", fields: { session: "mem1", candidateId: own.candidateId } }))[0]
-			?? (await space.readAll({ type: "CodeScore", fields: { session: "mem1", candidateId: own.candidateId } }))[0];
+		const own = await (await post(`/api/sessions/${room}/code`, { author: "hand", source: mRecaller })).json() as any;
+		const cand = (await space.readAll({ type: "CodeCandidate", fields: { session: room, candidateId: own.candidateId } }))[0]
+			?? (await space.readAll({ type: "CodeJudging", fields: { session: room, candidateId: own.candidateId } }))[0]
+			?? (await space.readAll({ type: "CodeScore", fields: { session: room, candidateId: own.candidateId } }))[0];
 		void cand;
-		const mine = (await space.readAll({ type: "MemoryFreeze", fields: { session: "mem1", freezeId: `c-${own.candidateId}` } }))[0] as any;
+		const mine = (await space.readAll({ type: "MemoryFreeze", fields: { session: room, freezeId: `c-${own.candidateId}` } }))[0] as any;
 		assert.ok(mine && mine.fields.memoryIds.length === memories.length);
 		// deleting the block takes memory and freezes along
 		for (const end = Date.now() + 60_000; ;) {
-			const s = await (await fetch(srv.url + "/api/sessions/mem1")).json() as any;
+			const s = await (await fetch(`${srv.url}/api/sessions/${room}`)).json() as any;
 			const b = s.blocks.find((x: any) => x.blockId === s.current);
 			if (b.contributions.every((c: any) => c.ok !== null)) break;
 			if (Date.now() > end) throw new Error("the hand contribution was not judged");
 			await new Promise((r) => setTimeout(r, 200));
 		}
-		assert.equal((await post("/api/sessions/mem1/delete", { blockId: snap.current })).status, 200);
-		assert.equal(await space.count({ type: "PlanMemory" }), 0);
-		assert.equal(await space.count({ type: "MemoryFreeze" }), 0);
+		const left = () => Promise.all(["PlanMemory", "MemoryFreeze"].map((type) => space.count({ type, fields: { session: room } })));
+		assert.ok((await left()).every((n) => n > 0), "there is something to delete");
+		assert.equal((await post(`/api/sessions/${room}/delete`, { blockId: snap.current })).status, 200);
+		assert.deepEqual(await left(), [0, 0]);
 	} finally { await srv.close(); await arena.close(); process.env.CODEMODE_ARENA = ""; }
 });
 
