@@ -18,7 +18,7 @@ Registration is opened last. Opened first, every stranger would get the day's al
 | 3 ✓ | Runs on the starter's credentials: the run form offers only the models the starter reaches, the calls carry the starter, the model process resolves that person's credentials and never falls back to the operator's for a non-admin; the shared call gate counted per payer | a run of three models on B's keys; B's day allowance not touched by calls on B's own key, the run's budget still holds; the operator's 500 calls a day not used by B. Done (2026-11-29): section 2.1 |
 | 4 ✓ | The other costs: web search, PDF sandbox, storage (decision 3) | each limit at its edge for a non-admin. Done (2026-11-30): no web search, 20 rooms and one more, the uploaded documents at their last byte and last document (`tests/own-access.test.ts`); pictures and PDF pages as before (`tests/images.test.ts`, `tests/workspace-files.test.ts`). Also the places for runs: section 2.2. What persons store in total: section 2.4 |
 | 5 (code ✓) | Registration: the realm, the "Create account" link (`prompt=create` through the existing PKCE flow of `server/oidc.ts`), what spaces-files shows an unknown account | a new account signs up from the forum's sign-in page and lands back signed in, with no rooms and no model access; on spaces-files the same account gets the no-tenant refusal, no home. Checked locally (2026-11-30): section 3.1. On big it is opened by the person, after phase 6's deploy |
-| 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task. The help is written, and phases 1 to 5 are on big (e98f1b7, 2026-11-30; web, agents, model, sources; nano unchanged) with `FORUM_REGISTER` unset. Checked there: the containers are up, the page answers, the API without a session answers 401 and the login has no `prompt=create`. Registration is open since 2026-11-30: the person turned the realm's switch on with `kcadm`, then `FORUM_REGISTER=1` was set and the web container recreated; the forum's link leads to Keycloak's registration form. Open, for the person: the test account with its key and a small run |
+| 6 | Help DE and EN: registration, "My model access", where keys are kept and who could read them; deploy on big | the articles; on big: a test account registers, adds a key, runs a small task. The help is written, and phases 1 to 5 are on big (e98f1b7, 2026-11-30; web, agents, model, sources; nano unchanged) with `FORUM_REGISTER` unset. Checked there: the containers are up, the page answers, the API without a session answers 401 and the login has no `prompt=create`. Registration is open since 2026-11-30: the person turned the realm's switch on with `kcadm`, then `FORUM_REGISTER=1` was set and the web container recreated; the forum's link leads to Keycloak's registration form. The storage limit (section 2.4) is on big since 2026-11-30 (27dd72d). Open, for the person: the test account with its key and a small run |
 
 ## 2. Credentials per person (phases 2 and 3)
 
@@ -145,8 +145,10 @@ account with pictures could have filled it. So for rooms whose owner is not an a
 - **Shown** to each person under "My model access".
 - **Evidence:** `tests/storage.test.ts` (4 tests) and the model process's refusal in `tests/own-access.test.ts`.
   Forum 189 of 189, on the Rust space server 189 of 189, encrypted 186 and 3 skipped; typecheck of the forum; root
-  checks (24 tests of the shared copies, layering, root scripts, imports, branding) clean. Not deployed yet; the line
-  under "My model access" was not looked at in a browser.
+  checks (24 tests of the shared copies, layering, root scripts, imports, branding) clean. On big since 2026-11-30
+  (27dd72d; web, agents, model, sources; nano unchanged; nothing ran before the restart): all four run the new image,
+  web and model use 8 and 44 MiB, the page answers, and the API without a session answers 401. Not checked there: a
+  refusal. The line under "My model access" was not looked at in a browser.
 
 ## 3. Registration (phase 5)
 
