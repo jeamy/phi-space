@@ -721,6 +721,9 @@ who was affected and what operators have to do. It is published only once the fi
 
 **Changed**
 
+- The `pdf` worker starts again after its container was stopped, restarted or recreated (`5f1a241`). Since `99d2c6d` it failed if
+  its predecessor had left its socket in the volume, so PDFs could not be read and scripts could not run.
+  *Operators:* update the image and recreate `pdf`. If it keeps restarting with `EADDRINUSE`, the update fixes it.
 - If a model asks to run a script in a language other than JavaScript, the script is not run and the model is told why.
   Before, it ran as JavaScript and failed (`99d2c6d`).
 - Looking up entries leaves no request records in the store, such as at sign-in or for the list of rooms (`e69d7bc`).
