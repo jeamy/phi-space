@@ -240,8 +240,9 @@ export async function startJudgeHost(o: { space?: string; judges?: number; cm?: 
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const judge = await startJudgeHost();
-	console.log(`[judge] ${hostFacts().name}: judging from ${process.env.CODEMODE_SPACE || "unix:/tmp/codemode-space.sock"}`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 3000).unref(); await judge.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[judge] ${hostFacts().name}: judging from ${process.env.CODEMODE_SPACE || "unix:/tmp/codemode-space.sock"}`);
 }
