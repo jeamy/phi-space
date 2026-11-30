@@ -5,7 +5,7 @@
 // user can write nowhere: the root file system is read-only, /tmp and /dev/shm are the worker's alone, the socket's
 // directory is the forum's user's alone, and shared memory, semaphores and message queues are switched off.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, unlinkSync } from "node:fs";
 
 const FIRST_UID = 20_001;
 /** Starts a job's program: its user has at most so many processes and threads (node alone has about a dozen), so that
@@ -84,4 +84,10 @@ export function asOwner<T>(uid: number, fn: () => T): T {
 	process.setegid!(uid);
 	process.seteuid!(uid);
 	try { return fn(); } finally { process.seteuid!(0); process.setegid!(0); }
+}
+
+/** Removes the socket a worker before this one left (it has none when it was ended cleanly). Not asked with existsSync:
+ *  that asks for the real user, here the container's root, who may not look into the directory, and says no. */
+export function removeSocket(path: string): void {
+	try { unlinkSync(path); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
 }

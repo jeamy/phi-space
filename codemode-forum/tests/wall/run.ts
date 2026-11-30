@@ -87,6 +87,14 @@ try {
 	const pdf = as(1000, "node", "--no-warnings", "--experimental-strip-types", "-e", `import("/opt/phi-spaces/codemode-forum/server/isolate.ts").then(async (m) => { for (let i = 0; i < 6; i++) console.log((await m.askWorker("/run/pdf/pdf.sock", Buffer.from("no pdf"), { pages: 3, textBytes: 1000 }, 15000)).code); process.exit(); });`).out;
 	check("the worker goes on reading PDFs, one job after the other", pdf === Array(6).fill("broken").join("\n"), pdf);
 
+	const starts = () => docker(["logs", NAME]).out.split("isolated by contained").length - 1;
+	for (const how of [["kill", "start"], ["restart"]]) {
+		const before = starts();
+		for (const cmd of how) docker([cmd, NAME]);
+		for (const end = Date.now() + 15_000; Date.now() < end && starts() === before; ) await wait(200);
+		check(`after docker ${how.join(" and ")} the worker is there again`, starts() > before, docker(["logs", "--tail", "8", NAME]).out);
+	}
+
 	if (quick) console.log("skipped the script and the PDF test over this worker");
 	else for (const [file, name] of [["scripts", "in the containers' way"], ["workspace-files", "the pdf worker of the containers"]] as const) {
 		const r = spawnSync(process.execPath, ["--no-warnings", "--experimental-strip-types", "--import", "./tests/test-env.ts", "--test", "--test-reporter=tap", `--test-name-pattern=${name}`, `tests/${file}.test.ts`], { cwd: ROOT, encoding: "utf8", timeout: 240_000, env: { ...process.env, FORUM_TEST_WORKER: join(dir, "run", "pdf.sock") } });

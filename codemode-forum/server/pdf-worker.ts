@@ -11,14 +11,14 @@
 // what a job left, it ends, and its container starts afresh.
 //
 //   FORUM_PDF_WORKER=/run/pdf/pdf.sock node --experimental-strip-types server/pdf-worker.ts
-import { chmodSync, existsSync, unlinkSync } from "node:fs";
+import { chmodSync } from "node:fs";
 import net from "node:net";
 import { networkInterfaces } from "node:os";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PDF_LIMITS } from "./pdf-extract.ts";
 import { extractIsolated, namespaces, spawnIsolated, VM_READS, type Isolation } from "./isolate.ts";
-import { asOwner, JobUsers, wallProblem } from "./job-users.ts";
+import { asOwner, JobUsers, removeSocket, wallProblem } from "./job-users.ts";
 import { PDF_MAX_BYTES } from "./sandbox-ask.ts";
 
 /** The user of the socket: the one the sandbox process runs as (node, in the image). */
@@ -56,7 +56,7 @@ export function startPdfWorker(path: string, o: { timeoutMs?: number; memoryMb?:
 	const problem = way.mode === "contained" ? wallProblem(dirname(path)) : null;
 	if (problem) throw new Error(`the pdf worker cannot keep its jobs apart: ${problem}`);
 	const asSocketOwner = <T>(fn: () => T): T => (way.mode === "contained" ? asOwner(SOCKET_UID, fn) : fn());
-	asSocketOwner(() => { if (existsSync(path)) unlinkSync(path); });
+	asSocketOwner(() => removeSocket(path));
 	let running = 0;
 	const at = o.at ?? 2;
 	// more users than jobs at once: one is cleared while the next job runs as another
