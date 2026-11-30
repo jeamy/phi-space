@@ -8,6 +8,8 @@ import { FilesService, tenantAlias } from "../server/service.ts";
 import { serveHttp } from "../server/http.ts";
 import { hashPassword, LOCAL_ISSUER } from "../server/passwords.ts";
 import { T } from "../server/schema.ts";
+import { canMake, holdsRoot, levels, lookAt, makeFolders, unreached, withRoots, type Ask, type Call, type Reply } from "../client/folders.ts";
+import { FILE_OPS, ADMIN_OPS, CONSENT_OPS, runOp } from "../server/wire.ts";
 import { Browser, freePort } from "./support/browser.ts";
 
 const code = (c: string) => (e: Error & { code?: string }) => { assert.equal(e.code, c, e.message); return true; };
@@ -114,6 +116,82 @@ test("an existing agent: grants only; disabled refused; its actor ID under anoth
 	} finally { await s.close(); }
 });
 
+/** The page's calls, as one person. `seen`: the operations it made. */
+const callAs = (s: FilesService, h: string, seen: string[] = []): Call => async <V>(op: string, args: Record<string, unknown>) => { seen.push(op); return await runOp({ ...FILE_OPS, ...ADMIN_OPS, ...CONSENT_OPS, issueOperationIds: async (x, y, a) => x.issueOperationIds(y, a.count as number) }, s, h, op, args) as Reply<V>; };
+const ask = (workspace: string, path: string, relation: Ask["relation"] = "editor", on = true): Ask => ({ workspace, path, relation, on });
+
+test("a missing folder: found without a write, made level by level with the person's own rights, then granted", async () => {
+	const { s, lea, max, id, counts } = await tenant();
+	try {
+		const before = await counts(), seen: string[] = [], call = callAs(s, lea, seen);
+		assert.deepEqual(levels("a/b/c"), ["a", "a/b", "a/b/c"]);
+		assert.deepEqual(levels(""), []);
+		const deep = ask("sky", "plan/app/docs");
+		assert.deepEqual(await lookAt(call, deep), { is: "missing", paths: ["plan/app", "plan/app/docs"] });
+		assert.deepEqual(await lookAt(call, ask("sky", "plan")), { is: "there" });
+		assert.deepEqual(await lookAt(call, ask("sky", "")), { is: "there" });
+		assert.deepEqual(await lookAt(call, ask("notes", "x")), { is: "noWorkspace" }, "max's workspace reads like one that is not there");
+		assert.equal((await lookAt(call, ask("sky", "plan/brief.md"))).is, "refused", "a file");
+		assert.equal((await lookAt(call, ask("sky", "plan/../x"))).is, "refused");
+		assert.ok(seen.every((op) => op === "listPage"), "looking writes nothing");
+		assert.deepEqual(await counts(), before);
+		// made only for a folder to edit, never in a mount
+		const gone = { is: "missing" as const, paths: ["x"] };
+		assert.deepEqual([canMake(deep, gone), canMake(ask("sky", "x", "viewer"), gone), canMake(ask("@docs", "x"), gone), canMake(deep, { is: "there" }), canMake(deep, undefined)], [true, false, false, false, false]);
+
+		// one level is there meanwhile: no failure, and not counted as made
+		await s.mkdir(lea, "sky", "plan/app", await id(lea));
+		assert.deepEqual(await makeFolders(call, "sky", ["plan/app", "plan/app/docs"]), { made: ["plan/app/docs"] });
+		assert.deepEqual(await lookAt(call, deep), { is: "there" });
+		const made = await counts();
+		assert.deepEqual(made, { ...before, nodes: before.nodes + 2 }, "no agent and no grant: refusing after this leaves the folders alone");
+		await assert.rejects(s.login("acme", "agent", WHO), code("unauthenticated"));
+		// where a level cannot be made it stops, and says which
+		const stopped = await makeFolders(call, "sky", ["plan/brief.md", "plan/brief.md/x", "plan/brief.md/x/y"]);
+		assert.deepEqual([stopped.made, stopped.failed?.path], [[], "plan/brief.md/x"]);
+
+		// an editor makes a folder, but the grant still needs its owner
+		const asMax = callAs(s, max);
+		assert.deepEqual(await makeFolders(asMax, "sky", ["plan/max"]), { made: ["plan/max"] });
+		await assert.rejects(s.consentAgent(max, HOST, AGENT, [{ workspace: "sky", path: "plan/max", relation: "editor" }], await id(max)), code("permissionDenied"));
+		assert.equal((await counts()).relations, before.relations);
+		// a viewer makes nothing; a folder hidden from the person reads as missing, and its name is taken
+		await s.grant(lea, "lea", ".", "viewer", { kind: "user", id: "max" }, await id(lea));
+		assert.equal((await makeFolders(asMax, "lea", ["x"])).failed?.path, "x");
+		await s.mkdir(lea, "sky", "secret", await id(lea));
+		await s.restrict(lea, "sky", "secret", await id(lea));
+		assert.deepEqual(await lookAt(asMax, ask("sky", "secret")), { is: "missing", paths: ["secret"] });
+		assert.deepEqual(await makeFolders(asMax, "sky", ["secret"]), { made: [] });
+		assert.deepEqual(await lookAt(asMax, ask("sky", "secret")), { is: "missing", paths: ["secret"] });
+	} finally { await s.close(); }
+});
+
+test("a folder in a workspace: the page says that the agent does not reach it, and proposes read on the root unticked", async () => {
+	const { s, lea, max, id } = await tenant();
+	try {
+		const none = new Set<string>(), plan = ask("sky", "plan"), root = { ...ask("sky", "", "viewer", false), extra: true as const };
+		assert.deepEqual(withRoots([plan], none), [plan, root]);
+		assert.deepEqual(unreached([plan, root], none), ["sky"], "proposed is not granted");
+		assert.deepEqual(unreached([plan, { ...root, on: true }], none), []);
+		assert.deepEqual(withRoots([plan, { ...root, on: true }], none), [plan, { ...root, on: true }], "the person's tick stays");
+		// gone once no ticked folder needs it, the root is named by the application or the person, or the agent holds it
+		assert.deepEqual(withRoots([{ ...plan, on: false }, { ...root, on: true }], none), [{ ...plan, on: false }]);
+		const named = ask("sky", "", "viewer", false);
+		assert.deepEqual(withRoots([plan, named, root], none), [plan, named]);
+		assert.deepEqual(unreached([plan, named], none), ["sky"], "named but not ticked: still said");
+		assert.deepEqual(withRoots([plan, root], new Set(["sky"])), [plan]);
+		assert.deepEqual([withRoots([ask("sky", "")], none).length, unreached([ask("sky", "")], none).length], [1, 0]);
+
+		// what the page says is how the service decides
+		const reach = async () => { const a = (await s.login("acme", "agent", WHO)).handle; try { await s.write(a, "sky", `plan/${Date.now()}.md`, Buffer.from("x"), 0, await id(a)); return true; } catch (e) { assert.equal((e as { code?: string }).code, "notFound"); return false; } };
+		await s.consentAgent(lea, HOST, AGENT, [{ workspace: "sky", path: "plan", relation: "editor" }], await id(lea));
+		assert.deepEqual([await reach(), await holdsRoot(callAs(s, lea), "sky", AGENT)], [false, false]);
+		await s.consentAgent(lea, HOST, AGENT, [{ workspace: "sky", path: ".", relation: "viewer" }], await id(lea));
+		assert.deepEqual([await reach(), await holdsRoot(callAs(s, lea), "sky", AGENT)], [true, true]);
+		assert.equal(await holdsRoot(callAs(s, max), "sky", AGENT), false, "only an owner may look");
+	} finally { await s.close(); }
+});
+
 test("the consent page: served under its policy; a sign-in started there returns to it, nowhere else; the call from the browser", async () => {
 	const svc = await FilesService.open({ dataDir: null, stateDir: null, blobDir: null });
 	await svc.createTenant("acme", { actorId: "lea", homeName: "lea", issuer: LOCAL_ISSUER, subject: "lea" });
@@ -130,6 +208,9 @@ test("the consent page: served under its policy; a sign-in started there returns
 		assert.match(page.body, /src="\/app\/link\.ts\?v=/);
 		assert.match(String(page.headers["content-security-policy"]), /script-src 'self'/);
 		assert.equal((await b.request("GET", "/app/link.ts")).status, 200);
+		const folders = await b.request("GET", "/client/folders.ts");
+		assert.equal(folders.status, 200);
+		assert.doesNotMatch(folders.body, /export type/);
 		const form = await b.request("GET", `/auth/login?tenant=acme&next=${encodeURIComponent(ask)}`);
 		assert.match(form.body, /name="next" value="\/link\?tenant=acme&#38;host=/);
 		const next = `&tenant=acme&next=${encodeURIComponent(ask)}`;

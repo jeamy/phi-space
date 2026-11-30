@@ -139,3 +139,5 @@ main.note.consent { max-width: 34rem; }
 .consent-add { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 10px 0; }
 .consent-add input { flex: 1 1 9rem; }
 .consent-note { color: var(--muted); font-size: 12.5px; }
+.consent-list .consent-note { margin: 4px 0; }
+.consent-reach { border-left: 3px solid var(--danger); padding-left: 8px; overflow-wrap: anywhere; }

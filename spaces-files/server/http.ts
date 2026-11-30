@@ -64,6 +64,7 @@ const ASSETS: Record<string, string> = {
 	"/app/i18n.ts": "web/i18n.ts",
 	"/app/palettes.ts": "web/palettes.ts",
 	"/app/link.ts": "web/link.ts",
+	"/client/folders.ts": "client/folders.ts",
 };
 
 /** A hash of the page's files: the HTML names them with ?v=<this>, so a cache in front (a CDN that keeps stylesheets
