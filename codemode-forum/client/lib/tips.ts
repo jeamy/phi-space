@@ -436,8 +436,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	roomlink: {
 		text: {
-			de: "Verbindet den Raum über seinen eigenen Agenten mit Ordnern in spaces-files. Was er sieht, entscheiden die Besitzer der Ordner.",
-			en: "Links the room to folders in spaces-files through its own agent. What it sees is decided by the folders' owners.",
+			de: "Freiwillig: Verbindet den Raum über seinen eigenen Agenten mit Ordnern in spaces-files. Was er sieht, entscheiden die Besitzer der Ordner.",
+			en: "Optional: links the room to folders in spaces-files through its own agent. What it sees is decided by the folders' owners.",
 		},
 		article: "help.topic.material", anchor: "link",
 	},

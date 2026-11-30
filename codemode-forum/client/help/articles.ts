@@ -38,6 +38,8 @@ Nach dieser Seite weißt du, wofür FORUM da ist, welche vier Orte die Seite hat
 
 In FORUM arbeiten du und mehrere KI-[Modelle](help.topic.words#model) gemeinsam einen Plan aus. Du schreibst den [Auftrag](help.topic.words#brief): wofür der Plan ist und was er leisten muss. Die Modelle besprechen ihn, schreiben den Plan, prüfen einander und stimmen ab. Du beantwortest ihre Fragen und entscheidest am Ende.
 
+**FORUM funktioniert auch ohne [Workspace](help.topic.words#workspace).** Den brauchst du nur, wenn ein Raum Dateien aus FILES lesen oder sein Ergebnis dort speichern soll, siehe [Ohne Workspace arbeiten](help.topic.forum_and_files#without).
+
 Wie du anfängst, steht in [Dein erster Plan in sechs Schritten](help.topic.first_plan#overview).
 
 ## Die vier Orte {#places}
@@ -71,6 +73,8 @@ Die Seite, die FORUM vorher hatte, bleibt unter /expert erreichbar: mit dem Stan
 After this page you know what FORUM is for, which four places the page has and which three parts a [room](help.topic.words#room) has.
 
 In FORUM you and several AI [models](help.topic.words#model) work out a plan together. You write the [brief](help.topic.words#brief): what the plan is for and what it must achieve. The models discuss it, write the plan, check each other and vote. You answer their questions and decide in the end.
+
+**FORUM works without a [workspace](help.topic.words#workspace) too.** You need one only if a room is to read files from FILES or save its result there, see [Working without a workspace](help.topic.forum_and_files#without).
 
 How to begin is in [Your first plan in six steps](help.topic.first_plan#overview).
 
@@ -278,7 +282,7 @@ Soll nur, wer im Raum ist, seinen Inhalt lesen können, verschlüsselst du den R
 
 ## 3 Einen Workspace verbinden {#workspace}
 
-Soll der Plan auf Material aufbauen, etwa Anforderungen, Tabellen, Notizen oder Bilder, verbindest du den Raum mit Ordnern in spaces-files. Das kann nur, wem der Raum gehört. Der Schritt ist freiwillig: Ohne ihn gibst du Dokumente direkt der Aufgabe mit (Schritt 4). Verbinde den Raum vor dem Anlegen der Aufgabe, denn die Aufgabe nimmt ihre Kopie beim Anlegen.
+Soll der Plan auf Material aufbauen, etwa Anforderungen, Tabellen, Notizen oder Bilder, verbindest du den Raum mit Ordnern in spaces-files. Das kann nur, wem der Raum gehört. **Der Schritt ist freiwillig, FORUM funktioniert auch ohne Workspace** ([Ohne Workspace arbeiten](help.topic.forum_and_files#without)): Ohne ihn gibst du Dokumente direkt der Aufgabe mit (Schritt 4). Verbinde den Raum vor dem Anlegen der Aufgabe, denn die Aufgabe nimmt ihre Kopie beim Anlegen.
 
 **Vorher in FILES (spaces-files):** FILES ist eine eigene Anwendung. Dort muss es den Workspace schon geben, und die Person, die ihn freigibt, braucht dort ein Konto und muss die Ordner besitzen. Konten und Workspaces legt die Verwaltung von FILES an; mit dem Konto kommt auch ein eigener Workspace, das Home. Ordner legt an, wer dort bearbeiten darf. FORUM legt keine Workspaces an. „FILES öffnen“ im Bereich „Workspace“ bringt dich hin, wenn der Betrieb die Adresse eingestellt hat.
 
@@ -404,7 +408,7 @@ If only the people in the room should be able to read its contents, encrypt the 
 
 ## 3 Linking a workspace {#workspace}
 
-When the plan is to build on material, such as requirements, spreadsheets, notes or pictures, you link the room to folders in spaces-files. Only the room's owner can. The step is optional: without it you give documents to the task directly (step 4). Link the room before you create the task, because the task takes its copy when it is created.
+When the plan is to build on material, such as requirements, spreadsheets, notes or pictures, you link the room to folders in spaces-files. Only the room's owner can. **The step is optional; FORUM works without a workspace too** ([Working without a workspace](help.topic.forum_and_files#without)): without it you give documents to the task directly (step 4). Link the room before you create the task, because the task takes its copy when it is created.
 
 **First, in FILES (spaces-files):** FILES is a separate application. The workspace must already be there, and the person who shares it needs an account there and must own the folders. The administrators of FILES create accounts and workspaces; with the account comes a workspace of its own, the home. Whoever may edit somewhere can create folders there. FORUM creates no workspaces. "Open FILES" in the part "Workspace" takes you there, if the operators have set its address.
 
@@ -510,9 +514,17 @@ The plan is carried out outside FORUM. FORUM writes the plan, no code, and write
 
 Nach dieser Seite weißt du, was FORUM und FILES miteinander zu tun haben, wer was anlegt und wie du einen [Raum](help.topic.words#room) mit einem [Workspace](help.topic.words#workspace) verbindest.
 
-FORUM und FILES (spaces-files, in der Hilfe auch „die Dateien“) sind **zwei getrennte Anwendungen**. In FORUM entsteht der Plan. In FILES liegen Dateien, und dort steht, wer sie lesen und ändern darf. FORUM braucht FILES nicht: Ohne Workspace gibst du Dokumente direkt der Aufgabe mit und lädst das Ergebnis herunter.
+FORUM und FILES (spaces-files, in der Hilfe auch „die Dateien“) sind **zwei getrennte Anwendungen**. In FORUM entsteht der Plan. In FILES liegen Dateien, und dort steht, wer sie lesen und ändern darf.
+
+**FORUM funktioniert auch ganz ohne FILES und ohne Workspace.** Einen Workspace verbindest du nur, wenn du ihn brauchst.
 
 Der Bereich **Dateien** in einem Raum ist nicht FILES. Er zeigt das Material der Aufgabe, und dazu gehört auch die Kopie aus FILES.
+
+## Ohne Workspace arbeiten {#without}
+
+Alle Läufe, Abstimmungen und [Fassungen](help.topic.words#version) gehen auch ohne Workspace. Dokumente (.md, .txt, .csv, .json, .yaml) und Bilder gibst du direkt der Aufgabe mit, das Ergebnis lädst du herunter. Ein Konto in FILES brauchst du dafür nicht. Ohne Workspace gibt es nur das nicht: Material aus FILES mitnehmen, Dateien (auch PDFs) in den Projektordner hochladen, dort speichern und von dort wieder laden.
+
+Im geführten Weg wählst du „Ohne Workspace weiter“. Außerhalb davon lässt du den Bereich „Workspace“ einfach leer. Verbinden kannst du den Raum auch später; Material aus FILES bekommen dann aber erst neue Aufgaben.
 
 ## Was gehört wohin {#apps}
 
@@ -618,9 +630,17 @@ Die [Modelle](help.topic.words#model) sprechen nie mit FILES. Sie lesen aus der 
 
 After this page you know what FORUM and FILES have to do with each other, who creates what, and how to link a [room](help.topic.words#room) to a [workspace](help.topic.words#workspace).
 
-FORUM and FILES (spaces-files, also just "Files" in this help) are **two separate applications**. In FORUM the plan is written. FILES keeps files, and it says who may read and change them. FORUM does not need FILES: without a workspace you give documents to the task directly and download the result.
+FORUM and FILES (spaces-files, also just "Files" in this help) are **two separate applications**. In FORUM the plan is written. FILES keeps files, and it says who may read and change them.
+
+**FORUM also works entirely without FILES and without a workspace.** You link a workspace only if you need one.
 
 The part **Files** of a room is not FILES. It shows the task's material, which includes the copy from FILES.
+
+## Working without a workspace {#without}
+
+All runs, votes and [versions](help.topic.words#version) work without a workspace too. You give documents (.md, .txt, .csv, .json, .yaml) and pictures to the task directly and download the result. You need no account in FILES for that. Only these need a workspace: taking material from FILES, uploading files (PDFs too) into the project [folder](help.topic.words#folder), saving there and loading from there again.
+
+In the guided path you choose "Go on without a workspace". Outside it, just leave the part "Workspace" empty. You can link the room later too, but only new tasks then get material from FILES.
 
 ## What belongs where {#apps}
 
@@ -1766,7 +1786,7 @@ Excerpts of the sources are part of the calls to the chosen models and so go to 
 		body: {
 			de: `## Überblick {#overview}
 
-Ein [Raum](help.topic.words#room) kann Material aus einem [Workspace](help.topic.words#workspace) in spaces-files lesen: Anforderungen, Tabellen, Notizen, Bilder. Dafür hat jeder Raum dort einen eigenen Agenten. Was dieser Agent sieht, entscheiden die Besitzerinnen und Besitzer der [Ordner](help.topic.words#folder), nicht FORUM. Wer sieht was, steht in [Wer sieht was](help.topic.who_sees_what#overview). Wie beide Anwendungen zusammenhängen, mit Beispielen und allen Schritten, steht in [FORUM und FILES](help.topic.forum_and_files#overview).
+Ein [Raum](help.topic.words#room) kann Material aus einem [Workspace](help.topic.words#workspace) in spaces-files lesen: Anforderungen, Tabellen, Notizen, Bilder. Dafür hat jeder Raum dort einen eigenen Agenten. Was dieser Agent sieht, entscheiden die Besitzerinnen und Besitzer der [Ordner](help.topic.words#folder), nicht FORUM. Wer sieht was, steht in [Wer sieht was](help.topic.who_sees_what#overview). **Das ist freiwillig: FORUM funktioniert auch ohne Workspace**, siehe [Ohne Workspace arbeiten](help.topic.forum_and_files#without). Wie beide Anwendungen zusammenhängen, mit Beispielen und allen Schritten, steht in [FORUM und FILES](help.topic.forum_and_files#overview).
 
 ## Verbinden {#link}
 
@@ -1818,7 +1838,7 @@ Ein Bild der Kopie zeigt die Seite so, wie es jetzt im Workspace liegt; die Mode
 Nimmt jemand die Freigabe in spaces-files zurück, scheitert die nächste Kopie mit dem Grund. Eine Kopie, die eine Aufgabe schon genommen hat, bleibt bei ihr, bis die Aufgabe oder der Raum gelöscht wird. **Verbindung lösen** trennt den Raum; seine Aufgaben behalten ihre Kopien. Die Rechte des Agenten in FILES bleiben dabei, bis sie dort jemand entzieht. Siehe [Rechte zurücknehmen](help.topic.forum_and_files#revoke).`,
 			en: `## Overview {#overview}
 
-A [room](help.topic.words#room) can read material from a [workspace](help.topic.words#workspace) in spaces-files: requirements, spreadsheets, notes, pictures. For that each room has an agent of its own there. What that agent sees is decided by the owners of the [folders](help.topic.words#folder), not by FORUM. Who sees what is in [Who sees what](help.topic.who_sees_what#overview). How the two applications belong together, with examples and every step, is in [FORUM and FILES](help.topic.forum_and_files#overview).
+A [room](help.topic.words#room) can read material from a [workspace](help.topic.words#workspace) in spaces-files: requirements, spreadsheets, notes, pictures. For that each room has an agent of its own there. What that agent sees is decided by the owners of the [folders](help.topic.words#folder), not by FORUM. Who sees what is in [Who sees what](help.topic.who_sees_what#overview). **This is optional: FORUM works without a workspace too**, see [Working without a workspace](help.topic.forum_and_files#without). How the two applications belong together, with examples and every step, is in [FORUM and FILES](help.topic.forum_and_files#overview).
 
 ## Linking {#link}
 
