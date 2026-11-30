@@ -178,10 +178,13 @@ export class RoomKeeper {
 	/** A person made their key: a box in every open room of theirs. */
 	async boxOpenRooms(): Promise<void> { for (const room of [...this.#open.keys()]) await this.boxForPeople(room); }
 
+	/** The grants of a room that is open with this key; a room closed meanwhile gets none. */
+	#grant(room: string, key: Buffer): Promise<void> { return this.#granter.grant(room, key, () => this.#open.get(room)?.key.equals(key) === true); }
+
 	async #hold(room: string, key: Buffer, reseal = true): Promise<void> {
 		this.#open.set(room, { key, seen: Date.now() });
 		holdRoomKey(room, key);
-		await this.#granter.grant(room, key);
+		await this.#grant(room, key);
 		await this.boxForPeople(room);
 		// a rewriting that was cut off goes on (in the background: the unlock does not wait for it)
 		// (cut off again when the room closes or the process stops: no error then)
@@ -191,8 +194,10 @@ export class RoomKeeper {
 	/** Closes the rooms nobody asked for within FORUM_ROOM_OPEN_S and that are not busy; renews the others' grants. */
 	async sweep(): Promise<void> {
 		for (const [room, r] of [...this.#open]) {
-			if (Date.now() - r.seen > roomOpenMs() && !(await this.#busy(room))) { await this.close(room); continue; }
-			await this.#granter.grant(room, r.key);
+			const idle = () => Date.now() - r.seen > roomOpenMs();
+			// (asked for or opened again while `busy` was asked: it stays open)
+			if (idle() && !(await this.#busy(room)) && idle() && this.#open.get(room) === r) { await this.close(room); continue; }
+			await this.#grant(room, r.key);
 		}
 	}
 

@@ -47,11 +47,25 @@ export class Granter {
 	readonly #space: SpaceLike;
 	constructor(space: SpaceLike) { this.#space = space; }
 
-	/** Writes or renews the room's grant for each process there now (one that is gone lets its grant lapse). */
-	async grant(session: string, key: Buffer): Promise<void> {
+	/** The grants of a room are written, renewed and taken one after the other: two at once would each write what the
+	 *  other has not written yet, and a grant written after the room closed would outlive it. */
+	readonly #turns = new Map<string, Promise<void>>();
+	#inTurn(session: string, fn: () => Promise<void>): Promise<void> {
+		const turn = (this.#turns.get(session) ?? Promise.resolve()).then(fn);
+		const over = turn.catch(() => {}).then(() => { if (this.#turns.get(session) === over) this.#turns.delete(session); });
+		this.#turns.set(session, over);
+		return turn;
+	}
+
+	/** Writes or renews the room's grant for each process there now (one that is gone lets its grant lapse), as long as
+	 *  `still` says the room is open with this key. */
+	grant(session: string, key: Buffer, still: () => boolean): Promise<void> { return this.#inTurn(session, () => this.#grant(session, key, still)); }
+	async #grant(session: string, key: Buffer, still: () => boolean): Promise<void> {
+		if (!still()) return;
 		const procs = (await this.#space.readAll({ type: "Process" }, { limit: 200 })).map((e) => e.fields as unknown as ProcessInfo & { roomPub?: string }).filter((p) => p.roomPub);
 		const had = new Map((await this.#space.readAll({ type: "RoomGrant", fields: { session } }, { limit: 400 })).map((e) => [(e.fields as unknown as RoomGrant).procId, e.id]));
 		for (const p of procs) {
+			if (!still()) return;
 			const id = had.get(p.procId);
 			if (id && (await this.#space.renew(id, GRANT_LEASE_MS).then(() => true, () => false))) continue;
 			const g: RoomGrant = { session, procId: p.procId, sealed: seal(p.roomPub!, key.toString("base64"), grantAad(session, p.procId)), ts: Date.now() };
@@ -60,7 +74,7 @@ export class Granter {
 	}
 
 	/** Takes every grant of the room: the processes forget its key within GRANT_CACHE_MS. */
-	async revoke(session: string): Promise<void> {
-		while (await this.#space.take({ type: "RoomGrant", fields: { session } }, NO_WAIT).catch(() => null)) { /* every grant */ }
+	revoke(session: string): Promise<void> {
+		return this.#inTurn(session, async () => { while (await this.#space.take({ type: "RoomGrant", fields: { session } }, NO_WAIT).catch(() => null)) { /* every grant */ } });
 	}
 }

@@ -9,10 +9,12 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NO_WAIT, connectSpace as rawConnect } from "phi-spaces";
+import { NO_WAIT, connectSpace as rawConnect, type SpaceLike } from "phi-spaces";
 import { loginConfig } from "../server/auth.ts";
 import { startServer as startWeb } from "../server/index.ts";
 import { newKey, openRoomKey, toB64, unlock, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
+import { RoomKeeper } from "../server/room-keys.ts";
+import { roomCheck } from "../server/sealed-space.ts";
 import { compactStore, residue } from "../server/compact-store.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
@@ -225,4 +227,77 @@ test("phase D: a room with a task and a finished run is encrypted later: its ent
 	const key = toB64(await roomKeyFrom(b, lea.id, lea.backup, PW.lea, r));
 	assert.equal((await b.post(`/api/rooms/${r}/unlock`, { key })).status, 200);
 	assert.deepEqual((await b.request("GET", `/api/rooms/${r}`)).json.blocks[0], done.blocks[0]);
+});
+
+/** A keeper of its own on the stack's space: its sweeps are called by the test, its first writes of a grant wait for
+ *  `go` (`waiting` resolves when the first one does). */
+async function heldKeeper(scenario: string, busy: () => Promise<boolean> = async () => false) {
+	const raw = rawConnect(stack.spec), r = room(scenario), key = randomBytes(32);
+	await raw.space.write({ type: "RoomCrypt", fields: { session: r, check: roomCheck(r, key), by: "test", ts: Date.now() } as never }, null, 60_000);
+	let go!: () => void, reached!: () => void;
+	const gate = new Promise<void>((ok) => { go = ok; }), waiting = new Promise<void>((ok) => { reached = ok; });
+	const space = new Proxy(raw.space as SpaceLike, {
+		get(t, k) {
+			const v = Reflect.get(t, k) as unknown;
+			if (k === "write") return async (...a: Parameters<SpaceLike["write"]>) => { if (a[0].type === "RoomGrant") { reached(); await gate; } return t.write(...a); };
+			return typeof v === "function" ? v.bind(t) : v;
+		},
+	});
+	const before = process.env.FORUM_ROOM_SWEEP_MS;
+	process.env.FORUM_ROOM_SWEEP_MS = "3600000";
+	const keeper = new RoomKeeper(space, busy);
+	process.env.FORUM_ROOM_SWEEP_MS = before;
+	const grants = async () => (await raw.space.readAll({ type: "RoomGrant", fields: { session: r } }, { limit: 200 })).map((e) => (e.fields as { procId: string }).procId);
+	return { r, key: key.toString("base64"), keeper, go, waiting, grants, end: async () => { go(); await keeper.stop(); raw.close(); } };
+}
+
+test("grants: an unlock and a sweep at once give each process one grant", { skip }, async (t) => {
+	const k = await heldKeeper("twice");
+	t.after(() => k.end());
+	const opened = k.keeper.unlock(k.r, k.key);
+	await k.waiting;
+	const swept = k.keeper.sweep();
+	await new Promise((ok) => setTimeout(ok, 200)); // the sweep has read what is there
+	k.go();
+	await Promise.all([opened, swept]);
+	const got = await k.grants();
+	assert.ok(got.length >= 3, `grants: ${got.length}`);
+	assert.equal(new Set(got).size, got.length, "one grant for each process");
+});
+
+test("grants: a room closed while its grants are written leaves none, and one opened again at once keeps them", { skip }, async (t) => {
+	const k = await heldKeeper("closed");
+	t.after(() => k.end());
+	const opened = k.keeper.unlock(k.r, k.key);
+	await k.waiting;
+	const closed = k.keeper.close(k.r);
+	await new Promise((ok) => setTimeout(ok, 200)); // a close that did not wait is over
+	k.go();
+	await Promise.all([opened, closed]);
+	assert.equal(k.keeper.isOpen(k.r), false);
+	assert.deepEqual(await k.grants(), [], "no grant outlives the close");
+	// closed and opened again before the close is done: open in the end, with its grants
+	await k.keeper.unlock(k.r, k.key);
+	const full = (await k.grants()).length;
+	await Promise.all([k.keeper.close(k.r), k.keeper.unlock(k.r, k.key)]);
+	assert.equal(k.keeper.isOpen(k.r), true);
+	assert.equal((await k.grants()).length, full);
+});
+
+test("grants: a room opened again while the sweep asks whether it is busy is not closed", { skip }, async (t) => {
+	let answer!: (b: boolean) => void, asked!: () => void;
+	const asking = new Promise<void>((ok) => { asked = ok; });
+	const k = await heldKeeper("again", () => { asked(); return new Promise<boolean>((ok) => { answer = ok; }); });
+	t.after(() => k.end());
+	k.go();
+	await k.keeper.unlock(k.r, k.key);
+	const now = Date.now;
+	Date.now = () => now() + 24 * 3_600_000;
+	let swept: Promise<void>;
+	try { swept = k.keeper.sweep(); await asking; } finally { Date.now = now; }
+	await k.keeper.unlock(k.r, k.key);
+	answer(false);
+	await swept;
+	assert.equal(k.keeper.isOpen(k.r), true);
+	assert.ok((await k.grants()).length >= 3);
 });
