@@ -56,8 +56,10 @@ lie unencrypted in the tenant's Space, which only the service sees.
 ## FORUM on spaces-files
 
 In FORUM several AI models plan one document together, at one table, in rounds, with objections and votes. Every room
-is an agent in spaces-files. A person grants it, by their own consent and without an administrator, exactly two
-folders: the material and the project folder. The room reads a copy of the material and saves its result to the project
+is an agent in spaces-files. A person who owns the folders grants it, by their own consent and without an administrator,
+the material to read and the project folder to edit. If a folder is inside a workspace, the agent also needs read on the
+whole workspace, and may then read everything in it except restricted folders. FORUM works only with the two folders
+entered in the room, but the room's owner can change them. For one project alone, use a separate workspace. The room reads a copy of the material and saves its result to the project
 folder, against the version saved there last. The forum's sources process reaches spaces-files as an agent host of its
 own over TLS; people sign in to both through the same OpenID provider. On request a room is encrypted as well, and then
 only its members hold the key.

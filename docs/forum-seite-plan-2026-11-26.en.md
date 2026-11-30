@@ -189,7 +189,7 @@ limits per person (`FORUM_TOKENS_PER_USER_DAY`); the limits per address stay for
 
 ## 6. The join with spaces-files
 
-![Who may see what: the folder owner in spaces-files grants the room's agent viewer on a folder that is only read and editor on the project folder and can revoke both at any time. The agent reads both and writes uploads, the plan and the documents into the project folder; everything else in the workspace is never visible to the room. A copy of the text is taken when a task is created; room members see it, and excerpts of it go to the model providers in prompts.](img/forum-access.svg)
+![Who may see what: the folder owner in spaces-files grants the room's agent viewer on a folder that is only read and editor on the project folder and can revoke both at any time. The agent reads both and writes uploads, the plan and the documents into the project folder; what it was not granted is never visible to the room. A copy of the text is taken when a task is created; room members see it, and excerpts of it go to the model providers in prompts.](img/forum-access.svg)
 
 **The room's agent.** The forum is one enrolled agent host of spaces-files (`operator enroll-host`). Each linked
 room is one agent actor there: host peer of the forum, agent ID `room-<id>`. The agent has only what an owner in

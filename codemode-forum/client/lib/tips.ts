@@ -443,31 +443,31 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	consent: {
 		text: {
-			de: "Öffnet die Einwilligungsseite von spaces-files: Wer die Ordner besitzt, gibt dem Agenten dort selbst frei, ohne Verwaltung.",
-			en: "Opens spaces-files' consent page: whoever owns the folders grants the agent there themselves, no administrator needed.",
+			de: "Öffnet die Einwilligungsseite von spaces-files: Wer die Ordner besitzt, gibt sie dem Agenten dort mit dem eigenen Konto frei. Eine Verwaltung braucht es dafür nicht.",
+			en: "Opens spaces-files' consent page: whoever owns the folders shares them with the agent there, with their own account. No administrator is needed for that.",
 		},
-		article: "help.topic.material", anchor: "consent",
+		article: "help.topic.forum_and_files", anchor: "steps",
 	},
 	openfiles: {
 		text: {
-			de: "Öffnet FILES (spaces-files). Dort brauchst du ein eigenes Konto, das die Verwaltung anlegt. Sie legt auch Workspaces an, Ordner legst du dort selbst an.",
-			en: "Opens FILES (spaces-files). You need an account of your own there, which the administrators create. They create workspaces too; you create folders there yourself.",
+			de: "Öffnet FILES (spaces-files). Dort brauchst du ein eigenes Konto, das die Verwaltung von FILES anlegt. Sie legt auch Workspaces an; Ordner legt an, wer dort bearbeiten darf.",
+			en: "Opens FILES (spaces-files). You need an account of your own there, which the administrators of FILES create. They create workspaces too; whoever may edit somewhere creates folders there.",
 		},
-		article: "help.topic.material", anchor: "create",
+		article: "help.topic.forum_and_files", anchor: "who",
 	},
 	folders: {
 		text: {
-			de: "Ein Workspace und ein Pfad darin. Lesen gibt es für einen ganzen Workspace oder einen eingeschränkten Ordner.",
-			en: "A workspace and a path in it. Viewer applies to a whole workspace or a restricted folder.",
+			de: "Ein Workspace aus FILES und ein Pfad darin, ohne den Namen des Workspace. Der Agent braucht immer auch ein Recht auf den ganzen Workspace.",
+			en: "A workspace from FILES and a path in it, without the workspace's name. The agent always needs a right to the whole workspace too.",
 		},
-		article: "help.topic.material", anchor: "link",
+		article: "help.topic.forum_and_files", anchor: "rights",
 	},
 	linkcheck: {
 		text: {
 			de: "Fragt spaces-files, was der Agent sieht. Ein Ordner, den er nicht sieht oder der ihm gehört, wird abgelehnt.",
 			en: "Asks spaces-files what the agent sees. A folder it does not see, or one it owns, is refused.",
 		},
-		article: "help.topic.material", anchor: "check",
+		article: "help.topic.forum_and_files", anchor: "problems",
 	},
 	fromworkspace: {
 		text: {

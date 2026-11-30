@@ -740,6 +740,9 @@ who was affected and what operators have to do. It is published only once the fi
   a missing project folder with their own rights. The page also warns when an agent would not reach a folder, because it
   may not read the whole workspace. It proposes that right unticked.
   *Operators:* update `spaces-files` as well as `web` and `sources`.
+- The help explains how FORUM and FILES belong together: accounts, workspaces, the rights a room needs, and every step.
+  Guides, page texts and the help of FILES say the same. Some had left out that an agent also needs the right to the
+  whole workspace, or that signing in to FORUM is not an account in FILES.
 - Checks in Python, which stay off (`FORUM_PYTHON=off`) until the operators turn them on. When it is on, the page
   lets you choose the programming language and says why Python cannot be used. Each run shows its language. Cited
   Python runs are saved as `scripts/<id>.py`, and the help explains Python in German and English.

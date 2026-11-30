@@ -73,7 +73,7 @@
 <g id="node4" class="node">
 <title>other</title>
 <path fill="#edf4f8" stroke="#7691a4" stroke-width="1.2" d="M843.17,-392.02C843.17,-392.02 663.32,-392.02 663.32,-392.02 657.32,-392.02 651.32,-386.02 651.32,-380.02 651.32,-380.02 651.32,-358 651.32,-358 651.32,-352 657.32,-346 663.32,-346 663.32,-346 843.17,-346 843.17,-346 849.17,-346 855.17,-352 855.17,-358 855.17,-358 855.17,-380.02 855.17,-380.02 855.17,-386.02 849.17,-392.02 843.17,-392.02"/>
-<text xml:space="preserve" text-anchor="middle" x="753.25" y="-372.96" font-family="DejaVu Sans" font-size="14.00" fill="#17344a">alles andere</text>
+<text xml:space="preserve" text-anchor="middle" x="753.25" y="-372.96" font-family="DejaVu Sans" font-size="14.00" fill="#17344a">was nicht freigegeben ist</text>
 <text xml:space="preserve" text-anchor="middle" x="753.25" y="-355.71" font-family="DejaVu Sans" font-size="14.00" fill="#17344a">für den Raum nie sichtbar</text>
 </g>
 <!-- agent&#45;&gt;src -->

@@ -68,8 +68,8 @@ export const mayPython = (to: PythonFor | "off" | undefined, client: Client | un
 	!!client && ((to === "admins" && client.admin === true) || (to === "members" && (client.admin === true || client.ip.startsWith("user:"))));
 /** Whom a Python run counts for: the account; an administrator without one (the admin password) is the operator. */
 export const pythonPerson = (client: Client): string => (client.ip.startsWith("user:") ? client.ip : "operator");
-/** What keeps `client` from running Python now: the setting (off), their rights, or the sandbox (none is there, or its
- *  Python worker does not work); null when nothing does. Of several sandboxes whose worker works the strictest setting
+/** What keeps `client` from running Python now: the setting (off, or only sandboxes from before Python), their rights, or
+ *  the sandbox (none is there, or its Python worker does not work); null when nothing does. Of several sandboxes whose worker works the strictest setting
  *  holds, since any may take the request; when none works, the settings of those that are set to run Python. */
 export type PythonOff = "setting" | "rights" | "sandbox";
 export async function pythonOff(space: SpaceLike, client: Client | undefined | null): Promise<PythonOff | null> {
@@ -78,7 +78,7 @@ export async function pythonOff(space: SpaceLike, client: Client | undefined | n
 	if (works.length) return works.every((s) => mayPython(s.pythonFor, client)) ? null : "rights";
 	const set = all.filter((s) => s.pythonFor && s.pythonFor !== "off");
 	if (set.length) return set.every((s) => mayPython(s.pythonFor, client)) ? "sandbox" : "rights";
-	return all.some((s) => s.pythonFor === "off") ? "setting" : "sandbox";
+	return all.length ? "setting" : "sandbox";
 }
 const PYTHON_OFF: Record<PythonOff, string> = { setting: "Python is switched off", rights: "Python is not open to you here", sandbox: "No sandbox that runs Python is there now" };
 /** The same in words, or null. */

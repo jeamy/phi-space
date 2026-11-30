@@ -53,7 +53,7 @@ Steht bei einem Raum „wartet auf dich“, hat dich ein Modell etwas gefragt.
 
 ## Die drei Teile eines Raums {#panes}
 
-- **Dateien:** das Material der gezeigten Aufgabe, also die Dokumente, die du ihr mitgegeben hast. Die Modelle lesen nur darin.
+- **Dateien:** das Material der gezeigten Aufgabe, also die Dokumente, die du ihr mitgegeben hast. Die Modelle lesen nur darin. Dieser Bereich ist nicht die Anwendung FILES, siehe [FORUM und FILES](help.topic.forum_and_files#overview).
 - **Tisch:** hier arbeiten die Modelle: die Aufgaben, die Läufe, ihre Diskussion und ihre Fragen an dich. Siehe [Der Tisch](help.topic.table#overview).
 - **Plan:** das Dokument, das am Tisch entsteht, [Fassung](help.topic.words#version) für Fassung. Siehe [Der Plan](help.topic.plan#overview).
 
@@ -87,7 +87,7 @@ When a room says "waiting for you", a model has asked you something.
 
 ## The three parts of a room {#panes}
 
-- **Files:** the material of the task shown, that is the documents you gave it. The models read only in these.
+- **Files:** the material of the task shown, that is the documents you gave it. The models read only in these. This part is not the application FILES, see [FORUM and FILES](help.topic.forum_and_files#overview).
 - **Table:** here the models work: the tasks, the runs, their discussion and their questions to you. See [The table](help.topic.table#overview).
 - **Plan:** the document the table writes, [version](help.topic.words#version) by version. See [The plan](help.topic.plan#overview).
 
@@ -119,6 +119,8 @@ Nach dieser Seite hast du einen [Raum](help.topic.words#room) angelegt, ihm eine
 ## 1 Einen Raum anlegen {#room}
 
 Unter „Räume“ gibst du dem neuen Raum einen Namen, etwa \`sternenhimmel\`, und wählst „Raum anlegen“. Der neue Raum öffnet mit einem geführten Weg in fünf Schritten ([Der erste Lauf](help.topic.first_run#overview)). Der Raum gehört dir. Wen du dazuholst, steht in [Anmelden](help.topic.signing_in#invite).
+
+Einen [Workspace](help.topic.words#workspace) brauchst du für diesen ersten Plan nicht: Im geführten Weg wählst du „Ohne Workspace weiter“. Soll der Raum Dateien aus FILES lesen oder den Plan dort speichern, verbindest du ihn **vor** Schritt 2. Wie das geht, steht in [FORUM und FILES, Schritt für Schritt](help.topic.forum_and_files#steps).
 
 ## 2 Den Auftrag schreiben {#brief}
 
@@ -153,6 +155,8 @@ After this page you have made a [room](help.topic.words#room), given it a [brief
 ## 1 Make a room {#room}
 
 Under "Rooms" you give the new room a name, such as \`starry-sky\`, and choose "Create room". The new room opens with a guided path of five steps ([The first run](help.topic.first_run#overview)). The room belongs to you. Whom you bring in is in [Signing in](help.topic.signing_in#invite).
+
+You need no [workspace](help.topic.words#workspace) for this first plan: in the guided path you choose "Go on without a workspace". If the room is to read files from FILES or save the plan there, link it **before** step 2. How that works is in [FORUM and FILES, step by step](help.topic.forum_and_files#steps).
 
 ## 2 Write the brief {#brief}
 
@@ -199,7 +203,7 @@ Nach dieser Seite kennst du den geführten Weg, mit dem ein neuer [Raum](help.to
 ## Die fünf Schritte {#steps}
 
 1. **Raum:** sein Name, deine Rolle, wer im Raum ist, und „Personen einladen“ (in den Einstellungen). Du kannst gleich weiter.
-2. **[Workspace](help.topic.words#workspace):** Ein Workspace gibt dem Raum Material zum Lesen und einen Projektordner für das Ergebnis. Als Besitzerin oder Besitzer trägst du die zwei [Ordner](help.topic.words#folder) ein, bittest mit „Einwilligung erbitten“ um die [Freigabe](help.topic.words#grant), prüfst und verbindest. Als Mitglied siehst du, ob der Raum verbunden ist. „Ohne Workspace weiter“ geht ohne.
+2. **[Workspace](help.topic.words#workspace):** Ein Workspace gibt dem Raum Material zum Lesen und einen Projektordner für das Ergebnis. Als Besitzerin oder Besitzer trägst du die zwei [Ordner](help.topic.words#folder) ein, bittest mit „Einwilligung erbitten“ um die [Freigabe](help.topic.words#grant), prüfst und verbindest. Als Mitglied siehst du, ob der Raum verbunden ist. „Ohne Workspace weiter“ geht ohne. Der Workspace muss schon in FILES da sein. FILES ist eine eigene Anwendung mit eigenen Konten: Wer die Freigabe gibt, braucht dort ein Konto und muss die Ordner besitzen. Konten und Workspaces legt die Verwaltung von FILES an. Liegt ein Ordner in einem Workspace, muss der Agent des Raums den ganzen Workspace lesen dürfen. Er liest dann alles darin außer eingeschränkten Ordnern. Für nur ein Projekt nimmst du einen eigenen Workspace und lässt den Pfad leer. Alle Schritte stehen in [FORUM und FILES](help.topic.forum_and_files#steps).
 3. **Aufgabe:** Plan oder Dokument, sein Name, der [Auftrag](help.topic.words#brief), die Sprache und „Material aus dem Workspace mitnehmen“. Gliederung, Kriterien, Dokumente und Bilder stehen unter „Mehr“. „Aufgabe anlegen“ führt weiter.
 4. **[Modelle](help.topic.words#model):** die zwei Sätze „Stark“ und „Günstig“ mit ihren Ampeln; beim Betreten wird jedes ihrer Modelle kurz geprüft (ein paar Tokens je Modell). „Eigene Auswahl“ steht unter „Erweitert“. Weiter geht es mit mindestens drei Modellen ohne rotes, oder mit „Trotzdem weiter“.
 5. **Lauf:** „Schnell“ oder „Gründlich“, das [Budget](help.topic.words#budget) in Dollar und darunter, was der Lauf voraussichtlich kostet, zum [Listenpreis](help.topic.words#listprice); bei einem Abo zählt er gegen dessen [Kontingent](help.topic.words#quota). „Lauf starten“ beendet den Weg, und der Raum zeigt seine Bereiche mit der Statuszeile.
@@ -216,7 +220,7 @@ After this page you know the guided path a new [room](help.topic.words#room) ope
 ## The five steps {#steps}
 
 1. **Room:** its name, your role, who is in the room, and "Invite people" (in the settings). You can go on at once.
-2. **Workspace:** a [workspace](help.topic.words#workspace) gives the room material to read and a project [folder](help.topic.words#folder) for the result. As its owner you enter the two folders, ask for the [grant](help.topic.words#grant) with "Ask for consent", check and link. As a member you see whether the room is linked. "Go on without a workspace" goes without.
+2. **Workspace:** a [workspace](help.topic.words#workspace) gives the room material to read and a project [folder](help.topic.words#folder) for the result. As its owner you enter the two folders, ask for the [grant](help.topic.words#grant) with "Ask for consent", check and link. As a member you see whether the room is linked. "Go on without a workspace" goes without. The workspace must already be there in FILES. FILES is a separate application with accounts of its own: whoever gives the consent needs an account there and must own the folders. The administrators of FILES create accounts and workspaces. If a folder is inside a workspace, the room's agent must be allowed to read the whole workspace. It then reads everything in it except restricted folders. For one project alone, use a separate workspace and leave the path empty. Every step is in [FORUM and FILES](help.topic.forum_and_files#steps).
 3. **Task:** plan or document, its name, the [brief](help.topic.words#brief), the language and "Take material from the workspace". Outline, criteria, documents and pictures stand under "More". "Create the task" goes on.
 4. **Models:** the two sets "Strong" and "Cheap" with their lights; on entering, each of their [models](help.topic.words#model) is checked briefly (a few tokens a model). "Own choice" stands under "Advanced". It goes on with at least three models and none red, or with "Go on anyway".
 5. **Run:** "Quick" or "Thorough", the [budget](help.topic.words#budget) in dollars and below it what the run is expected to cost, at the [list price](help.topic.words#listprice); with a subscription it counts against its [quota](help.topic.words#quota). "Start run" ends the path, and the room shows its panes with the status line.
@@ -246,7 +250,9 @@ Jeder Schritt sagt, was du anklickst und was dann geschieht. Die Einzelheiten st
 
 ## 1 Anmelden und die Modelle einrichten {#signin}
 
-Du wählst „Anmelden“. FORUM schickt dich zum Anmeldedienst, und dort gibst du dein Passwort ein. Dasselbe Konto öffnet auch die Dateien. Siehe [Anmelden](help.topic.signing_in#account).
+Du wählst „Anmelden“. FORUM schickt dich zum Anmeldedienst, und dort gibst du dein Passwort ein. Siehe [Anmelden](help.topic.signing_in#account).
+
+FILES nutzt in der Regel dieselbe Anmeldung, braucht aber ein **eigenes Konto**, das die Verwaltung von FILES anlegt. Du brauchst es nur, wenn du selbst in FILES arbeitest oder dort Ordner freigibst. Siehe [Was gehört wohin](help.topic.forum_and_files#apps).
 
 Damit ein Lauf Modelle hat, braucht jeder Anbieter einmal einen Zugang. Das richtet eine Administratorin oder ein Administrator unter „Einstellungen“ bei „Modelle und Anbieter“ ein; alle anderen sehen diesen Teil nicht.
 
@@ -274,9 +280,17 @@ Soll nur, wer im Raum ist, seinen Inhalt lesen können, verschlüsselst du den R
 
 Soll der Plan auf Material aufbauen, etwa Anforderungen, Tabellen, Notizen oder Bilder, verbindest du den Raum mit Ordnern in spaces-files. Das kann nur, wem der Raum gehört. Der Schritt ist freiwillig: Ohne ihn gibst du Dokumente direkt der Aufgabe mit (Schritt 4). Verbinde den Raum vor dem Anlegen der Aufgabe, denn die Aufgabe nimmt ihre Kopie beim Anlegen.
 
-1. Im Raum zeigt der Bereich „Workspace“ unter dem Tisch den Agenten des Raums (\`room-<Raum>\`). Du trägst den „Ordner zum Lesen (frei lassen: keiner)“ und den „Projektordner“ ein, je mit „Workspace“ und „Pfad darin (leer: der ganze Workspace)“.
-2. „Einwilligung erbitten“ öffnet die Einwilligungsseite von spaces-files (\`/link\`) mit dem Agenten und den beiden Ordnern. Wer die Ordner besitzt, meldet sich dort an und wählt „Freigeben“: Der Agent darf dann den Ordner zum Lesen lesen und den Projektordner bearbeiten. Das geschieht einmal, und eine Verwaltung braucht es dafür nicht.
-3. Zurück im Raum wählst du „Prüfen“. Die Seite sagt, was der Agent sieht. Dann wählst du „Verbinden“.
+**Vorher in FILES (spaces-files):** FILES ist eine eigene Anwendung. Dort muss es den Workspace schon geben, und die Person, die ihn freigibt, braucht dort ein Konto und muss die Ordner besitzen. Konten und Workspaces legt die Verwaltung von FILES an; mit dem Konto kommt auch ein eigener Workspace, das Home. Ordner legt an, wer dort bearbeiten darf. FORUM legt keine Workspaces an. „FILES öffnen“ im Bereich „Workspace“ bringt dich hin, wenn der Betrieb die Adresse eingestellt hat.
+
+**Am einfachsten:** Bitte die Verwaltung um einen eigenen Workspace für dieses Projekt, der dir gehört. Trage ihn als Projektordner ein und lass den Pfad leer. Dann sieht der Agent nur dieses Projekt. Liegt der Ordner dagegen in einem gemeinsamen Workspace, muss der Agent den **ganzen** Workspace lesen dürfen, außer eingeschränkten Ordnern. Siehe [Welche Rechte der Agent braucht](help.topic.forum_and_files#rights).
+
+1. Im Raum zeigt der Bereich „Workspace“ unter dem Tisch den Agenten des Raums (\`room-<Raum>\`). Du trägst den „Ordner zum Lesen (frei lassen: keiner)“ und den „Projektordner“ ein, je mit „Workspace“ und „Pfad darin (leer: der ganze Workspace)“. Der Pfad beginnt ohne den Namen des Workspace.
+2. „Einwilligung erbitten“ öffnet die Einwilligungsseite von FILES (\`/link\`) mit dem Agenten und den beiden Ordnern. Wer die Ordner besitzt, meldet sich dort mit dem Konto in FILES an. Bist du das nicht, schickst du dieser Person die Adresse der Seite.
+3. Fehlt der Projektordner, zeigt die Seite „Ordner anlegen“. Einen Workspace oder einen Ordner zum Lesen legt sie nicht an.
+4. Prüfe die Häkchen. Liegt ein Ordner in einem Workspace und der Agent darf den ganzen Workspace noch nicht lesen, hakst du auch dieses Recht an, sonst sieht der Raum nichts. Dann wählst du „Freigeben“. Der Agent darf jetzt den Ordner zum Lesen lesen und den Projektordner bearbeiten. Für die Freigabe braucht es keine Verwaltung.
+5. Zurück im Raum wählst du „Prüfen“. Die Seite sagt, was der Agent sieht. Erst „Verbinden“ verknüpft den Raum mit den Ordnern.
+
+Alle Schritte ausführlich, mit Beispielen: [FORUM und FILES, Schritt für Schritt](help.topic.forum_and_files#steps). Klappt etwas nicht: [Wenn etwas nicht klappt](help.topic.forum_and_files#problems).
 
 Eine Aufgabe arbeitet nie in den Ordnern selbst, sondern auf einer Kopie, die sie beim Anlegen nimmt. Der Ordner zum Lesen heißt darin \`reference/\`, der Projektordner \`project/\`. Was danach im Workspace geschieht, ändert diese Kopie nicht; Dateien, die du später hochlädst, nimmt erst die nächste Aufgabe mit.
 
@@ -362,7 +376,9 @@ Every step says what you click and what happens then. The details are on the pag
 
 ## 1 Signing in and setting up the models {#signin}
 
-You choose "Sign in". FORUM sends you to the sign-in service, and there you enter your password. The same account also opens Files. See [Signing in](help.topic.signing_in#account).
+You choose "Sign in". FORUM sends you to the sign-in service, and there you enter your password. See [Signing in](help.topic.signing_in#account).
+
+FILES usually uses the same sign-in, but needs **an account of its own**, which the administrators of FILES create. You only need it if you work in FILES yourself or share folders there. See [What belongs where](help.topic.forum_and_files#apps).
 
 For a run to have models, each provider needs access once. An administrator sets it up under "Settings" at "Models and providers"; nobody else sees that part.
 
@@ -390,9 +406,17 @@ If only the people in the room should be able to read its contents, encrypt the 
 
 When the plan is to build on material, such as requirements, spreadsheets, notes or pictures, you link the room to folders in spaces-files. Only the room's owner can. The step is optional: without it you give documents to the task directly (step 4). Link the room before you create the task, because the task takes its copy when it is created.
 
-1. In the room, the part "Workspace" under the table shows the room's agent (\`room-<room>\`). You enter the "Folder to read (leave empty: none)" and the "Project folder", each with "Workspace" and "Path in it (empty: the whole workspace)".
-2. "Ask for consent" opens spaces-files' consent page (\`/link\`) with the agent and the two folders. Whoever owns the folders signs in there and chooses "Grant": the agent may then read the folder to read and edit the project folder. That happens once, and no administrator is needed for it.
-3. Back in the room you choose "Check". The page says what the agent sees. Then you choose "Link".
+**First, in FILES (spaces-files):** FILES is a separate application. The workspace must already be there, and the person who shares it needs an account there and must own the folders. The administrators of FILES create accounts and workspaces; with the account comes a workspace of its own, the home. Whoever may edit somewhere can create folders there. FORUM creates no workspaces. "Open FILES" in the part "Workspace" takes you there, if the operators have set its address.
+
+**The easiest way:** ask the administrators for a workspace for this project alone, owned by you. Enter it as the project folder and leave the path empty. Then the agent sees only this project. If the folder is in a shared workspace instead, the agent must be allowed to read the **whole** workspace, except restricted folders. See [Which rights the agent needs](help.topic.forum_and_files#rights).
+
+1. In the room, the part "Workspace" under the table shows the room's agent (\`room-<room>\`). You enter the "Folder to read (leave empty: none)" and the "Project folder", each with "Workspace" and "Path in it (empty: the whole workspace)". The path starts without the workspace's name.
+2. "Ask for consent" opens the consent page of FILES (\`/link\`) with the agent and the two folders. Whoever owns the folders signs in there with their account in FILES. If that is not you, send them the address of the page.
+3. If the project folder is missing, the page shows "Create folder". It creates no workspace and no folder to read.
+4. Check the ticks. If a folder is inside a workspace and the agent may not read the whole workspace yet, tick that right too, or the room sees nothing. Then choose "Grant". The agent may now read the folder to read and edit the project folder. No administrator is needed for this consent.
+5. Back in the room you choose "Check". The page says what the agent sees. Only "Link" connects the room to the folders.
+
+Every step in detail, with examples: [FORUM and FILES, step by step](help.topic.forum_and_files#steps). If something does not work: [If something does not work](help.topic.forum_and_files#problems).
 
 A task never works in the folders themselves but on a copy it takes when it is created. In it the folder to read is \`reference/\`, the project folder \`project/\`. What happens in the workspace afterwards does not change that copy; files you upload later only the next task takes along.
 
@@ -470,6 +494,234 @@ See [Your yes and your no](help.topic.discussion_and_ballots#verdict).
 - **Downloading:** under "Plan", "Result with appendix (.md)" downloads the result with its decisions and its course as a Markdown file, "this version (.md)" only the version you are reading. "⬇ Plan as .md" saves the result without its appendix as a file named after the document and its version, to put it into a repository, say; without a result yet, the version shown. Which version the result is, is in [Export](help.topic.comparison_and_result#export).
 
 The plan is carried out outside FORUM. FORUM writes the plan, no code, and writes into no repository. You or your team go on from the saved or downloaded file.`,
+		},
+	},
+	{
+		id: "help.topic.forum_and_files",
+		section: "start",
+		plain: true,
+		title: { de: "FORUM und FILES: Konten, Workspaces, Rechte", en: "FORUM and FILES: accounts, workspaces, rights" },
+		short: {
+			de: "Wie die beiden Anwendungen zusammenhängen, wer Konten, Workspaces und Ordner anlegt, welche Rechte ein Raum braucht, und alle Schritte der Reihe nach.",
+			en: "How the two applications belong together, who creates accounts, workspaces and folders, which rights a room needs, and every step in order.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Nach dieser Seite weißt du, was FORUM und FILES miteinander zu tun haben, wer was anlegt und wie du einen [Raum](help.topic.words#room) mit einem [Workspace](help.topic.words#workspace) verbindest.
+
+FORUM und FILES (spaces-files, in der Hilfe auch „die Dateien“) sind **zwei getrennte Anwendungen**. In FORUM entsteht der Plan. In FILES liegen Dateien, und dort steht, wer sie lesen und ändern darf. FORUM braucht FILES nicht: Ohne Workspace gibst du Dokumente direkt der Aufgabe mit und lädst das Ergebnis herunter.
+
+Der Bereich **Dateien** in einem Raum ist nicht FILES. Er zeigt das Material der Aufgabe, und dazu gehört auch die Kopie aus FILES.
+
+## Was gehört wohin {#apps}
+
+| | FORUM | FILES |
+|---|---|---|
+| Wozu | Räume, Aufgaben, Läufe, Pläne | Workspaces, [Ordner](help.topic.words#folder), Dateien und die Rechte daran |
+| Konto | du erstellst es selbst, wenn die Registrierung offen ist | die Verwaltung von FILES trägt dich ein |
+| Wer entscheidet | wem der Raum gehört | wem der Workspace oder Ordner gehört |
+| Wer liest | die Personen im Raum | Personen und Agenten mit einem Recht |
+
+Beide nutzen in der Regel denselben Anmeldedienst. **Dieselbe Anmeldung ist aber noch kein Konto in FILES.** Solange dich dort niemand eingetragen hat, meldet FILES „No access“ (kein Zugang), auch wenn du in FORUM arbeiten kannst. Eine Rolle in einem Raum gibt dir kein Recht in FILES, und ein Recht in FILES lässt dich in keinen Raum.
+
+## Wer legt was an {#who}
+
+| Was | Wer | Wo |
+|---|---|---|
+| Konto in FORUM | du, wenn die Registrierung offen ist, sonst der Betrieb | Anmeldedienst |
+| Raum | wer in FORUM angemeldet ist | FORUM, „Räume“ |
+| Konto in FILES, zusammen mit einem eigenen Workspace (dem Home) | die Verwaltung von FILES | FILES, „Verwaltung“ |
+| Weiterer Workspace | die Verwaltung von FILES; sie bestimmt, wem er gehört | FILES, „Verwaltung“ |
+| Ordner | wer dort bearbeiten darf | FILES, „Neues Verzeichnis“ |
+| Fehlender Projektordner | wer dort bearbeiten darf; freigeben kann ihn nur, wem er gehört | Einwilligungsseite, „Ordner anlegen“ |
+| Agent des Raums | entsteht mit der ersten Einwilligung; sonst trägt ihn die Verwaltung von FILES ein | Einwilligungsseite oder „Verwaltung“ |
+| \`material/\` und \`scripts/\` im Projektordner | FORUM, beim Hochladen und beim Speichern | von selbst |
+
+FORUM legt **keine Workspaces** an. Im Raum trägst du nur die Namen ein. Wer FILES verwaltet, darf dadurch nicht automatisch in deine Dateien sehen: Auch die Verwaltung braucht dafür ein Recht.
+
+## Der Agent verbindet beide {#agent}
+
+Jeder Raum hat in FILES einen eigenen **Agenten** mit dem Namen \`room-<Raum>\`. Er arbeitet mit seinen eigenen Rechten, nicht mit denen deines Kontos. Wem die Ordner gehören, gibt ihm eine [Freigabe](help.topic.words#grant) und kann sie jederzeit zurücknehmen. Entsteht der Agent durch die Einwilligung, gehört ihm nichts. Einen Workspace, der dem Agenten selbst gehört, lehnt FORUM ab. So kann ein Raum nie Rechte weitergeben.
+
+- **Wer im Raum ist**, braucht kein Konto in FILES. Die Person sieht die Kopien der Aufgaben in FORUM, auch wenn sie die Dateien in FILES nicht öffnen darf.
+- **Wer freigibt**, braucht ein Konto in FILES und muss die Ordner besitzen. In den Raum muss diese Person nicht. Gehören dir die Ordner nicht, schickst du ihr die Adresse der Einwilligungsseite.
+- **Wem der Raum gehört**, trägt die Ordner ein und verbindet. Nur mit dieser Rolle geht das.
+
+## Welche Rechte der Agent braucht {#rights}
+
+Im Raum stehen zwei Ordner:
+
+- **Ordner zum Lesen** (freiwillig): Der Agent braucht dort **Lesen**.
+- **Projektordner:** Der Agent braucht dort **Bearbeiten**. Dazu gehört auch das Lesen.
+
+Beide können in verschiedenen Workspaces liegen. Für **jeden** dieser Workspaces gilt:
+
+**Der Agent sieht einen Workspace nur, wenn er ein Recht auf den ganzen Workspace hat, also auf dessen oberste Ebene.** Lesen genügt, Bearbeiten schließt es ein. Eine Freigabe nur für einen Ordner darin reicht nicht: FILES nimmt sie an, aber der Raum sieht trotzdem nichts.
+
+**Mit diesem Recht liest der Agent alles im Workspace**, nur keine eingeschränkten Ordner. Ein eingeschränkter Ordner übernimmt Lesen und Bearbeiten nicht von oben. Soll der Agent auch ihn lesen, braucht er darauf eine eigene Freigabe. Auf andere Ordner im Workspace lässt sich Lesen nicht einzeln geben, denn es gilt dort schon von oben.
+
+| Was du willst | Was du im Raum einträgst | Was der Agent bekommt |
+|---|---|---|
+| **Nur dieses Projekt** (empfohlen) | Projektordner: Workspace \`minor1\`, Pfad leer | Bearbeiten auf \`minor1\`; er sieht nur diesen Workspace |
+| Dazu Material aus einem anderen Workspace | außerdem Ordner zum Lesen: Workspace \`test1\`, Pfad leer | zusätzlich Lesen auf \`test1\`, also auf alles darin außer eingeschränkten Ordnern |
+| Ein Projekt in einem gemeinsamen Workspace | Projektordner: Workspace \`team\`, Pfad \`plan\` | Bearbeiten auf \`team/plan\` **und** Lesen auf \`team\`, also auf alles darin außer eingeschränkten Ordnern |
+| Ein eingeschränkter Ordner als Material | Ordner zum Lesen: Workspace \`team\`, Pfad \`quellen\` | Lesen auf \`team/quellen\` **und** Lesen auf \`team\` |
+
+FORUM arbeitet nur mit den beiden eingetragenen Ordnern, auch wenn der Agent mehr lesen darf. **Wem der Raum gehört, kann sie aber ändern.** Für andere Ordner, die der Agent schon lesen darf, fragt niemand noch einmal um Einwilligung. Gib ihm deshalb nur Workspaces frei, deren Inhalt der Raum sehen darf.
+
+## Schritt für Schritt {#steps}
+
+Du brauchst einen Raum, der dir gehört. Die Schritte 1 bis 3 sind in FILES, 4 in FORUM, 5 und 6 auf der Einwilligungsseite von FILES, 7 bis 9 wieder in FORUM.
+
+1. **Konto in FILES:** Öffne FILES, im Raum mit „FILES öffnen“ oder über die Adresse von deinem Betrieb, und melde dich an. Steht dort „No access“, bitte die Verwaltung von FILES um ein Konto. Deine ID zum Einladen aus FORUM reicht dafür nicht: Gebraucht wird deine Benutzer-ID beim Anmeldedienst, und die findet der Betrieb. Gibt eine andere Person die Ordner frei, braucht sie das Konto, nicht du.
+2. **Workspace:** Mit dem Konto kommt dein Home, ein eigener Workspace. Dort könntest du Projekte anlegen. Besser ist ein eigener Workspace je Projekt, denn mit einem Ordner im Home könnte der Agent alles darin lesen, nur keine eingeschränkten Ordner. Bitte die Verwaltung von FILES, ihn anzulegen und **dir** zu geben, und nenne ihr den Namen, etwa \`minor1\`. Er muss dir gehören, damit du ihn freigeben kannst.
+3. **Ordner und Material:** Öffne den Workspace in FILES. Gehört er nur diesem Projekt, kannst du den Pfad leer lassen und brauchst keinen Ordner. Sonst gibst du unter „Name“ den Ordner ein und wählst „Neues Verzeichnis“. Im Ordner zum Lesen sollte schon Material liegen. Hochladen kannst du später auch aus dem Raum, aber erst nach dem Verbinden und nur in den Projektordner.
+4. **Im Raum eintragen:** Im geführten Weg ist das Schritt 2, sonst der Bereich „Workspace“ unter dem [Tisch](help.topic.words#table). Trage beim Projektordner und, wenn du willst, beim Ordner zum Lesen den Workspace und den Pfad darin ein. Der Pfad beginnt **ohne** den Namen des Workspace: \`plan\`, nicht \`team/plan\`. Leer heißt: der ganze Workspace. Groß- und Kleinschreibung zählen.
+5. **Einwilligung erbitten:** Der Knopf öffnet die Einwilligungsseite. Dort meldet sich an, wem die Ordner gehören. Die Seite zeigt den Agenten, die Ordner und die Rechte. Fehlt der Projektordner, legt „Ordner anlegen“ ihn an, aber noch ohne Freigabe. Einen Workspace oder einen Ordner zum Lesen legt die Seite nicht an.
+6. **Freigeben:** Prüfe die Häkchen. Liegt ein Ordner in einem Workspace, schlägt die Seite das Leserecht auf den ganzen Workspace vor, **ohne Häkchen**. Ohne dieses Recht sieht der Raum den Ordner nicht, mit ihm liest der Agent den ganzen Workspace außer eingeschränkten Ordnern. Hat der Agent das Recht schon, musst du nichts anhaken. Hat er es über eine Gruppe, erkennt die Seite das nicht und warnt trotzdem. „Freigeben“ gibt alles Angehakte auf einmal frei oder nichts.
+7. **Prüfen:** Zurück im Raum wählst du „Prüfen“. FORUM fragt FILES, was der Agent wirklich sieht, und nennt die Workspaces und die Zahl der Einträge je Ordner. Wenn etwas fehlt, hilft [Wenn etwas nicht klappt](help.topic.forum_and_files#problems).
+8. **Verbinden:** Erst „Verbinden“ verknüpft den Raum mit den Ordnern. Die Einwilligung allein tut das nicht.
+9. **Aufgabe anlegen:** Hake „Material aus dem Workspace mitnehmen“ an. Jede Aufgabe nimmt ihre Kopie beim Anlegen. Eine Aufgabe, die es schon gab, bekommt sie nicht nachträglich.
+
+Der Agent gehört zu diesem einen Raum. Ein weiterer Raum braucht seine eigene Freigabe, auch für denselben Workspace. Wählst du in einem Raum neue Ordner, prüfst und verbindest du wieder. Um Einwilligung bittest du nur, wenn dem Agenten dafür ein Recht fehlt.
+
+## Was zwischen beiden geschieht {#flow}
+
+| Was | Richtung | Was geschieht |
+|---|---|---|
+| Material einer Aufgabe | FILES → FORUM | Eine Kopie von Texten und lesbaren PDFs beim Anlegen. Der Ordner zum Lesen heißt darin \`reference/\`, der Projektordner \`project/\`. Spätere Änderungen in FILES ändern diese Kopie nicht. |
+| Vorschau und Laden | FILES → FORUM | Bilder und PDFs zeigt die Seite, wie sie jetzt in FILES liegen. „Aus dem Workspace laden“ macht aus einer geänderten Datei eine neue [Fassung](help.topic.words#version). |
+| Hochladen | FORUM → FILES | Dateien kommen in \`material/\` des Projektordners. Nichts wird überschrieben. |
+| Ergebnis speichern | FORUM → FILES | Dokumente und \`sources.md\` kommen in den Projektordner, Skripte nach \`scripts/\`. Von selbst geschieht das nur, wenn der Raum so eingestellt ist. Wurde die Datei in FILES inzwischen geändert, überschreibt FORUM sie nicht. |
+
+Die [Modelle](help.topic.words#model) sprechen nie mit FILES. Sie lesen aus der Kopie in FORUM, und Auszüge daraus gehen an ihre Anbieter. Einzelheiten stehen in [Material aus den Dateien](help.topic.material#task) und [Speichern](help.topic.documents#save).
+
+## Rechte zurücknehmen {#revoke}
+
+- **In FILES:** Öffne den Workspace oder Ordner und entziehe dem Agenten dort das Recht mit „Entziehen“. Hat er auch ein Recht auf den ganzen Workspace oder über eine Gruppe, entziehst du das ebenfalls. Jedes Recht gilt für sich. Der Knopf „Freigeben“ in der Dateiansicht von FILES tut etwas anderes: Er hebt die Einschränkung eines Ordners auf.
+- **Im Raum:** „Verbindung lösen“ trennt den Raum von den Ordnern. Die Rechte des Agenten in FILES **bleiben**, bis sie dort jemand entzieht.
+- **Was bleibt:** Kopien, die Aufgaben schon genommen haben, bleiben in FORUM, bis die Aufgabe oder der Raum gelöscht wird. Gespeicherte Dateien bleiben in FILES.
+
+## Wenn etwas nicht klappt {#problems}
+
+| Was du siehst | Woran es liegt | Was hilft |
+|---|---|---|
+| FILES zeigt „No access“ | du hast dort kein Konto | die Verwaltung von FILES bitten, dich einzutragen |
+| „Einwilligung erbitten“ oder „FILES öffnen“ fehlt | die Adresse von FILES ist nicht eingestellt | den Betrieb fragen; ohne die Seite trägt die Verwaltung von FILES den Agenten ein, und wem die Ordner gehören, gibt ihm dort die Rechte |
+| Einwilligungsseite: „Du siehst keinen Workspace …“ | Er fehlt, der Name ist falsch oder du hast dort kein Recht | Namen prüfen; sonst die Verwaltung von FILES fragen, ob es ihn gibt und wem er gehört |
+| Freigeben wird abgelehnt | mindestens ein angehakter Ordner gehört dir nicht | das Häkchen wegnehmen oder die Adresse an die Person schicken, der er gehört |
+| Freigegeben, aber „Prüfen“ sieht nichts | Meist fehlt dem Agenten das Recht auf den ganzen Workspace. Oder der Name oder Pfad stimmt nicht, oder der Ordner fehlt | noch einmal um Einwilligung bitten und das Recht anhaken, oder einen eigenen Workspace mit leerem Pfad nehmen; Namen und Pfad vergleichen |
+| „Prüfen“ lehnt einen Workspace ab, weil er dem Agenten gehört | das ist zum Beispiel das Home des Agenten, und ein Raum darf keine Rechte weitergeben können | einen Workspace nehmen, der einer Person gehört |
+| Die Aufgabe hat kein Material aus FILES | der Raum wurde erst danach verbunden, oder das Häkchen fehlte | eine neue Aufgabe mit „Material aus dem Workspace mitnehmen“ anlegen |`,
+			en: `## Overview {#overview}
+
+After this page you know what FORUM and FILES have to do with each other, who creates what, and how to link a [room](help.topic.words#room) to a [workspace](help.topic.words#workspace).
+
+FORUM and FILES (spaces-files, also just "Files" in this help) are **two separate applications**. In FORUM the plan is written. FILES keeps files, and it says who may read and change them. FORUM does not need FILES: without a workspace you give documents to the task directly and download the result.
+
+The part **Files** of a room is not FILES. It shows the task's material, which includes the copy from FILES.
+
+## What belongs where {#apps}
+
+| | FORUM | FILES |
+|---|---|---|
+| What for | rooms, tasks, runs, plans | workspaces, [folders](help.topic.words#folder), files and the rights to them |
+| Account | you create it yourself, if registration is open | the administrators of FILES register you |
+| Who decides | the room's owner | the owner of the workspace or folder |
+| Who reads | the people in the room | people and agents with a right |
+
+Both usually use the same sign-in service. **But the same sign-in is not yet an account in FILES.** Until somebody has registered you there, FILES says "No access", even if you can work in FORUM. A role in a room gives you no right in FILES, and a right in FILES lets you into no room.
+
+## Who creates what {#who}
+
+| What | Who | Where |
+|---|---|---|
+| Account in FORUM | you, if registration is open, otherwise the operators | sign-in service |
+| Room | anyone signed in to FORUM | FORUM, "Rooms" |
+| Account in FILES, together with a workspace of its own (the home) | the administrators of FILES | FILES, "Administration" |
+| Another workspace | the administrators of FILES; they decide who owns it | FILES, "Administration" |
+| Folder | whoever may edit there | FILES, "New directory" |
+| Missing project folder | whoever may edit there; only its owner can share it with the agent | consent page, "Create folder" |
+| The room's agent | made by the first consent; otherwise the administrators of FILES register it | consent page or "Administration" |
+| \`material/\` and \`scripts/\` in the project folder | FORUM, when uploading and saving | by itself |
+
+FORUM creates **no workspaces**. In the room you only enter their names. Administering FILES does not by itself let anyone see your files: administrators need a right for that too.
+
+## The agent connects the two {#agent}
+
+In FILES each room has an **agent** of its own, named \`room-<room>\`. It works with its own rights, not with those of your account. Whoever owns the folders gives it a [grant](help.topic.words#grant) and can take it back at any time. An agent made by the consent owns nothing. FORUM refuses a workspace that the agent itself owns. So a room can never pass rights on.
+
+- **People in the room** need no account in FILES. They see the tasks' copies in FORUM, even if they may not open the files in FILES.
+- **Whoever gives the consent** needs an account in FILES and must own the folders. They need not be in the room. If you do not own the folders, send the owner the address of the consent page.
+- **The room's owner** enters the folders and links them. Nobody else can.
+
+## Which rights the agent needs {#rights}
+
+The room names two folders:
+
+- **Folder to read** (optional): the agent needs **read** there.
+- **Project folder:** the agent needs **edit** there. That includes reading.
+
+The two can be in different workspaces. For **each** of these workspaces:
+
+**The agent sees a workspace only if it has a right to the whole workspace, that is, to its top level.** Read is enough, and edit includes it. A grant only for a folder inside is not enough: FILES accepts it, but the room still sees nothing.
+
+**With this right the agent reads everything in the workspace** except restricted folders. A restricted folder does not take over read or edit from above. If the agent is to read that one too, it needs a grant of its own on it. Read cannot be given on other folders inside the workspace separately, because it already reaches them from above.
+
+| What you want | What you enter in the room | What the agent gets |
+|---|---|---|
+| **Only this project** (recommended) | project folder: workspace \`minor1\`, path empty | edit on \`minor1\`; it sees only this workspace |
+| Material from another workspace as well | also a folder to read: workspace \`test1\`, path empty | read on \`test1\` too, so on everything in it except restricted folders |
+| A project in a shared workspace | project folder: workspace \`team\`, path \`plan\` | edit on \`team/plan\` **and** read on \`team\`, so on everything in it except restricted folders |
+| A restricted folder as material | folder to read: workspace \`team\`, path \`sources\` | read on \`team/sources\` **and** read on \`team\` |
+
+FORUM works only with the two folders entered, even if the agent may read more. **But the room's owner can change them.** For other folders the agent may read already, nobody is asked for consent again. So only share workspaces whose contents the room may see.
+
+## Step by step {#steps}
+
+You need a room you own. Steps 1 to 3 are in FILES, 4 in FORUM, 5 and 6 on the consent page of FILES, and 7 to 9 in FORUM again.
+
+1. **Account in FILES:** open FILES, with "Open FILES" in the room or at the address your operators gave you, and sign in. If it says "No access", ask the administrators of FILES for an account. Your ID for invitations from FORUM is not enough for that: they need your user ID at the sign-in service, which the operators can find. If somebody else shares the folders, they need the account, not you.
+2. **Workspace:** your account comes with your home, a workspace of your own. You could create projects there. A separate workspace for each project is better, because with a folder in your home the agent could read everything there except restricted folders. Ask the administrators of FILES to create it and make **you** its owner, and tell them its name, such as \`minor1\`. You must own it to share it.
+3. **Folder and material:** open the workspace in FILES. If it is only for this project, you can leave the path empty and need no folder. Otherwise enter the folder at "name" and choose "New directory". The folder to read should already hold material. You can also upload from the room later, but only after linking and only into the project folder.
+4. **Entering them in the room:** in the guided path this is step 2, otherwise the part "Workspace" under the [table](help.topic.words#table). For the project folder and, if you like, the folder to read, enter the workspace and the path in it. The path starts **without** the workspace's name: \`plan\`, not \`team/plan\`. Empty means the whole workspace. Upper and lower case matter.
+5. **Ask for consent:** the button opens the consent page. Whoever owns the folders signs in there. The page shows the agent, the folders and the rights. If the project folder is missing, "Create folder" creates it, but does not share it yet. The page creates no workspace and no folder to read.
+6. **Grant:** check the ticks. If a folder is inside a workspace, the page proposes read on the whole workspace, **unticked**. Without this right the room does not see the folder; with it the agent reads the whole workspace except restricted folders. If the agent has the right already, there is nothing to tick. If it has it through a group, the page cannot tell and warns you anyway. "Grant" gives everything ticked at once, or nothing.
+7. **Check:** back in the room you choose "Check". FORUM asks FILES what the agent really sees, and names the workspaces and the number of entries in each folder. If something is missing, see [If something does not work](help.topic.forum_and_files#problems).
+8. **Link:** only "Link" connects the room to the folders. The consent alone does not.
+9. **Create the task:** tick "Take material from the workspace". Each task takes its copy when it is created. A task that was there before does not get one later.
+
+The agent belongs to this one room. Another room needs its own consent, even for the same workspace. If you choose new folders in a room, check and link again. You only ask for consent if the agent lacks a right for them.
+
+## What happens between the two {#flow}
+
+| What | Direction | What happens |
+|---|---|---|
+| A task's material | FILES → FORUM | A copy of texts and readable PDFs when the task is created. In it the folder to read is \`reference/\`, the project folder \`project/\`. Later changes in FILES do not change this copy. |
+| Preview and loading | FILES → FORUM | The page shows pictures and PDFs as they are in FILES now. "Load from the workspace" turns a changed file into a new [version](help.topic.words#version). |
+| Uploading | FORUM → FILES | Files go into the project folder's \`material/\`. Nothing is overwritten. |
+| Saving the result | FORUM → FILES | Documents and \`sources.md\` go into the project folder, scripts into \`scripts/\`. This happens by itself only if the room is set that way. If the file was changed in FILES meanwhile, FORUM does not overwrite it. |
+
+The [models](help.topic.words#model) never talk to FILES. They read from the copy in FORUM, and excerpts of it go to their providers. The details are in [Material from the files](help.topic.material#task) and [Saving](help.topic.documents#save).
+
+## Taking rights back {#revoke}
+
+- **In FILES:** open the workspace or folder and take the agent's right back there with "Revoke". If the agent also has a right to the whole workspace or through a group, take that back too. Each right stands on its own. "Unrestrict" does something else: it lifts a folder's restriction.
+- **In the room:** "Unlink" separates the room from the folders. The agent's rights in FILES **stay** until somebody revokes them there.
+- **What stays:** copies that tasks have already taken stay in FORUM until the task or the room is deleted. Saved files stay in FILES.
+
+## If something does not work {#problems}
+
+| What you see | Why | What helps |
+|---|---|---|
+| FILES says "No access" | you have no account there | ask the administrators of FILES to register you |
+| "Ask for consent" or "Open FILES" is missing | the address of FILES is not set | ask the operators; without the page, the administrators of FILES register the agent and the owners of the folders give it the rights there |
+| Consent page: "You see no workspace …" | it does not exist, the name is wrong, or you have no right there | check the name; otherwise ask the administrators of FILES whether it exists and who owns it |
+| The consent is refused | you do not own at least one of the ticked folders | untick it, or send the address to its owner |
+| Consent given, but "Check" sees nothing | usually the agent lacks the right to the whole workspace. Or the name or path is wrong, or the folder is missing | ask for consent again and tick that right, or use a separate workspace with an empty path; compare the name and path |
+| "Check" refuses a workspace because the agent owns it | it is the agent's home, for example, and a room must not be able to pass rights on | use a workspace owned by a person |
+| The task has no material from FILES | the room was linked only afterwards, or the tick was missing | create a new task with "Take material from the workspace" |`,
 		},
 	},
 	{
@@ -577,7 +829,7 @@ Ein Raum ist der Ort, an dem ein Plan entsteht; er gehört der Person, die ihn a
 
 ### Workspace {#workspace}
 
-Ein Workspace ist dein Bereich in den Dateien, mit Ordnern, Dateien und den Rechten daran.
+Ein Workspace ist ein Bereich in FILES (spaces-files), der eigenen Anwendung für Dateien, mit Ordnern, Dateien und den Rechten daran; deinen eigenen bekommst du mit dem Konto in FILES, weitere legt die Verwaltung von FILES an.
 
 ### Ordner {#folder}
 
@@ -585,7 +837,7 @@ Ein Ordner in einem Workspace hält Material, aus dem ein Raum liest, oder das P
 
 ### Freigabe {#grant}
 
-Eine Freigabe ist das Recht, das die Besitzerin oder der Besitzer eines Ordners einem Raum gibt, und sie lässt sich jederzeit zurücknehmen.
+Eine Freigabe ist das Recht, das die Besitzerin oder der Besitzer eines Ordners in FILES dem Agenten eines Raums gibt, und sie lässt sich jederzeit zurücknehmen.
 
 ## Am Tisch {#work}
 
@@ -632,7 +884,7 @@ A room is the place where a plan is worked out; it belongs to the person who mad
 
 ### Workspace {#workspace}
 
-A workspace is your area in Files, with folders, files and the rights to them.
+A workspace is an area in FILES (spaces-files), the separate application for files, with folders, files and the rights to them; your own comes with your account in FILES, and the administrators of FILES create more.
 
 ### Folder {#folder}
 
@@ -683,8 +935,8 @@ The quota is what an access (such as a subscription) may use in a time; when it 
 		plain: true,
 		title: { de: "Anmelden", en: "Signing in" },
 		short: {
-			de: "Ein Konto für FORUM und die Dateien, dein Name, deine Räume, Einladen und Abmelden.",
-			en: "One account for FORUM and Files, your name, your rooms, inviting and signing out.",
+			de: "Die Anmeldung für FORUM und was sie für FILES bedeutet, dein Name, deine Räume, Einladen und Abmelden.",
+			en: "The sign-in for FORUM and what it means for FILES, your name, your rooms, inviting and signing out.",
 		},
 		body: {
 			de: `## Überblick {#overview}
@@ -693,13 +945,13 @@ Nach dieser Seite kannst du dich anmelden, den Namen wählen, den andere sehen, 
 
 ![Ein Konto, zwei Anwendungen: Du öffnest die Seite, FORUM schickt dich zum Anmeldedienst, dein Passwort gibst du nur dort ein, und der Dienst sagt FORUM, wer du bist, nie dein Passwort. Die Dateien nutzen dasselbe Konto mit einer eigenen Sitzung.](/help/img/forum-signin-de.svg)
 
-## Ein Konto für beides {#account}
+## Deine Anmeldung und dein Konto {#account}
 
 Hast du noch kein Konto, siehe [Ein Konto erstellen](help.topic.own_access#account).
 
 FORUM speichert keine Passwörter. Wenn du dich anmeldest, schickt es dich zum Anmeldedienst, und dort gibst du dein Passwort ein. Danach sagt der Dienst FORUM, wer du bist.
 
-Dasselbe Konto öffnet auch die Dateien, den Ort für deine [Workspaces](help.topic.words#workspace) und [Ordner](help.topic.words#folder). Beide halten jeweils eine eigene Sitzung.
+Dieselbe Anmeldung gilt in der Regel auch für FILES (die Dateien), den Ort für [Workspaces](help.topic.words#workspace) und [Ordner](help.topic.words#folder). **Sie allein reicht dort aber nicht:** Die Verwaltung von FILES muss dich erst eintragen, sonst meldet FILES „No access“. Beide Anwendungen halten jeweils eine eigene Sitzung. Siehe [FORUM und FILES](help.topic.forum_and_files#apps).
 
 Eine Sitzung endet nach einer Stunde ohne Nutzung und spätestens nach zwölf Stunden. Dann meldest du dich wieder an.
 
@@ -744,7 +996,7 @@ If you have no account yet, see [Create an account](help.topic.own_access#accoun
 
 FORUM keeps no passwords. When you sign in, it sends you to the sign-in service, and there you enter your password. Then the service tells FORUM who you are.
 
-The same account also opens Files, the place for your [workspaces](help.topic.words#workspace) and [folders](help.topic.words#folder). Each of the two keeps a session of its own.
+The same sign-in usually also works for FILES, the place for [workspaces](help.topic.words#workspace) and [folders](help.topic.words#folder). **But it is not enough there on its own:** the administrators of FILES must register you first, or FILES says "No access". Each of the two applications keeps a session of its own. See [FORUM and FILES](help.topic.forum_and_files#apps).
 
 A session ends after an hour without use, and after twelve hours at most. Then you sign in again.
 
@@ -1514,15 +1766,15 @@ Excerpts of the sources are part of the calls to the chosen models and so go to 
 		body: {
 			de: `## Überblick {#overview}
 
-Ein [Raum](help.topic.words#room) kann Material aus einem [Workspace](help.topic.words#workspace) in spaces-files lesen: Anforderungen, Tabellen, Notizen, Bilder. Dafür hat jeder Raum dort einen eigenen Agenten. Was dieser Agent sieht, entscheiden die Besitzerinnen und Besitzer der [Ordner](help.topic.words#folder), nicht FORUM. Wer sieht was, steht in [Wer sieht was](help.topic.who_sees_what#overview).
+Ein [Raum](help.topic.words#room) kann Material aus einem [Workspace](help.topic.words#workspace) in spaces-files lesen: Anforderungen, Tabellen, Notizen, Bilder. Dafür hat jeder Raum dort einen eigenen Agenten. Was dieser Agent sieht, entscheiden die Besitzerinnen und Besitzer der [Ordner](help.topic.words#folder), nicht FORUM. Wer sieht was, steht in [Wer sieht was](help.topic.who_sees_what#overview). Wie beide Anwendungen zusammenhängen, mit Beispielen und allen Schritten, steht in [FORUM und FILES](help.topic.forum_and_files#overview).
 
 ## Verbinden {#link}
 
 Nur wem der Raum gehört, verbindet ihn. Unter dem [Tisch](help.topic.words#table) zeigt der Bereich **Workspace** den Namen des Agenten (\`room-<Raum>\`) und drei Schritte:
 
 1. Du trägst die beiden Ordner ein: den, der nur gelesen wird, und den Projektordner.
-2. Wer die Ordner besitzt, gibt dem Agenten in spaces-files eine [Freigabe](help.topic.words#grant): Lesen auf den Ordner, der nur gelesen wird, Bearbeiten auf den Projektordner. Lesen gilt für einen ganzen Workspace oder für einen eingeschränkten Ordner darin. Am einfachsten mit **Einwilligung erbitten** (siehe [Einwilligung](#consent)); sonst registriert eine Verwaltung von spaces-files den Agenten, und die Besitzer geben ihm die Rechte auf ihrer Seite.
-3. Zurück im Raum prüfst du und verbindest.
+2. Wer die Ordner besitzt, gibt dem Agenten in spaces-files eine [Freigabe](help.topic.words#grant): Lesen auf den Ordner, der nur gelesen wird, Bearbeiten auf den Projektordner. Für jeden dieser Workspaces braucht der Agent außerdem ein Recht auf den **ganzen** Workspace: Lesen genügt, Bearbeiten schließt es ein. Er liest dann alles darin außer eingeschränkten Ordnern. Für einen eingeschränkten Ordner braucht er **zusätzlich** eine eigene Freigabe. Beispiele stehen in [Welche Rechte der Agent braucht](help.topic.forum_and_files#rights). Am einfachsten mit **Einwilligung erbitten** (siehe [Einwilligung](#consent)); sonst registriert eine Verwaltung von spaces-files den Agenten, und die Besitzer geben ihm die Rechte auf ihrer Seite.
+3. Zurück im Raum prüfst du und verbindest. Erst „Verbinden“ verknüpft den Raum mit den Ordnern.
 
 ## Einwilligung {#consent}
 
@@ -1543,7 +1795,7 @@ Im Raum trägst du nur ein, was es in FILES (spaces-files) schon gibt. „FILES 
 - **Ordner** legst du in FILES überall dort an, wo du bearbeiten darfst.
 - **Ein fehlender Projektordner** lässt sich auch auf der Einwilligungsseite anlegen: Sie zeigt, welche Ordner sie anlegt, und „Ordner anlegen“ tut es mit deinem Konto und deinen Rechten. Freigegeben ist damit noch nichts. Der Ordner bleibt, auch wenn du danach ablehnst. Zum Freigeben muss er dir gehören, zum Anlegen reicht es, dass du dort bearbeiten darfst.
 
-**Ein Ordner in einem Workspace reicht allein nicht.** Der Agent erreicht ihn nur, wenn er den ganzen Workspace lesen darf. Die Einwilligungsseite schlägt dieses Recht ohne Häkchen vor. Hakst du es an, liest der Agent **alles** darin außer geschützten Ordnern. Welche Dateien dabei in die Kopie einer Aufgabe kommen, bestimmen weiter die zwei eingetragenen Ordner. Wem der Raum gehört, kann sie aber später ändern: Für einen anderen Ordner, den der Agent schon lesen darf, fragt niemand noch einmal um Einwilligung. Soll der Agent sonst nichts lesen dürfen, nimm für das Projekt einen eigenen Workspace und lass den Pfad leer.
+**Ein Ordner in einem Workspace reicht allein nicht.** Der Agent erreicht ihn nur, wenn er den ganzen Workspace lesen darf. Die Einwilligungsseite schlägt dieses Recht ohne Häkchen vor. Hakst du es an, liest der Agent **alles** darin außer eingeschränkten Ordnern. Welche Dateien dabei in die Kopie einer Aufgabe kommen, bestimmen weiter die zwei eingetragenen Ordner. Wem der Raum gehört, kann sie aber später ändern: Für einen anderen Ordner, den der Agent schon lesen darf, fragt niemand noch einmal um Einwilligung. Soll der Agent sonst nichts lesen dürfen, nimm für das Projekt einen eigenen Workspace und lass den Pfad leer.
 
 ## Prüfen {#check}
 
@@ -1563,18 +1815,18 @@ Ein Bild der Kopie zeigt die Seite so, wie es jetzt im Workspace liegt; die Mode
 
 ## Freigabe zurücknehmen {#revoke}
 
-Nimmt jemand die Freigabe in spaces-files zurück, scheitert die nächste Kopie mit dem Grund. Eine Kopie, die eine Aufgabe schon genommen hat, bleibt bei ihr, bis die Aufgabe oder der Raum gelöscht wird. **Verbindung lösen** trennt den Raum; seine Aufgaben behalten ihre Kopien.`,
+Nimmt jemand die Freigabe in spaces-files zurück, scheitert die nächste Kopie mit dem Grund. Eine Kopie, die eine Aufgabe schon genommen hat, bleibt bei ihr, bis die Aufgabe oder der Raum gelöscht wird. **Verbindung lösen** trennt den Raum; seine Aufgaben behalten ihre Kopien. Die Rechte des Agenten in FILES bleiben dabei, bis sie dort jemand entzieht. Siehe [Rechte zurücknehmen](help.topic.forum_and_files#revoke).`,
 			en: `## Overview {#overview}
 
-A [room](help.topic.words#room) can read material from a [workspace](help.topic.words#workspace) in spaces-files: requirements, spreadsheets, notes, pictures. For that each room has an agent of its own there. What that agent sees is decided by the owners of the [folders](help.topic.words#folder), not by FORUM. Who sees what is in [Who sees what](help.topic.who_sees_what#overview).
+A [room](help.topic.words#room) can read material from a [workspace](help.topic.words#workspace) in spaces-files: requirements, spreadsheets, notes, pictures. For that each room has an agent of its own there. What that agent sees is decided by the owners of the [folders](help.topic.words#folder), not by FORUM. Who sees what is in [Who sees what](help.topic.who_sees_what#overview). How the two applications belong together, with examples and every step, is in [FORUM and FILES](help.topic.forum_and_files#overview).
 
 ## Linking {#link}
 
 Only the room's owner links it. Under the [table](help.topic.words#table), the part **Workspace** shows the agent's name (\`room-<room>\`) and three steps:
 
 1. You enter the two folders: the one that is only read and the project folder.
-2. Whoever owns the folders gives the agent a [grant](help.topic.words#grant) in spaces-files: viewer on the folder that is only read, editor on the project folder. Viewer applies to a whole workspace or to a restricted folder in it. The easiest way is **Ask for consent** (see [Consent](#consent)); otherwise an administrator of spaces-files registers the agent and the owners grant it on their page.
-3. Back in the room you check and link.
+2. Whoever owns the folders gives the agent a [grant](help.topic.words#grant) in spaces-files: viewer on the folder that is only read, editor on the project folder. For each of these workspaces the agent also needs a right to the **whole** workspace: viewer is enough, and editor includes it. It then reads everything in it except restricted folders. For a restricted folder it **also** needs a grant of its own. Examples are in [Which rights the agent needs](help.topic.forum_and_files#rights). The easiest way is **Ask for consent** (see [Consent](#consent)); otherwise an administrator of spaces-files registers the agent and the owners grant it on their page.
+3. Back in the room you check and link. Only "Link" connects the room to the folders.
 
 ## Consent {#consent}
 
@@ -1615,7 +1867,7 @@ A picture of the copy is shown as it is in the workspace now; the models know it
 
 ## Revoking {#revoke}
 
-When somebody revokes the access in spaces-files, the next copy fails with the reason. A copy a task already took stays with it until the task or the room is deleted. **Unlink** separates the room; its tasks keep their copies.`,
+When somebody revokes the access in spaces-files, the next copy fails with the reason. A copy a task already took stays with it until the task or the room is deleted. **Unlink** separates the room; its tasks keep their copies. The agent's rights in FILES stay until somebody revokes them there. See [Taking rights back](help.topic.forum_and_files#revoke).`,
 		},
 	},
 	{
@@ -1702,15 +1954,17 @@ Spreadsheets, office files, archives, sound and video the models do not read. Th
 
 Zwischen einem [Raum](help.topic.words#room) und den Dateien steht genau ein Agent je Raum. Er sieht, was ihm in spaces-files gegeben wurde, und nichts sonst.
 
-![Wer sieht was: Die Besitzerin oder der Besitzer gibt dem Agenten des Raums Lesen auf einen Ordner und Bearbeiten auf den Projektordner und kann beides jederzeit entziehen. Der Agent liest beide; alles andere im Workspace sieht der Raum nie. Beim Anlegen einer Aufgabe entsteht eine Kopie der Texte; die Personen im Raum sehen sie, und Auszüge daraus gehen in den Aufrufen an die Modellanbieter.](/help/img/forum-access-de.svg)
+![Wer sieht was: Die Besitzerin oder der Besitzer gibt dem Agenten des Raums Lesen auf einen Ordner und Bearbeiten auf den Projektordner und kann beides jederzeit entziehen. Der Agent liest beide; was ihm nicht freigegeben ist, sieht der Raum nie. Beim Anlegen einer Aufgabe entsteht eine Kopie der Texte; die Personen im Raum sehen sie, und Auszüge daraus gehen in den Aufrufen an die Modellanbieter.](/help/img/forum-access-de.svg)
 
 ## Der Agent des Raums {#agent}
 
 Jeder Raum hat in spaces-files seinen eigenen Agenten. Ein gemeinsamer Agent für alle Räume ginge nicht: Dann könnte eine Aufgabe in einem Raum einen [Ordner](help.topic.words#folder) nennen, der für einen anderen freigegeben wurde. So prüft spaces-files selbst, was jeder Raum darf. Die [Freigabe](help.topic.words#grant) steht im Protokoll von spaces-files.
 
+**Was freigegeben ist, kann mehr sein als die beiden Ordner.** Ein Ordner in einem [Workspace](help.topic.words#workspace) setzt das Recht auf den ganzen Workspace voraus. Damit darf der Agent alles darin lesen außer eingeschränkten Ordnern. FORUM arbeitet zwar nur mit den zwei eingetragenen Ordnern. Wem der Raum gehört, kann sie aber ändern, und für andere Ordner, die der Agent schon lesen darf, fragt niemand noch einmal um Einwilligung. Soll der Raum sicher nur ein Projekt sehen, nimm einen eigenen Workspace dafür. Beispiele: [Welche Rechte der Agent braucht](help.topic.forum_and_files#rights).
+
 ## Die Personen im Raum {#people}
 
-Wer im Raum ist, sieht die Kopie der Aufgaben, den [Tisch](help.topic.words#table) und den Plan, auch wer nur mitliest. Den Raum mit den Ordnern verbinden oder die Verbindung lösen kann nur, wem er gehört. Wer dich einlädt, gibt dir also auch die Kopien zu sehen. Wie ein Raum so verschlüsselt wird, dass nur seine Mitglieder ihn öffnen, steht in [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
+Wer im Raum ist, sieht die Kopie der Aufgaben, den [Tisch](help.topic.words#table) und den Plan, auch wer nur mitliest. Den Raum mit den Ordnern verbinden oder die Verbindung lösen kann nur, wem er gehört. Wer dich einlädt, gibt dir also auch die Kopien zu sehen. Ein Konto in FILES brauchst du dafür nicht. Wie ein Raum so verschlüsselt wird, dass nur seine Mitglieder ihn öffnen, steht in [Verschlüsselte Räume](help.topic.encrypted_rooms#overview).
 
 ## Beenden {#revoke}
 
@@ -1719,15 +1973,17 @@ Die Besitzerin oder der Besitzer der Ordner nimmt die Freigabe in spaces-files z
 
 Between a [room](help.topic.words#room) and the files there is exactly one agent per room. It sees what it was given in spaces-files, and nothing else.
 
-![Who may see what: the folder owner grants the room's agent viewer on a folder and editor on the project folder and can revoke both at any time. The agent reads both; everything else in the workspace is never visible to the room. A copy of the text is taken when a task is created; the people in the room see it, and excerpts of it go to the model providers in prompts.](/help/img/forum-access.svg)
+![Who may see what: the folder owner grants the room's agent viewer on a folder and editor on the project folder and can revoke both at any time. The agent reads both; what it was not granted is never visible to the room. A copy of the text is taken when a task is created; the people in the room see it, and excerpts of it go to the model providers in prompts.](/help/img/forum-access.svg)
 
 ## The room's agent {#agent}
 
 Each room has its own agent in spaces-files. One agent for all rooms would not do: a task in one room could then name a [folder](help.topic.words#folder) that was shared with another. This way spaces-files itself checks what each room may do. The [grant](help.topic.words#grant) is in spaces-files' audit.
 
+**What is shared can be more than the two folders.** A folder inside a [workspace](help.topic.words#workspace) requires a right to the whole workspace. With it the agent may read everything in there except restricted folders. FORUM does work only with the two folders entered. But the room's owner can change them, and for other folders the agent may read already, nobody is asked for consent again. If the room must see one project only, use a separate workspace for it. Examples: [Which rights the agent needs](help.topic.forum_and_files#rights).
+
 ## The people in the room {#people}
 
-Whoever is in the room sees the copy of its tasks, the [table](help.topic.words#table) and the plan, even those who only read along. Only the room's owner links it to folders or unlinks it. Whoever invites you therefore also shows you the copies. How a room is encrypted so that only its members open it is in [Encrypted rooms](help.topic.encrypted_rooms#overview).
+Whoever is in the room sees the copy of its tasks, the [table](help.topic.words#table) and the plan, even those who only read along. Only the room's owner links it to folders or unlinks it. Whoever invites you therefore also shows you the copies. You need no account in FILES for that. How a room is encrypted so that only its members open it is in [Encrypted rooms](help.topic.encrypted_rooms#overview).
 
 ## Ending it {#revoke}
 
@@ -2634,7 +2890,7 @@ Nach dieser Seite hast du ein Konto und kannst mit eigenen Schlüsseln Läufe st
 
 Ist die Registrierung offen, steht auf der Anmeldeseite **Konto erstellen**. Der Knopf führt zum Anmeldedienst; nach dem Formular kommst du angemeldet zurück. Deine E-Mail-Adresse wird zurzeit nicht überprüft.
 
-Ein neues Konto hat noch keine Räume und keinen Modellzugang. Räume legst du selbst an, oder jemand lädt dich ein ([Anmelden](help.topic.signing_in#invite)). In den Dateien (spaces-files) bekommt ein neues Konto keinen eigenen Ordner; den richtet der Betrieb ein.
+Ein neues Konto hat noch keine Räume und keinen Modellzugang. Räume legst du selbst an, oder jemand lädt dich ein ([Anmelden](help.topic.signing_in#invite)). In FILES (spaces-files) hast du damit **noch kein Konto**. Das legt die Verwaltung von FILES an, zusammen mit einem eigenen Workspace. Du brauchst es nur, wenn du selbst in FILES arbeitest oder dort Ordner freigibst. Siehe [FORUM und FILES](help.topic.forum_and_files#who).
 
 ## Einen Schlüssel eintragen {#key}
 
@@ -2678,7 +2934,7 @@ After this page you have an account and can start runs with keys of your own. On
 
 When registration is open, the sign-in page shows **Create account**. The button leads to the sign-in service; after the form you come back signed in. Your e-mail address is not verified at present.
 
-A new account has no rooms and no model access yet. You make rooms yourself, or somebody invites you ([Signing in](help.topic.signing_in#invite)). In Files (spaces-files) a new account gets no folder of its own; the operator sets one up.
+A new account has no rooms and no model access yet. You make rooms yourself, or somebody invites you ([Signing in](help.topic.signing_in#invite)). In FILES (spaces-files) this gives you **no account yet**. The administrators of FILES create that one, together with a workspace of its own. You only need it if you work in FILES yourself or share folders there. See [FORUM and FILES](help.topic.forum_and_files#who).
 
 ## Enter a key {#key}
 

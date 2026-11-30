@@ -234,6 +234,7 @@ a.brand { text-decoration: none; color: inherit; }
 .article__body th, .article__body td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 .article__body th { background: var(--raised); color: var(--text-strong); font-weight: 600; }
 .article__body td:first-child { white-space: nowrap; }
+@media (max-width: 760px) { .article__body td:first-child { white-space: normal; } }
 .article__body blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
 @media (max-width: 760px) {
   .help__search { order: 10; flex: 1 1 100%; width: auto; }

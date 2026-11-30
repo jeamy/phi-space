@@ -161,9 +161,9 @@ test("announced only after a test job, withdrawn when the worker goes away, and 
 test("why Python cannot be used: the setting, the rights or the sandbox", async (t) => {
 	const { stack, space } = await bare(t);
 	assert.equal(await pythonOff(space, ADMIN), "sandbox", "no sandbox at all");
-	// one from before this was announced
+	// one from before this was announced runs no Python: to the page it is off
 	const old = await space.write({ type: "SandboxInfo", fields: { procId: "old", isolation: "worker", pdf: true, scripts: true, ts: 1 } }, null, 60_000);
-	assert.equal(await pythonOff(space, ADMIN), "sandbox");
+	assert.equal(await pythonOff(space, ADMIN), "setting");
 	await space.cancel(old.id);
 	await stack.sandbox({ env: { FORUM_PYTHON: "off", FORUM_PYTHON_WORKER: "" } });
 	await until("the sandbox", async () => (await space.count({ type: "SandboxInfo" })) === 1);
