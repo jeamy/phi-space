@@ -4,6 +4,9 @@ At least three AI models develop one plan together and write it as one document.
 document, and vote until a majority agrees that the plan can be carried out. The plan for this application, with its
 phases, is `docs/gemeinsame-planung-plan-2026-11-22.en.md`.
 
+[Safety notes](#safety-notes) lists the risks that remain, the [changelog](#changelog) what changed and which changes
+concern security.
+
 **Status: phases 1 to 12 of that plan.** The first runs with real models (phase 0, and phase 12 as far as it got) and what they changed are in
 `docs/live-runs-2026-11-23.en.md`; `tests/live/run.ts` makes one such run against a running stack (it costs tokens),
 `tests/live/collect.ts` and `tests/live/report.ts` make the results page of the runs from the space. The application has its processes, its space, the run mechanics, the admin
@@ -622,3 +625,144 @@ Text from the sources is data: it is marked as such in every prompt, and the rea
 repository as a source needs the admin login, because its excerpts leave the machine. Without `FORUM_LOGIN` identities are unauthenticated: anyone who reaches the page can start a run in any room, within the visitor limits.
 The space socket has no TLS and treats every connection as a process of the forum; never publish it on a public
 interface. Do not expose the page publicly without a reverse proxy in front.
+
+### Known risks
+
+These remain in the current version. Anyone who runs FORUM or uses it for confidential work should know them.
+
+**Who can read what**
+
+- **An open encrypted room can be read by the servers.** While it is open or a run works in it, the processes that work
+  with its contents hold its key in memory. Any process that reaches the Space could get it. A process can keep the key
+  for a few seconds after the room closes (`FORUM_GRANT_CACHE_MS`, 15 s).
+- **Not everything in an encrypted room is encrypted:** room names, people, times and figures about runs stay readable.
+  So do older backups from before a room was encrypted, and possibly remains in the store's file until it is compacted.
+- **The room password cannot be recovered.** If every member has lost theirs, the room is lost.
+- **Model providers receive the text they work on**, also from encrypted rooms. Web searches go to the search service.
+- **API keys are stored on the server**, each person's in a file of its own, which the server's operator can read. Use a
+  separate key with a spending limit at the provider, and delete it there when you no longer need it.
+
+**What models write**
+
+- **A source can try to steer a model.** Text from files and the web is marked as data in every prompt, but this does
+  not stop every attempt. Read a result before you use it.
+- **A script's result proves nothing.** It is what the program returned, and a program can return anything. Read a saved
+  script before you run it elsewhere: there it runs without the sandbox.
+
+**The sandbox for PDFs and scripts**
+
+- **It shares the server's kernel.** Its container has no network and no access to the Space, and each job runs as its
+  own user without rights. A flaw in the PDF reader or the script VM, together with one in the kernel, could still get
+  out. Node's `--permission` is an extra layer, not protection against hostile code.
+- **Its worker runs as the container's root**, with three capabilities, so that it can start each job as another user
+  and end it. In a rootless Docker that root is the account Docker runs as. No job runs as root.
+- **Without Docker** (development, tests), jobs run in user namespaces under the developer's own account, without a user
+  of their own for each job. Do not open PDFs or run scripts from people you do not trust there.
+
+**Open registration**
+
+- **The limits do not stop someone with several accounts.** A few accounts can fill the storage meant for people's rooms,
+  or take every place for runs on people's own keys.
+- **The store's request records have one limit for everyone** (`FORUM_MAX_CLAIM_MIB`). Once it is reached, the store
+  refuses new requests, also from administrators, until older records expire.
+- **Rooms and tasks cannot be deleted yet.**
+
+Where registration is open, watch the storage and keep backups. More on these limits: `docs/forum-byo-keys-plan-2026-11-29.en.md`,
+section 2.3, and `docs/forum-verschluesselung-plan-2026-11-29.en.md`.
+
+### Reporting a security problem
+
+Please do not describe a security problem in a public issue before it is fixed. Contact the operator of your
+installation privately. Say which version is affected and what can happen, and leave out other people's data.
+
+## Changelog
+
+The newest changes come first. FORUM has no version numbers: an entry has a date and, where it helps, the commit.
+**Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
+who was affected and what operators have to do. It is published only once the fix runs on our own servers.
+
+### 2026-11-30
+
+**Security**
+
+- **Jobs in the sandbox are kept apart** (`99d2c6d`).
+  - *What could happen:* all jobs in the `pdf` container ran as the same user. Code that had broken out of the PDF reader
+    or the script VM could have read another job running at the same time, including a PDF from an encrypted room, or
+    taken over the connection for later jobs. A test program running as that user confirmed this. Nobody tried to break
+    out of the PDF reader or the VM itself. Whether the weakness was ever used has not been investigated.
+  - *Affected:* installations with the `pdf` container, from `f14c2ae` (2026-11-27) until this change; scripts since
+    `d0d791a` (2026-11-28).
+  - *Now:* each job runs as a user of its own, without rights, with nowhere to write and a limit on its processes. When
+    it ends, so does everything it started. The worker refuses to start if its container does not guarantee this.
+  - *Operators:* update the image **and** `docker/docker-compose.yml`, then recreate `pdf` and `sandbox`. The container
+    needs new settings (its user, capabilities, `tmpfs` and `sysctls`), so an updated image with the old compose file
+    does not start. Existing volumes can stay. Check it with `npm run test:wall` (needs Docker, the image, and
+    Node 22 and the installed packages on the host; `WALL_QUICK=1` goes without the packages).
+- **No key grant is left after an encrypted room closes** (`ef76aa7`).
+  - *What could happen:* if a grant was being renewed while the room was closing, it could be written afterwards. Server
+    processes could then have used the room's key for up to two more minutes, plus the few seconds they keep it. The
+    regular check could also close a room that had just been opened again. Tests reproduced both.
+  - *Affected:* encrypted rooms, from `adcd2fc` (2026-11-29) until this change.
+  - *Operators:* update and restart `web`. Members then have to unlock encrypted rooms again.
+- **Data from a script's VM is limited while it is read** (`99d2c6d`). Before, code that had broken out of the VM could
+  have filled the sandbox process's memory. *Operators:* update `sandbox`.
+- **Results of saved scripts always stay comments** (`99d2c6d`). Before, a result with unusual line breaks could end up
+  as code in the saved `.js` file, and would have run if someone ran that file. *Operators:* update `web`. *Everyone:*
+  files saved before are not changed. Read them before you run them, or save them again.
+- **Registration is open on our server.** Everyone brings their own API keys (see 2026-11-29). Read the
+  [known risks](#known-risks) before you open registration on your own installation.
+- **Storage is limited** for each person, and for the rooms of everyone who is not an administrator (`27dd72d`).
+
+**Changed**
+
+- If a model asks to run a script in a language other than JavaScript, the script is not run and the model is told why.
+  Before, it ran as JavaScript and failed (`99d2c6d`).
+- Looking up entries leaves no request records in the store, such as at sign-in or for the list of rooms (`e69d7bc`).
+- Runs on a person's own keys have their own agents and places (`e98f1b7`).
+- "Ask for consent" and "Invite people" look like the other buttons (`72df07e`).
+
+### 2026-11-29
+
+**Security**
+
+- **Only administrators can use the installation's model access** (`8fb264e`). Before, every signed-in person's runs used
+  the operator's access, within the daily limits. Everyone else uses their own API keys (`70ec324`), which are never
+  stored in the Space. *Operators:* check who is listed in `FORUM_ADMINS`.
+- **Encrypted rooms** (`e2d0f20`, `adcd2fc`, `c8725bc`): an owner can encrypt a room, also one that has contents. The
+  known risks say what stays readable.
+
+**Added**
+
+- A guided path for new rooms, and a status line that shows the next step.
+- The ways of working "Schnell" (fast) and "Gründlich" (thorough), a budget in dollars, a cost preview and a check of the
+  models before a run.
+- One button to take over a result, and the plan as a Markdown file.
+
+### 2026-11-28
+
+**Added**
+
+- Scripts in the sandbox (`d0d791a`), web research (`96c375a`), saving to the workspace and loading back from it
+  (`3fe622b`, `76489d0`).
+- Workspace links that need no administrator (`60378f0`): people give their consent themselves in spaces-files.
+
+### 2026-11-27
+
+**Added**
+
+- The FORUM page (`948e1a7`), workspaces from spaces-files (`62e6e7d`), pictures and PDFs (`f14c2ae`).
+- Models and providers set up on the page. The model process keeps their credentials in a file of its own (`139fcda`).
+- FORUM on our servers, with sign-in through Keycloak.
+
+### 2026-11-26
+
+**Security**
+
+- **Sign-in through an OpenID provider** (`aa29494`), and **rooms that belong to people** (`7d68662`): only people with a
+  role in a room can see it. *Operators:* both need `FORUM_LOGIN=oidc`. Without it, anyone who reaches the page can use
+  any room.
+
+### 2026-11-22 and 2026-11-23
+
+The first version: at least three models write a plan together, at table A, at table B or at both. It has ballots, a
+checker, read-only sources, remote repositories, export, help in German and English, and a Space server in Rust.
