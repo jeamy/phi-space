@@ -36,38 +36,37 @@ const IMAGE_LINE = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
 
 const listItem = (line: string) => /^( *)(?:(\d+)\.\s+|([-*])\s+)(.*)$/.exec(line);
 
+/** Bold and italic on text that is already escaped. */
+const emphasis = (html: string) => html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
 function renderInline(raw: string): string {
-	const codeSpans: string[] = [];
-	const withPlaceholders = raw.replace(/`([^`]+)`/g, (_m, code) => {
-		const idx = codeSpans.length;
-		codeSpans.push(`<code>${escapeHtml(code)}</code>`);
-		return `\u0000CODE${idx}\u0000`;
-	});
-
-	let html = escapeHtml(withPlaceholders);
-	// Images inline: ![text](src), before the links, whose pattern they contain
-	html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, src) =>
-		imageSource(src.trim()) ? `<img src="${src.trim()}" alt="${alt}" loading="lazy" decoding="async">` : alt);
+	// Code spans, images and links become placeholders, each made from the raw text with every attribute escaped once,
+	// before anything else runs: no later pattern ever sees HTML this renderer wrote (a link pattern that ran over an
+	// image's markup could close its `alt` and add attributes of its own). NUL cannot come from the text.
+	const parts: string[] = [];
+	const hold = (html: string) => `\u0000${parts.push(html) - 1}\u0000`;
+	let text = raw.replace(/\u0000/g, "").replace(/`([^`]+)`/g, (_m, code: string) => hold(`<code>${escapeHtml(code)}</code>`));
+	// Images: ![text](src), before the links, whose pattern they contain
+	text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt: string, src: string) =>
+		imageSource(src.trim()) ? hold(`<img src="${escapeHtml(src.trim())}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`) : hold(escapeHtml(alt)));
 	// Links: [label](target)
-	html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, href) => {
+	text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, rawLabel: string, href: string) => {
+		const label = emphasis(escapeHtml(rawLabel));
 		const cleanHref = href.trim();
-		if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(cleanHref) && !/^https?:\/\//i.test(cleanHref)) return label;
-		if (cleanHref.startsWith("help.")) {
-			return `<a href="#${cleanHref}" data-help-link="${cleanHref}">${label}</a>`;
-		}
+		// a browser drops tabs and line breaks from a URL, so `java<TAB>script:` would pass the scheme test below: a
+		// target with a control character or a blank is no link
+		if (/[\u0000- \u007f]/.test(cleanHref)) return hold(label);
+		if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(cleanHref) && !/^https?:\/\//i.test(cleanHref)) return hold(label);
+		const target = escapeHtml(cleanHref);
+		if (cleanHref.startsWith("help.")) return hold(`<a href="#${target}" data-help-link="${target}">${label}</a>`);
 		// In-page anchors and root-relative links stay in this tab.
-		if (cleanHref.startsWith("#") || cleanHref.startsWith("/")) {
-			return `<a href="${cleanHref}">${label}</a>`;
-		}
-		return `<a href="${cleanHref}" target="_blank" rel="noreferrer">${label}</a>`;
+		if (cleanHref.startsWith("#") || cleanHref.startsWith("/")) return hold(`<a href="${target}">${label}</a>`);
+		return hold(`<a href="${target}" target="_blank" rel="noreferrer">${label}</a>`);
 	});
-	// Bold & Italic
-	html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-	html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-
-	// Restore inline code spans
-	html = html.replace(/\u0000CODE(\d+)\u0000/g, (_m, idx) => codeSpans[Number(idx)] ?? "");
-	return html;
+	const html = emphasis(escapeHtml(text));
+	// Restore the placeholders; a link's label may hold an image's or a code span's
+	const restore = (s: string): string => s.replace(/\u0000(\d+)\u0000/g, (_m, idx) => restore(parts[Number(idx)] ?? ""));
+	return restore(html);
 }
 
 export function renderMarkdownToHtml(markdown: string): string {
