@@ -441,6 +441,12 @@ impl Gateway {
 		if let Some(s) = step { f.insert("step", s); }
 		let region = self.region_of(&c.me.char_id).await;
 		let space = self.regions.get(&region).cloned().expect("the region's space");
+		// at most MAX_WAITING_INTENTS waiting: a client that sends faster than its commands run (or fail) is told so
+		match space.count(&tmpl("Intent", obj! { "charId" => c.me.char_id.as_str() }), None).await {
+			Ok(n) if n >= mmo_engine::model::MAX_WAITING_INTENTS as f64 => { c.ws.send(&error_msg("Deine Befehle stauen sich; einen Moment bitte.")); return; }
+			Ok(_) => {}
+			Err(_) => { c.ws.send(&error_msg("Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.")); return; }
+		}
 		if space.remote().write(&tmpl("Intent", Json::Object(f)), None, INTENT_LEASE_MS, &Opts::default()).await.is_err() { c.ws.send(&error_msg("Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.")); }
 	}
 

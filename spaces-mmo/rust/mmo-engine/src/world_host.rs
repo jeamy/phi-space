@@ -71,6 +71,7 @@ impl ClockGuard {
 }
 
 /// `EVENT_LEASE_MS`.
+use crate::model::MAX_WAITING_INTENTS as INTENT_WINDOW_MAX;
 const EVENT_LEASE_MS: f64 = 5.0 * 60_000.0;
 /// `MIN_TICK_REAL_MS`.
 const MIN_TICK_REAL_MS: f64 = 100.0;
@@ -351,16 +352,24 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 						tokio::select! { _ = done.notified() => {}, _ = tokio::time::sleep(Duration::from_millis(20)) => {} }
 						return Ok(());
 					}
-					let pending = space.read_limit(&obj! { "type" => "Intent" }, (free * 4).max(8), None).await?;
+					// the oldest intents, a few per free lane; when they belong to fewer characters than there are free lanes (one
+					// character's many waiting commands, or those of characters already served), a wider window, up to what every
+					// lane's character may have waiting (the gateway's MAX_WAITING): one character's queue never hides the others
+					let mut limit = (free * 4).max(8);
+					let (pending, chars) = loop {
+						let pending = space.read_limit(&obj! { "type" => "Intent" }, limit, None).await?;
+						let now = real_now();
+						let mut chars: Vec<(String, f64, String)> = Vec::new();
+						for p in &pending {
+							let id = key_text(j::at(fields(p), "charId"));
+							if busy.borrow().contains(&id) || chars.iter().any(|(c, _, _)| *c == id) || held.borrow().get(&id).copied().unwrap_or(0.0) > now { continue; }
+							chars.push((id, j::n(fields(p), "at"), key_text(j::at(fields(p), "line"))));
+							if chars.len() >= free { break; }
+						}
+						if chars.len() >= free || pending.len() < limit || limit >= INTENT_WINDOW_MAX * (lanes + 1) { break (pending, chars); }
+						limit = (limit * 4).min(INTENT_WINDOW_MAX * (lanes + 1));
+					};
 					if pending.is_empty() && busy.borrow().is_empty() { await_work(space.remote(), &obj! { "type" => "Intent" }, 20_000.0, Some(halt.clone())).await?; return Ok(()); }
-					let now = real_now();
-					let mut chars: Vec<(String, f64, String)> = Vec::new();
-					for p in &pending {
-						let id = key_text(j::at(fields(p), "charId"));
-						if busy.borrow().contains(&id) || chars.iter().any(|(c, _, _)| *c == id) || held.borrow().get(&id).copied().unwrap_or(0.0) > now { continue; }
-						chars.push((id, j::n(fields(p), "at"), key_text(j::at(fields(p), "line"))));
-						if chars.len() >= free { break; }
-					}
 					for (id, typed, line) in &chars {
 						busy.borrow_mut().insert(id.clone());
 						let (worker, busy, held, done, id, typed, line) = (worker.clone(), busy.clone(), held.clone(), done.clone(), id.clone(), *typed, line.clone());

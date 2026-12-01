@@ -49,10 +49,20 @@ impl From<phi_spaces_client::Error> for WebError { fn from(e: phi_spaces_client:
 pub type WebResult<T> = Result<T, WebError>;
 
 const COOKIE: &str = "mmo_sid";
+/// Headers on every answer but the WebSocket upgrade, as server/index.ts BASE_HEADERS: no framing, no plugins, no
+/// other base URL, no sniffing, no full referrer to other sites. A header a route set itself stays.
+const BASE_HEADERS: [(&str, &str); 4] = [
+	("content-security-policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"),
+	("x-frame-options", "DENY"),
+	("x-content-type-options", "nosniff"),
+	("referrer-policy", "same-origin"),
+];
 const DEFAULT_SPACE: &str = "unix:/tmp/spaces-mmo-world.sock";
 const DEFAULT_ACCOUNTS: &str = "unix:/tmp/spaces-mmo-accounts.sock";
 
-/// At most `limit` hits per key in a sliding window (at most 4096 tracked keys).
+/// At most `limit` hits per key in a sliding window (server/index.ts quota). At most 4096 keys are tracked: when that
+/// many are live, the older half is forgotten (their counts start again), so a flood of new addresses never shuts out a
+/// new client.
 struct Quota { limit: f64, window_ms: f64, seen: RefCell<HashMap<String, (f64, f64)>> }
 impl Quota {
 	fn new(limit: f64, window_ms: f64) -> Self { Self { limit, window_ms, seen: RefCell::default() } }
@@ -60,11 +70,15 @@ impl Quota {
 		let now = time_now();
 		let mut seen = self.seen.borrow_mut();
 		if seen.len() >= 4096 { seen.retain(|_, v| now - v.0 < self.window_ms); }
-		let fresh = seen.get(key).is_none_or(|v| now - v.0 >= self.window_ms);
-		if fresh {
-			if !seen.contains_key(key) && seen.len() >= 4096 { return false; }
-			seen.insert(key.to_owned(), (now, 0.0));
+		if seen.len() >= 4096 && !seen.contains_key(key) {
+			let mut at: Vec<f64> = seen.values().map(|v| v.0).collect();
+			at.sort_by(f64::total_cmp);
+			let cut = at[at.len() >> 1];
+			seen.retain(|_, v| v.0 > cut);
+			if seen.len() >= 4096 { seen.clear(); }
 		}
+		let fresh = seen.get(key).is_none_or(|v| now - v.0 >= self.window_ms);
+		if fresh { seen.insert(key.to_owned(), (now, 0.0)); }
 		let v = seen.get_mut(key).expect("the key");
 		v.1 += 1.0;
 		v.1 <= self.limit
@@ -107,14 +121,23 @@ fn cookie_of(req: &Request<Incoming>, name: &str) -> Option<String> {
 	}
 	None
 }
-/// The client address: behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer.
+/// The client address (its quota key, address_key): behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer.
 fn client_ip(req: &Request<Incoming>, peer: &SocketAddr) -> String {
 	let p = match peer.ip() { std::net::IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or_else(|| v6.to_string(), |v4| format!("::ffff:{v4}")), ip => ip.to_string() };
 	let loopback = p.starts_with("127.") || p == "::1" || p.starts_with("::ffff:127.");
-	let Some(xff) = header(req, "x-forwarded-for").filter(|x| !mmo_engine::js::trim(x).is_empty()) else { return p };
-	if !loopback { return p; }
+	let Some(xff) = header(req, "x-forwarded-for").filter(|x| !mmo_engine::js::trim(x).is_empty()) else { return address_key(&p) };
+	if !loopback { return address_key(&p); }
 	let last = mmo_engine::js::trim(xff.rsplit(',').next().unwrap_or(""));
-	if last.is_empty() { p } else { last.to_owned() }
+	address_key(if last.is_empty() { &p } else { last })
+}
+/// The key of a client address for the quotas (server/index.ts addressKey): an IPv6 address by its /64 (one host usually
+/// holds a whole /64, so per address it could make up new clients at will), anything else as it is.
+fn address_key(ip: &str) -> String {
+	if !ip.contains(':') || ip.contains('.') { return ip.to_owned(); }
+	match ip.parse::<std::net::Ipv6Addr>() {
+		Ok(a) => { let s = a.segments(); format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3]) }
+		Err(_) => ip.to_owned(),
+	}
 }
 /// `URL.parse(origin)?.host`.
 fn origin_host(origin: &str) -> Option<String> {
@@ -190,11 +213,13 @@ impl Web {
 	async fn handle(self: Rc<Self>, req: Request<Incoming>, peer: SocketAddr) -> Result<Resp, std::io::Error> {
 		let upgrade = req.headers().contains_key("upgrade") && header(&req, "connection").is_some_and(|c| c.to_lowercase().split(',').any(|x| x.trim() == "upgrade"));
 		if upgrade { return self.upgrade(req, peer).await; }
-		Ok(match self.route(req, peer).await {
+		let mut r = match self.route(req, peer).await {
 			Ok(r) => r,
 			Err(WebError::Auth(status, m)) => error(status, &m),
 			Err(WebError::Other(m)) => { eprintln!("[web] {m}"); error(500, "Das ging gerade nicht; bitte noch einmal") }
-		})
+		};
+		for (k, v) in BASE_HEADERS { r.headers_mut().entry(k).or_insert(hyper::header::HeaderValue::from_static(v)); }
+		Ok(r)
 	}
 
 	async fn route(&self, req: Request<Incoming>, peer: SocketAddr) -> WebResult<Resp> {
@@ -410,4 +435,29 @@ pub async fn run_web(root: PathBuf, ready: impl FnOnce(&str), mut halt: watch::R
 	web.gateway.close();
 	let _ = tokio::time::timeout(std::time::Duration::from_secs(2), proc).await;
 	Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+	use super::{address_key, Quota};
+
+	#[test]
+	fn addresses_as_quota_keys() {
+		// the same keys as server/index.ts addressKey
+		for (ip, key) in [("1.2.3.4", "1.2.3.4"), ("::ffff:1.2.3.4", "::ffff:1.2.3.4"), ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+			("2001:db8:1:2::9", "2001:db8:1:2::/64"), ("2001:DB8:0001:0002:ffff::1", "2001:db8:1:2::/64"), ("::1", "0:0:0:0::/64"), ("garbage:zz", "garbage:zz")] {
+			assert_eq!(address_key(ip), key, "{ip}");
+		}
+	}
+
+	#[test]
+	fn a_full_table_forgets_its_older_half_and_still_admits() {
+		let q = Quota::new(2.0, 3_600_000.0);
+		for i in 0..4096 { assert!(q.hit(&format!("k{i}"))); }
+		// before: every new key was refused once 4096 were live
+		assert!(q.hit("new"));
+		assert!(q.seen.borrow().len() <= 2049);
+		assert!(q.hit("new"));
+		assert!(!q.hit("new"), "the limit per key still holds");
+	}
 }

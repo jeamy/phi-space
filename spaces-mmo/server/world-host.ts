@@ -56,7 +56,7 @@ import { abortableSleep } from "./abort-sleep.ts";
 import { seeded, withSource } from "./engine/source.ts";
 import { deliver } from "./engine/handover.ts";
 import { carryCouriers } from "./engine/courier.ts";
-import { GROWTH_TURN, WORLD_LOCK, actorToken, fieldsOf, type AccountFields, type CharacterFields, type IntentFields, type TranslateFields } from "./model.ts";
+import { GROWTH_TURN, MAX_WAITING_INTENTS as INTENT_WINDOW_MAX, WORLD_LOCK, actorToken, fieldsOf, type AccountFields, type CharacterFields, type IntentFields, type TranslateFields } from "./model.ts";
 import { announce, awaitWork, batching, bufferedTxn, connectSpace, DEFAULT_SPACE, envMs, Mirror, readExisting, StillHeld } from "./space.ts";
 
 export async function startWorld(o: { space?: string; world?: WorldDef; region?: string } = {}) {
@@ -232,17 +232,25 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 						await Promise.race([settled, new Promise((r) => setTimeout(r, 20))]);
 						continue;
 					}
-					// the oldest intents, a few per free lane (the gateway caps what an account sends, so a window this small
-					// reaches every character that waits; a larger one would make each look cost the space more when it is busiest)
-					const pending = await space.readAll({ type: "Intent" }, { limit: Math.max(8, free * 4) });
-					if (!pending.length && !busy.size) { await awaitWork(space, { type: "Intent" }, halt.signal); continue; }
-					const now = Date.now(), chars: string[] = [];
-					for (const p of pending) {
-						const charId = String(p.fields.charId);
-						if (busy.has(charId) || chars.includes(charId) || (heldElsewhere.get(charId) ?? 0) > now) continue;
-						chars.push(charId);
-						if (chars.length >= free) break;
+					// the oldest intents, a few per free lane; when they belong to fewer characters than there are free lanes (one
+					// character's many waiting commands, or those of characters already served), a wider window, up to what every
+					// lane's character may have waiting (the gateway's MAX_WAITING): one character's queue never hides the others
+					// (code audit 2026-11-30, finding 12: the gateway's rate alone did not prevent it)
+					let limit = Math.max(8, free * 4), pending: Awaited<ReturnType<typeof space.readAll>>, chars: string[];
+					for (;;) {
+						pending = await space.readAll({ type: "Intent" }, { limit });
+						const now = Date.now();
+						chars = [];
+						for (const p of pending) {
+							const charId = String(p.fields.charId);
+							if (busy.has(charId) || chars.includes(charId) || (heldElsewhere.get(charId) ?? 0) > now) continue;
+							chars.push(charId);
+							if (chars.length >= free) break;
+						}
+						if (chars.length >= free || pending.length < limit || limit >= INTENT_WINDOW_MAX * (LANES + 1)) break;
+						limit = Math.min(limit * 4, INTENT_WINDOW_MAX * (LANES + 1));
 					}
+					if (!pending.length && !busy.size) { await awaitWork(space, { type: "Intent" }, halt.signal); continue; }
 					for (const charId of chars) {
 						busy.add(charId);
 						void serve(charId).then((r) => { if (r === "held") heldElsewhere.set(charId, Date.now() + 20); else heldElsewhere.delete(charId); }, () => {})

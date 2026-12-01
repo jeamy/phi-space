@@ -180,6 +180,10 @@ export type RoomFields = { roomId: string; name: string; desc: string; ground: s
 export type SessionFields = { sessionId: string; charId: string; accountId: string };
 /** One command line, written by the web process (or later an NPC), taken by a world worker. */
 /** `step`: a numbered step of a page (its connection and number), acknowledged on the character. */
+/** The most intents one character may have waiting: the gateway takes no more (a command that fails stays waiting for
+ *  its lease, so a flood of them would grow without end), and the world worker's window reaches past that many of each
+ *  character it skips (code audit 2026-11-30, finding 12). mmo-engine model.rs MAX_WAITING_INTENTS. */
+export const MAX_WAITING_INTENTS = 32;
 export type IntentFields = { intentId: string; charId: string; line: string; at: number; /** the player reads English */ lang?: "en"; asked?: string; step?: { conn: string; seq: number } };
 /** A sentence no rule understood, for the model process to turn into a command (an Intent with `asked`). */
 /** A line for the model to read; `why`: why the command itself refused it, said when the model cannot read it either. */

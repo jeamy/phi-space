@@ -55,6 +55,8 @@ services:
     profiles: [nano]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_LISTEN: tcp:0.0.0.0:3950
       SPACES_MMO_ACCOUNTS_LISTEN: tcp:0.0.0.0:3951
@@ -107,6 +109,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACES: world
       SPACES_MMO_REGION: west
@@ -130,6 +134,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/world-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-west:3950
       SPACES_MMO_REGION: west
@@ -145,6 +151,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-west:3950
       # the NPC dialogues' agent store (server/npc/durable.ts: <data>/npc-agents/<world>/<region>.sqlite) lives with the model calls
@@ -163,6 +171,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/npc-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-west:3950
       SPACES_MMO_REGION: west
@@ -177,6 +187,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACES: world
       SPACES_MMO_REGION: nord
@@ -200,6 +212,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/world-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-nord:3950
       SPACES_MMO_REGION: nord
@@ -215,6 +229,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-nord:3950
       # the NPC dialogues' agent store (server/npc/durable.ts: <data>/npc-agents/<world>/<region>.sqlite) lives with the model calls
@@ -233,6 +249,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/npc-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-nord:3950
       SPACES_MMO_REGION: nord
@@ -247,6 +265,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACES: world
       SPACES_MMO_REGION: ost
@@ -270,6 +290,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/world-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-ost:3950
       SPACES_MMO_REGION: ost
@@ -285,6 +307,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-ost:3950
       # the NPC dialogues' agent store (server/npc/durable.ts: <data>/npc-agents/<world>/<region>.sqlite) lives with the model calls
@@ -303,6 +327,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/npc-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-ost:3950
       SPACES_MMO_REGION: ost
@@ -317,6 +343,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACES: world
       SPACES_MMO_REGION: sued
@@ -340,6 +368,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/world-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-sued:3950
       SPACES_MMO_REGION: sued
@@ -355,6 +385,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-sued:3950
       # the NPC dialogues' agent store (server/npc/durable.ts: <data>/npc-agents/<world>/<region>.sqlite) lives with the model calls
@@ -373,6 +405,8 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/npc-host.ts"]
     environment:
+      # the operator token makes the first account an admin: only web reads it (accounts.rs), no other role holds it
+      SPACES_MMO_SETUP_TOKEN: ""
       NODE_ENV: production
       SPACES_MMO_SPACE: tcp:space-sued:3950
       SPACES_MMO_REGION: sued
