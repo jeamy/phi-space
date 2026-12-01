@@ -24,10 +24,13 @@ export function searchAllowed(): boolean {
 	return true;
 }
 
+/** The character of a numeric entity; one outside Unicode stays as it was written (String.fromCodePoint would throw,
+ *  and the whole search would fail, code audit 3.6). */
+const codePoint = (n: number, written: string) => (Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : written);
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", "#39": "'", "#x27": "'" };
 /** Plain text of an HTML fragment: tags out, entities decoded, spacing collapsed. */
 export const plainText = (html: string) => html.replace(/<[^>]*>/g, "")
-	.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => ENTITIES[e.toLowerCase()] ?? (e[0] === "#" ? String.fromCodePoint(e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : m))
+	.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => ENTITIES[e.toLowerCase()] ?? (e[0] === "#" ? codePoint(e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1)), m) : m))
 	.replace(/\s+/g, " ").trim();
 
 /** The target of a result link: DuckDuckGo wraps it in a redirect (`//duckduckgo.com/l/?uddg=…`); only http(s) URLs pass. */
