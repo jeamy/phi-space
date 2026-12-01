@@ -73,10 +73,21 @@ export class Attempts {
 	}
 	failed(user: string): void {
 		this.#fresh(this.#total).n++;
-		if (this.#users.size > 10_000) this.#users.clear();
+		// only counts whose window has passed are dropped: `total` bounds the live ones, so the map stays small, and no
+		// stream of other usernames can clear the count of a locked one
+		if (this.#users.size > 1_000) {
+			const t = this.#o.now();
+			for (const [k, e] of this.#users) if (t - e.since >= this.#o.windowMs) this.#users.delete(k);
+		}
 		const e = this.#users.get(user) ?? { n: 0, since: this.#o.now() };
 		this.#fresh(e).n++;
 		this.#users.set(user, e);
 	}
-	succeeded(user: string): void { this.#users.delete(user); }
+	/** A success: the username's count is cleared, and the failure counted before the check (`failed`, so that attempts
+	 *  side by side cannot all pass `allowed` while the first is still checked) is taken back from the total. */
+	succeeded(user: string): void {
+		this.#users.delete(user);
+		const total = this.#fresh(this.#total);
+		if (total.n > 0) total.n--;
+	}
 }

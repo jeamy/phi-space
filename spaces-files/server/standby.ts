@@ -15,7 +15,7 @@ import { mkdir, open, readdir, readFile, rename, unlink } from "node:fs/promises
 import { dirname, join } from "node:path";
 import { constants, DatabaseSync } from "node:sqlite";
 import { prepareDataDir } from "./dirs.ts";
-import { STATE_FILE } from "./deployment.ts";
+import { CONTENT_KEYS_FILE, KEYS_FILE, STATE_FILE } from "./deployment.ts";
 
 /** One transaction of the deployment state: its number, its changeset, and the key files that changed before it. */
 export type StateUnit = { n: number; changeset: Uint8Array; files: Array<{ name: string; bytes: Buffer }> };
@@ -48,6 +48,14 @@ const writeDurable = (path: string, bytes: Buffer) => {
 	renameSync(tmp, path);
 	fsyncDir(dirname(path));
 };
+/** The names a primary may send, checked on the standby (a name with `/` or `..` wrote anywhere; code audit 2.1 S8):
+ *  the state's files, a tenant as `service.ts` admits it, a blob as `shard/id` (`blobs.ts`). */
+const STATE_NAMES = new Set([STATE_FILE, KEYS_FILE, CONTENT_KEYS_FILE]);
+const TENANT = /^[a-z0-9][a-z0-9_-]{0,61}$/;
+const BLOB_PATH = /^([A-Za-z0-9_-]{2})\/(\1[A-Za-z0-9_-]{20})$/;
+const stateName = (name: string) => { if (!STATE_NAMES.has(name)) throw new StandbyRefused(`no state file ${JSON.stringify(name)}`); return name; };
+const tenantName = (t: string) => { if (typeof t !== "string" || !TENANT.test(t)) throw new StandbyRefused(`no tenant ${JSON.stringify(t)}`); return t; };
+const blobPath = (path: string) => { if (typeof path !== "string" || !BLOB_PATH.test(path)) throw new StandbyRefused(`no blob ${JSON.stringify(path)}`); return path; };
 const fenced = (dir: string) => { if (existsSync(join(dir, PROMOTED))) throw new StandbyRefused(`the standby in ${dir} has been promoted: this primary is fenced`); };
 
 /** The standby in directories of this machine. */
@@ -59,6 +67,8 @@ export async function localStandby(o: { stateDir: string; blobDir: string }): Pr
 	const state: StateReplica = {
 		seed(n, entries) {
 			fenced(o.stateDir);
+			for (const e of entries) stateName(e.name);
+			if (!entries.some((e) => e.name === STATE_FILE)) throw new StandbyRefused("a seed without the state database");
 			db?.close();
 			db = null;
 			const path = join(o.stateDir, STATE_FILE);
@@ -75,6 +85,7 @@ export async function localStandby(o: { stateDir: string; blobDir: string }): Pr
 			if (db === null) throw new StandbyRefused("the standby was never seeded");
 			if (unit.n <= last) return;                          // sent again after a lost acknowledgement
 			if (unit.n !== last + 1) throw new StandbyRefused(`the standby is at unit ${last}, not ${unit.n - 1}`);
+			for (const f of unit.files) if (stateName(f.name) === STATE_FILE) throw new StandbyRefused("a unit replaces the state database");
 			for (const f of unit.files) writeDurable(join(o.stateDir, f.name), f.bytes);
 			db.exec("BEGIN IMMEDIATE");
 			try {
@@ -86,7 +97,7 @@ export async function localStandby(o: { stateDir: string; blobDir: string }): Pr
 			last = unit.n;
 		},
 	};
-	const dirOf = (t: string, path: string) => join(o.blobDir, t, path.slice(0, path.indexOf("/")));
+	const dirOf = (t: string, path: string) => join(o.blobDir, tenantName(t), blobPath(path).slice(0, path.indexOf("/")));
 	const blobs: BlobReplica = {
 		async write(t, path, sealed) {
 			fenced(o.blobDir);
@@ -105,7 +116,7 @@ export async function localStandby(o: { stateDir: string; blobDir: string }): Pr
 		async names(t) {
 			const out: string[] = [];
 			let shards: string[];
-			try { shards = await readdir(join(o.blobDir, t)); } catch { return out; }
+			try { shards = await readdir(join(o.blobDir, tenantName(t))); } catch (e) { if (e instanceof StandbyRefused) throw e; return out; }
 			for (const s of shards) for (const n of await readdir(join(o.blobDir, t, s))) if (!n.endsWith(".tmp")) out.push(`${s}/${n}`);
 			return out;
 		},

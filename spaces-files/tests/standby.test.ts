@@ -116,3 +116,23 @@ test("a blob the standby does not take fails the save before its commit", async 
 		} finally { await s.close(); }
 	} finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("the standby takes only the names a primary may send: no path leaves its directories", async () => {
+	// before, a primary's names went into join() as they came (code audit 2.1 S8)
+	const root = mkdtempSync(join(tmpdir(), "spaces-files-standby-names-"));
+	const s = await localStandby({ stateDir: join(root, "state"), blobDir: join(root, "blobs") });
+	try {
+		const refused = code("unavailable"), bytes = Buffer.from("x");
+		assert.throws(() => s.state.seed(1, [{ name: "../escape", bytes }, { name: STATE_FILE, bytes }]), refused);
+		assert.throws(() => s.state.seed(1, [{ name: KEYS_FILE, bytes }]), refused);
+		const id = "ab" + "c".repeat(20);
+		for (const [t, path] of [["../acme", `ab/${id}`], ["acme", `../${id}`], ["acme", `ab/../../${"c".repeat(16)}`], ["acme", `zz/${id}`], ["acme", "ab/short"]] as const) {
+			await assert.rejects(s.blobs.write(t, path, bytes), refused, `${t} ${path}`);
+			await assert.rejects(s.blobs.remove(t, path), refused, `${t} ${path}`);
+		}
+		await assert.rejects(s.blobs.names("../.."), refused);
+		await s.blobs.write("acme", `ab/${id}`, bytes);
+		assert.deepEqual(await s.blobs.names("acme"), [`ab/${id}`]);
+		assert.deepEqual(readdirSync(root).sort(), ["blobs", "state"]);
+	} finally { s.close(); rmSync(root, { recursive: true, force: true }); }
+});

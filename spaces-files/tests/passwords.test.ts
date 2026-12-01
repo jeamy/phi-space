@@ -82,3 +82,47 @@ test("plain HTTP only on a loopback address; the public origin only https", asyn
 		await assert.rejects(serveHttp(svc, { listen: { host: "127.0.0.1", port: 0 }, origin: "http://files.example" }), /https/);
 	} finally { await svc.close(); }
 });
+
+test("the sign-in forms read a few KiB at most; /auth/select reads nothing without its choice (code audit S2)", async () => {
+	const { browser, done } = await setup();
+	try {
+		const b = browser();
+		const big = Buffer.alloc(64 * 1024, "a");
+		const form = { "content-type": "application/x-www-form-urlencoded" };
+		assert.equal((await b.request("POST", "/auth/password", { body: Buffer.concat([Buffer.from(`username=lea&password=${encodeURIComponent(PW)}&x=`), big]), headers: form })).status, 413);
+		assert.equal(b.jar.has("__Host-files"), false);
+		assert.equal((await b.request("POST", "/auth/select", { body: big, headers: form })).status, 400, "no choice cookie: refused before the body");
+		// a normal form still signs in
+		assert.equal((await b.passwordSignIn("lea", PW)).status, 200);
+	} finally { await done(); }
+});
+
+test("many other usernames never clear a locked one's count", () => {
+	const clock = { t: 0 };
+	const a = new Attempts({ perUser: 3, total: 1_000_000, windowMs: 60_000, now: () => clock.t });
+	for (let i = 0; i < 3; i++) a.failed("lea");
+	assert.equal(a.allowed("lea"), false);
+	for (let i = 0; i < 20_000; i++) a.failed(`other${i}`);
+	assert.equal(a.allowed("lea"), false, "still locked in its window");
+	clock.t += 61_000;
+	assert.equal(a.allowed("lea"), true);
+	// the expired counts are dropped on the next failure
+	a.failed("x");
+	assert.ok(a.allowed("other1"));
+});
+
+test("wrong passwords side by side are checked at most perUser times (code audit S7)", async () => {
+	const { browser, done } = await setup();
+	try {
+		const b = browser();
+		const codes = await Promise.all(Array.from({ length: 10 }, () => b.passwordSignIn("lea", "wrong password!!").then((r) => r.status)));
+		assert.equal(codes.filter((c) => c === 401).length, 3, codes.join(","));
+		assert.equal(codes.filter((c) => c === 429).length, 7);
+	} finally { await done(); }
+});
+
+test("successes do not use up the total for everyone", () => {
+	const a = new Attempts({ perUser: 3, total: 5, windowMs: 60_000, now: () => 0 });
+	for (let i = 0; i < 20; i++) { assert.ok(a.allowed(`u${i}`)); a.failed(`u${i}`); a.succeeded(`u${i}`); }
+	assert.ok(a.allowed("someone"));
+});

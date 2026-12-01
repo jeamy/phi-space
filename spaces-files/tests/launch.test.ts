@@ -66,3 +66,26 @@ test("launched: operator, browser sign-in, admin registration and an agent's sav
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("a public origin without FILES_OIDC_ISSUER does not start on the development IdP", async () => {
+	// before, the default issuer http://127.0.0.1:4201 was taken for any origin (code audit 2.1 S9)
+	const dir = mkdtempSync(join(tmpdir(), "spaces-files-launch-issuer-"));
+	const tls = testCert();
+	writeFileSync(join(dir, "cert.pem"), tls.cert);
+	writeFileSync(join(dir, "key.pem"), tls.key, { mode: 0o600 });
+	const env = {
+		...process.env, NODE_TEST_CONTEXT: "", FILES_MEM: "1", FILES_OIDC_ISSUER: "", FILES_LOGIN: "",
+		FILES_DATA_DIR: join(dir, "data"), FILES_STATE_DIR: join(dir, "state"), FILES_BLOB_DIR: join(dir, "blobs"),
+		FILES_PUBLIC_ORIGIN: `https://files.example.org:${await freePort()}`, FILES_TLS_CERT: join(dir, "cert.pem"), FILES_TLS_KEY: join(dir, "key.pem"),
+	};
+	const [cmd, ...args] = node("launch.ts");
+	const child = spawn(cmd, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+	let out = "";
+	child.stdout!.on("data", (c) => { out += c; });
+	child.stderr!.on("data", (c) => { out += c; });
+	try {
+		const code = await new Promise<number | null>((resolve) => child.once("exit", resolve));
+		assert.equal(code, 1, out);
+		assert.match(out, /FILES_OIDC_ISSUER is not set for the public origin/);
+	} finally { child.kill(); rmSync(dir, { recursive: true, force: true }); }
+});

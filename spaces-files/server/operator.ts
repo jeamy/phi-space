@@ -50,6 +50,17 @@ export async function serveOperator(svc: FilesService, stateDir: string): Promis
 			// a forward step of the clock beyond the bound (section 6.2) stops sessions, IDs and cleanup until reviewed
 			case "acceptClock": { const now = svc.state.acceptClock(); svc.state.operatorAudit("acceptClock", { now }); return { now: new Date(now).toISOString() }; }
 			case "rebindActor": return svc.rebindActor(String(a.tenantId), a.actorId, { issuer: a.issuer, subject: a.subject });
+			// the repair paths of section 3 and 6.1 (code audit 2026-11-30, 2.2): a tenant closed for its security reserve
+			// stays closed until this, and a commit of unknown outcome keeps admission closed until resolved
+			case "closedTenants": return svc.state.closedTenants();
+			case "reopenTenant": {
+				const tenantId = String(a.tenantId);
+				if (!svc.state.closedTenants().some((c) => c.tenantId === tenantId)) throw Object.assign(new Error(`tenant ${tenantId} is not closed`), { code: "invalidInput" });
+				svc.reopenClosedTenant(tenantId);
+				svc.state.operatorAudit("reopenTenant", { tenantId });
+				return { tenantId, reopened: true };
+			}
+			case "resolveOutcomes": { const resolved = await svc.resolveOutcomes(); svc.state.operatorAudit("resolveOutcomes", { resolved }); return { resolved }; }
 			case "health": return svc.health();
 			case "maintain": return Promise.all((a.tenantId ? [String(a.tenantId)] : await svc.tenants()).map(async (t) => ({ tenantId: t, ...(await svc.maintainTenant(t)) })));
 			case "compact": return svc.compact();
@@ -134,6 +145,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		: cmd === "rebind-actor" && rest.length === 4 ? { op: "rebindActor", args: { tenantId: rest[0], actorId: rest[1], issuer: rest[2], subject: rest[3] } }
 		: cmd === "accept-clock" ? { op: "acceptClock" }
 		: cmd === "hosts" ? { op: "hosts" }
+		: cmd === "closed-tenants" ? { op: "closedTenants" }
+		: cmd === "reopen-tenant" && rest.length === 1 ? { op: "reopenTenant", args: { tenantId: rest[0] } }
+		: cmd === "resolve-outcomes" ? { op: "resolveOutcomes" }
 		: cmd === "health" ? { op: "health" }
 		: cmd === "maintain" && rest.length <= 1 ? { op: "maintain", args: rest.length ? { tenantId: rest[0] } : {} }
 		: cmd === "compact" ? { op: "compact" }
@@ -143,7 +157,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		: cmd === "passwords" ? { op: "passwords" }
 		: null;
 	if (!call) {
-		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | accept-clock | hosts | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
+		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | accept-clock | hosts | closed-tenants | reopen-tenant <tenant> | resolve-outcomes | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
 		process.exit(2);
 	}
 	const t = socketTransport({ path: join(stateDir, OPERATOR_SOCKET) });

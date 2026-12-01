@@ -89,3 +89,18 @@ test("a suspended tenant refuses alone until resumed", async () => {
 	a.resume("t1");
 	assert.equal(await a.run("t1", async () => "back"), "back");
 });
+
+test("every refusal at the gate is counted for the operator's refusedAtGate", async () => {
+	let refused = 0;
+	const a = new Admission({ maxQueuedPerTenant: 1, refused: () => { refused++; } });
+	const hold = gate();
+	const running = a.run("t1", () => hold.p);
+	const queued = a.run("t1", async () => 1);
+	await assert.rejects(a.run("t1", async () => 2), Unavailable); // the queue is full
+	a.suspend("t1", "test");
+	await assert.rejects(queued, Unavailable); // refused where it waited
+	await assert.rejects(a.run("t1", async () => 3), Unavailable); // suspended
+	assert.equal(refused, 3);
+	hold.open();
+	await running;
+});

@@ -20,6 +20,8 @@ export type AdmissionOptions = {
 	retryAfterMs?: number;
 	/** Told of every operation that ran: how long it waited in its queue and how long it ran (milliseconds). */
 	observe?: (waitMs: number, runMs: number) => void;
+	/** One operation refused at the gate (closed, suspended, queue full): the operator's `refusedAtGate`. */
+	refused?: () => void;
 };
 
 export class Admission {
@@ -28,6 +30,7 @@ export class Admission {
 	readonly #maxQueued: number;
 	readonly #retryAfterMs: number;
 	readonly #observe: AdmissionOptions["observe"];
+	readonly #refused: () => void;
 	#open = true;
 	#started = 0;
 	#drained: Array<() => void> = [];
@@ -36,6 +39,7 @@ export class Admission {
 		this.#maxQueued = o.maxQueuedPerTenant ?? 64;
 		this.#retryAfterMs = o.retryAfterMs ?? 1000;
 		this.#observe = o.observe;
+		this.#refused = o.refused ?? (() => {});
 		if (!Number.isSafeInteger(this.#maxQueued) || this.#maxQueued < 0) throw new RangeError("maxQueuedPerTenant must be a non-negative integer");
 	}
 
@@ -43,10 +47,10 @@ export class Admission {
 
 	/** Runs `op` in the tenant's queue once every earlier operation of that tenant has finished. */
 	run<T>(tenant: string, op: () => Promise<T>): Promise<T> {
-		try { this.#check(tenant); } catch (e) { return Promise.reject(e); }
+		try { this.#check(tenant); } catch (e) { this.#refused(); return Promise.reject(e); }
 		let q = this.#queues.get(tenant);
 		if (!q) { q = { pending: [], running: false }; this.#queues.set(tenant, q); }
-		if (q.running && q.pending.length >= this.#maxQueued) return Promise.reject(new Unavailable(`the queue of tenant ${tenant} is full`, this.#retryAfterMs));
+		if (q.running && q.pending.length >= this.#maxQueued) { this.#refused(); return Promise.reject(new Unavailable(`the queue of tenant ${tenant} is full`, this.#retryAfterMs)); }
 		const queue = q;
 		return new Promise<T>((resolve, reject) => {
 			queue.pending.push({ run: op, resolve: resolve as (v: unknown) => void, reject, at: performance.now() });
@@ -83,7 +87,7 @@ export class Admission {
 
 	#refuseQueued(tenant: string, q: Queue, why: string): void {
 		const refused = q.pending.splice(0);
-		for (const p of refused) p.reject(new Unavailable(why, this.#retryAfterMs));
+		for (const p of refused) { this.#refused(); p.reject(new Unavailable(why, this.#retryAfterMs)); }
 		if (!q.running) this.#queues.delete(tenant);
 	}
 
@@ -93,7 +97,7 @@ export class Admission {
 		if (!p) { this.#queues.delete(tenant); return; }
 		// the gate is checked again when an operation leaves the queue, not only when it enters
 		try { this.#check(tenant); }
-		catch (e) { p.reject(e); this.#next(tenant, q); return; }
+		catch (e) { this.#refused(); p.reject(e); this.#next(tenant, q); return; }
 		q.running = true;
 		this.#started++;
 		const start = performance.now();

@@ -107,6 +107,8 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	const ttl = o.loginTtlMs ?? 600_000;
 	const maxInflight = o.maxInflight ?? 64;
 	const maxBody = base64Chars(svc.limits.maxFileBytes) + 64 * 1024;
+	/** The sign-in forms (username and password, a tenant's choice): a few fields. */
+	const FORM_MAX = 8 * 1024;
 	const csrfKey = randomBytes(32);
 	const csrfFor = (handle: string) => createHmac("sha256", csrfKey).update(handle).digest("base64url");
 	// logins under way, by state; the browser that started one holds its binding in a cookie
@@ -189,12 +191,14 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 		return page(res, 200, "Choose a tenant", forms, { "set-cookie": [cookie(CHOICE_COOKIE, token, { maxAgeS: Math.floor(ttl / 1000), sameSite: "Strict" }), clear(LOGIN_COOKIE)] });
 	};
 
-	const readBody = (req: import("node:http").IncomingMessage) => new Promise<Buffer | null>((resolve, reject) => {
+	/** A request body up to `max` bytes (null beyond). The sign-in forms are read with FORM_MAX: they come before any
+	 *  check of who sends them, so they must not hold the memory of a file upload. */
+	const readBody = (req: import("node:http").IncomingMessage, max = maxBody) => new Promise<Buffer | null>((resolve, reject) => {
 		const len = Number(req.headers["content-length"] ?? NaN);
-		if (Number.isFinite(len) && len > maxBody) { resolve(null); req.resume(); return; }
+		if (Number.isFinite(len) && len > max) { resolve(null); req.resume(); return; }
 		const chunks: Buffer[] = [];
 		let n = 0;
-		req.on("data", (c: Buffer) => { n += c.length; if (n > maxBody) { resolve(null); req.destroy(); return; } chunks.push(c); });
+		req.on("data", (c: Buffer) => { n += c.length; if (n > max) { resolve(null); req.destroy(); return; } chunks.push(c); });
 		req.on("end", () => resolve(Buffer.concat(chunks)));
 		req.on("error", reject);
 	});
@@ -261,7 +265,8 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 		if (route === "POST /auth/password") {
 			if (o.oidc) return page(res, 404, "Sign-in failed", "<p>Sign in through the identity provider. <a href=\"/auth/login\">Sign in</a></p>");
 			if (!sameOrigin(req)) return page(res, 403, "Refused", "<p>A request from another origin.</p>");
-			const body = await readBody(req);
+			const body = await readBody(req, FORM_MAX);
+			if (body === null) return page(res, 413, "Sign-in failed", "<p>The form is too large.</p>");
 			const f = new URLSearchParams(body === null ? "" : body.toString("utf8"));
 			const username = (f.get("username") ?? "").trim().toLowerCase(), password = f.get("password") ?? "";
 			const tenant = f.get("tenant") || null, recovery = f.get("recovery") === "1", next = recovery ? null : nextOf(f.get("next"));
@@ -271,8 +276,9 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			let user: string;
 			try { user = checkUsername(username); } catch { return page(res, 401, "Sign-in failed", `<p>Wrong username or password. ${again}</p>`); }
 			if (!attempts.allowed(user)) return page(res, 429, "Sign-in failed", `<p>Too many failed attempts; try again later.</p>`, { "retry-after": "900" });
+			// counted as failed before the check, taken back on success: attempts side by side cannot pass `allowed` all
+			attempts.failed(user);
 			if (!(await verifyPassword(password, svc.state.passwordHash(user)))) {
-				attempts.failed(user);
 				return page(res, 401, "Sign-in failed", `<p>Wrong username or password. ${again}</p>`);
 			}
 			attempts.succeeded(user);
@@ -282,9 +288,10 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			if (!sameOrigin(req)) return page(res, 403, "Refused", "<p>A request from another origin.</p>");
 			const token = jar.get(CHOICE_COOKIE) ?? "";
 			const c = choices.get(token);
-			const body = await readBody(req);
+			// the choice first: without it the body is not read at all
+			if (!c || c.exp <= now()) { req.resume(); return page(res, 400, "Sign-in failed", `<p>The choice has expired. <a href="/auth/login">Sign in again</a></p>`); }
+			const body = await readBody(req, FORM_MAX);
 			const tenant = body === null ? null : new URLSearchParams(body.toString("utf8")).get("tenant");
-			if (!c || c.exp <= now()) return page(res, 400, "Sign-in failed", `<p>The choice has expired. <a href="/auth/login">Sign in again</a></p>`);
 			if (tenant === null || !c.tenants.includes(tenant)) return noAccess(res, "there");
 			choices.delete(token);
 			return enter(res, jar, c.who, tenant, c.next);

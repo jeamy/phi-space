@@ -7,7 +7,7 @@
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { AgentIdentity, ActorKind, UserIdentity } from "./schema.ts";
-import { NotFound } from "./schema.ts";
+import { CapacityExceeded, NotFound } from "./schema.ts";
 
 /** What a provider learns about a call: the verified binding of the caller, and the deadline as a signal. */
 export type MountCaller = {
@@ -15,6 +15,8 @@ export type MountCaller = {
 	readonly actor: { readonly kind: ActorKind; readonly id: string };
 	readonly identity: Readonly<UserIdentity> | Readonly<AgentIdentity>;
 	readonly signal: AbortSignal;
+	/** The largest file a read may return: a provider checks it before it loads the file (code audit 2.1 S10). */
+	readonly maxBytes?: number;
 };
 
 export type MountEntry = { name: string; kind: "dir" | "file" };
@@ -84,6 +86,7 @@ export function directoryProvider(root: string, access: Readonly<Record<string, 
 			const file = await real(segs);
 			const st = await lstat(file);
 			if (!st.isFile()) throw new NotFound();
+			if (c.maxBytes !== undefined && st.size > c.maxBytes) throw new CapacityExceeded(`a file has at most ${c.maxBytes} bytes`);
 			return { bytes: await readFile(file, { signal: c.signal }), version: Math.max(1, Math.floor(st.mtimeMs)) };
 		},
 	};

@@ -291,6 +291,7 @@ From this directory (or with `npm --prefix spaces-files` from the repository roo
   `-- mode normal|maintenance`, `-- health`, `-- metrics`, `-- maintain [tenant]`, `-- compact`, `-- backup <file>`,
   `-- backup-state <file>`, `-- rotate-content-key`, `-- roster-add|roster-remove <tenant> <issuer> <subject>`,
   `-- roster`, `-- approve-reconciler <tenant> <issuer> <subject>`, `-- mark-reconciled <tenant>`,
+  `-- closed-tenants`, `-- reopen-tenant <tenant>`, `-- resolve-outcomes`,
   `-- restore-status`: the host operator's commands against the running service; with the service stopped:
   `-- new-backup-key <file>`, `-- backup-offline <file>`, `-- restore <file>`, `-- restore-state <file>`
   (docs/operator-guide.en.md)
@@ -312,7 +313,8 @@ Variables, read from `spaces-files/.env` (values already in the environment win;
 - `FILES_TLS_CERT`, `FILES_TLS_KEY`: PEM files (default `.local/tls/cert.pem`, `key.pem`); without them the browser
   adapter stays off
 - `FILES_OIDC_ISSUER`, `FILES_OIDC_CLIENT_ID`, `FILES_OIDC_CLIENT_SECRET`, `FILES_OIDC_CA`: the identity provider
-  (default: the development IdP, client `spaces-files-dev`). Signing out ends the session here and sends the browser on
+  (default: the development IdP, client `spaces-files-dev`, only for an origin on this machine: with any other origin the
+  service does not start without `FILES_OIDC_ISSUER`). Signing out ends the session here and sends the browser on
   to the provider's `end_session_endpoint`, where it has one, with `<origin>/` as the place to come back to (register it
   there as a post-logout redirect URI); the recovery sign-in asks the provider for a fresh authentication (`max_age=0`)
   and refuses an ID token whose `auth_time` is older than that login

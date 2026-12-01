@@ -29,7 +29,15 @@ const say = (key: string, vars: Record<string, string> = {}) => { said = [key, v
 const nameOf = (a: Ask) => (a.path ? `${a.workspace}/${a.path}` : a.workspace);
 
 async function call<T>(op: string, args: Record<string, unknown>): Promise<Reply<T>> {
-	const res = await fetch("/api/call", { method: "POST", headers: { "content-type": "application/json", "x-files-csrf": csrf }, body: JSON.stringify({ op, args }) });
+	const body = JSON.stringify({ op, args });
+	const send = () => fetch("/api/call", { method: "POST", headers: { "content-type": "application/json", "x-files-csrf": csrf }, body });
+	let res = await send();
+	// a 403 is the adapter's origin or CSRF check (a token from before a restart of the service): the same call once more
+	// with a fresh token, as the main page does (a consent keeps its operation ID, so it still applies once)
+	if (res.status === 403) {
+		const r = await fetch("/api/session");
+		if (r.ok) { csrf = ((await r.json()) as { value: { csrf: string } }).value.csrf; res = await send(); }
+	}
 	return await res.json() as Reply<T>;
 }
 

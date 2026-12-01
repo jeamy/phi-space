@@ -194,7 +194,7 @@ export class FilesService {
 		this.blobs = blobs;
 		this.storePath = store.path;
 		this.#stopControl = stopControl;
-		this.admission = new Admission({ ...o, observe: (w, r) => { this.metrics.queueWait.add(w); this.metrics.queueRun.add(r); } });
+		this.admission = new Admission({ ...o, observe: (w, r) => { this.metrics.queueWait.add(w); this.metrics.queueRun.add(r); }, refused: () => { this.metrics.refusedAtGate++; } });
 		this.#now = o.now ?? Date.now;
 		this.limits = { ...DEFAULT_FS_LIMITS, ...o.limits };
 		this.mounts = new Map(o.mounts ?? []);
@@ -933,7 +933,7 @@ export class FilesService {
 	async #mountRead(handle: unknown, workspace: string, path: unknown): Promise<{ bytes: Buffer; version: number }> {
 		const { p, caller, segs } = await this.#mount(handle, workspace, path);
 		if (segs.length === 0) throw new schema.InvalidInput("read needs a file");
-		const got = await this.#withDeadline(caller, (c) => p.read(c, segs));
+		const got = await this.#withDeadline({ ...caller, maxBytes: this.limits.maxFileBytes }, (c) => p.read(c, segs));
 		if (!Buffer.isBuffer(got?.bytes) || !Number.isSafeInteger(got.version) || got.version < 1) throw new Unavailable("the mount answered an invalid file");
 		if (got.bytes.length > this.limits.maxFileBytes) throw new schema.CapacityExceeded(`a file has at most ${this.limits.maxFileBytes} bytes`);
 		return { bytes: got.bytes, version: got.version };

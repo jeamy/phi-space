@@ -43,7 +43,8 @@ test("a provider sees the caller's verified binding and nothing else", async () 
 		await s.list(h.bot, "@spy", ".");
 		await s.read(h.lea, "@spy", "x.md");
 		for (const c of seen) {
-			assert.deepEqual(Object.keys(c).sort(), ["actor", "identity", "signal", "tenantId"]);
+			// a read also carries the size it may return
+			assert.deepEqual(Object.keys(c).sort(), c === seen.at(-1) ? ["actor", "identity", "maxBytes", "signal", "tenantId"] : ["actor", "identity", "signal", "tenantId"]);
 			assert.ok(Object.isFrozen(c.actor) && Object.isFrozen(c.identity));
 			assert.ok(c.signal instanceof AbortSignal);
 		}
@@ -124,4 +125,25 @@ test("the mounts file is checked", () => {
 		JSON.stringify([{ name: "d", kind: "directory", root: "rel", access: {} }]), JSON.stringify([{ name: "d", kind: "directory", root: "/x", access: { k: "all" } }]),
 		JSON.stringify([{ name: "d", kind: "directory", root: "/x", access: {} }, { name: "d", kind: "directory", root: "/y", access: {} }])])
 		assert.throws(() => parseMounts(bad));
+});
+
+test("a mount read checks the size before it loads the file", async () => {
+	// before, the file was read whole and only then held to maxFileBytes (code audit 2.1 S10)
+	const root = mkdtempSync(join(tmpdir(), "spaces-files-mnt-size-"));
+	writeFileSync(join(root, "big.md"), "x".repeat(100));
+	const lea = { tenantId: "acme", actor: { kind: "user" as const, id: "lea" }, identity: { issuer: "i", subject: "lea" } };
+	const docs = directoryProvider(root, { [identityKey(lea)]: [""] });
+	try {
+		const c = { ...lea, signal: new AbortController().signal };
+		await assert.rejects(docs.read({ ...c, maxBytes: 99 }, ["big.md"]), code("capacityExceeded"));
+		assert.equal((await docs.read({ ...c, maxBytes: 100 }, ["big.md"])).bytes.length, 100);
+		// the service hands its limit to every provider
+		let seen: number | undefined;
+		const probe: MountProvider = { ...docs, read: async (k, segs) => { seen = k.maxBytes; return docs.read(k, segs); } };
+		const { s, h } = await setup(new Map([["docs", probe]]));
+		try {
+			await s.read(h.lea, "@docs", "big.md");
+			assert.ok(typeof seen === "number" && seen > 0, String(seen));
+		} finally { await s.close(); }
+	} finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -64,8 +64,9 @@ identity may see beside the listed paths; links in it are never followed. A moun
 `{"maxFileBytes": 8388608}`. Unknown keys and values that are not positive integers are refused. On start the service
 also refuses a set of limits that does not fit the tenant Spaces. Changing the file takes effect at the next start.
 
-**Upkeep.** Every `FILES_UPKEEP_MS` (default ten minutes) the service removes, in bounded batches, expired receipts,
-audit rows past their age, and orphaned blobs. `npm run operator -- maintain [tenant]` runs the same upkeep at once.
+**Upkeep.** Every `FILES_UPKEEP_MS` (default ten minutes) the service removes expired sessions and, in bounded batches,
+expired receipts, audit rows past their age, and orphaned blobs. `npm run operator -- maintain [tenant]` runs the
+tenants' part of it at once.
 `compact` gives the store's free pages back to the file system and drains admission while it runs.
 
 ## 2. Watching the service
@@ -90,6 +91,15 @@ npm run operator -- metrics
 
 A tenant closed as `securityReserve` waits for its pending security action (plan section 3). A tenant closed as
 `inconsistentState` failed a check of its own rows or blobs, and the service refuses it until it is restored.
+
+- `npm run operator -- closed-tenants` lists the closed tenants with their reason and pending action.
+- `npm run operator -- reopen-tenant <tenant>` admits a closed tenant again, once its pending action has durably
+  succeeded or a repair made room for it. It refuses a tenant that is not closed.
+- `npm run operator -- resolve-outcomes` resolves the commits whose outcome is unknown (plan section 6.1): it drains
+  the started operations, aborts each open transaction, keeps the blob the content row names and opens admission
+  again. A restart of the service does the same.
+
+Each is written to the operator audit.
 
 `metrics` counts since the last start and reports:
 

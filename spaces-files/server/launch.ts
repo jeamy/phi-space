@@ -103,6 +103,9 @@ try {
 	}
 	const plain = env.FILES_HTTP_PLAIN === "1", password = env.FILES_LOGIN === "password";
 	if (plain || (existsSync(cert) && existsSync(key))) {
+		// the development IdP is the default only on this machine: a public origin names its provider (code audit 2.1 S9)
+		if (!password && !env.FILES_OIDC_ISSUER && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname))
+			throw new Error(`FILES_OIDC_ISSUER is not set for the public origin ${origin}; the default is the development IdP on 127.0.0.1:4201`);
 		const oidc = password ? undefined : new OidcClient({
 			issuer: env.FILES_OIDC_ISSUER || "http://127.0.0.1:4201",
 			clientId: env.FILES_OIDC_CLIENT_ID || "spaces-files-dev",
@@ -124,10 +127,12 @@ try {
 if (stopping) { await service.close(); process.exit(0); }
 // keep the process (and the owner lock) alive until a signal, also when nothing listens
 setInterval(() => {}, 1 << 30);
-// upkeep (plan section 6.2): expired receipts, audit rows past their age and orphaned blobs, in bounded batches inside
+// upkeep (plan section 6.2): expired sessions, expired receipts, audit rows past their age and orphaned blobs, in bounded batches inside
 // each tenant's queue; a busy or closed tenant is simply tried again next time
 const upkeepMs = Number(env.FILES_UPKEEP_MS || 600_000);
 if (upkeepMs > 0) setInterval(() => {
+	// expired sessions of every tenant first: each sign-in without a logout left its row for good (code audit 2.1 S5)
+	try { service!.state.pruneSessions(); } catch { /* tried again next time */ }
 	void (async () => { for (const t of await service!.tenants()) await service!.maintainTenant(t).catch(() => {}); })().catch(() => {});
 }, upkeepMs).unref();
 // the time floor kept while the service runs (plan section 6.2): a restart after quiet days is no clock jump; only a

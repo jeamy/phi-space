@@ -34,6 +34,20 @@ test("sessions: lookup by handle, idle and absolute expiry, logout", async () =>
 	} finally { s.close(); }
 });
 
+test("the upkeep removes expired sessions and keeps live ones", async () => {
+	// each sign-in without a logout left its row for good: nothing called pruneSessions (code audit 2.1 S5)
+	const c = clock();
+	const s = await DeploymentState.open({ dir: null, clock: c.now, sessionIdleMs: 30 * MIN, sessionAbsoluteMs: 2 * HOUR });
+	try {
+		for (let i = 0; i < 5; i++) s.createSession({ tenantId: "acme", actorKind: "user", actorId: `u${i}` });
+		c.t += 31 * MIN;
+		const live = s.createSession({ tenantId: "acme", actorKind: "user", actorId: "lea" });
+		assert.equal(s.pruneSessions(), 5);
+		assert.equal(s.pruneSessions(), 0);
+		assert.ok(s.lookupSession(live.handle));
+	} finally { s.close(); }
+});
+
 test("advancing the epoch ends every older session", async () => {
 	const s = await DeploymentState.open({ dir: null });
 	try {
