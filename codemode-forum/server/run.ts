@@ -49,7 +49,7 @@ import type { Usage } from "./llm.ts";
 import { otherTable } from "./calls.ts";
 import { mayRead, parseOutline, parseReads, parseSection, READING, readSteps, ROLLCALL_CHARS, sourcesOf, type CallKind, type LlmCall, type LlmResultEntry, type ReadStep } from "./calls.ts";
 import { researchOn, webResultsOf } from "./research.ts";
-import { askScript, parseRun, pythonProblem, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
+import { askScript, parseRun, pruneScriptRuns, pythonProblem, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
 import { citedLinks, linksToVote, parseSourceVotes, proposeRefs, refsOf, tableDecides, unacceptedIn, unacceptedLine, type SourceVote } from "./register.ts";
 import { askSources } from "./source-host.ts";
 import type { SourceId } from "./sources.ts";
@@ -622,6 +622,7 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 				if (result) { const { requestId: _r, session: _s, ts: _t, ...kept } = result; await space.write({ type: "ScriptRun", fields: { session: it.session, blockId: run.params.blockId, scriptId, code, language, result: kept, by, runId: it.runId, ts: Date.now() } satisfies ScriptRun as never }, t, d.ttl); }
 				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
 			});
+			if (result) await pruneScriptRuns(space, it.session).catch(() => 0);
 			paid.set(it, undefined);
 			continue;
 		}

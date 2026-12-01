@@ -178,23 +178,42 @@ async function readable(raw: SpaceLike, f: Record<string, unknown>): Promise<boo
 	return !(typeof f.session === "string" && ("_sealed" in f || known.has(f.session)) && !(await keyOf(raw, f.session)));
 }
 
-/** Whether all there is of the template now is of rooms this process cannot read (false when there is nothing). It
- *  looks with readAll, which leaves no claim. */
-export async function onlyLocked(space: SpaceLike, t: Template, limit = 100): Promise<boolean> {
-	const raw = rawSpace(space), all = await raw.readAll(t, { limit });
-	for (const e of all) if (await readable(raw, e.fields as Record<string, unknown>)) return false;
-	return all.length > 0;
+/** The most entries one look of onlyLocked or takeOpen goes through. */
+export const LOOK_LIMIT = 2000;
+
+/** The entries of `t` oldest first, page by page, at most `max`, with whether this process can read each. Reads leave no
+ *  claim. Each room is asked once per look. Before, only the oldest hundred were looked at, so a hundred requests of
+ *  locked rooms kept every newer request of every room waiting (code audit 3.6). */
+async function* look(raw: SpaceLike, t: Template, max: number): AsyncGenerator<{ id: string; fields: Record<string, unknown>; open: boolean }> {
+	const rooms = new Map<string, boolean>();
+	let after: string | null = null, token: string | undefined, seen = 0;
+	do {
+		const page: Awaited<ReturnType<SpaceLike["readPage"]>> = await raw.readPage(t, { after, token, maxBytes: 128 * 1024 });
+		for (const e of page.items) {
+			// whether an entry is readable depends on its room and on whether it is sealed
+			const f = e.fields as Record<string, unknown>, key = typeof f.session === "string" ? `${"_sealed" in f ? 1 : 0}${f.session}` : null;
+			let open = key === null ? undefined : rooms.get(key);
+			if (open === undefined) { open = await readable(raw, f); if (key !== null) rooms.set(key, open); }
+			yield { id: e.id, fields: f, open };
+			if (++seen >= max) return;
+		}
+		after = page.next; token = page.token;
+	} while (after !== null);
+}
+
+/** Whether all there is of the template now is of rooms this process cannot read (false when there is nothing). */
+export async function onlyLocked(space: SpaceLike, t: Template, limit = LOOK_LIMIT): Promise<boolean> {
+	let any = false;
+	for await (const e of look(rawSpace(space), t, limit)) { if (e.open) return false; any = true; }
+	return any;
 }
 
 /** Takes, in `txn`, the oldest entry of the template whose room this process can read now: a request of a locked room
  *  stays where it is for a process that has its key, and does not keep the others waiting behind it. `accept`: only an
  *  entry whose (unsealed) fields it accepts. */
-export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = 100, accept?: (fields: Record<string, unknown>) => boolean): Promise<Taken | null> {
-	const raw = rawSpace(space);
-	for (const e of await raw.readAll(t, { limit })) {
-		const f = e.fields as Record<string, unknown>;
-		if (accept && !accept(f)) continue;
-		if (!(await readable(raw, f))) continue;
+export async function takeOpen(space: SpaceLike, t: Template, txn: string, limit = LOOK_LIMIT, accept?: (fields: Record<string, unknown>) => boolean): Promise<Taken | null> {
+	for await (const e of look(rawSpace(space), t, limit)) {
+		if (!e.open || (accept && !accept(e.fields))) continue;
 		const got = await space.take({ id: e.id }, NO_WAIT, { txn });
 		if (got) return got;
 	}

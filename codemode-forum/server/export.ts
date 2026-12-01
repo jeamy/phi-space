@@ -8,7 +8,7 @@
 // the block shows, and the export says that nobody accepted it.
 import type { SpaceLike } from "phi-spaces";
 import { acceptOf, ballotsOf, stands, type PlanAccept } from "./ballots.ts";
-import type { PlanCompare, PlanResult, PlanStrategyStat, TableId } from "./compare.ts";
+import { strategyOf, type PlanCompare, type PlanResult, type PlanStrategyStat, type TableId } from "./compare.ts";
 import { fullDoc, headOf, renderMarkdown, type FullDoc } from "./plandoc.ts";
 import { criteriaOf, type PlanTask } from "./plantask.ts";
 import { objectionsOf } from "./review.ts";
@@ -106,12 +106,13 @@ export async function exportPlan(space: SpaceLike, session: string, blockId: str
 
 	const sources = (await space.readAll({ type: "PlanSource", fields: { session, blockId } }, { limit: 4 })).map((e) => e.fields as unknown as PlanSource).sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 	const ballots = await ballotsOf(space, d), objections = await objectionsOf(space, d), decisions = await decisionsOf(space, d), messages = await messagesOf(space, d);
-	const stat = newest((await space.readAll({ type: "PlanStrategyStat", fields: { session, blockId } }, { limit: 50 })).map((e) => e.fields as unknown as PlanStrategyStat));
+	const stat = await strategyOf(space, session, blockId);
 	const compares = stat ? (await space.readAll({ type: "PlanCompare", fields: { session, runId: stat.runId } }, { limit: 20 })).map((e) => e.fields as unknown as PlanCompare) : [];
 	// the names at the table, from the roll calls of the runs that worked on this document (the newest run's names win)
 	const runIds = new Set([...ballots, ...objections, ...messages].map((x) => x.runId).filter(Boolean) as string[]);
 	if (stat) for (const x of ["A", "B", "F"]) runIds.add(`${stat.runId}-${x}`);
-	const calls = (await space.readAll({ type: "RollCall", fields: { session } }, { limit: 400 })).map((e) => e.fields as unknown as { runId: string; model: string; alias: string; ts: number }).filter((c) => runIds.has(c.runId)).sort((a, b) => a.ts - b.ts);
+	// read by run: the first roll calls of the room would miss the newer runs once it has had many (code audit 3.6)
+	const calls = (await Promise.all([...runIds].map((runId) => space.readAll({ type: "RollCall", fields: { session, runId } }, { limit: 50 })))).flat().map((e) => e.fields as unknown as { runId: string; model: string; alias: string; ts: number }).sort((a, b) => a.ts - b.ts);
 	const aliases = new Map(calls.map((c) => [c.model, c.alias]));
 	const name = (model: string) => (model === "human" ? t.person : model === "table" ? t.table : aliases.get(model) ? `${aliases.get(model)} (${model})` : model);
 	const title = (sectionId: string) => doc.sections.find((s) => s.sectionId === sectionId)?.title ?? sectionId;

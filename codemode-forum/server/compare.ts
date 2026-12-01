@@ -78,6 +78,15 @@ export async function comparesOf(space: SpaceLike, session: string, runId: strin
 export async function resultOf(space: SpaceLike, session: string, blockId: string): Promise<PlanResult | null> {
 	return ((await space.readAll({ type: "PlanResult", fields: { session, blockId } }, { limit: 20 })).map((e) => e.fields as unknown as PlanResult).sort((a, b) => b.ts - a.ts)[0]) ?? null;
 }
+/** The numbers of the newest finished run with both tables on a block: the stat written with its result (run.ts keeps
+ *  one PlanResult per block). Reads list the oldest entries first, so taking the newest of the first stats would name
+ *  an old run once a block has many (code audit 3.6); a store from before that keeps several results falls back to it. */
+export async function strategyOf(space: SpaceLike, session: string, blockId: string): Promise<PlanStrategyStat | null> {
+	const result = await resultOf(space, session, blockId);
+	const ofRun = result ? (await space.readAll({ type: "PlanStrategyStat", fields: { session, blockId, runId: result.runId } }, { limit: 1 }))[0] : undefined;
+	if (ofRun) return ofRun.fields as unknown as PlanStrategyStat;
+	return (await space.readAll({ type: "PlanStrategyStat", fields: { session, blockId } }, { limit: 50 })).map((e) => e.fields as unknown as PlanStrategyStat).sort((a, b) => b.ts - a.ts)[0] ?? null;
+}
 /** The standings over all runs with both tables: how often each table was the base of the result. */
 export async function standings(space: SpaceLike): Promise<{ runs: number; A: number; B: number; tokens: Record<TableId, number> }> {
 	const stats = (await space.readAll({ type: "PlanStrategyStat" }, { limit: 2000 })).map((e) => e.fields as unknown as PlanStrategyStat);

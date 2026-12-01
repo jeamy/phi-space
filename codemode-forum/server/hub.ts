@@ -18,7 +18,7 @@ import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
-import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
+import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, pruneScriptRuns, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { remoteLimits } from "./remote.ts";
@@ -30,7 +30,7 @@ import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots
 import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
 import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
 import { forecast, sectionsGuess, type Forecast } from "./forecast.ts";
-import { comparesOf, resultOf, standings, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
+import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
@@ -337,8 +337,11 @@ export class ForumHub {
 		// the run first: its end is then never shown without the lines and answers written with it
 		const run = await this.#runShown(s);
 		// (a run with both tables has a roll call at each: the one of table A is shown, else B's)
-		const calls = run ? await this.host.readAll({ type: "RollCall", fields: { session: s.id } }, { limit: 200 }) : [];
-		const rollcall = run ? (run.both ? ["A", "B"].map((t) => calls.filter((e) => (e.fields as { runId?: string }).runId === `${run.runId}-${t}`)).find((x) => x.length) ?? [] : calls.filter((e) => (e.fields as { runId?: string }).runId === run.runId)).map((e) => { const { session: _s, ...rest } = e.fields as unknown as RollCall; return rest; }).sort((a, b) => a.alias.localeCompare(b.alias)) : [];
+		// read by run: the room's first roll calls would miss a newer run once it has had many (code audit 3.6)
+		const callsOf = (runId: string) => this.host.readAll({ type: "RollCall", fields: { session: s.id, runId } }, { limit: 50 });
+		const first = run ? await callsOf(run.both ? `${run.runId}-A` : run.runId) : [];
+		const calls = run?.both && !first.length ? await callsOf(`${run.runId}-B`) : first;
+		const rollcall = calls.map((e) => { const { session: _s, ...rest } = e.fields as unknown as RollCall; return rest; }).sort((a, b) => a.alias.localeCompare(b.alias));
 		const lines = (await this.host.readAll({ type: "ForumLine", fields: { session: s.id } }, { limit: LIMITS.lines + 50 })).map((e) => e.fields as unknown as Line & { session: string }).sort((a, b) => a.ts - b.ts).slice(-LIMITS.lines).map(({ text, ts }) => ({ text, ts }));
 		const tasks = (await this.#tasks(s.id));
 		const blocks = await Promise.all(tasks.map(async ({ session: _s, ...t }): Promise<Block> => {
@@ -642,7 +645,7 @@ export class ForumHub {
 	 *  better). `stat` is missing for a block no such run finished on; the comparisons of a run still at its final
 	 *  round are there already. */
 	async outcome(id: string, blockId: string): Promise<{ chosen: Chosen | null; stat: Omit<PlanStrategyStat, "session"> | null; compares: Array<Omit<PlanCompare, "session">> }> {
-		const stat = (await this.host.readAll({ type: "PlanStrategyStat", fields: { session: id, blockId } }, { limit: 50 })).map((e) => e.fields as unknown as PlanStrategyStat).sort((a, b) => b.ts - a.ts)[0];
+		const stat = await strategyOf(this.host, id, blockId);
 		const newest = (await this.host.readAll({ type: "PlanCompare", fields: { session: id, blockId } }, { limit: 200 })).map((e) => e.fields as unknown as PlanCompare).sort((a, b) => b.ts - a.ts)[0];
 		const compares = newest ? await comparesOf(this.host, id, newest.runId) : [];
 		const chosen = await chosenOf(this.host, id, blockId, await this.#tableOf(id, blockId));
@@ -1148,6 +1151,7 @@ export class ForumHub {
 		const { requestId: _r, session: _s, ts: _t, ...result } = await askScript(this.host, { session: s.id, blockId, code, by, requestId, language, ...(o.client ? { client: o.client } : {}) });
 		const run: ScriptRun = { session: s.id, blockId, scriptId: scriptIdOf(requestId), code, language, result, by, ts: Date.now() };
 		await this.host.write({ type: "ScriptRun", fields: run as never }, null, this.#ttl);
+		await pruneScriptRuns(this.host, s.id).catch(() => 0);
 		await systemLine(this.host, null, this.#ttl, s.id, `${by} ran script:${run.scriptId}: ${result.ok ? `it returned ${String(result.value).slice(0, 120)}` : `it failed: ${String(result.error).slice(0, 160)}`}`);
 		this.push(s);
 		return { run };

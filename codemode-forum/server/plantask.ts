@@ -42,8 +42,9 @@ export function taskName(raw: unknown): string | undefined {
 	return n;
 }
 
-/** Lines of a field that is a list (an array, or text with one item a line); list markers are dropped. */
-const lines = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(/\r?\n/) : []).map((l) => l.replace(/^\s*(?:[-*•]|#{1,6}|\d+[.)])\s*/, "").trim()).filter(Boolean);
+/** Lines of a field that is a list (an array, or text with one item a line); list markers are dropped, blanks collapsed
+ *  as in a section title (plandoc.ts cleanTitle). */
+const lines = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(/\r?\n/) : []).map((l) => l.replace(/^\s*(?:[-*•]|#{1,6}|\d+[.)])\s*/, "").replace(/\s+/g, " ").trim()).filter(Boolean);
 
 /** What a person hands in, checked: the brief, the language, the outline and the criteria. Throws what is wrong. */
 export function planTask(x: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; kind?: unknown; name?: unknown }): Pick<PlanTask, "brief" | "lang" | "outline" | "criteria" | "kind" | "name"> {

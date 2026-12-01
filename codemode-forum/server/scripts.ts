@@ -171,9 +171,26 @@ export async function askScript(space: SpaceLike, o: { session: string; blockId:
 	} finally { await place?.free(); }
 }
 
+/** The most runs a room keeps. A read lists the oldest entries first, so a room with more would never show its newest
+ *  (code audit 3.6); pruneScriptRuns removes the oldest beyond this after each new run. */
+export const MAX_SCRIPT_RUNS = 500;
+
 /** The runs of a room (of one task with `blockId`), newest first. */
 export async function scriptRunsOf(space: SpaceLike, session: string, blockId?: string): Promise<ScriptRun[]> {
-	return (await space.readAll({ type: "ScriptRun", fields: { session, ...(blockId ? { blockId } : {}) } }, { limit: 500 })).map((e) => e.fields as unknown as ScriptRun).sort((a, b) => b.ts - a.ts);
+	return (await space.readAll({ type: "ScriptRun", fields: { session, ...(blockId ? { blockId } : {}) } }, { limit: MAX_SCRIPT_RUNS })).map((e) => e.fields as unknown as ScriptRun).sort((a, b) => b.ts - a.ts);
+}
+
+/** Removes a room's oldest runs beyond MAX_SCRIPT_RUNS; returns how many it took. Best effort: two callers at the same
+ *  moment may together take a few more than are over the limit. */
+export async function pruneScriptRuns(space: SpaceLike, session: string, max = MAX_SCRIPT_RUNS): Promise<number> {
+	const over = (await space.count({ type: "ScriptRun", fields: { session } })) - max;
+	if (over <= 0) return 0;
+	let taken = 0;
+	for (const e of await space.readAll({ type: "ScriptRun", fields: { session } }, { limit: over })) {
+		const scriptId = (e.fields as unknown as ScriptRun).scriptId;
+		if (await space.take({ type: "ScriptRun", fields: { session, scriptId } }, NO_WAIT)) taken++;
+	}
+	return taken;
 }
 /** One run of a room by its id (null: none). */
 export async function scriptRunOf(space: SpaceLike, session: string, scriptId: string): Promise<ScriptRun | null> {

@@ -11,7 +11,7 @@
 //
 // The checks need a form they can read, which the writer is told (CONVENTIONS): paths in backticks, a new file marked
 // "(new)" after its name, a quote as a line `> \`path\`: the line`, phases numbered "Phase 1", "Phase 2", ….
-import { DOC_LIMITS, type FullDoc } from "./plandoc.ts";
+import { cleanTitle, DOC_LIMITS, type FullDoc } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 
 export type CheckName = "path" | "quote" | "section" | "phase" | "link" | "size";
@@ -97,8 +97,9 @@ export async function checkDoc(doc: FullDoc, task: Pick<PlanTask, "outline" | "k
 	const repo = [...(files?.values() ?? [])].some((source) => source === "repo");
 
 	// section: what the person fixed is there, and every section is written
-	const titles = new Set(doc.sections.map((s) => s.title.toLowerCase()));
-	for (const h of task.outline) if (!titles.has(h.toLowerCase())) fail("section", `The section "${h}" the person asked for is missing.`);
+	// both as section titles are kept (cleanTitle): an outline heading with two blanks or a TAB is the same section
+	const titles = new Set(doc.sections.map((s) => cleanTitle(s.title).toLowerCase()));
+	for (const h of task.outline) if (!titles.has(cleanTitle(h).toLowerCase())) fail("section", `The section "${h}" the person asked for is missing.`);
 	for (const s of doc.sections) if (s.rev === 1 || !s.text.trim()) fail("section", `The section "${s.title}" is not written yet.`, s.sectionId);
 
 	const phases: Array<{ n: number; text: string; sectionId: string }> = [];

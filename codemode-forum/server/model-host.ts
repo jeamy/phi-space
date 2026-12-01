@@ -36,7 +36,7 @@ import { awaitQuota, takeQuota } from "./quota.ts";
 import { today } from "./limits.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, readExisting } from "./space.ts";
 import { Storage } from "./storage.ts";
-import { RoomLocked, takeOpen } from "./sealed-space.ts";
+import { LOOK_LIMIT, RoomLocked, takeOpen } from "./sealed-space.ts";
 
 /** What the model process can be asked for; a test module may stand in for the real models. `text` gets the call it
  *  answers beside the prompt. */
@@ -198,7 +198,7 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 		let mine: string | null = null; // the person whose slot this call holds
 		try {
 			// (one of a room this process cannot read now stays for another: sealed-space.ts takeOpen)
-			const e = await takeOpen(space, { type }, t.id, type === "OwnCall" ? 1000 : 100, type === "OwnCall" ? mayTake : undefined);
+			const e = await takeOpen(space, { type }, t.id, LOOK_LIMIT, type === "OwnCall" ? mayTake : undefined);
 			if (!e) { await space.abort(t.id); await new Promise((r) => setTimeout(r, 300)); return false; }
 			const call = e.fields as unknown as LlmCall;
 			const owner = payerOf(call.client);
