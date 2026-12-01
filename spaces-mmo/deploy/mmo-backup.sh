@@ -21,21 +21,25 @@ RUN="$DIR/$(date -u +%Y-%m-%dT%H%MZ)"
 mkdir -p "$RUN"
 t0=$(date +%s)
 failed=0
+# the copies must belong to the user running this. With rootless Docker (big and nano) the container's root already is
+# that user, and a chown to its uid inside the container would give them to another, mapped uid
+owner="$(id -u):$(id -g)"
+if docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then owner=""; fi
 for set in $VOLUMES; do
 	volume="${set%%=*}" match="${set#*=}"
 	out="$RUN/${volume#phi-spaces-mmo_}"
 	mkdir -p "$out"
 	# root in the container: the volume's files belong to the image's user, the output folder to the one running this
-	if docker run --rm --user 0 -e MATCH="$match" -e OUT_OWNER="$(id -u):$(id -g)" -v "$volume:/d" -v "$out:/out" -v "$HERE/mmo-backup.mjs:/backup.mjs:ro" \
-		--entrypoint node "$IMAGE" --no-warnings /backup.mjs > "$out/backup.log" 2>&1; then
-		find "$out" \( -name '*.sqlite-wal' -o -name '*.sqlite-shm' \) -delete
-		find "$out" -name '*.sqlite' -exec gzip -q {} +
+	if docker run --rm --user 0 -e MATCH="$match" -e OUT_OWNER="$owner" -v "$volume:/d" -v "$out:/out" -v "$HERE/mmo-backup.mjs:/backup.mjs:ro" \
+		--entrypoint node "$IMAGE" --no-warnings /backup.mjs > "$out/backup.log" 2>&1 \
+		&& find "$out" \( -name '*.sqlite-wal' -o -name '*.sqlite-shm' \) -delete \
+		&& find "$out" -name '*.sqlite' -exec gzip -q {} +; then :
 	else failed=1; fi
 	sed "s|^|${volume#phi-spaces-mmo_}: |" "$out/backup.log"
 done
 chmod -R go-rwx "$RUN"
 # the newest KEEP runs stay; failed runs count too, so a host that keeps failing does not fill its disk
-rotate() { ls -1d "$DIR"/20??-??-??T????Z "$DIR"/20??-??-??T????Z-failed 2>/dev/null | sort | head -n -"$KEEP" | xargs -r rm -rf; }
+rotate() { { ls -1d "$DIR"/20??-??-??T????Z "$DIR"/20??-??-??T????Z-failed 2>/dev/null || true; } | sort | head -n -"$KEEP" | xargs -r rm -rf; }
 if [ "$failed" = 1 ]; then mv "$RUN" "$RUN-failed"; echo "[mmo-backup] failed: $RUN-failed" >&2; rotate; exit 1; fi
 echo "[mmo-backup] $RUN $(du -sh "$RUN" | cut -f1) in $(( $(date +%s) - t0 )) s"
 rotate

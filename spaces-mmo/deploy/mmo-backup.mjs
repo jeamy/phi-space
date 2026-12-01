@@ -9,7 +9,8 @@ import { dirname, join } from "node:path";
 
 // the copies belong to the user running mmo-backup.sh (OUT_OWNER "uid:gid"), only that user may read them
 process.umask(0o077);
-const [uid, gid] = (process.env.OUT_OWNER ?? "").split(":").map(Number);
+// (empty with rootless Docker, where the container's root already is that user)
+const [uid, gid] = process.env.OUT_OWNER ? process.env.OUT_OWNER.split(":").map(Number) : [];
 const own = (p) => { if (Number.isInteger(uid) && Number.isInteger(gid)) chownSync(p, uid, gid); };
 const match = new RegExp(process.env.MATCH ?? "^world-[a-z]+\\.sqlite$");
 const walk = (dir, rel = "") => readdirSync(join(dir, rel), { withFileTypes: true }).flatMap((e) => {
