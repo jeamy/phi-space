@@ -37,6 +37,19 @@ export type SupervisorOptions = {
 	onError?: (e: unknown) => void;
 };
 
+/** Why a Command entry is refused at the control space's gate, or undefined. No supertypes: a Command that also is a
+ *  PeerKey or an Enroll would be found as one (code audit 2026-11-30, 1.1 S1). A short kind and command id: the
+ *  supervisor writes both into the command's Result, and a Result beyond the commit budget would stop it on that command
+ *  for good (1.1 S2). phi-host control.rs command_refusal, the same. */
+export function commandRefusal(e: { types?: unknown; fields?: Record<string, unknown> }): string | undefined {
+	if (e.types !== undefined && e.types !== null && !(Array.isArray(e.types) && e.types.length === 0)) return "a Command entry has no supertypes";
+	const f = e.fields ?? {};
+	if (typeof f.kind === "string" && f.kind.length > MAX_KIND) return `a command's kind has at most ${MAX_KIND} characters`;
+	if (typeof f.commandId === "string" && f.commandId.length > MAX_COMMAND_ID) return `a command id has at most ${MAX_COMMAND_ID} characters`;
+	return undefined;
+}
+const MAX_KIND = 64, MAX_COMMAND_ID = 256;
+
 const str = (v: unknown): string | undefined => (typeof v === "string" && v !== "" ? v : undefined);
 /** The owner of an entry is the principal id of its writer (mailbox.ts: canonical JSON [peerId, agentId]); a plain peer id works too. */
 const peerOf = (owner: string): string => { try { const v = JSON.parse(owner); if (Array.isArray(v) && typeof v[0] === "string") return v[0]; } catch { /* not JSON */ } return owner.split("/")[0]!; };
@@ -180,8 +193,9 @@ export class ControlAccess {
 		const a = c.args ?? {};
 		switch (c.method) {
 			case "write": {
-				const type = (a.entry as { type?: unknown } | undefined)?.type;
-				return type === "Command" ? undefined : deny("an admin writes only Command entries into the control space");
+				const e = a.entry as { type?: unknown; types?: unknown; fields?: Record<string, unknown> } | undefined;
+				if (e?.type !== "Command") return deny("an admin writes only Command entries into the control space");
+				return commandRefusal(e) === undefined ? undefined : deny(commandRefusal(e)!);
 			}
 			case "read": case "readAll": case "count": {
 				const t = (a.template as { type?: unknown } | null | undefined)?.type;

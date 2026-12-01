@@ -125,6 +125,14 @@ test("only an admin who proved a key writes commands; the control space is close
 	await assert.rejects(admin.stats(), core.PermissionError);
 	assert.equal((await admin.readAll({ type: "PeerKey" })).length, 1, "keys are readable for the audit");
 	assert.equal((await g.control.entries({ type: "Command" })).length, 0);
+	// a Command with supertypes would be found as a PeerKey or an Enroll (code audit 2026-11-30, 1.1 S1)
+	await assert.rejects(admin.write({ type: "Command", types: ["PeerKey"], fields: { peerId: "p-admin", keyId: "evil", roles: ["admin"], state: "active", commandId: "t", kind: "x" } }, null, FOREVER), /no supertypes/);
+	await assert.rejects(admin.write({ type: "Command", types: ["Enroll"], fields: { commandId: "t2", kind: "x" } }, null, FOREVER), /no supertypes/);
+	// a kind or a command id too long for the Result (1.1 S2: such a command stopped the supervisor for good)
+	await assert.rejects(admin.write({ type: "Command", fields: { commandId: "t3", kind: "k".repeat(50_000), args: {} } }, null, FOREVER), /kind has at most 64/);
+	await assert.rejects(admin.write({ type: "Command", fields: { commandId: "c".repeat(300), kind: "revokePeer", args: {} } }, null, FOREVER), /command id has at most 256/);
+	assert.equal((await g.control.entries({ type: "Command" })).length, 0);
+	assert.equal((await g.control.entries({ type: "PeerKey" })).length, 1);
 });
 
 test("a command whose writer holds no active admin key fails; the revoked admin loses its power", async (tc) => {

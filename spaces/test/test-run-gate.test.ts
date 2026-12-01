@@ -185,6 +185,24 @@ for (const backend of BACKENDS) test(`${backend}: case 2 and 4: a controlled sie
 	} finally { await home.dispose(); }
 });
 
+test("a run stays controllable past its command history: the oldest applied commands are forgotten (code audit 2026-11-30, finding 8)", async () => {
+	const home = new PersistentHome(BACKENDS[0]!);
+	try {
+		const h = await home.open();
+		const sid = (await h.commit(tx => createSpace(tx, "sieve-long", Date.now()), ctx)).spaceId;
+		await configureGatedSieveSpace(h, sid);
+		const controller = new RunController({ host: h, ctx, member: id => sieveMember(h, id) });
+		assert.equal((await controller.start("start", { runId: "long", kind: "sieve", config: sieve("long"), members: [sid] })).state, "running");
+		for (let i = 0; i < 150; i++) {
+			assert.equal((await controller.pause(`p-${i}`, "long")).state, "paused", `pause ${i}`);
+			assert.equal((await controller.resume(`r-${i}`, "long")).state, "running", `resume ${i}`);
+		}
+		// a recent command still replays, and the run can still be stopped
+		assert.equal((await controller.resume("r-149", "long")).state, "running");
+		assert.equal((await controller.stop("stop", "long")).state, "stopped");
+	} finally { await home.dispose(); }
+});
+
 for (const backend of BACKENDS) test(`${backend}: an unreachable Member keeps the pause incomplete until it confirms`, async () => {
 	const home = new PersistentHome(backend);
 	try {

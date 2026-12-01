@@ -560,3 +560,19 @@ test("profile budgets also apply to active transactions; bad commits remain abor
  const t=c.createTxn(s,0,c.FOREVER); c.probe(s,1,T("SieveTask"),t.id,true); c.write(s,2,{type:"SieveResult",fields:{rangeStart:1,rangeEnd:10}},t.id,c.FOREVER); c.commitTxn(s,3,t.id);
  assert.equal(c.list(s,4,T("SieveTask")).length,0); assert.equal(c.list(s,4,T("SieveResult")).length,1);
 });
+
+test("transient writes count against the commit budget, in one commit and in a transaction's completion", () => {
+	// before, a transaction's transient writes grew without bound and its commit wrote a batch past maxCommitBytes
+	// (code audit 1.5): 200 writes of 60 KB gave 12 MB
+	const big = (n: number): c.EntryDraft => ({ type: "Shown", fields: { n, text: "x".repeat(60_000) } });
+	const s = mk(), t = c.createTxn(s, 0, 60_000, "A");
+	let held = 0;
+	assert.throws(() => { for (;;) { c.announce(s, 1, big(held), t.id, "A"); held++; } }, c.ResourceExhausted);
+	assert.equal(held, 3);
+	assert.ok((s.txns[t.id]!.reserved ?? 0) <= c.limitsOf(s).maxCommitBytes);
+	const u = mk();
+	c.beginCommit(u);
+	let sent = 0;
+	assert.throws(() => { for (;;) { c.announce(u, 1, big(sent), null, "A"); sent++; } }, c.ResourceExhausted);
+	assert.equal(sent, 3);
+});

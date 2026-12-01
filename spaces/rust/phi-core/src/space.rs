@@ -2010,6 +2010,8 @@ impl Space {
 		check_size("entry", &fields, &lim)?;
 		let types = type_list(&type_, supertypes);
 		let rec = EntryRec { id: self.peek_id("e"), type_, types, fields, expires: now, written_under: None, taken_by: None, read_by: vec![], owner: as_.cloned().unwrap_or(Json::Null), size: None, restored_unverified: false, rest: Object::new() };
+		// the batch that carries it counts as for a write: this commit's budget, or the completion reserved for `txn`
+		self.reserve(txn, bytes(&transient_op(&rec)), &lim)?;
 		self.state.next_id += 1.0;
 		self.touch(now);
 		let id = rec.id.clone();

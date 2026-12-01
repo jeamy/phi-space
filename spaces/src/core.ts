@@ -648,6 +648,9 @@ export function announce(s: SpaceState, now: number, entry: EntryDraft, txn: str
 	}
 	checkSize("entry", entry.fields, lim);
 	const rec: EntryRec = { id: peekId(s, "e"), type: entry.type, types: [...new Set([entry.type, ...(entry.types ?? [])])], fields: clone(entry.fields), expires: now, writtenUnder: null, takenBy: null, readBy: [], owner: as ?? null };
+	// the batch that carries it counts as for a write: this commit's budget, or the completion reserved for `txn` (a
+	// transaction's transient writes grew without bound before, code audit 1.5)
+	reserve(s, txn, jsonBytes(transientOp(rec)), lim);
 	s.nextId++;
 	touch(s, now);
 	if (txn === null) record(s, now, transientOp(rec), lim.maxLogBytes);

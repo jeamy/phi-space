@@ -78,6 +78,21 @@ fn command_of<'a>(r: &'a Json, id: &str) -> Lookup<'a> {
 }
 fn command_hash<'a>(r: &'a Json, id: &str) -> Option<&'a str> { if let Lookup::Own(c) = command_of(r, id) { text(c, "hash") } else { None } }
 fn commands_len(r: &Json) -> usize { r.get("commands").and_then(Json::as_object).map_or(0, Object::len) }
+/// Room for one more command in a run's history (src/run-controller.ts roomForCommand, the same): a full history
+/// forgets its oldest applied command (the smallest revision, the first in key order on a tie).
+fn room_for_command(r: &mut Json) -> bool {
+	if commands_len(r) < MAX_COMMANDS { return true; }
+	let applied = revision(r);
+	let drop = r.get("commands").and_then(Json::as_object).and_then(|c| {
+		let mut best: Option<(&str, f64)> = None;
+		for (k, v) in c.iter() {
+			let rv = revision(v);
+			if rv <= applied && best.is_none_or(|(_, b)| rv < b) { best = Some((k, rv)); }
+		}
+		best.map(|(k, _)| k.to_owned())
+	});
+	match drop { Some(k) => { object(r, "commands").remove(&k); true } None => false }
+}
 fn put_command(r: &mut Json, id: &str, hash: &str, kind: &str, revision: f64) { object(r, "commands").insert(id, obj! { "hash" => hash, "kind" => kind, "revision" => revision }); }
 
 /// `validate`.
@@ -286,7 +301,7 @@ impl<E: RunEnv> RunController<E> {
 			if !from(kind).contains(&state.as_str()) {
 				return Err(conflict(format!("cannot {kind} run {run_id} while it is {state}")));
 			}
-			if commands_len(r) >= MAX_COMMANDS {
+			if !room_for_command(r) {
 				return Err(exhausted("run command history is full"));
 			}
 			let next = pending.as_ref().map_or(revision(r), revision) + 1.0;
@@ -340,7 +355,7 @@ impl<E: RunEnv> RunController<E> {
 				put_command(r, command_id, &h, "reconcile", current);
 				return Ok(());
 			}
-			if commands_len(r) >= MAX_COMMANDS {
+			if !room_for_command(r) {
 				return Err(exhausted("run command history is full"));
 			}
 			let abandoned = match r.get("pending") {
@@ -388,7 +403,7 @@ impl<E: RunEnv> RunController<E> {
 			if decision != "stop" && views.iter().any(|v| v.get("present") != Some(&Json::Bool(true)) || v.get("gate").and_then(|g| text(g, "state")) == Some("preparing")) {
 				return Err(conflict("Members without a prepared gate allow only stop"));
 			}
-			if commands_len(r) >= MAX_COMMANDS {
+			if !room_for_command(r) {
 				return Err(exhausted("run command history is full"));
 			}
 			let top = views.iter().map(|v| num_of(v, "maxRevision").unwrap_or(0.0)).fold(revision(r).max(q.get("abandoned").map_or(0.0, revision)), f64::max);

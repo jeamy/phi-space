@@ -67,9 +67,40 @@ impl Object {
 			self.0.push((key, value));
 			if self.1.is_none() && self.0.len() >= OBJECT_INDEX_THRESHOLD { self.reindex(); }
 		} else {
+			// the keys after `at` move one place on; the index is shifted, not built again with copies of every key
+			if let Some(index) = &mut self.1 {
+				index.values_mut().filter(|i| **i >= at).for_each(|i| *i += 1);
+				index.insert(key.clone(), at);
+			}
 			self.0.insert(at, (key, value));
-			self.reindex();
+			if self.1.is_none() && self.0.len() >= OBJECT_INDEX_THRESHOLD { self.reindex(); }
 		}
+	}
+	/// An object from its properties in the order they were written, as `JSON.parse` builds it: a repeated key keeps its
+	/// first place and its last value, index keys come first by value, the others in order. In O(n log n): inserting one
+	/// by one moves every later property for each index key that comes before them, so an object of many index keys in
+	/// falling order took quadratic time (code audit 2026-11-30, finding 2: about a minute for 256 KiB).
+	pub fn from_pairs(pairs: Vec<(String, Json)>) -> Self {
+		let mut slots: Vec<(String, Json)> = Vec::with_capacity(pairs.len());
+		if pairs.len() < OBJECT_INDEX_THRESHOLD {
+			for (k, v) in pairs {
+				match slots.iter().position(|(s, _)| *s == k) { Some(i) => slots[i].1 = v, None => slots.push((k, v)) }
+			}
+		} else {
+			let mut first: HashMap<String, usize> = HashMap::with_capacity(pairs.len());
+			for (k, v) in pairs {
+				match first.get(&k) {
+					Some(&i) => slots[i].1 = v,
+					None => { first.insert(k.clone(), slots.len()); slots.push((k, v)); }
+				}
+			}
+		}
+		let (mut out, other): (Vec<_>, Vec<_>) = slots.into_iter().partition(|(k, _)| index_of(k).is_some());
+		out.sort_by_key(|(k, _)| index_of(k));
+		out.extend(other);
+		let mut o = Object(out, None);
+		o.reindex();
+		o
 	}
 	/// The position of a key. Small objects avoid a second allocation; larger ones use a key index.
 	pub fn position(&self, key: &str) -> Option<usize> {
@@ -191,9 +222,9 @@ impl Parser<'_> {
 			}
 			Some(b'{') => {
 				self.at += 1;
-				let mut o = Object::new();
+				let mut o: Vec<(String, Json)> = Vec::new();
 				self.ws();
-				if self.peek() == Some(b'}') { self.at += 1; return Ok(Json::Object(o)); }
+				if self.peek() == Some(b'}') { self.at += 1; return Ok(Json::Object(Object::new())); }
 				loop {
 					self.ws();
 					if self.peek() != Some(b'"') { return Err(ParseError::Syntax(self.at)); }
@@ -202,11 +233,11 @@ impl Parser<'_> {
 					self.eat(b':')?;
 					self.ws();
 					let v = self.value(depth + 1)?;
-					o.insert(k, v);
+					o.push((k, v));
 					self.ws();
 					match self.peek() {
 						Some(b',') => self.at += 1,
-						Some(b'}') => { self.at += 1; return Ok(Json::Object(o)); }
+						Some(b'}') => { self.at += 1; return Ok(Json::Object(Object::from_pairs(o))); }
 						_ => return Err(ParseError::Syntax(self.at)),
 					}
 				}
@@ -534,5 +565,50 @@ mod tests {
 	fn forever_round_trips() {
 		assert_eq!(number_text(FOREVER), "9007199254740991");
 		assert_eq!(parse("9007199254740991").unwrap(), Json::Number(FOREVER));
+	}
+}
+
+#[cfg(test)]
+mod object_order {
+	use super::*;
+
+	/// The order and values `JSON.parse` gives, by inserting one by one (the reference) and by `from_pairs`.
+	fn both(pairs: &[(&str, f64)]) -> (Object, Object) {
+		let mut one = Object::new();
+		for (k, v) in pairs { one.insert(*k, Json::Number(*v)); }
+		(one, Object::from_pairs(pairs.iter().map(|(k, v)| (k.to_string(), Json::Number(*v))).collect()))
+	}
+
+	#[test]
+	fn from_pairs_is_insertion_in_order() {
+		let mut seed = 7u64;
+		let keys = ["0", "1", "2", "10", "9", "a", "b", "01", "4294967294", "4294967295", "-1", "", "x"];
+		for len in 0..40 {
+			for _ in 0..50 {
+				let pairs: Vec<(&str, f64)> = (0..len).map(|i| { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (keys[(seed >> 33) as usize % keys.len()], i as f64) }).collect();
+				let (one, all) = both(&pairs);
+				assert_eq!(one.iter().collect::<Vec<_>>(), all.iter().collect::<Vec<_>>(), "{pairs:?}");
+				for (k, _) in &pairs { assert_eq!(one.get(k), all.get(k)); }
+			}
+		}
+	}
+
+	#[test]
+	fn many_index_keys_in_falling_order_parse_quickly() {
+		let n = 40_000;
+		let text = format!("{{{}}}", (0..n).rev().map(|i| format!("\"{i}\":0")).collect::<Vec<_>>().join(","));
+		let t0 = std::time::Instant::now();
+		let v = parse(&text).unwrap();
+		assert!(t0.elapsed().as_millis() < 2_000, "{:?}", t0.elapsed());
+		let Json::Object(o) = v else { panic!() };
+		assert_eq!(o.keys().take(3).collect::<Vec<_>>(), ["0", "1", "2"]);
+		assert_eq!(o.len(), n);
+		// and inserting them one by one is no longer quadratic in the index either
+		let mut one = Object::new();
+		let t0 = std::time::Instant::now();
+		for i in (0..5_000).rev() { one.insert(i.to_string(), Json::Null); }
+		assert!(t0.elapsed().as_millis() < 2_000, "{:?}", t0.elapsed());
+		assert_eq!(one.position("0"), Some(0));
+		assert_eq!(one.position("4999"), Some(4999));
 	}
 }

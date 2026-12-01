@@ -378,7 +378,7 @@ impl Control {
 			return Some(refuse("the control space is for admins who proved their key"));
 		}
 		match method {
-			"write" if a.get("entry").and_then(|e| e.get("type")).and_then(Json::as_str) == Some("Command") => None,
+			"write" if a.get("entry").and_then(|e| e.get("type")).and_then(Json::as_str) == Some("Command") => command_refusal(a.get("entry").expect("the entry")).map(|m| refuse(&m)),
 			"write" => Some(refuse("an admin writes only Command entries into the control space")),
 			_ if reading => match type_of {
 				Some(t) if READABLE.contains(&t) => None,
@@ -388,6 +388,21 @@ impl Control {
 			other => Some(refuse(&format!("{other} is not available on the control space"))),
 		}
 	}
+}
+
+/// Why a Command entry is refused at the control space's gate (src/supervisor.ts commandRefusal, the same): no
+/// supertypes, a kind of at most 64 and a command id of at most 256 UTF-16 code units.
+fn command_refusal(e: &Json) -> Option<String> {
+	match e.get("types") {
+		None | Some(Json::Null) => {}
+		Some(Json::Array(a)) if a.is_empty() => {}
+		Some(_) => return Some("a Command entry has no supertypes".into()),
+	}
+	let f = e.get("fields");
+	let long = |k: &str, max: usize| f.and_then(|f| f.get(k)).and_then(Json::as_str).is_some_and(|s| s.encode_utf16().count() > max);
+	if long("kind", 64) { return Some("a command's kind has at most 64 characters".into()); }
+	if long("commandId", 256) { return Some("a command id has at most 256 characters".into()); }
+	None
 }
 
 /// The owner of an entry is its writer's principal id (canonical JSON `[peerId, agentId]`); a plain peer id works too.
