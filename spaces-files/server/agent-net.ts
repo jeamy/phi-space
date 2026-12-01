@@ -18,8 +18,8 @@ import { BACKGROUND_CONTEXT as ctx } from "phi-spaces/context";
 import { EnrollmentService, ProvingService, SpaceKeyDirectory, type AuthState } from "phi-spaces";
 import { Unauthenticated } from "./schema.ts";
 import type { FilesService } from "./service.ts";
-import { AGENT_ID, agentFrameBytes } from "./agent-socket.ts";
-import { BadCall, FILE_OPS, isObj, runOp, wireError, type Reply } from "./wire.ts";
+import { AGENT_ID, agentFrameBytes, agentOf, agentRunner, notACall, parseCall } from "./agent-socket.ts";
+import { isObj, wireError, type Reply } from "./wire.ts";
 
 /** The role an agent host's key carries, and the scope entry that lets it act in a tenant. */
 export const HOST_ROLE = "host";
@@ -49,39 +49,20 @@ export async function serveAgentNet(svc: FilesService, o: AgentNetOptions): Prom
 	const gateHostId = o.gateHostId ?? "spaces-files";
 	const keys = new SpaceKeyDirectory(svc.host, ctx);
 	const maxFrame = agentFrameBytes(svc.limits.maxFileBytes);
-	const sessions = new Map<string, Promise<string>>();
-	const login = (peerId: string, tenantId: string, agent: string, fresh = false) => {
-		const k = JSON.stringify([peerId, tenantId, agent]);
-		let p = fresh ? undefined : sessions.get(k);
-		if (!p) {
-			p = svc.login(tenantId, "agent", { enrolledHostPeerId: peerId, agentId: agent }).then((r) => r.handle);
-			sessions.set(k, p);
-			p.catch(() => { if (sessions.get(k) === p) sessions.delete(k); });
-		}
-		return p;
-	};
+	const run = agentRunner(svc);
 	const files = async (text: string, conn: Conn): Promise<Reply> => {
-		let msg: unknown;
-		try { msg = JSON.parse(text); } catch { return { ok: false, error: wireError(new BadCall("a call is one JSON object")) }; }
-		if (!isObj(msg)) return { ok: false, error: wireError(new BadCall("a call is one JSON object")) };
+		const msg = parseCall(text);
+		if (!msg) return notACall();
 		// the proof of this connection, and the key as the control Space has it now (a revocation ends access at once)
 		const proof = (conn.state as AuthState).proof;
 		if (!conn.peerId || !proof) return { ok: false, error: wireError(new Unauthenticated("prove the host's key first: hello, challenge, prove")) };
 		const key = await keys.find(conn.peerId, proof.keyId);
 		if (!key || key.state !== "active" || !key.roles.includes(HOST_ROLE)) return { ok: false, error: wireError(new Unauthenticated("the host's key is not active")) };
-		const frame = isObj(msg.frame) ? msg.frame : {};
-		const agent = frame.agent, tenant = frame.tenant;
-		if (agent === undefined) return { ok: false, error: wireError(new Unauthenticated()) };
-		if (typeof agent !== "string" || !AGENT_ID.test(agent)) return { ok: false, error: wireError(new BadCall("frame.agent must be 1 to 128 characters of A-Z a-z 0-9 _ . : -")) };
+		const agent = agentOf(msg.frame);
+		if (typeof agent !== "string") return agent;
+		const tenant = isObj(msg.frame) ? msg.frame.tenant : undefined;
 		if (typeof tenant !== "string" || !(key.scope ?? []).includes(tenantScope(tenant))) return { ok: false, error: wireError(new Unauthenticated("the host's key does not name this tenant")) };
-		let handle: string;
-		try { handle = await login(conn.peerId, tenant, agent); } catch (e) { return { ok: false, error: wireError(e) }; }
-		let r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
-		if (!r.ok && r.error.code === "unauthenticated" && svc.state.lookupSession(handle) === null) {
-			try { handle = await login(conn.peerId, tenant, agent, true); } catch (e) { return { ok: false, error: wireError(e) }; }
-			r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
-		}
-		return r;
+		return run(conn.peerId, tenant, agent, msg);
 	};
 	const inner = {
 		handleText: async (text: string, conn: Conn) => JSON.stringify(await files(text, conn)),
@@ -114,27 +95,35 @@ export async function serveAgentNet(svc: FilesService, o: AgentNetOptions): Prom
 		return chain.handleText(text, conn as never);
 	};
 
-	const open = new Set<tls.TLSSocket>();
-	const server = tls.createServer({ cert: o.cert, key: o.key, minVersion: "TLSv1.3" }, (socket) => {
-		if (open.size >= (o.maxConnections ?? 64)) { socket.destroy(); return; }
-		open.add(socket);
+	return listenFrames({ cert: o.cert, key: o.key }, { host: o.host, port: o.port, maxConnections: o.maxConnections ?? 64, maxFrame }, (socket) => {
 		socket.setNoDelay(true);
 		socket.setTimeout(o.idleMs ?? 5 * 60_000, () => socket.destroy());
 		// every connection starts unpaired: it may enroll with a token bound to the peer it named, or prove a key
 		const conn: Conn = { credentials: { roles: ["unpaired"] }, state: {} };
-		const reader = new FrameReader(maxFrame);
 		let inflight = 0;
-		socket.on("data", (chunk: Buffer) => {
-			try {
-				reader.push(chunk, (id, text) => {
-					if (inflight >= 32) { socket.write(encodeFrame(id, JSON.stringify({ ok: false, error: { code: "ResourceExhausted", message: "at most 32 calls at once per connection" } }))); return; }
-					inflight++;
-					handleText(text, conn).then((r) => { if (!socket.destroyed) socket.write(encodeFrame(id, r)); },
-						(e) => { console.error("[files] agent host connection: internal error", e); if (!socket.destroyed) socket.write(encodeFrame(id, JSON.stringify({ ok: false, error: { code: "internal", message: "internal error" } }))); })
-						.finally(() => { inflight--; });
-				});
-			} catch { socket.destroy(); }
-		});
+		return (id, text) => {
+			if (inflight >= 32) { socket.write(encodeFrame(id, JSON.stringify({ ok: false, error: { code: "ResourceExhausted", message: "at most 32 calls at once per connection" } }))); return; }
+			inflight++;
+			handleText(text, conn).then((r) => { if (!socket.destroyed) socket.write(encodeFrame(id, r)); },
+				(e) => { console.error("[files] agent host connection: internal error", e); if (!socket.destroyed) socket.write(encodeFrame(id, JSON.stringify({ ok: false, error: { code: "internal", message: "internal error" } }))); })
+				.finally(() => { inflight--; });
+		};
+	});
+}
+
+/**
+ * A TLS 1.3 server of phi-spaces' socket frames (the agent hosts', the standby's): at most `maxConnections` at once, a
+ * connection whose frames do not parse is closed. `onConnection` sets a connection up and returns what takes its frames.
+ */
+export async function listenFrames(tlsOptions: tls.TlsOptions, o: { host: string; port: number; maxConnections: number; maxFrame: number },
+	onConnection: (socket: tls.TLSSocket) => (id: number, text: string) => void): Promise<AgentNetServer> {
+	const open = new Set<tls.TLSSocket>();
+	const server = tls.createServer({ ...tlsOptions, minVersion: "TLSv1.3" }, (socket) => {
+		if (open.size >= o.maxConnections) { socket.destroy(); return; }
+		open.add(socket);
+		const onFrame = onConnection(socket);
+		const reader = new FrameReader(o.maxFrame);
+		socket.on("data", (chunk: Buffer) => { try { reader.push(chunk, onFrame); } catch { socket.destroy(); } });
 		socket.on("error", () => socket.destroy());
 		socket.on("close", () => open.delete(socket));
 	});

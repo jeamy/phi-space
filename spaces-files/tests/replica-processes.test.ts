@@ -7,12 +7,13 @@
 // old primary, started again, is refused by its fenced boot permit.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { certIn } from "./support/certs.ts";
 import { provisionFileSigner, SqliteRecoveryRegister, type PrimarySyncConfig } from "phi-spaces";
 
 const SITE = fileURLToPath(new URL("./support/replica-site.ts", import.meta.url));
@@ -48,11 +49,7 @@ async function site(configFile: string): Promise<Site> {
 	};
 }
 
-function cert(dir: string, name: string, cn: string) {
-	execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-keyout", `${name}.key`, "-out", `${name}.pem`,
-		"-days", "2", "-subj", `/CN=${cn}`, "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], { cwd: dir, stdio: "ignore" });
-	return { cert: readFileSync(join(dir, `${name}.pem`), "utf8"), key: readFileSync(join(dir, `${name}.key`), "utf8") };
-}
+const cert = (dir: string, name: string, cn: string) => { const { cert, key } = certIn(dir, name, cn); return { cert, key }; };
 const code = (c: string) => (e: Error & { code?: string | null }) => { assert.equal(e.code, c, e.message); return true; };
 
 test("across processes: a killed primary, a promotion with a fencing proof, the revocation holds and the retry answers from its receipt", { timeout: 120_000 }, async () => {

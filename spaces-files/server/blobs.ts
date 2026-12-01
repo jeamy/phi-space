@@ -10,19 +10,16 @@
 //
 // File format: "PSB1" (4 bytes) | nonce (12) | ciphertext | GCM tag (16).
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { closeSync, fsyncSync, openSync } from "node:fs";
-import { mkdir, open, readdir, readFile, rename, stat, unlink } from "node:fs/promises";
+import { mkdir, readFile, stat, unlink } from "node:fs/promises";
 import { seedBlobs, StandbyRefused, type BlobReplica } from "./standby.ts";
 import { join } from "node:path";
 import { canonicalJson } from "phi-spaces";
-import { prepareDataDir } from "./dirs.ts";
-import { InconsistentState } from "./schema.ts";
+import { fsyncDir, prepareDataDir, shardNames, writeDurableAsync } from "./dirs.ts";
+import { BLOB_ID, InconsistentState } from "./schema.ts";
 
 const MAGIC = Buffer.from("PSB1", "latin1");
 const NONCE = 12, TAG = 16, HEADER = MAGIC.length + NONCE;
 const INFO = Buffer.from("phi-spaces-files blob v1", "utf8");
-/** A blob ID: 22 base64url characters (128 random bits). Never a content hash: equal files must not look equal. */
-const BLOB_ID = /^[A-Za-z0-9_-]{22}$/;
 const TMP = ".tmp";
 
 /** What a content row records about its blob. */
@@ -84,7 +81,6 @@ class MemoryMedium implements Medium {
 	async removeName(t: string, p: string) { this.files.get(t)?.delete(p.slice(p.indexOf("/") + 1)); }
 }
 
-const fsyncDir = (dir: string) => { const fd = openSync(dir, "r"); try { fsyncSync(fd); } finally { closeSync(fd); } };
 
 class DirMedium implements Medium {
 	readonly root: string;
@@ -102,13 +98,7 @@ class DirMedium implements Medium {
 		return dir;
 	}
 	async write(t: string, id: string, sealed: Buffer) {
-		const dir = await this.#ensure(t, id);
-		const tmp = join(dir, id + TMP), final = join(dir, id);
-		const fh = await open(tmp, "wx", 0o600);
-		try { await fh.writeFile(sealed); await fh.sync(); }
-		finally { await fh.close(); }
-		await rename(tmp, final);
-		fsyncDir(dir);
+		await writeDurableAsync(await this.#ensure(t, id), id, sealed, "wx");
 	}
 	async read(t: string, id: string) {
 		try { return await readFile(join(this.#dir(t, id), id)); }
@@ -119,13 +109,7 @@ class DirMedium implements Medium {
 		try { return (await stat(join(this.#dir(t, id), id))).isFile(); }
 		catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return false; throw e; }
 	}
-	async names(t: string) {
-		const out: string[] = [];
-		let shards: string[];
-		try { shards = await readdir(join(this.root, t)); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return out; throw e; }
-		for (const s of shards) for (const n of await readdir(join(this.root, t, s))) out.push(`${s}/${n}`);
-		return out;
-	}
+	async names(t: string) { return shardNames(join(this.root, t)); }
 	async removeName(t: string, p: string) {
 		const [shard, n] = p.split("/");
 		const dir = join(this.root, t, shard);

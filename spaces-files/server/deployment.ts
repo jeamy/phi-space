@@ -7,10 +7,10 @@
 // file, `content-keys.json`: a restore retires signing keys but never a content key, since that would make every blob
 // it sealed unreadable, and losing them loses every file content.
 import { createHash, randomBytes } from "node:crypto";
-import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { prepareDataDir } from "./dirs.ts";
+import { prepareDataDir, writeDurable } from "./dirs.ts";
 import type { StateReplica } from "./standby.ts";
 
 export const STATE_FILE = "state.sqlite";
@@ -638,11 +638,5 @@ function loadKeyFile(path: string | null, db: DatabaseSync, table: string): Map<
 /** Replaces a key file atomically (temporary file, fsync, rename, fsync of the directory). */
 function saveKeyFile(path: string | null, keys: Map<number, Buffer>): void {
 	if (path === null) return;
-	const tmp = `${path}.tmp`;
-	const fd = openSync(tmp, "w", 0o600);
-	try { writeSync(fd, JSON.stringify(Object.fromEntries([...keys].map(([g, k]) => [String(g), k.toString("base64")])))); fsyncSync(fd); }
-	finally { closeSync(fd); }
-	renameSync(tmp, path);
-	const dfd = openSync(dirname(path), "r");
-	try { fsyncSync(dfd); } finally { closeSync(dfd); }
+	writeDurable(path, JSON.stringify(Object.fromEntries([...keys].map(([g, k]) => [String(g), k.toString("base64")]))));
 }

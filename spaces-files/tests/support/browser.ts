@@ -1,13 +1,12 @@
-// The browser side for the adapter tests: a self-signed certificate made with openssl (a system tool, as in
-// spaces/test/test-netcup-fencing.test.ts), a tiny HTTPS client with a cookie jar that follows no redirects, and the
+// The browser side for the adapter tests: a self-signed certificate (support/certs.ts), a tiny HTTPS client with a cookie jar that follows no redirects, and the
 // whole sign-in through the development IdP. Each browser is one jar, so two of them are two users.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { certIn } from "./certs.ts";
 import { startDevIdp, type DevIdp } from "../../server/dev-idp.ts";
 import { serveHttp, type HttpServer } from "../../server/http.ts";
 import { OidcClient } from "../../server/oidc.ts";
@@ -18,10 +17,8 @@ export function testCert(): { cert: string; key: string } {
 	if (tls) return tls;
 	const dir = mkdtempSync(join(tmpdir(), "spaces-files-tls-"));
 	try {
-		execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-keyout", "key.pem", "-out", "cert.pem",
-			"-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], { cwd: dir, stdio: "ignore" });
-		tls = { cert: readFileSync(join(dir, "cert.pem"), "utf8"), key: readFileSync(join(dir, "key.pem"), "utf8") };
-		return tls;
+		const { cert, key } = certIn(dir, "cert", "localhost");
+		return (tls = { cert, key });
 	} finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

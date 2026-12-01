@@ -10,11 +10,12 @@
 // promoted standby carries a marker that refuses every further seed or unit: the old primary, should it come back,
 // stops at its next write. Here the standby is a pair of directories this process reaches (another disk, a mount); a
 // transport to another machine implements the same two interfaces.
-import { closeSync, existsSync, fsyncSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
-import { mkdir, open, readdir, readFile, rename, unlink } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { mkdir, readFile, unlink } from "node:fs/promises";
+import { join } from "node:path";
 import { constants, DatabaseSync } from "node:sqlite";
-import { prepareDataDir } from "./dirs.ts";
+import { TENANT_ID } from "./schema.ts";
+import { blobFiles, fsyncDir, prepareDataDir, shardNames, writeDurable, writeDurableAsync } from "./dirs.ts";
 import { CONTENT_KEYS_FILE, KEYS_FILE, STATE_FILE } from "./deployment.ts";
 
 /** One transaction of the deployment state: its number, its changeset, and the key files that changed before it. */
@@ -40,21 +41,12 @@ export class StandbyRefused extends Error {
 	constructor(message: string) { super(message); this.name = "StandbyRefused"; }
 }
 
-const fsyncDir = (dir: string) => { const fd = openSync(dir, "r"); try { fsyncSync(fd); } finally { closeSync(fd); } };
-const writeDurable = (path: string, bytes: Buffer) => {
-	const tmp = `${path}.tmp`;
-	const fd = openSync(tmp, "w", 0o600);
-	try { writeSync(fd, bytes); fsyncSync(fd); } finally { closeSync(fd); }
-	renameSync(tmp, path);
-	fsyncDir(dirname(path));
-};
 /** The names a primary may send, checked on the standby (a name with `/` or `..` wrote anywhere; code audit 2.1 S8):
  *  the state's files, a tenant as `service.ts` admits it, a blob as `shard/id` (`blobs.ts`). */
 const STATE_NAMES = new Set([STATE_FILE, KEYS_FILE, CONTENT_KEYS_FILE]);
-const TENANT = /^[a-z0-9][a-z0-9_-]{0,61}$/;
 const BLOB_PATH = /^([A-Za-z0-9_-]{2})\/(\1[A-Za-z0-9_-]{20})$/;
 const stateName = (name: string) => { if (!STATE_NAMES.has(name)) throw new StandbyRefused(`no state file ${JSON.stringify(name)}`); return name; };
-const tenantName = (t: string) => { if (typeof t !== "string" || !TENANT.test(t)) throw new StandbyRefused(`no tenant ${JSON.stringify(t)}`); return t; };
+const tenantName = (t: string) => { if (typeof t !== "string" || !TENANT_ID.test(t)) throw new StandbyRefused(`no tenant ${JSON.stringify(t)}`); return t; };
 const blobPath = (path: string) => { if (typeof path !== "string" || !BLOB_PATH.test(path)) throw new StandbyRefused(`no blob ${JSON.stringify(path)}`); return path; };
 const fenced = (dir: string) => { if (existsSync(join(dir, PROMOTED))) throw new StandbyRefused(`the standby in ${dir} has been promoted: this primary is fenced`); };
 
@@ -103,22 +95,14 @@ export async function localStandby(o: { stateDir: string; blobDir: string }): Pr
 			fenced(o.blobDir);
 			const dir = dirOf(t, path), name = path.slice(path.indexOf("/") + 1);
 			await mkdir(dir, { recursive: true, mode: 0o700 });
-			const tmp = join(dir, `${name}.tmp`);
-			const fh = await open(tmp, "w", 0o600);
-			try { await fh.writeFile(sealed); await fh.sync(); } finally { await fh.close(); }
-			await rename(tmp, join(dir, name));
-			fsyncDir(dir);
+			await writeDurableAsync(dir, name, sealed);
 		},
 		async remove(t, path) {
 			fenced(o.blobDir);
 			await unlink(join(dirOf(t, path), path.slice(path.indexOf("/") + 1))).catch((e) => { if (e.code !== "ENOENT") throw e; });
 		},
 		async names(t) {
-			const out: string[] = [];
-			let shards: string[];
-			try { shards = await readdir(join(o.blobDir, tenantName(t))); } catch (e) { if (e instanceof StandbyRefused) throw e; return out; }
-			for (const s of shards) for (const n of await readdir(join(o.blobDir, t, s))) if (!n.endsWith(".tmp")) out.push(`${s}/${n}`);
-			return out;
+			return (await shardNames(join(o.blobDir, tenantName(t)))).filter((n) => !n.endsWith(".tmp"));
 		},
 	};
 	return { state, blobs, close: () => { db?.close(); db = null; } };
@@ -138,15 +122,12 @@ export function promoteStandby(o: { stateDir: string; blobDir: string }): void {
 /** Copies the finished blobs the standby lacks (the seed on open); `local` lists them as `shard/name` per tenant. */
 export async function seedBlobs(root: string, replica: BlobReplica): Promise<number> {
 	let n = 0;
-	if (!existsSync(root)) return 0;
-	for (const t of readdirSync(root)) {
-		if (!statSync(join(root, t)).isDirectory()) continue;
-		const have = new Set(await replica.names(t));
-		for (const s of readdirSync(join(root, t))) for (const name of readdirSync(join(root, t, s))) {
-			if (name.endsWith(".tmp") || have.has(`${s}/${name}`)) continue;
-			await replica.write(t, `${s}/${name}`, await readFile(join(root, t, s, name)));
-			n++;
-		}
+	const have = new Map<string, Set<string>>();
+	for (const { tenant: t, shard: s, name } of blobFiles(root)) {
+		if (!have.has(t)) have.set(t, new Set(await replica.names(t)));
+		if (name.endsWith(".tmp") || have.get(t)!.has(`${s}/${name}`)) continue;
+		await replica.write(t, `${s}/${name}`, await readFile(join(root, t, s, name)));
+		n++;
 	}
 	return n;
 }

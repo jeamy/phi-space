@@ -88,7 +88,13 @@ export class Unauthenticated extends Error {
 }
 
 /** Actor IDs and agent IDs: 1 to 128 of A-Z a-z 0-9 _ . : - (the agent frame's rule, section 2). */
-const ACTOR_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
+/** An actor ID (and an agent's in a frame, a host peer's): 1 to 128 of A-Z a-z 0-9 _ . : -. */
+export const ACTOR_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
+/** A tenant ID: 1 to 62 of a-z 0-9 _ - starting with a letter or digit, so that its Space alias `t-<id>` is valid. */
+export const TENANT_ID = /^[a-z0-9][a-z0-9_-]{0,61}$/;
+/** A blob ID: 22 base64url characters (128 random bits; its first two name its shard directory). Never a content hash:
+ *  equal files must not look equal. */
+export const BLOB_ID = /^[A-Za-z0-9_-]{22}$/;
 export function actorId(id: unknown, what = "actor ID"): string {
 	if (typeof id !== "string" || !ACTOR_ID.test(id)) throw new InvalidInput(`invalid ${what} ${JSON.stringify(id)}`);
 	return id;

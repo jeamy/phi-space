@@ -14,7 +14,7 @@ import tls from "node:tls";
 import type net from "node:net";
 import { fileURLToPath } from "node:url";
 import { isMainThread, MessageChannel, parentPort, receiveMessageOnPort, Worker, workerData, type MessagePort } from "node:worker_threads";
-import { encodeFrame, FrameReader } from "./agent-net.ts";
+import { encodeFrame, FrameReader, listenFrames } from "./agent-net.ts";
 import { localStandby, StandbyRefused, type BlobReplica, type StateReplica } from "./standby.ts";
 
 export type StandbyTls = { cert: string | Buffer; key: string | Buffer; /** The CA that signed the other side's certificate. */ ca: string | Buffer };
@@ -34,34 +34,19 @@ export async function serveStandby(o: { stateDir: string; blobDir: string; host:
 			default: throw new Error(`unknown call ${String(m.op)}`);
 		}
 	};
-	const open = new Set<tls.TLSSocket>();
-	const server = tls.createServer({ ...o.tls, requestCert: true, rejectUnauthorized: true, minVersion: "TLSv1.3" }, (socket) => {
-		// one primary: a second connection waits for nothing, it is refused
-		if (open.size >= 1) { socket.destroy(); return; }
-		open.add(socket);
-		const reader = new FrameReader(MAX_FRAME);
+	// one primary: a second connection waits for nothing, it is refused
+	const server = await listenFrames({ ...o.tls, requestCert: true, rejectUnauthorized: true }, { host: o.host, port: o.port, maxConnections: 1, maxFrame: MAX_FRAME }, (socket) => {
 		let chain = Promise.resolve();
-		socket.on("data", (chunk: Buffer) => {
-			try {
-				reader.push(chunk, (id, text) => {
-					chain = chain.then(async () => {
-						let reply: unknown;
-						try { reply = { ok: true, value: await handle(JSON.parse(text)) }; }
-						catch (e) { reply = { ok: false, error: (e as Error).message }; }
-						if (!socket.destroyed) socket.write(encodeFrame(id, JSON.stringify(reply)));
-					});
-				});
-			} catch { socket.destroy(); }
-		});
-		socket.on("error", () => socket.destroy());
-		socket.on("close", () => open.delete(socket));
+		return (id, text) => {
+			chain = chain.then(async () => {
+				let reply: unknown;
+				try { reply = { ok: true, value: await handle(JSON.parse(text)) }; }
+				catch (e) { reply = { ok: false, error: (e as Error).message }; }
+				if (!socket.destroyed) socket.write(encodeFrame(id, JSON.stringify(reply)));
+			});
+		};
 	});
-	server.on("tlsClientError", () => {});
-	await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(o.port, o.host, resolve); });
-	return {
-		address: () => server.address() as net.AddressInfo,
-		close: async () => { for (const s of open) s.destroy(); await new Promise<void>((r) => server.close(() => r())); local.close(); },
-	};
+	return { address: server.address, close: async () => { await server.close(); local.close(); } };
 }
 
 type Target = { host: string; port: number; servername?: string; tls: StandbyTls; timeoutMs?: number };

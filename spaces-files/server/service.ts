@@ -4,7 +4,7 @@
 // queue: this process, or the Space process this service alone talks to over a private socket (server/store.ts,
 // section 8). Nothing here serves a Space to anyone else: the tenant Spaces are never exposed.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, statSync, writeSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT as ctx } from "phi-spaces/context";
@@ -29,7 +29,7 @@ import { checkContents, parsePath, pathString } from "./paths.ts";
 import { contentDigest, requestDigest } from "./digest.ts";
 import { atLeast, hiddenChildren, isRestricted, RESTRICTED, checkGrant, checkLastAdmin, checkLastOwner, checkMembership, checkTenantAdmin, childNamed, listGroups, membersOf, resolve, spaceData, subjectRow, type NodeRow, type RelRow, type Subject } from "./policy.ts";
 import type { BlobRef } from "./blobs.ts";
-import { assertSeparateDirs, prepareDataDir } from "./dirs.ts";
+import { assertSeparateDirs, prepareDataDir, writeDurable } from "./dirs.ts";
 import * as schema from "./schema.ts";
 import { InconsistentState } from "./schema.ts";
 
@@ -54,14 +54,9 @@ function readMarker(path: string): Marker | null {
 	return m;
 }
 function writeMarker(path: string, m: Marker): void {
-	const tmp = `${path}.tmp`;
-	const fd = openSync(tmp, "w", 0o600);
-	try { writeSync(fd, JSON.stringify(m)); fsyncSync(fd); } finally { closeSync(fd); }
-	renameSync(tmp, path);
+	writeDurable(path, JSON.stringify(m));
 }
 
-/** A tenant ID: 1 to 62 of a-z 0-9 _ - starting with a letter or digit, so that its Space alias `t-<id>` is valid. */
-const TENANT_ID = /^[a-z0-9][a-z0-9_-]{0,61}$/;
 
 export class InvalidTenant extends Error {
 	readonly code = "invalidInput";
@@ -86,7 +81,7 @@ export type Actor = { actorKind: schema.ActorKind; actorId: string; homeNodeId: 
 export type Session = Actor & { tenantId: string; expiresAt: number };
 
 export function tenantAlias(tenantId: string): string {
-	if (typeof tenantId !== "string" || !TENANT_ID.test(tenantId)) throw new InvalidTenant(tenantId);
+	if (typeof tenantId !== "string" || !schema.TENANT_ID.test(tenantId)) throw new InvalidTenant(tenantId);
 	return `t-${tenantId}`;
 }
 
@@ -346,6 +341,19 @@ export class FilesService {
 		return r;
 	}
 
+	/** Refuses a new actor whose (kind, actorId) (tombstones included), home name or identity is taken. */
+	async #checkNewActor(space: TenantSpace, kind: schema.ActorKind, aid: string, name: string, ident: schema.UserIdentity | schema.AgentIdentity): Promise<void> {
+		if (await space.readIfExists({ type: schema.T.actor, fields: { actorKind: kind, actorId: aid } }, 0)) throw new schema.AlreadyExists(`actor ${kind}:${aid} exists`);
+		if (await childNamed(spaceData(space), schema.WORKSPACES, name)) throw new schema.AlreadyExists("a workspace of that name exists");
+		if (await space.readIfExists(schema.identityTemplate(kind, ident), 0)) throw new schema.AlreadyExists("that identity is bound to another actor");
+	}
+
+	/** The rows of a new actor: the enabled FsActor, its private home root and the home's first direct owner relation. */
+	async #actorRows(space: TenantSpace, kind: schema.ActorKind, aid: string, name: string, ident: schema.UserIdentity | schema.AgentIdentity): Promise<{ homeNodeId: string; rows: EntryDraft[] }> {
+		const homeNodeId = await this.#freshNodeId(space);
+		return { homeNodeId, rows: [schema.actor(kind, aid, homeNodeId, ident), schema.node(homeNodeId, schema.WORKSPACES, name, "dir"), schema.relation("node", homeNodeId, "owner", kind, aid)] };
+	}
+
 	/**
 	 * Registers an actor on behalf of the administrator `by`, without a session or an operation ID: the host-level form
 	 * for provisioning and test fixtures. The admin adapter uses `registerActor`, which carries both. The enabled
@@ -361,16 +369,9 @@ export class FilesService {
 			const caller = await this.#enabledActor(space, by.actorKind, by.actorId);
 			if (caller.fields.actorKind !== "user" || !(await this.#has(space, schema.relation("tenant", tenantId, "admin", "user", by.actorId))))
 				throw new schema.PermissionDenied("registerActor needs tenant#admin");
-			if (await space.readIfExists({ type: schema.T.actor, fields: { actorKind: kind, actorId: id } }, 0)) throw new schema.AlreadyExists(`actor ${kind}:${id} exists`);
-			if (await space.readIfExists({ type: schema.T.node, fields: { parentId: schema.WORKSPACES, name } }, 0)) throw new schema.AlreadyExists("a workspace of that name exists");
-			if (await space.readIfExists(schema.identityTemplate(kind, ident), 0)) throw new schema.AlreadyExists("that identity is bound to another actor");
-			const homeNodeId = await this.#freshNodeId(space);
+			await this.#checkNewActor(space, kind, id, name, ident);
+			const { homeNodeId, rows } = await this.#actorRows(space, kind, id, name, ident);
 			const seq = (await this.#lastSeq(tenantId, space)) + 1;
-			const rows = [
-				schema.actor(kind, id, homeNodeId, ident),
-				schema.node(homeNodeId, schema.WORKSPACES, name, "dir"),
-				schema.relation("node", homeNodeId, "owner", kind, id),
-			];
 			// the audit row draws on the reserve (section 3, budgets); the rows it records count against the tenant's bytes
 			await checkQuotas(space, this.limits, { actors: 1, workspaces: 1, nodes: 1, relations: 1, storedBytes: rows.reduce((n, r) => n + encodedBytes(r.fields), 0) }, 0);
 			await this.#writeAll(tenantId, space, [...rows,
@@ -670,8 +671,8 @@ export class FilesService {
 			} else {
 				if (await space.readIfExists({ type: schema.T.actor, fields: { actorKind: "user", actorId: aid } }, 0)) throw new schema.AlreadyExists(`actor user:${aid} exists with another identity: resolve it under operator review`);
 				if (await childNamed(spaceData(space), schema.WORKSPACES, name)) throw new schema.AlreadyExists("a workspace of that name exists: resolve it under operator review");
-				const homeNodeId = await this.#freshNodeId(space);
-				rows.push(schema.actor("user", aid, homeNodeId, ident), schema.node(homeNodeId, schema.WORKSPACES, name, "dir"), schema.relation("node", homeNodeId, "owner", "user", aid));
+				const { homeNodeId, rows: home } = await this.#actorRows(space, "user", aid, name, ident);
+				rows.push(...home);
 				if (!hasAdmin) rows.push(admin);
 				Object.assign(demand, { actors: 1, workspaces: 1, nodes: 1, relations: hasAdmin ? 1 : 2 });
 				targets = [homeNodeId];
@@ -1508,11 +1509,9 @@ export class FilesService {
 			const digest = requestDigest("registerActor", { kind, actorId: aid, homeName: name, identity: ident as Record<string, string> });
 			const done = await lookupReceipt(space, s, id.operationId, digest);
 			if (done) return { actorId: aid, homeNodeId: done.homeNodeId as string };
-			if (await space.readIfExists({ type: schema.T.actor, fields: { actorKind: kind, actorId: aid } }, 0)) throw new schema.AlreadyExists(`actor ${kind}:${aid} exists`);
-			if (await childNamed(spaceData(space), schema.WORKSPACES, name)) throw new schema.AlreadyExists("a workspace of that name exists");
-			if (await space.readIfExists(schema.identityTemplate(kind, ident), 0)) throw new schema.AlreadyExists("that identity is bound to another actor");
-			const homeNodeId = await this.#freshNodeId(space);
-			const rows = [schema.actor(kind, aid, homeNodeId, ident), schema.node(homeNodeId, schema.WORKSPACES, name, "dir"), schema.relation("node", homeNodeId, "owner", kind, aid), receiptRow(s, id, digest, { homeNodeId })];
+			await this.#checkNewActor(space, kind, aid, name, ident);
+			const { homeNodeId, rows } = await this.#actorRows(space, kind, aid, name, ident);
+			rows.push(receiptRow(s, id, digest, { homeNodeId }));
 			await this.#admitRows(s, space, { id, operation: "registerActor", targets: [homeNodeId], rows, demand: { actors: 1, workspaces: 1, nodes: 1, relations: 1 } });
 			await this.#commitMutation(s, space, id, "registerActor", [homeNodeId], rows, null);
 			return { actorId: aid, homeNodeId };

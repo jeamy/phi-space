@@ -12,10 +12,11 @@
 import { pathToFileURL } from "node:url";
 import { BACKGROUND_CONTEXT as ctx } from "phi-spaces/context";
 import { PhiSpaces, parseTarget, serveSpace, SpaceService, StaticIdentity, type SpaceServer } from "phi-spaces";
+import { TENANT_ID } from "./schema.ts";
 import { HOST_REPLY, HOST_REQUEST, inProcessStore, REPLY_LEASE_MS, SPACE_PEER } from "./store.ts";
 
 /** A tenant's Space alias (server/service.ts, `tenantAlias`): the only Spaces the service may create. */
-const TENANT_ALIAS = /^t-[a-z0-9][a-z0-9_-]{0,61}$/;
+const TENANT_ALIAS = new RegExp(`^t-${TENANT_ID.source.slice(1)}`);
 
 export async function startSpaceHost(o: { file: string | null; listen: string }): Promise<{ close(): Promise<void> }> {
 	const store = await inProcessStore(o.file);

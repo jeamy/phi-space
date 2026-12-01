@@ -1705,19 +1705,19 @@ Another session committed a change to `server/http.ts` during the audit (e7297b1
 
 ### Duplicate code
 
-- **D-1 Agent adapters.** `server/agent-socket.ts:54-80` and `server/agent-net.ts:52-85`.
+- **[FIXED 2026-12-01: `parseCall`, `agentOf` and `agentRunner` in `agent-socket.ts`, used by both]** **D-1 Agent adapters.** `server/agent-socket.ts:54-80` and `server/agent-net.ts:52-85`.
 - **D-2 Mutation tail** (receipt lookup, admit, commit, status), about 15 times in `server/service.ts`;
   `recoveryRevokeAdmin` (`:691-715`) against the revoke branch of `#tenantAdmin` (`:1648-1655`).
-- **D-3 Actor registration**, three times: `:364-378`, `:1511-1517`, `:671-676`.
-- **D-4 Durable write** (tmp, fsync, rename, fsync directory), five versions: `server/service.ts:56-61` (the one
+- **[FIXED 2026-12-01: `#checkNewActor` and `#actorRows`]** **D-3 Actor registration**, three times: `:364-378`, `:1511-1517`, `:671-676`.
+- **[FIXED 2026-12-01: `writeDurable` and `writeDurableAsync` in `server/dirs.ts`; the marker now fsyncs its directory too]** **D-4 Durable write** (tmp, fsync, rename, fsync directory), five versions: `server/service.ts:56-61` (the one
   without the directory fsync), `server/deployment.ts:639-648`, `server/standby.ts:44-50`, `:91-99`,
   `server/blobs.ts:104-112`.
-- **D-5 Blob directory walk.** `server/blobs.ts:122-128`, `server/backup.ts:75-78`, `server/standby.ts:105-111`,
+- **[FIXED 2026-12-01: `shardNames` and `blobFiles` in `server/dirs.ts`; each caller keeps its own filter]** **D-5 Blob directory walk.** `server/blobs.ts:122-128`, `server/backup.ts:75-78`, `server/standby.ts:105-111`,
   `:131-139`.
-- **D-6 TLS frame server loop.** `server/agent-net.ts:117-140`, `server/standby-net.ts:37-58`.
+- **[FIXED 2026-12-01: `listenFrames` in `agent-net.ts`]** **D-6 TLS frame server loop.** `server/agent-net.ts:117-140`, `server/standby-net.ts:37-58`.
 - **[PARTLY FIXED 2026-11-30: the consent page takes a fresh token on 403; three wrappers stay]** **D-7 The page's `call()` wrapper, three variants that behave differently.** `web/app.ts:47-59` refreshes the CSRF
   token on 403; `web/link.ts:31-34` does not, so the consent page fails after a service restart; `web/recovery.ts:10-17`.
-- **D-8 Constants and small helpers:** actor-ID, tenant and blob-ID patterns, the frame bound, `esc`, the loopback set.
+- **[PARTLY FIXED 2026-12-01: the actor, tenant and blob ID patterns are in `schema.ts`; `esc` and the loopback sets stay (`oidc.ts` is a shared copy)]** **D-8 Constants and small helpers:** actor-ID, tenant and blob-ID patterns, the frame bound, `esc`, the loopback set.
 
 ### Dead code
 
@@ -1966,7 +1966,7 @@ Paths under `spaces-files/`. Read: every `tests/support/*`, `testbed/replica/*`,
 - **Line-protocol child driver**, near-identical: `tests/replica-processes.test.ts:25-47` `site()` and
   `testbed/replica/run.ts:138-162` `site()`, with the same `Refused` class (`:23` / `:137`), `GENESIS` and `permit`
   (`:19-20` / `:73-74`). VERIFIED.
-- **Self-signed certificate via openssl**, five copies: `tests/support/browser.ts:21`,
+- **[PARTLY FIXED 2026-12-01: `tests/support/certs.ts` for the three tests; the testbed's CA chain and FORUM's copy stay]** **Self-signed certificate via openssl**, five copies: `tests/support/browser.ts:21`,
   `tests/replica-processes.test.ts:51-54`, `tests/standby-net.test.ts:20-24`, `testbed/replica/run.ts:107`,
   `codemode-forum/tests/support/files-service.ts:23`. VERIFIED.
 - **`freePort`**: `tests/support/browser.ts:28` and `spaces/test/support/persistent.ts:150` (binds 0.0.0.0 there,

@@ -13,15 +13,12 @@ import { DatabaseSync } from "node:sqlite";
 import { CONTENT_KEYS_FILE, KEYS_FILE, STATE_FILE } from "../server/deployment.ts";
 import { FilesService } from "../server/service.ts";
 import { netStandby } from "../server/standby-net.ts";
+import { certIn } from "./support/certs.ts";
 
 const HOST = fileURLToPath(new URL("../server/standby-host.ts", import.meta.url));
 const code = (c: string) => (e: Error & { code?: string }) => { assert.equal(e.code, c, e.message); return true; };
 
-function cert(dir: string, name: string, cn: string): { cert: string; key: string; certFile: string; keyFile: string } {
-	execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-keyout", `${name}.key`, "-out", `${name}.pem`,
-		"-days", "2", "-subj", `/CN=${cn}`, "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], { cwd: dir, stdio: "ignore" });
-	return { cert: readFileSync(join(dir, `${name}.pem`), "utf8"), key: readFileSync(join(dir, `${name}.key`), "utf8"), certFile: join(dir, `${name}.pem`), keyFile: join(dir, `${name}.key`) };
-}
+const cert = certIn;
 
 function tables(stateDir: string): Record<string, unknown[]> {
 	const db = new DatabaseSync(join(stateDir, STATE_FILE), { readOnly: true });

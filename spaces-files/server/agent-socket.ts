@@ -11,11 +11,11 @@
 import { chmodSync, lstatSync } from "node:fs";
 import { dirname } from "node:path";
 import { serveSpace, type SpaceServer } from "phi-spaces";
-import { Unauthenticated } from "./schema.ts";
+import { ACTOR_ID, Unauthenticated } from "./schema.ts";
 import type { FilesService } from "./service.ts";
 import { base64Chars, BadCall, FILE_OPS, isObj, runOp, wireError, type Reply } from "./wire.ts";
 
-export const AGENT_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
+export const AGENT_ID = ACTOR_ID;
 
 export type AgentSocketOptions = {
 	/** The socket's path; its directory must not be reachable by others (group access is the host user's way in). */
@@ -29,6 +29,52 @@ export type AgentSocketOptions = {
 
 /** The frame bound: the largest write (base64 of `maxFileBytes`) with room for its arguments. */
 export const agentFrameBytes = (maxFileBytes: number) => base64Chars(maxFileBytes) + 64 * 1024;
+
+/** A call's JSON object (null: the text is none; `notACall` is the reply). */
+export function parseCall(text: string): Record<string, unknown> | null {
+	let msg: unknown;
+	try { msg = JSON.parse(text); } catch { return null; }
+	return isObj(msg) ? msg : null;
+}
+export const notACall = (): Reply => ({ ok: false, error: wireError(new BadCall("a call is one JSON object")) });
+
+/** The agent a call's frame names, or the reply that refuses it: without one a call acts for nobody. */
+export function agentOf(frame: unknown): string | Reply {
+	const agent = isObj(frame) ? frame.agent : undefined;
+	if (agent === undefined) return { ok: false, error: wireError(new Unauthenticated()) };
+	if (typeof agent !== "string" || !AGENT_ID.test(agent)) return { ok: false, error: wireError(new BadCall("frame.agent must be 1 to 128 characters of A-Z a-z 0-9 _ . : -")) };
+	return agent;
+}
+
+/**
+ * Runs file operations for agents of enrolled hosts (the unix socket and the TLS adapter): one session per host, tenant
+ * and agent, logged in on first use and again when the deployment state no longer knows it; a disabled or unknown actor
+ * fails the login itself.
+ */
+export function agentRunner(svc: FilesService): (hostPeerId: string, tenantId: string, agent: string, msg: Record<string, unknown>) => Promise<Reply> {
+	const sessions = new Map<string, Promise<string>>();
+	const login = (hostPeerId: string, tenantId: string, agent: string, fresh: boolean) => {
+		const k = JSON.stringify([hostPeerId, tenantId, agent]);
+		let p = fresh ? undefined : sessions.get(k);
+		if (!p) {
+			p = svc.login(tenantId, "agent", { enrolledHostPeerId: hostPeerId, agentId: agent }).then((r) => r.handle);
+			sessions.set(k, p);
+			p.catch(() => { if (sessions.get(k) === p) sessions.delete(k); });
+		}
+		return p;
+	};
+	return async (hostPeerId, tenantId, agent, msg) => {
+		let handle: string;
+		try { handle = await login(hostPeerId, tenantId, agent, false); } catch (e) { return { ok: false, error: wireError(e) }; }
+		let r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
+		// an expired or ended session: log in once more
+		if (!r.ok && r.error.code === "unauthenticated" && svc.state.lookupSession(handle) === null) {
+			try { handle = await login(hostPeerId, tenantId, agent, true); } catch (e) { return { ok: false, error: wireError(e) }; }
+			r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
+		}
+		return r;
+	};
+}
 
 /** A unix socket's path is bounded by the kernel (108 bytes on Linux, 104 on macOS); a longer one fails late and obscurely. */
 export const MAX_SOCKET_PATH_BYTES = 103;
@@ -50,33 +96,13 @@ export async function serveAgentSocket(svc: FilesService, o: AgentSocketOptions)
 	checkSocketDir(o.path);
 	svc.addSocketHost(o.tenantId, o.hostPeerId);
 	const maxFrame = agentFrameBytes(svc.limits.maxFileBytes);
-	// one session per agent of this host; logged in on first use and again when the deployment state no longer knows it
-	const sessions = new Map<string, Promise<string>>();
-	const login = (agent: string, fresh = false) => {
-		let p = fresh ? undefined : sessions.get(agent);
-		if (!p) {
-			p = svc.login(o.tenantId, "agent", { enrolledHostPeerId: o.hostPeerId, agentId: agent }).then((r) => r.handle);
-			sessions.set(agent, p);
-			p.catch(() => { if (sessions.get(agent) === p) sessions.delete(agent); });
-		}
-		return p;
-	};
+	const run = agentRunner(svc);
 	const call = async (text: string): Promise<Reply> => {
-		let msg: unknown;
-		try { msg = JSON.parse(text); } catch { return { ok: false, error: wireError(new BadCall("a call is one JSON object")) }; }
-		if (!isObj(msg)) return { ok: false, error: wireError(new BadCall("a call is one JSON object")) };
-		const agent = isObj(msg.frame) ? msg.frame.agent : undefined;
-		if (agent === undefined) return { ok: false, error: wireError(new Unauthenticated()) };
-		if (typeof agent !== "string" || !AGENT_ID.test(agent)) return { ok: false, error: wireError(new BadCall("frame.agent must be 1 to 128 characters of A-Z a-z 0-9 _ . : -")) };
-		let handle: string;
-		try { handle = await login(agent); } catch (e) { return { ok: false, error: wireError(e) }; }
-		let r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
-		// an expired or ended session: log in once more; a disabled or unknown actor fails the login itself
-		if (!r.ok && r.error.code === "unauthenticated" && svc.state.lookupSession(handle) === null) {
-			try { handle = await login(agent, true); } catch (e) { return { ok: false, error: wireError(e) }; }
-			r = await runOp(FILE_OPS, svc, handle, msg.op, msg.args);
-		}
-		return r;
+		const msg = parseCall(text);
+		if (!msg) return notACall();
+		const agent = agentOf(msg.frame);
+		if (typeof agent !== "string") return agent;
+		return run(o.hostPeerId, o.tenantId, agent, msg);
 	};
 	const server = await serveSpace({ handleText: async (text) => JSON.stringify(await call(text)) }, {
 		listen: { path: o.path },

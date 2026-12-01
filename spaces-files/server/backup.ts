@@ -14,12 +14,13 @@
 // perhaps newer ones the sweep removes after a restore. It runs with the service up (online) or with the operator's
 // own process owning the stores (clean); either way it never copies a live WAL file. Its plaintext names no file
 // content: the blobs stay sealed with content keys that only the state backup holds.
-import { existsSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { extractArchive, readEntry, verifyArchive, writeArchive } from "./archive.ts";
 import { CONTENT_KEYS_FILE, DeploymentState, KEYS_FILE, STATE_FILE } from "./deployment.ts";
-import { prepareDataDir } from "./dirs.ts";
+import { blobFiles, prepareDataDir } from "./dirs.ts";
+import { BLOB_ID } from "./schema.ts";
 import { FilesService, STATE_RESTORE, STORE_FILE, type FilesServiceOptions } from "./service.ts";
 
 const META = "backup.json";
@@ -72,10 +73,7 @@ export async function backupData(svc: FilesService, file: string, key: Buffer): 
 		try { db.prepare("VACUUM INTO ?").run(snap); } finally { db.close(); }
 		const blobDir = svc.blobs.dir;
 		const blobs: string[] = [];
-		for (const t of existsSync(blobDir) ? readdirSync(blobDir) : [])
-			for (const shard of statSync(join(blobDir, t)).isDirectory() ? readdirSync(join(blobDir, t)) : [])
-				for (const name of statSync(join(blobDir, t, shard)).isDirectory() ? readdirSync(join(blobDir, t, shard)) : [])
-					if (/^[A-Za-z0-9_-]{22}$/.test(name)) blobs.push(`${t}/${shard}/${name}`);
+		for (const { tenant, shard, name } of blobFiles(blobDir)) if (BLOB_ID.test(name)) blobs.push(`${tenant}/${shard}/${name}`);
 		const meta: BackupMeta = { kind: "data", stateId: svc.state.stateId(), seq: svc.state.seq(), time: svc.state.now() };
 		const r = writeArchive(file, key, [
 			{ name: META, bytes: Buffer.from(JSON.stringify(meta)) },
