@@ -133,7 +133,7 @@ pub async fn antrag(c: &mut Ctx, arg: &str) -> Result<()> {
 	if let Some(t) = target { m.insert("target", t); }
 	let m = Json::Object(m);
 	match c.space.write_unique(&tmpl("Motion", m.clone()), c.txn(), FOREVER, &["room"]).await {
-		Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Hier läuft schon ein Antrag; erst wenn er entschieden ist, kommt der nächste."),
+		Err(e) if e.is_unique_refusal() => return refuse("Hier läuft schon ein Antrag; erst wenn er entschieden ist, kommt der nächste."),
 		Err(e) => return Err(e),
 		Ok(_) => {}
 	}

@@ -15,7 +15,8 @@ export type V3 = [number, number, number];
 /** One primitive of a model: its geometry, colour, place, turn and size. */
 export type Part = { g: Geo; c: number; p?: V3; r?: V3; s?: V3; m?: Surface | "none" | "leaf" };
 /** The colours of lamplight and embers: such faces glow when it gets dark (merge marks them, propMaterial lights them). */
-export const LAMPLIGHT = new Set([0xf2c46a, 0xff8a2a]);
+export const LAMP = 0xf2c46a, GLOW = 0xff8a2a;
+export const LAMPLIGHT = new Set([LAMP, GLOW]);
 /** A part of this "colour" is white in the geometry and takes its colour from the instance (InstancedMesh.setColorAt):
  *  one geometry and one draw call for the blossoms of every colour. The rest of the model keeps its own colours. */
 export const TINTED = -1;
@@ -575,7 +576,7 @@ export function hut(t: T, w: number, d: number, wall: number, variant: number): 
 		parts.push({ g: new t.BoxGeometry(0.3, 0.48, 0.04), c: 0x3a2a18, p: [w > 1.5 ? -0.25 : 0, 0.12 + 0.24, front] });
 		if (w > 1.5) {
 			parts.push({ g: new t.BoxGeometry(0.28, 0.24, 0.04), c: WOOD_DARK, p: [0.35, 0.12 + 0.44, front] });
-			parts.push({ g: new t.BoxGeometry(0.2, 0.16, 0.05), c: 0xf2c46a, p: [0.35, 0.12 + 0.44, front] }); // lamplight
+			parts.push({ g: new t.BoxGeometry(0.2, 0.16, 0.05), c: LAMP, p: [0.35, 0.12 + 0.44, front] }); // lamplight
 		}
 		const cx = (variant % 2 ? 1 : -1) * ww * 0.28;
 		parts.push({ g: new t.BoxGeometry(0.16, 0.5, 0.16), c: STONE_DARK, p: [cx, top + rise * 0.55 + 0.2, -dd * 0.18] });

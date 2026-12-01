@@ -27,6 +27,10 @@ export function occupancyId(e: OccupancyEntry): string | null {
  *  inside's room. MillLoad, Zone and Motion have a rectangle but no cells of their own. */
 export const FOOTPRINTS = { Site: "buildId", Building: "buildId", Ruin: "buildId", Bed: "bedId", Field: "fieldId", Tree: "treeId", Scenery: "sceneryId" } as const;
 export type FootprintType = keyof typeof FOOTPRINTS;
+/** The page's object kinds of those types but Scenery: each covers its whole rectangle. */
+export const AREA_KINDS: ReadonlySet<string> = new Set((Object.keys(FOOTPRINTS) as FootprintType[]).filter((t) => t !== "Scenery").map((t) => t.toLowerCase()));
+/** Whether nobody walks onto the cells of an object the page shows (the server's rule: occupancy.ts blockedIn). */
+export const blocksSteps = (o: { kind: string; through?: boolean }): boolean => AREA_KINDS.has(o.kind) || (o.kind === "scenery" && !o.through);
 
 export type OccupancyEntry = { type: string; types?: readonly string[]; fields: Record<string, unknown> };
 

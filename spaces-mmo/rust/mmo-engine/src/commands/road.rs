@@ -448,7 +448,7 @@ async fn plan(c: &mut Ctx, word: &str) -> Result<()> {
 	let txn = c.txn().unwrap_or("").to_owned();
 	// the only road between its two rooms: two planning the same at once, the second write fails
 	if let Err(e) = road_save_as(&c.space, &txn, &r, true).await {
-		return if e.to_string().contains("unique entry already exists") { refuse(format!("Eine Straße nach {to_name} plant gerade jemand anderes.")) } else { Err(e) };
+		return if e.is_unique_refusal() { refuse(format!("Eine Straße nach {to_name} plant gerade jemand anderes.")) } else { Err(e) };
 	}
 	let cost = format!("{} Felder; es braucht {}", nt(n_cells), missing_of(&r).join(", "));
 	let (n0, n1) = names_of(&r);

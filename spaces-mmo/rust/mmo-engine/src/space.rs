@@ -43,6 +43,8 @@ impl From<SpaceError> for Error {
 }
 
 impl Error {
+	/// The space refused a unique write because a matching entry is there (phi-spaces' text, matched in one place).
+	pub fn is_unique_refusal(&self) -> bool { self.to_string().contains("unique entry already exists") }
 	/// `e instanceof CommandError` (NotUnderstood included).
 	pub fn is_command(&self) -> bool { matches!(self, Error::Command(_) | Error::NotUnderstood(_) | Error::AskModel(..)) }
 }

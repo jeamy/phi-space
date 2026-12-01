@@ -26,7 +26,7 @@ pub const LOCK_HELD: &str = "Hier wird gerade gebaut oder abgeräumt; bitte glei
 pub async fn write_room_lock(space: &Space, txn: Option<&str>, room: &str) -> Result<()> { space.write_unique(&room_lock(room), txn, FOREVER, &["room"]).await.map(|_| ()) }
 /// `writeIslandLock`.
 pub async fn write_island_lock(space: &Space, txn: Option<&str>, island: &str) -> Result<()> { space.write_unique(&island_lock(island), txn, FOREVER, &["island"]).await.map(|_| ()) }
-fn is_unique_refusal(e: &crate::space::Error) -> bool { e.to_string().contains("unique entry already exists") }
+fn is_unique_refusal(e: &crate::space::Error) -> bool { e.is_unique_refusal() }
 /// `ensureRoomLock`: written unless it is there (the loader); one not visible may be held in another open transaction (a
 /// builder's, a dropper's, one of a process stopped while it held it, kept until its lease runs out): the unique write
 /// refuses it, and it is there.

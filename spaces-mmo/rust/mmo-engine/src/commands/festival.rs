@@ -87,7 +87,7 @@ async fn fest(c: &mut Ctx, arg: &str) -> Result<()> {
 	if j::no(&s, "showRestWorldMs").unwrap_or(0.0) > now { return refuse(format!("{} hat gerade erst gefeiert; das nächste Fest braucht noch etwas Zeit.", txt(j::at(&s, "name")))); }
 	let show = obj! { "showId" => hex(&random_bytes(6)), "room" => j::at(&s, "room").clone(), "settlementId" => j::at(&s, "settlementId").clone(), "settlementName" => j::at(&s, "name").clone(), "kind" => kind, "byName" => j::at(&c.actor, "name").clone(), "endsWorldMs" => now + j::n(&d, "showWorldMs") };
 	match c.space.write_unique(&tmpl("Show", show), c.txn(), FOREVER, &["room"]).await {
-		Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Hier läuft schon ein Fest."),
+		Err(e) if e.is_unique_refusal() => return refuse("Hier läuft schon ein Fest."),
 		Err(e) => return Err(e),
 		Ok(_) => {}
 	}

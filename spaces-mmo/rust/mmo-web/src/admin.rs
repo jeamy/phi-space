@@ -55,7 +55,7 @@ async fn load(space: &Space) -> WebResult<Snapshot> {
 }
 fn value(s: &Snapshot, key: &str) -> f64 { s.values.iter().find(|(k, _, _)| k == key).map_or(f64::NAN, |x| x.1) }
 
-fn js_string(v: &Json) -> String { match v { Json::String(s) => s.clone(), Json::Number(n) => js::number_text(*n), Json::Null => "null".into(), Json::Bool(b) => b.to_string(), o => o.to_json_text() } }
+use crate::js_string;
 fn bad(t: impl Into<String>) -> WebError { WebError::Auth(400, t.into()) }
 
 /// `saveSettings`: refuses unknown keys and values out of range; null goes back to the environment or the default.

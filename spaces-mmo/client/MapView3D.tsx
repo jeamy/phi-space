@@ -7,6 +7,7 @@
 // the figure and nothing else: no sliding ground, no rebuilt scene.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView, CharView, ObjView } from "../shared/frames.ts";
+import { AREA_KINDS } from "../shared/footprints.ts";
 import { animateFigure, makeFigure, type Figure } from "./figure3d.ts";
 import { lighthouseLamp, lighthouseTick, type LighthouseLamp } from "./lighthouse3d.ts";
 import { ease, ROW_IN_MS, ROW_OUT_MS, rowboat, rowOars, rowPath, seatRower } from "./rowing3d.ts";
@@ -1088,7 +1089,7 @@ function surface(room: MapRendererProps["room"], world: MapRendererProps["world"
 	return tile3d(key, !!world.tiles[key]?.walk).height;
 }
 
-const AREA = new Set(["building", "site", "ruin", "bed", "field", "tree"]);
+const AREA = AREA_KINDS;
 /** The highest and the lowest ground under a field, bed or building: it stands on the highest (else the higher terrace
  *  next to it would cover it), with a plinth of earth down to the lowest. */
 function areaGround(s: Scene3D, o: ObjView): { top: number; bottom: number } {

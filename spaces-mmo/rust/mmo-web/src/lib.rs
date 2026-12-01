@@ -14,6 +14,12 @@ pub mod stats;
 pub mod views;
 pub mod ws;
 
+/// `String(v)` of a scalar the way the TypeScript web process writes it (an array or object as its JSON text).
+pub(crate) fn js_string(v: &phi_json::Json) -> String {
+	use phi_json::Json;
+	match v { Json::String(s) => s.clone(), Json::Null => "null".into(), Json::Number(n) => mmo_engine::js::number_text(*n), Json::Bool(b) => b.to_string(), o => o.to_json_text() }
+}
+
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::net::SocketAddr;

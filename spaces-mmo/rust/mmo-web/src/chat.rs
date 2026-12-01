@@ -226,7 +226,7 @@ impl Chat {
 				let gid = new_id();
 				let g = obj! { "groupId" => gid.as_str(), "name" => name, "key" => js::lower(name), "owner" => me.account_id.as_str(), "at" => time_now() };
 				if let Err(e) = self.space.write_unique(&tmpl("ChatGroup", g), None, FOREVER, &["key"]).await {
-					if e.to_string().contains("unique entry already exists") { return refuse(format!("Eine Gruppe „{name}“ gibt es schon.")); }
+					if e.is_unique_refusal() { return refuse(format!("Eine Gruppe „{name}“ gibt es schon.")); }
 					return Err(e.into());
 				}
 				self.space.write(&tmpl("ChatMember", obj! { "groupId" => gid.as_str(), "accountId" => me.account_id.as_str(), "at" => time_now() }), None, FOREVER).await?;
@@ -571,9 +571,7 @@ impl Chat {
 }
 
 /// JavaScript's `String(x)` for the values entries hold.
-fn js_string(v: &Json) -> String {
-	match v { Json::String(s) => s.clone(), Json::Null => "null".into(), Json::Number(n) => js::number_text(*n), Json::Bool(b) => b.to_string(), o => o.to_json_text() }
-}
+use crate::js_string;
 fn txt_of(v: &Json) -> Json { v.clone() }
 
 fn describe(s: &Json) -> String {

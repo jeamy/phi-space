@@ -378,7 +378,7 @@ pub async fn use_light(c: &Ctx, l: &Light, points: f64) -> Result<()> {
 	if used + points > light_of(c, &l.beacon_id).await? * share_of(c) { return refuse(format!("Das Licht des Feuers reicht für keinen weiteren Bau.{}", more_light(c, &l.beacon_id).await?)); }
 	let w = tmpl("LightUse", obj! { "beaconId" => l.beacon_id.as_str(), "used" => (used + points).max(0.0) });
 	let r = if e.is_none() { c.space.write_unique(&w, c.txn(), FOREVER, &["beaconId"]).await } else { c.space.write(&w, c.txn(), FOREVER).await };
-	match r { Err(e) if e.to_string().contains("unique entry already exists") => refuse(BUSY), Err(e) => Err(e), Ok(_) => Ok(()) }
+	match r { Err(e) if e.is_unique_refusal() => refuse(BUSY), Err(e) => Err(e), Ok(_) => Ok(()) }
 }
 
 /// How far from a site one still delivers and works on it.

@@ -90,7 +90,7 @@ async fn found(c: &mut Ctx, name: &str) -> Result<()> {
 		c.space.write_unique(&tmpl("Settlement", s.clone()), c.txn(), FOREVER, &["room"]).await?;
 		c.space.write_unique(&tmpl("SettlementName", obj! { "nameKey" => j::at(&s, "nameKey").clone() }), c.txn(), FOREVER, &["nameKey"]).await
 	}.await;
-	match r { Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Hier gibt es schon eine Siedlung, oder der Name ist vergeben."), Err(e) => return Err(e), Ok(_) => {} }
+	match r { Err(e) if e.is_unique_refusal() => return refuse("Hier gibt es schon eine Siedlung, oder der Name ist vergeben."), Err(e) => return Err(e), Ok(_) => {} }
 	msg(c, "*", "world", &format!("{} gründet die Siedlung {n}! Wer hier eine Hütte hat, ist Siedler.", key_text(j::at(&c.actor, "name"))), MsgOpts::default()).await
 }
 

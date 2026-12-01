@@ -301,12 +301,12 @@ ssh, register and recovery-service files, `replica-transport.ts`, `tls-register.
   `rotation.ts:55-59`, `runtime.ts:109`, `:180-185`. One shared parsed-call pipeline would also remove O1.
 - **D2. Mutual-TLS line-JSON server and client, twice.** `src/netcup-fencing.ts:150-193`, `src/tls-register.ts:12-44`.
 - **D3. ssh forced-command client, three times.** `src/fencing.ts:9-20`, `ssh-recovery.ts:5-16`, `ssh-register.ts:8-24`.
-- **D4. Signature envelope.** `signatureOf` exists (`src/grants.ts:74`); its body is inlined at 13 sites: `grants.ts:40`,
+- **[FIXED 2026-12-01: `signatureOf` now lives in `auth.ts` (re-exported by `grants.ts`) and is used at all 13 sites; the domain-tag `bytes()` helpers stay, each has its own tag]** **D4. Signature envelope.** `signatureOf` exists (`src/grants.ts:74`); its body is inlined at 13 sites: `grants.ts:40`,
   `recovery-service.ts:52`, `replica-transport.ts:21`, `delegation.ts:178,201,211`, `workers.ts:61`,
   `control-host-change.ts:24`, `recovery.ts:44`, `replica-notice.ts:45`, `federation-policy.ts:76`, `remote.ts:244,272`.
   The domain-tag `bytes()` helper is redefined in six files.
 - **D5. Write-step validation twice in one file.** `src/service.ts:323-329`, `:398-403`.
-- **D6. Small repeats.** Key fingerprint (`enroll.ts:67`, `keys.ts:29`); private socket directory check
+- **[PARTLY FIXED 2026-12-01: `keyFingerprint` in `keys.ts`, `privateSocketDir` and `bareIp` in `socket.ts`; the request races, tmp writes and `digestJson` aliases stay]** **D6. Small repeats.** Key fingerprint (`enroll.ts:67`, `keys.ts:29`); private socket directory check
   (`register-service.ts:10-12`, `recovery-service.ts:19-21`); request-with-timeout race in four files;
   tmp-write-then-rename in three; `::ffff:` stripping in three; local aliases of `digestJson` in six.
 
@@ -391,7 +391,7 @@ Read in full: phi-json, phi-wire `lib.rs`; phi-store `store.rs`, `host.rs`, `fil
   `recovery_rpc.rs:121`, plus inline copies.
 - **D4. "Resolve, bind, connect" three times.** `phi-host/src/remote.rs:54-60`, `replica_transport.rs:201-208`,
   `phi-spaces-client/src/socket.rs:244-245`.
-- **D5. Safe-integer checks redeclared** beside `phi_json::safe_integer`: `phi-host/src/register.rs:19,38`,
+- **[FIXED 2026-12-01: `phi_json::safe_integer_of` and `non_negative_safe`; `delegation.rs` `positive` stays (another test)]** **D5. Safe-integer checks redeclared** beside `phi_json::safe_integer`: `phi-host/src/register.rs:19,38`,
   `recovery_rpc.rs:98`, `delegation.rs:24`, `phi-service/src/entry.rs:69-71`, `phi-store/src/sync.rs:55,137`,
   `sync_store.rs:152,237`.
 - **D6. One-line JSON accessors per module.** `recovery_controller.rs:17`, `control_recovery.rs:22`,
@@ -528,7 +528,7 @@ Checked and found sound: domain separation (every signed kind has its own `phi-s
 - **Boot-state checks**: five closures reading `boot:<hostId>` with small variations at `spaces/src/configured-runtime.ts:134`, `:135`, `:148`, `:171`, `:189`; register endpoint selection twice at `:84-85` and `:245-246`. VERIFIED.
 - **`RemoteSpace` to a Member** with grant and delegation providers: `spaces/src/federation-rpc.ts:67-94`, `spaces/src/federation-controller.ts:125-132`, `spaces/src/configured-root.ts:101`, `:117`, `:127`. VERIFIED.
 - **Child state handling** in `decide` and `progressRace`: `spaces/src/federated-space.ts:366-372` and `:590-596`, `:383-392` and `:600-609`. VERIFIED.
-- **Space ID resolution** in `snapshotOf` and `watchOf` (`spaces/src/index.ts:182-185`, `:189-192`), a third copy of `resolveSpaceId`. VERIFIED.
+- **[FIXED 2026-12-01: `registeredId` in `index.ts`]** **Space ID resolution** in `snapshotOf` and `watchOf` (`spaces/src/index.ts:182-185`, `:189-192`), a third copy of `resolveSpaceId`. VERIFIED.
 - **Control epoch expression** `controlEpoch?.() ?? s.primaryEpoch ?? 1`: `spaces/src/delegation.ts:139`, `:163`, `:192`, `spaces/src/federation-controller.ts:70`. VERIFIED.
 - **Budget expression** in `spaces/src/member-transition.ts:28`, `:37`, `:42`, `:47`. VERIFIED.
 
@@ -1130,12 +1130,12 @@ Ranked, most severe first.
 
 ### Duplicate code
 
-- `spaces/rust/phi-core/src/mailbox.rs:12` (`safe_integer`) and `spaces/rust/phi-core/src/snapshot.rs:34` repeat
+- **[FIXED 2026-12-01: over `phi_json::safe_integer_of`; `snapshot.rs` already used phi_json]** `spaces/rust/phi-core/src/mailbox.rs:12` (`safe_integer`) and `spaces/rust/phi-core/src/snapshot.rs:34` repeat
   `phi_json::safe_integer` (`spaces/rust/phi-json/src/lib.rs:336`); `mailbox.rs:259` inlines it a third time;
   `spaces/rust/phi-host/src/recovery_rpc.rs:98` already shows the one-line wrapper over phi_json.
-- `spaces/rust/phi-service/src/entry.rs:91` (`js_string`) duplicates `spaces/rust/phi-core/src/space.rs:69`
+- **[FIXED 2026-12-01: entry.rs uses phi-core's; the phi-host copies differ in meaning (NaN and Infinity, JSON text of objects) and stay]** `spaces/rust/phi-service/src/entry.rs:91` (`js_string`) duplicates `spaces/rust/phi-core/src/space.rs:69`
   (`pub fn js_string`) arm for arm (same `String(v)` semantics); entry.rs can import the phi-core one. Two more copies in phi-host (`workers.rs:21`, `control_recovery.rs:468`).
-- `entry.rs:149` (`hex`) is a pass-through to `phi_json::hex`.
+- **[FIXED 2026-12-01: `use phi_json::hex`]** `entry.rs:149` (`hex`) is a pass-through to `phi_json::hex`.
 - `Template::from_json` of the same stored registration template is done in several call paths of `space.rs`
   (`:158-159`, `:934-950`, `:1105-1124`); one parsed template per registration removes both the duplicate and the cost.
 
@@ -1597,7 +1597,7 @@ Ranked, most severe first.
 - The `{revision, hash, configHash}` ACK object three times: `sync.rs:393` (`ack`), `sync_store.rs:194` (`confirms`), `primary.rs:150`.
 - The marker value `{configHash, revision, batchHash, previousHash}` three times: `sync.rs:94` (`marker_of`), `primary.rs:135`, `sync_store.rs:235`.
 - Reading the marker row twice: `primary.rs:95-98` and `sync_store.rs:41-44` (same SQL, different handling of a bad value).
-- The non-negative safe-integer test four times: `sync.rs:54-56` (`integer`), `:137` (`bounded`), `sync_store.rs:152`, `:237`, beside `phi_json::safe_integer` (used at `sync.rs:222`).
+- **[FIXED 2026-12-01: `phi_json::non_negative_safe`]** The non-negative safe-integer test four times: `sync.rs:54-56` (`integer`), `:137` (`bounded`), `sync_store.rs:152`, `:237`, beside `phi_json::safe_integer` (used at `sync.rs:222`).
 - `recover_primary_sync` and `recover_sealed_without_standby` share their first six lines (`sync_store.rs:198-203`, `:216-221`).
 - `SyncStoreFile::commit` (`sync_store.rs:46-68`) re-implements the row dispatch of `writer.rs` `apply_rows`/`ops.rs` on JSON and inlines the `store_meta` upsert that `ops::META` (`phi-store/src/ops.rs:46`) already holds.
 - entry.rs: the transfer receipt template twice (`:1355`, `:1677`); the `receivedBytes` growth formula twice (`:1433`, `:1749`); the lww "beats" rule in `read` (`:1030-1031`) and `plan` (`:2007-2010`) (TS D3); the "receiving or aborting" filter three times (`:1352`, `:1563`, `:1588`); three `for _ in 0..100_000` drive loops (`:1589`, `:1600`, `:1864`); the default page size formula in `default_page_bytes` (`:1275`) and again in `spaces/rust/phi-host/src/entry_pump.rs:76`.
@@ -2846,7 +2846,7 @@ are production code. Paths are under `spaces-mmo/`.
 
 ### Duplicate code
 
-- **D1.** The list of blocking object kinds in four client places plus the server rule: `client/App.tsx:938`, `:1119`;
+- **[PARTLY FIXED 2026-12-01: `AREA_KINDS` and `blocksSteps` in `shared/footprints.ts` for App.tsx and MapView3D's `AREA`; `covered` (no trees) stays its own rule]** **D1.** The list of blocking object kinds in four client places plus the server rule: `client/App.tsx:938`, `:1119`;
   `client/MapView3D.tsx:766`, `:1091`; `server/engine/occupancy.ts:78`.
 - **D2.** The client hardcodes seven commands' verbs and aliases: `client/travel.ts:11-22`.
 - **D3.** Two number-word tables that behave differently: `commands/trade.ts:364-369`, `commands/default.ts:448-458`
@@ -3085,8 +3085,8 @@ Scope: the non-command modules of `spaces-mmo/rust/mmo-engine/src` (funcparser, 
 
 - Settings table twice: `spaces-mmo/rust/mmo-engine/src/settings.rs` `SETTINGS` and `spaces-mmo/rust/mmo-web/src/settings.json` (same keys, checked by diff; can drift).
 - `env_number`: `mmo-engine/src/settings.rs:26`, `mmo-web/src/admin.rs:22`, a variant in `mmo-web/src/lib.rs:74`.
-- `js_string`: `mmo-web/src/admin.rs:58`, `mmo-web/src/stats.rs:176`, `mmo-web/src/chat.rs:574`.
-- `in_txn`: `mmo-engine/src/sweep.rs:19-26` and `mmo-engine/src/commands/build.rs:1196`.
+- **[FIXED 2026-12-01: one in `mmo-web/src/lib.rs`]** `js_string`: `mmo-web/src/admin.rs:58`, `mmo-web/src/stats.rs:176`, `mmo-web/src/chat.rs:574`.
+- **[FIXED 2026-12-01: sweep uses `build::in_txn`]** `in_txn`: `mmo-engine/src/sweep.rs:19-26` and `mmo-engine/src/commands/build.rs:1196`.
 - "read every Session, collect the charIds": `occupancy.rs:18`, `npc/scripts.rs:59`, `npc/economy.rs:63`, `npc/settlers.rs:72`, `fire.rs:397`.
 - `room_name`: `npc/settlers.rs:26`, `npc/economy.rs:127`, `npc/scripts.rs:62`, `commands/build.rs:76`, `commands/trade.rs:223`.
 - Island lookup: `npc/economy.rs:42` and `:128`, `wind.rs:16`, `commands/road.rs:36`, `epoch.rs:14`.
@@ -3285,7 +3285,7 @@ Ranked, most severe first.
 
 ### Duplicate code
 
-- `is_unique_refusal` string match "unique entry already exists": defined in `R/mmo-engine/src/room_lock.rs:29` and
+- **[FIXED 2026-12-01: one `Error::is_unique_refusal` in `mmo-engine/src/space.rs`, used by all ten]** `is_unique_refusal` string match "unique entry already exists": defined in `R/mmo-engine/src/room_lock.rs:29` and
   spelled out again in nine other files (`occupancy.rs`, `commands/{epoch,festival,townhall,garden,settlement,road,build}.rs`,
   `R/mmo-web/src/chat.rs`). A wording change in phi-spaces breaks all ten silently.
 - `room_lock.rs`: `ensure_room_lock`/`ensure_island_lock` (`:33-41`) and `hold`/`hold_room_version` (`:46-63`) are
@@ -3412,7 +3412,7 @@ are not repeated (`contrastInkForHex`, `SAIL_REACH`, `SAIL_OUT_MS`, `BLOCK_DEPTH
   `hut` (`props3d.ts:556-561`) is `house()` (`buildings3d.ts:35-41`) with other numbers.
 - **`station` does not use the part helpers.** `buildings3d.ts:435-455` spells out `{ g: new t.BoxGeometry(…), c, p }`
   that `b()`/`cy()` (`:11-13`) give in one call; it also uses the literal `0xf2c46a` (`:439`) instead of `LAMP`.
-- **Lamplight is tied to two colour values by equality.** `LAMP`/`GLOW` (`buildings3d.ts:9`) must equal the members of
+- **[FIXED 2026-12-01: `LAMP` and `GLOW` exported from `props3d.ts`, `LAMPLIGHT` built from them]** **Lamplight is tied to two colour values by equality.** `LAMP`/`GLOW` (`buildings3d.ts:9`) must equal the members of
   `LAMPLIGHT` (`client/props3d.ts:18`) or windows stop glowing at night; nothing links them but the numbers. Export the
   two constants from `props3d.ts`.
 - **`LINEN` three times:** module level `buildings3d.ts:588`, shadowed inside `linerGeometry` `:467`, and `props3d.ts:663`.

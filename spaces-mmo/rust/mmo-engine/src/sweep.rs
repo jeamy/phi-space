@@ -15,15 +15,7 @@ use crate::space::{by_id, fields, tmpl, Result, Space, FOREVER, NO_WAIT};
 
 fn txt(v: &Json) -> String { key_text(v) }
 
-/// A transaction of its own: committed when `run` says so, else aborted.
-async fn in_txn<'a, F, Fut>(space: &'a Space, run: F) -> Result<()> where F: FnOnce(String) -> Fut, Fut: std::future::Future<Output = Result<bool>> + 'a {
-	let txn = space.create_transaction(10_000.0).await?;
-	match run(txn.clone()).await {
-		Ok(true) => space.commit(&txn).await,
-		Ok(false) => space.abort(&txn).await,
-		Err(e) => { let _ = space.abort(&txn).await; Err(e) }
-	}
-}
+use crate::commands::build::in_txn;
 
 /// `takeIfLapsed`.
 async fn take_if_lapsed(space: &Space, e: &Json, ty: &str) -> Result<()> {

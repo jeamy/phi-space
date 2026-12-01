@@ -37,6 +37,7 @@ import { language, setLanguage, watchPage } from "./i18n/index.ts";
 import { formatWorldTime, seasonIndex, SEASONS, shownDecayMs, shownWorldMs, type WorldTimeView } from "../shared/worldtime.ts";
 import { berth, lane, nextStop, SHIP_LENGTH, shipPlace } from "../shared/liner.ts";
 import { railLinks, trackCells, trainIn } from "../shared/rail.ts";
+import { blocksSteps } from "../shared/footprints.ts";
 import { chestOrder, fmtLoad } from "../shared/load-format.ts";
 
 /** How long a "gone" waits for the "char" that follows it when a character is only being moved (see the handler). */
@@ -935,7 +936,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		// a fire covers its area (at scale 2 two by two cells; server: occupancy.ts blockedIn)
 		for (const o of objs.values()) if (o.kind === "beacon" && o.location === hello.room.roomId) for (const c of areaCells(o)) take(c.x, c.y);
 		// sites and buildings cover their cells: nobody walks into them (server: occupancy.ts blockedIn)
-		for (const o of objs.values()) if ((o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree" || (o.kind === "scenery" && !o.through)) && !(from && (o.kind === "bed" || o.kind === "field") && from.x >= o.x && from.y >= o.y && from.x < o.x + (o.w ?? 1) && from.y < o.y + (o.h ?? 1)) && o.location === hello.room.roomId) for (let dy = 0; dy < (o.h ?? 1); dy++) for (let dx = 0; dx < (o.w ?? 1); dx++) take(o.x + dx, o.y + dy);
+		for (const o of objs.values()) if (blocksSteps(o) && !(from && (o.kind === "bed" || o.kind === "field") && from.x >= o.x && from.y >= o.y && from.x < o.x + (o.w ?? 1) && from.y < o.y + (o.h ?? 1)) && o.location === hello.room.roomId) for (let dy = 0; dy < (o.h ?? 1); dy++) for (let dx = 0; dx < (o.w ?? 1); dx++) take(o.x + dx, o.y + dy);
 		// a cell the server just refused a step onto (walk.ts refusedCells): something stands there the page does not know
 		// of; the way goes round it instead of against it
 		for (const c of walker.current.refusedCells(Date.now())) take(c.x, c.y);
@@ -1116,7 +1117,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		const station = here.find((o) => o.kind === "building" && o.plan === railPlan);
 		if (!exits.length || (!station && exits.length < 2)) return null;
 		const blocked = new Set<string>();
-		for (const o of here) if (["building", "site", "ruin", "bed", "field", "tree"].includes(o.kind) || (o.kind === "scenery" && !o.through)) for (let y = o.y; y < o.y + (o.h ?? 1); y++) for (let x = o.x; x < o.x + (o.w ?? 1); x++) blocked.add(`${x},${y}`);
+		for (const o of here) if (blocksSteps(o)) for (let y = o.y; y < o.y + (o.h ?? 1); y++) for (let x = o.x; x < o.x + (o.w ?? 1); x++) blocked.add(`${x},${y}`);
 		const runs = trackCells(hello.room.ground, station ? { x: station.x, y: station.y, w: station.w ?? 1, h: station.h ?? 1 } : null, exits, blocked);
 		return runs.length ? ({ id: "track", kind: "track", name: "Gleis", location: room, x: -1, y: -1, through: true, runs, fromStation: !!station } as ObjView) : null; // off the grid: no menu, no "Was ist das?" lands on it
 	}, [hello, atlas, railPlan, stations, objs]);

@@ -96,7 +96,7 @@ pub fn free_cell_near(w: &Json, ground: &[String], at: (f64, f64), avoid: &dyn F
 }
 
 const UNIQUE: [&str; 3] = ["room", "x", "y"];
-fn is_taken(e: &Error) -> bool { e.to_string().contains("unique entry already exists") }
+fn is_taken(e: &Error) -> bool { e.is_unique_refusal() }
 
 /// `claimSpot`: in `txn` the character stands on `to` from now on; None, or the name of who stands there (refused).
 pub async fn claim_spot(space: &Space, txn: &str, char_id: &str, name: &Json, room: &str, x: f64, y: f64) -> Result<Option<String>> {

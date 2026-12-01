@@ -134,7 +134,7 @@ async fn free_bed(space: &Space, txn: &str, b: &Json) -> Result<()> {
 	Ok(())
 }
 
-fn unique_or(e: Error, why: &str) -> Result<()> { if e.to_string().contains("unique entry already exists") { refuse(why) } else { Err(e) } }
+fn unique_or(e: Error, why: &str) -> Result<()> { if e.is_unique_refusal() { refuse(why) } else { Err(e) } }
 
 /// `dig`: `[zier|gemeinschaft] [x y]`.
 async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
