@@ -2159,12 +2159,12 @@ Nothing was executed (no scratch scripts were needed for this slice); every VERI
 ### Duplicate code
 
 - `llm.ts:129-133` and `llm.ts:294-304`: the same "must think" options, call and text extraction in `pingModel` and `llmText`; `llm.ts:153-160` and `:174-178`: the same try/add usage/collect error loop in `providerTest` and `reachCheck`.
-- `provider-host.ts:167`, `:191`, `:197`, `:201`, `:212`: five times "write a failed `ProviderResult` with the message cut to 300"; `work` (`:194-214`) and `ownWork` (`:172-192`) are the same three branches.
+- **[FIXED 2026-12-01: `answer` and `failure`; the three branches stay twice]** `provider-host.ts:167`, `:191`, `:197`, `:201`, `:212`: five times "write a failed `ProviderResult` with the message cut to 300"; `work` (`:194-214`) and `ownWork` (`:172-192`) are the same three branches.
 - `providers.ts:110-129` and `:134-151`: `askProvider` and `askOwn` parse the same body and write the same job.
 - Reading `RoomCrypt` exists three times: `sealed-space.ts:98`, `room-grants.ts:35`, `room-keys.ts:59-61`. `room-keys.ts:56-64` is one peek pattern written three times.
-- `models.ts:31-37`: `spentToday` and `spentTodayUsd` differ in one field name.
-- `settings.ts:67-72` and `:79-84`: the six limits listed twice (check and cut); a table of the six would serve both.
-- `codemode-forum/server/limits.ts:34` (`FATAL_LLM`) repeats as a regex the texts of `storage.ts:78-79` and `llm.ts:272`, `:282`, `model-host.ts:100`. A changed wording silently turns a fatal error into one that is retried three times (`run.ts:547`).
+- **[FIXED 2026-12-01: one `spentOf`; the two reads per check remain, see Performance]** `models.ts:31-37`: `spentToday` and `spentTodayUsd` differ in one field name.
+- **[FIXED 2026-12-01: the `LIMITS` table]** `settings.ts:67-72` and `:79-84`: the six limits listed twice (check and cut); a table of the six would serve both.
+- **[FIXED 2026-12-01: the texts are constants in `limits.ts`, the regex is built from them, `tests/fatal-texts.test.ts`]** `codemode-forum/server/limits.ts:34` (`FATAL_LLM`) repeats as a regex the texts of `storage.ts:78-79` and `llm.ts:272`, `:282`, `model-host.ts:100`. A changed wording silently turns a fatal error into one that is retried three times (`run.ts:547`).
 - `settings.ts:23` and `codemode-forum/client/lib/presets.ts:6`: the type `Way` twice.
 
 ### Dead code
@@ -2474,10 +2474,10 @@ Read-only. Timings measured with small node scripts on the regexes copied verbat
 - Objection writing in a review and in a turn are the same loop: `run.ts:1028-1035` and `:1071-1077`.
 - Review items for all present models are built four times: `run.ts:763`, `:780`, `:788`, `:801`.
 - `calls.ts:334-335` and `:359-360` set up `whole`, `all` and `title` identically. The turn and review prompts repeat the objection line format and the MESSAGES line (`calls.ts:350-351`, `:387-388`).
-- `clip` is defined identically in `talk.ts:35`, `review.ts:23` and `compare.ts:269` (and differently in `register.ts:35`). `key()` exists in `talk.ts:63`, `ballots.ts:98`, `review.ts:48` and `plandoc.ts:48`.
+- **[FIXED 2026-12-01: `clip` and `tableKey` in `server/util.ts`]** `clip` is defined identically in `talk.ts:35`, `review.ts:23` and `compare.ts:269` (and differently in `register.ts:35`). `key()` exists in `talk.ts:63`, `ballots.ts:98`, `review.ts:48` and `plandoc.ts:48`.
 - `BALLOT` (`ballots.ts:44`) and `PREFER` (`compare.ts:76`) are the same regex shape. Both are cubic, and one fix would serve both.
 - The cost string is built twice in `closingLine` (`run.ts:273`, `:281`).
-- `newest()` in `export.ts:64` duplicates the "sort by ts, take first" in `acceptOf` (`ballots.ts:103`) and `resultOf` (`compare.ts:78`).
+- **[FIXED 2026-12-01: `newest`/`newestOf` in `server/util.ts`]** `newest()` in `export.ts:64` duplicates the "sort by ts, take first" in `acceptOf` (`ballots.ts:103`) and `resultOf` (`compare.ts:78`).
 
 ### Dead code
 
@@ -2597,11 +2597,11 @@ Ranked by severity.
   - The budget caps are computed twice (`:727-735` vs `:861-863`), and so are rounds (`:744` default 0 without a way, vs `:847` default 2).
   - `forecast` does not merge the room's defaults for way, rounds and models (compare `:713-714`), so the forecast shown can describe a different run from the one the start makes.
   - VERIFIED by reading.
-- **Newest `ForumRunDone`, three copies:** `hub.ts:316`, `:378`, `server/export.ts:165`.
+- **[FIXED 2026-12-01: `newestOf`]** **Newest `ForumRunDone`, three copies:** `hub.ts:316`, `:378`, `server/export.ts:165`.
 - **`repos()` and `gitHosts()`** make the same `SourceInfo` read (`hub.ts:398-405`).
 - **[FIXED 2026-11-30: `authorOf`; the version parse stays twice]** **Author name normalization, five copies:** `hub.ts:512`, `:526`, `:571`, `:616`, `:1139`. The optional version parse appears twice (`:524`, `:545`).
 - **Splitting text into 12 000-character `SourceFile` parts, three copies:** `hub.ts:451`, `:462`, `source-host.ts:268`. Joining parts back by path, two copies: `source-host.ts:134-137`, `:142-145`.
-- **`refusal` → `throw Object.assign(new Error(r.error), { code: r.code })`, about ten copies** in `source-host.ts` (lines above). The FilesResult failure object appears four times (`:388`, `:407`, `:422`, `:435`).
+- **[FIXED 2026-12-01: `coded`, `refused` and `failedWith` in `source-host.ts`]** **`refusal` → `throw Object.assign(new Error(r.error), { code: r.code })`, about ten copies** in `source-host.ts` (lines above). The FilesResult failure object appears four times (`:388`, `:407`, `:422`, `:435`).
 - **Server types copied by hand into the client:** `Block`, `Snapshot` and `PlanView` (`hub.ts:57-89`) against `client/lib/forum-types.ts:10-22`; `ModelCheck` (`hub.ts:96`) against `client/forum/RunForm.tsx:20`. They already differ (`standings` is optional in the client).
 
 ### Dead code

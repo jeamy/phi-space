@@ -10,6 +10,7 @@
 // its work and messages together. What a person writes is a message too, and outranks a decision.
 import { randomBytes } from "node:crypto";
 import type { SpaceLike } from "phi-spaces";
+import { clip, tableKey as key } from "./util.ts";
 
 export const TALK_LIMITS = { text: 2000, perModelRound: 12, thread: 8, kickoff: 4, shownBytes: 12_000, understanding: 800 };
 export type MessageKind = "understanding" | "question" | "answer" | "proposal" | "vote" | "objection" | "note";
@@ -32,7 +33,6 @@ export const takeoverOf = (text: string): { from: string; into: string } | null 
 /** The table a person's messages are kept under: they belong to the block, and every table reads them. */
 export const PERSON_TABLE = "*";
 export const newMsgId = () => randomBytes(2).toString("hex");
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** A message line's parts as the pattern `^(question|…)\b\s*(?:to\s+(…))?\s*(?:(?:on|to)?\s*#(hex4))?\s*:\s*(.*)$` (i) gives
  *  them, in linear time: that pattern's runs of optional blanks made it backtrack cubically on a long run of blanks
@@ -73,7 +73,6 @@ export function parseKickoff(text: string): { understanding: string; messages: S
 	return { understanding, messages: cut ? parseMessages(body.slice(cut.index + cut[0].length)).filter((m) => m.kind === "question" || m.kind === "proposal" || m.kind === "note").slice(0, TALK_LIMITS.kickoff) : [] };
 }
 
-const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 /** The messages of a table's discussion, oldest first. */
 export async function messagesOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, txn: string | null = null): Promise<PlanMessage[]> {
 	// what the person says is said to every table of the block (PERSON_TABLE)

@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { FOREVER, NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { WsConnection } from "phi-spaces/ws";
-import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today } from "./limits.ts";
+import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today, ADDRESS_BUDGET_USED } from "./limits.ts";
 import { ceilings, checkRoom, effectiveLimits, readLimits, readRoom, readSets, saveRoom, type RoomDefaults } from "./settings.ts";
 import { modelSets, type SetId } from "../client/lib/model-sets.ts";
 import { callType, modelsFor, payerOf, slotType, type Client } from "./payer.ts";
@@ -37,6 +37,7 @@ import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, typ
 import { addImage, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageView } from "./images.ts";
 import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
+import { newestOf } from "./util.ts";
 
 const LIMITS = { sessions: 50, lines: 200, blocks: 30 };
 type Table = "A" | "B";
@@ -315,7 +316,7 @@ export class ForumHub {
 	async #runShown(s: Session): Promise<RunInfo | null> {
 		const now = await this.#runNow(s, true);
 		if (now) return now;
-		const last = (await this.host.readAll({ type: "ForumRunDone", fields: { session: s.id } }, { limit: 5 })).map((e) => e.fields as unknown as { info: RunInfo; ts: number }).sort((a, b) => b.ts - a.ts)[0];
+		const last = await newestOf<{ info: RunInfo; ts: number }>(this.host, { type: "ForumRunDone", fields: { session: s.id } }, 5);
 		return last?.info ?? null;
 	}
 
@@ -380,7 +381,7 @@ export class ForumHub {
 			return { state: owes ? "waiting" : "running", tasks: tasks.length };
 		}
 		// a question to the person stays open after a run ends: the room's page counts it (talk.forPerson), so does the list
-		const last = (await this.host.readAll({ type: "ForumRunDone", fields: { session: id } }, { limit: 5 })).map((e) => e.fields as unknown as { info: RunInfo; ts: number }).sort((a, b) => b.ts - a.ts)[0]?.info ?? null;
+		const last = (await newestOf<{ info: RunInfo; ts: number }>(this.host, { type: "ForumRunDone", fields: { session: id } }, 5))?.info ?? null;
 		for (const t of tasks) if (owed(await messagesOf(this.host, { session: id, blockId: t.blockId, table: await this.#tableOf(id, t.blockId, last) }), [], {}).person.length) return { state: "waiting", tasks: tasks.length };
 		for (const t of tasks) if ((await acceptOf(this.host, { session: id, blockId: t.blockId, table: "A" })) || (await acceptOf(this.host, { session: id, blockId: t.blockId, table: "B" })) || (await resultOf(this.host, id, t.blockId))) return { state: "ready", tasks: tasks.length };
 		return { state: tasks.length ? "idle" : "new", tasks: tasks.length };
@@ -646,7 +647,7 @@ export class ForumHub {
 	 *  round are there already. */
 	async outcome(id: string, blockId: string): Promise<{ chosen: Chosen | null; stat: Omit<PlanStrategyStat, "session"> | null; compares: Array<Omit<PlanCompare, "session">> }> {
 		const stat = await strategyOf(this.host, id, blockId);
-		const newest = (await this.host.readAll({ type: "PlanCompare", fields: { session: id, blockId } }, { limit: 200 })).map((e) => e.fields as unknown as PlanCompare).sort((a, b) => b.ts - a.ts)[0];
+		const newest = await newestOf<PlanCompare>(this.host, { type: "PlanCompare", fields: { session: id, blockId } }, 200);
 		const compares = newest ? await comparesOf(this.host, id, newest.runId) : [];
 		const chosen = await chosenOf(this.host, id, blockId, await this.#tableOf(id, blockId));
 		const strip = <T extends { session: string }>({ session: _s, ...rest }: T) => rest;
@@ -748,7 +749,7 @@ export class ForumHub {
 		if (!Object.keys(budget).length) throw new Error("A run needs a budget in tokens or dollars");
 		// the day's allowance is the operator's: a run on a person's own access does not count against it
 		const allowance = payerOf(o.client) ? undefined : visitor;
-		if (allowance && limitsNow.personTokensPerDay && (await spentToday(this.host, allowance.ip)) >= limitsNow.personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY); try again tomorrow");
+		if (allowance && limitsNow.personTokensPerDay && (await spentToday(this.host, allowance.ip)) >= limitsNow.personTokensPerDay) throw new Error(`${ADDRESS_BUDGET_USED} (FORUM_TOKENS_PER_IP_DAY); try again tomorrow`);
 		if (allowance && limitsNow.personUsdPerDay && (await spentTodayUsd(this.host, allowance.ip)) >= limitsNow.personUsdPerDay) throw new Error("The dollars of today for your address are used up (FORUM_USD_PER_IP_DAY); try again tomorrow");
 		// the way of working: the models take turns (table A), or all write at the same time and review each other
 		// (table B), in at most `rounds` rounds

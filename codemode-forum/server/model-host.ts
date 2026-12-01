@@ -33,7 +33,7 @@ import { packModels, spentToday, type ModelInfoView, type Spend } from "./models
 import { callPrompt, type LlmCall } from "./calls.ts";
 import { runType } from "./run.ts";
 import { awaitQuota, takeQuota } from "./quota.ts";
-import { today } from "./limits.ts";
+import { today, ADDRESS_BUDGET_USED, DAY_BUDGET_USED, MODELS_OFF } from "./limits.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive, readExisting } from "./space.ts";
 import { Storage } from "./storage.ts";
 import { LOOK_LIMIT, RoomLocked, takeOpen } from "./sealed-space.ts";
@@ -58,7 +58,7 @@ const SPEND_LEASE_MS = 26 * 3600_000;
 const envCount = (name: string, dflt: number) => { const n = Number(process.env[name] || dflt); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt; };
 /** What a person's calls on their own access are held to. */
 const ownLimits = () => ({ perMin: process.env.FORUM_OWN_PER_MIN === "0" ? 0 : envCount("FORUM_OWN_PER_MIN", 20), perDay: process.env.FORUM_OWN_PER_DAY === "0" ? 0 : envCount("FORUM_OWN_PER_DAY", 500) });
-const OWN_DAY = "daily model budget used up (your own access, FORUM_OWN_PER_DAY)";
+const OWN_DAY = `${DAY_BUDGET_USED} (your own access, FORUM_OWN_PER_DAY)`;
 /** A person's calls in progress at once. */
 const OWN_AT_ONCE = 2;
 
@@ -100,7 +100,7 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 	let stopping = false;
 	const halt = new AbortController();
 	// the limits every model process shares: calls per minute and per UTC day (quota.ts)
-	setCallGate((owner) => (owner ? awaitQuota(space, `llm:${owner}`, ownLimits(), OWN_DAY) : awaitQuota(space, "llm", callLimits(), "daily model budget used up")));
+	setCallGate((owner) => (owner ? awaitQuota(space, `llm:${owner}`, ownLimits(), OWN_DAY) : awaitQuota(space, "llm", callLimits(), DAY_BUDGET_USED)));
 
 	/** ModelInfo: what the page and the web process need to know about this process's models (renewed every 10 s). */
 	const procId = randomBytes(6).toString("hex");
@@ -218,12 +218,12 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 				if (type === "LlmCall" && owner) throw new Error("Runs on this installation's models are for its administrators");
 				if (type === "OwnCall" && !owner) throw new Error("This call names nobody whose access it could use");
 				const visitor = !owner && call.client && !call.client.admin ? call.client.ip : null;
-				if (visitor && personTokensPerDay > 0 && (await spentToday(space, visitor)) >= personTokensPerDay) throw new Error("The model budget of today for your address is used up (FORUM_TOKENS_PER_IP_DAY)");
+				if (visitor && personTokensPerDay > 0 && (await spentToday(space, visitor)) >= personTokensPerDay) throw new Error(`${ADDRESS_BUDGET_USED} (FORUM_TOKENS_PER_IP_DAY)`);
 				const api = apiFor(call.session);
 				// on a person's own access: a model their key reaches now (the file is read again), never the operator's
 				const own = owner ? { owner, models: await ownModels(owner) } : null;
 				if (own) {
-					if (!fakes && llmOff()) throw new Error("model agents are off");
+					if (!fakes && llmOff()) throw new Error(MODELS_OFF);
 					const reach: any[] = await own.models.getAvailable();
 					if (!reach.some((m) => `${m.provider}/${m.id}` === call.model)) throw new Error(`model ${call.model} is not allowed: no model access of your own reaches it`);
 				} else if (!(await api.models()).includes(call.model)) throw new Error(`model ${call.model} is not allowed`);

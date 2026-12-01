@@ -60,29 +60,31 @@ const within = (n: number | undefined, ceiling: number, name: string, noneIsZero
 };
 const cut = (n: number | undefined, ceiling: number, noneIsZero: boolean) => n === undefined ? undefined : (noneIsZero && ceiling === 0 ? n : Math.min(n, ceiling));
 
+/** The six limits an administrator may set: what each is called, its least value (or dollars to the cent), and whether
+ *  a ceiling of 0 means none. Checking and cutting both go by it (code audit 3.2: the six were listed twice). */
+const LIMITS = [
+	{ k: "perMin", name: "Calls per minute", min: 1, noneIsZero: false },
+	{ k: "perDay", name: "Calls per day", min: 1, noneIsZero: false },
+	{ k: "personTokensPerDay", name: "Tokens per person and day", min: 1000, noneIsZero: true },
+	{ k: "runBudgetTokens", name: "Largest run budget", min: 1000, noneIsZero: true },
+	{ k: "personUsdPerDay", name: "Dollars per person and day", min: "money", noneIsZero: true },
+	{ k: "runBudgetUsd", name: "Largest run budget in dollars", min: "money", noneIsZero: true },
+] as const satisfies ReadonlyArray<{ k: keyof AdminLimits; name: string; min: number | "money"; noneIsZero: boolean }>;
+type LimitKey = (typeof LIMITS)[number]["k"];
+
 /** An administrator's limits checked against the ceilings (refused above them). */
 export function checkLimits(b: Record<string, unknown>, c = ceilings()): AdminLimits {
 	const l: AdminLimits = {};
-	const set = <K extends keyof AdminLimits>(k: K, v: number | undefined) => { if (v !== undefined) l[k] = v; };
-	set("perMin", within(whole(b.perMin, "Calls per minute", 1), c.perMin, "Calls per minute", false));
-	set("perDay", within(whole(b.perDay, "Calls per day", 1), c.perDay, "Calls per day", false));
-	set("personTokensPerDay", within(whole(b.personTokensPerDay, "Tokens per person and day", 1000), c.personTokensPerDay, "Tokens per person and day", true));
-	set("runBudgetTokens", within(whole(b.runBudgetTokens, "Largest run budget", 1000), c.runBudgetTokens, "Largest run budget", true));
-	set("personUsdPerDay", within(money(b.personUsdPerDay, "Dollars per person and day"), c.personUsdPerDay, "Dollars per person and day", true));
-	set("runBudgetUsd", within(money(b.runBudgetUsd, "Largest run budget in dollars"), c.runBudgetUsd, "Largest run budget in dollars", true));
+	for (const x of LIMITS) {
+		const v = within(x.min === "money" ? money(b[x.k], x.name) : whole(b[x.k], x.name, x.min), c[x.k], x.name, x.noneIsZero);
+		if (v !== undefined) l[x.k] = v;
+	}
 	return l;
 }
 
 /** The limits in force: the administrator's, cut to the ceilings of now. */
-export function effectiveLimits(l: AdminLimits, c = ceilings()) {
-	return {
-		perMin: cut(l.perMin, c.perMin, false) ?? c.perMin,
-		perDay: cut(l.perDay, c.perDay, false) ?? c.perDay,
-		personTokensPerDay: cut(l.personTokensPerDay, c.personTokensPerDay, true) ?? c.personTokensPerDay,
-		runBudgetTokens: cut(l.runBudgetTokens, c.runBudgetTokens, true) ?? c.runBudgetTokens,
-		personUsdPerDay: cut(l.personUsdPerDay, c.personUsdPerDay, true) ?? c.personUsdPerDay,
-		runBudgetUsd: cut(l.runBudgetUsd, c.runBudgetUsd, true) ?? c.runBudgetUsd,
-	};
+export function effectiveLimits(l: AdminLimits, c = ceilings()): Record<LimitKey, number> {
+	return Object.fromEntries(LIMITS.map((x) => [x.k, cut(l[x.k], c[x.k], x.noneIsZero) ?? c[x.k]])) as Record<LimitKey, number>;
 }
 
 /** A room owner's defaults checked: the models among those allowed now, the budget within the largest a run may have. */

@@ -74,9 +74,9 @@ class Amount {
 }
 
 const shown = (bytes: number) => (bytes / MiB).toFixed(1);
-/** The refusals; the model process's also ends the run it happens in (limits.ts FATAL_LLM). */
-export const OWNER_FULL = "The storage of this room's owner is full";
-export const SPACE_FULL = "The forum's storage for people's rooms is full";
+/** The refusals (their texts are in limits.ts, which knows them as fatal for a run: FATAL_LLM). */
+export { OWNER_FULL, SPACE_FULL } from "./limits.ts";
+import { OWNER_FULL, SPACE_FULL } from "./limits.ts";
 
 /** The limits as one process keeps them: the web process before each request that adds to a room, the model process
  *  before each call on a person's own access. Requests of one web process never pass a limit together; with several

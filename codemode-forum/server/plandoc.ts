@@ -12,6 +12,7 @@
 //     version do not exclude each other: the second one takes the next number, built on the first one's version.
 import { createHash } from "node:crypto";
 import { UniqueConflict, type SpaceLike } from "phi-spaces";
+import { tableKey as key } from "./util.ts";
 
 export const DOC_LIMITS = { sectionBytes: 24_000, docBytes: 96_000, sections: 40, title: 120 };
 
@@ -48,7 +49,6 @@ export class DocRefused extends Error {}
 
 const bytesOf = (s: string) => Buffer.byteLength(s, "utf8");
 const hashOf = (title: string, text: string) => createHash("sha256").update(`${title}\n\n${text}`).digest("hex").slice(0, 16);
-const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The number of a section id `s<n>`, 0 for any other. */
 const idNumber = (id: string) => (/^s[1-9][0-9]{0,8}$/.test(id) ? Number(id.slice(1)) : 0);

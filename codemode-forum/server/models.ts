@@ -27,11 +27,17 @@ export async function modelInfoOf(space: SpaceLike): Promise<ModelInfoView> {
 /** A paid model call as the space keeps it for a day. `ip`: whom it is booked on (payer.ts bookedOn): a call on a
  *  person's own access on `own:<userId>`, which the day's allowance (`user:<userId>`) does not count. */
 export type Spend = { ip: string; admin: boolean; day: string; tokens: number; costUsd: number; model: string; kind: string; session: string; ts: number };
-/** Dollars (at list prices) the visitor calls of an address used today (an admin's calls do not count). */
-export async function spentTodayUsd(space: SpaceLike, ip: string): Promise<number> {
-	return (await space.readAll({ type: "Spend", fields: { ip, admin: false, day: today() } }, { limit: 5000 })).reduce((n, e) => n + Number((e.fields as { costUsd?: unknown }).costUsd ?? 0), 0);
+/** What the visitor calls of an address used today, in tokens and dollars at list prices (its Spend entries; an admin's
+ *  calls do not count). */
+async function spentOf(space: SpaceLike, ip: string): Promise<{ tokens: number; usd: number }> {
+	let tokens = 0, usd = 0;
+	for (const e of await space.readAll({ type: "Spend", fields: { ip, admin: false, day: today() } }, { limit: 5000 })) {
+		const f = e.fields as { tokens?: unknown; costUsd?: unknown };
+		tokens += Number(f.tokens ?? 0); usd += Number(f.costUsd ?? 0);
+	}
+	return { tokens, usd };
 }
-/** Tokens the visitor calls of an address used today (its Spend entries; an admin's calls do not count). */
-export async function spentToday(space: SpaceLike, ip: string): Promise<number> {
-	return (await space.readAll({ type: "Spend", fields: { ip, admin: false, day: today() } }, { limit: 5000 })).reduce((n, e) => n + Number((e.fields as { tokens?: unknown }).tokens ?? 0), 0);
-}
+/** Dollars (at list prices) the visitor calls of an address used today. */
+export const spentTodayUsd = async (space: SpaceLike, ip: string): Promise<number> => (await spentOf(space, ip)).usd;
+/** Tokens the visitor calls of an address used today. */
+export const spentToday = async (space: SpaceLike, ip: string): Promise<number> => (await spentOf(space, ip)).tokens;

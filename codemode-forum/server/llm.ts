@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT } from "./env.ts";
+import { DAY_BUDGET_USED, MODELS_OFF } from "./limits.ts";
 
 const CALLS_PER_MIN = Number(process.env.FORUM_LLM_PER_MIN ?? 20);
 const CALLS_PER_DAY = Number(process.env.FORUM_LLM_PER_DAY ?? 500);
@@ -269,7 +270,7 @@ export const llmOff = () => !llmEnabled() || !on;
  *  never the operator's; its calls per minute and day are admitted before (model-host.ts), and it has slots of its own. */
 export async function llmText(c: TextCall, own?: Own): Promise<TextAnswer> {
 	const s = await sharedModel();
-	if (!s || !on) throw new Error("model agents are off");
+	if (!s || !on) throw new Error(MODELS_OFF);
 	const models = own ? own.models : s.models, avail: any[] = await models.getAvailable();
 	const model = (own ? avail : whitelist(avail)).find((m) => labelOf(m) === c.model);
 	if (!model) throw new Error(`model ${c.model} is not allowed`);
@@ -279,7 +280,7 @@ export async function llmText(c: TextCall, own?: Own): Promise<TextAnswer> {
 	else for (;;) {
 		if (Date.now() - windowStart >= 60_000) { windowStart = Date.now(); calls = 0; }
 		if (Date.now() - dayStart >= 86_400_000) { dayStart = Date.now(); dayCalls = 0; }
-		if (dayCalls >= CALLS_PER_DAY) throw new Error("daily model budget used up");
+		if (dayCalls >= CALLS_PER_DAY) throw new Error(DAY_BUDGET_USED);
 		if (calls < CALLS_PER_MIN) break;
 		await new Promise((ok) => setTimeout(ok, Math.max(250, windowStart + 60_000 - Date.now())));
 	}

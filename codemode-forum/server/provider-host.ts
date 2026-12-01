@@ -157,21 +157,23 @@ export function startProviderHost(o: {
 		}
 	};
 
+	/** The result of `job`, of `kind`; a failure's message is cut to 300 characters. */
+	const answer = (job: ProviderJob, kind: ProviderResult["kind"], r: Partial<ProviderResult> & { ok: boolean }) => result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind, ...r });
+	const failure = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 300);
+
 	const reachJob = async (job: ProviderJob) => {
 		const t0 = Date.now();
 		try {
 			if (!o.reach) throw new Error("This process does not check the reach of a sign-in");
 			const r = await o.reach(job.provider, job.by);
-			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "reach", ok: true, ms: Date.now() - t0, reached: r.reached, refused: r.refused });
-		} catch (e) {
-			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "reach", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
-		}
+			await answer(job, "reach", { ok: true, ms: Date.now() - t0, reached: r.reached, refused: r.refused });
+		} catch (e) { await answer(job, "reach", { ok: false, ms: Date.now() - t0, error: failure(e) }); }
 	};
 
 	/** A person's job: with their own Models only, keys only, one login at a time each. */
 	const ownWork = async (job: ProviderJob) => {
 		const t0 = Date.now(), { owner, provider } = job;
-		const say = (r: Partial<ProviderResult> & { ok: boolean }) => result({ owner, jobId: job.jobId, provider, kind: job.kind === "logout" ? "logout" : "test", ...r });
+		const say = (r: Partial<ProviderResult> & { ok: boolean }) => answer(job, job.kind === "logout" ? "logout" : "test", r);
 		try {
 			const models = await o.own.models(owner);
 			if (job.kind === "login") {
@@ -188,17 +190,17 @@ export function startProviderHost(o: {
 				const r = await o.own.test(owner, provider);
 				await say({ ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
 			}
-		} catch (e) { await say({ ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) }); }
+		} catch (e) { await say({ ok: false, ms: Date.now() - t0, error: failure(e) }); }
 	};
 
 	const work = async (job: ProviderJob) => {
 		if (job.owner) return ownWork(job);
 		const models = await o.models();
-		if (!models) { await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: job.kind === "login" ? "test" : job.kind, ok: false, error: "No providers in this process" }); return; }
+		if (!models) { await answer(job, job.kind === "login" ? "test" : job.kind, { ok: false, error: "No providers in this process" }); return; }
 		if (job.kind === "login") return login(job, models);
 		if (job.kind === "logout") {
-			try { await models.logout(job.provider); await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "logout", ok: true }); }
-			catch (e) { await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "logout", ok: false, error: String((e as Error).message).slice(0, 300) }); }
+			try { await models.logout(job.provider); await answer(job, "logout", { ok: true }); }
+			catch (e) { await answer(job, "logout", { ok: false, error: failure(e) }); }
 			await publish().catch(() => {});
 			return;
 		}
@@ -207,10 +209,8 @@ export function startProviderHost(o: {
 		try {
 			const r = await o.test(job.provider);
 			await o.onTestSpend?.({ ...r, by: job.by });
-			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "test", ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
-		} catch (e) {
-			await result({ owner: job.owner, jobId: job.jobId, provider: job.provider, kind: "test", ok: false, ms: Date.now() - t0, error: String((e as Error).message ?? e).slice(0, 300) });
-		}
+			await answer(job, "test", { ok: true, model: r.model, ms: Date.now() - t0, ...(r.failed?.length ? { failed: r.failed } : {}) });
+		} catch (e) { await answer(job, "test", { ok: false, ms: Date.now() - t0, error: failure(e) }); }
 	};
 
 	const loop = (async () => {

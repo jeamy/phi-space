@@ -223,12 +223,21 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			: e.code === "permissionDenied" ? "the room's agent may not do that there" : e.message;
 		return { code: e.code, error: `${what}: ${why} (${e.code})` };
 	};
+	/** An error with a code the page and the model read. */
+	const coded = (message: string, code: string) => Object.assign(new Error(message), { code });
+	/** spaces-files' refusal of `e` as such an error. */
+	const refused = (e: unknown, what: string) => { const r = refusal(e, what); return coded(r.error, r.code); };
+	/** The failed result of a request (a locked room is no result: it goes on, so the request stays for a process with the key). */
+	const failedWith = (err: unknown): FilesResult => {
+		if (err instanceof RoomLocked) throw err;
+		return { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) } as FilesResult;
+	};
 	/** `check`: the workspaces the agent sees that it does not own, and each chosen folder: seen, and not owned. */
 	const check = async (req: FilesRequest & { op: "check" }): Promise<CheckAnswer> => {
 		const c = clientFor(req.session);
 		try {
 			let all: string[];
-			try { all = await c.workspaces(); } catch (e) { throw Object.assign(new Error(refusal(e, "spaces-files").error), { code: (e as FilesError).code }); }
+			try { all = await c.workspaces(); } catch (e) { throw refused(e, "spaces-files"); }
 			// an agent's own home, and any workspace it owns, is no folder of the room: an owner could grant on
 			const owns = async (ws: string, path: string) => { try { await c.call("listGrants", { workspace: ws, path: path || "." }); return true; } catch { return false; } };
 			const workspaces: string[] = [];
@@ -238,8 +247,8 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 				if (!f) continue;
 				let entries: number;
 				try { entries = (await c.listPage(f.workspace, f.path || ".", null)).entries.length; }
-				catch (e) { const r = refusal(e, folderName(f)); throw Object.assign(new Error(r.error), { code: r.code }); }
-				if (await owns(f.workspace, f.path)) throw Object.assign(new Error(`${folderName(f)}: the room's agent owns it; a room must never be able to grant what it reads, so it is not linked`), { code: "ownerAgent" });
+				catch (e) { throw refused(e, folderName(f)); }
+				if (await owns(f.workspace, f.path)) throw coded(`${folderName(f)}: the room's agent owns it; a room must never be able to grant what it reads, so it is not linked`, "ownerAgent");
 				folders.push({ role, ...f, entries });
 			}
 			return { agent: agentOf(req.session), workspaces, folders };
@@ -250,15 +259,15 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  lost, so a walk that outlived it writes nothing more. */
 	const snapshot = async (req: FilesRequest & { op: "snapshot" }, alive: () => boolean): Promise<SnapshotAnswer> => {
 		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
-		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
+		if (!link) throw coded("The room is not linked to a workspace", "notLinked");
 		const key = { session: req.session, blockId: req.blockId, sourceId: "files" };
 		for (const type of ["SourceFile", "SourceIndex"]) while (await space.take({ type, fields: key }, NO_WAIT)) { /* an earlier attempt's */ }
 		const c = clientFor(req.session);
 		let walked;
 		try { walked = await walkFolders(c, link, undefined, (bytes, lim) => askPdf(space, req.session, bytes, lim)); }
-		catch (e) { const r = refusal(e, "The workspace"); throw Object.assign(new Error(e instanceof FilesError ? r.error : (e as Error).message), { code: r.code }); }
+		catch (e) { const r = refusal(e, "The workspace"); throw coded(e instanceof FilesError ? r.error : (e as Error).message, r.code); }
 		finally { c.close(); }
-		if (!walked.length) throw Object.assign(new Error("The linked folders hold no file"), { code: "empty" });
+		if (!walked.length) throw coded("The linked folders hold no file", "empty");
 		const copy = `c${randomBytes(6).toString("hex")}`, at = { ...key, copy };
 		const put = async (type: string, fields: Record<string, unknown>) => {
 			if (!alive()) throw new Error("the request's lease was lost");
@@ -278,14 +287,14 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  operation ID, kept in the request before anything is written. */
 	const nameUpload = async (req: FilesRequest & { op: "upload" }): Promise<{ path: string; opId: string }> => {
 		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
-		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
+		if (!link) throw coded("The room is not linked to a workspace", "notLinked");
 		const c = clientFor(req.session), dir = [link.project.path, "material"].filter(Boolean).join("/");
 		try {
 			const taken = new Set<string>();
 			try { for (let cursor: string | null = null, first = true; first || cursor; first = false) { const page = await c.listPage(link.project.workspace, dir, cursor); cursor = page.next; for (const e of page.entries) taken.add(e.name); } }
 			catch (e) { if ((e as FilesError).code !== "notFound") throw e; }
 			return { path: `${dir}/${freeName(req.name, taken)}`, opId: await c.operationId() };
-		} catch (e) { const r = refusal(e, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); }
+		} catch (e) { throw refused(e, folderName(link.project)); }
 		finally { c.close(); }
 	};
 	/** `upload`, its second step: the bytes from their parts, the folder made if it is not there, the write under the
@@ -293,10 +302,10 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  `versionConflict`: null, the request is named anew. */
 	const doUpload = async (req: FilesRequest & { op: "upload"; path: string; opId: string }): Promise<UploadAnswer | null> => {
 		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
-		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
+		if (!link) throw coded("The room is not linked to a workspace", "notLinked");
 		const parts = (await space.readAll({ type: "UploadPart", fields: { session: req.session, uploadId: req.uploadId } }, { limit: req.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 		const bytes = Buffer.from(parts.map((p) => p.data).join(""), "base64");
-		if (parts.length !== req.parts || createHash("sha256").update(bytes).digest("hex") !== req.hash) throw Object.assign(new Error("The file arrived incomplete; send it again"), { code: "incomplete" });
+		if (parts.length !== req.parts || createHash("sha256").update(bytes).digest("hex") !== req.hash) throw coded("The file arrived incomplete; send it again", "incomplete");
 		const c = clientFor(req.session), dir = req.path.slice(0, req.path.lastIndexOf("/"));
 		try {
 			try { await c.mkdir(link.project.workspace, dir); } catch (e) { if ((e as FilesError).code !== "alreadyExists") throw e; }
@@ -305,7 +314,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			return { workspace: link.project.workspace, path: req.path, version, kind: kindOf(bytes), bytes: bytes.length };
 		} catch (e) {
 			if ((e as FilesError).code === "versionConflict" || (e as FilesError).code === "alreadyExists") return null;
-			const r = refusal(e, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code });
+			throw refused(e, folderName(link.project));
 		} finally { c.close(); }
 	};
 	/** `save`, its second step: the exported bytes from their parts, written against the version the last save
@@ -313,16 +322,16 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  file changed or removed meanwhile is not touched: the answer is the conflict, with the workspace's text. */
 	const doSave = async (req: FilesRequest & { op: "save"; opId: string }): Promise<{ save: SaveAnswer } | { conflict: ConflictAnswer }> => {
 		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
-		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
+		if (!link) throw coded("The room is not linked to a workspace", "notLinked");
 		const parts = (await space.readAll({ type: "UploadPart", fields: { session: req.session, uploadId: req.saveId } }, { limit: req.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 		const bytes = Buffer.from(parts.map((p) => p.data).join(""), "base64");
-		if (parts.length !== req.parts || createHash("sha256").update(bytes).digest("hex") !== req.hash) throw Object.assign(new Error("The document arrived incomplete; save again"), { code: "incomplete" });
+		if (parts.length !== req.parts || createHash("sha256").update(bytes).digest("hex") !== req.hash) throw coded("The document arrived incomplete; save again", "incomplete");
 		const ws = link.project.workspace, c = clientFor(req.session);
 		await holdBeforeAnswer("FORUM_TEST_SAVE_PAUSE");
 		// a folder the file goes into, made when it is not there (inside the project folder only)
 		if (req.mkdir && req.path.startsWith(`${req.mkdir}/`) && (!link.project.path || req.mkdir.startsWith(`${link.project.path}/`))) {
 			try { await c.mkdir(ws, req.mkdir); }
-			catch (e) { if ((e as FilesError).code !== "alreadyExists") { c.close(); const r = refusal(e, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); } }
+			catch (e) { if ((e as FilesError).code !== "alreadyExists") { c.close(); throw refused(e, folderName(link.project)); } }
 		}
 		try {
 			const { version } = await c.write(ws, req.path, bytes, req.expected, req.opId);
@@ -330,14 +339,14 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			return { save: { workspace: ws, path: req.path, version, bytes: bytes.length } };
 		} catch (e) {
 			const code = (e as FilesError).code;
-			if (code !== "versionConflict" && code !== "alreadyExists" && code !== "notFound") { const r = refusal(e, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); }
+			if (code !== "versionConflict" && code !== "alreadyExists" && code !== "notFound") { throw refused(e, folderName(link.project)); }
 			// the file as it is now; not found while the project folder is still seen: removed in the workspace
 			let now: { bytes: Buffer; version: number } | null = null;
 			try { now = await c.read(ws, req.path); }
 			catch (err) {
-				if ((err as FilesError).code !== "notFound") { const r = refusal(err, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); }
+				if ((err as FilesError).code !== "notFound") { throw refused(err, folderName(link.project)); }
 				try { await c.listPage(ws, link.project.path || ".", null); }
-				catch (gone) { const r = refusal(gone, folderName(link.project)); throw Object.assign(new Error(r.error), { code: r.code }); }
+				catch (gone) { throw refused(gone, folderName(link.project)); }
 			}
 			if (!now) return { conflict: { workspace: ws, path: req.path, version: 0, parts: 0, bytes: 0, gone: true } };
 			if (now.bytes.length > PREVIEW_BYTES || kindOf(now.bytes) !== "text") return { conflict: { workspace: ws, path: req.path, version: now.version, parts: 0, bytes: now.bytes.length, tooLarge: true } };
@@ -350,21 +359,21 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	 *  transaction, ten minutes); anything but a picture is refused. */
 	const preview = async (req: FilesRequest & { op: "preview" }): Promise<PreviewAnswer> => {
 		const link = (await peek(space, { type: "RoomLink", fields: { session: req.session } }))?.fields as unknown as RoomLink | undefined;
-		if (!link) throw Object.assign(new Error("The room is not linked to a workspace"), { code: "notLinked" });
+		if (!link) throw coded("The room is not linked to a workspace", "notLinked");
 		const at = workspacePath(link, req.path);
-		if (!at || denied(req.path)) throw Object.assign(new Error("Not a file of the linked folders"), { code: "notFound" });
+		if (!at || denied(req.path)) throw coded("Not a file of the linked folders", "notFound");
 		const c = clientFor(req.session);
 		try {
 			const { bytes, version } = await c.read(at.workspace, at.path);
 			const kind = pictureKind(at.path, bytes);
-			if (req.want === "pdf" ? kind !== "pdf" : req.want === "text" ? kind !== "text" : !PICTURE_TYPES[kind]) throw Object.assign(new Error(`${req.path} is no ${req.want ?? "picture"} (${kind})`), { code: req.want ? "wrongKind" : "notPicture" });
-			if (bytes.length > PREVIEW_BYTES) throw Object.assign(new Error(`${req.path} is larger than ${PREVIEW_BYTES / 1024 / 1024} MB`), { code: "tooLarge" });
+			if (req.want === "pdf" ? kind !== "pdf" : req.want === "text" ? kind !== "text" : !PICTURE_TYPES[kind]) throw coded(`${req.path} is no ${req.want ?? "picture"} (${kind})`, req.want ? "wrongKind" : "notPicture");
+			if (bytes.length > PREVIEW_BYTES) throw coded(`${req.path} is larger than ${PREVIEW_BYTES / 1024 / 1024} MB`, "tooLarge");
 			const data = bytes.toString("base64"), parts = Math.ceil(data.length / UPLOAD.part);
 			for (let part = 0; part < parts; part++) await space.write({ type: "PreviewPart", fields: { session: req.session, previewId: req.previewId, part, data: data.slice(part * UPLOAD.part, (part + 1) * UPLOAD.part) } }, null, 600_000);
 			return { kind, parts, bytes: bytes.length, version };
 		} catch (e) {
 			if ((e as { code?: string }).code && !(e instanceof FilesError)) throw e;
-			const r = refusal(e, req.path); throw Object.assign(new Error(r.error), { code: r.code });
+			throw refused(e, req.path);
 		} finally { c.close(); }
 	};
 	/** One FilesRequest: taken in a transaction whose lease is renewed while it is answered, the answer written in it. */
@@ -385,7 +394,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			// anything is written); one whose name was taken meanwhile is named anew
 			if (req.op === "upload" && (!req.opId || !req.path)) {
 				let named: { path: string; opId: string } | null = null;
-				try { named = await nameUpload(req); } catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				try { named = await nameUpload(req); } catch (err) { result = failedWith(err); }
 				if (named) await space.write({ type: "FilesRequest", fields: { ...req, ...named } as never }, t.id, req.ttl);
 				else await space.write({ type: "FilesResult", fields: { requestId: req.requestId, session: req.session, ...result!, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 				await space.commit(t.id);
@@ -404,7 +413,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			if (req.op === "save") {
 				let done: Awaited<ReturnType<typeof doSave>> | null = null;
 				try { done = await doSave(req as FilesRequest & { op: "save"; opId: string }); }
-				catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				catch (err) { result = failedWith(err); }
 				if (done && "save" in done) {
 					result = { ok: true, save: done.save };
 					const saved: PlanSave = { session: req.session, blockId: req.blockId, saveId: req.saveId, table: req.table, docVersion: req.docVersion, workspace: done.save.workspace, path: done.save.path, fileVersion: done.save.version, bytes: done.save.bytes, by: req.by, ts: Date.now() };
@@ -419,7 +428,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			if (req.op === "upload") {
 				let done: UploadAnswer | null = null;
 				try { done = await doUpload(req as FilesRequest & { op: "upload"; path: string; opId: string }); if (!done) await space.write({ type: "FilesRequest", fields: { ...req, path: undefined, opId: undefined } as never }, t.id, req.ttl); }
-				catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+				catch (err) { result = failedWith(err); }
 				if (done) {
 					result = { ok: true, upload: done };
 					await space.write({ type: "UploadDone", fields: { session: req.session, uploadId: req.uploadId, by: req.by, ...done, ts: Date.now() } satisfies UploadDone as never }, t.id, 24 * 3600_000);
@@ -432,7 +441,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			}
 			try {
 				result = req.op === "check" ? { ok: true, check: await check(req) } : req.op === "preview" ? { ok: true, preview: await preview(req) } : { ok: true, snapshot: await snapshot(req as FilesRequest & { op: "snapshot" }, () => !lost && !stopping) };
-			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, code: (err as { code?: string }).code ?? "error", error: String((err as Error).message ?? err).slice(0, 400) }; }
+			} catch (err) { result = failedWith(err); }
 			await space.write({ type: "FilesResult", fields: { requestId: req.requestId, session: req.session, ...result, ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);
 			await space.commit(t.id);
 			return true;

@@ -30,7 +30,16 @@ export const personWaitMs = () => Math.round(envNumber("FORUM_PERSON_WAIT_S", 30
 /** The longest wait for the person a room's owner may set (FORUM_PERSON_WAIT_MAX_S, default 3600 s; never below
  *  FORUM_PERSON_WAIT_S). */
 export const personWaitMaxS = () => Math.max(Math.round(personWaitMs() / 1000), Math.round(envNumber("FORUM_PERSON_WAIT_MAX_S", 3600)));
+/** The messages of refusals after which no model call of a run can succeed. They are thrown with these texts (more may
+ *  follow), and FATAL_LLM knows them by these texts: one place, so a changed wording cannot turn a fatal refusal into
+ *  one that is tried again (code audit 3.2). */
+export const DAY_BUDGET_USED = "daily model budget used up";
+export const MODELS_OFF = "model agents are off";
+export const ADDRESS_BUDGET_USED = "The model budget of today for your address is used up";
+/** The storage refusals (storage.ts); the model process's also ends the run it happens in. */
+export const OWNER_FULL = "The storage of this room's owner is full";
+export const SPACE_FULL = "The forum's storage for people's rooms is full";
 /** Errors of a model call after which no call of the run can succeed: the run ends as over budget. */
-export const FATAL_LLM = /daily model budget used up|model agents are off|model budget of today for your address|The storage of this room's owner is full|The forum's storage for people's rooms is full/i;
+export const FATAL_LLM = new RegExp([DAY_BUDGET_USED, MODELS_OFF, ADDRESS_BUDGET_USED, OWNER_FULL, SPACE_FULL].map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i");
 /** Today (UTC), as the key of the per-address allowance. */
 export const today = () => new Date().toISOString().slice(0, 10);

@@ -12,6 +12,7 @@
 // name at the table), so a liking for the first one cancels out.
 import type { SpaceLike } from "phi-spaces";
 import { verdictOf } from "./keyword.ts";
+import { clip, newestOf } from "./util.ts";
 
 export type TableId = "A" | "B";
 export const other = (t: TableId): TableId => (t === "A" ? "B" : "A");
@@ -31,7 +32,6 @@ export type PlanStrategyStat = { session: string; blockId: string; runId: string
 export const sides = (alias: string): { X: TableId; Y: TableId } => (Number(alias.replace(/\D/g, "")) % 2 === 0 ? { X: "B", Y: "A" } : { X: "A", Y: "B" });
 
 type Sections = Array<{ sectionId: string; title: string }>;
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** A comparison as a model wrote it: `PREFER: X` or `Y`; under CRITERIA a line per criterion, `2 Y: why`; then what
  *  each does better, `better X: what | from: "<heading in X>" | into: "<heading in Y>"`, at most three a document. A
@@ -76,7 +76,7 @@ export async function comparesOf(space: SpaceLike, session: string, runId: strin
 	return (await space.readAll({ type: "PlanCompare", fields: { session, runId } }, { limit: 20, txn })).map((e) => e.fields as unknown as PlanCompare).sort((a, b) => a.ts - b.ts);
 }
 export async function resultOf(space: SpaceLike, session: string, blockId: string): Promise<PlanResult | null> {
-	return ((await space.readAll({ type: "PlanResult", fields: { session, blockId } }, { limit: 20 })).map((e) => e.fields as unknown as PlanResult).sort((a, b) => b.ts - a.ts)[0]) ?? null;
+	return newestOf<PlanResult>(space, { type: "PlanResult", fields: { session, blockId } }, 20);
 }
 /** The numbers of the newest finished run with both tables on a block: the stat written with its result (run.ts keeps
  *  one PlanResult per block). Reads list the oldest entries first, so taking the newest of the first stats would name
@@ -85,7 +85,7 @@ export async function strategyOf(space: SpaceLike, session: string, blockId: str
 	const result = await resultOf(space, session, blockId);
 	const ofRun = result ? (await space.readAll({ type: "PlanStrategyStat", fields: { session, blockId, runId: result.runId } }, { limit: 1 }))[0] : undefined;
 	if (ofRun) return ofRun.fields as unknown as PlanStrategyStat;
-	return (await space.readAll({ type: "PlanStrategyStat", fields: { session, blockId } }, { limit: 50 })).map((e) => e.fields as unknown as PlanStrategyStat).sort((a, b) => b.ts - a.ts)[0] ?? null;
+	return newestOf<PlanStrategyStat>(space, { type: "PlanStrategyStat", fields: { session, blockId } }, 50);
 }
 /** The standings over all runs with both tables: how often each table was the base of the result. */
 export async function standings(space: SpaceLike): Promise<{ runs: number; A: number; B: number; tokens: Record<TableId, number> }> {

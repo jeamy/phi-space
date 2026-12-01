@@ -8,12 +8,13 @@
 // the block shows, and the export says that nobody accepted it.
 import type { SpaceLike } from "phi-spaces";
 import { acceptOf, ballotsOf, stands, type PlanAccept } from "./ballots.ts";
-import { strategyOf, type PlanCompare, type PlanResult, type PlanStrategyStat, type TableId } from "./compare.ts";
+import { resultOf, strategyOf, type PlanCompare, type PlanResult, type PlanStrategyStat, type TableId } from "./compare.ts";
 import { fullDoc, headOf, renderMarkdown, type FullDoc } from "./plandoc.ts";
 import { criteriaOf, type PlanTask } from "./plantask.ts";
 import { objectionsOf } from "./review.ts";
 import type { PlanSource } from "./sources.ts";
 import { decisionsOf, messagesOf, owed } from "./talk.ts";
+import { newest, newestOf } from "./util.ts";
 
 export type Chosen = { table: TableId; version: number;
 	/** Why this version: a person accepted it, a run with both tables ended with it, its table accepted it, or it is
@@ -61,7 +62,6 @@ const L = {
 	},
 } as const;
 
-const newest = <T extends { ts: number }>(rows: T[]): T | undefined => [...rows].sort((a, b) => b.ts - a.ts)[0];
 const one = (s: string) => s.replace(/\s+/g, " ").trim();
 const cell = (s: string) => one(s).replace(/\|/g, "\\|");
 
@@ -70,7 +70,7 @@ const cell = (s: string) => one(s).replace(/\|/g, "\\|");
 export async function chosenOf(space: SpaceLike, session: string, blockId: string, shown?: TableId): Promise<Chosen | null> {
 	const accepts = (await Promise.all((["A", "B"] as const).map((table) => acceptOf(space, { session, blockId, table })))).filter((a): a is PlanAccept => !!a);
 	const person = newest(accepts.filter((a) => a.by === "person"));
-	const result = newest((await space.readAll({ type: "PlanResult", fields: { session, blockId } }, { limit: 20 })).map((e) => e.fields as unknown as PlanResult));
+	const result = await resultOf(space, session, blockId);
 	// a person's word after the run's result is the newer word; before it, the run's result took it into account
 	if (person && (!result || person.ts > result.ts)) return { table: person.table as TableId, version: person.version, how: "person", accept: person };
 	if (result) { const accept = accepts.find((a) => a.table === result.table && a.version === result.version); return { table: result.table, version: result.version, how: "result", ...(accept ? { accept } : {}) }; }
@@ -163,7 +163,7 @@ export async function exportPlan(space: SpaceLike, session: string, blockId: str
 	h(t.cost);
 	const tables = forStat ? (["A", "B"] as const).map((x) => forStat.tables[x]).filter((s) => !!s) : [];
 	// the room keeps how its last run ended: when that run worked on this block, its whole use is known
-	const last = newest((await space.readAll({ type: "ForumRunDone", fields: { session } }, { limit: 5 })).map((e) => e.fields as unknown as { info: { blockId: string; usage: { tokens: number; costUsd: number } }; ts: number }));
+	const last = await newestOf<{ info: { blockId: string; usage: { tokens: number; costUsd: number } }; ts: number }>(space, { type: "ForumRunDone", fields: { session } }, 5);
 	const whole = last && last.info.blockId === blockId ? last.info.usage : undefined;
 	if (tables.length) out.push(t.costTables(tables.reduce((n, s) => n + s!.tokens, 0), tables.reduce((n, s) => n + s!.costUsd, 0)));
 	if (whole) out.push(t.costRun(whole.tokens, whole.costUsd));
