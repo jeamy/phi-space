@@ -697,6 +697,51 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-01
+
+**Security**
+
+- **Section text can no longer run script in a reader's browser** (`aa45e13`).
+  - *What could happen:* a picture whose description itself held a link came out of the page's Markdown renderer as an
+    image with an attribute of its own, such as `onerror`. Anyone who could write in a room, or a model steered by a
+    source, could have run script in the session of every person who opened the section, administrators included. No
+    click was needed. A `javascript:` link could also get past the check of link targets, and sections showed pictures
+    from any https host, which told that host who read the room. Reproduced with the renderer, not in a browser. Whether
+    it was ever used has not been investigated.
+  - *Affected:* every installation until this change.
+  - *Now:* links and pictures are built from the raw text with every attribute escaped once. A link target with a
+    control character or a blank is no link, and sections show no pictures from other hosts. The page also tells the
+    browser not to show it inside another site's frame.
+  - *Operators:* update the image and recreate `web`.
+- **A role sees only its own settings** (`a185e25`).
+  - *What could happen:* every container got the whole `.env`, with the model credentials, the OIDC client secret and the
+    admin password. Code that had broken into one role, such as the sources process, which fetches from other hosts, could have read
+    them.
+  - *Affected:* the Docker setup, every installation until this change.
+  - *Now:* each role gets only the forum's settings named in `x-forum-env` of `docker/docker-compose.yml`. The OIDC client
+    secret and the admin password reach only `web`. The model container still gets the `.env`, because the provider
+    keys have no fixed names, but without those two.
+  - *Operators:* update `docker/docker-compose.yml` and recreate every role. A `FORUM_*` setting of your own that a role
+    needs and that is missing from `x-forum-env` no longer reaches it: add it there.
+- **Text from people and models can no longer hold up the web process** (`a185e25`).
+  - *What could happen:* some text patterns took time that grew with the square or the cube of a run of blanks. One
+    section edit with 64,000 blanks held the web process for every room for seconds, and loading a saved file back with
+    a few thousand blanks held it for minutes. Votes and comparisons in models' answers had the same flaw in the agents
+    process. Anyone signed in could have done this. Measured, not seen on a server.
+  - *Now:* these patterns take linear time and give the same results.
+  - *Operators:* update `web` and `agents`.
+- **A full table of addresses no longer locks out new visitors** (`a185e25`). Once 4096 addresses were counted, every
+  new address was refused. IPv6 addresses now count by their /64, and a full table forgets its older half.
+  *Operators:* update `web`.
+- **An oversized answer of a model is booked once** (`a185e25`). Before, an answer too large for the store was paid
+  for, refused, and asked for again. *Operators:* update `model`.
+
+**Changed**
+
+- Adding a section after one was removed no longer fails: section ids are not reused (`a185e25`).
+- Only a block's newest result and the table's newest acceptance are kept. After many runs, the export could show an
+  older result (`a185e25`).
+
 ### 2026-11-30
 
 **Security**

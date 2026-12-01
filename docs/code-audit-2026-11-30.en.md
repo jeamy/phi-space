@@ -29,16 +29,16 @@ repository.**
 
 ## The findings to look at first
 
-1. **[FIXED 2026-11-30, not deployed]** **FORUM: stored XSS without a click.** `![a[b](https://x.test/y)](x onerror=… y)` in section text comes out of the
+1. **[FIXED 2026-11-30, deployed 2026-12-01]** **FORUM: stored XSS without a click.** `![a[b](https://x.test/y)](x onerror=… y)` in section text comes out of the
    real renderer as an `<img>` whose `alt` ends early, so `onerror=…` stands as an attribute of its own
    (`codemode-forum/client/lib/markdown.ts:49-63`, sink `codemode-forum/client/panes.tsx:137`). `safeLinks` lets it pass.
    A room member or a model steered by a source can run script in every viewer's session, administrators included. The
    app pages have no Content-Security-Policy. Reproduced with the renderer, not in a browser. (3.3; also 3.1, findings 4.1 to 4.3:
    a `javascript:` link bypass and images from any https host)
-2. **[FIXED 2026-11-30, not deployed]** **One frame blocks a Rust space server for about a minute.** A JSON object with many array-index keys is built in
+2. **[FIXED 2026-11-30; deployed 2026-12-01 in the Rust servers of FORUM, FILES and the mmo world, not yet in the accounts, codemode and help Spaces]** **One frame blocks a Rust space server for about a minute.** A JSON object with many array-index keys is built in
    quadratic time (`spaces/rust/phi-json/src/lib.rs:59-83`). The frame is parsed before any identity or rate check, on the
    thread that owns the store. Measured: 58 to 72 s for 256 KiB. (1.2, S1)
-3. **[FIXED 2026-11-30, not deployed]** **A paired admin can write any entry type into the control Space** by naming `Command` as the type and adding
+3. **[FIXED 2026-11-30; no federation host runs on big or nano]** **A paired admin can write any entry type into the control Space** by naming `Command` as the type and adding
    supertypes (`spaces/src/supervisor.ts:182-185`, same rule in `spaces/rust/phi-host/src/control.rs:381`). Reproduced in
    TypeScript; not run against the Rust host. One oversized `Command` also stops the supervisor for good, so `revokePeer`
    no longer works over the wire (`spaces/src/supervisor.ts:95`). (1.1, S1 and S2)
@@ -51,7 +51,7 @@ repository.**
 6. **spaces-mmo: a guest can spend the whole shared model budget of a day**, because model NPCs have no limit per speaker
    (`spaces-mmo/server/model-npc.ts:19`), and can make a model NPC run commands by what the guest says. (spaces-mmo, S1 and
    S2 of the TypeScript part)
-7. **[FIXED 2026-11-30, not deployed]** **The rate-limit table of 4096 addresses** refuses every new client once it is full, in spaces-mmo
+7. **[FIXED 2026-11-30, deployed 2026-12-01]** **The rate-limit table of 4096 addresses** refuses every new client once it is full, in spaces-mmo
    (`spaces-mmo/rust/mmo-web/src/lib.rs:56-71`) and in FORUM (`codemode-forum/server/index.ts:52-61`).
 8. **[PARTLY FIXED 2026-11-30: run commands; membership steps and the sync journal need a decision]** **Histories with a fixed cap that are never pruned stop functions for good in normal operation**: a run can no longer
    be paused or stopped after 256 commands (`spaces/src/run-controller.ts:124`), a Member refuses instructions after about
@@ -71,15 +71,15 @@ repository.**
 11. **spaces-mmo: a settlement vote can be decided with a second account**, because any settler adds any character as a
     settler without consent (`spaces-mmo/rust/mmo-engine/src/commands/settlement.rs:158-166`, quorum
     `townhall.rs:197`). (4.3)
-12. **[FIXED 2026-11-30, not deployed]** **spaces-mmo: one guest delays every command of a region by about 18 to 26 s.** The world worker looks only at the
+12. **[FIXED 2026-11-30, deployed 2026-12-01]** **spaces-mmo: one guest delays every command of a region by about 18 to 26 s.** The world worker looks only at the
     oldest `max(free*4, 8)` intents (`spaces-mmo/rust/mmo-engine/src/world_host.rs:354`); a command that fails keeps its
     intent at the head for its 30 s lease, and nothing caps how many intents a character has waiting. TypeScript the
     same (`server/world-host.ts:235-237`, its comment is wrong). (4.6)
-13. **[FIXED 2026-11-30: operator commands; not deployed]** **spaces-files: a closed tenant stays closed, and an unknown commit outcome stops every tenant until a restart.**
+13. **[FIXED 2026-11-30: operator commands; deployed 2026-12-01]** **spaces-files: a closed tenant stays closed, and an unknown commit outcome stops every tenant until a restart.**
     `reopenClosedTenant` and `resolveOutcomes` (`spaces-files/server/service.ts:1838`, `:1921`) are reached by no
     operator command, though the plan asks for that repair path. No test covers any security finding of 2.1, and some
     tests hold today's behaviour, so a fix breaks them. (2.2, 2.3)
-14. **[FIXED 2026-11-30, not deployed]** **FORUM: loading a saved file back can block the web process for minutes** (`codemode-forum/server/export.ts:190`,
+14. **[FIXED 2026-11-30, deployed 2026-12-01]** **FORUM: loading a saved file back can block the web process for minutes** (`codemode-forum/server/export.ts:190`,
     cubic: 2000 blanks 2.1 s, 4000 blanks 15.4 s), and adding a section after a removal can fail for a year
     (`plandoc.ts:51` reuses the id). (3.6)
 
@@ -87,8 +87,14 @@ repository.**
 
 Fixes are made in the order of the plan of 2026-11-30 (stage 0: configuration, stage 1: reachable from the Internet,
 stage 2: rights inside an application, stage 3: operation, stage 4: clean-up). A finding fixed is marked
-**[FIXED 2026-11-30]** where it stands; **PARTLY** says what is still open. Nothing is deployed on big or nano and
-nothing is committed yet: a fix counts in production only after its deploy.
+**[FIXED 2026-11-30]** where it stands; **PARTLY** says what is still open.
+
+Deployed on 2026-12-01 (commits `604d8ea` to `aefe9a4`, the backup fix `73f0234`): on nano FORUM's space, checker,
+sandbox and pdf; on big FORUM's web, agents, model and sources, FILES, every spaces-mmo container of the world, and the
+web containers of codemode-chat and the help site (the Markdown renderer). Not recreated, because only the core changed
+for them: the accounts Space of spaces-mmo, codemode-chat's Space and the help site's swarm Spaces, the arena, and the
+codemode roles other than web. The new mmo backup gave its copies to a mapped uid under rootless Docker and failed
+on both servers once (05:00 UTC); `73f0234` fixed it, and both ran by hand afterwards.
 
 Done, with tests:
 
@@ -1644,7 +1650,7 @@ Another session committed a change to `server/http.ts` during the audit (e7297b1
   default; big runs OIDC). 200 failures in 15 minutes close password sign-in for all (`server/passwords.ts:70`);
   `allowed()` runs before the awaited scrypt and `failed()` after it (`server/http.ts:256-258`), so a burst of 64 passes
   instead of 5.
-- **[FIXED 2026-11-30, not deployed]** **S8. The standby trusts file names from the primary. VERIFIED (code).** `server/standby-net.ts:29-33`,
+- **[FIXED 2026-11-30, deployed 2026-12-01]** **S8. The standby trusts file names from the primary. VERIFIED (code).** `server/standby-net.ts:29-33`,
   `server/standby.ts:65`, `:78`, `:89-98`. Needs the primary's client key. Gain: arbitrary file writes on the standby's
   machine. Only where `FILES_STANDBY` is used.
 - **[FIXED 2026-11-30: a public origin needs `FILES_OIDC_ISSUER`; dev-idp.ts stays in the image]** **S9. The default OIDC issuer is the development IdP. VERIFIED default, impact SUSPECTED.**
