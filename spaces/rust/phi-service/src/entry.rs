@@ -87,17 +87,7 @@ fn exact(v: &Json, names: &[&str]) -> bool {
 	a.join(",") == b.join(",")
 }
 use phi_json::truthy;
-/// `String(v)`.
-fn js_string(v: &Json) -> String {
-	match v {
-		Json::String(s) => s.clone(),
-		Json::Null => "null".into(),
-		Json::Bool(b) => b.to_string(),
-		Json::Number(n) => phi_json::number_text(*n),
-		Json::Array(a) => a.iter().map(|x| if x.is_null() { String::new() } else { js_string(x) }).collect::<Vec<_>>().join(","),
-		Json::Object(_) => "[object Object]".into(),
-	}
-}
+use phi_core::space::js_string;
 /// `JSON.parse(v)` of what `String(v)` makes of it.
 fn js_parse(v: &Json) -> Option<Json> { parse(&js_string(v)).ok() }
 /// `strictJsonCopy`: plain JSON no deeper than 64 levels.
@@ -146,7 +136,7 @@ fn is_object(v: &Json) -> bool { matches!(v, Json::Object(_)) }
 fn is_string(v: &Json) -> bool { matches!(v, Json::String(_)) }
 fn lt(a: &str, b: &str) -> bool { utf16_cmp(a, b) == Ordering::Less }
 fn num(x: f64) -> Json { Json::Number(x) }
-fn hex(b: &[u8]) -> String { phi_json::hex(b) }
+use phi_json::hex;
 
 // ---- the hybrid clock (src/replication-clock.ts)
 

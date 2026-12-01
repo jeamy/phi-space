@@ -4,6 +4,9 @@ import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFi
 import { dirname } from "node:path";
 import type { Algorithm, Signer } from "./auth.ts";
 
+/** The fingerprint of a public key: the id of its PeerKey. */
+export const keyFingerprint = (publicKey: string): string => createHash("sha256").update(Buffer.from(publicKey, "base64")).digest("hex").slice(0, 32);
+
 export function privateFile(path: string): Buffer {
 	const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
 	try {
@@ -26,5 +29,5 @@ export function loadFileSigner(path: string): Signer & { publicKey: string } {
 	if (algorithm === "ed25519" ? key.asymmetricKeyType !== "ed25519" : key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1") throw new Error("key algorithm mismatch");
 	const der = createPublicKey(key).export({ format: "der", type: "spki" });
 	const publicKey = Buffer.from(algorithm === "ed25519" ? der.subarray(12) : der).toString("base64");
-	return { algorithm, publicKey, keyId: createHash("sha256").update(Buffer.from(publicKey, "base64")).digest("hex").slice(0, 32), sign: data => sign(algorithm === "ed25519" ? null : "sha256", Buffer.from(data), key) };
+	return { algorithm, publicKey, keyId: keyFingerprint(publicKey), sign: data => sign(algorithm === "ed25519" ? null : "sha256", Buffer.from(data), key) };
 }

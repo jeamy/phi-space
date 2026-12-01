@@ -6,14 +6,11 @@ use phi_json::num_of;
 use crate::space::{illegal, exhausted};
 use crate::space::{bytes, error, js_string, truthy, Result, Space};
 use crate::state::Mailbox;
-use phi_json::{hex, obj, Json, Object, FOREVER};
+use phi_json::{hex, obj, Json, Object};
 
 /// `Number.isSafeInteger`.
 fn safe_integer(v: Option<&Json>) -> Option<f64> {
-	match v {
-		Some(Json::Number(x)) if x.trunc() == *x && x.abs() <= FOREVER => Some(*x),
-		_ => None,
-	}
+	phi_json::safe_integer_of(v)
 }
 
 /// `principalId`: the canonical `[peerId, agentId or null]`.
@@ -258,7 +255,7 @@ impl Space {
 		let empty: Vec<(String, Mailbox)> = m
 			.iter()
 			.map(|(k, b)| {
-				let safe = b.bytes.trunc() == b.bytes && b.bytes.abs() <= FOREVER;
+				let safe = phi_json::safe_integer(b.bytes);
 				tally += if safe { b.bytes } else { bytes(&Json::Array(b.events.clone())) } - 2.0;
 				(k.clone(), Mailbox { events: vec![], ..b.clone() })
 			})

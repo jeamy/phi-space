@@ -3,7 +3,7 @@
 //! the key, writes. Every request is one connection, so no authentication outlives its check.
 use phi_json::text;
 use crate::tls::{server_name, TlsIdentity};
-use phi_json::{hex, obj, parse, Json, Object};
+use phi_json::{hex, obj, parse, safe_integer_of as integer, Json, Object};
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::cell::{Cell, RefCell};
@@ -35,7 +35,6 @@ type R<T> = Result<T, RegisterError>;
 fn conflict(m: impl Into<String>) -> RegisterError { RegisterError::Conflict(m.into()) }
 fn failed(e: impl std::fmt::Display) -> RegisterError { RegisterError::Failed(e.to_string()) }
 
-fn integer(v: Option<&Json>) -> Option<f64> { v.and_then(Json::as_f64).filter(|n| n.fract() == 0.0 && n.abs() <= SAFE) }
 fn digest(v: Option<&Json>) -> bool { v.and_then(Json::as_str).is_some_and(phi_json::is_sha256_hex) }
 
 fn barrier(v: &Json, space: &str) -> R<()> {

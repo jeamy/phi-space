@@ -176,19 +176,23 @@ export function withEventSink<H extends StoreHost>(host: H, sink: EventSink): H 
 }
 export type ServiceOptions = { now?: () => number; onError?: (e: unknown) => void; retryMs?: number; meter?: Meter; /** alias or spaceId; omitted: the default space */ space?: string; /** Collapse watch-triggered maintenance runs to at most one per this window. 0 (default) keeps the old every-commit behaviour. Under sustained writes each commit would otherwise cost a full settle+nextExpiry scan. */ watchDebounceMs?: number };
 
+/** The id of a registered space by alias or id, and whether it is the default space. */
+async function registeredId(harness: ServiceHost, space: string, ctx: Context): Promise<{ id: string | undefined; isDefault: boolean }> {
+	const r = await harness.snapshot(Registry, ctx);
+	const id = r?.aliases[space] ?? (r?.spaces[space] ? space : undefined);
+	return { id, isDefault: id !== undefined && id === r?.defaultSpaceId };
+}
 /** Committed state of a space for the background services (the default space even before it is registered). */
 async function snapshotOf(harness: ServiceHost, space: string | undefined, ctx: Context): Promise<Readonly<core.SpaceState> | undefined> {
 	if (space === undefined) return harness.snapshot(Space, ctx);
-	const r = await harness.snapshot(Registry, ctx);
-	const id = r?.aliases[space] ?? (r?.spaces[space] ? space : undefined);
+	const { id, isDefault } = await registeredId(harness, space, ctx);
 	if (id === undefined) return undefined;
-	return id === r?.defaultSpaceId ? harness.snapshot(Space, ctx) : harness.snapshot(NamedSpace, id, ctx);
+	return isDefault ? harness.snapshot(Space, ctx) : harness.snapshot(NamedSpace, id, ctx);
 }
 async function watchOf(harness: ServiceHost, space: string | undefined, ctx: Context) {
 	if (space === undefined) return harness.watchDoc(Space, ctx);
-	const r = await harness.snapshot(Registry, ctx);
-	const id = r?.aliases[space] ?? (r?.spaces[space] ? space : undefined);
-	if (id === undefined || id === r?.defaultSpaceId) return harness.watchDoc(Space, ctx);
+	const { id, isDefault } = await registeredId(harness, space, ctx);
+	if (id === undefined || isDefault) return harness.watchDoc(Space, ctx);
 	return harness.watchDoc(NamedSpace, id, ctx);
 }
 

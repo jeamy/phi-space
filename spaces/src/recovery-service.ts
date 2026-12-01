@@ -1,11 +1,10 @@
 // Out-of-band recovery RPC: a private Unix socket and pinned operator/supervisor signatures.
+import { signatureOf } from "./auth.ts";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, lstatSync } from "node:fs";
-import { dirname } from "node:path";
 import type { Algorithm, Signer } from "./auth.ts";
 import { verifyDetached } from "./grants.ts";
 import { canonicalJson, digestJson } from "./canonical.ts";
-import { serveSpace, socketTransport, type SocketTransport } from "./socket.ts";
+import { privateSocketDir, serveSpace, socketTransport, type SocketTransport } from "./socket.ts";
 import type { Json } from "./core.ts";
 import { RecoveryBlocked } from "./recovery.ts";
 import { RegisterConflict } from "./recovery-register.ts";
@@ -16,9 +15,7 @@ export const recoveryBytes = (call: RecoveryCall) => Buffer.from("phi-spaces/rec
 export type RecoveryHandler = (call: RecoveryCall, role: "operator" | "supervisor" | "host") => Promise<Json>;
 const SUPERVISOR = new Set(["restoreDataSpace", "advanceRestore", "restoreStatus", "releaseRestored", "controlAck"]);
 export async function serveRecovery(o: { path: string; hostId: string; operator: { algorithm: Algorithm; publicKey: string }; supervisor?: () => Promise<{ algorithm: Algorithm; publicKey: string }>; hostKey?: (call: RecoveryCall) => Promise<{ algorithm: Algorithm; publicKey: string } | null>; handle: RecoveryHandler; now?: () => number }) {
-	mkdirSync(dirname(o.path), { recursive: true, mode: 0o700 });
-	const parent = lstatSync(dirname(o.path));
-	if (!parent.isDirectory() || parent.isSymbolicLink() || (parent.mode & 0o077) !== 0) throw new Error("recovery socket directory must be private");
+	privateSocketDir(o.path, "recovery");
 	// A replayed envelope (the same signed call within its validity window) gets the first reply: the handler, with its
 	// fencing, snapshot loads and external CAS, runs once. A retry signs a new call and is judged on its own. Only verified
 	// calls are remembered, so unsigned traffic cannot fill the table.
@@ -49,7 +46,7 @@ export class RecoveryClient {
 	constructor(path: string | (import("./remote.ts").Transport & { close?(): void }), o: { hostId: string; signer: Signer; timeoutMs?: number; now?: () => number }) { this.transport = typeof path === "string" ? socketTransport({ path }) : path; this.o = o; }
 	async call(method: string, args: Json, requestId: string = randomUUID()): Promise<Json> {
 		const now = (this.o.now ?? Date.now)(), call: RecoveryCall = { hostId: this.o.hostId, requestId, method, args, issuedAt: now, expiresAt: now + 60000 };
-		const envelope: SignedRecoveryCall = { call, algorithm: this.o.signer.algorithm, signature: Buffer.from(await this.o.signer.sign(recoveryBytes(call))).toString("base64") };
+		const envelope: SignedRecoveryCall = { call, algorithm: this.o.signer.algorithm, signature: await signatureOf(this.o.signer, recoveryBytes(call)) };
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
 			const reply = JSON.parse(await Promise.race([this.transport.request(JSON.stringify(envelope)), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new RecoveryBlocked("recovery endpoint timed out; query the same recovery id")), this.o.timeoutMs ?? 10000); })]));

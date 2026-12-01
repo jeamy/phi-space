@@ -2,14 +2,10 @@
 import type { RecoveryRegister, RegisterRecord } from "./recovery-register.ts";
 import { RegisterConflict } from "./recovery-register.ts";
 import type { Json } from "./core.ts";
-import { serveSpace, socketTransport, type SocketTransport } from "./socket.ts";
-import { mkdirSync, lstatSync } from "node:fs";
-import { dirname } from "node:path";
+import { privateSocketDir, serveSpace, socketTransport, type SocketTransport } from "./socket.ts";
 
 export async function serveRegister(register: RecoveryRegister, path: string, o: { writable?: boolean; maxFrameBytes?: number } = {}) {
-	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-	const parent = lstatSync(dirname(path));
-	if (!parent.isDirectory() || parent.isSymbolicLink() || (parent.mode & 0o077) !== 0) throw new Error("register socket directory must be private");
+	privateSocketDir(path, "register");
 	return serveSpace({ async handleText(text) {
 		try {
 			const c = JSON.parse(text);

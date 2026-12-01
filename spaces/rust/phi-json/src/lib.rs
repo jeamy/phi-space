@@ -365,6 +365,10 @@ pub fn utf16_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 }
 /// `Number.isSafeInteger`.
 pub fn safe_integer(n: f64) -> bool { n.trunc() == n && n.abs() <= FOREVER }
+/// The number of `v` when it is one and `Number.isSafeInteger` holds.
+pub fn safe_integer_of(v: Option<&Json>) -> Option<f64> { v.and_then(Json::as_f64).filter(|n| safe_integer(*n)) }
+/// `Number.isSafeInteger(n) && n >= 0`.
+pub fn non_negative_safe(n: f64) -> bool { safe_integer(n) && n >= 0.0 }
 /// The hex SHA-256 form: 64 lowercase hex digits.
 pub fn is_sha256_hex(h: &str) -> bool { h.len() == 64 && h.bytes().all(|b| matches!(b, b'a'..=b'f' | b'0'..=b'9')) }
 

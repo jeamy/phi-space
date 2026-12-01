@@ -16,7 +16,7 @@ import { PrimarySyncJournal, PrimarySyncBlocked, primarySyncStorage, recoverPrim
 import { assertQuarantine, assertSyncPrimary, assertSyncStandby, installAdmittedPermit } from "./replica-control.ts";
 import { replicaSyncHandler, signedReplicaPeer, StandbyRefused, type ReplicaPin } from "./replica-transport.ts";
 import { latestReplicaConfigNotice, signReplicaConfigNotice, type SignedReplicaConfigNotice } from "./replica-notice.ts";
-import { serveSpace, socketTransport } from "./socket.ts";
+import { bareIp, serveSpace, socketTransport } from "./socket.ts";
 import { createSpace, listSpaces } from "./spaces.ts";
 
 export type SyncSpaceConfig = {
@@ -73,7 +73,7 @@ export async function openSyncSpace(o: {
 	const role = () => journal.config.primaryReplica === o.hostId ? "primary" as const : journal.config.standbyReplica === o.hostId ? "standby" as const : "excluded" as const;
 	const ips = new Set(c.peers.map(p => p.ip)), transports: Array<ReturnType<typeof socketTransport>> = [];
 	const listener = await serveSpace({ handleText: replicaSyncHandler({ journal: () => journal, signer: o.signer, self: o.hostId, remotes: c.peers, assertQuarantine: assertQuarantine(o.external, o.hostId, c.spaceId), now }) },
-		{ listen: { host: o.bindIp, port: c.port }, connection: s => ips.has(String(s.remoteAddress).replace(/^::ffff:/, "")) ? {} : null, maxConnections: 4, maxFrameBytes: 1 << 20 });
+		{ listen: { host: o.bindIp, port: c.port }, connection: s => ips.has(bareIp(String(s.remoteAddress))) ? {} : null, maxConnections: 4, maxFrameBytes: 1 << 20 });
 	let harness: ClosableStoreHost | undefined, stopGuard: (() => void) | undefined, poisoned: { revision: number; hash: string } | null = null, sealedListener: (() => void) | undefined;
 	const assert = assertSyncPrimary(o.external, o.hostId, journal), harnessPath = join(c.dir, "harness.sqlite");
 	let peer: ReturnType<typeof signedReplicaPeer> | null | undefined;

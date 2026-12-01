@@ -8,10 +8,21 @@
 // concurrently; the reply carries the id of its call. A frame over the limit is a protocol violation and ends the
 // connection (4.2: frame limit, connection limit, idle limit).
 import net from "node:net";
-import { chmodSync, lstatSync, unlinkSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, unlinkSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Connection, SpaceService } from "./service.ts";
 import type { Transport } from "./remote.ts";
 import { DEFAULT_LIMITS } from "./core.ts";
+
+/** An IPv4 peer address without the IPv6 mapping prefix a dual-stack socket reports (`::ffff:10.0.0.1`). */
+export const bareIp = (ip: string): string => ip.replace(/^::ffff:/i, "");
+
+/** Creates the directory of a unix socket private to this user, and refuses one that is a link or reachable by others. */
+export function privateSocketDir(path: string, what: string): void {
+	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+	const parent = lstatSync(dirname(path));
+	if (!parent.isDirectory() || parent.isSymbolicLink() || (parent.mode & 0o077) !== 0) throw new Error(`${what} socket directory must be private`);
+}
 /** A connection the server turned away: not an internal error. */
 const REFUSED = new Error("refused");
 const MAX_QUEUED_FRAMES = 4;

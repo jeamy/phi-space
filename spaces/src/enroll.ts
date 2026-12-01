@@ -30,6 +30,7 @@ import {NamedSpace} from "./spaces.ts";
 import { verifySignature, type Algorithm, type AuthState, type Challenge, type KeyDirectory, type PeerKeyRec, CHALLENGE_TTL_MS } from "./auth.ts";
 import type { Connection, Reply } from "./service.ts";
 import type { Json } from "./core.ts";
+import { keyFingerprint } from "./keys.ts";
 
 export const CONTROL_SPACE = "control";
 /** The control space of a host, if it has one. */
@@ -63,8 +64,7 @@ export const newEnrollToken = (): string => randomBytes(32).toString("base64url"
 export const hashToken = (token: string): string => createHash("sha256").update(token, "utf8").digest("hex");
 /** What the QR code carries: endpoint, control space and the token. The token is secret; never log this. */
 export const enrollQr = (o: { endpoint: string; controlSpaceId: string; token: string }): string => JSON.stringify({ v: 1, endpoint: o.endpoint, space: o.controlSpaceId, token: o.token });
-/** The fingerprint of a public key: the id of its PeerKey. */
-export const keyFingerprint = (publicKey: string): string => createHash("sha256").update(Buffer.from(publicKey, "base64")).digest("hex").slice(0, 32);
+export { keyFingerprint };
 
 async function control(host: Host, ctx: Context, now: number): Promise<{ spaceId: string; alias: string }> {
 	const known = await findControlSpace(host, ctx);
