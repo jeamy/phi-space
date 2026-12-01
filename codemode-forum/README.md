@@ -465,10 +465,16 @@ npm --prefix codemode-forum run docker:image:rust && npm --prefix codemode-forum
 `FORUM_SPACE_SERVER` names the binary (relative to `codemode-forum/`); one that is not there ends the start, it never
 falls back. `docker/docker-compose.rust.yml` lays the binary over the space container. big and nano run only the Rust
 implementation (R-D12), so the scripts for a server are `docker:nano:rust:up` (space and checker) and `docker:big:up`
-(web, agents, model, sources; `FORUM_DOCKER_SPACE` names nano's space); `docker:nano:up` refuses. Since 2026-11-27 the forum runs
+(web, agents, model, sources, link); `docker:nano:up` refuses. Since 2026-11-27 the forum runs
 on them (phase 3 of docs/forum-seite-plan-2026-11-26.en.md, models off): the space and checker on nano on
 127.0.0.1:4180, reached from big through the user unit `forum-nano-tunnel` (`docker/forum-nano-tunnel.service`); web,
-agents, model and sources on big on the host network (`docker/docker-compose.hostnet.yml`, the page on 127.0.0.1:4100)
+agents, model and sources on big on the forum's own bridge network (`docker/docker-compose.big.yml`, the page on
+127.0.0.1:4100). Rootless Docker keeps that network from big's loopback, so the container `link` (`docker/link.sh`,
+image `phi-spaces-forum:link`) forwards the two ports the roles need there, the space's tunnel and FILES' agent port,
+over one SSH connection to big itself. Its key, in `FORUM_LINK_KEYS` with the host's `known_hosts`, may only forward to
+these ports (`restrict,port-forwarding,permitopen="127.0.0.1:4180",permitopen="127.0.0.1:4210",command="/bin/false"`
+in `authorized_keys`); `FORUM_LINK_TARGET` is the host's sshd as `user@IPv4:port`. web believes x-forwarded-for from
+the network's gateway (`FORUM_PROXY_PEERS`). Until 2026-12-01 these roles shared the host network. The page sits
 behind the nginx site `https://codeforum.eibrain.org` (`docker/nginx-codeforum.conf`); the sign-in at
 `https://id.eibrain.org`, Keycloak in the compose project `phi-idp` on big (`idp/server.sh`, `idp/nginx-id.conf`,
 idp/README.md "On big"). The daily backup is `deploy/forum-backup.sh` with its systemd units on both hosts (the

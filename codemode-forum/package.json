@@ -23,6 +23,7 @@
     "export": "node --no-warnings --experimental-strip-types server/export-plan.ts",
     "docker:test": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml --profile test run --rm --build codemode-forum-test",
     "docker:image": "docker build --network host -f docker/Dockerfile --target production -t phi-spaces-forum:prod ..",
+    "docker:image:link": "docker build --network host -f docker/Dockerfile --target link -t phi-spaces-forum:link ..",
     "docker:image:python": "docker build --network host -f docker/Dockerfile --target python -t phi-spaces-forum:python ..",
     "docker:local:up": "NANO_CPUS=${NANO_CPUS:-2} PORT=${PORT:-4110} FORUM_SPACE_BIND=127.0.0.1 FORUM_SPACE_PORT=4190 docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -p phi-spaces-forum-local --profile nano --profile big up -d --no-build",
     "docker:local:down": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -p phi-spaces-forum-local --profile nano --profile big down",
@@ -37,9 +38,9 @@
     "docker:nano:rust:down": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.rust.yml --profile nano down",
     "docker:nano:compact": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.rust.yml --profile nano stop space && docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.rust.yml --profile nano run --rm --no-deps space node --no-warnings --experimental-strip-types server/compact-store.ts /data/forum-space.sqlite; docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.rust.yml --profile nano up -d --no-build",
     "docker:nano:rust:logs": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.rust.yml --profile nano logs -f",
-    "docker:big:up": "npm run docker:image && docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.hostnet.yml --profile big up -d --no-build",
-    "docker:big:down": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.hostnet.yml --profile big down",
-    "docker:big:logs": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.hostnet.yml --profile big logs -f"
+    "docker:big:up": "npm run docker:image && npm run docker:image:link && docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.big.yml --profile big up -d --no-build",
+    "docker:big:down": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.big.yml --profile big down",
+    "docker:big:logs": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.big.yml --profile big logs -f"
   },
   "dependencies": {
     "@earendil-works/pi-codemode": "1.6.1",

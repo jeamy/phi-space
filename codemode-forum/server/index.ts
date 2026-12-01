@@ -40,11 +40,21 @@ export const mdName = (asked: string | null, block: string) => (asked && /^[\p{L
 export const attachment = (name: string) => `attachment; filename="${name.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/"/g, "") || "plan.md"}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 const ID = /^[a-zA-Z0-9._-]{1,48}$/;
 
-/** The client address (its quota key, addressKey): behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer. */
-function clientIp(req: http.IncomingMessage): string {
+/** Peers whose x-forwarded-for is believed besides the loopback: FORUM_PROXY_PEERS, exact addresses separated by commas.
+ *  On big the page is published from a bridge network, so the reverse proxy's connections arrive from the network's
+ *  gateway (docker/docker-compose.big.yml), never from the loopback. */
+const PROXY_PEERS = new Set((process.env.FORUM_PROXY_PEERS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+
+/** Whether `peer` is the reverse proxy in front: the loopback, or one of `proxyPeers`. */
+export function isProxyPeer(peer: string, proxyPeers: ReadonlySet<string> = PROXY_PEERS): boolean {
+	return /^(127\.|::1$|::ffff:127\.)/.test(peer) || proxyPeers.has(peer.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, ""));
+}
+
+/** The client address (its quota key, addressKey): behind the reverse proxy (isProxyPeer) the last x-forwarded-for hop, else the peer. */
+export function clientIp(req: Pick<http.IncomingMessage, "socket" | "headers">, proxyPeers: ReadonlySet<string> = PROXY_PEERS): string {
 	const peer = req.socket.remoteAddress ?? "local";
 	const xff = req.headers["x-forwarded-for"];
-	if (!/^(127\.|::1$|::ffff:127\.)/.test(peer) || typeof xff !== "string" || !xff.trim()) return addressKey(peer);
+	if (!isProxyPeer(peer, proxyPeers) || typeof xff !== "string" || !xff.trim()) return addressKey(peer);
 	return addressKey(xff.split(",").at(-1)!.trim() || peer);
 }
 

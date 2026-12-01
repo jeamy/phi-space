@@ -119,3 +119,11 @@ RUN chmod -R a+rX,go-w /opt/forum-python && mkdir /run/python && chown node:node
 # (docker-compose.yml starts it as the container's root with three capabilities; started otherwise it refuses to run)
 USER node
 CMD ["node", "--no-warnings", "--experimental-strip-types", "python-worker.ts"]
+
+# ---- link: the tunnel of the roles on big (docker-compose.big.yml, docker/link.sh) ----
+# From the bare Node image (no Node is used): an SSH client and the script, nothing of the forum. It runs as the
+# container's root, which under rootless Docker is the account Docker runs as; the key in /keys must be that account's.
+FROM ${NODE_IMAGE} AS link
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client && rm -rf /var/lib/apt/lists/*
+COPY --chmod=755 codemode-forum/docker/link.sh /usr/local/bin/forum-link
+ENTRYPOINT ["/usr/local/bin/forum-link"]
