@@ -35,7 +35,7 @@ repository.**
    A room member or a model steered by a source can run script in every viewer's session, administrators included. The
    app pages have no Content-Security-Policy. Reproduced with the renderer, not in a browser. (3.3; also 3.1, findings 4.1 to 4.3:
    a `javascript:` link bypass and images from any https host)
-2. **[FIXED 2026-11-30; deployed 2026-12-01 in the Rust servers of FORUM, FILES and the mmo world, not yet in the accounts, codemode and help Spaces]** **One frame blocks a Rust space server for about a minute.** A JSON object with many array-index keys is built in
+2. **[FIXED 2026-11-30, deployed 2026-12-01 in every Rust Space server on big and nano]** **One frame blocks a Rust space server for about a minute.** A JSON object with many array-index keys is built in
    quadratic time (`spaces/rust/phi-json/src/lib.rs:59-83`). The frame is parsed before any identity or rate check, on the
    thread that owns the store. Measured: 58 to 72 s for 256 KiB. (1.2, S1)
 3. **[FIXED 2026-11-30; no federation host runs on big or nano]** **A paired admin can write any entry type into the control Space** by naming `Command` as the type and adding
@@ -91,9 +91,10 @@ stage 2: rights inside an application, stage 3: operation, stage 4: clean-up). A
 
 Deployed on 2026-12-01 (commits `604d8ea` to `aefe9a4`, the backup fix `73f0234`): on nano FORUM's space, checker,
 sandbox and pdf; on big FORUM's web, agents, model and sources, FILES, every spaces-mmo container of the world, and the
-web containers of codemode-chat and the help site (the Markdown renderer). Not recreated, because only the core changed
-for them: the accounts Space of spaces-mmo, codemode-chat's Space and the help site's swarm Spaces, the arena, and the
-codemode roles other than web. The new mmo backup gave its copies to a mapped uid under rootless Docker and failed
+web containers of codemode-chat and the help site (the Markdown renderer). The Spaces whose only change is the core
+followed at 15:22 UTC (images of `2281d6a`): on nano the accounts Space of spaces-mmo, codemode-chat's Space and the
+help site's swarm Space, on big the help site's swarm Space. Not recreated: the arena and the codemode roles other
+than web, which have no change of their own. The new mmo backup gave its copies to a mapped uid under rootless Docker and failed
 on both servers once (05:00 UTC); `73f0234` fixed it, and both ran by hand afterwards.
 
 Done, with tests:
