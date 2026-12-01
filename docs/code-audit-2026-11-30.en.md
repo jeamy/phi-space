@@ -177,7 +177,10 @@ Decided 2026-12-01: the spaces-mmo backups stay unencrypted (the person). An off
   (`tests/text-input.test.ts`). Still open of 3.6: the snapshot walk's time and directory bounds, the PDF part size,
   the git grep cap, the remote cache, the search's idle timeout, `PlanCompare` in `outcome` (oldest 200).
 
-Open: stage 4.
+- Stage 4, first part (2026-12-01): the nine unused classes of `spaces-mmo/client/styles.css`, the double `find` in
+  `chosenOf`.
+
+Open: the rest of stage 4.
 
 Needs a decision:
 - Finding 6 (model budget per speaker, prompt injection) and finding 11 (settlement vote): game rules, and both change
@@ -2661,7 +2664,7 @@ Read-only. Paths under `codemode-forum/server/` unless named. Regex timings and 
 
 ### Optimization
 
-- **`writeVersion` reruns `build` (and so `cleanText`) on every retry.** `plandoc.ts:86-103`: each `UniqueConflict` re-reads the head (up to 2000 `PlanDoc`s) and rebuilds every 150 ms for up to 20 s. With the quadratic `cleanText` (3.4) one busy document multiplies the stall. Clean the texts once before the loop. VERIFIED.
+- **[NO CHANGE 2026-12-01: `cleanText` is linear since 2026-11-30, so a retry costs little; cleaning once would rely on `cleanText` being idempotent]** **`writeVersion` reruns `build` (and so `cleanText`) on every retry.** `plandoc.ts:86-103`: each `UniqueConflict` re-reads the head (up to 2000 `PlanDoc`s) and rebuilds every 150 ms for up to 20 s. With the quadratic `cleanText` (3.4) one busy document multiplies the stall. Clean the texts once before the loop. VERIFIED.
 - **`walkFolders` reads every file whole to learn its kind** (`files.ts:182`), images and archives included, and counts them toward the 64 MB. A range read of the first bytes would do for the non-text kinds. VERIFIED.
 - **`search` on a files/docs pack scans the whole copy per question** (`sources.ts:124-136`: every file split into lines and lower-cased each time). With the per-quote loop of 3.4 (about 1500 quotes) that is 1500 × up to 4 MB in the sources process. Cache the lower-cased lines per pack. VERIFIED (code), cost not timed.
 - **`fetchRemote` starts a full directory walk every 250 ms without waiting for the last** (`remote.ts:114`); on a large repository the walks overlap. VERIFIED.
@@ -2680,11 +2683,11 @@ Read-only. Paths under `codemode-forum/server/` unless named. Regex timings and 
 
 ### Dead code
 
-- **spaces-mmo `client/styles.css`: nine classes no code uses. VERIFIED** (rg for each of the 252 class names over `client`, `app`, `shared`, `server`, `rust/mmo-web/src`, `worlds/*/*.ts`; dynamic names `sheet-${…}`, `rank-${…}`, `admin-src--${…}` resolved by hand). Script and list: scratchpad `audit3/css-unused.txt`.
+- **[FIXED 2026-12-01: the rules removed, the comment on `.rail-bar` too]** **spaces-mmo `client/styles.css`: nine classes no code uses. VERIFIED** (rg for each of the 252 class names over `client`, `app`, `shared`, `server`, `rust/mmo-web/src`, `worlds/*/*.ts`; dynamic names `sheet-${…}`, `rank-${…}`, `admin-src--${…}` resolved by hand). Script and list: scratchpad `audit3/css-unused.txt`.
   - `.bar-tools` (`:91`), `.help-btn` and `.help-btn[aria-expanded]` (`:153-154`, also in `:272`), `.bar-more` (`:272`), `.side-top` (`:203`), `.log-head` and `.log-head .log-filter` (`:316-317`), `.chat-tabs`, `.chat-tabs button…`, `.chat-tab`, `.chat-tab > button…`, `.chat-tabs .chat-close` (`:318-323`), `.chat-dot` (`:325`).
   - `.rail-bar` appears only in a comment (`:349`); the comment describes a bar that no longer exists.
   - Used, though no literal shows it: `.sheet-half`/`.sheet-full` (`Sheet.tsx:97`), `.rank-0`/`.rank-2` (`App.tsx:1465-1466`, `Todo.rank` 0-2), `.admin-src--space` (`AdminPanel.tsx:173`).
-- `codemode-forum/server/export.ts:76` computes `accepts.find(...)` twice in one expression.
+- **[FIXED 2026-12-01]** `codemode-forum/server/export.ts:76` computes `accepts.find(...)` twice in one expression.
 - `scripts.ts:121` `LATE_MS.python` 150 s is used only when `askScript` runs Python; fine. Nothing else dead found in `scripts.ts`, `remote.ts`, `plantask.ts`.
 
 ### Not read

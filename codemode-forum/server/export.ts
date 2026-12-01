@@ -73,7 +73,7 @@ export async function chosenOf(space: SpaceLike, session: string, blockId: strin
 	const result = newest((await space.readAll({ type: "PlanResult", fields: { session, blockId } }, { limit: 20 })).map((e) => e.fields as unknown as PlanResult));
 	// a person's word after the run's result is the newer word; before it, the run's result took it into account
 	if (person && (!result || person.ts > result.ts)) return { table: person.table as TableId, version: person.version, how: "person", accept: person };
-	if (result) return { table: result.table, version: result.version, how: "result", ...(accepts.find((a) => a.table === result.table && a.version === result.version) ? { accept: accepts.find((a) => a.table === result.table && a.version === result.version)! } : {}) };
+	if (result) { const accept = accepts.find((a) => a.table === result.table && a.version === result.version); return { table: result.table, version: result.version, how: "result", ...(accept ? { accept } : {}) }; }
 	const majority = newest(accepts);
 	if (majority) return { table: majority.table as TableId, version: majority.version, how: majority.by === "person" ? "person" : "majority", accept: majority };
 	for (const table of shown ? [shown, shown === "A" ? "B" : "A"] as const : ["B", "A"] as const) {

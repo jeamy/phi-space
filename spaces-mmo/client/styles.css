@@ -88,7 +88,6 @@ a { color: var(--accent); }
 /* the safe-area insets keep the content out of a notch and the rounded corners (app/layout.tsx: viewport-fit=cover) */
 .bar { display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); background: var(--header-bg); backdrop-filter: blur(16px); flex-wrap: wrap; }
 .bar { position: relative; }
-.bar-tools { display: flex; align-items: center; gap: 12px; }
 .bar .short { display: none; }
 .bar .title { color: var(--text-strong); font-size: 16px; font-weight: 760; letter-spacing: 0.08em; }
 .bar .spacer { flex: 1; }
@@ -150,8 +149,6 @@ a { color: var(--accent); }
 .cell-menu .menu-note { padding: 6px 10px 8px; max-width: 260px; font-size: max(12px, var(--min-font)); color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 
 /* the help sidebar (opened by the "?" in the header bar), after the phi-spaces help systems */
-.help-btn { width: 28px; height: 28px; padding: 0; border-radius: 50%; font-weight: 700; line-height: 1; }
-.help-btn[aria-expanded="true"] { background: var(--accent-fill); color: var(--accent-ink); border-color: transparent; }
 aside.help { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(440px, 100vw); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line-strong); box-shadow: 6px 0 28px rgba(0,0,0,.35); }
 .help-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .help-head .spacer { flex: 1; }
@@ -200,7 +197,6 @@ aside.help { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: mi
 .help-body table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: max(13px, var(--min-font)); display: block; overflow-x: auto; }
 .help-body th, .help-body td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .help-body th { color: var(--muted); font-weight: 600; font-size: max(12px, var(--min-font)); }
-.side-top { display: grid; gap: 8px; max-height: 45vh; overflow-y: auto; }
 .trade-form { display: grid; gap: 6px; }
 .trade-form label { display: grid; gap: 2px; font: 600 max(11px, var(--min-font))/1.4 var(--font-mono); color: var(--muted); }
 .trade-form select, .trade select { background: var(--surface); color: var(--text-strong); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: 600 max(12px, var(--min-font))/1.2 var(--font-mono); }
@@ -269,8 +265,7 @@ button.link:hover { transform: none; text-decoration: underline; }
   .touchpad button:active { background: var(--accent); color: var(--accent-ink); }
   .touchpad .touchpad-act { border-radius: 50%; font-size: 18px; }
   /* fingers need larger targets than a mouse: about 40 px */
-  .map-zoom button, .renderer-tabs button, .help-btn, .bar-more { min-width: 40px; min-height: 40px; }
-  .help-btn { width: 40px; height: 40px; }
+  .map-zoom button, .renderer-tabs button { min-width: 40px; min-height: 40px; }
   .things button, .atlas-toggle { min-height: 36px; }
   .cell-menu button { padding: 11px 12px; }
 }
@@ -313,16 +308,7 @@ img.icon { image-rendering: pixelated; display: inline-block; vertical-align: mi
 .admin-msg { font-size: max(12px, var(--min-font)); margin: 0; }
 
 /* chat between players (client/ChatPanel.tsx): tabs beside the log, a talk, the overview */
-.log-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-self: end; min-width: 0; }
-.log-head .log-filter { align-self: auto; }
-.chat-tabs { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
-.chat-tabs button { padding: 4px 9px; font-size: max(12px, var(--min-font)); border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; }
-.chat-tabs button[aria-selected="true"] { background: var(--accent-fill); color: var(--accent-ink); border-color: transparent; }
-.chat-tab { display: inline-flex; align-items: center; }
-.chat-tab > button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-tabs .chat-close { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; padding: 4px 6px; color: var(--muted); }
 .chat-count { font: 700 max(10px, var(--min-font))/1 var(--font-mono); background: var(--danger); color: #fff; border-radius: 999px; padding: 2px 5px; }
-.chat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); display: inline-block; }
 .chat-log .chat-mine { color: color-mix(in srgb, var(--accent) 75%, var(--text)); }
 .chat-time { color: var(--muted); font-size: max(11px, var(--min-font)); }
 .chat-report { font-size: max(11px, var(--min-font)); margin-left: 8px; opacity: .7; }
@@ -346,7 +332,7 @@ img.icon { image-rendering: pixelated; display: inline-block; vertical-align: mi
 .name-link:hover { transform: none; color: var(--accent); }
 
 /* A phone, and a tablet held upright (client/useShell.ts): the page never scrolls. The map fills the screen, a sheet lies over it
-   (.sheet), on a phone on its side a fixed bar beside it (.rail-bar). Fingers need 44 px; 16 px in a field, or iOS zooms the page. */
+   (.sheet). Fingers need 44 px; 16 px in a field, or iOS zooms the page. */
 html { -webkit-tap-highlight-color: transparent; }
 html.page-held, html.page-held body { overflow: hidden; overscroll-behavior: none; height: 100%; }
 html.page-held body { position: fixed; inset: 0; width: 100%; touch-action: manipulation; }
