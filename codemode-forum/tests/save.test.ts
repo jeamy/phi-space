@@ -182,6 +182,10 @@ test("Ergebnis übernehmen: one step accepts, saves and is downloaded; again it 
 	assert.equal(unlinked.status, 200, JSON.stringify(unlinked.body));
 	assert.deepEqual([unlinked.body.version, unlinked.body.table, unlinked.body.notLinked, unlinked.body.saved], [1, "A", true, undefined]);
 	assert.deepEqual(await accepts(lone), [1]);
+	// a newer word replaces the table's older one: the reads take a table's first few (code audit 3.6)
+	await version(lone, loneBlock, { changes: [{ sectionId: "s1", text: "Show the night sky." }] });
+	assert.equal((await post(srv.url, `/api/rooms/${lone}/adopt`, { blockId: loneBlock })).body.version, 2);
+	assert.deepEqual(await accepts(lone), [2]);
 
 	const id = room(), agent = `room-${id}`;
 	await until("the sources process to offer spaces-files", async () => (await getJson(srv.url, `/api/rooms/${id}/link`)).files);

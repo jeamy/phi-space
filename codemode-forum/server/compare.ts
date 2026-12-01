@@ -11,6 +11,7 @@
 // A model sees the documents as X and Y, without table or author; which table is X changes from model to model (by its
 // name at the table), so a liking for the first one cancels out.
 import type { SpaceLike } from "phi-spaces";
+import { verdictOf } from "./keyword.ts";
 
 export type TableId = "A" | "B";
 export const other = (t: TableId): TableId => (t === "A" ? "B" : "A");
@@ -37,7 +38,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd
  *  point that names no section of the one and of the other is none. Throws when it prefers neither. */
 export function parseCompare(text: string, side: { X: TableId; Y: TableId }, docs: Record<TableId, Sections>): Pick<PlanCompare, "prefer" | "criteria" | "points"> {
 	const body = text.replace(/\r\n/g, "\n"), to = (l: string) => side[l.toUpperCase() as "X" | "Y"];
-	const pref = /^\W*PREFER\s*:?\s*\**\s*(X|Y)\b/im.exec(body)?.[1];
+	const pref = verdictOf(body, "PREFER", ["X", "Y"], true);
 	if (!pref) throw new Error("the comparison prefers neither: its first line is PREFER: X or PREFER: Y");
 	const criteria: PlanCompare["criteria"] = [], points: Point[] = [];
 	const find = (t: TableId, title: string) => docs[t].find((s) => s.title.toLowerCase() === title.trim().toLowerCase());

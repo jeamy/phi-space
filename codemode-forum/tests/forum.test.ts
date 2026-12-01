@@ -279,6 +279,22 @@ test("an outline nobody can use is asked for again, and a section too long is cu
 	} finally { await srv.close(); }
 });
 
+test("an answer longer than one result entry holds is a failed call, booked once and not paid again", async () => {
+	const srv = await startServer();
+	try {
+		const id = room("huge");
+		await task(srv.url, id);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 50_000 })).status, 200);
+		await ended(srv.url, id, 40_000);
+		const space = srv.stack.space, count = (kind: string) => space.count({ type: "FakeCall", fields: { session: id, kind } });
+		assert.equal(await count("huge"), 1);
+		// every call a fake answered is booked: before, the refused result took its Spend along and the call was made again
+		const paid = (await space.readAll({ type: "Spend", fields: { session: id } }, { limit: 500 })).length;
+		const calls = (await space.readAll({ type: "FakeCall", fields: { session: id } }, { limit: 500 })).length;
+		assert.equal(paid, calls);
+	} finally { await srv.close(); }
+});
+
 test("a section someone else revised while the model wrote is not overwritten: the model writes again, on the newer text", async () => {
 	const srv = await startServer();
 	try {

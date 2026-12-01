@@ -23,7 +23,10 @@ export type SectionRef = { sectionId: string; rev: number; title: string; hash: 
 	origin?: string };
 export type PlanDoc = { session: string; blockId: string; table: string; version: number; slot: string;
 	/** Who made this version, and which sections it changed. */
-	author: string; model: string; changed: string[]; sections: SectionRef[]; bytes: number; ts: number };
+	author: string; model: string; changed: string[]; sections: SectionRef[]; bytes: number; ts: number;
+	/** The highest section number given so far (`s<n>`), removed sections included: a removed id is never given again,
+	 *  its revisions still hold their slots (code audit 3.6). Missing in versions written before. */
+	lastId?: number };
 export type PlanSection = { session: string; blockId: string; table: string; sectionId: string; rev: number; base: number; slot: string; title: string; text: string; hash: string; author: string; model: string; origin?: string; ts: number };
 /** A document with its texts. */
 export type FullDoc = Omit<PlanDoc, "sections"> & { sections: Array<SectionRef & { text: string }> };
@@ -47,13 +50,29 @@ const bytesOf = (s: string) => Buffer.byteLength(s, "utf8");
 const hashOf = (title: string, text: string) => createHash("sha256").update(`${title}\n\n${text}`).digest("hex").slice(0, 16);
 const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** A short id for a new section, unique in its document. */
-const newId = (taken: Set<string>) => { for (let n = taken.size + 1; ; n++) { const id = `s${n}`; if (!taken.has(id)) { taken.add(id); return id; } } };
+/** The number of a section id `s<n>`, 0 for any other. */
+const idNumber = (id: string) => (/^s[1-9][0-9]{0,8}$/.test(id) ? Number(id.slice(1)) : 0);
+/** The highest section number a document has given: its own record, or for a document written before that record, the
+ *  highest id of all its versions. */
+export async function lastIdOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, head: PlanDoc | null): Promise<number> {
+	if (!head) return 0;
+	if (head.lastId !== undefined) return head.lastId;
+	let n = 0;
+	for (const v of await versionsOf(space, d)) for (const s of v.sections) n = Math.max(n, idNumber(s.sectionId));
+	return n;
+}
 
 /** A title as the document keeps it: one line, no heading marks. */
 export const cleanTitle = (t: string) => t.replace(/\s+/g, " ").replace(/^#+\s*/, "").trim();
 /** A section's text as the document keeps it. */
-export const cleanText = (t: string) => t.replace(/\r\n/g, "\n").replace(/[ \t]+\n/g, "\n").trim();
+export const cleanText = (t: string) => t.replace(/\r\n/g, "\n").split("\n").map(blanksOffEnd).join("\n").trim();
+/** A line without the spaces and tabs at its end, by a scan from the end: `/[ \t]+\n/g` took quadratic time on a long
+ *  run of blanks (code audit 3.4, 64,000 blanks 3.4 s in the web process). */
+export function blanksOffEnd(line: string): string {
+	let end = line.length;
+	while (end > 0 && (line.charCodeAt(end - 1) === 32 || line.charCodeAt(end - 1) === 9)) end--;
+	return end === line.length ? line : line.slice(0, end);
+}
 
 /** The versions a table's document has (their numbers, oldest first, with who made each and what it changed). */
 export async function versionsOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, txn: string | null = null): Promise<PlanDoc[]> {
@@ -85,7 +104,7 @@ export const renderMarkdown = (doc: FullDoc, title?: string): string => [...(tit
 export async function writeVersion(space: SpaceLike, txn: string, ttl: number, d: { session: string; blockId: string; table: string }, who: Writer, r: Revision, waitMs = 20_000): Promise<PlanDoc> {
 	for (const end = Date.now() + waitMs; ; ) {
 		const head = await headOf(space, d);
-		const next = build(d, who, head, r);
+		const next = build(d, who, head, r, await lastIdOf(space, d, head));
 		// stale before anything is written: the section's newest revision is not the one the change was written against
 		for (const c of r.changes) {
 			if (!c.sectionId) continue;
@@ -115,10 +134,12 @@ export async function writeVersion(space: SpaceLike, txn: string, ttl: number, d
 }
 
 /** The next version from the head and a revision: the document entry and the section entries to write. */
-function build(d: { session: string; blockId: string; table: string }, who: Writer, head: PlanDoc | null, r: Revision): { doc: PlanDoc; sections: PlanSection[] } {
+function build(d: { session: string; blockId: string; table: string }, who: Writer, head: PlanDoc | null, r: Revision, lastId = 0): { doc: PlanDoc; sections: PlanSection[] } {
 	const refs = new Map((head?.sections ?? []).map((s) => [s.sectionId, s]));
 	let order = (head?.sections ?? []).map((s) => s.sectionId);
 	const taken = new Set(order), written: PlanSection[] = [], ts = Date.now();
+	for (const id of order) lastId = Math.max(lastId, idNumber(id));
+	const newId = () => { for (;;) { const id = `s${++lastId}`; if (!taken.has(id)) { taken.add(id); return id; } } };
 	for (const id of r.remove ?? []) { if (!refs.has(id)) throw new DocRefused(`unknown section ${id}`); refs.delete(id); order = order.filter((x) => x !== id); }
 	for (const c of r.changes) {
 		const old = c.sectionId ? refs.get(c.sectionId) : undefined;
@@ -127,7 +148,7 @@ function build(d: { session: string; blockId: string; table: string }, who: Writ
 		if (!title) throw new DocRefused("a section needs a title");
 		if (title.length > DOC_LIMITS.title) throw new DocRefused(`a section title has at most ${DOC_LIMITS.title} characters`);
 		if (bytesOf(text) > DOC_LIMITS.sectionBytes) throw new DocRefused(`section "${title}" has ${bytesOf(text)} bytes; a section holds at most ${DOC_LIMITS.sectionBytes}`);
-		const sectionId = old?.sectionId ?? newId(taken), base = old?.rev ?? 0, hash = hashOf(title, text);
+		const sectionId = old?.sectionId ?? newId(), base = old?.rev ?? 0, hash = hashOf(title, text);
 		if (old && old.hash === hash) continue; // nothing changed: no new revision
 		written.push({ ...key(d), sectionId, rev: base + 1, base, slot: `${d.blockId}:${d.table}:${sectionId}:${base}`, title, text, hash, author: who.author, model: who.model, ...(c.origin ? { origin: c.origin } : {}), ts });
 		refs.set(sectionId, { sectionId, rev: base + 1, title, hash, bytes: bytesOf(text), author: who.author, model: who.model, ...(c.origin ? { origin: c.origin } : {}) });
@@ -148,5 +169,5 @@ function build(d: { session: string; blockId: string; table: string }, who: Writ
 	const bytes = sections.reduce((n, s) => n + s.bytes + bytesOf(s.title) + 6, 0);
 	if (bytes > DOC_LIMITS.docBytes) throw new DocRefused(`the document would have ${bytes} bytes; it holds at most ${DOC_LIMITS.docBytes}`);
 	const version = (head?.version ?? 0) + 1;
-	return { doc: { ...key(d), version, slot: `${d.blockId}:${d.table}:${version}`, author: who.author, model: who.model, changed: written.map((s) => s.sectionId), sections, bytes, ts }, sections: written };
+	return { doc: { ...key(d), version, slot: `${d.blockId}:${d.table}:${version}`, author: who.author, model: who.model, changed: written.map((s) => s.sectionId), sections, bytes, ts, lastId }, sections: written };
 }

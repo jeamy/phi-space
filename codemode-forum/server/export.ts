@@ -172,13 +172,37 @@ export async function exportPlan(space: SpaceLike, session: string, blockId: str
 	return { markdown: `${plan}\n${out.join("\n")}`, plan, chosen, doc };
 }
 
+/** `text` without a closing rule, as `/\n*-{3,}\s*$/` took it off, in linear time (that pattern was quadratic on a
+ *  long run of dashes, code audit 3.6). */
+export function withoutRule(text: string): string {
+	let end = text.length;
+	while (end > 0 && /\s/.test(text[end - 1]!)) end--;
+	let dash = end;
+	while (dash > 0 && text.charCodeAt(dash - 1) === 45) dash--;
+	if (end - dash < 3) return text;
+	while (dash > 0 && text.charCodeAt(dash - 1) === 10) dash--;
+	return text.slice(0, dash);
+}
+
+/** A `## ` heading's title, as `/^##\s+(.+?)\s*#*\s*$/` gave it, or null; in linear time (that pattern was cubic on
+ *  a long run of blanks, code audit 3.6: 4000 blanks 15 s in the web process). */
+export function headingTitle(line: string): string | null {
+	if (!/^##\s/.test(line)) return null;
+	const rest = line.slice(2).trim();
+	if (!rest) return null;
+	let end = rest.length;
+	while (end > 0 && rest.charCodeAt(end - 1) === 35) end--;
+	const title = rest.slice(0, end).trimEnd() || rest[0]!;
+	return /[\r\u2028\u2029]/.test(title) ? null : title; // `.` of the pattern stops at these
+}
+
 /** A saved document's file as sections again (the way back, docs/forum-seite-plan-2026-11-26.en.md, section 6): the
  *  generated appendix and the title line removed, cut at its `## ` headings (not those inside a fenced block). Text
  *  before the first heading becomes a section of its own (`intro`, its title). */
 export function parseSaved(markdown: string, intro: string): Array<{ title: string; text: string }> {
 	let text = markdown.replace(/\r\n?/g, "\n");
 	const at = text.indexOf(APPENDIX_MARK);
-	if (at >= 0) text = text.slice(0, at).replace(/\n*-{3,}\s*$/, "");
+	if (at >= 0) text = withoutRule(text.slice(0, at));
 	const lines = text.split("\n");
 	while (lines.length && !lines[0]!.trim()) lines.shift();
 	if (lines[0] && /^# (?!#)/.test(lines[0])) lines.shift();
@@ -187,8 +211,8 @@ export function parseSaved(markdown: string, intro: string): Array<{ title: stri
 	for (const line of lines) {
 		const f = /^\s*(```+|~~~+)/.exec(line);
 		if (f) fence = fence === null ? f[1]![0]! : line.trim().startsWith(fence) ? null : fence;
-		const h = fence === null && !f ? /^##\s+(.+?)\s*#*\s*$/.exec(line) : null;
-		if (h) out.push({ title: h[1]!, lines: [] }); else out.at(-1)!.lines.push(line);
+		const h = fence === null && !f ? headingTitle(line) : null;
+		if (h !== null) out.push({ title: h, lines: [] }); else out.at(-1)!.lines.push(line);
 	}
 	const body = (l: string[]) => l.join("\n").replace(/^\s*\n/, "").trimEnd();
 	return out.map((s) => ({ title: s.title, text: body(s.lines) })).filter((s, i) => i > 0 || s.text.trim());

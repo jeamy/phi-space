@@ -50,6 +50,9 @@ const CALL_LEASE_MS = 30_000;
 const RUN_WATCH_MS = 2_000;
 /** How long an answer waits to be fetched (an agent that died leaves it behind). */
 const RESULT_LEASE_MS = 10 * 60_000;
+/** The largest answer (its JSON) one `LlmResult` takes: the space holds an entry of 64 KiB, with room for the other
+ *  fields and, in an encrypted room, the seal. Exported for the tests. */
+export const MAX_ANSWER_BYTES = 60_000;
 const SPEND_LEASE_MS = 26 * 3600_000;
 
 const envCount = (name: string, dflt: number) => { const n = Number(process.env[name] || dflt); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt; };
@@ -246,6 +249,10 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 				usage = m.usage.total > 0 || m.usage.costUsd > 0 ? m.usage : said;
 				if (m.error !== undefined) throw cut.signal.aborted ? new Error("the run is over") : m.error;
 				result = { ok: true, value: { text: m.value!.text, model: m.value!.model, ...(usage ? { usage } : {}) } };
+				// an answer the space would refuse as one entry is a failed call: written as such, the call is booked once
+				// (a refused write aborted the transaction, and the next worker paid the call again; code audit 3.6)
+				const bytes = Buffer.byteLength(JSON.stringify(result.value));
+				if (bytes > MAX_ANSWER_BYTES) result = { ok: false, error: `the model's answer has ${bytes} bytes; at most ${MAX_ANSWER_BYTES} are taken` };
 			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }
 			// the usage rides along on a failure too: the agent books it on the run when it takes the result
 			await space.write({ type: "LlmResult", fields: { callId: call.callId, session: call.session, ...(call.itemId ? { itemId: call.itemId } : {}), ...result, ...(usage && !result.ok ? { usage } : {}), ts: Date.now() } as never }, t.id, RESULT_LEASE_MS);

@@ -315,6 +315,8 @@ async function closeRun(space: SpaceLike, txn: string, ttl: number, r: RunEntry,
 		const stat: PlanStrategyStat = { ...key, models: r.params.models, base: r.info.base.table, how: r.info.base.how, ...(r.info.base.prefer ? { prefer: r.info.base.prefer } : {}), result: r.info.result, ts: Date.now(),
 			tables: Object.fromEntries((["A", "B"] as const).filter((x) => t[x]).map((x) => [x, { rounds: t[x]!.round ?? 0, tokens: t[x]!.usage.tokens, costUsd: t[x]!.usage.costUsd, accepted: !!t[x]!.accepted, approvals: t[x]!.accepted?.approvals ?? t[x]!.ballots?.approve ?? 0, ...(t[x]!.ended ? { ended: t[x]!.ended } : {}) }])),
 			...(f ? { final: { points: f.points, agreed: f.agreed ?? 0, accepted: !!f.accepted } } : {}) };
+		// only the newest result counts (`chosenOf`, `resultOf`), and reads see a block's first ones only: older ones go
+		await takeAll(space, { type: "PlanResult", fields: { session, blockId: r.params.blockId } }, { txn });
 		await space.write({ type: "PlanResult", fields: result as never }, txn, ttl);
 		await space.write({ type: "PlanStrategyStat", fields: stat as never }, txn, ttl);
 	}
@@ -830,6 +832,7 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 	}
 	if (t.accepted) {
 		const accept: PlanAccept = { ...doc, version: head.version, by: "majority", approvals: t.approvals, of: present.length, round, ts: Date.now() };
+		await takeAll(d.space, { type: "PlanAccept", fields: { session: doc.session, blockId: doc.blockId, table: doc.table } }, { txn });
 		await d.space.write({ type: "PlanAccept", fields: accept as never }, txn, d.ttl);
 		r.info.accepted = { version: head.version, round, approvals: t.approvals.length, of: present.length };
 		r.info.phase = "accepted";

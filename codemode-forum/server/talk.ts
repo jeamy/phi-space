@@ -34,6 +34,19 @@ export const PERSON_TABLE = "*";
 export const newMsgId = () => randomBytes(2).toString("hex");
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
+/** A message line's parts as the pattern `^(question|…)\b\s*(?:to\s+(…))?\s*(?:(?:on|to)?\s*#(hex4))?\s*:\s*(.*)$` (i) gives
+ *  them, in linear time: that pattern's runs of optional blanks made it backtrack cubically on a long run of blanks
+ *  (code audit 3.4). The head is what stands before the first colon (none of its parts holds one), its blanks made one. */
+const HEAD = /^(question|proposal|note|objection|answer|agree|disagree)\b ?(?:to (M\d+|all|person|the person))? ?(?:(?:on|to)? ?#([0-9a-f]{4}))? ?$/i;
+export function messageLine(line: string): [string, string, string | undefined, string | undefined, string] | null {
+	const colon = line.indexOf(":");
+	if (colon < 0) return null;
+	const rest = line.slice(colon + 1).replace(/^\s+/, "");
+	if (/[\r\u2028\u2029]/.test(rest)) return null; // `.` of the pattern stops at these
+	const h = HEAD.exec(line.slice(0, colon).replace(/\s+/g, " "));
+	return h ? [line, h[1]!, h[2], h[3], rest] : null;
+}
+
 /** The message lines of a model's answer: `question to M2: …`, `question to person: …`, `question: …` (to all),
  *  `proposal: …`, `note: …`, `objection: …`, `answer #id: …`, `agree #id: …`, `disagree #id: …`. A line that is none of
  *  these continues the message before it. */
@@ -41,7 +54,7 @@ export function parseMessages(text: string): Said[] {
 	const out: Said[] = [];
 	for (const raw of text.replace(/\r\n/g, "\n").split("\n")) {
 		const line = raw.trim().replace(/^[-*]\s+/, "");
-		const m = /^(question|proposal|note|objection|answer|agree|disagree)\b\s*(?:to\s+(M\d+|all|person|the person))?\s*(?:(?:on|to)?\s*#([0-9a-f]{4}))?\s*:\s*(.*)$/i.exec(line);
+		const m = messageLine(line);
 		if (!m) { if (out.length && line) out.at(-1)!.text += `\n${line}`; continue; }
 		const word = m[1]!.toLowerCase(), to = m[2] ? (/person/i.test(m[2]) ? "person" : m[2].toLowerCase() === "all" ? "all" : m[2].toUpperCase()) : undefined;
 		const kind = word === "agree" || word === "disagree" ? "vote" : (word as Said["kind"]);

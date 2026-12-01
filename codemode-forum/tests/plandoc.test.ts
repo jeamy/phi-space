@@ -45,6 +45,26 @@ test("the plan document", async (t) => {
 		await assert.rejects(commit(stack, d, ANN, { changes: [{ sectionId: "s1", base: 1, text: "one" }] }), /nothing changed/);
 	});
 
+	await t.test("a removed section's id is never given again, also in a document written before the record of it", async () => {
+		// the old revisions keep their slots for the entries' lifetime: an id given again could never be written (audit 3.6)
+		const d = doc();
+		await commit(stack, d, ANN, { changes: [{ title: "Goal", text: "one" }, { title: "Steps", text: "two" }] });
+		assert.equal((await commit(stack, d, ANN, { changes: [], remove: ["s2"] })).lastId, 2);
+		const v3 = await commit(stack, d, BOB, { changes: [{ title: "New", text: "three" }] });
+		assert.deepEqual([v3.sections.map((s) => s.sectionId), v3.lastId], [["s1", "s3"], 3]);
+		assert.equal((await fullDoc(space, v3)).sections[1]!.text, "three");
+		// versions without `lastId`, as written before: the ids of every version count
+		const e = doc(), tx = await space.createTransaction(30_000);
+		const ref = (sectionId: string, title: string, text: string) => ({ sectionId, rev: 1, title, hash: "h" + sectionId, bytes: text.length, author: "agent-0", model: "fake/alpha" });
+		for (const [sectionId, title, text] of [["s1", "Goal", "one"], ["s2", "Steps", "two"]] as const)
+			await space.write({ type: "PlanSection", fields: { ...e, sectionId, rev: 1, base: 0, slot: `${e.blockId}:${e.table}:${sectionId}:0`, title, text, hash: "h" + sectionId, author: "agent-0", model: "fake/alpha", ts: 1 } as never }, tx.id, TTL, { unique: ["slot"] });
+		for (const [version, sections] of [[1, [ref("s1", "Goal", "one"), ref("s2", "Steps", "two")]], [2, [ref("s1", "Goal", "one")]]] as const)
+			await space.write({ type: "PlanDoc", fields: { ...e, version, slot: `${e.blockId}:${e.table}:${version}`, author: "agent-0", model: "fake/alpha", changed: [], sections, bytes: 10, ts: 1 } as never }, tx.id, TTL, { unique: ["slot"] });
+		await space.commit(tx.id);
+		const v = await commit(stack, e, BOB, { changes: [{ title: "New", text: "three" }] });
+		assert.deepEqual([v.sections.map((s) => s.sectionId), v.lastId], [["s1", "s3"], 3]);
+	});
+
 	await t.test("a second writer of a section is refused and told the newer text", async () => {
 		const d = doc();
 		await commit(stack, d, ANN, THREE);

@@ -21,6 +21,121 @@
 
 name: phi-spaces-forum
 
+# The settings of the forum every role may see: names only, so a variable passes from the .env (--env-file) when it is
+# set there and stays unset otherwise. Nothing else of the .env reaches a role: the secrets go only where they are
+# needed (FORUM_OIDC_CLIENT_SECRET and FORUM_ADMIN_PASSWORD to web, the model credentials to model).
+x-forum-env: &forum-env
+  CODEMODE_SEARCH_PER_DAY:
+  FORUM_ADMINS:
+  FORUM_AGENT_LEASE_MS:
+  FORUM_AGENT_SLOTS:
+  FORUM_AUTH_FILE:
+  FORUM_AUTH_SEED:
+  FORUM_BACKUP_KEEP:
+  FORUM_BIND:
+  FORUM_CHECK_FRESH_S:
+  FORUM_CHECK_LEASE_MS:
+  FORUM_CHECK_WAIT_S:
+  FORUM_CLAIM_RESULT_S:
+  FORUM_FILES_CA:
+  FORUM_FILES_HOST:
+  FORUM_FILES_KEY:
+  FORUM_FILES_MAX_DEPTH:
+  FORUM_FILES_MAX_FILES:
+  FORUM_FILES_MAX_READ_MB:
+  FORUM_FILES_MAX_TEXT_KB:
+  FORUM_FILES_NET:
+  FORUM_FILES_PAGE:
+  FORUM_FILES_SERVERNAME:
+  FORUM_FILES_SERVICE_ID:
+  FORUM_FILES_SOCKET:
+  FORUM_FILES_TENANT:
+  FORUM_FILES_WAIT_S:
+  FORUM_GIT_CACHE:
+  FORUM_GIT_HOSTS:
+  FORUM_GIT_MAX_MB:
+  FORUM_GIT_TIMEOUT_S:
+  FORUM_GRANT_CACHE_MS:
+  FORUM_HOST_NAME:
+  FORUM_IDLE_WAIT_MS:
+  FORUM_LISTEN:
+  FORUM_LLM:
+  FORUM_LLM_MODULE:
+  FORUM_LLM_PER_DAY:
+  FORUM_LLM_PER_MIN:
+  FORUM_LOGIN:
+  FORUM_LOGIN_LEASE_MS:
+  FORUM_MAX_CLAIM_MIB:
+  FORUM_MAX_DOC_MIB:
+  FORUM_MAX_LOG_KIB:
+  FORUM_MEM:
+  FORUM_MODEL_PARALLEL:
+  FORUM_MODELS:
+  FORUM_MODEL_WAIT_S:
+  FORUM_OIDC_CA:
+  FORUM_OIDC_CLIENT_ID:
+  FORUM_OIDC_ISSUER:
+  FORUM_OWN_AUTH_DIR:
+  FORUM_OWN_PARALLEL:
+  FORUM_OWN_PER_DAY:
+  FORUM_OWN_PER_MIN:
+  FORUM_OWN_RUN_HOURS:
+  FORUM_OWN_RUNS:
+  FORUM_OWN_SPACE_MIB:
+  FORUM_OWN_STORE_MIB:
+  FORUM_PDF_MAX_PAGES:
+  FORUM_PDF_MAX_TEXT_KB:
+  FORUM_PDF_MEMORY_MB:
+  FORUM_PDF_TIMEOUT_S:
+  FORUM_PDF_WAIT_S:
+  FORUM_PDF_WORKER:
+  FORUM_PERSON_WAIT_MAX_S:
+  FORUM_PERSON_WAIT_S:
+  FORUM_PROVIDER_MODULE:
+  FORUM_PUBLIC_ORIGIN:
+  FORUM_PYTHON:
+  FORUM_PYTHON_MS:
+  FORUM_PYTHON_PER_DAY:
+  FORUM_PYTHON_PER_PERSON_DAY:
+  FORUM_PYTHON_PROBE_MS:
+  FORUM_PYTHON_RUN_MS:
+  FORUM_PYTHON_START_MS:
+  FORUM_PYTHON_WAITING:
+  FORUM_PYTHON_WAIT_S:
+  FORUM_PYTHON_WORKER:
+  FORUM_REGISTER:
+  FORUM_REPLY_WAIT_S:
+  FORUM_REPOS:
+  FORUM_REQ_PER_MIN:
+  FORUM_ROLES:
+  FORUM_ROOM_OPEN_S:
+  FORUM_ROOM_SWEEP_MS:
+  FORUM_RUN_BUDGET_TOKENS:
+  FORUM_RUN_BUDGET_USD:
+  FORUM_SANDBOX_LEASE_MS:
+  FORUM_SCRIPT_MEMORY_MB:
+  FORUM_SCRIPT_MS:
+  FORUM_SCRIPT_PARALLEL:
+  FORUM_SCRIPT_PER_ITEM:
+  FORUM_SCRIPT_RESULT_BYTES:
+  FORUM_SCRIPTS_PER_DAY:
+  FORUM_SCRIPT_WAIT_S:
+  FORUM_SEARCH_PER_DAY:
+  FORUM_SOURCE_LEASE_MS:
+  FORUM_SOURCE_PARALLEL:
+  FORUM_SOURCE_WAIT_S:
+  FORUM_SPACE:
+  FORUM_SPACE_CALL_TIMEOUT:
+  FORUM_SPACE_CONNECT_TIMEOUT:
+  FORUM_SPACE_SERVER:
+  FORUM_SQLITE:
+  FORUM_TLS_CERT:
+  FORUM_TLS_KEY:
+  FORUM_TOKENS_PER_IP_DAY:
+  FORUM_TTL_HOURS:
+  FORUM_TURN_WAIT_S:
+  FORUM_USD_PER_IP_DAY:
+
 x-role: &role
   # every role container is built from the same image (built once, the others reuse it)
   build:
@@ -37,9 +152,6 @@ x-role: &role
     - no-new-privileges:true
   tmpfs:
     - /tmp
-  env_file:
-    - path: ../.env
-      required: false
   networks:
     - forum
 
@@ -57,6 +169,7 @@ services:
     profiles: [nano]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_LISTEN: tcp:0.0.0.0:4180
       FORUM_SQLITE: /data/forum-space.sqlite
@@ -83,6 +196,7 @@ services:
     profiles: [nano]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/check-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: tcp:space:4180
       FORUM_HOST_NAME: "${NANO_HOST_NAME:-nano}"
@@ -218,12 +332,14 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/index.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
       FORUM_BIND: 0.0.0.0
       PORT: "4100"
       FORUM_ADMIN_PASSWORD: "${FORUM_ADMIN_PASSWORD:-}"
+      FORUM_OIDC_CLIENT_SECRET:
     ports:
       # loopback by default, for a reverse proxy in front
       - "${HOST_BIND:-127.0.0.1}:${PORT:-4100}:4100"
@@ -239,6 +355,7 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/agent-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
@@ -247,7 +364,14 @@ services:
     <<: *big
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
+    # the one role with the whole .env: the model credentials have no fixed names (pi-ai). The secrets of the web
+    # process are emptied here
+    env_file:
+      - path: ../.env
+        required: false
     environment:
+      FORUM_ADMIN_PASSWORD: ""
+      FORUM_OIDC_CLIENT_SECRET: ""
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
@@ -264,6 +388,7 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/source-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"

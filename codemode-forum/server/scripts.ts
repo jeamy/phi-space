@@ -175,6 +175,12 @@ export async function askScript(space: SpaceLike, o: { session: string; blockId:
 export async function scriptRunsOf(space: SpaceLike, session: string, blockId?: string): Promise<ScriptRun[]> {
 	return (await space.readAll({ type: "ScriptRun", fields: { session, ...(blockId ? { blockId } : {}) } }, { limit: 500 })).map((e) => e.fields as unknown as ScriptRun).sort((a, b) => b.ts - a.ts);
 }
+/** One run of a room by its id (null: none). */
+export async function scriptRunOf(space: SpaceLike, session: string, scriptId: string): Promise<ScriptRun | null> {
+	return ((await space.readAll({ type: "ScriptRun", fields: { session, scriptId } }, { limit: 1 }))[0]?.fields as unknown as ScriptRun | undefined) ?? null;
+}
+/** The most scripts one save puts beside a document. */
+export const MAX_CITED_SCRIPTS = 200;
 /** The ids of the runs a text cites (`script:<id>`), each once. */
 export const scriptsIn = (text: string) => [...new Set([...text.matchAll(/\bscript:(s[0-9a-f]{8})\b/g)].map((m) => m[1]!))];
 

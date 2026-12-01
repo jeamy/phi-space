@@ -446,7 +446,10 @@ publishes the page on 4110 and the space on 4190, both on loopback. The reposito
 read-only into the sources container only, whose file system is read-only as well: `FORUM_REPOS_DIR` is the directory
 on this machine, `FORUM_DOCKER_REPOS` names the repositories as the container sees them
 (`FORUM_REPOS_DIR=/home/me/src FORUM_DOCKER_REPOS=phi-space=/repos/phi-space`). The scripts read
-`codemode-forum/.env` when there is one.
+`codemode-forum/.env` when there is one. A role sees only the forum's settings named in `x-forum-env` of the compose
+file, not the whole `.env`: `FORUM_OIDC_CLIENT_SECRET` and `FORUM_ADMIN_PASSWORD` reach only web, and only the model
+container gets the whole `.env` (the model credentials have no fixed names), with those two emptied. A new `FORUM_*`
+setting a role reads goes into `x-forum-env`.
 
 **The Rust space server** (`rust/forum-space`, a workspace of its own on the core's `phi-space-host`, like
 `codemode-space` of codemode-chat): the same environment, the same ready line, the same store file as

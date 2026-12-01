@@ -40,23 +40,40 @@ export const mdName = (asked: string | null, block: string) => (asked && /^[\p{L
 export const attachment = (name: string) => `attachment; filename="${name.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/"/g, "") || "plan.md"}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 const ID = /^[a-zA-Z0-9._-]{1,48}$/;
 
-/** The client address: behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer. */
+/** The client address (its quota key, addressKey): behind the local reverse proxy (loopback peer) the last x-forwarded-for hop, else the peer. */
 function clientIp(req: http.IncomingMessage): string {
 	const peer = req.socket.remoteAddress ?? "local";
 	const xff = req.headers["x-forwarded-for"];
-	if (!/^(127\.|::1$|::ffff:127\.)/.test(peer) || typeof xff !== "string" || !xff.trim()) return peer;
-	return xff.split(",").at(-1)!.trim() || peer;
+	if (!/^(127\.|::1$|::ffff:127\.)/.test(peer) || typeof xff !== "string" || !xff.trim()) return addressKey(peer);
+	return addressKey(xff.split(",").at(-1)!.trim() || peer);
 }
 
-/** Sliding one-minute request quota per client IP (at most 4096 tracked addresses). */
-function quota(perMin: number): (ip: string) => boolean {
+/** The key of a client address for the quotas: an IPv6 address by its /64 (one host usually holds a whole /64, so
+ *  per address it could make up new clients at will), anything else as it is. */
+export function addressKey(ip: string): string {
+	if (!ip.includes(":") || /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(ip)) return ip;
+	const [head, tail] = ip.split("%")[0]!.toLowerCase().split("::") as [string, string | undefined];
+	const h = head ? head.split(":") : [], t = tail === undefined ? [] : tail ? tail.split(":") : [];
+	const groups = tail === undefined ? h : [...h, ...Array<string>(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+	if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return ip;
+	return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** At most `limit` hits per key in a sliding window. At most 4096 keys are tracked: when that many are live, the older
+ *  half is forgotten (their counts start again), so a flood of new addresses never shuts out a new client. */
+function quota(limit: number, windowMs = 60_000): (key: string) => boolean {
 	const seen = new Map<string, { at: number; count: number }>();
-	return (ip) => {
+	return (key) => {
 		const now = Date.now();
-		if (seen.size >= 4096) for (const [k, v] of seen) if (now - v.at >= 60_000) seen.delete(k);
-		let v = seen.get(ip);
-		if (!v || now - v.at >= 60_000) { if (!v && seen.size >= 4096) return false; v = { at: now, count: 0 }; seen.set(ip, v); }
-		return ++v.count <= perMin;
+		if (seen.size >= 4096) for (const [k, v] of seen) if (now - v.at >= windowMs) seen.delete(k);
+		if (seen.size >= 4096 && !seen.has(key)) {
+			const cut = [...seen.values()].map((v) => v.at).sort((a, b) => a - b)[seen.size >> 1]!;
+			for (const [k, v] of seen) if (v.at <= cut) seen.delete(k);
+			if (seen.size >= 4096) seen.clear();
+		}
+		let v = seen.get(key);
+		if (!v || now - v.at >= windowMs) { v = { at: now, count: 0 }; seen.set(key, v); }
+		return ++v.count <= limit;
 	};
 }
 
@@ -141,6 +158,12 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
 		// what this request may add to a person's room stays reserved until it is done (storage.ts)
 		const reserved: Array<() => void> = [];
+		// on every answer (a route's own content-security-policy replaces this one): no framing, no plugins, no other
+		// base URL, no sniffing, no full referrer to other sites
+		res.setHeader("content-security-policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+		res.setHeader("x-frame-options", "DENY");
+		res.setHeader("x-content-type-options", "nosniff");
+		res.setHeader("referrer-policy", "same-origin");
 		try {
 			const url = new URL(req.url ?? "/", "http://localhost");
 			const p = url.pathname;

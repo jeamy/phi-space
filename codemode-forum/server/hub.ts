@@ -18,7 +18,7 @@ import { criteriaOf, planTask, type PlanTask } from "./plantask.ts";
 import { checkOf, sourceFiles } from "./check-host.ts";
 import { webResultsOf } from "./research.ts";
 import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask, registerMarkdown, REGISTER_BLOCK, type Cite, type SourceRef, unacceptedLine } from "./register.ts";
-import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, scriptRunsOf, scriptsIn, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
+import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { remoteLimits } from "./remote.ts";
@@ -41,6 +41,8 @@ import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting
 const LIMITS = { sessions: 50, lines: 200, blocks: 30 };
 type Table = "A" | "B";
 const asTable = (v: unknown): Table | undefined => (v === "A" || v === "B" ? v : undefined);
+/** A person's name as the room shows it: one line, at most 40 characters, "guest" for none. */
+const authorOf = (by: unknown) => String(by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest";
 /** How long the slots of a new run may wait for an agents process before the page says so. */
 const SLOT_GRACE_MS = 15_000;
 /** The room lock's transaction lease (renewed while the operation runs), and how long an operation waits for it. */
@@ -509,7 +511,7 @@ export class ForumHub {
 		const root = o.thread ? (await Promise.all((["A", "B"] as const).map((table) => messagesOf(this.host, { ...d, table })))).flat().find((m) => m.msgId === String(o.thread)) : undefined;
 		if (o.thread && !root) throw new Error("Unknown message to answer");
 		const msgId = newMsgId();
-		const m: PlanMessage = { ...d, msgId, thread: root?.thread ?? msgId, kind: root?.kind === "question" ? "answer" : "note", author: String(o.by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest", model: "human", text, round: 0, ts: Date.now() };
+		const m: PlanMessage = { ...d, msgId, thread: root?.thread ?? msgId, kind: root?.kind === "question" ? "answer" : "note", author: authorOf(o.by), model: "human", text, round: 0, ts: Date.now() };
 		await this.host.write({ type: "PlanMessage", fields: m as never }, null, this.#ttl);
 		this.push(s);
 		return { msgId };
@@ -523,9 +525,15 @@ export class ForumHub {
 		const d = { session: s.id, blockId, table: asTable(o.table) ?? (await this.#tableOf(s.id, blockId)) };
 		const doc = await headOf(this.host, d, o.version === undefined || o.version === null || o.version === "" ? undefined : Number(o.version));
 		if (!doc) throw new Error("No such version to accept");
-		const who = String(o.by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest";
+		const who = authorOf(o.by);
 		const accept: PlanAccept = { ...d, version: doc.version, by: "person", who, approvals: [], of: 0, ts: Date.now() };
-		await this.host.write({ type: "PlanAccept", fields: accept as never }, null, this.#ttl);
+		// a table's newest word is the one that counts (`acceptOf`, which reads the first five): the older ones go
+		const t = await this.host.createTransaction(30_000);
+		try {
+			await takeAll(this.host, { type: "PlanAccept", fields: d }, { txn: t.id });
+			await this.host.write({ type: "PlanAccept", fields: accept as never }, t.id, this.#ttl);
+			await this.host.commit(t.id);
+		} catch (e) { await this.host.abort(t.id).catch(() => {}); throw e; }
 		await systemLine(this.host, null, this.#ttl, s.id, `${who} accepted version ${doc.version} of table ${d.table}`);
 		// the report on sources (register.ts): what the accepted version cites that the room has not accepted
 		const not = await this.#unaccepted(s.id, blockId).catch(() => []);
@@ -568,7 +576,7 @@ export class ForumHub {
 		const base = sectionId ? Number(o.base) : undefined;
 		if (sectionId && !Number.isInteger(base)) throw new Error("Name the revision the change was written against");
 		if (!sectionId && !String(o.title ?? "").trim()) throw new Error("A new section needs a title");
-		const who = { author: String(o.by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest", model: "human" };
+		const who = { author: authorOf(o.by), model: "human" };
 		// a heading the task asks for (its outline) that the person renames: the outline follows, so the checks ask for
 		// the new heading, also in a run going on now
 		const newTitle = String(o.title ?? "").replace(/\s+/g, " ").trim(), task = (await this.#tasks(s.id)).find((x) => x.blockId === blockId)!;
@@ -613,7 +621,7 @@ export class ForumHub {
 		const section = head?.sections.find((x) => x.sectionId === o.section || x.title.toLowerCase() === String(o.section ?? "").trim().toLowerCase());
 		if (!section) throw new Error("Name the section the objection is about");
 		const run = await this.#runNow(s);
-		const objection: PlanObjection = { ...d, runId: run?.blockId === blockId ? run.runId : "", objId: `o${rid()}`, sectionId: section.sectionId, defect: text, fix: String(o.fix ?? "").replace(/\s+/g, " ").trim().slice(0, 600) || "as the person says", author: String(o.by ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "guest", model: "human", round: run?.round ?? 0, state: "open", ts: Date.now() };
+		const objection: PlanObjection = { ...d, runId: run?.blockId === blockId ? run.runId : "", objId: `o${rid()}`, sectionId: section.sectionId, defect: text, fix: String(o.fix ?? "").replace(/\s+/g, " ").trim().slice(0, 600) || "as the person says", author: authorOf(o.by), model: "human", round: run?.round ?? 0, state: "open", ts: Date.now() };
 		await this.host.write({ type: "PlanObjection", fields: objection as never }, null, this.#ttl);
 		await systemLine(this.host, null, this.#ttl, s.id, `${objection.author} objects to "${section.title}": ${text.slice(0, 120)}`);
 		this.push(s);
@@ -1077,8 +1085,8 @@ export class ForumHub {
 		const got = await this.#writeFile(s, { saveId: o.saveId, blockId, path, text: x.markdown, table: x.chosen.table, docVersion: x.chosen.version, by: o.by, saves });
 		if ("conflict" in got || isRegister || !x.chosen.accept) return got;
 		// the scripts an accepted version cites go beside it into scripts/ (scripts.ts), each under a save ID of its own
-		const runs = new Map((await scriptRunsOf(this.host, s.id)).map((r) => [r.scriptId, r]));
-		const cited = scriptsIn(x.markdown).map((sid) => runs.get(sid)).filter((r): r is ScriptRun => !!r);
+		// each looked up by its id: a list of the room's runs holds only its oldest (code audit 3.6)
+		const cited = (await Promise.all(scriptsIn(x.markdown).slice(0, MAX_CITED_SCRIPTS).map((sid) => scriptRunOf(this.host, s.id, sid)))).filter((r): r is ScriptRun => !!r);
 		if (!cited.length) return got;
 		const dir = [link.project.path, "scripts"].filter(Boolean).join("/"), done: ScriptSaved[] = [], scriptSaves = await savesOf(this.host, s.id, SCRIPTS_BLOCK);
 		for (const r of cited) {
@@ -1136,7 +1144,7 @@ export class ForumHub {
 		const bad = codeProblem(code) ?? (language === "python" ? await pythonProblem(this.host, o.client) : null);
 		if (bad) throw new Error(bad);
 		if (!this.#allow(s, "script", 20)) throw new Error("Too many scripts, slow down");
-		const by = o.by.replace(/\s+/g, " ").trim().slice(0, 40) || "guest", requestId = `page-${rid()}${rid()}`;
+		const by = authorOf(o.by), requestId = `page-${rid()}${rid()}`;
 		const { requestId: _r, session: _s, ts: _t, ...result } = await askScript(this.host, { session: s.id, blockId, code, by, requestId, language, ...(o.client ? { client: o.client } : {}) });
 		const run: ScriptRun = { session: s.id, blockId, scriptId: scriptIdOf(requestId), code, language, result, by, ts: Date.now() };
 		await this.host.write({ type: "ScriptRun", fields: run as never }, null, this.#ttl);

@@ -280,6 +280,13 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (call.kind === "draft" && sectionOf(c) === "Risks") return { text: Array.from({ length: 400 }, (_, i) => `Risk ${i}: ${"x".repeat(90)}`).join("\n\n"), model: c.model, usage: use(1000, 0.1) };
 		return answer(c, call);
 	} }),
+	// the first draft of "Steps" is longer than one result entry holds: a failed call, paid and booked once
+	huge: (s, space, log) => ({ text: async (c, call) => {
+		const n = call.kind === "draft" && sectionOf(c) === "Steps" ? await space.count({ type: "FakeCall", fields: { session: s, kind: "huge" } }) : 1;
+		await log({ model: c.model, kind: n === 0 ? "huge" : call.kind });
+		if (n === 0) return { text: "Step. ".repeat(12_000), model: c.model, usage: use(1000, 0.1) };
+		return answer(c, call);
+	} }),
 };
 
 export function llmFor(session: string, o: { space: SpaceLike; log: Log }): Partial<Team> {
