@@ -42,7 +42,7 @@ repository.**
    supertypes (`spaces/src/supervisor.ts:182-185`, same rule in `spaces/rust/phi-host/src/control.rs:381`). Reproduced in
    TypeScript; not run against the Rust host. One oversized `Command` also stops the supervisor for good, so `revokePeer`
    no longer works over the wire (`spaces/src/supervisor.ts:95`). (1.1, S1 and S2)
-4. **[PARTLY FIXED 2026-11-30: `.env` per role; host network open]** **FORUM: every role container gets the whole `.env`** (model keys, OIDC client secret, admin password), and on big
+4. **[FIXED 2026-11-30 and 2026-12-01: `.env` per role; the bridge network on big; deployed 2026-12-01]** **FORUM: every role container gets the whole `.env`** (model keys, OIDC client secret, admin password), and on big
    web, agents, model and sources share the host network (`codemode-forum/docker/docker-compose.yml:40-42`,
    `docker-compose.hostnet.yml:7-21`). (3.2, 3.3)
 5. **[PARTLY FIXED 2026-11-30: sign-in memory; the admin takeover open]** **spaces-files: anonymous requests can hold about 1.4 GB of memory** on the sign-in routes
@@ -159,12 +159,20 @@ Done, with tests:
     `spaces/rust/phi-core/src/space.rs`). `spaces/test/test-core.test.ts` fails without it; the edge of both cases is
     compared against the TypeScript core in `phi-core/tests/boundaries.rs`.
 
-Open, in this order: FORUM host network on big (needs the tunnel reachable from a bridge network: a deploy change);
-the rest of 3.6 (the page's script list, the appendix limits, takeOpen,
+- Finding 4, second part (2026-12-01, `2a6fe27`, deployed): FORUM's roles on big run on a bridge network of their own
+  (`codemode-forum/docker/docker-compose.big.yml`). Rootless Docker on big keeps it from the host's loopback, so a role
+  reaches no other application's socket there (probed: 3800 refused through the gateway and the loopback, the slirp
+  address unreachable). The container `link` forwards the two ports the roles need, the space's tunnel and FILES' agent
+  port, over one SSH connection to big; its key may forward to those two only (`permitopen`, tested: 3800, 3951 and
+  5433 "administratively prohibited"). web believes x-forwarded-for from the network's gateway
+  (`FORUM_PROXY_PEERS`, `codemode-forum/tests/client-ip.test.ts`).
+
+Decided 2026-12-01: the spaces-mmo backups stay unencrypted (the person). An off-host copy is not set up.
+
+Open, in this order: the rest of 3.6 (the page's script list, the appendix limits, takeOpen,
 the head-of-line block of locked rooms); then stage 4.
 
 Needs a decision:
-- Backup encryption and an off-host copy of spaces-mmo (a key and a target).
 - Finding 6 (model budget per speaker, prompt injection) and finding 11 (settlement vote): game rules, and both change
   the engine or the npc process, which are held against the frozen TypeScript oracle commit; the oracle moves only with
   a commit.

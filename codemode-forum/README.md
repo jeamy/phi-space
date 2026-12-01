@@ -729,6 +729,16 @@ who was affected and what operators have to do. It is published only once the fi
     keys have no fixed names, but without those two.
   - *Operators:* update `docker/docker-compose.yml` and recreate every role. A `FORUM_*` setting of your own that a role
     needs and that is missing from `x-forum-env` no longer reaches it: add it there.
+- **On our server, the roles no longer share the host's network** (`2a6fe27`).
+  - *What could happen:* `web`, `agents`, `model` and `sources` ran on big's host network. Code that had broken into one
+    of them could have reached every service listening on that host's loopback, among them the sockets of other
+    applications' Spaces, which take every connection as one of their own processes.
+  - *Affected:* our installation on big, from 2026-11-27 until this change. The compose files for other setups never
+    used the host network.
+  - *Now:* the four roles run on the forum's own network, which rootless Docker keeps from the host's loopback. A small
+    container `link` forwards the two ports they need there, over SSH with a key that may forward to these two only.
+  - *Operators* who used `docker-compose.hostnet.yml`: it is gone. Use `docker-compose.big.yml` (`npm run docker:big:up`)
+    and set `FORUM_LINK_TARGET` and `FORUM_LINK_KEYS` (see [Commands](#commands)).
 - **Text from people and models can no longer hold up the web process** (`a185e25`).
   - *What could happen:* some text patterns took time that grew with the square or the cube of a run of blanks. One
     section edit with 64,000 blanks held the web process for every room for seconds, and loading a saved file back with
