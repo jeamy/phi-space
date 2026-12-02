@@ -38,7 +38,7 @@ export const P = {
 		roomStep: "Hier entsteht der Plan. Du kannst gleich weiter; Personen lädst du auch später ein.", inRoom: (names: string) => `Im Raum: ${names}`, invitePeople: "Personen einladen",
 		wsStep: "Ein Workspace aus FILES gibt dem Raum Material zum Lesen und einen Projektordner für das Ergebnis. FILES ist eine eigene Anwendung: Wer die Ordner freigibt, braucht dort ein eigenes Konto. FORUM funktioniert auch ohne Workspace.", isLinked: "Der Raum ist mit einem Workspace verbunden.", ownerLinks: "Die Besitzerin oder der Besitzer des Raums verbindet den Workspace.", skipWs: "Ohne Workspace weiter",
 		taskMade: (name: string) => `Aufgabe angelegt: ${name}`, more: "Mehr", goOnAnyway: "Trotzdem weiter",
-		backStep: "Zurück", nextStep: "Weiter", allPanes: "Alle Bereiche zeigen", guideTask: "Neue Aufgabe, geführt", perModel: "Agenten je Modell", personWait: "Wartezeit auf dich (Sekunden)", saveDefaults: "Voreinstellungen speichern", saved: "Gespeichert.",
+		backStep: "Zurück", nextStep: "Weiter", createGoesOn: "Mit „Aufgabe anlegen“ geht es zu Schritt 4.", allPanes: "Alle Bereiche zeigen", guideTask: "Neue Aufgabe, geführt", perModel: "Agenten je Modell", personWait: "Wartezeit auf dich (Sekunden)", saveDefaults: "Voreinstellungen speichern", saved: "Gespeichert.",
 		ceilings: (tokens: number, wait: number, usd = 0) => `Grenzen des Betriebs: ${tokens ? `höchstens ${tokens.toLocaleString("de-DE")} Tokens je Lauf` : "kein Höchstbudget in Tokens"}, ${usd ? `höchstens $${usd.toFixed(2)} je Lauf` : "kein Höchstbudget in Dollar"}, höchstens ${wait} s Wartezeit.`,
 		waitingTitle: "wartet auf dich",
 		crypt: {
@@ -121,7 +121,7 @@ export const P = {
 		roomStep: "This is where the plan is made. You can go on at once; you can invite people later too.", inRoom: (names: string) => `In the room: ${names}`, invitePeople: "Invite people",
 		wsStep: "A workspace from FILES gives the room material to read and a project folder for the result. FILES is a separate application: whoever shares the folders needs an account of their own there. FORUM works without a workspace too.", isLinked: "The room is linked to a workspace.", ownerLinks: "The room's owner links the workspace.", skipWs: "Go on without a workspace",
 		taskMade: (name: string) => `Task created: ${name}`, more: "More", goOnAnyway: "Go on anyway",
-		backStep: "Back", nextStep: "Next", allPanes: "Show all panes", guideTask: "New task, guided", perModel: "Agents per model", personWait: "Waiting for you (seconds)", saveDefaults: "Save the defaults", saved: "Saved.",
+		backStep: "Back", nextStep: "Next", createGoesOn: "“Create task” takes you to step 4.", allPanes: "Show all panes", guideTask: "New task, guided", perModel: "Agents per model", personWait: "Waiting for you (seconds)", saveDefaults: "Save the defaults", saved: "Saved.",
 		ceilings: (tokens: number, wait: number, usd = 0) => `The operator's limits: ${tokens ? `at most ${tokens.toLocaleString("en-US")} tokens per run` : "no largest budget in tokens"}, ${usd ? `at most $${usd.toFixed(2)} per run` : "no largest budget in dollars"}, at most ${wait} s of waiting.`,
 		waitingTitle: "waiting for you",
 		crypt: {

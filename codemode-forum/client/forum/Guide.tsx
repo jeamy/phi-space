@@ -63,7 +63,9 @@ export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, 
 			</div>
 			<div className="fp-row fp-guidenav">
 				<Act label={p.backStep} tip="guide" lang={lang} disabled={step === 1} onClick={() => go(step - 1)} />
-				{step < 5 ? <Act kind="primary" label={p.nextStep} tip="guide" lang={lang} disabled={!open} onClick={() => go(step + 1)} /> : null}
+				{/* step 3 without a task: "Aufgabe anlegen" goes on by itself, so no second, greyed-out "Weiter" beside it */}
+				{step === 3 && !task ? <span className="fp-meta">{p.createGoesOn}</span>
+					: step < 5 ? <Act kind="primary" label={p.nextStep} tip="guide" lang={lang} disabled={!open} onClick={() => go(step + 1)} /> : null}
 				<span className="fp-spacer" />
 				<Act label={p.allPanes} tip="guide" lang={lang} onClick={onLeave} />
 			</div>
