@@ -513,7 +513,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				const b = await readBody(req, action === "task" ? 1_500_000 : 64_000);
 				if (action === "task" && Array.isArray(b.room) && b.room.length) await reserve(addsAtMost(0, Math.min(30, new Set(b.room.map(String)).size)));
 				// a visitor's run: the default token budget at most, counted against the day's allowance of the address
-				if (action === "task") return json(res, 200, { ok: true, ...(await hub.createTask(id, { brief: b.brief, lang: b.lang, outline: b.outline, criteria: b.criteria, docs: b.docs, repo: b.repo, files: b.files, room: b.room, kind: b.kind, name: b.name, admin: await isAdmin(req, who), by: by(b) || "person" })) });
+				if (action === "task") return json(res, 200, { ok: true, ...(await hub.createTask(id, { brief: b.brief, lang: b.lang, outline: b.outline, criteria: b.criteria, docs: b.docs, repo: b.repo, files: b.files, room: b.room, kind: b.kind, name: b.name, admin: await isAdmin(req, who), by: by(b) || "person", ...(who ? { person: who.user.userId } : {}) })) });
 				// with a sign-in, the installation's model access serves administrators only (docs/forum-byo-keys-plan-2026-11-29.en.md,
 				// decision 1): anyone else runs on model access of their own, and without any there is nothing to run on
 				if ((action === "check" || action === "run") && auth && !(await isAdmin(req, who)) && !(who && (await accessOfPerson(conn.space, who.user.userId)).providers.length)) return json(res, 403, { error: OWN_ACCESS });

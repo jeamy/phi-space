@@ -1,7 +1,7 @@
 "use client";
 // A new task of a room (docs/forum-bedienung-plan-2026-11-29.en.md, 4.6): the fold "Neue Aufgabe" and step 3 of the
 // guide (Guide.tsx) use the same form.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api } from "../lib/api.ts";
 import { reducePicture, sendPicture } from "../lib/pictures.ts";
@@ -9,6 +9,41 @@ import type { Text } from "../lib/texts.ts";
 import type { Lang } from "../lib/theme.ts";
 import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
 import type { PageText } from "./texts.ts";
+
+/** The words of the GitHub choice (docs/forum-github-plan-2026-12-02.en.md, phase 2). */
+const G = {
+	de: {
+		load: "Meine GitHub-Repositories laden", repo: "Repository von GitHub", none: "keins", ref: "Branch, Tag oder Commit", empty: "Deine GitHub-Verbindung erreicht noch kein Repository. Wähle unter Einstellungen → GitHub welche aus.",
+		note: "Was die Modelle aus dem Repository lesen, sehen alle in diesem Raum, und Auszüge gehen an die Modellanbieter. FORUM holt den Stand jetzt einmal.", priv: "privat",
+	},
+	en: {
+		load: "Load my GitHub repositories", repo: "Repository from GitHub", none: "none", ref: "Branch, tag or commit", empty: "Your GitHub connection reaches no repository yet. Choose some under Settings → GitHub.",
+		note: "What the models read from the repository, everyone in this room sees, and excerpts go to the model providers. FORUM fetches its state once, now.", priv: "private",
+	},
+} as const;
+
+/** A person's GitHub repositories for a task's source: offered when they are connected, loaded when asked for. */
+function GithubPick({ lang, value, onChange, ghRef, onRef }: { lang: Lang; value: string; onChange: (v: string) => void; ghRef: string; onRef: (v: string) => void }) {
+	const g = G[lang];
+	const [login, setLogin] = useState<string | null>(null);
+	const [repos, setRepos] = useState<Array<{ name: string; private: boolean }> | null>(null);
+	const [err, setErr] = useState("");
+	useEffect(() => { api<{ login?: string }>("/me/github").then((x) => setLogin(x.login ?? null)).catch(() => setLogin(null)); }, []);
+	if (!login) return null;
+	return (
+		<>
+			{!repos ? <Act label={g.load} tip="github" lang={lang} onClick={() => { setErr(""); api<{ repos: Array<{ name: string; private: boolean }> }>("/me/github/repos", {}).then((x) => setRepos(x.repos)).catch((e) => setErr((e as Error).message)); }} />
+				: !repos.length ? <p className="fp-meta">{g.empty}</p> : (
+				<div className="fp-row">
+					<Choice label={g.repo} tip="github" lang={lang} value={value} onChange={(e) => onChange(e.target.value)}><option value="">{g.none}</option>{repos.map((r) => <option key={r.name} value={r.name}>{r.name}{r.private ? ` (${g.priv})` : ""}</option>)}</Choice>
+					{value ? <Field label={g.ref} tip="github" lang={lang} value={ghRef} maxLength={100} placeholder="main" onChange={(e) => onRef(e.target.value)} /> : null}
+				</div>
+			)}
+			{value ? <p className="fp-meta">{g.note}</p> : null}
+			{err ? <p className="fp-error" role="alert">{err}</p> : null}
+		</>
+	);
+}
 
 /** A new task: a plan or a document with its name, the brief, the document's language, optionally an outline,
  *  criteria, documents to read and the room's other documents. */
@@ -25,13 +60,15 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 	const [criteria, setCriteria] = useState("");
 	const [docs, setDocs] = useState<Array<{ name: string; text: string }>>([]);
 	const [pics, setPics] = useState<File[]>([]);
+	const [ghRepo, setGhRepo] = useState("");
+	const [ghRef, setGhRef] = useState("");
 	const addDocs = async (files: FileList | null) => {
 		const read = await Promise.all([...(files ?? [])].map(async (f) => ({ name: f.name, text: await f.text() })));
 		setDocs((cur) => [...cur.filter((d) => !read.some((x) => x.name === d.name)), ...read]);
 	};
 	const create = () => act(async () => {
-		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}) });
-		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); onMade(r.blockId);
+		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ref: ghRef.trim() || "HEAD" } } : {}) });
+		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); setGhRepo(""); setGhRef(""); onMade(r.blockId);
 		// the pictures go after the task is there, each as its reduced copy; one that fails is named, the others go on
 		const failed: string[] = [];
 		for (const f of pics) { try { await sendPicture(rid, r.blockId, f.name, await reducePicture(f)); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); } }
@@ -57,6 +94,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 			<Choice label={t.docLang} tip="doclang" lang={lang} value={docLang} onChange={(e) => setDocLang(e.target.value as Lang)}><option value="de">Deutsch</option><option value="en">English</option></Choice>
 			{linked ? <Tick label={p.fromWorkspace} tip="fromworkspace" lang={lang} checked={fromWs} onChange={(e) => setFromWs(e.target.checked)} /> : null}
 			{more(<>
+			<GithubPick lang={lang} value={ghRepo} onChange={setGhRepo} ghRef={ghRef} onRef={setGhRef} />
 			<Area label={t.outline} tip="outline" lang={lang} rows={3} value={outline} onChange={(e) => setOutline(e.target.value)} />
 			<Area label={t.criteria} tip="criteria" lang={lang} rows={3} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
 			<Field label={p.docs} tip="docs" lang={lang} type="file" multiple accept=".md,.markdown,.txt,.csv,.json,.yaml,.yml" onChange={(e) => { void addDocs(e.target.files); e.target.value = ""; }} />

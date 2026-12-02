@@ -35,6 +35,8 @@ const PER_PERSON = { perMin: 10, perDay: 200 };
 
 /** A person's ID as auth.ts userIdOf makes it; it names their token file, so nothing else is taken. */
 export const OWNER = /^u[A-Za-z0-9_-]{22}$/;
+/** A repository on GitHub as owner/name: GitHub's letters for both, never "." or "..". */
+export const GITHUB_REPO = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/(?!\.\.?$)[A-Za-z0-9._-]{1,100}$/;
 /** The additional data of a sealed code: the job, the process and the person it was sealed for. */
 export const codeAad = (jobId: string, procId: string, owner: string) => `github code\n${jobId}\n${procId}\n${owner}`;
 

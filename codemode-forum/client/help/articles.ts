@@ -2949,7 +2949,9 @@ Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigen
 
 ## GitHub {#github}
 
-Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto, wenn die Installation das anbietet. **Mit GitHub verbinden** führt zu GitHub. Dort meldest du dich an und stimmst zu. Mit **Repositories auf GitHub wählen** legst du fest, welche Repositories FORUM lesen darf: alle oder einzelne. FORUM bekommt nur Lesezugriff auf ihren Inhalt, nie Schreibrechte. **Repositories zeigen** listet, was FORUM erreicht. Als Quelle einer Aufgabe kannst du sie noch nicht wählen.
+Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto, wenn die Installation das anbietet. **Mit GitHub verbinden** führt zu GitHub. Dort meldest du dich an und stimmst zu. Mit **Repositories auf GitHub wählen** legst du fest, welche Repositories FORUM lesen darf: alle oder einzelne. FORUM bekommt nur Lesezugriff auf ihren Inhalt, nie Schreibrechte. **Repositories zeigen** listet, was FORUM erreicht.
+
+Beim Anlegen einer Aufgabe lädst du unter **Mehr** mit **Meine GitHub-Repositories laden** deine Repositories und wählst eines als Quelle, dazu einen Branch, Tag oder Commit. FORUM prüft dabei mit deiner Verbindung, ob du es noch erreichst, und holt diesen Stand einmal. Die Aufgabe liest danach immer diesen Stand. Was die Modelle daraus lesen, sehen alle im Raum, und Auszüge gehen an die Modellanbieter. Ein Repository, das jemand anderes verbunden hat, kannst du nicht wählen.
 
 **Trennen** widerruft den Zugriff bei GitHub und löscht hier alles dazu. Du kannst FORUM auch auf GitHub unter **Settings → Applications** entfernen. Dann endet die Verbindung beim nächsten Zugriff.
 
@@ -3001,7 +3003,9 @@ Whoever runs the server could still read the keys. Use a key made just for FORUM
 
 ## GitHub {#github}
 
-Under **Settings → GitHub** you connect your GitHub account, when the installation offers it. **Connect GitHub** leads to GitHub. There you sign in and agree. With **Choose repositories on GitHub** you decide which repositories FORUM may read: all or chosen ones. FORUM gets read access to their contents only, never the right to write. **Show repositories** lists what FORUM reaches. You cannot choose them as a task's source yet.
+Under **Settings → GitHub** you connect your GitHub account, when the installation offers it. **Connect GitHub** leads to GitHub. There you sign in and agree. With **Choose repositories on GitHub** you decide which repositories FORUM may read: all or chosen ones. FORUM gets read access to their contents only, never the right to write. **Show repositories** lists what FORUM reaches.
+
+When you create a task, **Load my GitHub repositories** under **More** loads your repositories, and you choose one as a source, with a branch, tag or commit. FORUM checks with your connection that you still reach it and fetches that state once. The task then always reads that state. What the models read from it, everyone in the room sees, and excerpts go to the model providers. You cannot choose a repository somebody else connected.
 
 **Disconnect** revokes the access at GitHub and deletes everything about it here. You can also remove FORUM on GitHub under **Settings → Applications**. Then the connection ends at its next use.
 

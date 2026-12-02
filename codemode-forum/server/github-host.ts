@@ -12,8 +12,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { join } from "node:path";
 import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { ROOT } from "./env.ts";
-import { codeAad, githubBase, OWNER, RESULT_LEASE_MS, type GithubInfo, type GithubJob, type GithubLink, type GithubRepo, type GithubResult } from "./github.ts";
-import { gitCache } from "./remote.ts";
+import { codeAad, githubBase, GITHUB_REPO, OWNER, RESULT_LEASE_MS, type GithubInfo, type GithubJob, type GithubLink, type GithubRepo, type GithubResult } from "./github.ts";
+import { fetchRemote, gitCache, remoteDir } from "./remote.ts";
 import { loginKeys, open } from "./seal.ts";
 import { awaitWork, keepAlive } from "./space.ts";
 
@@ -43,6 +43,7 @@ const EARLY_MS = 60_000;
 /** The most repositories listed, and pages asked, for one person. */
 const MAX_REPOS = 300, PER_PAGE = 100;
 
+const ENDED = "The connection to GitHub has ended (revoked on GitHub, the App removed, or not used for too long). Connect again.";
 const clip = (s: unknown, n = 200) => String(s ?? "").replace(/\s+/g, " ").slice(0, n);
 
 export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSignal, log: (msg: string) => void = (m) => console.error(`[sources] ${m}`)) {
@@ -129,11 +130,15 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 	});
 	/** An API call with the person's token; refused (401), the token is refreshed once, and refused again, it no longer
 	 *  counts. */
-	const api = async (owner: string, path: string) => {
+	const asked = async (owner: string, path: string) => {
 		const token = await tokenOf(owner);
 		let r = await call("GET", `${cfg.api}${path}`, { token });
 		if (r.status === 401) r = await call("GET", `${cfg.api}${path}`, { token: await tokenOf(owner, token) });
 		if (r.status === 401) throw new Ended("GitHub no longer accepts the token");
+		return r;
+	};
+	const api = async (owner: string, path: string) => {
+		const r = await asked(owner, path);
 		if (r.status !== 200) throw new Error(`GitHub answered ${r.status}${r.body?.message ? `: ${clip(r.body.message, 120)}` : ""}`);
 		return r.body;
 	};
@@ -178,6 +183,34 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 		return { revoked };
 	});
 
+	// ---- a person's repository as a task's source (phase 2) ----
+	/** The cache of the repositories fetched with one person's token: theirs alone, never the shared one. */
+	const cacheOf = (owner: string) => { if (!OWNER.test(owner)) throw new Error("not a person"); return join(gitCache(), "people", owner); };
+	/** A connection found over outside a job: forgotten here, its link entry taken. */
+	const ended = async (owner: string): Promise<never> => {
+		forget(owner);
+		await space.take({ type: "GithubLink", fields: { owner } }, NO_WAIT).catch(() => null);
+		throw new Error(ENDED);
+	};
+	/** A person's repository (`full`: owner/name) at `ref`: checked with their token now, so a repository they no
+	 *  longer reach is refused (GitHub answers only for one the App was given and they may read), then fetched with it
+	 *  into their own cache (remote.ts, the token in git's environment). */
+	const fetchFor = async (owner: string, full: string, ref: string): Promise<{ url: string; dir: string; commit: string; private: boolean }> => {
+		if (!GITHUB_REPO.test(full)) throw new Error("A GitHub repository is named owner/name");
+		try {
+			const r = await asked(owner, `/repos/${full}`);
+			if (r.status === 404 || r.status === 403) throw new Error(`${full}: your GitHub connection does not reach it. Choose it for FORUM on GitHub (Settings → GitHub → Choose repositories on GitHub).`);
+			if (r.status !== 200) throw new Error(`GitHub answered ${r.status}${r.body?.message ? `: ${clip(r.body.message, 120)}` : ""}`);
+			const name = String(r.body?.full_name ?? "");
+			if (!GITHUB_REPO.test(name) || name.toLowerCase() !== full.toLowerCase()) throw new Error(`GitHub named another repository for ${full}`);
+			const url = `${cfg.base}/${name}`;
+			const got = await fetchRemote(url, ref, { cache: cacheOf(owner), token: await tokenOf(owner) });
+			return { url, ...got, private: !!r.body?.private };
+		} catch (e) { if (e instanceof Ended) return ended(owner); throw e; }
+	};
+	/** Where a person's repository lies in their cache. */
+	const dirFor = (owner: string, url: string) => remoteDir(url, cacheOf(owner));
+
 	/** One job: taken, done and the answer written in one transaction; the person's GithubLink follows their file. */
 	const one = async (): Promise<boolean> => {
 		if (!(await awaitWork(space, { type: "GithubJob", fields: { procId } }, halt))) return false;
@@ -193,7 +226,7 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 				if (!OWNER.test(job.owner)) throw new Error("not a person");
 				result = { ok: true, ...(job.kind === "link" ? await link(job) : job.kind === "repos" ? await repos(job) : await unlink(job)) };
 			} catch (err) {
-				if (err instanceof Ended) { forget(job.owner); result = { ok: false, ended: true, error: "The connection to GitHub has ended (revoked on GitHub, the App removed, or not used for too long). Connect again." }; }
+				if (err instanceof Ended) { forget(job.owner); result = { ok: false, ended: true, error: ENDED }; }
 				else result = { ok: false, error: clip((err as Error).message ?? err, 300) };
 			}
 			// the link entry says what the file says
@@ -219,7 +252,7 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 		}
 	})();
 	return {
-		procId,
+		procId, fetchFor, dirFor,
 		/** Whether a person's file is there (tests). */
 		has: (owner: string) => existsSync(fileOf(owner)),
 		async close() {

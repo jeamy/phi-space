@@ -4,12 +4,14 @@
 // secret, the code and the tokens are in no entry of the space, no answer of the web process and no page.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loginConfig } from "../server/auth.ts";
 import { githubConfig } from "../server/github-host.ts";
 import { githubBase } from "../server/github.ts";
+import { askSources } from "../server/source-host.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN, type Res } from "./support/browser.ts";
@@ -20,9 +22,24 @@ const CLIENT = "Iv1.forumtest", SECRET = `secret-${Date.now().toString(36)}-foru
 
 type Srv = Awaited<ReturnType<typeof startServer>>;
 type Ctx = { root: string; dir: string; cache: string; stack: Stack; idp: DevIdp; srv: Srv; gh: GithubFake; pages: string[]; logs: string[]; person: (name: string) => Promise<{ b: Browser; id: string }> };
+/** A bare repository `<owner>/<name>.git` under `root` with these files, one commit on main; its commit. */
+function bare(root: string, full: string, files: Record<string, string>): string {
+	const work = join(root, "work", full);
+	mkdirSync(work, { recursive: true });
+	const git = (...args: string[]) => execFileSync("git", ["-C", work, "-c", "user.name=test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
+	git("init", "-q", "-b", "main");
+	for (const [path, text] of Object.entries(files)) { mkdirSync(join(work, path, ".."), { recursive: true }); writeFileSync(join(work, path), text); }
+	git("add", "-A"); git("commit", "-q", "-m", "first");
+	execFileSync("git", ["clone", "-q", "--bare", work, join(root, "git", `${full}.git`)]);
+	execFileSync("git", ["-C", join(root, "git", `${full}.git`), "config", "uploadpack.allowAnySHA1InWant", "true"]);
+	return git("rev-parse", "HEAD");
+}
+
 async function setUp(o: { accessS?: number } = {}): Promise<Ctx> {
 	const root = mkdtempSync(join(tmpdir(), "forum-github-")), dir = join(root, "github"), cache = join(root, "cache");
-	const gh = await startGithubFake({ clientId: CLIENT, secret: SECRET, ...(o.accessS !== undefined ? { accessS: o.accessS } : {}) });
+	bare(root, "alice/app", { "README.md": "# App\nThe app shows the starry sky.\n", "src/main.ts": "export const SKY = true;\n" });
+	bare(root, "bob/notes", { "README.md": "# Notes of bob\n" });
+	const gh = await startGithubFake({ clientId: CLIENT, secret: SECRET, gitRoot: join(root, "git"), ...(o.accessS !== undefined ? { accessS: o.accessS } : {}) });
 	gh.account("alice", [{ full_name: "alice/app", private: true }, { full_name: "alice/site", private: false }], [{ full_name: "acme/shop", private: true }]);
 	gh.account("bob", [{ full_name: "bob/notes", private: true }]);
 	// the web process runs in this one: it reads GitHub's address from here
@@ -204,5 +221,51 @@ test("a token that runs out is refreshed; revoked on GitHub, the connection ends
 		assert.equal(c.gh.log.filter((l) => l === "refresh alice").length, refreshes + 1);
 		for (const s of [SECRET, ...c.gh.issued]) assert.ok(!c.logs.some((l) => l.includes(s)), "a secret in the sources process's output");
 		assert.deepEqual(c.gh.log.slice(asked), ["POST /login/oauth/access_token", "refresh alice", "GET /user/installations", "GET /user/installations/10/repositories", "GET /user/installations/50/repositories"], "refreshed first, no call refused");
+	} finally { await tearDown(c); }
+});
+
+test("a person's private repository as a task's source: their connection fetches it into their own cache, checked anew for each task", async () => {
+	const c = await setUp();
+	try {
+		const a = await c.person("alice-oidc"), bo = await c.person("bob-oidc");
+		assert.equal((await connect(c, a.b, "alice")).status, 200);
+		assert.equal((await connect(c, bo.b, "bob")).status, 200);
+		const BRIEF = "Describe the existing app and what it does for its users.";
+		assert.equal((await a.b.post("/api/rooms", { room: "sky" })).status, 200);
+		const made = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		assert.equal(made.status, 200, made.body);
+		const blockId = made.json.blockId as string;
+		const src = (await c.stack.space.readAll({ type: "PlanSource", fields: { session: "sky", blockId, sourceId: "repo" } }, { limit: 5 }))[0]!.fields as any;
+		assert.deepEqual({ name: src.name, url: src.url, via: src.via, private: src.private, ref: src.ref, files: src.files }, { name: `${new URL(c.gh.url).host}/alice/app`, url: `${c.gh.url}/alice/app`, via: a.id, private: true, ref: "main", files: 2 });
+		const key = { session: "sky", blockId, ts: Date.now() };
+		const read = async (n: string) => (await askSources(c.stack.space, { requestId: `gh-${n}`, ...key, op: "call", sourceId: "repo", call: { op: "read", path: "README.md" } })).text!;
+		assert.match(await read("1"), /The app shows the starry sky/);
+		// git was given the token as a header; it is in no file of the cache, and the cache is alice's alone
+		assert.ok(c.gh.gitAuth.length && c.gh.gitAuth.every((h) => h.startsWith("Basic ")));
+		assert.deepEqual(readdirSync(c.cache), ["people"]);
+		assert.deepEqual(readdirSync(join(c.cache, "people")), [a.id]);
+		const [repoDir] = readdirSync(join(c.cache, "people", a.id));
+		const config = readFileSync(join(c.cache, "people", a.id, repoDir!, "config"), "utf8");
+		for (const s of [SECRET, ...c.gh.issued]) assert.ok(!config.includes(s), "a secret in the repository's config");
+		for (const s of [SECRET, ...c.gh.issued]) assert.ok(!c.logs.some((l) => l.includes(s)), "a secret in the sources process's output");
+
+		// bob names alice's repository: his connection does not reach it, nothing of alice's cache serves him
+		assert.equal((await bo.b.post("/api/rooms", { room: "bobs" })).status, 200);
+		const theirs = await bo.b.post("/api/rooms/bobs/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		assert.notEqual(theirs.status, 200);
+		assert.match(theirs.json.error, /does not reach it/);
+		assert.deepEqual(readdirSync(join(c.cache, "people")), [a.id]);
+		for (const bad of ["alice", "alice/..", "../x/y", "a/b/c"]) assert.match((await bo.b.post("/api/rooms/bobs/task", { brief: BRIEF, repo: { github: bad } })).json.error, /owner\/name/);
+		// a person without a connection, and one who names an address: as before, an admin's
+		const carol = await c.person("carol-oidc");
+		assert.equal((await carol.b.post("/api/rooms", { room: "carols" })).status, 200);
+		assert.match((await carol.b.post("/api/rooms/carols/task", { brief: BRIEF, repo: { github: "alice/app" } })).json.error, /Not connected to GitHub/);
+		assert.match((await carol.b.post("/api/rooms/carols/task", { brief: BRIEF, repo: { url: `${c.gh.url}/alice/app` } })).json.error, /admin login/);
+
+		// alice takes the repository off FORUM on GitHub: a new task is refused, the task made before still reads its commit
+		c.gh.drop("alice", "alice/app");
+		const again = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		assert.match(again.json.error, /does not reach it/);
+		assert.match(await read("2"), /The app shows the starry sky/);
 	} finally { await tearDown(c); }
 });

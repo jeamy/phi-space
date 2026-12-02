@@ -21,6 +21,7 @@ import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask
 import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, pruneScriptRuns, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
+import { GITHUB_REPO } from "./github.ts";
 import { remoteLimits } from "./remote.ts";
 import { checkDocs, docsPack, indexHash, readable, type IndexEntry, type PlanSource } from "./sources.ts";
 import { agentOf, askFiles, fileNotes, saveName, savesOf, type ConflictAnswer, type PlanSave, PICTURE_TYPES, saveFileNote, UPLOAD, uploadName, type UploadAnswer, type UploadDone, checkFolder, filesInfo, filesWaitMs, folderName, readLink, saveLink, type CheckAnswer, type FilesInfo, type RoomLink } from "./files.ts";
@@ -413,17 +414,22 @@ export class ForumHub {
 	/** A new plan task: a block of the room, with its sources fixed now: uploaded documents (`docs`: name and text
 	 *  each), kept in the space, and a repository at a branch, tag or commit (`repo`: one of the sources process by its
 	 *  `name`, or a remote one by its https `url`, which the sources process fetches now if its host is allowed; the
-	 *  server lets only an admin name one: `admin`). Its document begins with the first run on it. */
-	async createTask(id: string, o: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; docs?: unknown; repo?: unknown; files?: unknown; room?: unknown; kind?: unknown; name?: unknown; admin?: boolean; by?: string }): Promise<{ blockId: string }> {
+	 *  server lets only an admin name one: `admin`; or one of the signed-in `person`'s on GitHub, `github` as owner/name,
+	 *  which their own connection fetches: github-host.ts). Its document begins with the first run on it. */
+	async createTask(id: string, o: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; docs?: unknown; repo?: unknown; files?: unknown; room?: unknown; kind?: unknown; name?: unknown; admin?: boolean; by?: string; person?: string }): Promise<{ blockId: string }> {
 		const s = await this.session(id);
 		const task = planTask(o), docs = checkDocs(o.docs), blockId = `b${Date.now().toString(36)}${rid()}`;
 		const room = o.room === undefined || o.room === null ? [] : Array.isArray(o.room) ? [...new Set(o.room.map(String))] : (() => { throw new Error("room: the block IDs of the room's documents to read"); })();
 		if (task.name && (await this.#tasks(s.id)).some((t) => t.name?.toLowerCase() === task.name!.toLowerCase())) throw new Error(`The room has a document named ${task.name} already`);
-		const repo = o.repo && typeof o.repo === "object" ? { name: String((o.repo as { name?: unknown }).name ?? ""), url: String((o.repo as { url?: unknown }).url ?? "").trim(), ref: String((o.repo as { ref?: unknown }).ref ?? "").trim() || "HEAD" } : null;
-		if (repo && o.admin === false) throw new Error("A repository as a source needs the admin login");
+		const repo = o.repo && typeof o.repo === "object" ? { name: String((o.repo as { name?: unknown }).name ?? ""), url: String((o.repo as { url?: unknown }).url ?? "").trim(), github: String((o.repo as { github?: unknown }).github ?? "").trim(), ref: String((o.repo as { ref?: unknown }).ref ?? "").trim() || "HEAD" } : null;
+		// a person's own GitHub repository is theirs to name; any other needs an admin
+		if (repo?.github && (repo.name || repo.url)) throw new Error("Name one repository");
+		if (repo?.github && !o.person) throw new Error("A GitHub repository as a source needs a sign-in");
+		if (repo?.github && !GITHUB_REPO.test(repo.github)) throw new Error("A GitHub repository is named owner/name");
+		if (repo && !repo.github && o.admin === false) throw new Error("A repository as a source needs the admin login");
 		if (repo?.url && repo.name) throw new Error("Name a repository of the sources process or a remote one, not both");
 		if (repo?.url && !/^https?:\/\//i.test(repo.url)) throw new Error("A remote repository is named by its https address");
-		if (repo && !repo.url && !(await this.repos()).includes(repo.name)) throw new Error(`No such repository: ${repo.name.slice(0, 60)}`);
+		if (repo && !repo.url && !repo.github && !(await this.repos()).includes(repo.name)) throw new Error(`No such repository: ${repo.name.slice(0, 60)}`);
 		const files = o.files === true;
 		if (files && !(await readLink(this.host, s.id))) throw new Error("The room is not linked to a workspace");
 		if (!this.#allow(s, "task", 6)) throw new Error("Too many tasks, slow down");
@@ -434,7 +440,9 @@ export class ForumHub {
 			// the repository first: its sources process resolves the commit and writes the pack's index, or says why not
 			if (repo) {
 				// a remote repository is fetched while this waits: as long as a fetch may take, and the usual wait on top
-				const { opened } = repo.url
+				const { opened } = repo.github
+					? await askSources(this.host, { requestId: `open-${blockId}`, ...key, op: "open", github: repo.github, person: o.person!, ref: repo.ref, ttl: this.#ttl, ts: Date.now() }, sourceWaitMs() + remoteLimits().ms)
+					: repo.url
 					? await askSources(this.host, { requestId: `open-${blockId}`, ...key, op: "open", url: repo.url, ref: repo.ref, ttl: this.#ttl, ts: Date.now() }, sourceWaitMs() + remoteLimits().ms)
 					: await askSources(this.host, { requestId: `open-${blockId}`, ...key, op: "open", repo: repo.name, ref: repo.ref, ttl: this.#ttl, ts: Date.now() });
 				sources.push({ ...key, sourceId: "repo", kind: "repo", ...opened!, ts: Date.now() });

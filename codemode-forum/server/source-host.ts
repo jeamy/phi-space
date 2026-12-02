@@ -42,15 +42,15 @@ import { githubConfig, startGithub } from "./github-host.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive } from "./space.ts";
 import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
-/** A request to the sources process. `open`: a repository (by its name in FORUM_REPOS, or a remote one by its https
- *  address, `url`) at a branch, tag or commit, for the block's pack; the others: one reading call on a pack of the
- *  block. */
+/** A request to the sources process. `open`: a repository (by its name in FORUM_REPOS, a remote one by its https
+ *  address, `url`, or a person's on GitHub, `github` as owner/name with the `person` whose connection reads it) at a
+ *  branch, tag or commit, for the block's pack; the others: one reading call on a pack of the block. */
 export type SourceRequest = { requestId: string; session: string; blockId: string; ts: number } & (
-	| { op: "open"; repo?: string; url?: string; ref: string; ttl: number }
+	| { op: "open"; repo?: string; url?: string; github?: string; person?: string; ref: string; ttl: number }
 	| { op: "call"; sourceId: SourceId; call: SourceCall });
 /** Its answer. `text`: what a reading call returned (also what the caller got wrong); `opened`: the pack. An `error`
  *  is a failure of the request itself (no such repository, the pack is gone). */
-export type SourceResult = { requestId: string; session: string; ok: boolean; text?: string; opened?: Pick<PlanSource, "name" | "url" | "commit" | "ref" | "files" | "bytes" | "indexHash">; error?: string; ts: number };
+export type SourceResult = { requestId: string; session: string; ok: boolean; text?: string; opened?: Pick<PlanSource, "name" | "url" | "via" | "private" | "commit" | "ref" | "files" | "bytes" | "indexHash">; error?: string; ts: number };
 
 /** How long a search result is kept: long enough for the documents that cite it to bring it into the register. */
 const WEB_RESULT_MS = 90 * 24 * 3600_000;
@@ -120,6 +120,17 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	const packOf = async (req: SourceRequest & { op: "call" }): Promise<Pack> => {
 		const src = (await peek(space, { type: "PlanSource", fields: { session: req.session, blockId: req.blockId, sourceId: req.sourceId } }))?.fields as unknown as PlanSource | undefined;
 		if (!src) throw new Error("This task has no such source");
+		if (src.kind === "repo" && src.via) return cached(`github:${src.via}:${src.url}@${src.commit}`, async () => {
+			// a person's repository lies in their own cache; gone from there, it is fetched again with their connection,
+			// which must still reach it
+			if (!github) throw new Error("GitHub is not set up on this sources process");
+			const dir = github.dirFor(src.via!, src.url!);
+			if (!(await hasCommit(dir, src.commit!))) {
+				const again = await github.fetchFor(src.via!, new URL(src.url!).pathname.slice(1), src.commit!).catch((e) => { throw new Error(`the repository is not in this sources process's cache and could not be fetched again (${(e as Error).message})`); });
+				if (again.commit !== src.commit) throw new Error("the repository fetched again is not at the task's commit");
+			}
+			return gitPack(dir, src.commit!);
+		});
 		if (src.kind === "repo" && src.url) return cached(`remote:${src.url}@${src.commit}`, async () => {
 			// a remote repository lies in this process's cache; one that is gone from there (another machine, a cleared
 			// cache) is fetched again at the task's commit, while its host is still allowed
@@ -182,15 +193,18 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			let result: Omit<SourceResult, "requestId" | "session" | "ts">;
 			try {
 				if (req.op === "open") {
-					// a remote repository is fetched now, once: one commit into this process's cache (remote.ts)
-					const url = req.url ? remoteUrl(req.url, hosts) : undefined, name = url ? remoteName(url) : String(req.repo ?? "");
-					const fetched = url ? await fetchRemote(url, req.ref) : undefined;
+					// a remote repository is fetched now, once: one commit into this process's cache (remote.ts); a person's on
+					// GitHub with their connection into their own (github-host.ts)
+					if (req.github && !github) throw new Error("GitHub is not set up on this installation");
+					const mine = req.github ? await github!.fetchFor(String(req.person ?? ""), req.github, req.ref) : undefined;
+					const url = mine?.url ?? (req.url ? remoteUrl(req.url, hosts) : undefined), name = url ? remoteName(url) : String(req.repo ?? "");
+					const fetched = mine ?? (url ? await fetchRemote(url, req.ref) : undefined);
 					const path = fetched?.dir ?? repoPath(name), commit = fetched?.commit ?? (await resolveCommit(path, req.ref));
-					const pack = await cached(url ? `remote:${url}@${commit}` : `repo:${name}@${commit}`, () => gitPack(path, commit));
+					const pack = await cached(mine ? `github:${req.person}:${url}@${commit}` : url ? `remote:${url}@${commit}` : `repo:${name}@${commit}`, () => gitPack(path, commit));
 					if (!pack.index.length) throw new Error(`${name} at ${req.ref} has no text file to read`);
 					const pages = indexPages(pack.index);
 					for (const [part, paths] of pages.entries()) await space.write({ type: "SourceIndex", fields: { session: req.session, blockId: req.blockId, sourceId: "repo", part, parts: pages.length, paths } as never }, t.id, req.ttl);
-					result = { ok: true, opened: { name, ...(url ? { url } : {}), commit, ref: req.ref, files: pack.index.length, bytes: pack.index.reduce((n, [, size]) => n + size, 0), indexHash: indexHash(pack.index) } };
+					result = { ok: true, opened: { name, ...(url ? { url } : {}), ...(mine ? { via: req.person, private: mine.private } : {}), commit, ref: req.ref, files: pack.index.length, bytes: pack.index.reduce((n, [, size]) => n + size, 0), indexHash: indexHash(pack.index) } };
 				} else if (req.call.op === "web") result = { ok: true, text: await web(req, t.id) };
 				else result = { ok: true, text: await answer(await packOf(req), req.call) };
 			} catch (err) { if (err instanceof RoomLocked) throw err; result = { ok: false, error: String((err as Error).message ?? err).slice(0, 300) }; }

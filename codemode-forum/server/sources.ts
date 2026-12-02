@@ -16,7 +16,9 @@ export type PlanSource = { session: string; blockId: string; sourceId: SourceId;
 	/** A copy of a room's workspace folders (files.ts): its ID (the parts and index pages carry it) and the tenant. */
 	copy?: string; tenant?: string; texts?: number;
 	/** A remote repository: the address it was fetched from (remote.ts); a local one has none. */
-	url?: string; commit?: string; ref?: string; files: number; bytes: number; indexHash: string; ts: number };
+	url?: string;
+	/** A person's repository on GitHub (github-host.ts): whose connection fetched it, and whether GitHub calls it private. */
+	via?: string; private?: boolean; commit?: string; ref?: string; files: number; bytes: number; indexHash: string; ts: number };
 /** The kinds of source: uploaded documents, a git repository, a copy of the room's workspace folders, the room's other
  *  documents as they were when the task was created. */
 export type SourceId = "docs" | "repo" | "files" | "room";
