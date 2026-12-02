@@ -73,13 +73,13 @@ export const cookieOf = (req: http.IncomingMessage, name: string): string | unde
 	for (const part of String(req.headers.cookie ?? "").split(";")) { const i = part.indexOf("="); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); }
 	return undefined;
 };
-const cookie = (name: string, value: string, o: { maxAgeS: number; sameSite: "Strict" | "Lax" }) => `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=${o.sameSite}; Max-Age=${o.maxAgeS}`;
-const clear = (name: string) => `${name}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`;
+export const cookie = (name: string, value: string, o: { maxAgeS: number; sameSite: "Strict" | "Lax" }) => `${name}=${value}; Path=/; Secure; HttpOnly; SameSite=${o.sameSite}; Max-Age=${o.maxAgeS}`;
+export const clear = (name: string) => `${name}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const PAGE_HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 
-/** A short page of the sign-in itself (an error, or the step back into the forum). */
-function page(res: http.ServerResponse, status: number, title: string, body: string, headers: Record<string, string | string[]> = {}, refresh?: string) {
+/** A short page of the sign-in itself (an error, or the step back into the forum); also GitHub's (index.ts). */
+export function page(res: http.ServerResponse, status: number, title: string, body: string, headers: Record<string, string | string[]> = {}, refresh?: string) {
 	res.writeHead(status, { ...PAGE_HEADERS, ...headers });
 	res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${refresh ? `<meta http-equiv="refresh" content="0;url=${esc(refresh)}">` : ""}<title>${esc(title)}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto;padding:0 16px"><h1 style="font-size:1.3rem">${esc(title)}</h1>${body}</body>`);
 }

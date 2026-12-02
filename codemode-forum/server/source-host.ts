@@ -19,6 +19,8 @@
 //   FORUM_SEARCH_PER_DAY=100                          web searches a day for all rooms together (research.ts; 0: none).
 //                                                     The search goes to DuckDuckGo only (search.ts); no page is opened.
 //   FORUM_TEST_SEARCH_MODULE=tests/search-fake.ts     tests only (FORUM_TEST=1): its post() answers instead of DuckDuckGo
+//   FORUM_GITHUB_CLIENT_ID, _CLIENT_SECRET, _APP_SLUG  a GitHub App for persons' private repositories; FORUM_GITHUB_DIR
+//                                                     their tokens (github-host.ts; default: none, off)
 // It is the only process that talks to spaces-files: a room's link is checked and a task's copy of the linked folders
 // taken here (FilesRequest, FilesResult; files.ts).
 import "./env.ts";
@@ -36,6 +38,7 @@ import { webSearch } from "./search.ts";
 import { payerOf } from "./payer.ts";
 import { researchOn, resultsText, searchesPerDay, type WebResult } from "./research.ts";
 import { fetchRemote, gitHosts, hasCommit, remoteDir, remoteName, remoteUrl } from "./remote.ts";
+import { githubConfig, startGithub } from "./github-host.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, keepAlive } from "./space.ts";
 import { RoomLocked, takeOpen } from "./sealed-space.ts";
 
@@ -82,7 +85,7 @@ export function indexPages(index: IndexEntry[]): IndexEntry[][] {
 export async function startSourceHost(o: { space?: string; parallel?: number } = {}) {
 	const conn = connectSpace(o.space);
 	const space = conn.space;
-	const repos = reposOf(), hosts = gitHosts();
+	const repos = reposOf(), hosts = gitHosts(), ghConfig = githubConfig();
 	const filesSocket = process.env.FORUM_FILES_SOCKET || "";
 	const page = /^https:\/\/[^\s"'<>]+$/.test(process.env.FORUM_FILES_PAGE ?? "") ? process.env.FORUM_FILES_PAGE! : undefined;
 	const target = netTarget();
@@ -111,6 +114,8 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	};
 	await publish();
 	const beat = setInterval(() => void publish(), 10_000); beat.unref?.();
+	// persons' GitHub connections (github-host.ts): only with a GitHub App set up
+	const github = ghConfig ? startGithub(space, ghConfig, halt.signal) : null;
 
 	const packOf = async (req: SourceRequest & { op: "call" }): Promise<Pack> => {
 		const src = (await peek(space, { type: "PlanSource", fields: { session: req.session, blockId: req.blockId, sourceId: req.sourceId } }))?.fields as unknown as PlanSource | undefined;
@@ -458,12 +463,13 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		}
 	}
 	return {
-		repos: [...repos.keys()], hosts, files,
+		repos: [...repos.keys()], hosts, files, github: !!github,
 		async close() {
 			stopping = true; halt.abort(); clearInterval(beat);
 			await Promise.allSettled([...open].map((id) => space.abort(id)));
 			await Promise.race([Promise.allSettled(loops), new Promise((r) => setTimeout(r, 3000))]);
 			if (infoLease) await space.cancel(infoLease).catch(() => {});
+			await github?.close();
 			await presence.stop(); net?.close(); conn.close();
 		},
 	};
@@ -494,5 +500,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
 	// the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
-	console.log(`[sources] reading for ${process.env.FORUM_SPACE || DEFAULT_SPACE}; repositories: ${host.repos.join(", ") || "none"}; remote hosts: ${host.hosts.join(", ") || "none"}; spaces-files: ${host.files ? `${host.files.tenant} as ${host.files.host}` : "none"}`);
+	console.log(`[sources] reading for ${process.env.FORUM_SPACE || DEFAULT_SPACE}; repositories: ${host.repos.join(", ") || "none"}; remote hosts: ${host.hosts.join(", ") || "none"}; spaces-files: ${host.files ? `${host.files.tenant} as ${host.files.host}` : "none"}; github: ${host.github ? "on" : "off"}`);
 }

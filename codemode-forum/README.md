@@ -357,6 +357,16 @@ no longer has the commit in its cache fetches it again by its id, while the host
 not hand out a commit by its id then leaves the source unreadable; the task says so). The page offers the field to an
 admin when a sources process allows a host.
 
+**A person's GitHub connection** (`server/github.ts`, `server/github-host.ts`; plan
+`docs/forum-github-plan-2026-12-02.en.md`, phase 1): with a GitHub App set up for the sources process
+(`FORUM_GITHUB_CLIENT_ID`, `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG`; all three or none), a signed-in person
+connects their GitHub account under **Settings → GitHub** (`/github/connect`, back at `/github/callback`) and chooses on
+GitHub which repositories the App may read (Contents: read-only). The code crosses the space sealed to the sources
+process, which alone exchanges it and keeps the person's tokens in one file of `FORUM_GITHUB_DIR` (mode 600; in Docker
+the volume `forum-github`), refreshes them, lists the repositories reached and, on **Disconnect**, revokes the grant at
+GitHub and forgets everything. The space holds only the GitHub login a person is connected as. Using such a repository
+as a task's source is phase 2. `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts`.
+
 ## Processes and the one space
 
 Every role is its own process, and the processes talk only through one phi-space. A process that dies lets its
@@ -702,6 +712,14 @@ or API keys.
 The newest changes come first. FORUM has no version numbers: an entry has a date and, where it helps, the commit.
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
+
+### 2026-12-02
+
+- **GitHub on the settings** (not deployed yet). Where the operator has set up a GitHub App (`FORUM_GITHUB_CLIENT_ID`,
+  `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG` for the sources container; the tokens in the new volume
+  `forum-github`), a signed-in person connects their GitHub account under **Settings → GitHub**, chooses on GitHub which
+  repositories FORUM may read, sees them listed and disconnects again. FORUM only reads. Such repositories cannot yet
+  be a task's source.
 
 ### 2026-12-01
 

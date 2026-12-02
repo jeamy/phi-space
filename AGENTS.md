@@ -75,7 +75,7 @@ so a relative path still means the repository root (`checks/root-scripts.mjs` ke
   application's directory; `docker:image:rust` and `docker:rust:up|down|logs` the local test bed with it, project
   `phi-spaces-forum-rust`; `docker:nano:rust:up` and `docker:big:up` exist for the servers, where the forum has not been
   deployed: never there without asking); remote repositories as a source are fetched by the sources process over https from
-  the hosts of `FORUM_GIT_HOSTS` (`server/remote.ts`, `tests/remote.test.ts` with a git server on this machine).
+  the hosts of `FORUM_GIT_HOSTS` (`server/remote.ts`, `tests/remote.test.ts` with a git server on this machine); a person's GitHub connection through a GitHub App (`server/github.ts`, `server/github-host.ts`, `FORUM_GITHUB_*`, plan `docs/forum-github-plan-2026-12-02.en.md`) in `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts`.
 - Files (`spaces-files/`: a Zanzibar-style filesystem for people and agent instances; plan, phases and exit evidence in
   `docs/zanzibar-agent-filesystem-plan.en.md`, state in `spaces-files/README.md`; one service process and its Space process,
   its tenant Spaces never exposed, the dashboard does not list it): `npm run spaces-files` (`:dev` restarts on change;

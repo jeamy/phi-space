@@ -19,7 +19,8 @@ import { ROOT } from "./env.ts";
 import { pathToFileURL } from "node:url";
 import { peek } from "phi-spaces";
 import { upgradeWebSocket } from "phi-spaces/ws";
-import { Auth, loginConfig, type LoginConfig, type Who } from "./auth.ts";
+import { Auth, clear, cookie, cookieOf as cookieIn, loginConfig, page, type LoginConfig, type Who } from "./auth.ts";
+import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
@@ -36,6 +37,8 @@ import { ceilings, checkLimits, checkSets, effectiveLimits, readLimits, readSets
 /** The name a downloaded Markdown file gets: the one the page asks for, when it is a plain file name ending in .md, else
  *  plan-<block>.md. */
 export const mdName = (asked: string | null, block: string) => (asked && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}\.md$/u.test(asked) && !asked.includes("..") ? asked : `plan-${block}.md`).replace(/"/g, "");
+/** Text for an HTML page. */
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** A Content-Disposition for a download: an ASCII name for every browser, the full one (UTF-8) for those that read it. */
 export const attachment = (name: string) => `attachment; filename="${name.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/"/g, "") || "plan.md"}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 const ID = /^[a-zA-Z0-9._-]{1,48}$/;
@@ -183,6 +186,25 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1");
 			if (auth && p === "/auth/callback" && req.method === "GET") return await auth.complete(req, res, url);
 			if (auth && p === "/auth/logout" && req.method === "POST") { const r = await auth.logout(req); res.writeHead(r.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...r.headers }); return res.end(JSON.stringify(r.body)); }
+			// ---- a person's GitHub connection (github.ts): begun from the page, back from GitHub as a navigation ----
+			if (auth && p === "/github/connect" && req.method === "GET") {
+				const me = await auth.who(req);
+				if (!me) return page(res, 401, "GitHub", `<p>Sign in first.</p><p><a href="/auth/login">Sign in</a></p>`);
+				try {
+					const { location, binding } = await beginGithub(conn.space, me.user.userId, auth.config.origin);
+					res.writeHead(302, { location, "cache-control": "no-store", "set-cookie": cookie(GITHUB_COOKIE, binding, { maxAgeS: START_MS / 1000, sameSite: "Lax" }) });
+					return res.end();
+				} catch (e) { return page(res, 400, "GitHub", `<p>${escHtml((e as Error).message)}</p><p><a href="/settings#github">Back to the settings</a></p>`); }
+			}
+			if (auth && p === "/github/callback" && req.method === "GET") {
+				const back = `<p><a href="/settings#github">Back to the settings</a></p>`, gone = { "set-cookie": clear(GITHUB_COOKIE) };
+				if (url.searchParams.get("error")) return page(res, 400, "GitHub", `<p>GitHub was not connected (${escHtml(url.searchParams.get("error")!.slice(0, 80))}).</p>${back}`, gone);
+				try {
+					const { result } = await finishGithub(conn.space, { state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", binding: cookieIn(req, GITHUB_COOKIE) ?? "" });
+					if (!result.ok) return page(res, 400, "GitHub", `<p>${escHtml(result.error ?? "GitHub was not connected")}</p>${back}`, gone);
+					return page(res, 200, "GitHub connected", `<p>Connected as ${escHtml(result.login ?? "?")}.</p>${back}`, gone, "/settings#github");
+				} catch (e) { return page(res, 400, "GitHub", `<p>${escHtml((e as Error).message)}</p>${back}`, gone); }
+			}
 			// the owner whose storage a room's entries count on; none without a sign-in and for an administrator's room
 			let store: string | undefined;
 			const reserve = async (bytes: number) => { if (store) reserved.push(await storage.admit(store, bytes)); };
@@ -382,6 +404,18 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (p === "/api/me/access/cancel") { await cancelLogin(conn.space, owner, String(b.loginId ?? "")); return json(res, 200, { ok: true }); }
 				if (p === "/api/me/access/models") return json(res, 200, { chosen: await choose(conn.space, owner, b.models) });
 				return json(res, 404, { error: "Not found" });
+			}
+			// ---- a person's GitHub connection (github.ts): what it is, the repositories it reaches, disconnect ----
+			if (p.startsWith("/api/me/github")) {
+				if (!who) return json(res, 404, { error: "GitHub needs a sign-in" });
+				const owner = who.user.userId;
+				if (p === "/api/me/github" && req.method === "GET") return json(res, 200, await githubState(conn.space, owner));
+				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+				const kind = p === "/api/me/github/repos" ? "repos" : p === "/api/me/github/unlink" ? "unlink" : null;
+				if (!kind) return json(res, 404, { error: "Not found" });
+				const r = await askGithub(conn.space, owner, kind);
+				const { owner: _o, jobId: _j, ts: _t, ...rest } = r;
+				return json(res, r.ok ? 200 : 409, rest);
 			}
 			if (p === "/api/system") return json(res, 200, await hub.systemInfo());
 			// the models whoever asks may start a run with, and the administrator's sets of the operator's; `own`: they are the

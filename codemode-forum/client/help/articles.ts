@@ -2945,7 +2945,15 @@ Das Budget eines Laufs gilt wie immer. Die Tagesgrenze der Installation pro Pers
 
 Dein Schlüssel liegt in einer Datei nur für dich, beim Modell-Prozess auf diesem Server. Er steht nicht im gemeinsamen Space und damit auch nicht in dessen Backups. Dort steht nur, für welche Anbieter du einen Schlüssel hast und welche Modelle er erreicht. Was du eintippst, kommt beim Web-Prozess an. Er verschlüsselt es sofort für den Modell-Prozess und speichert es nicht.
 
-Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigenen Schlüssel nur für FORUM, damit du ihn beim Anbieter jederzeit sperren kannst. Geht der Speicher des Servers verloren, trägst du den Schlüssel neu ein.`,
+Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigenen Schlüssel nur für FORUM, damit du ihn beim Anbieter jederzeit sperren kannst. Geht der Speicher des Servers verloren, trägst du den Schlüssel neu ein.
+
+## GitHub {#github}
+
+Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto, wenn die Installation das anbietet. **Mit GitHub verbinden** führt zu GitHub. Dort meldest du dich an und stimmst zu. Mit **Repositories auf GitHub wählen** legst du fest, welche Repositories FORUM lesen darf: alle oder einzelne. FORUM bekommt nur Lesezugriff auf ihren Inhalt, nie Schreibrechte. **Repositories zeigen** listet, was FORUM erreicht. Als Quelle einer Aufgabe kannst du sie noch nicht wählen.
+
+**Trennen** widerruft den Zugriff bei GitHub und löscht hier alles dazu. Du kannst FORUM auch auf GitHub unter **Settings → Applications** entfernen. Dann endet die Verbindung beim nächsten Zugriff.
+
+Die Zugangsdaten liegen in einer Datei nur für dich beim Quellen-Prozess, nicht im gemeinsamen Space. Wer den Server betreibt, könnte sie lesen.`,
 			en: `## Overview {#overview}
 
 After this page you have an account and can start runs with keys of your own. Only administrators use the installation's models. Everyone else brings API keys of their own, people invited to a room too.
@@ -2989,7 +2997,15 @@ A run's budget holds as always. The installation's daily limit per person does n
 
 Your key lies in a file just for you, with the model process on this server. It is not in the shared Space, and so not in its backups either. The Space holds only which providers you have a key for and which models it reaches. What you type reaches the web process. It encrypts it for the model process at once and does not store it.
 
-Whoever runs the server could still read the keys. Use a key made just for FORUM, so you can block it at the provider at any time. If the server's storage is lost, you enter the key again.`,
+Whoever runs the server could still read the keys. Use a key made just for FORUM, so you can block it at the provider at any time. If the server's storage is lost, you enter the key again.
+
+## GitHub {#github}
+
+Under **Settings → GitHub** you connect your GitHub account, when the installation offers it. **Connect GitHub** leads to GitHub. There you sign in and agree. With **Choose repositories on GitHub** you decide which repositories FORUM may read: all or chosen ones. FORUM gets read access to their contents only, never the right to write. **Show repositories** lists what FORUM reaches. You cannot choose them as a task's source yet.
+
+**Disconnect** revokes the access at GitHub and deletes everything about it here. You can also remove FORUM on GitHub under **Settings → Applications**. Then the connection ends at its next use.
+
+The credentials lie in a file just for you, with the sources process, not in the shared Space. Whoever runs the server could read them.`,
 		},
 	},
 	{

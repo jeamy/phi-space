@@ -76,7 +76,7 @@ export async function startStack(o: { dbPath?: string; agents?: boolean; model?:
 			return c;
 		},
 		async sources(x = {}) {
-			const c = await run("server/source-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", FORUM_REPOS: x.repos ?? "", FORUM_GIT_HOSTS: "", FORUM_GIT_CACHE: "", FORUM_GIT_MAX_MB: "", FORUM_GIT_TIMEOUT_S: "", ...(x.env ?? {}), ...(x.leaseMs ? { FORUM_SOURCE_LEASE_MS: String(x.leaseMs) } : {}), ...(x.pause ? { FORUM_TEST: "1", FORUM_TEST_SOURCE_PAUSE: x.pause } : {}) }, (l) => l.startsWith("[sources]"));
+			const c = await run("server/source-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", FORUM_REPOS: x.repos ?? "", FORUM_GIT_HOSTS: "", FORUM_GIT_CACHE: "", FORUM_GIT_MAX_MB: "", FORUM_GIT_TIMEOUT_S: "", FORUM_GITHUB_CLIENT_ID: "", FORUM_GITHUB_CLIENT_SECRET: "", FORUM_GITHUB_APP_SLUG: "", FORUM_GITHUB_DIR: "", ...(x.env ?? {}), ...(x.leaseMs ? { FORUM_SOURCE_LEASE_MS: String(x.leaseMs) } : {}), ...(x.pause ? { FORUM_TEST: "1", FORUM_TEST_SOURCE_PAUSE: x.pause } : {}) }, (l) => l.startsWith("[sources]"));
 			others.push(c);
 			return c;
 		},

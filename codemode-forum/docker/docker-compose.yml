@@ -55,6 +55,10 @@ x-forum-env: &forum-env
   FORUM_GIT_HOSTS:
   FORUM_GIT_MAX_MB:
   FORUM_GIT_TIMEOUT_S:
+  FORUM_GITHUB_APP_SLUG:
+  FORUM_GITHUB_CLIENT_ID:
+  FORUM_GITHUB_DIR:
+  FORUM_GITHUB_WAIT_S:
   FORUM_GRANT_CACHE_MS:
   FORUM_HOST_NAME:
   FORUM_IDLE_WAIT_MS:
@@ -366,13 +370,14 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
     # the one role with the whole .env: the model credentials have no fixed names (pi-ai). The secrets of the web
-    # process are emptied here
+    # process and of the sources process are emptied here
     env_file:
       - path: ../.env
         required: false
     environment:
       FORUM_ADMIN_PASSWORD: ""
       FORUM_OIDC_CLIENT_SECRET: ""
+      FORUM_GITHUB_CLIENT_SECRET: ""
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
@@ -413,6 +418,10 @@ services:
       FORUM_GIT_MAX_MB: "${FORUM_GIT_MAX_MB:-200}"
       FORUM_GIT_TIMEOUT_S: "${FORUM_GIT_TIMEOUT_S:-60}"
       FORUM_GIT_CACHE: /cache
+      # persons' private repositories (server/github-host.ts): the GitHub App, its secret here alone (unset: off), and
+      # the persons' tokens in a volume of their own
+      FORUM_GITHUB_CLIENT_SECRET:
+      FORUM_GITHUB_DIR: /github
     # the only container that sees repositories, and it cannot write them: its file system is read-only but for the
     # cache of fetched remote repositories (bare, never checked out) and /tmp
     read_only: true
@@ -420,6 +429,7 @@ services:
       - "${FORUM_REPOS_DIR:-./no-repos}:/repos:ro"
       - forum-git-cache:/cache
       - forum-files-key:/keys
+      - forum-github:/github
 
   # ---- tests in Docker ----
   codemode-forum-test:
@@ -452,3 +462,4 @@ volumes:
   forum-pdf: {}
   forum-python: {}
   forum-files-key: {}
+  forum-github: {}

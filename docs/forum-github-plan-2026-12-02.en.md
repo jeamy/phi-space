@@ -1,0 +1,94 @@
+# FORUM: private GitHub repositories through a GitHub App (plan, 2026-12-02)
+
+Asked by the person (2026-12-02): FORUM agents should get an overview of existing apps by reading their repositories,
+private ones included. A person signs in at GitHub as usual and chooses there which repositories FORUM may read; no
+token is created or pasted by hand.
+
+What exists today: an **administrator** can name a **public** remote repository as a task's source (`server/remote.ts`,
+README "Remote repositories"); other persons cannot name remote repositories at all. The sources process fetches it once, one commit, shallow, into a bare cache. Credentials are refused by
+design (no user or password in the address, `credential.helper=`, `core.askPass=`, `GIT_ASKPASS=/bin/false`). On big,
+`FORUM_GIT_HOSTS=github.com` has been set since 2026-12-02 15:04 UTC.
+
+## 1. Why a GitHub App and not an OAuth App
+
+| | Classic OAuth App | GitHub App, user authorization |
+|---|---|---|
+| Rights on private code | scope `repo` only: read **and write** on every repository of the person | `Contents: read` (plus the compulsory `Metadata: read`), nothing else |
+| Which repositories | all | only those the person chose when installing the App, and only where the person has access themselves |
+| Token lifetime | until revoked | user token 8 h, refresh token 6 months (with "expire user authorization tokens" on) |
+| Where the person chooses | nowhere | on GitHub's install page, changed at any time under GitHub → Settings → Applications |
+
+A GitHub App gives FORUM read-only access to the repositories the person picked, and nothing more. In an
+organization only an owner installs an App; a member can request it there.
+
+## 2. The App (registered once, by the operator)
+
+- Registered under the operator's GitHub account (decision 1), "Any account" may install it.
+- Permissions: Repository → Contents: Read-only, Metadata: Read-only. No account permissions, no webhook.
+- Callback URL: `https://codeforum.eibrain.org/github/callback`; "Expire user authorization tokens" on.
+- "Request user authorization (OAuth) during installation" **off**: GitHub would then send a code back without the
+  `state` FORUM began, and such a code is refused. Setup URL (after installing or changing the repositories):
+  `https://codeforum.eibrain.org/settings#github`, "Redirect on update" on.
+- Configuration of the sources process only: `FORUM_GITHUB_CLIENT_ID`, `FORUM_GITHUB_CLIENT_SECRET`,
+  `FORUM_GITHUB_APP_SLUG` (for the install link). The secret never reaches the web process, a room or the Space. The
+  operator writes it into big's `.env`; it is never pasted into a chat.
+
+## 3. The flow
+
+1. `/settings` → "GitHub": "Connect GitHub" goes to `/github/connect`, which writes a `GithubStart` (a `state` and the
+   hash of a binding, single-use, ten minutes), sets the binding as a Lax cookie and sends the browser to GitHub's
+   authorization `https://github.com/login/oauth/authorize?client_id=…&redirect_uri=…&state=…`.
+2. The person signs in at GitHub (as usual, with 2FA etc.) and agrees. Which repositories FORUM reaches they choose
+   with "Choose repositories on GitHub" (the App's install page, `…/apps/<slug>/installations/new`), before or after;
+   GitHub returns them to the Setup URL.
+3. GitHub returns to `/github/callback?code=…&state=…`. The web process takes the `GithubStart` of that `state` once and
+   checks the browser's binding cookie against it (the session cookie is SameSite=Strict and does not come with a
+   navigation from GitHub; the person is the start's, never the request's), seals
+   `code` to the sources process's key (`seal.ts`, as provider answers are sealed to the model process) and puts a
+   `GithubLink` request into the Space. It never exchanges the code itself.
+4. The sources process opens the code and exchanges it at `https://github.com/login/oauth/access_token` with the client
+   secret. It keeps the user token and refresh token in one file per person (`FORUM_GITHUB_DIR`, mode 600, named by the
+   person's ID as in `own-access.ts`), never in the Space. It answers with the GitHub login name and the number of
+   repositories reached, nothing else.
+5. `/settings` shows "Connected as <login>", the repositories reached (`GET /user/installations` and
+   `/user/installations/{id}/repositories`), a link "Choose repositories on GitHub" (the installation's settings page)
+   and "Disconnect".
+6. **Disconnect** removes the file and the person's cache and revokes the grant at GitHub
+   (`DELETE /applications/{client_id}/grant`). Removing the App on GitHub ends access as well: the next refresh fails
+   and the connection shows as ended.
+
+The token is refreshed by the sources process when it expires. A failed refresh (revoked, six months unused) ends the
+connection, and the page asks the person to connect again.
+
+## 4. A private repository as a source
+
+- The source form offers the person's reached repositories as a list (plus free entry of an address). Only the
+  person who connected can add their private repository, and only to a task they create. Unlike a public remote
+  repository today, this is not for administrators only: any signed-in person names their own.
+- **Fetch with the token, never in the address or argv:** git gets the header through the environment
+  (`GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader`/`GIT_CONFIG_VALUE_0=Authorization: Basic
+  <x-access-token:token>`), so it is not in `/proc/<pid>/cmdline`, not in the bare repository's config and not in a
+  log. Everything else in `remote.ts` stays: https only, no redirect, the limits, no checkout.
+- **Cache per person:** today the cache is keyed by the address alone (`remoteDir`, `remote.ts:57`). A repository
+  fetched with a token goes into a directory keyed by person **and** address, so a second person who knows the address
+  never reads it from the cache. Public fetches keep the shared cache.
+- **Access is checked on every new task:** before a cached private commit is used for a new task, an `ls-remote` with
+  the person's current token must succeed. A task already created keeps reading its fixed commit.
+- **Visible to the room:** what agents read from the repository becomes part of the room, and every member of the
+  room can see it. The form says this when a private repository is added; the source shows a "private" mark in the
+  room.
+
+## 5. Phases
+
+| Phase | What | Exit evidence |
+|---|---|---|
+| 1 ✓ | Connect/disconnect on `/settings`: state, sealed code, exchange and refresh in the sources process, the per-person file, the list of reached repositories, revocation | against a fake GitHub (OAuth endpoints and API on this machine, `tests/github-fake.ts`): connect, expiry and refresh, a revoked refresh ends the connection, a forged or reused `state` is refused, the secret and the tokens appear in no Space entry, no log line and no page; disconnect removes the file and the cache. Done (2026-12-02, not deployed): `server/github.ts`, `server/github-host.ts`, `client/forum/GithubAccess.tsx`, the help's section `own_access#github`, the volume `forum-github`; `tests/github.test.ts` (a start taken by another browser, reused or forged; a token refused early is refreshed once, one near its end by its own clock before use, never on every call; revoked on GitHub the connection ends and is forgotten; the secret, codes and tokens in none of the space's files and no answer of the web process) |
+| 2 | Private repositories as a source: the list in the form, the fetch with the header through the environment, the per-person cache, the access check on each new task | the fake git server refuses without the header; A's private repository is never served from the cache to B, who names the same address; after access is withdrawn a new task is refused and an existing task keeps its commit; the token is not in the bare repository's config or a process's argv |
+| 3 | Page and help (DE/EN): the GitHub section, the warning on room visibility, README changelog; deploy on big with the user's word; one real connection by the person themselves with a test repository | the help articles; on big: connect, pick one repository, a task reads it, disconnect |
+
+## 6. Decisions for the person
+
+1. Under which GitHub account (personal or an organization) the App is registered. The person registers it and
+   writes the client secret into big's `.env` themselves.
+2. Whether any member of a room may see what was read from a private repository (as proposed), or whether private
+   sources are allowed only in rooms the person is alone in.

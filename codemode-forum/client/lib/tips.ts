@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -48,6 +48,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Your own API keys. Only runs you start use them. Remove one, and it is no longer used from the next call on.",
 		},
 		article: "help.topic.own_access", anchor: "key",
+	},
+	github: {
+		text: {
+			de: "Verbinde dein GitHub-Konto. FORUM darf dann die Repositories lesen, die du auf GitHub auswählst, nie in sie schreiben.",
+			en: "Connect your GitHub account. FORUM may then read the repositories you choose on GitHub, never write to them.",
+		},
+		article: "help.topic.own_access", anchor: "github",
 	},
 	ownmodels: {
 		text: {
