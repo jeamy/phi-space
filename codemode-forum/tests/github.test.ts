@@ -83,6 +83,7 @@ async function toGithub(c: Ctx, b: Browser, login: string): Promise<URL> {
 	const at = new URL(String(start.headers.location));
 	assert.equal(at.origin + at.pathname, `${c.gh.url}/login/oauth/authorize`);
 	assert.equal(at.searchParams.get("redirect_uri"), `${ORIGIN}/github/callback`);
+	assert.equal(at.searchParams.get("prompt"), "select_account", "GitHub lets the person choose the account");
 	assert.match(String(start.headers["set-cookie"]), /__Host-forum-github=[^;]+; Path=\/; Secure; HttpOnly; SameSite=Lax/);
 	c.gh.next = login;
 	const r = await fetch(at, { redirect: "manual" });

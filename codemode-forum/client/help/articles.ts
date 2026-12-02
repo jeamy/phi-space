@@ -3032,12 +3032,12 @@ Bietet die Installation keine Verbindung an, fehlt der Abschnitt **GitHub** in d
 Unter **Einstellungen → GitHub** klickst du **Mit GitHub verbinden**. Die Seite wechselt zu github.com.
 
 - Du meldest dich **auf github.com** an, nicht in FORUM. FORUM fragt nie nach deinem GitHub-Namen oder -Passwort und bekommt beides nie zu sehen.
-- Verbunden wird das Konto, das in diesem Browser bei GitHub angemeldet ist. Bist du dort schon angemeldet, fragt GitHub nur noch nach deiner Zustimmung, oder schickt dich ohne Frage zurück, wenn du schon einmal zugestimmt hast.
+- GitHub zeigt zuerst eine Kontoauswahl. Dort wählst du eines der Konten, mit denen du in diesem Browser bei GitHub angemeldet bist, oder meldest dich mit einem weiteren an. Dann fragt GitHub nach deiner Zustimmung; hast du schon einmal zugestimmt, schickt es dich gleich zurück.
 - GitHub zeigt, was die App **code-forum** darf. Bei den Repositories steht dort nur Lesen von Code und Metadaten. Die Zeile „Act on your behalf“ zeigt GitHub bei jeder App; sie gilt nur im Rahmen dieser Rechte.
 
 Danach bist du wieder in den Einstellungen, und dort steht **Verbunden als** mit deinem GitHub-Namen. Die Verbindung allein gibt FORUM noch kein Repository. Ein Verbinden, das nicht in diesem Browser begonnen hat, älter als zehn Minuten ist oder schon einmal benutzt wurde, wird abgewiesen; dann verbindest du einfach neu.
 
-**Ein anderes Konto:** **Trennen**, auf github.com abmelden oder dort das Konto wechseln, dann **Mit GitHub verbinden**.
+**Ein anderes Konto:** **Trennen**, dann **Mit GitHub verbinden** und in der Kontoauswahl das andere Konto wählen oder hinzufügen.
 
 ## 2 Repositories freigeben {#grant}
 
@@ -3104,12 +3104,12 @@ If the installation offers no connection, the section **GitHub** is missing from
 Under **Settings → GitHub** you click **Connect GitHub**. The page moves to github.com.
 
 - You sign in **on github.com**, not in FORUM. FORUM never asks for your GitHub name or password and never sees either.
-- The account connected is the one signed in to GitHub in this browser. If you are signed in there already, GitHub only asks for your consent, or sends you back without asking if you agreed before.
+- GitHub first shows an account picker. There you choose one of the accounts signed in to GitHub in this browser, or sign in with another one. Then GitHub asks for your consent; if you agreed before, it sends you back at once.
 - GitHub shows what the App **code-forum** may do. For repositories it says reading code and metadata, nothing else. The line "Act on your behalf" GitHub shows for every App; it holds only within these rights.
 
 You are then back in the settings, and they say **Connected as** with your GitHub name. The connection alone gives FORUM no repository yet. A connection that did not begin in this browser, is older than ten minutes or was used already is refused; then simply connect again.
 
-**Another account:** **Disconnect**, sign out of github.com or switch the account there, then **Connect GitHub**.
+**Another account:** **Disconnect**, then **Connect GitHub** and choose or add the other account in the account picker.
 
 ## 2 Give repositories {#grant}
 

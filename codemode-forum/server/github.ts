@@ -87,6 +87,8 @@ export async function beginGithub(space: SpaceLike, owner: string, origin: strin
 	to.searchParams.set("client_id", info.clientId);
 	to.searchParams.set("redirect_uri", `${origin}/github/callback`);
 	to.searchParams.set("state", state);
+	// GitHub's account picker every time, so a person signed in at GitHub can choose another account (or add one)
+	to.searchParams.set("prompt", "select_account");
 	return { location: to.toString(), binding };
 }
 

@@ -18,8 +18,8 @@ const O = {
 	de: {
 		title: "GitHub", what: "Verbinde dein GitHub-Konto, damit FORUM die Repositories lesen kann, die du auf GitHub auswählst. FORUM liest nur, es schreibt nie.",
 		off: "Diese Installation bietet keine Verbindung zu GitHub an.", connect: "Mit GitHub verbinden",
-		connectHow: "Du meldest dich auf github.com an, nicht hier. Verbunden wird das Konto, das in diesem Browser bei GitHub angemeldet ist.",
-		as: (l: string) => `Verbunden als ${l}.`, other: "Ein anderes Konto? Trennen, auf github.com abmelden oder das Konto wechseln, dann neu verbinden.",
+		connectHow: "Du meldest dich auf github.com an, nicht hier. GitHub lässt dich dort das Konto wählen oder ein weiteres hinzufügen.",
+		as: (l: string) => `Verbunden als ${l}.`, other: "Ein anderes Konto? Trennen und neu verbinden, dann in GitHubs Kontoauswahl das andere wählen.",
 		step2: "Noch ein Schritt: Gib FORUM auf GitHub Repositories frei. Wähle dort dein Konto oder eine Organisation, dann „Only select repositories“ mit den gewünschten oder „All repositories“, und klick „Install“. Danach kommst du hierher zurück. Bei einer Organisation darf das nur ein Owner.",
 		grant: "Repositories freigeben", change: "Auswahl auf GitHub ändern", reload: "Neu laden", reach: (n: number) => `FORUM erreicht ${n} ${n === 1 ? "Repository" : "Repositories"}:`,
 		unlink: "Trennen", unlinked: "Getrennt.", priv: "privat", more: "Es gibt noch mehr; gezeigt sind die ersten 300.",
@@ -29,8 +29,8 @@ const O = {
 	en: {
 		title: "GitHub", what: "Connect your GitHub account so that FORUM can read the repositories you choose on GitHub. FORUM only reads, it never writes.",
 		off: "This installation offers no connection to GitHub.", connect: "Connect GitHub",
-		connectHow: "You sign in on github.com, not here. The account connected is the one signed in to GitHub in this browser.",
-		as: (l: string) => `Connected as ${l}.`, other: "Another account? Disconnect, sign out of github.com or switch the account there, then connect again.",
+		connectHow: "You sign in on github.com, not here. GitHub lets you choose the account there, or add another one.",
+		as: (l: string) => `Connected as ${l}.`, other: "Another account? Disconnect and connect again, then choose the other one in GitHub's account picker.",
 		step2: "One more step: give FORUM repositories on GitHub. Choose your account or an organization there, then \u201cOnly select repositories\u201d with the ones you want, or \u201cAll repositories\u201d, and click \u201cInstall\u201d. You then come back here. For an organization, only an owner may do this.",
 		grant: "Give repositories", change: "Change the choice on GitHub", reload: "Reload", reach: (n: number) => `FORUM reaches ${n} ${n === 1 ? "repository" : "repositories"}:`,
 		unlink: "Disconnect", unlinked: "Disconnected.", priv: "private", more: "There are more; the first 300 are shown.",
