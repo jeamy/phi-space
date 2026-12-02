@@ -83,10 +83,12 @@ connection, and the page asks the person to connect again.
 | Phase | What | Exit evidence |
 |---|---|---|
 | 1 ✓ | Connect/disconnect on `/settings`: state, sealed code, exchange and refresh in the sources process, the per-person file, the list of reached repositories, revocation | against a fake GitHub (OAuth endpoints and API on this machine, `tests/github-fake.ts`): connect, expiry and refresh, a revoked refresh ends the connection, a forged or reused `state` is refused, the secret and the tokens appear in no Space entry, no log line and no page; disconnect removes the file and the cache. Done (2026-12-02, not deployed): `server/github.ts`, `server/github-host.ts`, `client/forum/GithubAccess.tsx`, the help's section `own_access#github`, the volume `forum-github`; `tests/github.test.ts` (a start taken by another browser, reused or forged; a token refused early is refreshed once, one near its end by its own clock before use, never on every call; revoked on GitHub the connection ends and is forgotten; the secret, codes and tokens in none of the space's files and no answer of the web process) |
-| 2 ✓ | Private repositories as a source: the list in the form, the fetch with the header through the environment, the per-person cache, the access check on each new task | the fake git server refuses without the header; A's private repository is never served from the cache to B, who names the same address; after access is withdrawn a new task is refused and an existing task keeps its commit; the token is not in the bare repository's config or a process's argv. Done (2026-12-02, not deployed): `fetchFor` in `server/github-host.ts` (`GET /repos/<owner>/<name>` with the person's token, then `fetchRemote` with the token as git's `http.extraHeader` from `GIT_CONFIG_*`, into `<cache>/people/<person>`), `repo: { github }` in `hub.createTask` for any signed-in person, `via`/`private` on the PlanSource, the choice under **More** in `client/forum/TaskForm.tsx`; `tests/github.test.ts` (bob names alice's repository and is refused, her cache untouched; a repository taken off on GitHub refuses a new task while the old one reads on; the token in no config file of the cache and no output). Not done: a task made before keeps reading from the sources process's memory after a disconnect until it restarts; after a restart it cannot be fetched again. |
+| 2 ✓ | Private repositories as a source: the list in the form, the fetch with the header through the environment, the per-person cache, the access check on each new task | the fake git server refuses without the header; A's private repository is never served from the cache to B, who names the same address; after access is withdrawn a new task is refused and an existing task keeps its commit; the token is not in the bare repository's config or a process's argv. Done (2026-12-02, not deployed): `fetchFor` in `server/github-host.ts` (`GET /repos/<owner>/<name>` with the person's token, then `fetchRemote` with the token as git's `http.extraHeader` from `GIT_CONFIG_*`, into `<cache>/people/<person>`), `repo: { github }` in `hub.createTask` for any signed-in person, `via`/`private` on the PlanSource, the choice under **More** in `client/forum/TaskForm.tsx`; `tests/github.test.ts` (bob names alice's repository and is refused, her cache untouched; a repository taken off on GitHub refuses a new task while the old one reads on; the token in no config file of the cache and no output). Disconnect now invalidates cached packs in memory and on disk. The pinned source reference remains and can be reopened after reauthorization. Derived records remain in the room. |
 | 3 | Page and help (DE/EN): the GitHub section, the warning on room visibility, README changelog; deploy on big with the user's word; one real connection by the person themselves with a test repository | the help articles; on big: connect, pick one repository, a task reads it, disconnect |
 
 ## 5a. Phase 4: writing to a branch (asked 2026-12-02)
+
+The review of this phase and its fixes: [forum-github-review-2026-12-02.en.md](forum-github-review-2026-12-02.en.md).
 
 The person wants the models' work committed to their repository: the document as Markdown **and the code with it**.
 The code FORUM has is the scripts a version cites (`script:<id>`, `server/scripts.ts`); saving to the project folder
@@ -111,8 +113,13 @@ block of a path wins, a path `pushPathProblem` refuses is named in the preview a
   branch; paths are relative, without `..`, never under `.github/` (so no workflow is written and the Workflows
   permission is never needed); at most 200 files and 10 MB together; the person's GitHub quota; a push ID, so a retry
   is the push already made.
-- **Two steps on the page:** "Nach GitHub" shows the repository, the branch, the files and their sizes; only the
-  second click pushes. The room gets a line naming the commit.
+- **Two steps on the page and API:** the preview binds the acting person, task, file bytes, GitHub account and
+  connection, repository identity and visibility, and the starting commit. It marks existing destination paths
+  and indicates a partial GitHub tree listing. Confirming a public target requires an explicit publication action.
+- **Recovery:** the sources process stores the intended commit before updating the ref. Repeating the same
+  confirmed push ID can recover the receipt using the original commit even if the preview expires or the
+  document changes. GitHub enforces non-force ref updates. Configure repository rules on GitHub to protect refs
+  from concurrent administrative changes. Parts, previews and receipts use the room's encryption when enabled.
 - **Risk:** a push to any branch can start the repository's own CI (`on: push`) with code the models wrote. The page
   and the help say so.
 
@@ -124,8 +131,8 @@ block of a path wins, a path `pushPathProblem` refuses is named in the preview a
 
 1. Under which GitHub account (personal or an organization) the App is registered. The person registers it and
    writes the client secret into big's `.env` themselves.
-2. Whether any member of a room may see what was read from a private repository (as proposed), or whether private
-   sources are allowed only in rooms the person is alone in.
+2. Private repositories are a room source with the connecting person’s explicit consent, including for members
+   invited later. Disconnect removes cached source material. It preserves room records already produced from it.
 3. Whether models may write implementation files of their own into the branch (beyond the scripts they ran).
    Decided 2026-12-02: yes, "also other files, such as c, ts": the code files of the document (section 5a), listed
    in the preview before the commit.

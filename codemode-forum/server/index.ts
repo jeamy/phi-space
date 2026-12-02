@@ -19,7 +19,7 @@ import { ROOT } from "./env.ts";
 import { pathToFileURL } from "node:url";
 import { peek } from "phi-spaces";
 import { upgradeWebSocket } from "phi-spaces/ws";
-import { Auth, clear, cookie, cookieOf as cookieIn, loginConfig, page, type LoginConfig, type Who } from "./auth.ts";
+import { Auth, SESSION_COOKIE, clear, cookie, cookieOf as cookieIn, loginConfig, page, type LoginConfig, type Who } from "./auth.ts";
 import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
@@ -192,7 +192,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				const me = await auth.who(req);
 				if (!me) return page(res, 401, "GitHub", `<p>Sign in first.</p><p><a href="/auth/login">Sign in</a></p>`);
 				try {
-					const { location, binding } = await beginGithub(conn.space, me.user.userId, auth.config.origin);
+					const { location, binding } = await beginGithub(conn.space, me.user.userId, auth.config.origin, sessionKey(cookieIn(req, SESSION_COOKIE)!));
 					res.writeHead(302, { location, "cache-control": "no-store", "set-cookie": cookie(GITHUB_COOKIE, binding, { maxAgeS: START_MS / 1000, sameSite: "Lax" }) });
 					return res.end();
 				} catch (e) { return page(res, 400, "GitHub", `<p>${escHtml((e as Error).message)}</p><p><a href="/settings#github">Back to the settings</a></p>`); }
@@ -201,7 +201,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				const back = `<p><a href="/settings#github">Back to the settings</a></p>`, gone = { "set-cookie": clear(GITHUB_COOKIE) };
 				if (url.searchParams.get("error")) return page(res, 400, "GitHub", `<p>GitHub was not connected (${escHtml(url.searchParams.get("error")!.slice(0, 80))}).</p>${back}`, gone);
 				try {
-					const { result } = await finishGithub(conn.space, { state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", binding: cookieIn(req, GITHUB_COOKIE) ?? "" });
+					const loginCookie = cookieIn(req, SESSION_COOKIE);
+					const { result } = await finishGithub(conn.space, { state: url.searchParams.get("state") ?? "", code: url.searchParams.get("code") ?? "", binding: cookieIn(req, GITHUB_COOKIE) ?? "", ...(loginCookie ? { sessionKey: sessionKey(loginCookie) } : {}) });
 					if (!result.ok) return page(res, 400, "GitHub", `<p>${escHtml(result.error ?? "GitHub was not connected")}</p>${back}`, gone);
 					return page(res, 200, "GitHub connected", `<p>Connected as ${escHtml(result.login ?? "?")}.</p>${back}`, gone, "/settings#github");
 				} catch (e) { return page(res, 400, "GitHub", `<p>${escHtml((e as Error).message)}</p>${back}`, gone); }
@@ -351,7 +352,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (!ID.test(gp[1]!)) return json(res, 400, { error: "Invalid room id" });
 				if (!who) return json(res, 403, { error: "GitHub needs a sign-in" });
 				const b = await readBody(req, 4_000);
-				return json(res, 200, await hub.githubPush(gp[1]!, gp[2]!, { owner: who.user.userId, by: who.user.name, repo: b.repo, branch: b.branch, folder: b.folder, pushId: b.id, preview: b.preview === true }));
+				return json(res, 200, await hub.githubPush(gp[1]!, gp[2]!, { owner: who.user.userId, by: who.user.name, repo: b.repo, branch: b.branch, folder: b.folder, pushId: b.id, digest: b.digest, publish: b.publish === true, preview: b.preview === true }));
 			}
 			// a note on a file that has no text to read (files.ts FileNote): its members write it
 			const fn = /^\/api\/rooms\/([^/]+)\/filenote$/.exec(p);

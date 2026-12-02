@@ -3126,7 +3126,10 @@ Im Raum öffnest du **Neue Aufgabe** und darunter **Mehr**:
 1. **Meine GitHub-Repositories laden** holt die Liste. Der Knopf fehlt, solange du nicht verbunden bist.
 2. Bei **Repository von GitHub** wählst du eines.
 3. Bei **Branch, Tag oder Commit** trägst du ein, welcher Stand gelesen wird, etwa \`main\`, \`v1.2\` oder eine Commit-ID. Leer bleibt der Standard-Branch des Repositories.
-4. **Aufgabe anlegen.**
+4. Bei einem **privaten** Repository setzt du den Haken **Ich teile dieses private Repository mit allen jetzigen und späteren Mitgliedern dieses Raums**. Ohne ihn lässt sich die Aufgabe nicht anlegen.
+5. **Aufgabe anlegen.**
+
+Die Quelle wird immer über deine Verbindung gelesen. Trennst du sie, können die Modelle sie nicht mehr lesen, für niemanden im Raum, bis du dich mit demselben GitHub-Konto wieder verbindest ([Trennen](help.topic.github#disconnect)).
 
 Beim Anlegen prüft FORUM mit deiner Verbindung, ob du das Repository noch erreichst, und holt dann genau **einen Commit**: ohne Vorgeschichte, ohne Tags, ohne Submodule, höchstens 200 MB und 60 Sekunden. Das kann ein paar Sekunden dauern. Die Aufgabe ist auf diesen Commit festgelegt. Was danach im Repository geschieht, ändert die Aufgabe nicht; den Commit nennt der Anhang des Ergebnisses. Für einen neueren Stand legst du eine neue Aufgabe an.
 
@@ -3139,8 +3142,8 @@ Im Bereich **Plan** eines Raums öffnest du **Nach GitHub**. Der Bereich erschei
 1. **Meine GitHub-Repositories laden.** War ein GitHub-Repository Quelle der Aufgabe, ist es vorgewählt.
 2. **Branch:** leer bleibt \`forum/\` und der Name der Aufgabe, etwa \`forum/golomb\`. Ein eigener Name muss mit \`forum/\` beginnen und darf Kleinbuchstaben, Ziffern, \`.\`, \`_\` und \`-\` enthalten.
 3. **Ordner im Repository:** vorgegeben ist \`forum\`; leer ist die Wurzel des Repositories.
-4. **Vorschau** zeigt Repository, Branch, Fassung und jede Datei mit ihrer Größe. Geschrieben ist noch nichts.
-5. **Auf den Branch committen** schreibt einen Commit. Danach steht dort ein Link zum Commit auf GitHub, und der Raum bekommt eine Zeile dazu.
+4. **Vorschau** zeigt Repository, Branch, Fassung, Dateigrößen und erkannte Überschreibungen. Ändert sich der Inhalt oder der Zielstand, ist eine neue Vorschau nötig.
+5. **Auf den Branch committen** bestätigt den Export. Für ein öffentliches Ziel heißt die Schaltfläche **Öffentlich veröffentlichen und committen**. Danach zeigt FORUM den Commit-Link. Bei identischen Dateien auf einem bestehenden Branch bleibt dessen Commit bestehen.
 
 Geschrieben wird, was auch das Speichern in den Projektordner schreibt: das Dokument als \`<name>.md\` und, bei einer angenommenen [Fassung](help.topic.words#version), die Skripte, die es zitiert, als \`scripts/<id>.js\` oder \`.py\`. Ist die Fassung nicht angenommen, kommen keine Skripte mit.
 
@@ -3149,7 +3152,7 @@ Geschrieben wird, was auch das Speichern in den Projektordner schreibt: das Doku
 - Gibt es den Branch noch nicht, entsteht er vom neuesten Stand des Hauptbranches. Gibt es ihn, kommt ein Commit obenauf. FORUM schreibt nie mit Force, nie auf den Hauptbranch des Repositories und nie unter \`.github/\`.
 - Der Commit läuft über **deine** Verbindung: Er steht auf GitHub unter deinem Konto, und er geht nur dort, wo dein Konto selbst schreiben darf. Wer eine Quelle verbunden hat, spielt dabei keine Rolle.
 - Ein Commit auf einen Branch kann die Automatisierung des Repositories starten (GitHub Actions mit „on: push“), mit Code, den Modelle geschrieben haben. Prüf das, bevor du in ein Repository mit solcher Automatisierung schreibst.
-- Höchstens 200 Dateien und 10 MB je Commit.
+- Höchstens 200 Dateien und 10 MB je Export.
 
 Damit FORUM schreiben darf, muss die App **code-forum** auf GitHub die Berechtigung **Contents: Read and write** haben. Das stellt der Betreiber ein; wer die App installiert hat, bestätigt die neue Berechtigung danach auf github.com unter **Settings → Applications → code-forum → Review request**. Solange das fehlt, meldet FORUM „GitHub lets FORUM only read so far“.
 
@@ -3163,7 +3166,7 @@ Damit FORUM schreiben darf, muss die App **code-forum** auf GitHub die Berechtig
 
 **Trennen** in den Einstellungen widerruft die Erlaubnis bei GitHub und löscht in FORUM deine Zugangsdaten und deine abgelegten Repositories. Die App bleibt auf GitHub installiert: Entfernen kannst du sie auf github.com unter **Settings → Applications → Installed GitHub Apps → code-forum → Configure → Uninstall**. Widerrufst du dort unter **Authorized GitHub Apps**, endet die Verbindung beim nächsten Zugriff von FORUM.
 
-Aufgaben, die schon angelegt sind, behalten ihren Stand, solange der Quellen-Prozess läuft. Nach seinem nächsten Neustart kann er ein Repository einer getrennten Verbindung nicht mehr holen; die Modelle bekommen dann einen Hinweis statt des Inhalts.
+**Wichtig für Aufgaben mit deinem Repository als Quelle:** Beim Trennen wird der Quellen-Cache im Arbeitsspeicher und auf dem Datenträger gelöscht. Die Aufgaben behalten den Verweis auf ihren Commit, aber die Modelle können die Quelle danach **nicht mehr lesen, für niemanden im Raum**: Gelesen wird immer über die Verbindung dessen, der die Quelle angelegt hat. Verbindest du dich mit demselben GitHub-Konto wieder, lesen sie wieder. Bereits erzeugte Texte und Ergebnisse bleiben im Raum.
 
 ## Wo die Zugangsdaten liegen {#where}
 
@@ -3222,7 +3225,10 @@ In the room you open **New task** and in it **More**:
 1. **Load my GitHub repositories** fetches the list. The button is missing while you are not connected.
 2. At **Repository from GitHub** you choose one.
 3. At **Branch, tag or commit** you enter which state is read, such as \`main\`, \`v1.2\` or a commit ID. Left empty, it is the repository's default branch.
-4. **Create task.**
+4. For a **private** repository you tick **I share this private repository with all current and future members of this room**. Without it the task cannot be created.
+5. **Create task.**
+
+The source is always read through your connection. If you disconnect it, the models can no longer read it, for nobody in the room, until you connect the same GitHub account again ([Disconnect](help.topic.github#disconnect)).
 
 When the task is created, FORUM checks with your connection that you still reach the repository, then fetches exactly **one commit**: without history, tags or submodules, at most 200 MB and 60 seconds. This can take a few seconds. The task is fixed to that commit. What happens in the repository later does not change the task; the appendix of the result names the commit. For a newer state you create a new task.
 
@@ -3235,8 +3241,8 @@ In the **Plan** pane of a room you open **To GitHub**. It is there when you are 
 1. **Load my GitHub repositories.** If a GitHub repository was the task's source, it is chosen already.
 2. **Branch:** left empty, it is \`forum/\` and the task's name, such as \`forum/golomb\`. A name of your own starts with \`forum/\` and has small letters, digits, \`.\`, \`_\` and \`-\`.
 3. **Folder in the repository:** \`forum\` is given; empty is the repository's root.
-4. **Preview** shows the repository, the branch, the version and each file with its size. Nothing is written yet.
-5. **Commit to the branch** writes one commit. Then a link to the commit on GitHub is shown, and the room gets a line about it.
+4. **Preview** shows the repository, branch, version, file sizes and detected overwrites. If the contents or destination change, make a new preview.
+5. **Commit to the branch** confirms the export. For a public target the button is **Publish publicly and commit**. FORUM then shows the commit link. If the files are identical on an existing branch, the commit stays unchanged.
 
 What is written is what saving to the project folder writes: the document as \`<name>.md\` and, for an accepted [version](help.topic.words#version), the scripts it cites as \`scripts/<id>.js\` or \`.py\`. For a version not accepted no scripts go.
 
@@ -3245,7 +3251,7 @@ What is written is what saving to the project folder writes: the document as \`<
 - If the branch is not there yet, it is made from the newest state of the main branch. If it is there, one commit goes on top. FORUM never forces, never writes to the repository's main branch and never under \`.github/\`.
 - The commit goes through **your** connection: on GitHub it is under your account, and it works only where your account may write itself. Who connected a source does not matter.
 - A commit to a branch can start the repository's automation (GitHub Actions with "on: push"), with code models wrote. Check that before writing into a repository with such automation.
-- At most 200 files and 10 MB a commit.
+- At most 200 files and 10 MB per export.
 
 For FORUM to write, the App **code-forum** needs the permission **Contents: Read and write** on GitHub. The operator sets it; whoever installed the App then approves the new permission on github.com under **Settings → Applications → code-forum → Review request**. Until then FORUM says "GitHub lets FORUM only read so far".
 
@@ -3259,7 +3265,7 @@ For FORUM to write, the App **code-forum** needs the permission **Contents: Read
 
 **Disconnect** in the settings revokes the permission at GitHub and deletes your credentials and your fetched repositories in FORUM. The App stays installed on GitHub: you remove it on github.com under **Settings → Applications → Installed GitHub Apps → code-forum → Configure → Uninstall**. If you revoke it there under **Authorized GitHub Apps**, the connection ends at FORUM's next access.
 
-Tasks already created keep their state while the sources process runs. After its next restart it cannot fetch a repository of a disconnected connection again; the models then get a note instead of the contents.
+**Important for tasks with your repository as a source:** disconnecting clears the source cache in memory and on disk. The tasks keep their commit reference, but the models can then **no longer read the source, for nobody in the room**: it is always read through the connection of whoever added it. Connect the same GitHub account again and they read again. Text and results already produced stay in the room.
 
 ## Where the credentials lie {#where}
 

@@ -5,7 +5,7 @@
 // so a test can look for it elsewhere.
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 
 type Account = { login: string; id: number; installations: Array<{ id: number; repos: Array<{ full_name: string; private: boolean }> }> };
@@ -15,7 +15,7 @@ export type GithubFake = Awaited<ReturnType<typeof startGithubFake>>;
 
 export async function startGithubFake(o: { clientId: string; secret: string; accessS?: number; refreshS?: number; gitRoot?: string }) {
 	const accounts = new Map<string, Account>();
-	const codes = new Map<string, { login: string; redirect: string }>();
+	const codes = new Map<string, { login: string; redirect: string; challenge: string }>();
 	const access = new Map<string, Grant>(), refresh = new Map<string, Grant>();
 	/** Every secret it handed out: codes and tokens. */
 	const issued: string[] = [];
@@ -43,6 +43,8 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 		gitAuth: [] as string[],
 		/** The App may only read (Contents: read-only): every write of the Git Data API is refused as GitHub does. */
 		readOnly: false,
+		loseNextRefReply: false,
+		inspectTreeWrite: undefined as (() => Promise<void>) | undefined,
 		/** "<login> <owner/name>": the person may read that repository but not write to it. */
 		noWrite: new Set<string>(),
 		/** Refs moved with force (there should be none). */
@@ -81,7 +83,7 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 		if (req.method === "GET" && u.pathname === "/login/oauth/authorize") {
 			if (u.searchParams.get("client_id") !== o.clientId || !accounts.has(fake.next)) return send(res, 400, { error: "bad authorize" });
 			const code = mint("code_"), redirect = u.searchParams.get("redirect_uri") ?? "";
-			codes.set(code, { login: fake.next, redirect });
+			codes.set(code, { login: fake.next, redirect, challenge: u.searchParams.get("code_challenge") ?? "" });
 			const back = new URL(redirect);
 			back.searchParams.set("code", code);
 			back.searchParams.set("state", u.searchParams.get("state") ?? "");
@@ -101,7 +103,7 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 			}
 			const c = codes.get(f.get("code") ?? "");
 			codes.delete(f.get("code") ?? "");
-			if (!c) return send(res, 200, { error: "bad_verification_code" });
+			if (!c || f.get("redirect_uri") !== c.redirect || createHash("sha256").update(f.get("code_verifier") ?? "").digest("base64url") !== c.challenge) return send(res, 200, { error: "bad_verification_code" });
 			return send(res, 200, grant(c.login));
 		}
 		const m = /^\/applications\/([^/]+)\/grant$/.exec(u.pathname);
@@ -141,9 +143,17 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 			if (req.method === "GET" && ref) { const sha = r.refs.get(decodeURIComponent(ref)); return sha ? send(res, 200, { ref: `refs/heads/${ref}`, object: { sha, type: "commit" } }) : send(res, 404, { message: "Not Found" }); }
 			const cm = /^commits\/([0-9a-f]{40})$/.exec(what);
 			if (req.method === "GET" && cm) { const c = r.commits.get(cm[1]!); return c ? send(res, 200, { sha: cm[1], tree: { sha: c.tree }, parents: c.parents.map((sha) => ({ sha })) }) : send(res, 404, { message: "Not Found" }); }
+			const tr = /^trees\/([0-9a-f]{40})$/.exec(what);
+			if (req.method === "GET" && tr) {
+				const files = r.trees.get(tr[1]!);
+				return files ? send(res, 200, { tree: [...files.keys()].map((path) => ({ path, type: "blob" })), truncated: false }) : send(res, 404, { message: "Not Found" });
+			}
 			if (req.method === "POST" && what === "trees") {
+				await fake.inspectTreeWrite?.();
 				const files = new Map(r.trees.get(String(b.base_tree)) ?? []);
 				for (const x of b.tree ?? []) files.set(String(x.path), String(x.content));
+				const base = r.trees.get(String(b.base_tree));
+				if (base && files.size === base.size && [...files].every(([path, text]) => base.get(path) === text)) return send(res, 201, { sha: b.base_tree });
 				const sha = hex(); r.trees.set(sha, files);
 				return send(res, 201, { sha });
 			}
@@ -156,6 +166,7 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 				const name = String(b.ref ?? "").replace(/^refs\/heads\//, "");
 				if (r.refs.has(name)) return send(res, 422, { message: "Reference already exists" });
 				r.refs.set(name, String(b.sha)); log.push(`ref ${full} ${name} new`);
+				if (fake.loseNextRefReply) { fake.loseNextRefReply = false; return res.destroy(); }
 				return send(res, 201, { ref: `refs/heads/${name}`, object: { sha: b.sha } });
 			}
 			if (req.method === "PATCH" && ref) {
@@ -164,6 +175,7 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 				if (!b.force && !r.commits.get(String(b.sha))?.parents.includes(now)) return send(res, 422, { message: "Update is not a fast forward" });
 				if (b.force) fake.forced.push(`${full} ${name}`);
 				r.refs.set(name, String(b.sha)); log.push(`ref ${full} ${name} moved`);
+				if (fake.loseNextRefReply) { fake.loseNextRefReply = false; return res.destroy(); }
 				return send(res, 200, { ref: `refs/heads/${name}`, object: { sha: b.sha } });
 			}
 			return send(res, 404, { message: "Not Found" });
@@ -173,7 +185,7 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 		const rp = /^\/repos\/([^/]+)\/([^/]+)$/.exec(u.pathname);
 		if (req.method === "GET" && rp) {
 			const repo = a.installations.flatMap((i) => i.repos).find((x) => x.full_name.toLowerCase() === `${rp[1]}/${rp[2]}`.toLowerCase());
-			return repo ? send(res, 200, { full_name: repo.full_name, private: repo.private, default_branch: "main", permissions: { pull: true, push: !fake.noWrite.has(`${g.login} ${repo.full_name}`) } }) : send(res, 404, { message: "Not Found" });
+			return repo ? send(res, 200, { id: [...repo.full_name].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0), full_name: repo.full_name, private: repo.private, default_branch: "main", permissions: { pull: true, push: !fake.noWrite.has(`${g.login} ${repo.full_name}`) } }) : send(res, 404, { message: "Not Found" });
 		}
 		const r = /^\/user\/installations\/(\d+)\/repositories$/.exec(u.pathname);
 		if (req.method === "GET" && r) {

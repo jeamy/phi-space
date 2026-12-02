@@ -98,7 +98,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	const packs = new Map<string, Promise<Pack>>();
 	const cached = (key: string, make: () => Promise<Pack>) => {
 		let p = packs.get(key);
-		if (!p) { if (packs.size >= 32) packs.delete(packs.keys().next().value!); p = make(); packs.set(key, p); p.catch(() => packs.delete(key)); }
+		if (!p) { if (packs.size >= 32) packs.delete(packs.keys().next().value!); p = make(); packs.set(key, p); p.catch(() => { if (packs.get(key) === p) packs.delete(key); }); }
 		return p;
 	};
 	const repoPath = (name: string) => { const path = repos.get(name); if (!path) throw new Error(`This sources process has no repository called ${name}`); return path; };
@@ -115,22 +115,31 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 	await publish();
 	const beat = setInterval(() => void publish(), 10_000); beat.unref?.();
 	// persons' GitHub connections (github-host.ts): only with a GitHub App set up
-	const github = ghConfig ? startGithub(space, ghConfig, halt.signal) : null;
+	const github = ghConfig ? startGithub(space, ghConfig, halt.signal, undefined, (owner) => {
+		const prefix = `github:${owner}:`;
+		for (const key of packs.keys()) if (key.startsWith(prefix)) packs.delete(key);
+	}) : null;
 
 	const packOf = async (req: SourceRequest & { op: "call" }): Promise<Pack> => {
 		const src = (await peek(space, { type: "PlanSource", fields: { session: req.session, blockId: req.blockId, sourceId: req.sourceId } }))?.fields as unknown as PlanSource | undefined;
 		if (!src) throw new Error("This task has no such source");
-		if (src.kind === "repo" && src.via) return cached(`github:${src.via}:${src.url}@${src.commit}`, async () => {
-			// a person's repository lies in their own cache; gone from there, it is fetched again with their connection,
-			// which must still reach it
+		if (src.kind === "repo" && src.via) {
 			if (!github) throw new Error("GitHub is not set up on this sources process");
-			const dir = github.dirFor(src.via!, src.url!);
-			if (!(await hasCommit(dir, src.commit!))) {
-				const again = await github.fetchFor(src.via!, new URL(src.url!).pathname.slice(1), src.commit!).catch((e) => { throw new Error(`the repository is not in this sources process's cache and could not be fetched again (${(e as Error).message})`); });
-				if (again.commit !== src.commit) throw new Error("the repository fetched again is not at the task's commit");
-			}
-			return gitPack(dir, src.commit!);
-		});
+			const owner = src.via, connection = github.connectionOf(owner);
+			if (!connection) throw new Error("Not connected to GitHub");
+			const pack = await cached(`github:${owner}:${connection}:${src.url}@${src.commit}`, async () => {
+				// a person's repository lies in their own cache; gone from there, it is fetched again with their connection,
+				// which must still reach it
+				const dir = github.dirFor(owner, connection, src.url!);
+				if (!(await hasCommit(dir, src.commit!))) {
+					const again = await github.fetchFor(owner, new URL(src.url!).pathname.slice(1), src.commit!).catch((e) => { throw new Error(`the repository is not in this sources process's cache and could not be fetched again (${(e as Error).message})`); });
+					if (again.commit !== src.commit) throw new Error("the repository fetched again is not at the task's commit");
+				}
+				return gitPack(dir, src.commit!);
+			});
+			if (github.connectionOf(owner) !== connection) throw new Error("The GitHub connection changed");
+			return pack;
+		}
 		if (src.kind === "repo" && src.url) return cached(`remote:${src.url}@${src.commit}`, async () => {
 			// a remote repository lies in this process's cache; one that is gone from there (another machine, a cleared
 			// cache) is fetched again at the task's commit, while its host is still allowed
@@ -200,7 +209,8 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 					const url = mine?.url ?? (req.url ? remoteUrl(req.url, hosts) : undefined), name = url ? remoteName(url) : String(req.repo ?? "");
 					const fetched = mine ?? (url ? await fetchRemote(url, req.ref) : undefined);
 					const path = fetched?.dir ?? repoPath(name), commit = fetched?.commit ?? (await resolveCommit(path, req.ref));
-					const pack = await cached(mine ? `github:${req.person}:${url}@${commit}` : url ? `remote:${url}@${commit}` : `repo:${name}@${commit}`, () => gitPack(path, commit));
+					const pack = await cached(mine ? `github:${req.person}:${mine.connection}:${url}@${commit}` : url ? `remote:${url}@${commit}` : `repo:${name}@${commit}`, () => gitPack(path, commit));
+					if (mine && github!.connectionOf(String(req.person ?? "")) !== mine.connection) throw new Error("The GitHub connection changed");
 					if (!pack.index.length) throw new Error(`${name} at ${req.ref} has no text file to read`);
 					const pages = indexPages(pack.index);
 					for (const [part, paths] of pages.entries()) await space.write({ type: "SourceIndex", fields: { session: req.session, blockId: req.blockId, sourceId: "repo", part, parts: pages.length, paths } as never }, t.id, req.ttl);

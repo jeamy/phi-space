@@ -4,14 +4,16 @@
 // secret, the code and the tokens are in no entry of the space, no answer of the web process and no page.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loginConfig } from "../server/auth.ts";
 import { githubConfig } from "../server/github-host.ts";
-import { githubBase } from "../server/github.ts";
+import { githubBase, pushProblem } from "../server/github.ts";
 import { askSources } from "../server/source-host.ts";
+import { rawSpace } from "../server/sealed-space.ts";
 import { writeVersion } from "../server/plandoc.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
@@ -160,12 +162,12 @@ test("a start is the browser's and the person's, once: forged, reused, from anot
 		const forged = await back(a.b, new URL(`${ORIGIN}/github/callback?code=x&state=made-up`));
 		assert.equal(forged.status, 400);
 		assert.match(forged.body, /not begun in this browser/);
-		// GitHub sends bob's browser back with alice's start: refused, and the start is spent
+		// The wrong browser cannot consume Alice's start.
 		const u = await toGithub(c, a.b, "alice");
 		const other = await back(bo.b, u);
 		assert.equal(other.status, 400);
-		assert.equal((await back(a.b, u)).status, 400, "taken once, even by a wrong browser");
-		assert.equal((await state(a.b)).login, undefined);
+		assert.equal((await back(a.b, u)).status, 200);
+		assert.equal((await state(a.b)).login, "alice");
 		assert.equal((await state(bo.b)).login, undefined);
 		// a callback used twice: the second is refused, the connection stays
 		const u2 = await toGithub(c, a.b, "alice");
@@ -234,7 +236,9 @@ test("a person's private repository as a task's source: their connection fetches
 		assert.equal((await connect(c, bo.b, "bob")).status, 200);
 		const BRIEF = "Describe the existing app and what it does for its users.";
 		assert.equal((await a.b.post("/api/rooms", { room: "sky" })).status, 200);
-		const made = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		// a private repository is shared with the room only on the person's explicit tick
+		assert.match((await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } })).json.error, /Confirm sharing the private GitHub source/);
+		const made = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", shareWithRoom: true, ref: "main" } });
 		assert.equal(made.status, 200, made.body);
 		const blockId = made.json.blockId as string;
 		const src = (await c.stack.space.readAll({ type: "PlanSource", fields: { session: "sky", blockId, sourceId: "repo" } }, { limit: 5 }))[0]!.fields as any;
@@ -246,14 +250,15 @@ test("a person's private repository as a task's source: their connection fetches
 		assert.ok(c.gh.gitAuth.length && c.gh.gitAuth.every((h) => h.startsWith("Basic ")));
 		assert.deepEqual(readdirSync(c.cache), ["people"]);
 		assert.deepEqual(readdirSync(join(c.cache, "people")), [a.id]);
-		const [repoDir] = readdirSync(join(c.cache, "people", a.id));
-		const config = readFileSync(join(c.cache, "people", a.id, repoDir!, "config"), "utf8");
+		const [connection] = readdirSync(join(c.cache, "people", a.id));
+		const [repoDir] = readdirSync(join(c.cache, "people", a.id, connection!));
+		const config = readFileSync(join(c.cache, "people", a.id, connection!, repoDir!, "config"), "utf8");
 		for (const s of [SECRET, ...c.gh.issued]) assert.ok(!config.includes(s), "a secret in the repository's config");
 		for (const s of [SECRET, ...c.gh.issued]) assert.ok(!c.logs.some((l) => l.includes(s)), "a secret in the sources process's output");
 
 		// bob names alice's repository: his connection does not reach it, nothing of alice's cache serves him
 		assert.equal((await bo.b.post("/api/rooms", { room: "bobs" })).status, 200);
-		const theirs = await bo.b.post("/api/rooms/bobs/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		const theirs = await bo.b.post("/api/rooms/bobs/task", { brief: BRIEF, repo: { github: "alice/app", shareWithRoom: true, ref: "main" } });
 		assert.notEqual(theirs.status, 200);
 		assert.match(theirs.json.error, /does not reach it/);
 		assert.deepEqual(readdirSync(join(c.cache, "people")), [a.id]);
@@ -266,9 +271,11 @@ test("a person's private repository as a task's source: their connection fetches
 
 		// alice takes the repository off FORUM on GitHub: a new task is refused, the task made before still reads its commit
 		c.gh.drop("alice", "alice/app");
-		const again = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
+		const again = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", shareWithRoom: true, ref: "main" } });
 		assert.match(again.json.error, /does not reach it/);
 		assert.match(await read("2"), /The app shows the starry sky/);
+		assert.equal((await a.b.post("/api/me/github/unlink", {})).status, 200);
+		await assert.rejects(read("3"), /not connected|could not be fetched/i);
 	} finally { await tearDown(c); }
 });
 
@@ -302,7 +309,8 @@ test("a task's document and its cited scripts onto a forum/ branch: the person's
 		assert.deepEqual(Object.keys(c.gh.branches("alice/app")), ["main"]);
 
 		// the push: a new branch from main with both files, by alice's token, no author sent
-		const one = await to({ id: "push-one-1" });
+		assert.match((await to({ id: "push-no-preview" })).json.error, /confirm.*preview/i);
+		const one = await to({ id: "push-one-1", digest: seen.json.preview.digest });
 		assert.equal(one.status, 200, JSON.stringify(one.json));
 		assert.deepEqual([one.json.push.branch, one.json.push.created, one.json.push.base, one.json.again], ["forum/plan", true, "main", false]);
 		const files = c.gh.filesAt("alice/app", "forum/plan")!;
@@ -316,23 +324,46 @@ test("a task's document and its cited scripts onto a forum/ branch: the person's
 		// a retry is the push already made; a new push is one commit more on the branch, on top of the last
 		const first = one.json.push.commit as string;
 		assert.deepEqual([(await to({ id: "push-one-1" })).json.again, c.gh.branches("alice/app")["forum/plan"]], [true, first]);
-		const two = await to({ id: "push-two-2" });
+		const unchanged = await to({ id: "push-same-1", preview: true });
+		assert.equal(unchanged.status, 200, unchanged.body);
+		assert.ok(unchanged.json.preview.files.every((f: { overwrites?: true }) => f.overwrites));
+		const same = await to({ id: "push-same-1", digest: unchanged.json.preview.digest });
+		assert.deepEqual([same.json.push.unchanged, same.json.push.commit], [true, first]);
+
+		const stale = await to({ id: "push-stale-1", folder: "stale", preview: true });
+		assert.equal(stale.status, 200, stale.body);
+		const next = await to({ id: "push-two-2", folder: "second", preview: true });
+		assert.equal(next.status, 200, next.body);
+		const order = { id: "push-two-2", folder: "second", digest: next.json.preview.digest };
+		assert.match((await to({ ...order, folder: "different" })).json.error, /changed since the preview/);
+		c.gh.loseNextRefReply = true;
+		assert.notEqual((await to(order)).status, 200);
+		const applied = c.gh.branches("alice/app")["forum/plan"];
+		assert.notEqual(applied, first);
+		const expired = await space.take({ type: "GithubPreview", fields: { session: "golomb", pushId: order.id } }, 0);
+		assert.ok(expired);
+		const two = await to(order);
+		assert.equal(two.status, 200, two.body);
+		assert.equal(two.json.push.commit, applied);
+		assert.match((await to({ id: "push-stale-1", folder: "stale", digest: stale.json.preview.digest })).json.error, /target changed/);
 		assert.deepEqual([two.json.push.created, c.gh.commitAt("alice/app", "forum/plan")!.parents], [false, [first]]);
 
 		// refused: another branch than forum/…, .github/ or a way out of the repository, a repository bob's connection
 		// does not reach (alice's is never his), a person who may not write there, an App that may only read
-		assert.match((await to({ id: "push-bad-01", branch: "main" })).json.error, /forum\//);
+		assert.match((await to({ id: "push-bad-01", branch: "main", preview: true })).json.error, /forum\//);
 		for (const folder of [".github/workflows", "../up", "a/./b"]) assert.match((await to({ id: "push-bad-02", folder, preview: true })).json.error, /not a folder/);
 		assert.equal((await bo.b.post("/api/rooms", { room: "bobs" })).status, 200);
 		const bobs = (await bo.b.post("/api/rooms/bobs/task", { brief: "Describe the starry sky app of alice in detail." })).json.blockId as string;
 		const t2 = await space.createTransaction(30_000);
 		await writeVersion(space, t2.id, 3600_000, { session: "bobs", blockId: bobs, table: "A" }, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: "Show the sky." }] });
 		await space.commit(t2.id);
-		assert.match((await bo.b.post(`/api/rooms/bobs/github/${bobs}`, { repo: "alice/app", id: "push-bob-01" })).json.error, /may not write there|does not reach/);
+		assert.match((await bo.b.post(`/api/rooms/bobs/github/${bobs}`, { repo: "alice/app", id: "push-bob-01", preview: true })).json.error, /may not write there|does not reach/);
 		c.gh.noWrite.add("alice alice/app");
-		assert.match((await to({ id: "push-bad-03" })).json.error, /may not write there/);
+		assert.match((await to({ id: "push-bad-03", preview: true })).json.error, /may not write there/);
 		c.gh.noWrite.clear(); c.gh.readOnly = true;
-		assert.match((await to({ id: "push-bad-04" })).json.error, /Contents to Read and write/);
+		const readOnly = await to({ id: "push-bad-04", folder: "readonly", preview: true });
+		assert.equal(readOnly.status, 200, readOnly.body);
+		assert.match((await to({ id: "push-bad-04", folder: "readonly", digest: readOnly.json.preview.digest })).json.error, /Contents to Read and write/);
 		c.gh.readOnly = false;
 		assert.deepEqual([c.gh.forced, c.gh.branches("alice/app")["forum/plan"], Object.keys(c.gh.branches("alice/app")).sort()], [[], two.json.push.commit, ["forum/plan", "main"]]);
 
@@ -343,4 +374,54 @@ test("a task's document and its cited scripts onto a forum/ branch: the person's
 		}
 		for (const s of [SECRET, ...c.gh.issued]) { assert.ok(!c.pages.some((p) => p.includes(s)), "a secret in an answer"); assert.ok(!c.logs.some((l) => l.includes(s)), "a secret in the output"); }
 	} finally { await tearDown(c); }
+});
+
+test("the configured GitHub export limits accept their boundary and reject an excess", () => {
+	const files = Array.from({ length: 200 }, (_, i) => ({ path: `file-${i}.txt`, text: "" }));
+	files[0]!.text = "ä".repeat(5_000_000);
+	const order = { repo: "alice/app", branch: "forum/boundary", message: "Export", files };
+	assert.equal(pushProblem(order), null);
+	assert.match(pushProblem({ ...order, files: [...files, { path: "extra.txt", text: "" }] })!, /files a push/);
+	files[0]!.text += "a";
+	assert.equal(pushProblem(order), "At most 10 MB a push");
+});
+
+test("an encrypted room exports more than one Space entry and explicitly confirms a public target", async () => {
+	const previous = process.env.FORUM_TEST_ENCRYPT;
+	process.env.FORUM_TEST_ENCRYPT = "1";
+	let c: Ctx | undefined;
+	try {
+		const setup = c = await setUp();
+		const a = await c.person("alice-oidc");
+		assert.equal((await connect(c, a.b, "alice")).status, 200);
+		assert.equal((await a.b.post("/api/rooms", { room: "sealed" })).status, 200);
+		const task = await a.b.post("/api/rooms/sealed/task", { brief: "Write a project document with several generated files." });
+		assert.equal(task.status, 200, task.body);
+		const blockId = task.json.blockId as string, space = c.stack.space, raw = rawSpace(space);
+		const files = Array.from({ length: 8 }, (_, i) => ({ name: `file-${i}.txt`, content: randomBytes(7500).toString("base64") }));
+		const txn = await space.createTransaction(30_000);
+		await writeVersion(space, txn.id, 3600_000, { session: "sealed", blockId, table: "A" }, { author: "M1", model: "fake/alpha" }, {
+			changes: files.map((f) => ({ title: f.name, text: "```text file=" + f.name + "\n" + f.content + "\n```" })),
+		});
+		await space.commit(txn.id);
+		const send = (payload: Record<string, unknown>) => a.b.post(`/api/rooms/sealed/github/${blockId}`, { id: "sealed-push", repo: "alice/site", ...payload });
+		const preview = await send({ preview: true });
+		assert.equal(preview.status, 200, preview.body);
+		assert.equal(preview.json.preview.publicTarget, true);
+		assert.match((await send({ digest: preview.json.preview.digest })).json.error, /confirm publication/i);
+		let storedParts: Awaited<ReturnType<typeof raw.readAll>> = [];
+		setup.gh.inspectTreeWrite = async () => { storedParts = await raw.readAll({ type: "UploadPart", fields: { session: "sealed" } }); };
+		const pushed = await send({ digest: preview.json.preview.digest, publish: true });
+		assert.equal(pushed.status, 200, pushed.body);
+		assert.ok(storedParts.length > 1);
+		assert.ok(storedParts.every((part) => typeof part.fields._sealed === "string" && !("data" in part.fields)));
+		const receipt = (await raw.readAll({ type: "GithubPush", fields: { session: "sealed" } }))[0]!;
+		assert.ok(receipt.fields._sealed && !("repo" in receipt.fields));
+		const tree = setup.gh.filesAt("alice/site", "forum/plan")!;
+		for (const f of files) assert.equal(tree[f.name], `${f.content}\n`);
+	} finally {
+		if (c) await tearDown(c);
+		if (previous === undefined) delete process.env.FORUM_TEST_ENCRYPT;
+		else process.env.FORUM_TEST_ENCRYPT = previous;
+	}
 });

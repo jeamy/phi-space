@@ -49,6 +49,10 @@ export const PLAIN: Readonly<Record<string, readonly string[]>> = {
 	PdfPart: ["jobId", "session", "part"],
 	PdfResult: ["jobId", "session", "ts"],
 	ReadStep: ["session", "itemId", "slot", "ts"],
+	GithubPush: ["session", "blockId", "pushId", "ts"],
+	GithubPreview: ["session", "pushId", "ts"],
+	GithubRoomResult: ["session", "owner", "jobId", "ts"],
+	GithubIntent: ["session", "pushId", "ts"],
 };
 
 /** A room whose key this process does not have now: its sealed entries can be neither read nor written. */

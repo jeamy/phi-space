@@ -4,7 +4,7 @@
 // of the room, with its document), and starts and stops runs.
 // The pattern (change stream, debounced pushes, the room lock, the admin's choices) is taken over from
 // codemode-chat/server/hub.ts.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { FOREVER, NO_WAIT, peek, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { WsConnection } from "phi-spaces/ws";
 import { MAX_AGENTS_PER_MODEL, MAX_MODELS, MIN_MODELS, today, ADDRESS_BUDGET_USED } from "./limits.ts";
@@ -21,7 +21,7 @@ import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask
 import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, pruneScriptRuns, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
-import { askGithub, codeFilesIn, GITHUB_REPO, PUSH_BRANCH, pushBranchOf, pushPathProblem, pushProblem, type GithubPush, type PushOrder } from "./github.ts";
+import { askGithub, codeFilesIn, GITHUB_REPO, PREVIEW_LEASE_MS, PUSH_BRANCH, pushBranchOf, pushDigest, pushPathProblem, pushProblem, type GithubIntent, type GithubPreview, type GithubPush, type GithubUpload, type TreeQuery, type PushOrder, type PushPayload, type PushRef } from "./github.ts";
 import { remoteLimits } from "./remote.ts";
 import { checkDocs, docsPack, indexHash, readable, type IndexEntry, type PlanSource } from "./sources.ts";
 import { agentOf, askFiles, fileNotes, saveName, savesOf, type ConflictAnswer, type PlanSave, PICTURE_TYPES, saveFileNote, UPLOAD, uploadName, type UploadAnswer, type UploadDone, checkFolder, filesInfo, filesWaitMs, folderName, readLink, saveLink, type CheckAnswer, type FilesInfo, type RoomLink } from "./files.ts";
@@ -71,9 +71,9 @@ export type Block = Omit<PlanTask, "session"> & {
 	/** The result of the newest run with both tables on this block: a table and a version of its document. */
 	result: { table: Table; version: number } | null;
 	/** The version the table (or the person) accepted; null: none yet. */
-	accepted: Pick<PlanAccept, "version" | "by" | "who" | "approvals" | "of" | "round"> | null; sources: Array<Pick<PlanSource, "sourceId" | "kind" | "name" | "url" | "commit" | "ref" | "files" | "bytes" | "tenant" | "texts">>;
+	accepted: Pick<PlanAccept, "version" | "by" | "who" | "approvals" | "of" | "round"> | null; sources: Array<Pick<PlanSource, "sourceId" | "kind" | "name" | "url" | "private" | "commit" | "ref" | "files" | "bytes" | "tenant" | "texts">>;
 	/** The table's discussion in numbers: messages, decisions, and the questions to the person still open. */
-	talk: { messages: number; decisions: number; forPerson: number }; doc: { table: string; version: number; versions: number; bytes: number; sections: PlanDoc["sections"];
+	talk: { messages: number; otherMessages?: number; decisions: number; forPerson: number }; doc: { table: string; version: number; versions: number; bytes: number; sections: PlanDoc["sections"];
 		/** The mechanical check of the newest version (checks.ts); null: not checked yet. */
 		check: { ok: boolean; failures: Failure[] } | null } | null };
 /** A version of a block's document with its texts, and the versions there are. */
@@ -114,6 +114,8 @@ export class ForumHub {
 	/** Saves under way by save ID: a second save under the same ID (the button and the save on acceptance) waits for
 	 *  the first and is answered as it is. */
 	#saving = new Map<string, Promise<Awaited<ReturnType<ForumHub["save"]>>>>();
+	/** GitHub pushes under way by push ID: a second try under the same ID waits for the first and makes no second commit. */
+	#pushing = new Map<string, Promise<{ push: GithubPush; again: boolean }>>();
 	/** Rooms the Space said have no run, and when; and how many runs this process started (#runForView). */
 	#noRun = new Map<string, number>();
 	#starts = 0;
@@ -350,9 +352,11 @@ export class ForumHub {
 			const TABLE = await this.#tableOf(s.id, t.blockId, run);
 			const versions = await versionsOf(this.host, { session: s.id, blockId: t.blockId, table: TABLE }), head = versions.at(-1);
 			const sources = (await this.host.readAll({ type: "PlanSource", fields: { session: s.id, blockId: t.blockId } }, { limit: 4 })).map((e) => e.fields as unknown as PlanSource).sort((a, b) => a.sourceId.localeCompare(b.sourceId))
-				.map(({ sourceId, kind, name, url, commit, ref, files, bytes, tenant, texts }) => ({ sourceId, kind, name, ...(url ? { url } : {}), ...(commit ? { commit } : {}), ...(ref ? { ref } : {}), ...(tenant ? { tenant } : {}), ...(texts !== undefined ? { texts } : {}), files, bytes }));
-			const d = { session: s.id, blockId: t.blockId, table: TABLE }, messages = await messagesOf(this.host, d);
-			const talk = { messages: messages.length, decisions: (await decisionsOf(this.host, d)).length, forPerson: owed(messages, [], {}).person.length };
+				.map(({ sourceId, kind, name, url, private: priv, commit, ref, files, bytes, tenant, texts }) => ({ sourceId, kind, name, ...(url ? { url } : {}), ...(priv ? { private: true } : {}), ...(commit ? { commit } : {}), ...(ref ? { ref } : {}), ...(tenant ? { tenant } : {}), ...(texts !== undefined ? { texts } : {}), files, bytes }));
+			const allMsgs = (await this.host.readAll({ type: "PlanMessage", fields: { session: s.id, blockId: t.blockId } }, { limit: 3000 })).map((e) => e.fields as unknown as PlanMessage).sort((a, b) => a.ts - b.ts || a.msgId.localeCompare(b.msgId));
+			const d = { session: s.id, blockId: t.blockId, table: TABLE }, messages = allMsgs.filter((m) => m.table === TABLE || m.table === PERSON_TABLE), otherMessages = allMsgs.length - messages.length;
+			const forPerson = new Set((["A", "B"] as const).flatMap((tb) => owed(allMsgs.filter((m) => m.table === tb || m.table === PERSON_TABLE), [], {}).person)).size;
+			const talk = { messages: messages.length, ...(otherMessages > 0 ? { otherMessages } : {}), decisions: (await decisionsOf(this.host, d)).length, forPerson };
 			const check = head ? await checkOf(this.host, d, head.version) : null;
 			const acc = await acceptOf(this.host, d);
 			const res = await resultOf(this.host, s.id, t.blockId);
@@ -372,18 +376,23 @@ export class ForumHub {
 		if (crypt.encrypted && !crypt.key) return { state: "locked", tasks: 0, encrypted: true };
 		return { ...(await this.#summary(id)), ...((await this.#encrypted(id)) ? { encrypted: true as const } : {}) };
 	}
+	/** Open questions to the person at either table of a task. */
+	async #openQuestions(session: string, blockId: string): Promise<number> {
+		const all = (await this.host.readAll({ type: "PlanMessage", fields: { session, blockId } }, { limit: 3000 })).map((e) => e.fields as unknown as PlanMessage).sort((a, b) => a.ts - b.ts || a.msgId.localeCompare(b.msgId));
+		return new Set((["A", "B"] as const).flatMap((tb) => owed(all.filter((m) => m.table === tb || m.table === PERSON_TABLE), [], {}).person)).size;
+	}
+
 	async #summary(id: string): Promise<{ state: "new" | "idle" | "running" | "waiting" | "ready"; tasks: number }> {
 		const tasks = await this.#tasks(id);
 		const r = await this.#runForView(id).catch(() => "held" as const);
 		if (r) {
 			if (r === "held") return { state: "running", tasks: tasks.length };
 			const info = (r.fields as unknown as RunEntry).info;
-			const owes = info.phase === "stalled" || owed(await messagesOf(this.host, { session: id, blockId: info.blockId, table: info.table }), [], {}).person.length > 0;
+			const owes = info.phase === "stalled" || (await this.#openQuestions(id, info.blockId)) > 0;
 			return { state: owes ? "waiting" : "running", tasks: tasks.length };
 		}
 		// a question to the person stays open after a run ends: the room's page counts it (talk.forPerson), so does the list
-		const last = (await newestOf<{ info: RunInfo; ts: number }>(this.host, { type: "ForumRunDone", fields: { session: id } }, 5))?.info ?? null;
-		for (const t of tasks) if (owed(await messagesOf(this.host, { session: id, blockId: t.blockId, table: await this.#tableOf(id, t.blockId, last) }), [], {}).person.length) return { state: "waiting", tasks: tasks.length };
+		for (const t of tasks) if ((await this.#openQuestions(id, t.blockId)) > 0) return { state: "waiting", tasks: tasks.length };
 		for (const t of tasks) if ((await acceptOf(this.host, { session: id, blockId: t.blockId, table: "A" })) || (await acceptOf(this.host, { session: id, blockId: t.blockId, table: "B" })) || (await resultOf(this.host, id, t.blockId))) return { state: "ready", tasks: tasks.length };
 		return { state: tasks.length ? "idle" : "new", tasks: tasks.length };
 	}
@@ -445,6 +454,7 @@ export class ForumHub {
 					: repo.url
 					? await askSources(this.host, { requestId: `open-${blockId}`, ...key, op: "open", url: repo.url, ref: repo.ref, ttl: this.#ttl, ts: Date.now() }, sourceWaitMs() + remoteLimits().ms)
 					: await askSources(this.host, { requestId: `open-${blockId}`, ...key, op: "open", repo: repo.name, ref: repo.ref, ttl: this.#ttl, ts: Date.now() });
+				if (repo.github && opened?.private && (o.repo as { shareWithRoom?: unknown }).shareWithRoom !== true) throw new Error("Confirm sharing the private GitHub source with the room");
 				sources.push({ ...key, sourceId: "repo", kind: "repo", ...opened!, ts: Date.now() });
 			}
 			// the room's workspace folders: the sources process copies them now, as they are (files.ts)
@@ -1115,14 +1125,21 @@ export class ForumHub {
 
 	/** A task's document onto a branch of the person's GitHub repository (docs/forum-github-plan-2026-12-02.en.md,
 	 *  phase 4): the files a save writes (the document, and for an accepted version the scripts it cites, scripts.ts),
-	 *  under `folder`. `preview`: what would be pushed, nothing pushed. Done with the token of `owner`, the person
-	 *  asking, never of whoever named a source; a retry with the same `pushId` is the push already made. */
-	async githubPush(id: string, blockId: string, o: { owner: string; by: string; repo: unknown; branch?: unknown; folder?: unknown; pushId: unknown; preview?: boolean }): Promise<{ preview: { repo: string; branch: string; files: Array<{ path: string; bytes: number; code?: true }>; skipped: string[]; version: number; accepted: boolean } } | { push: GithubPush; again: boolean }> {
-		const s = await this.session(id);
+	 *  under `folder`, plus the code files the document holds. `preview`: what would be pushed (checked against GitHub
+	 *  for existing files and permissions, pinned by `digest`), nothing pushed. Done with the token of `owner`, the
+	 *  person asking, never of whoever named a source; a retry with the same `pushId` is the push already made. */
+	async githubPush(id: string, blockId: string, o: { owner: string; by: string; repo: unknown; branch?: unknown; folder?: unknown; pushId: unknown; digest?: unknown; publish?: boolean; preview?: boolean }): Promise<{ preview: { repo: string; branch: string; digest: string; publicTarget: boolean; privateSource: boolean; treeTruncated: boolean; files: Array<{ path: string; bytes: number; code?: true; overwrites?: true }>; skipped: string[]; version: number; accepted: boolean } } | { push: GithubPush; again: boolean }> {
 		const pushId = String(o.pushId ?? "");
 		if (!/^[a-zA-Z0-9_-]{8,40}$/.test(pushId)) throw new Error("A push needs an ID of 8 to 40 letters and digits");
-		const done = (await this.host.readAll({ type: "GithubPush", fields: { session: s.id, pushId } }, { limit: 1 }))[0]?.fields as unknown as GithubPush | undefined;
-		if (done && !o.preview) return { push: done, again: true };
+		if (o.preview) return this.#githubPreview(id, blockId, pushId, o);
+		const key = JSON.stringify([id, blockId, o.owner, pushId, o.digest, o.repo, o.branch, o.folder, o.publish]), going = this.#pushing.get(key);
+		if (going) return going.then((r) => ({ ...r, again: true }));
+		const p = this.#githubCommit(id, blockId, pushId, o);
+		this.#pushing.set(key, p);
+		try { return await p; } finally { this.#pushing.delete(key); }
+	}
+
+	async #prepareGithubPush(s: Session, blockId: string, o: { repo: unknown; branch?: unknown; folder?: unknown }, now: number) {
 		const tasks = await this.#tasks(s.id), at = tasks.findIndex((t) => t.blockId === blockId);
 		if (at < 0) throw new Error("No such task in this room");
 		const repo = String(o.repo ?? "").trim();
@@ -1133,7 +1150,7 @@ export class ForumHub {
 		// the folder in the repository: forum/ unless the person names another ("" is the repository's root)
 		const folder = (o.folder === undefined ? "forum" : String(o.folder)).trim().replace(/^\/+|\/+$/g, "");
 		if (folder && pushPathProblem(folder)) throw new Error(`${folder}: not a folder in the repository`);
-		const x = await exportPlan(this.host, s.id, blockId, { shown: await this.#tableOf(s.id, blockId), unaccepted: await this.#unaccepted(s.id, blockId) });
+		const x = await exportPlan(this.host, s.id, blockId, { shown: await this.#tableOf(s.id, blockId), unaccepted: await this.#unaccepted(s.id, blockId), now });
 		if (!x) throw new Error("The task has no document yet");
 		const at_ = (name: string) => [folder, name].filter(Boolean).join("/");
 		const files = [{ path: at_(`${base}.md`), text: x.markdown }];
@@ -1143,21 +1160,82 @@ export class ForumHub {
 			for (const r of cited) files.push({ path: at_(`scripts/${scriptFileName(r)}`), text: scriptFile(r, `${base}.md version ${x.chosen.version}`) });
 		}
 		// the code the document carries as whole files (```c file=src/ruler.c), at their paths from the repository's top
-		const code = codeFilesIn(x.plan), taken = new Set(files.map((f) => f.path));
-		const codeFiles = code.files.filter((f) => !taken.has(f.path));
+		const code = codeFilesIn(x.plan), taken = new Set(files.map((f) => f.path.toLowerCase()));
+		const codeFiles = code.files.filter((f) => !taken.has(f.path.toLowerCase()));
 		files.push(...codeFiles);
-		const order: PushOrder = { repo, branch, message: `${base}: version ${x.chosen.version}${x.chosen.accept ? ", accepted" : ", not accepted"}\n\nWritten in FORUM, room ${id}.`, files };
+		const order: PushOrder = { repo, branch, message: `${base}: version ${x.chosen.version}${x.chosen.accept ? ", accepted" : ", not accepted"}\n\nWritten in FORUM.`, files };
 		const bad = pushProblem(order);
 		if (bad) throw new Error(bad);
-		if (o.preview) return { preview: { repo, branch, files: files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.text, "utf8"), ...(codeFiles.includes(f) ? { code: true as const } : {}) })), skipped: code.skipped, version: x.chosen.version, accepted: !!x.chosen.accept } };
+		return { base, order, codeFiles, skipped: [...code.skipped, ...code.files.filter((f) => taken.has(f.path.toLowerCase())).map((f) => f.path)], version: x.chosen.version, accepted: !!x.chosen.accept, digest: pushDigest(order) };
+	}
+
+	async #githubPreview(id: string, blockId: string, pushId: string, o: { owner: string; repo: unknown; branch?: unknown; folder?: unknown }) {
+		const s = await this.session(id);
+		const now = Date.now();
+		const prep = await this.#prepareGithubPush(s, blockId, o, now);
+		const query: TreeQuery = { repo: prep.order.repo, branch: prep.order.branch, paths: prep.order.files.map((f) => f.path) };
+		const tr = await askGithub(this.host, o.owner, "tree", { session: s.id, tree: await this.#githubUpload(s.id, query) });
+		if (!tr.ok || !tr.target) throw new Error(tr.error ?? "GitHub could not check the repository");
+		const over = new Set(tr.existingAt ?? []);
+		const prev: GithubPreview = { session: s.id, pushId, blockId, owner: o.owner, digest: prep.digest, target: tr.target, ts: now };
+		await this.host.write({ type: "GithubPreview", fields: prev as never }, null, PREVIEW_LEASE_MS, { unique: ["session", "pushId"] });
+		const privateSource = await this.#hasPrivateGithubSource(s.id);
+		return {
+			preview: {
+				repo: prep.order.repo, branch: prep.order.branch, digest: prep.digest, publicTarget: !tr.target.private, privateSource, treeTruncated: !!tr.treeTruncated,
+				files: prep.order.files.map((f, i) => ({ path: f.path, bytes: Buffer.byteLength(f.text, "utf8"), ...(prep.codeFiles.includes(f) ? { code: true as const } : {}), ...(over.has(i) ? { overwrites: true as const } : {}) })),
+				skipped: prep.skipped, version: prep.version, accepted: prep.accepted,
+			},
+		};
+	}
+
+	async #hasPrivateGithubSource(session: string): Promise<boolean> {
+		return (await this.host.readAll({ type: "PlanSource", fields: { session } })).some((e) => e.fields.private === true);
+	}
+
+	async #githubCommit(id: string, blockId: string, pushId: string, o: { owner: string; by: string; repo: unknown; branch?: unknown; folder?: unknown; digest?: unknown; publish?: boolean }): Promise<{ push: GithubPush; again: boolean }> {
+		const s = await this.session(id);
+		const done = (await this.host.readAll({ type: "GithubPush", fields: { session: s.id, pushId } }, { limit: 1 }))[0]?.fields as unknown as GithubPush | undefined;
+		if (done) {
+			if (done.owner !== o.owner || done.blockId !== blockId) throw new Error("This push ID has already been used");
+			return { push: done, again: true };
+		}
+		const key = { session: s.id, pushId };
+		const intent = (await peek(this.host, { type: "GithubIntent", fields: key }))?.fields as unknown as GithubIntent | undefined;
+		if (intent) {
+			if (intent.receipt.owner !== o.owner || intent.receipt.blockId !== blockId || intent.digest !== o.digest) throw new Error("This push ID is bound to another export");
+			return this.#finishGithubPush(s, o.owner, { blockId, pushId, digest: intent.digest, keep: this.#ttl, resume: true });
+		}
+		const prev = (await peek(this.host, { type: "GithubPreview", fields: { session: s.id, pushId } }))?.fields as unknown as GithubPreview | undefined;
+		if (!prev || prev.owner !== o.owner || prev.blockId !== blockId || prev.digest !== o.digest) throw new Error("Confirm a current GitHub preview before pushing");
+		const prep = await this.#prepareGithubPush(s, blockId, o, prev.ts);
+		if (prev.digest !== prep.digest) throw new Error("The document or target changed since the preview; preview again before pushing");
+		if (!prev.target.private && !o.publish) throw new Error("Confirm publication to a public GitHub repository");
 		if (!this.#allow(s, "push", 10)) throw new Error("Too many pushes, slow down");
-		const r = await askGithub(this.host, o.owner, "push", undefined, order);
-		if (!r.ok || !r.pushed) throw new Error(r.error ?? "GitHub did not take the push");
-		const push: GithubPush = { session: s.id, blockId, pushId, by: o.by, files: files.length, bytes: files.reduce((n, f) => n + Buffer.byteLength(f.text, "utf8"), 0), ts: Date.now(), ...r.pushed };
-		await this.host.write({ type: "GithubPush", fields: push as never }, null, this.#ttl);
-		await systemLine(this.host, null, this.#ttl, s.id, `${o.by} pushed ${base}.md (version ${x.chosen.version})${files.length > 1 ? ` and ${files.length - 1} file${files.length > 2 ? "s" : ""}` : ""} to ${r.pushed.repo}, branch ${r.pushed.branch} (commit ${r.pushed.commit.slice(0, 7)})`);
+		const files = prep.order.files, fileBytes = files.reduce((n, f) => n + Buffer.byteLength(f.text, "utf8"), 0);
+		const payload: PushPayload = { ...prep.order, target: prev.target, by: authorOf(o.by) };
+		const upload = await this.#githubUpload(s.id, payload);
+		return this.#finishGithubPush(s, o.owner, { ...upload, blockId, pushId, digest: prep.digest, bytes: fileBytes, keep: this.#ttl });
+	}
+
+	async #githubUpload(session: string, value: PushPayload | TreeQuery): Promise<GithubUpload> {
+		const raw = Buffer.from(JSON.stringify(value), "utf8"), data = raw.toString("base64");
+		const parts = Math.ceil(data.length / UPLOAD.part), uploadId = `gh-${randomBytes(12).toString("hex")}`;
+		for (let part = 0; part < parts; part++) {
+			await this.host.write({ type: "UploadPart", fields: { session, uploadId, part, data: data.slice(part * UPLOAD.part, (part + 1) * UPLOAD.part) } }, null, 600_000);
+		}
+		return { uploadId, parts, hash: createHash("sha256").update(raw).digest("hex") };
+	}
+
+	async #finishGithubPush(s: Session, owner: string, push: PushRef) {
+		const r = await askGithub(this.host, owner, "push", { session: s.id, push });
+		if (!r.ok) throw new Error(r.error ?? "GitHub did not take the push");
+		const { pushId } = push;
+		await takeAll(this.host, { type: "GithubPreview", fields: { session: s.id, pushId } }).catch(() => 0);
+		const saved = (await this.host.readAll({ type: "GithubPush", fields: { session: s.id, pushId } }, { limit: 1 }))[0]?.fields as unknown as GithubPush | undefined;
+		if (!saved) throw new Error("GitHub took the push, but its record was not found");
 		this.push(s);
-		return { push, again: false };
+		return { push: saved, again: !!r.again };
 	}
 
 	/** One file written into the project folder through the room's agent under `saveId` (a retry is the save already

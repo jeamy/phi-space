@@ -366,19 +366,24 @@ process, which alone exchanges it and keeps the person's tokens in one file of `
 the volume `forum-github`), refreshes them, lists the repositories reached and, on **Disconnect**, revokes the grant at
 GitHub and forgets everything. The space holds only the GitHub login a person is connected as. In the task form
 (**More → Load my GitHub repositories**) the person names one of them as the task's source (`repo: { github:
-"owner/name", ref }`, phase 2; any signed-in person, unlike a remote address, which stays an admin's): the sources
+"owner/name", ref, shareWithRoom: true }`, phase 2; any signed-in person, unlike a remote address, which stays an admin's): the sources
 process asks GitHub with the person's token whether they reach it, then fetches it like a remote repository, the token
-in git's environment as a header, into a cache of that person alone (`<FORUM_GIT_CACHE>/people/<person>`). The source
+in git's environment as a header, into a cache of that person alone (`<FORUM_GIT_CACHE>/people/<person>/<connection>`). The source
 records whose connection it came by (`via`); a repository gone from that cache is fetched again with it, while it
-still reaches it. **Writing to a branch** (phase 4; `hub.githubPush`, `POST /api/rooms/<room>/github/<block>` with
-`repo`, `branch`, `folder`, `id` and `preview`): a member with a connection of their own writes the files a save writes
+still reaches it. Adding a private source confirms sharing it with current and future room members. Disconnecting
+clears its RAM and disk caches immediately. Material already copied into results remains in the room. **Writing to a branch** (phase 4; `hub.githubPush`, `POST /api/rooms/<room>/github/<block>` with
+`repo`, `branch`, `folder`, `id` and `preview`, followed by the returned `digest` and `publish: true` for a public target): a member with a connection of their own writes the files a save writes
 (the document, and for an accepted version the scripts it cites) and the code files the document holds (each fenced
 block whose first line names a file, `` ```c file=src/ruler.c ``, at that path from the repository's root; the writers
 are told so in `checks.ts` `CONVENTIONS`, `github.ts` `codeFilesIn` takes them out, the later block of a path wins)
 as one commit onto a branch `forum/…` of a repository their connection reaches. The sources process does it through GitHub's Git Data API with that person's token (tree,
 commit without an author, then a new ref or `PATCH` with `force: false`): never the default branch, never under
-`.github/`, never forced, at most 200 files and 10 MB, a retry with the same ID is the push already made
-(`GithubPush`). `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts` (its git over http and Git
+protected configuration paths, never forced, at most 200 files and 10 MB. The preview binds the file bytes, repository
+identity and visibility, GitHub connection and starting commit. It marks existing destination files where GitHub
+returns them. A public target has a separate confirmation label. The export can trigger existing repository CI.
+Room-encrypted payload parts and receipts follow the room's sealing rules. FORUM persists the intended commit
+before updating the ref. A retry of the same confirmed push ID can recover the receipt without rebuilding the
+document, and a branch whose tree is unchanged gets no additional commit. `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts` (its git over http and Git
 Data API too).
 
 ## Processes and the one space
@@ -746,10 +751,22 @@ who was affected and what operators have to do. It is published only once the fi
   repositories** offers them as a task's source.
 - **Results onto a GitHub branch.** In a room's **Plan** pane, **To GitHub** writes the document, the code files it
   holds (where a task asks for code, the models write each file whole in a block such as `` ```c file=src/ruler.c ``,
-  written at that path from the repository's root) and, for an accepted version, the scripts it cites as one commit onto a branch `forum/<name>` of the person's repository, after a preview,
-  with their own connection; never the main branch, never forced, never under `.github/`. Operators: the GitHub App
-  needs **Contents: Read and write**, and every installation approves the new permission on GitHub; until then a push
-  is refused with that message. A push can start the repository's own CI (`on: push`).
+  written at that path from the repository's root) and, for an accepted version, the scripts it cites as one commit
+  onto a branch `forum/<name>` of the person's repository, with their own connection; never the main branch, never
+  forced, never under `.github/` or other CI, hook and credential paths. The commit needs a preview first and writes
+  exactly what it showed: if the document, the repository or its branch changed since, FORUM asks for a new preview.
+  The preview marks files that would be replaced; a public repository needs its own confirmation ("Publish publicly
+  and commit"). A retry never makes a second commit. Operators: the GitHub App needs **Contents: Read and write**, and
+  every installation approves the new permission on GitHub; until then a push is refused with that message. A push can
+  start the repository's own CI (`on: push`).
+- **A private GitHub repository as a source needs a tick.** Choosing a private repository for a task, the person ticks
+  that they share it with all current and future members of the room; without it the task is not created. The form,
+  the settings and the help say that the source is read through that person's connection: disconnecting stops the
+  models reading it for everyone in the room until the same GitHub account connects again.
+- **Connecting GitHub is bound tighter.** The connection uses PKCE and is bound to the FORUM session that began it; a
+  temporary error at GitHub no longer ends a connection.
+- **Settings → Persons** lists, for administrators, everyone who signed in here: name, first sign-in, newest session,
+  rooms, own model access and GitHub account; no addresses or keys.
 
 ### 2026-12-01
 

@@ -43,8 +43,35 @@ const PHASE = /^[\s>#*|\-\d.)]*\**\s*(?:phase|step|stage|schritt|etappe|stufe)\s
 
 /** The anchor of a section title, as a link names it. */
 export const anchorOf = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+/** Top-level fenced code blocks (three or more backticks or tildes, closed by at least as many of the same character):
+ *  each closed block's info string and body, and `blanked` with every fenced line turned to spaces of the same length
+ *  so offsets outside fences stay where they are. */
+export function scanFences(text: string): { blocks: Array<{ info: string; body: string }>; blanked: string } {
+	const lines = text.split("\n"), out: string[] = [], blocks: Array<{ info: string; body: string }> = [];
+	let fence: { ch: string; n: number; info: string; body: string[] } | null = null;
+	for (const line of lines) {
+		if (!fence) {
+			const m = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/.exec(line);
+			if (m && !(m[1]![0] === "`" && m[2]!.includes("`"))) {
+				fence = { ch: m[1]![0]!, n: m[1]!.length, info: m[2]!, body: [] };
+				out.push(" ".repeat(line.length));
+				continue;
+			}
+			out.push(line);
+		} else {
+			out.push(" ".repeat(line.length));
+			const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+			if (close && close[1]![0] === fence.ch && close[1]!.length >= fence.n) {
+				blocks.push({ info: fence.info, body: fence.body.length ? `${fence.body.join("\n")}\n` : "" });
+				fence = null;
+			} else fence.body.push(line);
+		}
+	}
+	return { blocks, blanked: out.join("\n") };
+}
+
 /** The text without its fenced code blocks: what stands in them is an example, not a claim about the sources. */
-const withoutFences = (text: string) => text.replace(/^```[\s\S]*?^```\s*$/gm, (b) => b.replace(/[^\n]/g, " "));
+const withoutFences = (text: string) => scanFences(text).blanked;
 
 /** The directories of the sources: every prefix of a file's path. */
 function dirsOf(files: SourceFiles): Set<string> {

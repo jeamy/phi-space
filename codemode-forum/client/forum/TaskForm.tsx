@@ -14,16 +14,20 @@ import type { PageText } from "./texts.ts";
 const G = {
 	de: {
 		load: "Meine GitHub-Repositories laden", repo: "Repository von GitHub", none: "keins", ref: "Branch, Tag oder Commit", empty: "Deine GitHub-Verbindung erreicht noch kein Repository. Gib unter Einstellungen → GitHub mit „Repositories freigeben“ welche frei.",
-		note: "Was die Modelle aus dem Repository lesen, sehen alle in diesem Raum, und Auszüge gehen an die Modellanbieter. FORUM holt den Stand jetzt einmal.", priv: "privat",
+		note: "Was die Modelle aus dem Repository lesen, sehen alle in diesem Raum, und Auszüge gehen an die Modellanbieter. FORUM fixiert den aktuellen Commit.", priv: "privat",
+		share: "Ich teile dieses private Repository mit allen jetzigen und späteren Mitgliedern dieses Raums",
+		gone: "Gelesen wird über deine GitHub-Verbindung. Trennst du sie, können die Modelle diese Quelle nicht mehr lesen, für niemanden im Raum, bis du dich mit demselben GitHub-Konto wieder verbindest. Bereits erzeugte Texte und Ergebnisse bleiben im Raum.",
 	},
 	en: {
 		load: "Load my GitHub repositories", repo: "Repository from GitHub", none: "none", ref: "Branch, tag or commit", empty: "Your GitHub connection reaches no repository yet. Give some under Settings → GitHub with \u201cGive repositories\u201d.",
-		note: "What the models read from the repository, everyone in this room sees, and excerpts go to the model providers. FORUM fetches its state once, now.", priv: "private",
+		note: "What the models read from the repository, everyone in this room sees, and excerpts go to the model providers. FORUM pins the current commit.", priv: "private",
+		share: "I share this private repository with all current and future members of this room",
+		gone: "It is read through your GitHub connection. If you disconnect it, the models can no longer read this source, for nobody in the room, until you connect the same GitHub account again. Text and results already produced stay in the room.",
 	},
 } as const;
 
 /** A person's GitHub repositories for a task's source: offered when they are connected, loaded when asked for. */
-function GithubPick({ lang, value, onChange, ghRef, onRef }: { lang: Lang; value: string; onChange: (v: string) => void; ghRef: string; onRef: (v: string) => void }) {
+function GithubPick({ lang, value, onChange, ghRef, onRef, share, onShare }: { lang: Lang; value: string; onChange: (v: string, priv: boolean) => void; ghRef: string; onRef: (v: string) => void; share: boolean; onShare: (v: boolean) => void }) {
 	const g = G[lang];
 	const [login, setLogin] = useState<string | null>(null);
 	const [repos, setRepos] = useState<Array<{ name: string; private: boolean }> | null>(null);
@@ -35,11 +39,12 @@ function GithubPick({ lang, value, onChange, ghRef, onRef }: { lang: Lang; value
 			{!repos ? <Act label={g.load} tip="github" lang={lang} onClick={() => { setErr(""); api<{ repos: Array<{ name: string; private: boolean }> }>("/me/github/repos", {}).then((x) => setRepos(x.repos)).catch((e) => setErr((e as Error).message)); }} />
 				: !repos.length ? <p className="fp-meta">{g.empty}</p> : (
 				<div className="fp-row">
-					<Choice label={g.repo} tip="github" lang={lang} value={value} onChange={(e) => onChange(e.target.value)}><option value="">{g.none}</option>{repos.map((r) => <option key={r.name} value={r.name}>{r.name}{r.private ? ` (${g.priv})` : ""}</option>)}</Choice>
+					<Choice label={g.repo} tip="github" lang={lang} value={value} onChange={(e) => onChange(e.target.value, !!repos.find((r) => r.name === e.target.value)?.private)}><option value="">{g.none}</option>{repos.map((r) => <option key={r.name} value={r.name}>{r.name}{r.private ? ` (${g.priv})` : ""}</option>)}</Choice>
 					{value ? <Field label={g.ref} tip="github" lang={lang} value={ghRef} maxLength={100} placeholder="main" onChange={(e) => onRef(e.target.value)} /> : null}
 				</div>
 			)}
-			{value ? <p className="fp-meta">{g.note}</p> : null}
+			{value ? <p className="fp-meta">{g.note} {g.gone}</p> : null}
+			{value && repos?.find((r) => r.name === value)?.private ? <Tick label={g.share} tip="github" lang={lang} checked={share} onChange={(e) => onShare(e.target.checked)} /> : null}
 			{err ? <p className="fp-error" role="alert">{err}</p> : null}
 		</>
 	);
@@ -62,13 +67,16 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 	const [pics, setPics] = useState<File[]>([]);
 	const [ghRepo, setGhRepo] = useState("");
 	const [ghRef, setGhRef] = useState("");
+	// a private repository is shared with the room only on the person's explicit tick (hub.ts checks shareWithRoom)
+	const [ghPrivate, setGhPrivate] = useState(false);
+	const [ghShare, setGhShare] = useState(false);
 	const addDocs = async (files: FileList | null) => {
 		const read = await Promise.all([...(files ?? [])].map(async (f) => ({ name: f.name, text: await f.text() })));
 		setDocs((cur) => [...cur.filter((d) => !read.some((x) => x.name === d.name)), ...read]);
 	};
 	const create = () => act(async () => {
-		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ref: ghRef.trim() || "HEAD" } } : {}) });
-		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); setGhRepo(""); setGhRef(""); onMade(r.blockId);
+		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ...(ghPrivate && ghShare ? { shareWithRoom: true } : {}), ref: ghRef.trim() || "HEAD" } } : {}) });
+		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); setGhRepo(""); setGhRef(""); setGhPrivate(false); setGhShare(false); onMade(r.blockId);
 		// the pictures go after the task is there, each as its reduced copy; one that fails is named, the others go on
 		const failed: string[] = [];
 		for (const f of pics) { try { await sendPicture(rid, r.blockId, f.name, await reducePicture(f)); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); } }
@@ -94,7 +102,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 			<Choice label={t.docLang} tip="doclang" lang={lang} value={docLang} onChange={(e) => setDocLang(e.target.value as Lang)}><option value="de">Deutsch</option><option value="en">English</option></Choice>
 			{linked ? <Tick label={p.fromWorkspace} tip="fromworkspace" lang={lang} checked={fromWs} onChange={(e) => setFromWs(e.target.checked)} /> : null}
 			{more(<>
-			<GithubPick lang={lang} value={ghRepo} onChange={setGhRepo} ghRef={ghRef} onRef={setGhRef} />
+			<GithubPick lang={lang} value={ghRepo} onChange={(v, priv) => { setGhRepo(v); setGhPrivate(priv); setGhShare(false); }} ghRef={ghRef} onRef={setGhRef} share={ghShare} onShare={setGhShare} />
 			<Area label={t.outline} tip="outline" lang={lang} rows={3} value={outline} onChange={(e) => setOutline(e.target.value)} />
 			<Area label={t.criteria} tip="criteria" lang={lang} rows={3} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
 			<Field label={p.docs} tip="docs" lang={lang} type="file" multiple accept=".md,.markdown,.txt,.csv,.json,.yaml,.yml" onChange={(e) => { void addDocs(e.target.files); e.target.value = ""; }} />
@@ -113,7 +121,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 			</>)}
 			{docs.length || (linked && fromWs) ? <p className="fp-meta">{t.sourceNote}</p> : null}
 			{brief.trim() && brief.trim().length < 20 ? <p className="fp-meta">{p.briefShort}</p> : null}
-			<Act kind="primary" label={t.create} tip="brief" lang={lang} disabled={brief.trim().length < 20 || (kind === "document" && !docName.trim())} onClick={() => void create()} />
+			<Act kind="primary" label={t.create} tip="brief" lang={lang} disabled={brief.trim().length < 20 || (kind === "document" && !docName.trim()) || (!!ghRepo && ghPrivate && !ghShare)} onClick={() => void create()} />
 		</>,
 	);
 }

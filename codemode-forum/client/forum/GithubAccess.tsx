@@ -23,7 +23,7 @@ const O = {
 		step2: "Noch ein Schritt: Gib FORUM auf GitHub Repositories frei. Wähle dort dein Konto oder eine Organisation, dann „Only select repositories“ mit den gewünschten oder „All repositories“, und klick „Install“. Danach kommst du hierher zurück. Bei einer Organisation darf das nur ein Owner.",
 		grant: "Repositories freigeben", change: "Auswahl auf GitHub ändern", reload: "Neu laden", reach: (n: number) => `FORUM erreicht ${n} ${n === 1 ? "Repository" : "Repositories"}:`,
 		unlink: "Trennen", unlinked: "Getrennt.", priv: "privat", more: "Es gibt noch mehr; gezeigt sind die ersten 300.",
-		unlinkNote: "Trennen widerruft den Zugriff von FORUM. Die App bleibt auf GitHub installiert; entfernen kannst du sie auf github.com unter Settings → Applications.",
+		unlinkNote: "Trennen widerruft den Zugriff von FORUM. Aufgaben mit einem privaten Repository, das du als Quelle geteilt hast, können es danach nicht mehr lesen, für niemanden im Raum, bis du dich mit demselben GitHub-Konto wieder verbindest; bereits erzeugte Texte und Ergebnisse bleiben. Die App bleibt auf GitHub installiert; entfernen kannst du sie auf github.com unter Settings → Applications.",
 		where: "Die Zugangsdaten liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server, nicht im gemeinsamen Space. Wer den Server betreibt, könnte sie lesen.",
 	},
 	en: {
@@ -34,7 +34,7 @@ const O = {
 		step2: "One more step: give FORUM repositories on GitHub. Choose your account or an organization there, then \u201cOnly select repositories\u201d with the ones you want, or \u201cAll repositories\u201d, and click \u201cInstall\u201d. You then come back here. For an organization, only an owner may do this.",
 		grant: "Give repositories", change: "Change the choice on GitHub", reload: "Reload", reach: (n: number) => `FORUM reaches ${n} ${n === 1 ? "repository" : "repositories"}:`,
 		unlink: "Disconnect", unlinked: "Disconnected.", priv: "private", more: "There are more; the first 300 are shown.",
-		unlinkNote: "Disconnecting revokes FORUM's access. The App stays installed on GitHub; you remove it on github.com under Settings → Applications.",
+		unlinkNote: "Disconnecting revokes FORUM's access. Tasks with a private repository you shared as a source can no longer read it, for nobody in the room, until you connect the same GitHub account again; text and results already produced stay. The App stays installed on GitHub; you remove it on github.com under Settings → Applications.",
 		where: "The credentials lie in a file just for you, with the sources process on this server, not in the shared Space. Whoever runs the server could read them.",
 	},
 } as const;
