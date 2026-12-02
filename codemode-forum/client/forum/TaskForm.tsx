@@ -13,11 +13,11 @@ import type { PageText } from "./texts.ts";
 /** The words of the GitHub choice (docs/forum-github-plan-2026-12-02.en.md, phase 2). */
 const G = {
 	de: {
-		load: "Meine GitHub-Repositories laden", repo: "Repository von GitHub", none: "keins", ref: "Branch, Tag oder Commit", empty: "Deine GitHub-Verbindung erreicht noch kein Repository. Wähle unter Einstellungen → GitHub welche aus.",
+		load: "Meine GitHub-Repositories laden", repo: "Repository von GitHub", none: "keins", ref: "Branch, Tag oder Commit", empty: "Deine GitHub-Verbindung erreicht noch kein Repository. Gib unter Einstellungen → GitHub mit „Repositories freigeben“ welche frei.",
 		note: "Was die Modelle aus dem Repository lesen, sehen alle in diesem Raum, und Auszüge gehen an die Modellanbieter. FORUM holt den Stand jetzt einmal.", priv: "privat",
 	},
 	en: {
-		load: "Load my GitHub repositories", repo: "Repository from GitHub", none: "none", ref: "Branch, tag or commit", empty: "Your GitHub connection reaches no repository yet. Choose some under Settings → GitHub.",
+		load: "Load my GitHub repositories", repo: "Repository from GitHub", none: "none", ref: "Branch, tag or commit", empty: "Your GitHub connection reaches no repository yet. Give some under Settings → GitHub with \u201cGive repositories\u201d.",
 		note: "What the models read from the repository, everyone in this room sees, and excerpts go to the model providers. FORUM fetches its state once, now.", priv: "private",
 	},
 } as const;

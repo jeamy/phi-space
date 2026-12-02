@@ -17,16 +17,24 @@ type Repo = { name: string; private: boolean };
 const O = {
 	de: {
 		title: "GitHub", what: "Verbinde dein GitHub-Konto, damit FORUM die Repositories lesen kann, die du auf GitHub auswählst. FORUM liest nur, es schreibt nie.",
-		off: "Diese Installation bietet keine Verbindung zu GitHub an.", connect: "Mit GitHub verbinden", as: (l: string) => `Verbunden als ${l}.`,
-		choose: "Repositories auf GitHub wählen", manage: "Auf GitHub verwalten", show: "Repositories zeigen", unlink: "Trennen", unlinked: "Getrennt.",
-		none: "FORUM erreicht noch kein Repository. Wähle auf GitHub welche aus und lass sie dann hier zeigen.", priv: "privat", more: "Es gibt noch mehr; gezeigt sind die ersten 300.",
+		off: "Diese Installation bietet keine Verbindung zu GitHub an.", connect: "Mit GitHub verbinden",
+		connectHow: "Du meldest dich auf github.com an, nicht hier. Verbunden wird das Konto, das in diesem Browser bei GitHub angemeldet ist.",
+		as: (l: string) => `Verbunden als ${l}.`, other: "Ein anderes Konto? Trennen, auf github.com abmelden oder das Konto wechseln, dann neu verbinden.",
+		step2: "Noch ein Schritt: Gib FORUM auf GitHub Repositories frei. Wähle dort dein Konto oder eine Organisation, dann „Only select repositories“ mit den gewünschten oder „All repositories“, und klick „Install“. Danach kommst du hierher zurück. Bei einer Organisation darf das nur ein Owner.",
+		grant: "Repositories freigeben", change: "Auswahl auf GitHub ändern", reload: "Neu laden", reach: (n: number) => `FORUM erreicht ${n} ${n === 1 ? "Repository" : "Repositories"}:`,
+		unlink: "Trennen", unlinked: "Getrennt.", priv: "privat", more: "Es gibt noch mehr; gezeigt sind die ersten 300.",
+		unlinkNote: "Trennen widerruft den Zugriff von FORUM. Die App bleibt auf GitHub installiert; entfernen kannst du sie auf github.com unter Settings → Applications.",
 		where: "Die Zugangsdaten liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server, nicht im gemeinsamen Space. Wer den Server betreibt, könnte sie lesen.",
 	},
 	en: {
 		title: "GitHub", what: "Connect your GitHub account so that FORUM can read the repositories you choose on GitHub. FORUM only reads, it never writes.",
-		off: "This installation offers no connection to GitHub.", connect: "Connect GitHub", as: (l: string) => `Connected as ${l}.`,
-		choose: "Choose repositories on GitHub", manage: "Manage on GitHub", show: "Show repositories", unlink: "Disconnect", unlinked: "Disconnected.",
-		none: "FORUM reaches no repository yet. Choose some on GitHub, then show them here.", priv: "private", more: "There are more; the first 300 are shown.",
+		off: "This installation offers no connection to GitHub.", connect: "Connect GitHub",
+		connectHow: "You sign in on github.com, not here. The account connected is the one signed in to GitHub in this browser.",
+		as: (l: string) => `Connected as ${l}.`, other: "Another account? Disconnect, sign out of github.com or switch the account there, then connect again.",
+		step2: "One more step: give FORUM repositories on GitHub. Choose your account or an organization there, then \u201cOnly select repositories\u201d with the ones you want, or \u201cAll repositories\u201d, and click \u201cInstall\u201d. You then come back here. For an organization, only an owner may do this.",
+		grant: "Give repositories", change: "Change the choice on GitHub", reload: "Reload", reach: (n: number) => `FORUM reaches ${n} ${n === 1 ? "repository" : "repositories"}:`,
+		unlink: "Disconnect", unlinked: "Disconnected.", priv: "private", more: "There are more; the first 300 are shown.",
+		unlinkNote: "Disconnecting revokes FORUM's access. The App stays installed on GitHub; you remove it on github.com under Settings → Applications.",
 		where: "The credentials lie in a file just for you, with the sources process on this server, not in the shared Space. Whoever runs the server could read them.",
 	},
 } as const;
@@ -41,6 +49,8 @@ export function GithubAccess({ lang, p }: { lang: Lang; p: PageText }) {
 	const reload = () => api<State>("/me/github").then(setSt).catch((e) => setErr((e as Error).message));
 	useEffect(() => { void reload(); }, []);
 	useEffect(() => { if (st && location.hash === "#github") document.getElementById("github")?.scrollIntoView(); }, [!!st]); // eslint-disable-line react-hooks/exhaustive-deps
+	// connected: what FORUM reaches is shown at once, also when GitHub sends the person back after installing
+	useEffect(() => { if (st?.login && !repos) void show(); }, [st?.login]); // eslint-disable-line react-hooks/exhaustive-deps
 	const run = async (fn: () => Promise<void>) => {
 		setBusy(true); setErr(""); setMsg("");
 		try { await fn(); } catch (e) { setErr((e as Error).message); await reload(); } finally { setBusy(false); }
@@ -53,19 +63,34 @@ export function GithubAccess({ lang, p }: { lang: Lang; p: PageText }) {
 			<h2>{o.title} <HelpTip id="github" lang={lang} label={o.title} /></h2>
 			<p>{o.what}</p>
 			{!st ? <Skeleton label={p.loading} lines={2} /> : !st.available ? <p className="fp-empty">{o.off}</p> : !st.login ? (
-				<div className="fp-row"><a className="b b--primary" href="/github/connect">{o.connect}</a></div>
+				<>
+					<div className="fp-row"><a className="b b--primary" href="/github/connect">{o.connect}</a></div>
+					<p className="fp-meta">{o.connectHow}</p>
+				</>
 			) : (
 				<>
-					<p>{o.as(st.login)}</p>
-					<div className="fp-row">
-						{st.install ? <a className="b" href={st.install} target="_blank" rel="noopener noreferrer">{o.choose}</a> : null}
-						<Act label={o.show} tip="github" lang={lang} disabled={busy} onClick={() => void show()} />
-						<Act kind="danger" label={o.unlink} tip="github" lang={lang} disabled={busy} onClick={() => void unlink()} />
-					</div>
-					{repos ? (repos.repos.length ? (
-						<ul className="fp-repos">{repos.repos.map((r) => <li key={r.name}>{r.name}{r.private ? <span className="fp-meta"> · {o.priv}</span> : null}</li>)}</ul>
-					) : <p className="fp-empty">{o.none}</p>) : null}
-					{repos?.more ? <p className="fp-meta">{o.more}</p> : null}
+					<p>{o.as(st.login)} <span className="fp-meta">{o.other}</span></p>
+					{!repos ? (busy ? <Skeleton label={p.loading} lines={2} /> : null) : !repos.repos.length ? (
+						<>
+							<p className="fp-empty">{o.step2}</p>
+							<div className="fp-row">
+								{st.install ? <a className="b b--primary" href={st.install}>{o.grant}</a> : null}
+								<Act label={o.reload} tip="github" lang={lang} disabled={busy} onClick={() => void show()} />
+							</div>
+						</>
+					) : (
+						<>
+							<p>{o.reach(repos.repos.length)}</p>
+							<ul className="fp-repos">{repos.repos.map((r) => <li key={r.name}>{r.name}{r.private ? <span className="fp-meta"> · {o.priv}</span> : null}</li>)}</ul>
+							{repos.more ? <p className="fp-meta">{o.more}</p> : null}
+							<div className="fp-row">
+								{st.install ? <a className="b" href={st.install}>{o.change}</a> : null}
+								<Act label={o.reload} tip="github" lang={lang} disabled={busy} onClick={() => void show()} />
+							</div>
+						</>
+					)}
+					<div className="fp-row"><Act kind="danger" label={o.unlink} tip="github" lang={lang} disabled={busy} onClick={() => void unlink()} /></div>
+					<p className="fp-meta">{o.unlinkNote}</p>
 				</>
 			)}
 			{st?.available ? <p className="fp-meta">{o.where}</p> : null}

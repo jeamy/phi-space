@@ -199,7 +199,7 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 		if (!GITHUB_REPO.test(full)) throw new Error("A GitHub repository is named owner/name");
 		try {
 			const r = await asked(owner, `/repos/${full}`);
-			if (r.status === 404 || r.status === 403) throw new Error(`${full}: your GitHub connection does not reach it. Choose it for FORUM on GitHub (Settings → GitHub → Choose repositories on GitHub).`);
+			if (r.status === 404 || r.status === 403) throw new Error(`${full}: your GitHub connection does not reach it. Give it to FORUM on GitHub (Settings → GitHub → Give repositories).`);
 			if (r.status !== 200) throw new Error(`GitHub answered ${r.status}${r.body?.message ? `: ${clip(r.body.message, 120)}` : ""}`);
 			const name = String(r.body?.full_name ?? "");
 			if (!GITHUB_REPO.test(name) || name.toLowerCase() !== full.toLowerCase()) throw new Error(`GitHub named another repository for ${full}`);

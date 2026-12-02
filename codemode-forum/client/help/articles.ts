@@ -309,6 +309,7 @@ Im Raum öffnest du „Neue Aufgabe“. Bei „Art“ wählst du „Plan“ oder
 - **Die Gliederung** („Gliederung vorgeben (optional, eine Überschrift je Zeile)“): höchstens 20 Überschriften. Das Prüfprogramm verlangt jede vorgegebene Überschrift. Benennst du einen Abschnitt später selbst um ([Selbst schreiben](help.topic.documents#people)), folgt die Gliederung der Aufgabe. Ohne Vorgabe schlagen die Modelle im ersten Lauf eine Gliederung vor. Die Modelle überarbeiten die Abschnitte, fügen aber keine hinzu und streichen keine; einen neuen Abschnitt hängst du selbst an.
 - **Die Kriterien** („Eigene Kriterien (optional, eines je Zeile)“): höchstens 12. Sie sind dein stärkster Hebel. Eine Zustimmung zählt nur, wenn das Modell jedes Kriterium als erfüllt zeigt, mit Worten, die im Plan stehen. Schreib sie also so, dass ein Satz des Plans sie belegen kann, etwa „Jede Phase nennt, wer sie abnimmt“.
 - **Dokumente** (.md, .txt, .csv, .json, .yaml; bis 10, zusammen 800 kB) und, wenn der Raum verbunden ist, „Material aus dem Workspace mitnehmen (eine Kopie, jetzt genommen)“.
+- **Ein GitHub-Repository**, wenn du dein GitHub-Konto verbunden hast: „Meine GitHub-Repositories laden“, dann eines wählen ([GitHub-Repositories](help.topic.github#source)).
 - **Bilder:** „Bilder hinzufügen (Kamera oder Fotos)“, bis zwölf. Die Seite verkleinert jedes Bild und entfernt Ort und Kameradaten.
 
 „Aufgabe anlegen“ legt sie an. Weitere Bilder fügst du später im Bereich „Dateien“ unter „Bilder für die Modelle“ hinzu; ein Bild aus der Kopie des Workspace gibst du mit „Den Modellen zeigen“ dazu. Beschrieben werden Bilder nur zu Beginn eines Laufs. Ein Bild, das während eines Laufs dazukommt, beschreibt erst der nächste Lauf, oder du schreibst die Beschreibung selbst. Siehe [Gliederung und Kriterien](help.topic.tasks_and_sources#outline) und [Die Beschreibung](help.topic.pictures#describe).
@@ -435,6 +436,7 @@ In the room you open "New task". At "Kind" you choose "Plan" or "Document" ([Pla
 - **The outline** ("Fix the outline (optional, one heading a line)"): at most 20 headings. The checking program asks for every heading you fixed. If you later rename a section yourself ([Writing yourself](help.topic.documents#people)), the task's outline follows. Without one, the models propose an outline in the first run. The models revise the sections but add none and remove none; a new section you add yourself.
 - **The criteria** ("Criteria of your own (optional, one a line)"): at most 12. They are your strongest lever. An approval counts only when the model shows every criterion met, with words that stand in the plan. So write them in a way a sentence of the plan can prove, such as "Every phase names who signs it off".
 - **Documents** (.md, .txt, .csv, .json, .yaml; up to 10, 800 kB together) and, when the room is linked, "Take material from the workspace (a copy, taken now)".
+- **A GitHub repository**, if you connected your GitHub account: "Load my GitHub repositories", then choose one ([GitHub repositories](help.topic.github#source)).
 - **Pictures:** "Add pictures (camera or photos)", up to twelve. The page reduces each picture and removes the place and camera data.
 
 "Create task" creates it. You add more pictures later in the part "Files" under "Pictures for the models"; a picture from the workspace's copy you add with "Show it to the models". Pictures are described only when a run begins. A picture added during a run is described by the next run, or you write the description yourself. See [Outline and criteria](help.topic.tasks_and_sources#outline) and [The description](help.topic.pictures#describe).
@@ -1728,6 +1730,7 @@ Beschreibe, wofür der Plan ist und was er leisten muss, in mindestens 20 und h�
 | Dokumente (.md, .txt, .csv, .json, .yaml) | jeder | bis 10 Dateien, zusammen 800 kB |
 | Git-Repository auf dem Rechner | nur ein Admin | eines der Repositories, die der Betreiber freigegeben hat; ein Branch, Tag oder Commit |
 | Entferntes Git-Repository | nur ein Admin | eine https-Adresse auf einem Host, den der Betreiber erlaubt hat; ein Commit, höchstens 200 MB und 60 Sekunden |
+| Eigenes GitHub-Repository | wer sein GitHub-Konto verbunden hat, nur eigene | eines, das du FORUM auf GitHub freigegeben hast; ein Commit, höchstens 200 MB und 60 Sekunden; siehe [GitHub-Repositories](help.topic.github#source) |
 | Material aus dem Workspace | wer im Raum schreibt, sobald der Raum verbunden ist | eine Kopie beim Anlegen, bis 400 Dateien und 4 MB Text; siehe [Material aus den Dateien](help.topic.material#task) |
 | Bilder für die Modelle | wer im Raum schreibt | eine verkleinerte Kopie ohne Ort und Kameradaten, bis zwölf je Aufgabe; siehe [Fotos und andere Dateien](help.topic.pictures#add) |
 
@@ -1760,6 +1763,7 @@ Describe what the plan is for and what it must achieve, in at least 20 and at mo
 | Documents (.md, .txt, .csv, .json, .yaml) | anybody | up to 10 files, 800 kB together |
 | Git repository on the machine | an admin only | one of the repositories the operator offers; a branch, tag or commit |
 | Remote git repository | an admin only | an https address on a host the operator allowed; one commit, at most 200 MB and 60 seconds |
+| Your own GitHub repository | whoever connected their GitHub account, their own only | one you gave FORUM on GitHub; one commit, at most 200 MB and 60 seconds; see [GitHub repositories](help.topic.github#source) |
 | Material from the workspace | whoever writes in the room, once the room is linked | a copy when the task is created, up to 400 files and 4 MB of text; see [Material from the files](help.topic.material#task) |
 | Pictures for the models | whoever writes in the room | a reduced copy without the place and camera data, up to twelve a task; see [Photos and other files](help.topic.pictures#add) |
 
@@ -2788,7 +2792,7 @@ Code führt das Forum nur als [Skript](help.topic.scripts#where) aus, abgeschott
 
 ## Entfernte Repositories {#remote}
 
-Ein entferntes Repository ist die einzige Stelle, an der der Quellen-Prozess eine Verbindung nach außen öffnet, und nur beim Anlegen einer Aufgabe. Dabei gilt:
+Ein entferntes Repository öffnet die Verbindung nach außen nur beim Anlegen einer Aufgabe. Dabei gilt:
 
 - Nur \`https\`, und nur zu einem Host aus \`FORUM_GIT_HOSTS\`. Ist die Liste leer, sind entfernte Repositories aus.
 - Eine Adresse mit Benutzer, Passwort, Abfrage oder Fragment wird abgewiesen. Zugangsdaten werden weder gefragt noch gesendet.
@@ -2797,6 +2801,8 @@ Ein entferntes Repository ist die einzige Stelle, an der der Quellen-Prozess ein
 - Die Git-Einstellungen des Rechners und des Benutzers werden nicht gelesen.
 - Ein Abruf dauert höchstens \`FORUM_GIT_TIMEOUT_S\` (60 Sekunden) und bringt höchstens \`FORUM_GIT_MAX_MB\` (200 MB). Wird eine Grenze überschritten, wird er abgebrochen und nichts davon bleibt.
 - Nur ein Admin darf ein entferntes Repository nennen.
+
+Ein eigenes GitHub-Repository ([GitHub-Repositories](help.topic.github#source)) wird nach denselben Regeln geholt, mit zwei Unterschieden: Der Quellen-Prozess schickt dabei den Schlüssel deiner Verbindung mit, nur an GitHub und nur im Kopf der Anfrage, nie in der Adresse. Und was er so holt, liegt in einem Zwischenspeicher nur für dich. Für die Verbindung selbst spricht er außerdem mit GitHub: beim Verbinden, beim Laden der Liste, beim Erneuern der Schlüssel und beim Trennen.
 
 ## Dateien, die kein Modell bekommt {#deny}
 
@@ -2846,7 +2852,7 @@ The forum runs code only as a [script](help.topic.scripts#where), sealed off in 
 
 ## Remote repositories {#remote}
 
-A remote repository is the only place where the sources process opens a connection to the outside, and only when a task is created. The rules:
+A remote repository opens the connection to the outside only when a task is created. The rules:
 
 - Only \`https\`, and only to a host of \`FORUM_GIT_HOSTS\`. With an empty list remote repositories are off.
 - An address with a user, a password, a query or a fragment is refused. Credentials are neither asked for nor sent.
@@ -2855,6 +2861,8 @@ A remote repository is the only place where the sources process opens a connecti
 - The git settings of the machine and of the user are not read.
 - A fetch takes \`FORUM_GIT_TIMEOUT_S\` at most (60 seconds) and brings \`FORUM_GIT_MAX_MB\` at most (200 MB). When a limit is passed it is cut off and nothing of it stays.
 - Only an admin may name a remote repository.
+
+Your own GitHub repository ([GitHub repositories](help.topic.github#source)) is fetched by the same rules, with two differences: the sources process sends the key of your connection along, to GitHub only and only in the request's header, never in the address. And what it fetches so lies in a cache for you alone. For the connection itself it also talks to GitHub: when you connect, when the list is loaded, when the keys are renewed and when you disconnect.
 
 ## Files no model gets {#deny}
 
@@ -2949,13 +2957,7 @@ Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigen
 
 ## GitHub {#github}
 
-Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto, wenn die Installation das anbietet. **Mit GitHub verbinden** führt zu GitHub. Dort meldest du dich an und stimmst zu. Mit **Repositories auf GitHub wählen** legst du fest, welche Repositories FORUM lesen darf: alle oder einzelne. FORUM bekommt nur Lesezugriff auf ihren Inhalt, nie Schreibrechte. **Repositories zeigen** listet, was FORUM erreicht.
-
-Beim Anlegen einer Aufgabe lädst du unter **Mehr** mit **Meine GitHub-Repositories laden** deine Repositories und wählst eines als Quelle, dazu einen Branch, Tag oder Commit. FORUM prüft dabei mit deiner Verbindung, ob du es noch erreichst, und holt diesen Stand einmal. Die Aufgabe liest danach immer diesen Stand. Was die Modelle daraus lesen, sehen alle im Raum, und Auszüge gehen an die Modellanbieter. Ein Repository, das jemand anderes verbunden hat, kannst du nicht wählen.
-
-**Trennen** widerruft den Zugriff bei GitHub und löscht hier alles dazu. Du kannst FORUM auch auf GitHub unter **Settings → Applications** entfernen. Dann endet die Verbindung beim nächsten Zugriff.
-
-Die Zugangsdaten liegen in einer Datei nur für dich beim Quellen-Prozess, nicht im gemeinsamen Space. Wer den Server betreibt, könnte sie lesen.`,
+Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto. Dann lesen die Modelle Repositories, die du auf GitHub freigibst, als Quelle einer Aufgabe. Die Schritte, wer was sieht und wie du es beendest, stehen in [GitHub-Repositories](help.topic.github#overview).`,
 			en: `## Overview {#overview}
 
 After this page you have an account and can start runs with keys of your own. Only administrators use the installation's models. Everyone else brings API keys of their own, people invited to a room too.
@@ -3003,13 +3005,162 @@ Whoever runs the server could still read the keys. Use a key made just for FORUM
 
 ## GitHub {#github}
 
-Under **Settings → GitHub** you connect your GitHub account, when the installation offers it. **Connect GitHub** leads to GitHub. There you sign in and agree. With **Choose repositories on GitHub** you decide which repositories FORUM may read: all or chosen ones. FORUM gets read access to their contents only, never the right to write. **Show repositories** lists what FORUM reaches.
+Under **Settings → GitHub** you connect your GitHub account. The models then read repositories you give on GitHub as a task's source. The steps, who sees what and how you end it are in [GitHub repositories](help.topic.github#overview).`,
+		},
+	},
+	{
+		id: "help.topic.github",
+		section: "configure",
+		title: { de: "GitHub-Repositories", en: "GitHub repositories" },
+		short: {
+			de: "Dein GitHub-Konto verbinden, Repositories freigeben und als Quelle einer Aufgabe wählen: wer was sieht und wie du es beendest.",
+			en: "Connect your GitHub account, give repositories and choose them as a task's source: who sees what and how you end it.",
+		},
+		body: {
+			de: `## Überblick {#overview}
 
-When you create a task, **Load my GitHub repositories** under **More** loads your repositories, and you choose one as a source, with a branch, tag or commit. FORUM checks with your connection that you still reach it and fetches that state once. The task then always reads that state. What the models read from it, everyone in the room sees, and excerpts go to the model providers. You cannot choose a repository somebody else connected.
+Mit einer GitHub-Verbindung lesen die Modelle deine eigenen Repositories auf GitHub, auch private. FORUM liest nur; es schreibt nie in ein Repository. Dafür sind drei Schritte nötig, jeder an seiner Stelle:
 
-**Disconnect** revokes the access at GitHub and deletes everything about it here. You can also remove FORUM on GitHub under **Settings → Applications**. Then the connection ends at its next use.
+1. **Verbinden:** unter **Einstellungen → GitHub**, einmal.
+2. **Repositories freigeben:** auf GitHub, einmal, später jederzeit zu ändern.
+3. **Als Quelle wählen:** beim Anlegen einer Aufgabe, jedes Mal.
 
-The credentials lie in a file just for you, with the sources process, not in the shared Space. Whoever runs the server could read them.`,
+Bietet die Installation keine Verbindung an, fehlt der Abschnitt **GitHub** in den Einstellungen. Du brauchst ein FORUM-Konto ([Anmelden](help.topic.signing_in#overview)) und ein Konto auf github.com.
+
+## 1 Verbinden {#connect}
+
+Unter **Einstellungen → GitHub** klickst du **Mit GitHub verbinden**. Die Seite wechselt zu github.com.
+
+- Du meldest dich **auf github.com** an, nicht in FORUM. FORUM fragt nie nach deinem GitHub-Namen oder -Passwort und bekommt beides nie zu sehen.
+- Verbunden wird das Konto, das in diesem Browser bei GitHub angemeldet ist. Bist du dort schon angemeldet, fragt GitHub nur noch nach deiner Zustimmung, oder schickt dich ohne Frage zurück, wenn du schon einmal zugestimmt hast.
+- GitHub zeigt, was die App **code-forum** darf. Bei den Repositories steht dort nur Lesen von Code und Metadaten. Die Zeile „Act on your behalf“ zeigt GitHub bei jeder App; sie gilt nur im Rahmen dieser Rechte.
+
+Danach bist du wieder in den Einstellungen, und dort steht **Verbunden als** mit deinem GitHub-Namen. Die Verbindung allein gibt FORUM noch kein Repository. Ein Verbinden, das nicht in diesem Browser begonnen hat, älter als zehn Minuten ist oder schon einmal benutzt wurde, wird abgewiesen; dann verbindest du einfach neu.
+
+**Ein anderes Konto:** **Trennen**, auf github.com abmelden oder dort das Konto wechseln, dann **Mit GitHub verbinden**.
+
+## 2 Repositories freigeben {#grant}
+
+Steht unter **Verbunden als** der Hinweis „Noch ein Schritt“, klickst du **Repositories freigeben**. Auf GitHub:
+
+1. Wähle dein Konto oder eine Organisation. Für eine Organisation darf das nur, wer dort Owner ist; als Mitglied kannst du die Freigabe dort beantragen.
+2. Wähle **Only select repositories** und darunter die Repositories, oder **All repositories**. Mit „All“ kommen auch Repositories dazu, die du später anlegst.
+3. Klick **Install**.
+
+GitHub schickt dich zurück in die Einstellungen. Dort steht jetzt **FORUM erreicht N Repositories** mit der Liste; „privat“ markiert private. Erscheint ein Repository nicht sofort, klick **Neu laden**. Mehr als 300 zeigt die Liste nicht.
+
+FORUM erreicht genau die Repositories, die beides sind: hier freigegeben und für dein Konto lesbar. Die Auswahl änderst du mit **Auswahl auf GitHub ändern**. Was du dort wegnimmst, kann keine neue Aufgabe mehr wählen.
+
+## 3 Als Quelle einer Aufgabe {#source}
+
+Im Raum öffnest du **Neue Aufgabe** und darunter **Mehr**:
+
+1. **Meine GitHub-Repositories laden** holt die Liste. Der Knopf fehlt, solange du nicht verbunden bist.
+2. Bei **Repository von GitHub** wählst du eines.
+3. Bei **Branch, Tag oder Commit** trägst du ein, welcher Stand gelesen wird, etwa \`main\`, \`v1.2\` oder eine Commit-ID. Leer bleibt der Standard-Branch des Repositories.
+4. **Aufgabe anlegen.**
+
+Beim Anlegen prüft FORUM mit deiner Verbindung, ob du das Repository noch erreichst, und holt dann genau **einen Commit**: ohne Vorgeschichte, ohne Tags, ohne Submodule, höchstens 200 MB und 60 Sekunden. Das kann ein paar Sekunden dauern. Die Aufgabe ist auf diesen Commit festgelegt. Was danach im Repository geschieht, ändert die Aufgabe nicht; den Commit nennt der Anhang des Ergebnisses. Für einen neueren Stand legst du eine neue Aufgabe an.
+
+Eine Aufgabe hat höchstens ein Repository. Wählen kannst du nur deine eigenen; ein Repository, das jemand anderes verbunden hat, nicht, auch wenn du seinen Namen kennst. Dateien mit Schlüsseln und lokalen Einstellungen bekommt kein Modell ([Sicherheit und Grenzen](help.topic.safety_and_limits#deny)).
+
+## Wer was sieht {#who}
+
+- **Alle im Raum**, auch wer nur mitliest, sehen den Namen des Repositories, den Commit und alles, was die Modelle daraus lesen und schreiben. Wähle ein privates Repository nur in einem Raum, dessen Personen es sehen dürfen.
+- **Die Modellanbieter** bekommen die Auszüge, die die Modelle lesen ([Was dieses System verlässt](help.topic.what_leaves#providers)).
+- **Andere Personen** können dein Repository in keiner Aufgabe wählen. FORUM legt, was mit deiner Verbindung geholt wurde, für dich allein ab.
+
+## Trennen {#disconnect}
+
+**Trennen** in den Einstellungen widerruft die Erlaubnis bei GitHub und löscht in FORUM deine Zugangsdaten und deine abgelegten Repositories. Die App bleibt auf GitHub installiert: Entfernen kannst du sie auf github.com unter **Settings → Applications → Installed GitHub Apps → code-forum → Configure → Uninstall**. Widerrufst du dort unter **Authorized GitHub Apps**, endet die Verbindung beim nächsten Zugriff von FORUM.
+
+Aufgaben, die schon angelegt sind, behalten ihren Stand, solange der Quellen-Prozess läuft. Nach seinem nächsten Neustart kann er ein Repository einer getrennten Verbindung nicht mehr holen; die Modelle bekommen dann einen Hinweis statt des Inhalts.
+
+## Wo die Zugangsdaten liegen {#where}
+
+Die Schlüssel, die GitHub für deine Verbindung ausgibt, liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server. Sie stehen nicht im gemeinsamen Space und nicht in dessen Backups; dort steht nur, als wer du verbunden bist. Ein Schlüssel gilt acht Stunden und wird von selbst erneuert. Wird die Verbindung etwa sechs Monate nicht benutzt, endet sie. Wer den Server betreibt, könnte die Schlüssel lesen; deshalb darf die App nur lesen, und nur, was du freigibst.
+
+## Wenn etwas nicht geht {#problems}
+
+| Meldung | Was zu tun ist |
+|---|---|
+| „Noch ein Schritt: Gib FORUM auf GitHub Repositories frei“ | Schritt 2: **Repositories freigeben**. |
+| „your GitHub connection does not reach it“ beim Anlegen | Das Repository ist nicht (mehr) freigegeben, oder dein Konto darf es nicht lesen. **Auswahl auf GitHub ändern**. |
+| „Not connected to GitHub“ | Erst verbinden (Schritt 1). |
+| „The connection to GitHub has ended“ | Auf GitHub widerrufen, die App entfernt oder lange nicht benutzt: neu verbinden. |
+| „This connection was not begun in this browser, has expired or was used already“ | **Mit GitHub verbinden** noch einmal, im selben Browser. |`,
+			en: `## Overview {#overview}
+
+With a GitHub connection the models read your own repositories on GitHub, private ones too. FORUM only reads; it never writes to a repository. It takes three steps, each in its place:
+
+1. **Connect:** under **Settings → GitHub**, once.
+2. **Give repositories:** on GitHub, once, to be changed at any time.
+3. **Choose as a source:** when you create a task, each time.
+
+If the installation offers no connection, the section **GitHub** is missing from the settings. You need a FORUM account ([Signing in](help.topic.signing_in#overview)) and an account on github.com.
+
+## 1 Connect {#connect}
+
+Under **Settings → GitHub** you click **Connect GitHub**. The page moves to github.com.
+
+- You sign in **on github.com**, not in FORUM. FORUM never asks for your GitHub name or password and never sees either.
+- The account connected is the one signed in to GitHub in this browser. If you are signed in there already, GitHub only asks for your consent, or sends you back without asking if you agreed before.
+- GitHub shows what the App **code-forum** may do. For repositories it says reading code and metadata, nothing else. The line "Act on your behalf" GitHub shows for every App; it holds only within these rights.
+
+You are then back in the settings, and they say **Connected as** with your GitHub name. The connection alone gives FORUM no repository yet. A connection that did not begin in this browser, is older than ten minutes or was used already is refused; then simply connect again.
+
+**Another account:** **Disconnect**, sign out of github.com or switch the account there, then **Connect GitHub**.
+
+## 2 Give repositories {#grant}
+
+When **Connected as** is followed by "One more step", you click **Give repositories**. On GitHub:
+
+1. Choose your account or an organization. For an organization, only an owner may do this; as a member you can request it there.
+2. Choose **Only select repositories** and the repositories below, or **All repositories**. "All" includes repositories you create later.
+3. Click **Install**.
+
+GitHub sends you back to the settings. They now say **FORUM reaches N repositories** with the list; "private" marks private ones. If a repository does not appear at once, click **Reload**. The list shows at most 300.
+
+FORUM reaches exactly the repositories that are both: given here and readable for your account. You change the choice with **Change the choice on GitHub**. What you take away there no new task can choose.
+
+## 3 As a task's source {#source}
+
+In the room you open **New task** and in it **More**:
+
+1. **Load my GitHub repositories** fetches the list. The button is missing while you are not connected.
+2. At **Repository from GitHub** you choose one.
+3. At **Branch, tag or commit** you enter which state is read, such as \`main\`, \`v1.2\` or a commit ID. Left empty, it is the repository's default branch.
+4. **Create task.**
+
+When the task is created, FORUM checks with your connection that you still reach the repository, then fetches exactly **one commit**: without history, tags or submodules, at most 200 MB and 60 seconds. This can take a few seconds. The task is fixed to that commit. What happens in the repository later does not change the task; the appendix of the result names the commit. For a newer state you create a new task.
+
+A task has at most one repository. You can choose only your own; not one somebody else connected, even if you know its name. Files with keys and local settings no model gets ([Safety and limits](help.topic.safety_and_limits#deny)).
+
+## Who sees what {#who}
+
+- **Everyone in the room**, those who only read along too, sees the repository's name, the commit and everything the models read from it and write. Choose a private repository only in a room whose people may see it.
+- **The model providers** get the excerpts the models read ([What leaves this system](help.topic.what_leaves#providers)).
+- **Other people** cannot choose your repository in any task. What was fetched with your connection FORUM keeps for you alone.
+
+## Disconnect {#disconnect}
+
+**Disconnect** in the settings revokes the permission at GitHub and deletes your credentials and your fetched repositories in FORUM. The App stays installed on GitHub: you remove it on github.com under **Settings → Applications → Installed GitHub Apps → code-forum → Configure → Uninstall**. If you revoke it there under **Authorized GitHub Apps**, the connection ends at FORUM's next access.
+
+Tasks already created keep their state while the sources process runs. After its next restart it cannot fetch a repository of a disconnected connection again; the models then get a note instead of the contents.
+
+## Where the credentials lie {#where}
+
+The keys GitHub issues for your connection lie in a file just for you, with the sources process on this server. They are not in the shared Space nor in its backups; it holds only whom you are connected as. A key lasts eight hours and is renewed by itself. A connection not used for about six months ends. Whoever runs the server could read the keys; that is why the App may only read, and only what you give it.
+
+## When something does not work {#problems}
+
+| Message | What to do |
+|---|---|
+| "One more step: give FORUM repositories on GitHub" | Step 2: **Give repositories**. |
+| "your GitHub connection does not reach it" when creating a task | The repository is not (or no longer) given, or your account may not read it. **Change the choice on GitHub**. |
+| "Not connected to GitHub" | Connect first (step 1). |
+| "The connection to GitHub has ended" | Revoked on GitHub, the App removed or not used for long: connect again. |
+| "This connection was not begun in this browser, has expired or was used already" | **Connect GitHub** once more, in the same browser. |`,
 		},
 	},
 	{

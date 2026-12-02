@@ -54,7 +54,7 @@ export const TIPS: Record<TipId, Tip> = {
 			de: "Verbinde dein GitHub-Konto. FORUM darf dann die Repositories lesen, die du auf GitHub auswählst, nie in sie schreiben.",
 			en: "Connect your GitHub account. FORUM may then read the repositories you choose on GitHub, never write to them.",
 		},
-		article: "help.topic.own_access", anchor: "github",
+		article: "help.topic.github", anchor: "overview",
 	},
 	ownmodels: {
 		text: {
