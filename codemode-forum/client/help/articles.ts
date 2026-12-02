@@ -1259,12 +1259,38 @@ Nach dieser Seite kannst du in einem [Raum](help.topic.words#room) neben dem Pla
 
 ## Plan oder Dokument {#kinds}
 
-Beim Anlegen einer Aufgabe wählst du die Art:
+Beim Anlegen einer Aufgabe wählst du die Art. Sie legt fest, was entsteht und woran die [Modelle](help.topic.words#model) jede [Fassung](help.topic.words#version) messen.
 
-- **Plan:** Die [Modelle](help.topic.words#model) messen ihn an den sieben Kriterien des Forums, und er hat nummerierte Phasen.
-- **Dokument:** zum Beispiel Anforderungen, eine Architektur oder ein Vergleich. Gemessen wird es an drei allgemeinen Kriterien und an deinen eigenen; Phasen braucht es nicht.
+**Plan** wählst du, wenn etwas umgesetzt werden soll: eine Änderung an Code, an einem Server, an einem Ablauf. Ein Plan hat nummerierte Phasen und wird an sieben festen Kriterien gemessen:
 
-Ein Dokument braucht einen Namen, etwa \`anforderungen\`. Unter diesem Namen wird es gespeichert (\`anforderungen.md\`). Zwei Aufgaben eines Raums tragen nie denselben Namen.
+1. Er beantwortet den [Auftrag](help.topic.words#brief) und sagt, was er weglässt.
+2. Jeder Schritt sagt, was sich ändert, wo (Dateien, Module, Formate) und in welcher Reihenfolge.
+3. Abhängigkeiten zwischen Schritten sind genannt, und kein Schritt braucht einen späteren.
+4. Jede Phase endet lauffähig und hat eine Prüfung, die fehlschlagen kann.
+5. Für Schritte, die gespeicherte Daten oder gemeinsame Server ändern, sind Risiken und der Rückweg genannt.
+6. Offene Entscheidungen stehen in einer Liste, jede mit einer Empfehlung.
+7. Aufwand und Kosten sind geschätzt, wo die Quellen es erlauben, sonst als Vermutung markiert.
+
+**Dokument** wählst du für jeden anderen Text: Anforderungen, eine Architektur, einen Vergleich, eine Zusammenfassung. Ein Dokument hat keine Phasen und wird an drei allgemeinen Kriterien gemessen:
+
+1. Es beantwortet den Auftrag und sagt, was es weglässt.
+2. Jede Aussage, die auf einer Quelle beruht, nennt diese Quelle.
+3. Offene Entscheidungen stehen in einer Liste, jede mit einer Empfehlung.
+
+Was dir sonst wichtig ist, schreibst du ins Feld **Eigene Kriterien**, eines pro Zeile, etwa „Jede Anforderung ist testbar formuliert“. Diese Kriterien gelten zusätzlich, bei einem Plan wie bei einem Dokument.
+
+Ein Raum fängt meist mit einem Plan an; weitere Aufgaben im selben Raum sind meist Dokumente, die den Plan begleiten. Deshalb ist die Art bei der ersten Aufgabe „Plan“ vorgewählt, danach „Dokument“.
+
+## Der Name {#name}
+
+Im Feld **Name (die Datei)** steht, wie das Dokument im Raum heißt und unter welchem Dateinamen es in den [Projektordner](help.topic.words#folder) gespeichert wird. Du schreibst ihn ohne Endung: aus \`anforderungen\` wird \`anforderungen.md\`; ein angehängtes \`.md\` wird weggelassen.
+
+- Erlaubt sind Buchstaben (auch Umlaute), Ziffern, Leerzeichen, \`-\` und \`_\`, höchstens 60 Zeichen. Am Anfang steht ein Buchstabe oder eine Ziffer.
+- Bei einem **Dokument** ist der Name Pflicht; ohne ihn bleibt „Aufgabe anlegen“ gesperrt.
+- Bei einem **Plan** ist er freiwillig. Ohne Namen heißt die Datei \`plan.md\`, wenn es die erste Aufgabe des Raums ist, sonst \`document-2.md\`, \`document-3.md\` und so weiter nach ihrer Stelle im Raum.
+- Zwei Aufgaben eines Raums tragen nie denselben Namen, auch nicht in anderer Groß- und Kleinschreibung.
+
+Beim Speichern kannst du den Dateinamen noch einmal ändern; der Name im Raum bleibt.
 
 ## Andere Dokumente lesen {#room}
 
@@ -1331,12 +1357,38 @@ After this page you can have further documents worked out in a [room](help.topic
 
 ## Plan or document {#kinds}
 
-When you create a task you choose its kind:
+When you create a task you choose its kind. It decides what is made and what the [models](help.topic.words#model) hold every [version](help.topic.words#version) against.
 
-- **Plan:** the [models](help.topic.words#model) hold it against the forum's seven criteria, and it has numbered phases.
-- **Document:** requirements, an architecture or a comparison, for example. It is held against three general criteria and your own, and needs no phases.
+Choose **Plan** when something is to be carried out: a change to code, to a server, to a procedure. A plan has numbered phases and is held against seven fixed criteria:
 
-A document needs a name, such as \`requirements\`. It is saved under that name (\`requirements.md\`). No two tasks of a room have the same name.
+1. It answers the [brief](help.topic.words#brief) and says what it leaves out.
+2. Every step says what changes, where (files, modules, formats) and in which order.
+3. Dependencies between steps are named, and no step needs a later one.
+4. Every phase ends runnable and has a check that can fail.
+5. For steps that change stored data or shared servers, the risks and the way back are named.
+6. Open decisions are listed, each with a recommendation.
+7. Effort and cost are estimated where the sources allow it, and marked as a guess where they do not.
+
+Choose **Document** for any other text: requirements, an architecture, a comparison, a summary. A document has no phases and is held against three general criteria:
+
+1. It answers the brief and says what it leaves out.
+2. Every statement that rests on a source names that source.
+3. Open decisions are listed, each with a recommendation.
+
+Whatever else matters to you, you write into the field **Criteria of your own**, one a line, such as "Every requirement can be tested". These criteria apply as well, for a plan as for a document.
+
+A room usually starts with a plan; further tasks in the same room are usually documents that go with it. That is why the kind is "Plan" for the first task and "Document" after that.
+
+## The name {#name}
+
+The field **Name (the file)** says what the document is called in the room and under which file name it is saved to the project [folder](help.topic.words#folder). You write it without an ending: \`requirements\` becomes \`requirements.md\`; an added \`.md\` is dropped.
+
+- Letters (accented ones too), digits, blanks, \`-\` and \`_\` are allowed, at most 60 characters. It starts with a letter or digit.
+- For a **document** the name is required; without it "Create task" stays locked.
+- For a **plan** it is optional. Without a name the file is \`plan.md\` when it is the room's first task, else \`document-2.md\`, \`document-3.md\` and so on by its place in the room.
+- No two tasks of a room have the same name, not even in other upper and lower case.
+
+When saving you can change the file name once more; the name in the room stays.
 
 ## Reading the other documents {#room}
 

@@ -82,7 +82,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 		<>
 			<div className="fp-row">
 				<Choice label={p.taskKind} tip="taskkind" lang={lang} value={kind} onChange={(e) => setKind(e.target.value as "plan" | "document")}><option value="plan">{p.kindPlan}</option><option value="document">{p.kindDocument}</option></Choice>
-				<Field label={p.docName} tip="taskkind" lang={lang} value={docName} maxLength={60} placeholder={kind === "document" ? p.docNameHint : "plan"} onChange={(e) => setDocName(e.target.value)} />
+				<Field label={p.docName} tip="docname" lang={lang} value={docName} maxLength={60} placeholder={kind === "document" ? p.docNameHint : "plan"} onChange={(e) => setDocName(e.target.value)} />
 			</div>
 			{others.length ? (
 				<fieldset className="fp-folder">

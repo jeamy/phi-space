@@ -9,7 +9,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "scriptlanguage" | "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
-	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
+	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
 	| "ownaccess" | "ownmodels" | "github" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
@@ -541,10 +541,17 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	taskkind: {
 		text: {
-			de: "Ein Plan wird an den sieben Kriterien des Forums gemessen. Ein Dokument (Anforderungen, Architektur, Vergleich) an drei allgemeinen und deinen eigenen; es braucht einen Namen, unter dem es gespeichert wird.",
-			en: "A plan is held against the forum's seven criteria. A document (requirements, an architecture, a comparison) against three general ones and your own; it needs a name to be saved under.",
+			de: "Plan: ein Umsetzungsplan in nummerierten Phasen, gemessen an sieben festen Kriterien (Schritte mit Ort und Reihenfolge, Abhängigkeiten, jede Phase lauffähig und prüfbar, Risiken und Rückweg, offene Entscheidungen, Aufwand). Dokument: jeder andere Text, etwa Anforderungen, Architektur oder ein Vergleich, ohne Phasen, gemessen an drei Kriterien (beantwortet den Auftrag, nennt Quellen, listet offene Entscheidungen) und an deinen eigenen.",
+			en: "Plan: an implementation plan in numbered phases, held against seven fixed criteria (steps with place and order, dependencies, every phase runnable and checkable, risks and the way back, open decisions, effort). Document: any other text, such as requirements, an architecture or a comparison, without phases, held against three criteria (answers the brief, names its sources, lists open decisions) and your own.",
 		},
 		article: "help.topic.documents", anchor: "kinds",
+	},
+	docname: {
+		text: {
+			de: "Der Name des Dokuments im Raum und seiner Datei: aus anforderungen wird anforderungen.md. Buchstaben, Ziffern, Leerzeichen, - und _, höchstens 60 Zeichen, am Anfang ein Buchstabe oder eine Ziffer. Bei einem Dokument Pflicht, bei einem Plan freiwillig (sonst plan.md). Jeder Name nur einmal im Raum.",
+			en: "The name of the document in the room and of its file: requirements becomes requirements.md. Letters, digits, blanks, - and _, at most 60 characters, starting with a letter or digit. Required for a document, optional for a plan (else plan.md). Each name only once in a room.",
+		},
+		article: "help.topic.documents", anchor: "name",
 	},
 	roomdocs: {
 		text: {
