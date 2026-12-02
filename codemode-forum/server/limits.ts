@@ -5,9 +5,9 @@ const envNumber = (name: string, dflt: number) => { const raw = process.env[name
 export const MIN_MODELS = 3, MAX_MODELS = 5;
 /** Agents per model in a run: more of them make a model faster, not stronger. */
 export const MAX_AGENTS_PER_MODEL = 3;
-/** A visitor's run budget in tokens (FORUM_RUN_BUDGET_TOKENS, default 300 000; 0 = none): the default when the run
+/** A visitor's run budget in tokens (FORUM_RUN_BUDGET_TOKENS, default 1 000 000; 0 = none): the default when the run
  *  names none, and the most a visitor may ask for. An admin's run names its own budget. */
-export const runBudgetTokens = () => Math.floor(envNumber("FORUM_RUN_BUDGET_TOKENS", 300_000));
+export const runBudgetTokens = () => Math.floor(envNumber("FORUM_RUN_BUDGET_TOKENS", 1_000_000));
 /** Tokens the runs one client (IP) starts may use per day together (FORUM_TOKENS_PER_IP_DAY, default 1 000 000;
  *  0 = no limit), so one visitor cannot use up the day's model calls of everyone. Admin runs do not count. */
 export const ipTokensPerDay = () => Math.floor(envNumber("FORUM_TOKENS_PER_IP_DAY", 1_000_000));

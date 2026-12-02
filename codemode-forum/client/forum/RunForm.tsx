@@ -12,6 +12,9 @@ import type { Lang } from "../lib/theme.ts";
 import { Act, Choice, Field, Options, Tick } from "./controls.tsx";
 import type { PageText } from "./texts.ts";
 
+/** The token budget a run starts with when the room names none (held to the largest one a member may ask for). */
+const DEFAULT_TOKENS = 1_000_000;
+
 /** The browser's permission to notify, asked on a person's click (starting a run), never on its own. */
 export function askToNotify(): void {
 	try { if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission(); } catch { /* a browser without notifications */ }
@@ -54,7 +57,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets:
 	const [vote, setVote] = useState(false);
 	const [perModel, setPerModel] = useState(defaults.perModel ?? 1);
 	const most = Math.min(...[limits.visitorTokens, defaults.budgetTokens ?? 0].filter((x) => x > 0), Infinity);
-	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(100_000, most)));
+	const [budget, setBudget] = useState(String(defaults.budgetTokens ?? Math.min(DEFAULT_TOKENS, most)));
 	// the budget in dollars (at list prices), held to the room's and the largest one like the tokens
 	const mostUsd = Math.min(...[visitorUsd, defaults.budgetUsd ?? 0].filter((x) => x > 0), Infinity);
 	const [usd, setUsd] = useState(defaults.budgetUsd ? String(defaults.budgetUsd) : "");
@@ -89,6 +92,12 @@ export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets:
 	const red = picked.filter((m) => checks?.[m]?.light === "red");
 	// after the warning: without the red models when enough remain, else with all of them
 	const without = picked.filter((m) => !red.includes(m)), dropRed = warned && red.length > 0 && without.length >= limits.minModels;
+	// what the token budget costs at the models chosen: their average list price from the forecast (server/forecast.ts);
+	// nothing where a model has no price
+	const rate = cost?.usd && !cost.usdPartial && cost.tokens.high > 0 ? cost.usd.high / cost.tokens.high : 0;
+	const tokensHint = Number(budget) > 0 && rate ? (lang === "de"
+		? `${Number(budget).toLocaleString("de-DE")} Tokens ≈ ${(Number(budget) * rate).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $ bei diesen Modellen`
+		: `${Number(budget).toLocaleString("en-US")} tokens ≈ $${(Number(budget) * rate).toFixed(2)} at these models`) : "";
 	const tooSmall = !!cost && ((Number(budget) > 0 && Number(budget) < cost.tokens.low) || (!!cost.usd && !cost.usdPartial && Number(usd) > 0 && Number(usd) < cost.usd.low));
 	const start = () => { if (red.length && !warned) { setWarned(true); return; } setWarned(false); askToNotify(); return act(() => api(`/rooms/${rid}/run`, { blockId, way: sendWay, rounds, ...(vote ? { vote: true } : {}), models: dropRed ? without : picked, perModel, budgetTokens: budget || undefined, budgetUsd: usd || undefined })).then((ok) => { if (ok) onStarted?.(); return ok; }); };
 	const choosePreset = (x: Preset | "own") => { if (x === "own") { setAdvanced(true); return; } const q = presetParams(x, defaults.rounds); setVote(false); setWay(q.way); setRounds(q.rounds); };
@@ -127,6 +136,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets:
 	const usdField = (
 		<div className="fp-row">
 			<Field label={t.usd} tip="budgetusd" lang={lang} type="number" min={0.01} step={0.01} max={Number.isFinite(mostUsd) ? mostUsd : undefined} value={usd} onChange={(e) => setUsd(e.target.value)} />
+			{tokensHint ? <span className="fp-meta">{t.tokens}: {tokensHint}</span> : null}
 		</div>
 	);
 	const more = (
@@ -142,6 +152,7 @@ export function StartRun({ lang, p, t, rid, blockId, available, ownAccess, sets:
 				<Field label={t.rounds} tip="rounds" lang={lang} type="number" min={0} max={8} disabled={vote} value={vote ? 1 : rounds} onChange={(e) => setRounds(Math.min(8, Math.max(0, Number(e.target.value) || 0)))} />
 				{ownAccess ? null : <Field label={p.perModel} tip="advanced" lang={lang} type="number" min={1} max={limits.maxPerModel} value={perModel} onChange={(e) => setPerModel(Math.min(limits.maxPerModel, Math.max(1, Number(e.target.value) || 1)))} />}
 				<Field label={t.tokens} tip="budget" lang={lang} type="number" min={1000} step={1000} max={Number.isFinite(most) ? most : undefined} value={budget} onChange={(e) => setBudget(e.target.value)} />
+				{tokensHint ? <span className="fp-meta">{tokensHint}</span> : null}
 			</div>
 		</details>
 	);

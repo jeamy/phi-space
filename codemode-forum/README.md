@@ -720,7 +720,17 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-02
 
-- **GitHub on the settings** (not deployed yet). Where the operator has set up a GitHub App (`FORUM_GITHUB_CLIENT_ID`,
+- **The room says what the models do.** While a run goes on, the status line says "Die KIs arbeiten" with the phase
+  and the budget used so far (tokens, and dollars at list prices). The questions to you from both tables are listed
+  under it; a click goes to the question, and after an answer the page comes back to the list while another one is
+  open. The run never waits to be started again after answers.
+- **A run that ran out of budget says so.** A run at both tables that ended without a document showed "start a run"
+  as if none had run; it now says that the budget was used up and how to go on.
+- **A run's budget is 1,000,000 tokens by default**, and the form says beside it what that costs at the models chosen
+  (their list prices, as in the forecast),
+  and that is also the most a member's run may ask for unless the operator sets `FORUM_RUN_BUDGET_TOKENS`
+  (was 300,000).
+- **GitHub on the settings.** Where the operator has set up a GitHub App (`FORUM_GITHUB_CLIENT_ID`,
   `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG` for the sources container; the tokens in the new volume
   `forum-github`), a signed-in person connects their GitHub account under **Settings → GitHub**, chooses on GitHub which
   repositories FORUM may read, sees them listed and disconnects again. In the task form, **More → Load my GitHub

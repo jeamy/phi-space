@@ -127,7 +127,7 @@ test("a run needs a plan task, three to five different allowed models and a budg
 		// a visitor's run gets the default budget, and never more than it
 		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 10_000_000, perModel: 2 })).status, 200);
 		const s = await ended(srv.url, id);
-		assert.deepEqual(s.run!.budget, { tokens: 300_000 });
+		assert.deepEqual(s.run!.budget, { tokens: 1_000_000 });
 		assert.equal(s.run!.perModel, 2);
 		assert.equal(s.rollcall.length, 3); // two agents a model, still one answer a model
 		// the writer's two agents wrote the two sections side by side: each is one version, none is lost
@@ -226,7 +226,7 @@ test("a budget in dollars alone ends the run at it; a member's dollars are cut t
 		await task(srv.url, other);
 		assert.equal((await post(srv.url, `/api/rooms/${other}/run`, { models: THREE, budgetUsd: 5 })).status, 200);
 		const m = await ended(srv.url, other);
-		assert.deepEqual([m.run!.ended, m.run!.budget], ["budget", { tokens: 300_000, usd: 0.4 }]);
+		assert.deepEqual([m.run!.ended, m.run!.budget], ["budget", { tokens: 1_000_000, usd: 0.4 }]);
 		assert.equal(m.visitorUsd, 0.4);
 		// the dollars per address and day: used up, the next run is refused
 		process.env.FORUM_USD_PER_IP_DAY = "0.5";
