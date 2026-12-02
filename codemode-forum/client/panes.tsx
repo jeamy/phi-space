@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "./lib/api.ts";
 import { diffCount, diffText, withContext, type Line } from "./lib/diff.ts";
 import { Act, Area, Choice, Field } from "./forum/controls.tsx";
+import { backToQuestions } from "./forum/OpenQuestions.tsx";
 import { authHeaders } from "./lib/me.ts";
 import type { Answer, Block, Forecast, Message, Objection, Outcome, PlanView, RunInfo, Snapshot, Table, Talk, TaskPicture } from "./lib/forum-types.ts";
 import type { Lang } from "./lib/theme.ts";
@@ -294,7 +295,7 @@ export function TalkPane({ t, lang, block, said, docTables, shown, name, who, th
 	const [drafts, setDrafts] = useState<Record<string, string>>({}); // drafts of answers, by the question's id
 	const answer = async (thread?: string) => {
 		if (!(await send(thread ? drafts[thread] ?? "" : say, thread))) return;
-		if (thread) setDrafts((cur) => { const { [thread]: _sent, ...rest } = cur; return rest; }); else setSay("");
+		if (thread) { setDrafts((cur) => { const { [thread]: _sent, ...rest } = cur; return rest; }); backToQuestions(thread); } else setSay("");
 	};
 	return (
 		<div className="panel">
@@ -371,7 +372,7 @@ export function TalkPane({ t, lang, block, said, docTables, shown, name, who, th
 						const replies = said.messages.filter((m) => m.thread === root.thread && m.msgId !== root.msgId);
 						const open = root.kind === "question" && root.to === "person" && !replies.some((m) => m.model === "human");
 						return (
-							<div key={root.msgId} className={"talk__thread" + (open ? " is-open" : "")}>
+							<div key={root.msgId} id={`q-${root.msgId}`} className={"talk__thread" + (open ? " is-open" : "")}>
 								<div className="msg"><b>{who(root)}</b><span className="chip">{open ? t.forYou : t.kind[root.kind]}{root.to && !open ? ` ${t.to} ${root.to === "all" ? t.all : root.to === "person" ? t.person : name(root.to)}` : ""}</span> {root.text}</div>
 								{replies.map((m) => <div key={m.msgId} className="msg talk__reply"><b>{who(m)}</b>{m.kind === "vote" ? <span className={"chip " + (m.stance === "agree" ? "chip--ok" : "chip--bad")}>{m.stance === "agree" ? t.agree : t.disagree}</span> : null} {m.text}</div>)}
 								{open ? (

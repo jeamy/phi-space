@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.ts";
 import type { Models, Outcome, Snapshot, System, Table, Talk } from "./forum-types.ts";
+import { openQuestions } from "./next-step.ts";
 import type { Text } from "./texts.ts";
 
 export function useRoom(room: string, ready: boolean, t: Text) {
@@ -15,6 +16,8 @@ export function useRoom(room: string, ready: boolean, t: Text) {
 	const [system, setSystem] = useState<System | null>(null);
 	const [focus, setFocus] = useState<string | null>(null); // the block shown; null: the newest
 	const [tableSel, setTableSel] = useState<Table | "side" | null>(null); // the table shown; null: the block's; "side": both
+	// the table whose discussion is shown when a question of a table without a document was chosen (OpenQuestions.tsx)
+	const [talkSel, setTalkSel] = useState<Table | null>(null);
 	const [talks, setTalks] = useState<{ blockId: string; by: Partial<Record<Table, Talk>> } | null>(null);
 	const [outcome, setOutcome] = useState<(Outcome & { blockId: string }) | null>(null);
 
@@ -57,8 +60,9 @@ export function useRoom(room: string, ready: boolean, t: Text) {
 	const bump = block ? `${block.blockId}:${block.table}:${block.talk.messages}:${block.talk.decisions}:${block.heads.A ?? 0}:${block.heads.B ?? 0}:${block.accepted?.version ?? 0}:${block.result?.version ?? 0}:${block.doc?.check?.ok ?? ""}:${r_?.phase ?? ""}:${r_?.active ?? ""}:${r_?.items.done ?? 0}:${r_?.objections?.raised ?? 0}:${r_?.objections?.open ?? 0}:${snap?.lines.at(-1)?.ts ?? 0}` : "";
 	// what changes a document as it is shown without a new version: its check, its acceptance, the run's phase
 	const docKey = block ? `${block.doc?.check?.ok ?? ""}:${block.doc?.check?.failures.length ?? 0}:${block.accepted?.version ?? 0}:${r_?.phase ?? ""}:${r_?.active ?? ""}` : "";
-	// the discussion of each table that is shown (its messages, decisions, objections and ballots)
-	const wanted = block ? (sideBySide ? docTables : [shown]).join("") : "";
+	// the discussion of both tables (its messages, decisions, objections and ballots): the questions to the person are
+	// listed above the room whichever table asked them
+	const wanted = block ? "AB" : "";
 	useEffect(() => {
 		if (!block) { setTalks(null); return; }
 		let dead = false;
@@ -82,7 +86,15 @@ export function useRoom(room: string, ready: boolean, t: Text) {
 	const table = run ? [...run.models].sort((a, b) => (run.aliases[a] ?? "").localeCompare(run.aliases[b] ?? "")) : [];
 	const runHere = run && block && run.blockId === block.blockId ? run : null;
 	const talkOf = (x: Table) => (talks && block && talks.blockId === block.blockId ? talks.by[x] ?? null : null);
-	const said = talkOf(shown);
+	const talkTable: Table = talkSel ?? shown;
+	const said = talkOf(talkTable);
+	// every message of the block once (a person's words are read by both tables), and the questions to the person
+	const allMessages = [...new Map([...(talkOf("A")?.messages ?? []), ...(talkOf("B")?.messages ?? [])].map((m) => [m.msgId, m] as const)).values()];
+	const asked = (["A", "B"] as const).flatMap((x) => openQuestions(talkOf(x)?.messages ?? []).map((q) => ({ q, table: x })))
+		.filter((x, i, all) => all.findIndex((y) => y.q.msgId === x.q.msgId) === i).sort((a, b) => a.q.ts - b.q.ts);
+	/** Shows a table's discussion: as the table shown when it has a document, else only its discussion. */
+	const showTalk = (x: Table) => { if (block?.heads[x]) { setTableSel(x); setTalkSel(null); } else setTalkSel(x); };
+	const chooseTable = (x: Table | "side" | null) => { setTableSel(x); setTalkSel(null); };
 	const result = outcome && block && outcome.blockId === block.blockId ? outcome : null;
 	// a run with both tables may end with an older version as its result (a final round that did not agree)
 	const resultOf = (x: Table) => (block?.result && block.result.table === x && !snap?.run?.active ? block.result.version : 0);
@@ -91,7 +103,7 @@ export function useRoom(room: string, ready: boolean, t: Text) {
 	const threads = (said?.messages ?? []).filter((m) => m.thread === m.msgId && m.kind !== "understanding");
 
 	return {
-		rid, snap, live, models, system, loadModels, blocks, block, focus, setFocus, tableSel, setTableSel, docTables, sideBySide, shown,
+		rid, snap, live, models, system, loadModels, blocks, block, focus, setFocus, tableSel, setTableSel: chooseTable, docTables, sideBySide, shown, talkTable, allMessages, asked, showTalk,
 		docKey, talkOf, said, result, resultOf, available, limits, run, runHere, answers, table, name, who, threads,
 	};
 }

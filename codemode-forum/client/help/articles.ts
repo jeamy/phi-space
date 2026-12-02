@@ -346,7 +346,11 @@ Ein Tisch sind die Modelle eines Laufs mit einem eigenen Dokument und einer eige
 
 Ein weiterer Lauf auf einer Aufgabe, die schon ein Dokument hat, macht nach dem Appell gleich mit dem Schreiben und Prüfen dieses Dokuments weiter.
 
-**Fragen an dich** stehen als „Frage an dich“ hervorgehoben, und der Raum steht in der Liste auf „wartet auf dich“. Du antwortest im Feld „Deine Antwort …“ darunter und wählst „Senden“. Nach dem Auftakt wartet der Tisch auf deine Antworten, in der Regel 5 Minuten; die Besitzerin oder der Besitzer kann das bei „Wartezeit auf dich (Sekunden)“ verkürzen oder bis zu einer Stunde verlängern. Was du bis dahin nicht beantwortest, behandeln die Modelle als Annahme und nennen es im Plan. Eine Frage, die ein Modell einem anderen stellt, hat eine eigene Frist von 300 Sekunden.
+**Fragen an dich** stehen als „Frage an dich“ hervorgehoben, und der Raum steht in der Liste auf „wartet auf dich“. Du antwortest im Feld „Deine Antwort …“ darunter und wählst „Senden“. Alle offenen Fragen stehen außerdem oben im Raum unter der Statuszeile, aus beiden Tischen: Ein Klick springt zur Frage, und nach dem Senden kommst du zur Liste zurück, solange noch eine offen ist.
+
+Der Lauf läuft von selbst weiter, du startest ihn nach deinen Antworten nicht neu. Solange er arbeitet, steht oben „Die KIs arbeiten“, die Phase und das verbrauchte [Budget](help.topic.words#budget), etwa „Budget 41.200 von 100.000 Tokens, 0,24 $ von 5,00 $“. Ein Lauf endet erst, wenn die Modelle sich einig sind, die Runden durch sind oder das Budget verbraucht ist; im letzten Fall sagt die Statuszeile das, und du erhöhst das Budget beim Start, etwa auf 1.000.000 Tokens und ca. 5 $, und arbeitest weiter. Ein großes Repository als Quelle braucht viel davon schon beim Lesen. Bei einem Lauf an beiden Tischen hat jeder Tisch 45 % des Budgets.
+
+Nach dem Auftakt wartet der Tisch auf deine Antworten, in der Regel 5 Minuten; die Besitzerin oder der Besitzer kann das bei „Wartezeit auf dich (Sekunden)“ verkürzen oder bis zu einer Stunde verlängern. Was du bis dahin nicht beantwortest, behandeln die Modelle als Annahme und nennen es im Plan. Eine Frage, die ein Modell einem anderen stellt, hat eine eigene Frist von 300 Sekunden.
 
 **Dem Tisch etwas sagen** kannst du jederzeit im Feld unter der Diskussion („Dem Tisch etwas sagen (gilt vor jeder Entscheidung) …“). Die Modelle lesen es vor ihrem nächsten Schritt, und es gilt vor jeder Entscheidung der Modelle.
 
@@ -473,7 +477,11 @@ A table is the models of a run with a document and a discussion of their own; yo
 
 Another run on a task that already has a document goes on after the roll call straight with writing and checking that document.
 
-**Questions to you** are marked "Question to you", and the room's list says "waiting for you". You answer in the field "Your answer …" below and choose "Send". After the kickoff the table waits for your answers, usually 5 minutes; the owner can shorten that at "Waiting for you (seconds)" or lengthen it up to an hour. What you have not answered by then the models treat as an assumption and name in the plan. A question one model asks another has a deadline of its own, 300 seconds.
+**Questions to you** are marked "Question to you", and the room's list says "waiting for you". You answer in the field "Your answer …" below and choose "Send". All open questions are also listed at the top of the room under the status line, from both tables: a click goes to the question, and after sending you come back to the list while another one is open.
+
+The run goes on by itself; you do not start it again after your answers. While it works, the top says "The models are at work", the phase and the [budget](help.topic.words#budget) used, such as "budget 41,200 of 100,000 tokens, $0.24 of $5.00". A run ends only when the models agree, the rounds are through or the budget is used up; in the last case the status line says so, and you raise the budget at the start, to about 1,000,000 tokens and about $5, and work on. A large repository as a source uses much of it in reading alone. In a run at both tables each table has 45 % of the budget.
+
+After the kickoff the table waits for your answers, usually 5 minutes; the owner can shorten that at "Waiting for you (seconds)" or lengthen it up to an hour. What you have not answered by then the models treat as an assumption and name in the plan. A question one model asks another has a deadline of its own, 300 seconds.
 
 **You can say something to the table** at any time in the field below the discussion ("Say something to the table (it outranks any decision) …"). The models read it before their next step, and it outranks any decision of the models.
 

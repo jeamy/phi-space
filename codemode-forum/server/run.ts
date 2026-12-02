@@ -380,6 +380,10 @@ async function tableEnded(space: SpaceLike, txn: string, ttl: number, child: Run
 		const table = pick?.table ?? have[0];
 		if (table) { p.info.base = { table, how: pick ? pick.how : "only", version: docs[table]! }; p.info.result = { table, version: docs[table]! }; p.info.table = table; }
 		if (overBudget(p)) p.info.ended ??= "budget";
+		// no result: the tables' own reason is the run's (each table has its share of the budget, so the run's whole
+		// budget is rarely used up when both have used theirs; the page then says why)
+		const why = [t.A?.ended, t.B?.ended].filter((x) => x && x !== "other");
+		if (!table && why.length) p.info.ended ??= why.includes("budget") ? "budget" : why[0];
 		p.info.phase = "done";
 		return closeRun(space, txn, ttl, p, "finished");
 	}

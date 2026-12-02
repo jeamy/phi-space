@@ -289,8 +289,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	answer: {
 		text: {
-			de: "Ein Modell fragt dich. Der Tisch wartet eine Weile auf deine Antwort; deine Antwort gilt vor jeder Entscheidung.",
-			en: "A model asks you. The table waits a while for your answer; your answer outranks any decision.",
+			de: "Ein Modell fragt dich. Der Tisch wartet eine Weile auf deine Antwort und arbeitet dann von selbst weiter; deine Antwort gilt vor jeder Entscheidung. Alle offenen Fragen stehen oben im Raum.",
+			en: "A model asks you. The table waits a while for your answer, then works on by itself; your answer outranks any decision. All open questions are listed at the top of the room.",
 		},
 		article: "help.topic.table", anchor: "you",
 	},

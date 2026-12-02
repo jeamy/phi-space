@@ -149,7 +149,9 @@ test("no table uses more than its share of the budget, and a run without a docum
 	const s = await ended(srv.url, id), run = s.run!;
 	for (const x of ["A", "B"] as const) assert.deepEqual([run.tables![x]!.ended, run.tables![x]!.usage.tokens], ["budget", 9000], x);
 	assert.deepEqual([run.usage.tokens, run.result, run.base, s.blocks[0]!.result], [18_000, undefined, undefined, null]);
-	assert.match(s.lines.at(-1)!.text, /^Run finished: table A did not agree \(budget\), table B did not agree \(budget\); no result \(18000 tokens/);
+	// the run's own budget is not used up (each table has 45 % of it), yet it ended for that: the page says so
+	assert.equal(run.ended, "budget");
+	assert.match(s.lines.at(-1)!.text, /^Run finished \(budget used up\): table A did not agree \(budget\), table B did not agree \(budget\); no result \(18000 tokens/);
 	assert.equal(s.standings.runs, 0);
 	await clean(srv.stack.space, id);
 });

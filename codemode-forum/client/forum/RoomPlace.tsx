@@ -19,6 +19,7 @@ import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
 import { Adopt } from "./Adopt.tsx";
 import { StatusLine } from "./StatusLine.tsx";
+import { OpenQuestions } from "./OpenQuestions.tsx";
 import { nextStep, runHeading } from "../lib/next-step.ts";
 import { Register } from "./Register.tsx";
 import { Scripts } from "./Scripts.tsx";
@@ -42,7 +43,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 	const ready = !login || !!row;
 	const canWrite = !login || (!!row && row.role !== "viewer");
 	const r = useRoom(room, ready, t);
-	const { rid, snap, live, blocks, block, setFocus, setTableSel, docTables, sideBySide, shown, docKey, talkOf, said, result, resultOf, available, limits, run, runHere, answers, table, name, who, threads } = r;
+	const { rid, snap, live, blocks, block, setFocus, setTableSel, docTables, sideBySide, shown, talkTable, allMessages, asked, showTalk, docKey, talkOf, said, result, resultOf, available, limits, run, runHere, answers, table, name, who, threads } = r;
 	const [pane, setPane] = useState<Pane>("table");
 	const [filesOpen, setFilesOpen] = useState(false);
 	const [msg, setMsg] = useState("");
@@ -83,7 +84,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 
 	const forPerson = block?.talk.forPerson ?? 0;
 	// in the guide the status line says where the room stands, without its button (the folds it opens are not there)
-	const stepNow = snap ? nextStep({ lang, canWrite, models: available.length, own: r.models?.own, block, run: snap.run, rollcall: snap.rollcall, messages: said?.messages ?? [], objections: said?.objections ?? [], linked: !!snap.link }) : null;
+	const stepNow = snap ? nextStep({ lang, canWrite, models: available.length, own: r.models?.own, block, run: snap.run, rollcall: snap.rollcall, messages: allMessages, objections: said?.objections ?? [], linked: !!snap.link }) : null;
 	const roomBar = (guided: boolean) => (
 		<div className="fp-roombar">
 			<b className="fp-roomname">{room}</b>
@@ -92,6 +93,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 			{snap?.crypt?.encrypted ? <><span className="fp-meta">🔒 {p.crypt.encrypted}</span>{canWrite ? <CloseRoom lang={lang} p={p} room={room} /> : null}</> : null}
 			<span className="fp-spacer" />
 			{snap && stepNow ? <StatusLine lang={lang} p={p} rid={rid} block={block} run={snap.run} step={guided ? { tone: stepNow.tone, line: stepNow.line } : stepNow} /> : null}
+			{guided || !canWrite ? null : <OpenQuestions lang={lang} open={asked} who={who} both={!!runHere?.both || docTables.length === 2 || asked.some((x) => x.table !== asked[0]!.table)} show={showTalk} />}
 			{guided ? null : <span className="fp-filesbtn"><Act label={filesOpen ? p.closeFiles : p.openFiles} tip="files" lang={lang} aria-expanded={filesOpen} onClick={() => setFilesOpen((o) => !o)} /></span>}
 		</div>
 	);
@@ -156,7 +158,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						{login && row?.role === "owner" && snap.crypt && !snap.crypt.encrypted && !snap.run?.active ? <EncryptRoom lang={lang} p={p} room={room} onDone={() => setMsg("")} /> : null}
 						{(!login || row?.role === "owner") ? <RoomDefaultsForm lang={lang} p={p} t={t} rid={rid} available={available} defaults={snap.defaults ?? {}} act={act} /> : null}
 						{msg ? <p className="fp-error" role="alert">{msg}</p> : null}
-						{block ? <TalkPane t={t} lang={lang} block={block} said={said} docTables={docTables} shown={shown} name={name} who={who} threads={threads} send={send} /> : null}
+						{block ? <TalkPane t={t} lang={lang} block={block} said={said} docTables={talkTable !== shown ? ["A", "B"] : docTables} shown={talkTable} name={name} who={who} threads={threads} send={send} /> : null}
 					</>
 				)}
 			</section>
