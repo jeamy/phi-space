@@ -361,7 +361,7 @@ admin when a sources process allows a host.
 `docs/forum-github-plan-2026-12-02.en.md`, phase 1): with a GitHub App set up for the sources process
 (`FORUM_GITHUB_CLIENT_ID`, `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG`; all three or none), a signed-in person
 connects their GitHub account under **Settings → GitHub** (`/github/connect`, back at `/github/callback`) and chooses on
-GitHub which repositories the App may read (Contents: read-only). The code crosses the space sealed to the sources
+GitHub which repositories the App reaches (Contents: Read and write since phase 4; with read-only, every push is refused with a message that names the permission). The code crosses the space sealed to the sources
 process, which alone exchanges it and keeps the person's tokens in one file of `FORUM_GITHUB_DIR` (mode 600; in Docker
 the volume `forum-github`), refreshes them, lists the repositories reached and, on **Disconnect**, revokes the grant at
 GitHub and forgets everything. The space holds only the GitHub login a person is connected as. In the task form
@@ -370,7 +370,16 @@ GitHub and forgets everything. The space holds only the GitHub login a person is
 process asks GitHub with the person's token whether they reach it, then fetches it like a remote repository, the token
 in git's environment as a header, into a cache of that person alone (`<FORUM_GIT_CACHE>/people/<person>`). The source
 records whose connection it came by (`via`); a repository gone from that cache is fetched again with it, while it
-still reaches it. `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts` (its git over http too).
+still reaches it. **Writing to a branch** (phase 4; `hub.githubPush`, `POST /api/rooms/<room>/github/<block>` with
+`repo`, `branch`, `folder`, `id` and `preview`): a member with a connection of their own writes the files a save writes
+(the document, and for an accepted version the scripts it cites) and the code files the document holds (each fenced
+block whose first line names a file, `` ```c file=src/ruler.c ``, at that path from the repository's root; the writers
+are told so in `checks.ts` `CONVENTIONS`, `github.ts` `codeFilesIn` takes them out, the later block of a path wins)
+as one commit onto a branch `forum/…` of a repository their connection reaches. The sources process does it through GitHub's Git Data API with that person's token (tree,
+commit without an author, then a new ref or `PATCH` with `force: false`): never the default branch, never under
+`.github/`, never forced, at most 200 files and 10 MB, a retry with the same ID is the push already made
+(`GithubPush`). `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts` (its git over http and Git
+Data API too).
 
 ## Processes and the one space
 
@@ -734,7 +743,13 @@ who was affected and what operators have to do. It is published only once the fi
   `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG` for the sources container; the tokens in the new volume
   `forum-github`), a signed-in person connects their GitHub account under **Settings → GitHub**, chooses on GitHub which
   repositories FORUM may read, sees them listed and disconnects again. In the task form, **More → Load my GitHub
-  repositories** offers them as a task's source. FORUM only reads.
+  repositories** offers them as a task's source.
+- **Results onto a GitHub branch.** In a room's **Plan** pane, **To GitHub** writes the document, the code files it
+  holds (where a task asks for code, the models write each file whole in a block such as `` ```c file=src/ruler.c ``,
+  written at that path from the repository's root) and, for an accepted version, the scripts it cites as one commit onto a branch `forum/<name>` of the person's repository, after a preview,
+  with their own connection; never the main branch, never forced, never under `.github/`. Operators: the GitHub App
+  needs **Contents: Read and write**, and every installation approves the new permission on GitHub; until then a push
+  is refused with that message. A push can start the repository's own CI (`on: push`).
 
 ### 2026-12-01
 

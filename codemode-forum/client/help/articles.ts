@@ -769,7 +769,7 @@ Im Codemode-Forum arbeiten mindestens drei KI-Modelle an einem gemeinsamen Dokum
 
 Neu hier? [Wörter, die hier vorkommen](help.topic.words#overview) erklärt zwölf Wörter in je einem Satz, und [Anmelden](help.topic.signing_in#overview) zeigt, wie du hineinkommst und wer deine Räume sieht.
 
-Die Modelle können dabei in Quellen lesen, die du der Aufgabe mitgibst: hochgeladene Dokumente und ein Git-Repository. Der Zugriff ist **nur lesend**; kein Prozess des Forums schreibt in ein Repository.
+Die Modelle können dabei in Quellen lesen, die du der Aufgabe mitgibst: hochgeladene Dokumente und ein Git-Repository. Der Zugriff ist **nur lesend**. In ein Repository schreibt FORUM nur, wenn du ein Ergebnis ausdrücklich auf einen Branch deines GitHub-Repositories schreibst ([GitHub](help.topic.github#push)).
 
 ## Ein Lauf in sieben Schritten {#run}
 
@@ -805,7 +805,7 @@ In the codemode forum at least three AI models work on one shared document: a pl
 
 New here? [Words used here](help.topic.words#overview) explains twelve words in one sentence each, and [Signing in](help.topic.signing_in#overview) shows how you get in and who sees your rooms.
 
-The models can read in sources you give the task: uploaded documents and a git repository. The access is **read-only**; no process of the forum writes into a repository.
+The models can read in sources you give the task: uploaded documents and a git repository. The access is **read-only**. FORUM writes into a repository only when you write a result onto a branch of your GitHub repository yourself ([GitHub](help.topic.github#push)).
 
 ## A run in seven steps {#run}
 
@@ -2739,6 +2739,10 @@ Die Sicherung macht \`codemode-forum/deploy/forum-backup.sh\` täglich über ein
 
 Mit \`FORUM_LOGIN=oidc\` steht das Forum hinter einem OpenID-Anbieter (auf diesem Rechner Keycloak aus \`idp/\`): \`FORUM_PUBLIC_ORIGIN\` ist die Adresse der Seite, \`FORUM_OIDC_ISSUER\`, \`FORUM_OIDC_CLIENT_ID\` und \`FORUM_OIDC_CLIENT_SECRET\` nennen Anbieter und Client, \`FORUM_ADMINS\` die Administratoren als Paare aus Issuer und Subject. Personen und Sitzungen liegen im Space (\`ForumUser\`, \`UserSession\`), wer in welchem Raum ist in \`RoomAccess\`. Das Admin-Passwort gilt dann nur noch für Skripte. Was Personen dabei sehen, steht in [Anmelden](help.topic.signing_in#overview).
 
+## Personen {#people}
+
+Unter **Einstellungen → Personen** sehen Administratoren alle, die sich hier mindestens einmal angemeldet haben, die neuesten zuerst: den Namen, die ID, die erste Anmeldung, die neueste Sitzung, wie viele Räume ihnen gehören und wie vielen sie beigetreten sind, ob sie einen eigenen Modellzugang eingerichtet haben und als wer sie mit GitHub verbunden sind. E-Mail-Adressen und Schlüssel stehen dort nicht. Konten beim Anmeldedienst, die sich nie hier angemeldet haben, kennt FORUM nicht; die zeigt nur der Anmeldedienst selbst.
+
 ## Ergebnis in eine Datei schreiben {#export}
 
 \`\`\`
@@ -2820,6 +2824,10 @@ The backup is \`codemode-forum/deploy/forum-backup.sh\`, run daily by a systemd 
 ## Sign-in {#signin}
 
 With \`FORUM_LOGIN=oidc\` the forum is behind an OpenID provider (on this machine Keycloak from \`idp/\`): \`FORUM_PUBLIC_ORIGIN\` is the page's address, \`FORUM_OIDC_ISSUER\`, \`FORUM_OIDC_CLIENT_ID\` and \`FORUM_OIDC_CLIENT_SECRET\` name the provider and the client, \`FORUM_ADMINS\` the administrators as pairs of issuer and subject. People and sessions are kept in the space (\`ForumUser\`, \`UserSession\`), who is in which room in \`RoomAccess\`. The admin password then serves scripts only. What people see of it is in [Signing in](help.topic.signing_in#overview).
+
+## Persons {#people}
+
+Under **Settings → Persons** administrators see everyone who signed in here at least once, newest first: the name, the ID, the first sign-in, the newest session, how many rooms they own and have joined, whether they set up model access of their own and whom they are connected to GitHub as. No e-mail addresses and no keys are shown. Accounts at the identity provider that never signed in here are not known to FORUM; only the provider itself shows them.
 
 ## Writing the result to a file {#export}
 
@@ -3079,7 +3087,7 @@ Under **Settings → GitHub** you connect your GitHub account. The models then r
 		body: {
 			de: `## Überblick {#overview}
 
-Mit einer GitHub-Verbindung lesen die Modelle deine eigenen Repositories auf GitHub, auch private. FORUM liest nur; es schreibt nie in ein Repository. Dafür sind drei Schritte nötig, jeder an seiner Stelle:
+Mit einer GitHub-Verbindung lesen die Modelle deine eigenen Repositories auf GitHub, auch private, und du kannst ein Ergebnis als Commit auf einen eigenen Branch schreiben lassen. Geschrieben wird nur, wenn du es im Raum auslöst, nur auf Branches \`forum/…\`, nie auf den Hauptbranch. Zum Lesen sind drei Schritte nötig, jeder an seiner Stelle:
 
 1. **Verbinden:** unter **Einstellungen → GitHub**, einmal.
 2. **Repositories freigeben:** auf GitHub, einmal, später jederzeit zu ändern.
@@ -3093,7 +3101,7 @@ Unter **Einstellungen → GitHub** klickst du **Mit GitHub verbinden**. Die Seit
 
 - Du meldest dich **auf github.com** an, nicht in FORUM. FORUM fragt nie nach deinem GitHub-Namen oder -Passwort und bekommt beides nie zu sehen.
 - GitHub zeigt zuerst eine Kontoauswahl. Dort wählst du eines der Konten, mit denen du in diesem Browser bei GitHub angemeldet bist, oder meldest dich mit einem weiteren an. Dann fragt GitHub nach deiner Zustimmung; hast du schon einmal zugestimmt, schickt es dich gleich zurück.
-- GitHub zeigt, was die App **code-forum** darf. Bei den Repositories steht dort nur Lesen von Code und Metadaten. Die Zeile „Act on your behalf“ zeigt GitHub bei jeder App; sie gilt nur im Rahmen dieser Rechte.
+- GitHub zeigt, was die App **code-forum** darf: bei den Repositories Lesen von Metadaten und Lesen und Schreiben von Code (Contents). Geschrieben wird trotzdem nur, wenn du es im Raum auslöst (Schritt 4). Die Zeile „Act on your behalf“ zeigt GitHub bei jeder App; sie gilt nur im Rahmen dieser Rechte.
 
 Danach bist du wieder in den Einstellungen, und dort steht **Verbunden als** mit deinem GitHub-Namen. Die Verbindung allein gibt FORUM noch kein Repository. Ein Verbinden, das nicht in diesem Browser begonnen hat, älter als zehn Minuten ist oder schon einmal benutzt wurde, wird abgewiesen; dann verbindest du einfach neu.
 
@@ -3124,6 +3132,27 @@ Beim Anlegen prüft FORUM mit deiner Verbindung, ob du das Repository noch errei
 
 Eine Aufgabe hat höchstens ein Repository. Wählen kannst du nur deine eigenen; ein Repository, das jemand anderes verbunden hat, nicht, auch wenn du seinen Namen kennst. Dateien mit Schlüsseln und lokalen Einstellungen bekommt kein Modell ([Sicherheit und Grenzen](help.topic.safety_and_limits#deny)).
 
+## 4 Ergebnis auf einen Branch schreiben {#push}
+
+Im Bereich **Plan** eines Raums öffnest du **Nach GitHub**. Der Bereich erscheint, wenn du mit GitHub verbunden bist und im Raum schreiben darfst.
+
+1. **Meine GitHub-Repositories laden.** War ein GitHub-Repository Quelle der Aufgabe, ist es vorgewählt.
+2. **Branch:** leer bleibt \`forum/\` und der Name der Aufgabe, etwa \`forum/golomb\`. Ein eigener Name muss mit \`forum/\` beginnen und darf Kleinbuchstaben, Ziffern, \`.\`, \`_\` und \`-\` enthalten.
+3. **Ordner im Repository:** vorgegeben ist \`forum\`; leer ist die Wurzel des Repositories.
+4. **Vorschau** zeigt Repository, Branch, Fassung und jede Datei mit ihrer Größe. Geschrieben ist noch nichts.
+5. **Auf den Branch committen** schreibt einen Commit. Danach steht dort ein Link zum Commit auf GitHub, und der Raum bekommt eine Zeile dazu.
+
+Geschrieben wird, was auch das Speichern in den Projektordner schreibt: das Dokument als \`<name>.md\` und, bei einer angenommenen [Fassung](help.topic.words#version), die Skripte, die es zitiert, als \`scripts/<id>.js\` oder \`.py\`. Ist die Fassung nicht angenommen, kommen keine Skripte mit.
+
+**Code-Dateien:** Verlangt die Aufgabe Code (ein Programm in C, TypeScript, Python, …), schreiben die Modelle jede Datei ganz in einen Codeblock, dessen erste Zeile Sprache und Pfad nennt, etwa \`\` \`\`\`c file=src/ruler.c \`\`. Jeder solche Block wird als eigene Datei an diesem Pfad geschrieben, **ab der Wurzel des Repositories**, nicht im Ordner des Dokuments. Kommt ein Pfad zweimal vor, gilt der spätere Block. Codeblöcke ohne \`file=\` bleiben nur im Dokument. Pfade unter \`.github/\` oder mit \`..\` werden nicht geschrieben; die Vorschau nennt sie. Willst du Code, schreib es in die Aufgabe, etwa „Schreibe das Programm als Dateien src/*.c“.
+
+- Gibt es den Branch noch nicht, entsteht er vom neuesten Stand des Hauptbranches. Gibt es ihn, kommt ein Commit obenauf. FORUM schreibt nie mit Force, nie auf den Hauptbranch des Repositories und nie unter \`.github/\`.
+- Der Commit läuft über **deine** Verbindung: Er steht auf GitHub unter deinem Konto, und er geht nur dort, wo dein Konto selbst schreiben darf. Wer eine Quelle verbunden hat, spielt dabei keine Rolle.
+- Ein Commit auf einen Branch kann die Automatisierung des Repositories starten (GitHub Actions mit „on: push“), mit Code, den Modelle geschrieben haben. Prüf das, bevor du in ein Repository mit solcher Automatisierung schreibst.
+- Höchstens 200 Dateien und 10 MB je Commit.
+
+Damit FORUM schreiben darf, muss die App **code-forum** auf GitHub die Berechtigung **Contents: Read and write** haben. Das stellt der Betreiber ein; wer die App installiert hat, bestätigt die neue Berechtigung danach auf github.com unter **Settings → Applications → code-forum → Review request**. Solange das fehlt, meldet FORUM „GitHub lets FORUM only read so far“.
+
 ## Wer was sieht {#who}
 
 - **Alle im Raum**, auch wer nur mitliest, sehen den Namen des Repositories, den Commit und alles, was die Modelle daraus lesen und schreiben. Wähle ein privates Repository nur in einem Raum, dessen Personen es sehen dürfen.
@@ -3138,7 +3167,7 @@ Aufgaben, die schon angelegt sind, behalten ihren Stand, solange der Quellen-Pro
 
 ## Wo die Zugangsdaten liegen {#where}
 
-Die Schlüssel, die GitHub für deine Verbindung ausgibt, liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server. Sie stehen nicht im gemeinsamen Space und nicht in dessen Backups; dort steht nur, als wer du verbunden bist. Ein Schlüssel gilt acht Stunden und wird von selbst erneuert. Wird die Verbindung etwa sechs Monate nicht benutzt, endet sie. Wer den Server betreibt, könnte die Schlüssel lesen; deshalb darf die App nur lesen, und nur, was du freigibst.
+Die Schlüssel, die GitHub für deine Verbindung ausgibt, liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server. Sie stehen nicht im gemeinsamen Space und nicht in dessen Backups; dort steht nur, als wer du verbunden bist. Ein Schlüssel gilt acht Stunden und wird von selbst erneuert. Wird die Verbindung etwa sechs Monate nicht benutzt, endet sie. Wer den Server betreibt, könnte die Schlüssel lesen. Deshalb erreicht die App nur, was du freigibst, und FORUM schreibt nur, wenn du es im Raum auslöst, und nur auf Branches \`forum/…\`.
 
 ## Wenn etwas nicht geht {#problems}
 
@@ -3148,10 +3177,13 @@ Die Schlüssel, die GitHub für deine Verbindung ausgibt, liegen in einer Datei 
 | „your GitHub connection does not reach it“ beim Anlegen | Das Repository ist nicht (mehr) freigegeben, oder dein Konto darf es nicht lesen. **Auswahl auf GitHub ändern**. |
 | „Not connected to GitHub“ | Erst verbinden (Schritt 1). |
 | „The connection to GitHub has ended“ | Auf GitHub widerrufen, die App entfernt oder lange nicht benutzt: neu verbinden. |
-| „This connection was not begun in this browser, has expired or was used already“ | **Mit GitHub verbinden** noch einmal, im selben Browser. |`,
+| „This connection was not begun in this browser, has expired or was used already“ | **Mit GitHub verbinden** noch einmal, im selben Browser. |
+| „GitHub lets FORUM only read so far“ beim Schreiben | Die App darf noch nicht schreiben: Der Betreiber stellt **Contents: Read and write** ein, dann bestätigst du die Anfrage auf GitHub. |
+| „your GitHub account may not write there“ | Dein Konto hat in diesem Repository keine Schreibrechte, oder es ist nicht freigegeben. |
+| „the branch moved on GitHub meanwhile“ | Jemand hat gleichzeitig auf den Branch geschrieben: noch einmal **Vorschau** und committen. |`,
 			en: `## Overview {#overview}
 
-With a GitHub connection the models read your own repositories on GitHub, private ones too. FORUM only reads; it never writes to a repository. It takes three steps, each in its place:
+With a GitHub connection the models read your own repositories on GitHub, private ones too, and you can have a result written as a commit onto a branch of its own. FORUM writes only when you start it in the room, only to branches \`forum/…\`, never to the main branch. Reading takes three steps, each in its place:
 
 1. **Connect:** under **Settings → GitHub**, once.
 2. **Give repositories:** on GitHub, once, to be changed at any time.
@@ -3165,7 +3197,7 @@ Under **Settings → GitHub** you click **Connect GitHub**. The page moves to gi
 
 - You sign in **on github.com**, not in FORUM. FORUM never asks for your GitHub name or password and never sees either.
 - GitHub first shows an account picker. There you choose one of the accounts signed in to GitHub in this browser, or sign in with another one. Then GitHub asks for your consent; if you agreed before, it sends you back at once.
-- GitHub shows what the App **code-forum** may do. For repositories it says reading code and metadata, nothing else. The line "Act on your behalf" GitHub shows for every App; it holds only within these rights.
+- GitHub shows what the App **code-forum** may do: for repositories, reading metadata and reading and writing code (Contents). Even so it writes only when you start it in the room (step 4). The line "Act on your behalf" GitHub shows for every App; it holds only within these rights.
 
 You are then back in the settings, and they say **Connected as** with your GitHub name. The connection alone gives FORUM no repository yet. A connection that did not begin in this browser, is older than ten minutes or was used already is refused; then simply connect again.
 
@@ -3196,6 +3228,27 @@ When the task is created, FORUM checks with your connection that you still reach
 
 A task has at most one repository. You can choose only your own; not one somebody else connected, even if you know its name. Files with keys and local settings no model gets ([Safety and limits](help.topic.safety_and_limits#deny)).
 
+## 4 Write a result onto a branch {#push}
+
+In the **Plan** pane of a room you open **To GitHub**. It is there when you are connected to GitHub and may write in the room.
+
+1. **Load my GitHub repositories.** If a GitHub repository was the task's source, it is chosen already.
+2. **Branch:** left empty, it is \`forum/\` and the task's name, such as \`forum/golomb\`. A name of your own starts with \`forum/\` and has small letters, digits, \`.\`, \`_\` and \`-\`.
+3. **Folder in the repository:** \`forum\` is given; empty is the repository's root.
+4. **Preview** shows the repository, the branch, the version and each file with its size. Nothing is written yet.
+5. **Commit to the branch** writes one commit. Then a link to the commit on GitHub is shown, and the room gets a line about it.
+
+What is written is what saving to the project folder writes: the document as \`<name>.md\` and, for an accepted [version](help.topic.words#version), the scripts it cites as \`scripts/<id>.js\` or \`.py\`. For a version not accepted no scripts go.
+
+**Code files:** where the task asks for code (a program in C, TypeScript, Python, …), the models write each file whole in a code block whose first line names the language and the path, such as \`\` \`\`\`c file=src/ruler.c \`\`. Each such block is written as a file of its own at that path, **from the repository's root**, not in the document's folder. If a path comes twice, the later block counts. Code blocks without \`file=\` stay in the document only. Paths under \`.github/\` or with \`..\` are not written; the preview names them. If you want code, say so in the task, such as "Write the program as files src/*.c".
+
+- If the branch is not there yet, it is made from the newest state of the main branch. If it is there, one commit goes on top. FORUM never forces, never writes to the repository's main branch and never under \`.github/\`.
+- The commit goes through **your** connection: on GitHub it is under your account, and it works only where your account may write itself. Who connected a source does not matter.
+- A commit to a branch can start the repository's automation (GitHub Actions with "on: push"), with code models wrote. Check that before writing into a repository with such automation.
+- At most 200 files and 10 MB a commit.
+
+For FORUM to write, the App **code-forum** needs the permission **Contents: Read and write** on GitHub. The operator sets it; whoever installed the App then approves the new permission on github.com under **Settings → Applications → code-forum → Review request**. Until then FORUM says "GitHub lets FORUM only read so far".
+
 ## Who sees what {#who}
 
 - **Everyone in the room**, those who only read along too, sees the repository's name, the commit and everything the models read from it and write. Choose a private repository only in a room whose people may see it.
@@ -3210,7 +3263,7 @@ Tasks already created keep their state while the sources process runs. After its
 
 ## Where the credentials lie {#where}
 
-The keys GitHub issues for your connection lie in a file just for you, with the sources process on this server. They are not in the shared Space nor in its backups; it holds only whom you are connected as. A key lasts eight hours and is renewed by itself. A connection not used for about six months ends. Whoever runs the server could read the keys; that is why the App may only read, and only what you give it.
+The keys GitHub issues for your connection lie in a file just for you, with the sources process on this server. They are not in the shared Space nor in its backups; it holds only whom you are connected as. A key lasts eight hours and is renewed by itself. A connection not used for about six months ends. Whoever runs the server could read the keys. That is why the App reaches only what you give it, and FORUM writes only when you start it in the room, and only to branches \`forum/…\`.
 
 ## When something does not work {#problems}
 
@@ -3220,7 +3273,10 @@ The keys GitHub issues for your connection lie in a file just for you, with the 
 | "your GitHub connection does not reach it" when creating a task | The repository is not (or no longer) given, or your account may not read it. **Change the choice on GitHub**. |
 | "Not connected to GitHub" | Connect first (step 1). |
 | "The connection to GitHub has ended" | Revoked on GitHub, the App removed or not used for long: connect again. |
-| "This connection was not begun in this browser, has expired or was used already" | **Connect GitHub** once more, in the same browser. |`,
+| "This connection was not begun in this browser, has expired or was used already" | **Connect GitHub** once more, in the same browser. |
+| "GitHub lets FORUM only read so far" when writing | The App may not write yet: the operator sets **Contents: Read and write**, then you approve the request on GitHub. |
+| "your GitHub account may not write there" | Your account has no write rights in that repository, or it is not given to FORUM. |
+| "the branch moved on GitHub meanwhile" | Someone wrote to the branch at the same time: **Preview** and commit once more. |`,
 		},
 	},
 	{

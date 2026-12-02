@@ -1,7 +1,8 @@
 // The sources process's side of GitHub (docs/forum-github-plan-2026-12-02.en.md, section 3): the only process that
 // holds the GitHub App's secret and the persons' tokens. It publishes GithubInfo with a key a code is sealed to, takes
 // a person's GithubJob, exchanges the code, refreshes the token when it runs out, lists the repositories the person
-// reached and revokes the grant on disconnect. Each person's tokens lie in one file of FORUM_GITHUB_DIR, mode 600,
+// reached, writes a room's files onto a forum/ branch of one of them (phase 4, through GitHub's Git Data API, never a
+// force push) and revokes the grant on disconnect. Each person's tokens lie in one file of FORUM_GITHUB_DIR, mode 600,
 // named by their ID, never in the space; no token is ever in a log line, an error or an entry.
 //
 //   FORUM_GITHUB_CLIENT_ID, FORUM_GITHUB_CLIENT_SECRET, FORUM_GITHUB_APP_SLUG   the GitHub App (all three, or none: off)
@@ -12,7 +13,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { join } from "node:path";
 import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { ROOT } from "./env.ts";
-import { codeAad, githubBase, GITHUB_REPO, OWNER, RESULT_LEASE_MS, type GithubInfo, type GithubJob, type GithubLink, type GithubRepo, type GithubResult } from "./github.ts";
+import { codeAad, githubBase, GITHUB_REPO, OWNER, pushProblem, RESULT_LEASE_MS, type GithubInfo, type GithubJob, type GithubLink, type GithubRepo, type GithubResult, type Pushed } from "./github.ts";
 import { fetchRemote, gitCache, remoteDir } from "./remote.ts";
 import { loginKeys, open } from "./seal.ts";
 import { awaitWork, keepAlive } from "./space.ts";
@@ -130,10 +131,10 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 	});
 	/** An API call with the person's token; refused (401), the token is refreshed once, and refused again, it no longer
 	 *  counts. */
-	const asked = async (owner: string, path: string) => {
+	const asked = async (owner: string, path: string, method = "GET", json?: unknown) => {
 		const token = await tokenOf(owner);
-		let r = await call("GET", `${cfg.api}${path}`, { token });
-		if (r.status === 401) r = await call("GET", `${cfg.api}${path}`, { token: await tokenOf(owner, token) });
+		let r = await call(method, `${cfg.api}${path}`, { token, ...(json !== undefined ? { json } : {}) });
+		if (r.status === 401) r = await call(method, `${cfg.api}${path}`, { token: await tokenOf(owner, token), ...(json !== undefined ? { json } : {}) });
 		if (r.status === 401) throw new Ended("GitHub no longer accepts the token");
 		return r;
 	};
@@ -183,6 +184,52 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 		return { revoked };
 	});
 
+	// ---- a room's files onto a branch of a person's repository (phase 4) ----
+	/** GitHub's refusal in words a person can act on: the App may only read, or the person may not write there. */
+	const refused = (r: { status: number; body: any }, what: string): Error => {
+		const msg = clip(r.body?.message, 160);
+		if (r.status === 403 && /not accessible by integration/i.test(msg)) return new Error("GitHub lets FORUM only read so far. The operator sets the App's permission Contents to Read and write; then whoever installed the App approves the new permission on GitHub (Settings → Applications → FORUM → Review request).");
+		if (r.status === 403 || r.status === 404) return new Error(`${what}: your GitHub account may not write there, or your connection does not reach the repository.`);
+		if (r.status === 422 && /fast.forward|not a fast/i.test(msg)) return new Error(`${what}: the branch moved on GitHub meanwhile; try again.`);
+		return new Error(`${what}: GitHub answered ${r.status}${msg ? `: ${msg}` : ""}`);
+	};
+	/** The files onto the branch: a new branch from the default branch's head, or one commit more on the branch. The
+	 *  person's token, their rights on GitHub; never the default branch, never forced. */
+	const push = async (job: GithubJob): Promise<Partial<GithubResult>> => {
+		const o = job.push;
+		if (!o) throw new Error("Nothing to push");
+		const bad = pushProblem(o);
+		if (bad) throw new Error(bad);
+		const repo = await asked(job.owner, `/repos/${o.repo}`);
+		if (repo.status !== 200) throw refused(repo, o.repo);
+		const full = String(repo.body?.full_name ?? ""), main = String(repo.body?.default_branch ?? "");
+		if (!GITHUB_REPO.test(full) || full.toLowerCase() !== o.repo.toLowerCase()) throw new Error(`GitHub named another repository for ${o.repo}`);
+		if (!main || main === o.branch) throw new Error(`${o.branch} is the repository's default branch: FORUM never writes there`);
+		if (repo.body?.permissions && repo.body.permissions.push === false) throw new Error(`${full}: your GitHub account may not write there.`);
+		const ref = (b: string) => `/repos/${full}/git/ref/heads/${b.split("/").map(encodeURIComponent).join("/")}`;
+		const had = await asked(job.owner, ref(o.branch));
+		if (had.status !== 200 && had.status !== 404) throw refused(had, o.branch);
+		const head = had.status === 200 ? had : await asked(job.owner, ref(main));
+		if (head.status !== 200) throw refused(head, main);
+		const parent = String(head.body?.object?.sha ?? "");
+		if (!/^[0-9a-f]{40}$/.test(parent)) throw new Error("GitHub named no commit for the branch");
+		const commit = await asked(job.owner, `/repos/${full}/git/commits/${parent}`);
+		if (commit.status !== 200) throw refused(commit, full);
+		const tree = await asked(job.owner, `/repos/${full}/git/trees`, "POST", { base_tree: String(commit.body?.tree?.sha ?? ""), tree: o.files.map((f) => ({ path: f.path, mode: "100644", type: "blob", content: f.text })) });
+		if (tree.status !== 201) throw refused(tree, full);
+		// no author: GitHub names the token's user, so no address of the person is sent from here
+		const made = await asked(job.owner, `/repos/${full}/git/commits`, "POST", { message: o.message, tree: String(tree.body?.sha ?? ""), parents: [parent] });
+		if (made.status !== 201) throw refused(made, full);
+		const sha = String(made.body?.sha ?? "");
+		const moved = had.status === 200
+			? await asked(job.owner, `/repos/${full}/git/refs/heads/${o.branch.split("/").map(encodeURIComponent).join("/")}`, "PATCH", { sha, force: false })
+			: await asked(job.owner, `/repos/${full}/git/refs`, "POST", { ref: `refs/heads/${o.branch}`, sha });
+		if (moved.status !== 200 && moved.status !== 201) throw refused(moved, o.branch);
+		const pushed: Pushed = { repo: full, branch: o.branch, commit: sha, created: had.status === 404, url: `${cfg.base}/${full}/commit/${sha}`, base: had.status === 200 ? o.branch : main };
+		log(`pushed ${o.files.length} file(s) to a forum/ branch`);
+		return { pushed };
+	};
+
 	// ---- a person's repository as a task's source (phase 2) ----
 	/** The cache of the repositories fetched with one person's token: theirs alone, never the shared one. */
 	const cacheOf = (owner: string) => { if (!OWNER.test(owner)) throw new Error("not a person"); return join(gitCache(), "people", owner); };
@@ -224,7 +271,7 @@ export function startGithub(space: SpaceLike, cfg: GithubConfig, halt: AbortSign
 			let result: Partial<GithubResult>;
 			try {
 				if (!OWNER.test(job.owner)) throw new Error("not a person");
-				result = { ok: true, ...(job.kind === "link" ? await link(job) : job.kind === "repos" ? await repos(job) : await unlink(job)) };
+				result = { ok: true, ...(job.kind === "link" ? await link(job) : job.kind === "repos" ? await repos(job) : job.kind === "push" ? await serial(`push:${job.owner}`, () => push(job)) : await unlink(job)) };
 			} catch (err) {
 				if (err instanceof Ended) { forget(job.owner); result = { ok: false, ended: true, error: ENDED }; }
 				else result = { ok: false, error: clip((err as Error).message ?? err, 300) };

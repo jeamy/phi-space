@@ -17,6 +17,7 @@ import { DocPane, OutcomePanel, RunPanel, TalkPane } from "../panes.tsx";
 import { Act, Area, Choice, Field } from "./controls.tsx";
 import { Skeleton, type RoomRow } from "./ForumPage.tsx";
 import { SaveDocs } from "./SaveDocs.tsx";
+import { GithubPush } from "./GithubPush.tsx";
 import { Adopt } from "./Adopt.tsx";
 import { StatusLine } from "./StatusLine.tsx";
 import { OpenQuestions } from "./OpenQuestions.tsx";
@@ -174,6 +175,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 						) : null}
 						{canWrite ? <Adopt lang={lang} p={p} rid={rid} block={block} run={snap.run} /> : null}
 						{result && (result.stat || result.compares.length) ? <OutcomePanel t={t} locale={locale} o={result} name={name} /> : null}
+						{login && canWrite ? <GithubPush key={block.blockId} lang={lang} rid={rid} block={block} act={act} /> : null}
 						{snap.link && canWrite ? <SaveDocs lang={lang} p={p} t={t} rid={rid} blocks={blocks} block={block} folder={`${snap.link.project.workspace}/${snap.link.project.path || ""}`.replace(/\/$/, "")} /> : null}
 						<div className={sideBySide ? "docs docs--side" : "docs"}>
 							{(sideBySide ? docTables : [shown]).map((x) => (

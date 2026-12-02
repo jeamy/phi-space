@@ -98,7 +98,62 @@ export function AdminPlace({ lang, p }: { lang: Lang; p: PageText }) {
 			<ResearchCard lang={lang} p={p} />
 			<SetsCard lang={lang} p={p} />
 			<LimitsCard lang={lang} p={p} />
+			<PeopleCard lang={lang} p={p} />
 		</>
+	);
+}
+
+type Person = { userId: string; name: string; first: number; last: number | null; admin: boolean; owns: number; joined: number; ownAccess: boolean; github: string | null };
+
+const PEOPLE = {
+	de: {
+		title: "Personen", count: (n: number) => `${n} ${n === 1 ? "Person hat" : "Personen haben"} sich hier angemeldet.`, more: "Es gibt mehr; gezeigt sind die ersten 5000.",
+		note: "Konten beim Anmeldedienst, die sich hier nie angemeldet haben, kennt FORUM nicht.", filter: "Suchen (Name oder ID)",
+		name: "Name", first: "Erste Anmeldung", last: "Letzte Sitzung", rooms: "Räume", own: "Eigener Zugang", github: "GitHub", admin: "Admin",
+		roomsOf: (o: number, j: number) => `${o} eigene, ${j} beigetreten`, yes: "ja", no: "–", never: "–",
+	},
+	en: {
+		title: "Persons", count: (n: number) => `${n} ${n === 1 ? "person has" : "persons have"} signed in here.`, more: "There are more; the first 5000 are shown.",
+		note: "Accounts at the identity provider that never signed in here are not known to FORUM.", filter: "Search (name or ID)",
+		name: "Name", first: "First sign-in", last: "Newest session", rooms: "Rooms", own: "Own access", github: "GitHub", admin: "Admin",
+		roomsOf: (o: number, j: number) => `${o} own, ${j} joined`, yes: "yes", no: "–", never: "–",
+	},
+} as const;
+
+/** Everyone who signed in here, newest first (server/people.ts): names, times and counts, never an address or a key. */
+function PeopleCard({ lang, p }: { lang: Lang; p: PageText }) {
+	const w = PEOPLE[lang];
+	const [got, setGot] = useState<{ people: Person[]; total: number; more: boolean } | null>(null);
+	const [err, setErr] = useState("");
+	const [q, setQ] = useState("");
+	useEffect(() => { api<{ people: Person[]; total: number; more: boolean }>("/admin/people").then(setGot).catch((e) => setErr((e as Error).message)); }, []);
+	const when = (t: number | null) => (t ? new Date(t).toLocaleString(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : w.never);
+	const shown = (got?.people ?? []).filter((x) => !q.trim() || `${x.name} ${x.userId}`.toLowerCase().includes(q.trim().toLowerCase()));
+	return (
+		<section className="fp-card" id="people">
+			<h2>{w.title} <HelpTip id="people" lang={lang} label={w.title} /></h2>
+			{!got ? (err ? null : <Skeleton label={p.loading} />) : (
+				<>
+					<p>{w.count(got.total)} <span className="fp-meta">{w.note}</span></p>
+					{got.more ? <p className="fp-meta">{w.more}</p> : null}
+					<Field label={w.filter} tip="people" lang={lang} value={q} onChange={(e) => setQ(e.target.value)} />
+					<div className="fp-tablewrap">
+						<table className="fp-people">
+							<thead><tr><th>{w.name}</th><th>{w.first}</th><th>{w.last}</th><th>{w.rooms}</th><th>{w.own}</th><th>{w.github}</th></tr></thead>
+							<tbody>
+								{shown.map((x) => (
+									<tr key={x.userId}>
+										<td><b>{x.name}</b>{x.admin ? <span className="chip">{w.admin}</span> : null}<br /><span className="fp-meta">{x.userId}</span></td>
+										<td>{when(x.first)}</td><td>{when(x.last)}</td><td>{w.roomsOf(x.owns, x.joined)}</td><td>{x.ownAccess ? w.yes : w.no}</td><td>{x.github ?? w.no}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
+			)}
+			{err ? <p className="fp-error" role="alert">{err}</p> : null}
+		</section>
 	);
 }
 

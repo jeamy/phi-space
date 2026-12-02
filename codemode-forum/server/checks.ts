@@ -29,6 +29,7 @@ export const CONVENTIONS = [
 	"- Quote a line of a source as a line of its own, in this form:  > `path/to/file.ts`: the line as it stands there",
 	"- Number the phases of the plan (\"Phase 1\", \"Phase 2\", …) and say for each how it is verified: a test or a check that can fail.",
 	"- Link another section as [its title](#its-title-in-lower-case-with-dashes).",
+	"- Where the brief asks for code (a program, a library, a test), write each file whole in a fenced block whose first line names the language and the file's path from the top of the repository: ```c file=src/ruler.c  Such a file is written into the person's repository when they push the result to GitHub, so give it whole, never an excerpt, and each file once.",
 ].join("\n");
 /** The same for a document that is not a plan: it has no phases. */
 export const DOCUMENT_CONVENTIONS = CONVENTIONS.split("\n").filter((l) => !l.startsWith("- Number the phases")).join("\n").replace("One the plan creates is marked", "One that does not exist yet is marked");

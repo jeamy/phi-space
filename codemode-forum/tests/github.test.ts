@@ -12,6 +12,7 @@ import { loginConfig } from "../server/auth.ts";
 import { githubConfig } from "../server/github-host.ts";
 import { githubBase } from "../server/github.ts";
 import { askSources } from "../server/source-host.ts";
+import { writeVersion } from "../server/plandoc.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN, type Res } from "./support/browser.ts";
@@ -268,5 +269,78 @@ test("a person's private repository as a task's source: their connection fetches
 		const again = await a.b.post("/api/rooms/sky/task", { brief: BRIEF, repo: { github: "alice/app", ref: "main" } });
 		assert.match(again.json.error, /does not reach it/);
 		assert.match(await read("2"), /The app shows the starry sky/);
+	} finally { await tearDown(c); }
+});
+
+test("a task's document and its cited scripts onto a forum/ branch: the person's own connection, a preview first, never the default branch or .github/, never forced", async () => {
+	const c = await setUp();
+	try {
+		const a = await c.person("alice-oidc"), bo = await c.person("bob-oidc");
+		assert.equal((await connect(c, a.b, "alice")).status, 200);
+		assert.equal((await connect(c, bo.b, "bob")).status, 200);
+		assert.equal((await a.b.post("/api/rooms", { room: "golomb" })).status, 200);
+		const made = await a.b.post("/api/rooms/golomb/task", { brief: "Compute an optimal Golomb ruler of order 12 and check it with a script." });
+		assert.equal(made.status, 200);
+		const blockId = made.json.blockId as string, space = c.stack.space;
+		// a version that cites a script the table ran, accepted by the person
+		const sid = "s0123abcd";
+		await space.write({ type: "ScriptRun", fields: { session: "golomb", blockId, scriptId: sid, code: "return [0, 2, 6, 24].length", result: { ok: true, value: "4", reads: [], ms: 1 }, by: "M1", ts: Date.now() } as never }, null, 3600_000);
+		const t = await space.createTransaction(30_000);
+		await writeVersion(space, t.id, 3600_000, { session: "golomb", blockId, table: "A" }, { author: "M1", model: "fake/alpha" }, { changes: [
+			{ title: "Result", text: `The ruler 0 2 6 24 29 40 43 55 68 75 76 85 is checked by script:${sid}.` },
+			{ title: "Code", text: "The check in C:\n\n```c file=src/ruler.c\nint first(void) { return 0; }\n```\n\nand in TypeScript:\n\n```ts file=src/ruler.ts\nexport const marks = [0, 2];\n```\n\n```ts file=src/ruler.ts\nexport const marks = [0, 2, 6, 24];\n```\n\n```yaml file=.github/workflows/x.yml\non: push\n```\n\n```js\nconsole.log(\"no file, not pushed\");\n```" },
+		] });
+		await space.commit(t.id);
+		assert.equal((await a.b.post("/api/rooms/golomb/accept", { blockId, version: 1, table: "A" })).status, 200);
+		const to = (o: Record<string, unknown>, who = a.b) => who.post(`/api/rooms/golomb/github/${blockId}`, { repo: "alice/app", ...o });
+
+		// the preview names the files, pushes nothing
+		const seen = await to({ id: "push-one-1", preview: true });
+		assert.equal(seen.status, 200, JSON.stringify(seen.json));
+		assert.deepEqual([seen.json.preview.branch, seen.json.preview.files.map((f: { path: string }) => f.path), seen.json.preview.accepted], ["forum/plan", ["forum/plan.md", `forum/scripts/${sid}.js`, "src/ruler.c", "src/ruler.ts"], true]);
+		assert.deepEqual([seen.json.preview.files.filter((f: { code?: true }) => f.code).length, seen.json.preview.skipped], [2, [".github/workflows/x.yml"]]);
+		assert.deepEqual(Object.keys(c.gh.branches("alice/app")), ["main"]);
+
+		// the push: a new branch from main with both files, by alice's token, no author sent
+		const one = await to({ id: "push-one-1" });
+		assert.equal(one.status, 200, JSON.stringify(one.json));
+		assert.deepEqual([one.json.push.branch, one.json.push.created, one.json.push.base, one.json.again], ["forum/plan", true, "main", false]);
+		const files = c.gh.filesAt("alice/app", "forum/plan")!;
+		assert.match(files["forum/plan.md"]!, /checked by script:s0123abcd/);
+		assert.match(files[`forum/scripts/${sid}.js`]!, /return \[0, 2, 6, 24\]\.length/);
+		// the code the document carries, whole, at its paths from the repository's top; the later block of a path wins
+		assert.deepEqual([files["src/ruler.c"], files["src/ruler.ts"], files[".github/workflows/x.yml"]], ["int first(void) { return 0; }\n", "export const marks = [0, 2, 6, 24];\n", undefined]);
+		assert.ok(files["README.md"], "the repository's other files stay");
+		assert.deepEqual([c.gh.commitAt("alice/app", "forum/plan")!.by, c.gh.commitAt("alice/app", "forum/plan")!.author], ["alice", null]);
+		assert.equal(c.gh.filesAt("alice/app", "main")!["forum/plan.md"], undefined, "main is untouched");
+		// a retry is the push already made; a new push is one commit more on the branch, on top of the last
+		const first = one.json.push.commit as string;
+		assert.deepEqual([(await to({ id: "push-one-1" })).json.again, c.gh.branches("alice/app")["forum/plan"]], [true, first]);
+		const two = await to({ id: "push-two-2" });
+		assert.deepEqual([two.json.push.created, c.gh.commitAt("alice/app", "forum/plan")!.parents], [false, [first]]);
+
+		// refused: another branch than forum/…, .github/ or a way out of the repository, a repository bob's connection
+		// does not reach (alice's is never his), a person who may not write there, an App that may only read
+		assert.match((await to({ id: "push-bad-01", branch: "main" })).json.error, /forum\//);
+		for (const folder of [".github/workflows", "../up", "a/./b"]) assert.match((await to({ id: "push-bad-02", folder, preview: true })).json.error, /not a folder/);
+		assert.equal((await bo.b.post("/api/rooms", { room: "bobs" })).status, 200);
+		const bobs = (await bo.b.post("/api/rooms/bobs/task", { brief: "Describe the starry sky app of alice in detail." })).json.blockId as string;
+		const t2 = await space.createTransaction(30_000);
+		await writeVersion(space, t2.id, 3600_000, { session: "bobs", blockId: bobs, table: "A" }, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: "Show the sky." }] });
+		await space.commit(t2.id);
+		assert.match((await bo.b.post(`/api/rooms/bobs/github/${bobs}`, { repo: "alice/app", id: "push-bob-01" })).json.error, /may not write there|does not reach/);
+		c.gh.noWrite.add("alice alice/app");
+		assert.match((await to({ id: "push-bad-03" })).json.error, /may not write there/);
+		c.gh.noWrite.clear(); c.gh.readOnly = true;
+		assert.match((await to({ id: "push-bad-04" })).json.error, /Contents to Read and write/);
+		c.gh.readOnly = false;
+		assert.deepEqual([c.gh.forced, c.gh.branches("alice/app")["forum/plan"], Object.keys(c.gh.branches("alice/app")).sort()], [[], two.json.push.commit, ["forum/plan", "main"]]);
+
+		// no secret in the space, an answer or the sources process's output
+		for (const f of readdirSync(c.root).filter((n) => n.startsWith("space.sqlite"))) {
+			const bytes = readFileSync(join(c.root, f));
+			for (const s of [SECRET, ...c.gh.issued]) assert.equal(bytes.indexOf(s), -1, `a secret in ${f}`);
+		}
+		for (const s of [SECRET, ...c.gh.issued]) { assert.ok(!c.pages.some((p) => p.includes(s)), "a secret in an answer"); assert.ok(!c.logs.some((l) => l.includes(s)), "a secret in the output"); }
 	} finally { await tearDown(c); }
 });

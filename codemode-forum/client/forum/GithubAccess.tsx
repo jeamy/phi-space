@@ -16,7 +16,7 @@ type Repo = { name: string; private: boolean };
 
 const O = {
 	de: {
-		title: "GitHub", what: "Verbinde dein GitHub-Konto, damit FORUM die Repositories lesen kann, die du auf GitHub auswählst. FORUM liest nur, es schreibt nie.",
+		title: "GitHub", what: "Verbinde dein GitHub-Konto, damit FORUM die Repositories lesen kann, die du auf GitHub auswählst. Geschrieben wird nur, wenn du im Raum ein Ergebnis auf einen Branch forum/… schreibst.",
 		off: "Diese Installation bietet keine Verbindung zu GitHub an.", connect: "Mit GitHub verbinden",
 		connectHow: "Du meldest dich auf github.com an, nicht hier. GitHub lässt dich dort das Konto wählen oder ein weiteres hinzufügen.",
 		as: (l: string) => `Verbunden als ${l}.`, other: "Ein anderes Konto? Trennen und neu verbinden, dann in GitHubs Kontoauswahl das andere wählen.",
@@ -27,7 +27,7 @@ const O = {
 		where: "Die Zugangsdaten liegen in einer Datei nur für dich, beim Quellen-Prozess auf diesem Server, nicht im gemeinsamen Space. Wer den Server betreibt, könnte sie lesen.",
 	},
 	en: {
-		title: "GitHub", what: "Connect your GitHub account so that FORUM can read the repositories you choose on GitHub. FORUM only reads, it never writes.",
+		title: "GitHub", what: "Connect your GitHub account so that FORUM can read the repositories you choose on GitHub. FORUM writes only when you put a result onto a branch forum/… in a room.",
 		off: "This installation offers no connection to GitHub.", connect: "Connect GitHub",
 		connectHow: "You sign in on github.com, not here. GitHub lets you choose the account there, or add another one.",
 		as: (l: string) => `Connected as ${l}.`, other: "Another account? Disconnect and connect again, then choose the other one in GitHub's account picker.",

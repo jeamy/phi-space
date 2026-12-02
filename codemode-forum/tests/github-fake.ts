@@ -41,8 +41,31 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 		drop(login: string, full: string) { for (const i of accounts.get(login)?.installations ?? []) i.repos = i.repos.filter((r) => r.full_name !== full); },
 		/** The Authorization headers git sent, to see that it sent one. */
 		gitAuth: [] as string[],
+		/** The App may only read (Contents: read-only): every write of the Git Data API is refused as GitHub does. */
+		readOnly: false,
+		/** "<login> <owner/name>": the person may read that repository but not write to it. */
+		noWrite: new Set<string>(),
+		/** Refs moved with force (there should be none). */
+		forced: [] as string[],
+		/** A repository's branches and the files at a branch (the Git Data API's side, apart from the git server's). */
+		branches: (full: string) => Object.fromEntries(repoOf(full).refs),
+		filesAt: (full: string, branch: string) => { const r = repoOf(full), c = r.commits.get(r.refs.get(branch) ?? ""); return c ? Object.fromEntries(r.trees.get(c.tree) ?? []) : null; },
+		commitAt: (full: string, branch: string) => { const r = repoOf(full); return r.commits.get(r.refs.get(branch) ?? "") ?? null; },
 		close: () => new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); }),
 	};
+	/** Each repository's objects for the Git Data API: main with one commit of a README, made when first asked. */
+	type Commit = { tree: string; parents: string[]; message: string; author: unknown; by: string };
+	const repos = new Map<string, { refs: Map<string, string>; commits: Map<string, Commit>; trees: Map<string, Map<string, string>> }>();
+	const hex = () => randomBytes(20).toString("hex");
+	function repoOf(full: string) {
+		let r = repos.get(full);
+		if (!r) {
+			const tree = hex(), commit = hex();
+			r = { refs: new Map([["main", commit]]), commits: new Map([[commit, { tree, parents: [], message: "first", author: null, by: "" }]]), trees: new Map([[tree, new Map([["README.md", `# ${full}\n`]])]]) };
+			repos.set(full, r);
+		}
+		return r;
+	}
 	const mint = (prefix: string) => { const t = prefix + randomBytes(18).toString("hex"); issued.push(t); return t; };
 	const grant = (login: string) => {
 		const a = mint("ghu_"), r = mint("ghr_"), now = Date.now();
@@ -105,12 +128,52 @@ export async function startGithubFake(o: { clientId: string; secret: string; acc
 		const g = access.get(auth.replace(/^Bearer /, ""));
 		if (!g || g.exp <= Date.now()) return send(res, 401, { message: "Bad credentials" });
 		const a = accounts.get(g.login)!;
+		// GitHub's Git Data API (phase 4), on the repositories this person's installations reach
+		const gd = /^\/repos\/([^/]+)\/([^/]+)\/git\/(.+)$/.exec(u.pathname);
+		if (gd) {
+			const full = `${gd[1]}/${gd[2]}`, what = gd[3]!, r = repoOf(full);
+			if (!reaches(g.login, full)) return send(res, 404, { message: "Not Found" });
+			const writing = req.method !== "GET";
+			if (writing && fake.readOnly) return send(res, 403, { message: "Resource not accessible by integration" });
+			if (writing && fake.noWrite.has(`${g.login} ${full}`)) return send(res, 403, { message: `Permission to ${full} denied` });
+			const b = writing ? JSON.parse((await bodyOf(req)) || "{}") : {};
+			const ref = /^refs?\/heads\/(.+)$/.exec(what)?.[1];
+			if (req.method === "GET" && ref) { const sha = r.refs.get(decodeURIComponent(ref)); return sha ? send(res, 200, { ref: `refs/heads/${ref}`, object: { sha, type: "commit" } }) : send(res, 404, { message: "Not Found" }); }
+			const cm = /^commits\/([0-9a-f]{40})$/.exec(what);
+			if (req.method === "GET" && cm) { const c = r.commits.get(cm[1]!); return c ? send(res, 200, { sha: cm[1], tree: { sha: c.tree }, parents: c.parents.map((sha) => ({ sha })) }) : send(res, 404, { message: "Not Found" }); }
+			if (req.method === "POST" && what === "trees") {
+				const files = new Map(r.trees.get(String(b.base_tree)) ?? []);
+				for (const x of b.tree ?? []) files.set(String(x.path), String(x.content));
+				const sha = hex(); r.trees.set(sha, files);
+				return send(res, 201, { sha });
+			}
+			if (req.method === "POST" && what === "commits") {
+				if (!r.trees.has(String(b.tree))) return send(res, 422, { message: "Tree not found" });
+				const sha = hex(); r.commits.set(sha, { tree: String(b.tree), parents: (b.parents ?? []).map(String), message: String(b.message ?? ""), author: b.author ?? null, by: g.login });
+				return send(res, 201, { sha });
+			}
+			if (req.method === "POST" && what === "refs") {
+				const name = String(b.ref ?? "").replace(/^refs\/heads\//, "");
+				if (r.refs.has(name)) return send(res, 422, { message: "Reference already exists" });
+				r.refs.set(name, String(b.sha)); log.push(`ref ${full} ${name} new`);
+				return send(res, 201, { ref: `refs/heads/${name}`, object: { sha: b.sha } });
+			}
+			if (req.method === "PATCH" && ref) {
+				const name = decodeURIComponent(ref), now = r.refs.get(name);
+				if (!now) return send(res, 422, { message: "Reference does not exist" });
+				if (!b.force && !r.commits.get(String(b.sha))?.parents.includes(now)) return send(res, 422, { message: "Update is not a fast forward" });
+				if (b.force) fake.forced.push(`${full} ${name}`);
+				r.refs.set(name, String(b.sha)); log.push(`ref ${full} ${name} moved`);
+				return send(res, 200, { ref: `refs/heads/${name}`, object: { sha: b.sha } });
+			}
+			return send(res, 404, { message: "Not Found" });
+		}
 		if (req.method === "GET" && u.pathname === "/user") return send(res, 200, { login: a.login, id: a.id });
 		if (req.method === "GET" && u.pathname === "/user/installations") return send(res, 200, { total_count: a.installations.length, installations: a.installations.map((i) => ({ id: i.id })) });
 		const rp = /^\/repos\/([^/]+)\/([^/]+)$/.exec(u.pathname);
 		if (req.method === "GET" && rp) {
 			const repo = a.installations.flatMap((i) => i.repos).find((x) => x.full_name.toLowerCase() === `${rp[1]}/${rp[2]}`.toLowerCase());
-			return repo ? send(res, 200, { full_name: repo.full_name, private: repo.private, default_branch: "main" }) : send(res, 404, { message: "Not Found" });
+			return repo ? send(res, 200, { full_name: repo.full_name, private: repo.private, default_branch: "main", permissions: { pull: true, push: !fake.noWrite.has(`${g.login} ${repo.full_name}`) } }) : send(res, 404, { message: "Not Found" });
 		}
 		const r = /^\/user\/installations\/(\d+)\/repositories$/.exec(u.pathname);
 		if (req.method === "GET" && r) {

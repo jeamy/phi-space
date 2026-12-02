@@ -20,6 +20,7 @@ import { pathToFileURL } from "node:url";
 import { peek } from "phi-spaces";
 import { upgradeWebSocket } from "phi-spaces/ws";
 import { Auth, clear, cookie, cookieOf as cookieIn, loginConfig, page, type LoginConfig, type Who } from "./auth.ts";
+import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
@@ -344,6 +345,14 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				const got = await hub.save(sv[1]!, sv[2]!, { saveId: String(b.id ?? ""), ...(b.name !== undefined ? { name: b.name } : {}), by: who ? who.user.name : "script" });
 				return json(res, "conflict" in got ? 409 : 200, got);
 			}
+			// a task's document onto a forum/ branch of the person's own GitHub repository (hub.githubPush): `preview` first
+			const gp = /^\/api\/rooms\/([^/]+)\/github\/([a-z0-9]{1,40})$/.exec(p);
+			if (gp && req.method === "POST") {
+				if (!ID.test(gp[1]!)) return json(res, 400, { error: "Invalid room id" });
+				if (!who) return json(res, 403, { error: "GitHub needs a sign-in" });
+				const b = await readBody(req, 4_000);
+				return json(res, 200, await hub.githubPush(gp[1]!, gp[2]!, { owner: who.user.userId, by: who.user.name, repo: b.repo, branch: b.branch, folder: b.folder, pushId: b.id, preview: b.preview === true }));
+			}
 			// a note on a file that has no text to read (files.ts FileNote): its members write it
 			const fn = /^\/api\/rooms\/([^/]+)\/filenote$/.exec(p);
 			if (fn && req.method === "POST") { if (!ID.test(fn[1]!)) return json(res, 400, { error: "Invalid room id" }); const b = await readBody(req, 8_000); return json(res, 200, await hub.noteFile(fn[1]!, { path: b.path, text: b.text, by: who ? who.user.name : "script" })); }
@@ -371,6 +380,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				return json(res, 404, { error: "Not found" });
 			}
 			// ---- models and providers, limits: administrators only (providers.ts, settings.ts) ----
+			// the persons of this installation (people.ts): administrators only, names, times and counts
+			if (p === "/api/admin/people" && req.method === "GET") {
+				if (!(await isAdmin(req, who))) return json(res, 403, { error: "Only administrators" });
+				return json(res, 200, await people(conn.space, (id) => !!auth?.isAdminId(id)));
+			}
 			if (p.startsWith("/api/admin/providers") || p === "/api/admin/limits" || p === "/api/admin/sets") {
 				if (!(await isAdmin(req, who))) return json(res, 403, { error: "Only administrators" });
 				const actor = who ? `${who.user.name} (${who.user.userId})` : "script";

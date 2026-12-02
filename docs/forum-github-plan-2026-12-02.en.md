@@ -86,9 +86,46 @@ connection, and the page asks the person to connect again.
 | 2 ✓ | Private repositories as a source: the list in the form, the fetch with the header through the environment, the per-person cache, the access check on each new task | the fake git server refuses without the header; A's private repository is never served from the cache to B, who names the same address; after access is withdrawn a new task is refused and an existing task keeps its commit; the token is not in the bare repository's config or a process's argv. Done (2026-12-02, not deployed): `fetchFor` in `server/github-host.ts` (`GET /repos/<owner>/<name>` with the person's token, then `fetchRemote` with the token as git's `http.extraHeader` from `GIT_CONFIG_*`, into `<cache>/people/<person>`), `repo: { github }` in `hub.createTask` for any signed-in person, `via`/`private` on the PlanSource, the choice under **More** in `client/forum/TaskForm.tsx`; `tests/github.test.ts` (bob names alice's repository and is refused, her cache untouched; a repository taken off on GitHub refuses a new task while the old one reads on; the token in no config file of the cache and no output). Not done: a task made before keeps reading from the sources process's memory after a disconnect until it restarts; after a restart it cannot be fetched again. |
 | 3 | Page and help (DE/EN): the GitHub section, the warning on room visibility, README changelog; deploy on big with the user's word; one real connection by the person themselves with a test repository | the help articles; on big: connect, pick one repository, a task reads it, disconnect |
 
+## 5a. Phase 4: writing to a branch (asked 2026-12-02)
+
+The person wants the models' work committed to their repository: the document as Markdown **and the code with it**.
+The code FORUM has is the scripts a version cites (`script:<id>`, `server/scripts.ts`); saving to the project folder
+already writes the document and, for an accepted version, those scripts into `scripts/` (`hub.#save`). A push writes
+exactly the same files, into a branch of the person's repository, and with them the code files the document holds
+(decision 3 below, taken 2026-12-02): where the brief asks for code, the writers put each file whole in a fenced block
+whose first line names the language and the path, `` ```c file=src/ruler.c `` (`server/checks.ts` `CONVENTIONS`);
+`server/github.ts` `codeFilesIn` takes each such block as a file at that path from the repository's root, the later
+block of a path wins, a path `pushPathProblem` refuses is named in the preview and not written.
+
+- **The App:** Repository → Contents: **Read and write** (the operator changes it on GitHub; every account or
+  organization that installed the App approves the new permission there). Pull requests and Workflows stay off.
+  GitHub then lets a person's token write only where the person may write themselves.
+- **Whose token:** always the person who clicks (the job's owner from the session), never the person a source came by
+  (`via`). Without a connection of their own the push is refused.
+- **Through GitHub's Git Data API, not `git push`:** `GET /repos/{r}` (default branch), the branch's ref or else the
+  default branch's, its commit's tree, `POST git/trees` with `base_tree` and the files' contents, `POST git/commits`
+  with one parent and no author (GitHub names the token's user), then `POST git/refs` for a new branch or
+  `PATCH git/refs/heads/<b>` with `force: false`. No working copy, the token never in git's config or argv, never a
+  force push.
+- **Guards, in the sources process:** the branch matches `forum/<letters, digits, . _ ->` and is never the default
+  branch; paths are relative, without `..`, never under `.github/` (so no workflow is written and the Workflows
+  permission is never needed); at most 200 files and 10 MB together; the person's GitHub quota; a push ID, so a retry
+  is the push already made.
+- **Two steps on the page:** "Nach GitHub" shows the repository, the branch, the files and their sizes; only the
+  second click pushes. The room gets a line naming the commit.
+- **Risk:** a push to any branch can start the repository's own CI (`on: push`) with code the models wrote. The page
+  and the help say so.
+
+| Phase | What | Exit evidence |
+|---|---|---|
+| 4 ✓ | Push the task's document and its cited scripts to a `forum/…` branch of a repository the person's connection reaches, after a preview | against the fake GitHub: a new branch and a second commit on it; bob cannot push with alice's connection; the default branch, `.github/` and `..` are refused; a non-fast-forward is refused; a read-only App gives the message that names the permission; a retry makes no second commit; the token in no entry, log or answer. Done (2026-12-02, not deployed): `push` in `server/github-host.ts`, `githubPush` in `server/hub.ts`, `pushProblem`/`pushBranchOf` in `server/github.ts`, `client/forum/GithubPush.tsx` (**To GitHub** in the plan pane), the help's `help.topic.github#push`; `tests/github.test.ts` (a non-fast-forward is refused by the fake and never forced: `forced` stays empty) |
+
 ## 6. Decisions for the person
 
 1. Under which GitHub account (personal or an organization) the App is registered. The person registers it and
    writes the client secret into big's `.env` themselves.
 2. Whether any member of a room may see what was read from a private repository (as proposed), or whether private
    sources are allowed only in rooms the person is alone in.
+3. Whether models may write implementation files of their own into the branch (beyond the scripts they ran).
+   Decided 2026-12-02: yes, "also other files, such as c, ts": the code files of the document (section 5a), listed
+   in the preview before the commit.

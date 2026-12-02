@@ -7,9 +7,9 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "files" | "table" | "plan" | "panes" | "task" | "brief" | "doclang" | "outline" | "criteria" | "docs"
 	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "guide" | "start" | "stop" | "answer" | "say"
 	| "scriptlanguage" | "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
-	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "roomdefaults"
+	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
-	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
+	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
 	| "ownaccess" | "ownmodels" | "github" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
@@ -51,8 +51,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	github: {
 		text: {
-			de: "Verbinde dein GitHub-Konto. FORUM darf dann die Repositories lesen, die du auf GitHub auswählst, nie in sie schreiben.",
-			en: "Connect your GitHub account. FORUM may then read the repositories you choose on GitHub, never write to them.",
+			de: "Verbinde dein GitHub-Konto. FORUM darf dann die Repositories lesen, die du auf GitHub auswählst, und schreibt nur, wenn du im Raum ein Ergebnis auf einen Branch forum/… schreibst.",
+			en: "Connect your GitHub account. FORUM may then read the repositories you choose on GitHub, and writes only when you put a result onto a branch forum/… in a room.",
 		},
 		article: "help.topic.github", anchor: "overview",
 	},
@@ -427,6 +427,13 @@ export const TIPS: Record<TipId, Tip> = {
 		},
 		article: "help.topic.models_and_providers", anchor: "allowed",
 	},
+	people: {
+		text: {
+			de: "Alle, die sich hier mindestens einmal angemeldet haben, die neuesten zuerst: wann zuerst, die neueste Sitzung, Räume, eigener Modellzugang, GitHub. Keine E-Mail-Adressen und keine Schlüssel.",
+			en: "Everyone who signed in here at least once, newest first: when first, the newest session, rooms, own model access, GitHub. No e-mail addresses and no keys.",
+		},
+		article: "help.topic.operations", anchor: "people",
+	},
 	limits: {
 		text: {
 			de: "Grenzen für alle, innerhalb der Obergrenzen des Betriebs daneben. Leer heißt: die des Betriebs gilt.",
@@ -545,6 +552,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Plan: an implementation plan in numbered phases, held against seven fixed criteria (steps with place and order, dependencies, every phase runnable and checkable, risks and the way back, open decisions, effort). Document: any other text, such as requirements, an architecture or a comparison, without phases, held against three criteria (answers the brief, names its sources, lists open decisions) and your own.",
 		},
 		article: "help.topic.documents", anchor: "kinds",
+	},
+	githubpush: {
+		text: {
+			de: "Schreibt das Dokument (und bei einer angenommenen Fassung die Skripte, die es zitiert) als einen Commit auf einen Branch forum/… deines Repositories, mit deiner GitHub-Verbindung. Erst die Vorschau, dann der Commit; nie auf den Hauptbranch, nie mit Force, nie unter .github/.",
+			en: "Writes the document (and for an accepted version the scripts it cites) as one commit onto a branch forum/… of your repository, with your GitHub connection. The preview first, then the commit; never the main branch, never forced, never under .github/.",
+		},
+		article: "help.topic.github", anchor: "push",
 	},
 	docname: {
 		text: {

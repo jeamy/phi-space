@@ -21,7 +21,7 @@ import { addRef, citedLinks, citesOf, decideRef, proposeRefs, refsOf, refsOfTask
 import { askScript, codeProblem, pythonOff, pythonProblem, scriptFile, scriptFileName, scriptIdOf, scriptLimits, pruneScriptRuns, scriptRunOf, scriptRunsOf, scriptsIn, MAX_CITED_SCRIPTS, scriptsOn, SCRIPTS_BLOCK, type PythonOff, type ScriptRun, type ScriptSaved } from "./scripts.ts";
 import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
-import { GITHUB_REPO } from "./github.ts";
+import { askGithub, codeFilesIn, GITHUB_REPO, PUSH_BRANCH, pushBranchOf, pushPathProblem, pushProblem, type GithubPush, type PushOrder } from "./github.ts";
 import { remoteLimits } from "./remote.ts";
 import { checkDocs, docsPack, indexHash, readable, type IndexEntry, type PlanSource } from "./sources.ts";
 import { agentOf, askFiles, fileNotes, saveName, savesOf, type ConflictAnswer, type PlanSave, PICTURE_TYPES, saveFileNote, UPLOAD, uploadName, type UploadAnswer, type UploadDone, checkFolder, filesInfo, filesWaitMs, folderName, readLink, saveLink, type CheckAnswer, type FilesInfo, type RoomLink } from "./files.ts";
@@ -1111,6 +1111,53 @@ export class ForumHub {
 		const not = done.filter((d) => !d.fileVersion);
 		if (not.length) await systemLine(this.host, null, this.#ttl, s.id, `Not saved beside ${path}: ${not.map((d) => `${d.path} (${d.conflict ? `${d.conflict} in the workspace` : d.error})`).join("; ").slice(0, 400)}`);
 		return { ...got, scripts: done };
+	}
+
+	/** A task's document onto a branch of the person's GitHub repository (docs/forum-github-plan-2026-12-02.en.md,
+	 *  phase 4): the files a save writes (the document, and for an accepted version the scripts it cites, scripts.ts),
+	 *  under `folder`. `preview`: what would be pushed, nothing pushed. Done with the token of `owner`, the person
+	 *  asking, never of whoever named a source; a retry with the same `pushId` is the push already made. */
+	async githubPush(id: string, blockId: string, o: { owner: string; by: string; repo: unknown; branch?: unknown; folder?: unknown; pushId: unknown; preview?: boolean }): Promise<{ preview: { repo: string; branch: string; files: Array<{ path: string; bytes: number; code?: true }>; skipped: string[]; version: number; accepted: boolean } } | { push: GithubPush; again: boolean }> {
+		const s = await this.session(id);
+		const pushId = String(o.pushId ?? "");
+		if (!/^[a-zA-Z0-9_-]{8,40}$/.test(pushId)) throw new Error("A push needs an ID of 8 to 40 letters and digits");
+		const done = (await this.host.readAll({ type: "GithubPush", fields: { session: s.id, pushId } }, { limit: 1 }))[0]?.fields as unknown as GithubPush | undefined;
+		if (done && !o.preview) return { push: done, again: true };
+		const tasks = await this.#tasks(s.id), at = tasks.findIndex((t) => t.blockId === blockId);
+		if (at < 0) throw new Error("No such task in this room");
+		const repo = String(o.repo ?? "").trim();
+		if (!GITHUB_REPO.test(repo)) throw new Error("A GitHub repository is named owner/name");
+		const base = tasks[at]!.name ?? (at === 0 ? "plan" : `document-${at + 1}`);
+		const branch = String(o.branch ?? "").trim() || pushBranchOf(base);
+		if (!PUSH_BRANCH.test(branch)) throw new Error("FORUM writes only to a branch forum/<name> (small letters, digits, . _ -)");
+		// the folder in the repository: forum/ unless the person names another ("" is the repository's root)
+		const folder = (o.folder === undefined ? "forum" : String(o.folder)).trim().replace(/^\/+|\/+$/g, "");
+		if (folder && pushPathProblem(folder)) throw new Error(`${folder}: not a folder in the repository`);
+		const x = await exportPlan(this.host, s.id, blockId, { shown: await this.#tableOf(s.id, blockId), unaccepted: await this.#unaccepted(s.id, blockId) });
+		if (!x) throw new Error("The task has no document yet");
+		const at_ = (name: string) => [folder, name].filter(Boolean).join("/");
+		const files = [{ path: at_(`${base}.md`), text: x.markdown }];
+		// the scripts an accepted version cites go beside it, as a save writes them into the project folder
+		if (x.chosen.accept) {
+			const cited = (await Promise.all(scriptsIn(x.markdown).slice(0, MAX_CITED_SCRIPTS).map((sid) => scriptRunOf(this.host, s.id, sid)))).filter((r): r is ScriptRun => !!r);
+			for (const r of cited) files.push({ path: at_(`scripts/${scriptFileName(r)}`), text: scriptFile(r, `${base}.md version ${x.chosen.version}`) });
+		}
+		// the code the document carries as whole files (```c file=src/ruler.c), at their paths from the repository's top
+		const code = codeFilesIn(x.plan), taken = new Set(files.map((f) => f.path));
+		const codeFiles = code.files.filter((f) => !taken.has(f.path));
+		files.push(...codeFiles);
+		const order: PushOrder = { repo, branch, message: `${base}: version ${x.chosen.version}${x.chosen.accept ? ", accepted" : ", not accepted"}\n\nWritten in FORUM, room ${id}.`, files };
+		const bad = pushProblem(order);
+		if (bad) throw new Error(bad);
+		if (o.preview) return { preview: { repo, branch, files: files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.text, "utf8"), ...(codeFiles.includes(f) ? { code: true as const } : {}) })), skipped: code.skipped, version: x.chosen.version, accepted: !!x.chosen.accept } };
+		if (!this.#allow(s, "push", 10)) throw new Error("Too many pushes, slow down");
+		const r = await askGithub(this.host, o.owner, "push", undefined, order);
+		if (!r.ok || !r.pushed) throw new Error(r.error ?? "GitHub did not take the push");
+		const push: GithubPush = { session: s.id, blockId, pushId, by: o.by, files: files.length, bytes: files.reduce((n, f) => n + Buffer.byteLength(f.text, "utf8"), 0), ts: Date.now(), ...r.pushed };
+		await this.host.write({ type: "GithubPush", fields: push as never }, null, this.#ttl);
+		await systemLine(this.host, null, this.#ttl, s.id, `${o.by} pushed ${base}.md (version ${x.chosen.version})${files.length > 1 ? ` and ${files.length - 1} file${files.length > 2 ? "s" : ""}` : ""} to ${r.pushed.repo}, branch ${r.pushed.branch} (commit ${r.pushed.commit.slice(0, 7)})`);
+		this.push(s);
+		return { push, again: false };
 	}
 
 	/** One file written into the project folder through the room's agent under `saveId` (a retry is the save already

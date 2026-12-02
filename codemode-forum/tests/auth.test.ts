@@ -129,6 +129,19 @@ test("administrators by identity; the admin password only from scripts", async (
 		assert.equal((await ada.request("GET", "/api/admin/providers")).status, 200);
 		assert.equal((await ada.post("/api/admin/limits", { perMin: 5 })).json.effective.perMin, 5);
 		assert.match((await ada.post("/api/admin/limits", { perMin: 100_000 })).json.error, /above the operator's ceiling/);
+		// the persons who signed in: administrators only, names, times and counts, no session key or address
+		assert.equal((await lea.request("GET", "/api/admin/people")).status, 403);
+		const me = async (b: Browser) => (await b.request("GET", "/api/me")).json.user.id as string;
+		const [adaId, leaId] = [await me(ada), await me(lea)];
+		const ownsOf = async (id: string) => ((await ada.request("GET", "/api/admin/people")).json.people as Array<{ userId: string; owns: number }>).find((x) => x.userId === id)?.owns ?? 0;
+		const before = await ownsOf(leaId);
+		assert.equal((await lea.post("/api/rooms", { room: `leas-${process.pid}` })).status, 200);
+		const ppl = (await ada.request("GET", "/api/admin/people")).json;
+		assert.ok(ppl.total >= 2);
+		const rows = ppl.people as Array<{ userId: string; admin: boolean; owns: number; last: number | null; first: number }>;
+		assert.deepEqual([rows.find((x) => x.userId === adaId)?.admin, rows.find((x) => x.userId === leaId)?.admin, rows.find((x) => x.userId === leaId)?.owns], [true, false, before + 1]);
+		assert.ok(rows.every((x) => x.first > 0 && (x.last === null || x.last >= x.first)));
+		assert.doesNotMatch(JSON.stringify(ppl), /key|csrf|issuer|subject|@/i);
 		assert.equal((await lea.post("/api/admin/login", { password: "pw-for-scripts" })).status, 404, "no browser login with the password");
 		// a script: the password as x-admin-token, without a session
 		const script = new Browser(srv.url);
