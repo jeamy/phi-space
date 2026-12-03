@@ -1,7 +1,7 @@
 # Contract of the MCP layer (`phi-spaces/mcp`)
 
-- Date: 2026-12-03, phase 0 of [the MCP plan](mcp-plan-2026-12-03.en.md). Nothing of it is built yet; each later phase
-  builds its part and keeps this document true. No compatibility promise before FILES offers MCP on big.
+- Date: 2026-12-03, phase 0 of [the MCP plan](mcp-plan-2026-12-03.en.md); phases 1 and 2 are built (sections 1 to 6),
+  each later phase builds its part and keeps this document true. No compatibility promise before FILES offers MCP on big.
 - Template: `@werk1/w1-system-mcp` (W1_SYSTEM, commit b9e53f2), its contract `docs/contracts/mcp-contract.md`. Where
   this contract says "as the template", the template's rule holds unchanged; every deviation is named.
 - Specification: MCP 2026-07-28 and 2025-11-25 (modelcontextprotocol.io/specification/…, read on 2026-12-03:
@@ -44,6 +44,36 @@ small adapter in FILES) bind the same functions. `tsc` covers them with the core
 
 `phi-spaces/mcp/stdio` values: `runStdio`; types: `StdioOptions`.
 
+`phi-spaces/mcp/auth` values: `ACCESS_TOKEN_TOLERANCE`, `ACCESS_TOKEN_TYPE`, `addressBlocked`, `afterSignIn`,
+`afterSignOut`, `ASSERTION_ALGS`, `ASSERTION_MAX_SECONDS`, `ASSERTION_TYPE`, `authenticateClient`,
+`authorizationServerMetadata`, `authorize`, `bearerToken`, `canonicalOrigin`, `canonicalResource`, `checkAccess`,
+`checkCimdDocument`, `checkFetchUrl`, `CIMD_MIN_CACHE`, `cimdCacheUntil`, `CLIENT_AUTH_METHODS`, `clientAllowed`,
+`ClientAuthError`, `ClientError`, `CLOCK_TOLERANCE`, `connections`, `consent`, `DCR_MAX_BYTES`, `DCR_PREFIX`,
+`DEFAULT_LIFETIMES`, `DEFAULT_REPLAY_RING`, `dnsResolver`, `emit`, `FETCH_DEFAULTS`, `hashValue`, `httpsTransport`,
+`isAdmissibleRedirect`, `isCimdClientId`, `isLoopback`, `issueAccessToken`, `jwks`, `KNOWN_CLIENTS`, `knownClient`,
+`markClientUsed`, `MCP_ENTRY_TYPES`, `mcpAuthConfig`, `McpAuthConfigError`, `metadataResponses`, `newSigningJwk`,
+`OAUTH_PATHS`, `open`, `parkCookieName`, `parkIdFromNext`, `protectedResourceMetadata`, `protectedResourceMetadataUrl`,
+`publicJwk`, `randomValue`, `readAccessToken`, `readForm`, `redirectMatches`, `register`, `registerRequest`,
+`resolveClient`, `RESUME_PATH`, `resume`, `REVOCATION_REASONS`, `REVOKE_REASONS`, `revokeClientGrants`,
+`revokeConnection`, `revokeConnectionAsAdmin`, `revokeRequest`, `safeFetch`, `SafeFetchError`, `safeFetchJson`,
+`safeLookup`, `scopesFromRequest`, `seal`, `slugFor`, `spaceAuthStore`, `TOKEN_MAX_BYTES`, `TokenError`,
+`tokenRequest`, `UPSTREAM_INTERVAL`, `UPSTREAM_OUTAGE_GRACE`, `UPSTREAM_OUTAGE_PAUSE`, `upstreamChecker`,
+`USE_WRITE_EVERY`, `weakerMethod`, `wwwAuthenticate`.
+
+`phi-spaces/mcp/auth` types: `AccessTokenClaims`, `AccessTokenContent`, `AuthorizeDeps`, `AuthorizePageError`,
+`AuthorizeResult`, `BearerError`, `ClientAuthMethod`, `ClientAuthReason`, `ClientDeps`, `ClientErrorReason`,
+`ClientKind`, `ClientMetadata`, `CodeKind`, `Connection`, `ConsentView`, `EventHook`, `EventWithoutTime`,
+`FetchReason`, `GrantStatus`, `InstanceSettings`, `Jwk`, `KnownClient`, `Lifetimes`, `McpAccount`, `McpAccounts`,
+`McpAuthConfig`, `McpAuthConfigInput`, `McpAuthEvent`, `McpAuthEventType`, `McpAuthStore`, `McpClientEntry`,
+`McpCodeEntry`, `McpGrantEntry`, `NewGrant`, `ParkedSignIn`, `RefreshHit`, `ResolvedAddress`, `Resolver`,
+`SafeFetchOptions`, `SafeFetchResult`, `ScopeContract`, `Sealed`, `SealingKey`, `SignInResult`, `SigningKey`,
+`SpaceAuthStoreOptions`, `TokenDeps`, `Transport`, `TransportResponse`, `UpstreamAccess`, `UpstreamAnswer`,
+`UpstreamChecker`, `UpstreamCheckerOptions`, `UpstreamResult`, `VerifyDeps`, `VerifyReason`, `VerifyResult`.
+
+`phi-spaces/mcp/testing` values: `storeContractTests`; types: `StoreContractOptions`.
+
+Times in entries, events and results are epoch milliseconds (the template's `Date`), so every entry is plain JSON.
+
 Names are English. The table maps the template's main names:
 
 | Template | Here |
@@ -52,8 +82,11 @@ Names are English. The table maps the template's main names:
 | `McpKontext`, `quelle`, `nurLesen`, `KontextFuer` | `McpContext`, `source`, `readOnly`, `ContextFor` |
 | `pruefeWerkzeuge`, `annotationenVon`, `wirksameScopes`, `erlaubt`, `WerkzeugFehler` | `checkTools`, `annotationsOf`, `effectiveScopes`, `allowed`, `ToolError` |
 | `createMcpHandler`, `seite`, `mcpErgebnis`, `bildInhalt`, `rateLimitImSpeicher`, `ERGEBNIS_MAX_TOKEN` | `mcpHandler`, `page`, `mcpResult`, `imageContent`, `memoryRateLimit`, `RESULT_MAX_TOKENS` |
-| `mcpAuthKonfiguration`, `McpAuthStore`, `McpKontoAdapter`, `InstanzEinstellungen` | `mcpAuthConfig`, `McpAuthStore`, `McpAccounts`, `InstanceSettings` |
-| `zugriffPruefen`, `tokenAnfrage`, `autorisieren`, `zustimmen`, `upstreamPruefer`, `storeVertragstests` | `checkAccess`, `tokenRequest`, `authorize`, `consent`, `upstreamChecker`, `storeContractTests` |
+| `mcpAuthKonfiguration`, `McpAuthStore`, `McpKontoAdapter` (`ausSitzung`, `nachSub`), `InstanzEinstellungen` | `mcpAuthConfig`, `McpAuthStore`, `McpAccounts` (`fromSession`, `bySub`), `InstanceSettings` |
+| `zugriffPruefen`, `tokenAnfrage`, `autorisieren`, `fortsetzen`, `zustimmen`, `anmeldungUebernehmen`, `registrierenAnfrage`, `widerrufAnfrage` | `checkAccess`, `tokenRequest`, `authorize`, `resume`, `consent`, `afterSignIn`, `registerRequest`, `revokeRequest` |
+| `verbindungen`, `verbindungWiderrufen(AlsAdmin)`, `abmeldungUebernehmen`, `clientGrantsWiderrufen` | `connections`, `revokeConnection(AsAdmin)`, `afterSignOut`, `revokeClientGrants` |
+| `upstreamPruefer` (`rolleGilt`, `ausfallFrist`, `ausfallPause`), `storeVertragstests`, `melden` | `upstreamChecker` (`roleHolds`, `outageGrace`, `outagePause`), `storeContractTests`, `emit` |
+| results `fehlerseite`, `redirect`, `anmelden`, `zustimmung`; upstream `ok`, `entzogen`, `ausfall`, `ausfall-gesperrt` | `errorPage`, `redirect`, `signIn`, `consentView`; `ok`, `revoked`, `outage`, `outage-blocked` |
 
 ## 2. Tool contract
 
@@ -235,14 +268,21 @@ As the template's `./auth` in behaviour; the differences:
   token in a query or body.
 - **Step-up.** `insufficient_scope` names the missing scope and the granted scopes it does not include: the 2025-11-25
   rule; 2026-07-28 allows it (a server is "not required" to include them).
-- **Accounts.** `McpAccounts`: `fromSession(request)` (the application's signed-in person or `null`) and `bySub(sub)`.
+- **Accounts.** `McpAccounts`: `fromSession(request)` (the application's signed-in person or `null`) and `bySub(sub)`;
+  an `McpAccount` is `{ id, sub, name?, active }` (no e-mail: the consent page shows the name only).
+- **Upstream token.** By default a grant needs the provider's refresh token (`offline_access`), as the template.
+  `requireUpstream: false` in the dependencies of `authorize`, `resume`, `consent` and `tokenRequest` makes grants
+  without it, for a sign-in without a provider (FILES' password sign-in); such grants are then not checked upstream, so
+  an application that switches it off passes no `upstreamCheck`.
+- **Consent form.** `consent` checks cookie binding, person and client, not a CSRF token: the application checks its
+  own CSRF protection before it calls `consent`.
 - **Instance settings.** `InstanceSettings`: `mcpOn`, `allowedClients`, `otherCimdClients`, `dcrOn` (default off),
   `readOnly`, `allowedOrigins`.
 - **Upstream check.** `upstreamChecker({ config, store, refresh, roleHolds, interval = 900, outageGrace = 3600,
   outagePause = 60 })` as the template; `refresh` is the application's refresh against phi-idp (`offline_access`),
   mapped to `{ kind: "ok", refreshToken, claims } | { kind: "revoked", reason } | { kind: "outage", reason,
   refreshToken? }`.
-- **Events.** `event(e)` with `type`, `time` and ids only (`clientId`, `grantId`, `sub`), reasons and scopes; never
+- **Events.** `event(e)` with `type`, `time` (epoch ms), `reason` where the template says `grund`, and ids only (`clientId`, `grantId`, `sub`), reasons and scopes; never
   tokens, codes, secrets, assertions, cookies, park ids or upstream tokens. Types as the template: `client.registered`,
   `grant.created`, `grant.extended`, `grant.revoked`, `refresh.replay`, `code.replay`, `cimd.rejected`, `dcr.rejected`,
   `upstream.revoked`, `upstream.failed`, `ratelimit.hit`, `authorize.rejected`, `token.rejected`, `access.rejected`,
@@ -252,33 +292,43 @@ As the template's `./auth` in behaviour; the differences:
 
 ## 6. Store (`McpAuthStore`)
 
-The interface is the template's, with English names; every method is atomic:
+The interface is the template's, with English names; every method is atomic, and expired entries count as absent:
 
 | Method | Semantics |
 | --- | --- |
-| `clientGet`, `clientPut`, `clientUsed` | the cached CIMD document or the DCR registration; `clientUsed` only touches the last use and the DCR expiry |
-| `codeCreate` | `false` when the hash exists |
-| `codeConsume(kind, hash, now)` | exactly one of parallel callers gets the entry (kinds `parked`, `code`, `jti`) |
-| `codeGet`, `codeConsumedGet`, `codeSetGrant`, `parkedSignIn` | as the template; `parkedSignIn` replaces person, `sub` and upstream token together |
-| `grantCreate`, `grantGet`, `grantByRefresh` | `grantByRefresh` also returns revoked and expired grants (replay detection) |
-| `grantRotate(id, fromHash, version, toHash, now)` | conditional on the current hash and version; the old hash goes into the ring of the last `replayRing`; the only method that changes them |
-| `grantRevoke`, `grantsRevokeFor({ person } \| { clientId })`, `grantUsed`, `upstreamSet` | `upstreamSet` only on active grants |
-| `afterRestore()` | revoke every grant, delete every code |
+| `clientGet(clientId, now)`, `clientPut(entry)`, `clientUsed(clientId, now, expires?)` | the cached CIMD document or the DCR registration; `clientPut` replaces by `clientId`; `clientUsed` only touches `lastUsed` and the DCR expiry, and never revives an expired entry |
+| `codeCreate(entry)` | `false` when the hash exists (used or not) |
+| `codeConsume(kind, hash, now)` | exactly one of parallel callers gets the entry (kinds `parked`, `code`, `jti`); it stays as used for the replay check |
+| `codeGet`, `codeConsumedGet(kind, hash, now)`, `codeSetGrant(hash, grant)`, `parkedSignIn(hash, signIn, now)` | as the template; `parkedSignIn` replaces person, `sub` and upstream token together |
+| `grantCreate(newGrant)`, `grantGet(id)`, `grantByRefresh(hash)` | `grantByRefresh` also returns revoked and expired grants (replay detection): `{ kind: "current" \| "used", grant }` |
+| `grantRotate(id, { refreshHash, version }, { refreshHash, now, idleExpires }, ring)` | conditional on the current hash and version and an active grant; the old hash goes first into the ring, cut to `ring`; the only method that changes hash and version |
+| `grantRevoke(id, reason, now)`, `grantsRevokeFor({ sub } \| { clientId }, reason, now)`, `grantUsed(id, now, idleExpires)`, `upstreamSet(id, upstream)`, `grantsList({ person?, clientId? })` | `upstreamSet` and `grantUsed` only on active grants; the list holds active grants |
+| `afterRestore(now)` | revoke every grant, delete every code; returns both counts |
+
+Unknown or malformed ids and hashes give `null` or `false`, never an exception.
 
 `storeContractTests(factory, { name? })` (`phi-spaces/mcp/testing`) holds the cases of the template's
 `storeVertragstests`: single consumption of codes and `jti` under parallel calls, unique creation, conditional rotation
 with exactly one winner, the bounded replay ring, revocation racing rotation, revocation per person and per client,
 restore, client use and expiry, parked sign-in, every grant field round-tripped, unknown or malformed ids
-(`null`/`false`, never an exception).
+(`null`/`false`, never an exception), and reads interleaved with rotations and last-use writes never missing the grant.
 
 Two implementations (correction of plan decision D4, see below):
 
-- **`spaceAuthStore(space, { lease })`** in `phi-spaces/mcp/auth`, over any `SpaceLike`: entry types `McpClient`
-  (unique `clientId`), `McpCode` (unique `kind` and `hash`; consumed by `takeIfExists`, so exactly one caller gets it;
-  a consumed code is written back as `McpCodeUsed` for the replay check until its lifetime ends), `McpGrant` (unique
-  `id`, and unique `refreshHash`); `grantRotate` takes the grant by `{ id, refreshHash, version }` and writes the new one
-  in one transaction, so of two rotations one finds nothing to take. FORUM uses it on its Space; the types are not
-  room-scoped and stay out of `sealed-space.ts` `PLAIN`.
+- **`spaceAuthStore(space, { lockWaitMs, txnLeaseMs, leaseSlackMs, clock })`** in `phi-spaces/mcp/auth`, over any
+  `SpaceLike` (`MCP_ENTRY_TYPES`): `McpClient` (unique `clientId`), `McpCode` (unique `hash`, a field `used`; consumed
+  by taking the entry with `used: false` in a transaction and writing it back with `used: true`, so exactly one caller
+  gets it and the replay check finds it until its lifetime ends), `McpGrant` (unique `id`; `refreshHash`, `version`,
+  `status`, `sub`, `person` and `clientId` as fields to match); `grantRotate` takes the grant by `{ id, refreshHash,
+  version, status: "active" }` and writes the new one in one transaction, so of two rotations one finds nothing to take;
+  a revocation waits for a rotation that holds the grant (`lockWaitMs`) and then revokes its result, and a read waits
+  while another transaction holds a match, so a call during a rotation or a last-use write never misses its grant.
+  `McpRefreshUsed` (unique `hash`, the `grant`) indexes the ring: the rotation writes the old hash and takes the ones
+  that leave the ring in its transaction, so a used refresh token is found by two matches, never by a scan. Every
+  entry has a lease of its own expiry plus `leaseSlackMs` (a day), so the Space drops what nobody needs. Held to
+  `storeContractTests` on a PhiSpaces and over RemoteSpace, also against the Rust server (`test/test-mcp-store.test.ts`
+  with `PHI_SPACES_SERVER_CMD`). FORUM uses it on its Space; the types are not room-scoped and stay out of
+  `sealed-space.ts` `PLAIN`.
 - **FILES' own store** in its deployment state (`spaces-files/server/deployment.ts`, plain SQLite with its standby),
   not a Space: three tables with the same semantics, conditional `UPDATE … WHERE` for consumption and rotation, held to
   the same `storeContractTests`.
@@ -302,13 +352,19 @@ Two implementations (correction of plan decision D4, see below):
   is therefore a second implementation of `McpAuthStore` there (section 6), which the standby replicates with the rest
   of the deployment state. The decision itself stands: the MCP entries live with the session layer, not in a tenant
   Space.
+- **Phase 2.** No `jose`: access tokens, the JWKS and the client assertions are checked with `node:crypto` (crypto.ts);
+  sealing is AES-256-GCM in the format of section 5, the kid bound as additional data. The neutral user agent is
+  `phi-spaces-mcp/0.1`. `requireUpstream` (section 5) is new. The store keeps the template's semantics with epoch
+  milliseconds and `grantsRevokeFor` in place of `grantsWiderrufenVon`/`grantsWiderrufenFuerClient`; reads wait
+  for entries another transaction holds (the template's MongoDB updates are single documents and never hide one).
 - **Protocol (phase 1).** The 2026-07-28 rules of 3.2 (`server/discover`, `_meta`, the header checks, `-32020`,
   `-32022`, `404` for unknown methods) come from the specification, not from the template, which left them to the SDK.
   Phase 1 tests them with requests written from the specification's examples.
 
 ## 9. Checks
 
-- `test/test-mcp-contract.test.ts` (phase 1, extended in phase 2) holds the export lists of section 1 equal to the code,
-  as the template's `tests/contract.test.ts` does.
+- `test/test-mcp-contract.test.ts` holds the export lists of section 1 equal to the code, as the template's
+  `tests/contract.test.ts` does; `test/test-mcp-auth.test.ts` holds section 5 (after the template's cases, with a fake
+  network and the CIMD fixtures) and `test/test-mcp-store.test.ts` section 6.
 - `checks/layering.mjs` holds the layer free of application names; `checks/durable-imports.mjs` and
   `checks/package-imports.mjs` apply as to every subpath.

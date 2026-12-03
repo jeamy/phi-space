@@ -25,8 +25,20 @@ test("the values of phi-spaces/mcp/stdio are the contract's", async () => {
 	assert.deepEqual(Object.keys(m).sort(), listed("`phi-spaces/mcp/stdio` values:"));
 });
 
-test("the package exports the subpaths of phase 1", () => {
+test("the values of phi-spaces/mcp/auth are the contract's", async () => {
+	const m = await import("../src/mcp/auth/index.ts");
+	assert.deepEqual(Object.keys(m).sort(), listed("`phi-spaces/mcp/auth` values:"));
+});
+
+test("the values of phi-spaces/mcp/testing are the contract's", async () => {
+	const m = await import("../src/mcp/testing.ts");
+	assert.deepEqual(Object.keys(m).sort(), listed("`phi-spaces/mcp/testing` values:"));
+});
+
+test("the package exports the subpaths of phases 1 and 2", () => {
 	const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { exports: Record<string, string> };
 	assert.equal(pkg.exports["./mcp"], "./src/mcp/index.ts");
 	assert.equal(pkg.exports["./mcp/stdio"], "./src/mcp/stdio.ts");
+	assert.equal(pkg.exports["./mcp/auth"], "./src/mcp/auth/index.ts");
+	assert.equal(pkg.exports["./mcp/testing"], "./src/mcp/testing.ts");
 });
