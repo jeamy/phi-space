@@ -482,8 +482,11 @@ operator audit.
 connect at `<origin>/api/mcp` (docs/mcp-plan-2026-12-03.en.md, phase 3). It needs the OpenID provider: an MCP sign-in
 asks it for `offline_access`, which the client of FILES must be allowed (check that the provider's discovery document
 lists it in `scopes_supported`; Keycloak's realms offer it as an optional scope unless changed), and the provider's
-refresh token is checked every 15 minutes; a sign-out or a blocked account there ends
-the connection at that check. A password-only FILES offers no MCP (the start is refused).
+refresh token is checked every 15 minutes; a disabled account or its offline access revoked there
+(Keycloak: the person's account console under "Applications", or the user's "Consents" in the admin console) ends the
+connection at that check. An ordinary sign-out at Keycloak does not: offline sessions outlive it. A user needs the
+realm role `offline_access` (in `default-roles-phi`, which registered users get; users of an imported realm file only
+when it names the role, as `idp/realm/phi.json` does for `dev` since 2026-12-03). A password-only FILES offers no MCP (the start is refused).
 
 - A person connects on the consent page and chooses folders they own; the connection is an agent of the host `@mcp`
   with `viewer` or `editor` there, listed among the tenant's actors as `mcp-…`. `/connections` shows a person's

@@ -57,7 +57,9 @@ export function fetchJson(url: string, o: { form?: Record<string, string>; ca?: 
 			res.on("end", () => {
 				let j: unknown;
 				try { j = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { reject(new OidcError(`the issuer answered ${res.statusCode} without JSON`)); return; }
-				if (res.statusCode !== 200 || typeof j !== "object" || j === null || Array.isArray(j)) { reject(new OidcError(`the issuer answered ${res.statusCode}`)); return; }
+				// the OAuth error code only (never its description, which may echo what was sent)
+				const code = typeof j === "object" && j !== null && typeof (j as { error?: unknown }).error === "string" && /^[a-z_]{1,64}$/.test((j as { error: string }).error) ? ` (${(j as { error: string }).error})` : "";
+				if (res.statusCode !== 200 || typeof j !== "object" || j === null || Array.isArray(j)) { reject(new OidcError(`the issuer answered ${res.statusCode}${code}`)); return; }
 				resolve(j as Record<string, unknown>);
 			});
 		});

@@ -54,6 +54,20 @@ sign-in, sign out, sign in):
 - `KC_HOSTNAME` takes the whole public address; with plain HTTP on loopback `KC_HTTP_ENABLED=true` is needed.
 - The first start takes about half a minute before the realm answers (the import runs after "started").
 
+## Offline access for MCP (tried on 2026-12-03)
+
+An MCP connection of spaces-files (docs/mcp-plan-2026-12-03.en.md, phase 3) signs in with `openid offline_access`
+and checks the refresh token every 15 minutes. Walked through without a browser against this Keycloak: the sign-in,
+the consent, a tool call, a refresh checked at Keycloak, and the user's consent for `spaces-files` deleted through the
+admin API, after which the next refresh is refused and the connection revoked.
+
+- The client `spaces-files` offers `offline_access` as an optional scope (a realm's default); the user needs the realm
+  role `offline_access`, which `default-roles-phi` holds. Registered users get it; a user of the imported realm file
+  only when the file names it: without it Keycloak answers `not_allowed`. `realm/phi.json` gives `dev` the role since
+  2026-12-03; a realm imported earlier needs it once (admin console: Users, dev, Role mapping, `default-roles-phi`).
+- An ordinary sign-out does not end offline sessions; disabling the user or revoking its offline access (account
+  console "Applications", admin console "Consents") does.
+
 ## On the LAN
 
 For a test from another device, or from a browser that does not reach this machine's loopback, the forum and
