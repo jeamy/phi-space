@@ -21,7 +21,8 @@ import https from "node:https";
 import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import { ROOT } from "./env.ts";
-import type { OidcClient, Pending, Verified } from "./oidc.ts";
+import { filesMcp, RESUME_NEXT, type FilesMcp, type McpOptions } from "./mcp.ts";
+import type { OidcClient, Pending, Verified, VerifiedWithRefresh } from "./oidc.ts";
 import { Attempts, checkUsername, LOCAL_ISSUER, verifyPassword } from "./passwords.ts";
 import type { FilesService } from "./service.ts";
 import { ADMIN_OPS, base64Chars, CONSENT_OPS, FILE_OPS, isObj, RECOVERY_OPS, runOp, wireError } from "./wire.ts";
@@ -41,6 +42,8 @@ export type HttpOptions = {
 	maxInflight?: number;
 	/** How long a started login may take (default 10 minutes). */
 	loginTtlMs?: number;
+	/** MCP for AI clients (server/mcp.ts): only with an OpenID provider, whose refresh token the connection checks. */
+	mcp?: Omit<McpOptions, "origin" | "oidc" | "now">;
 	now?: () => number;
 };
 
@@ -79,8 +82,9 @@ const PAGE_HEADERS = {
 	"cross-origin-opener-policy": "same-origin",
 };
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
-/** Where a sign-in may return to besides the page: the consent page with its question, on this origin only. */
-const nextOf = (v: unknown): string | null => typeof v === "string" && v.length <= 2048 && /^\/link(\?[^\s\\#]*)?$/.test(v) ? v : null;
+/** Where a sign-in may return to besides the page: the consent page with its question, or the resume of an MCP
+ *  connection's request, on this origin only. */
+const nextOf = (v: unknown): string | null => typeof v === "string" && v.length <= 2048 && (/^\/link(\?[^\s\\#]*)?$/.test(v) || RESUME_NEXT.test(v)) ? v : null;
 
 function cookies(h: string | undefined): Map<string, string> {
 	const m = new Map<string, string>();
@@ -111,10 +115,13 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	const FORM_MAX = 8 * 1024;
 	const csrfKey = randomBytes(32);
 	const csrfFor = (handle: string) => createHmac("sha256", csrfKey).update(handle).digest("base64url");
+	if (o.mcp && !o.oidc) throw new Error("MCP needs an OpenID provider: a connection is checked against its refresh token");
+	const mcp: FilesMcp | null = o.mcp && o.oidc ? filesMcp(svc, { ...o.mcp, origin, oidc: o.oidc, ...(o.now ? { now: o.now } : {}) }) : null;
 	// logins under way, by state; the browser that started one holds its binding in a cookie
 	const logins = new Map<string, { pending: Pending; binding: string; tenant: string | null; recovery: boolean; next: string | null; exp: number }>();
-	// verified identities choosing among several tenants, by the token in their cookie
-	const choices = new Map<string, { who: Verified; tenants: string[]; next: string | null; exp: number }>();
+	// verified identities choosing among several tenants, by the token in their cookie (an MCP sign-in keeps the
+	// provider's refresh token here until the choice, in memory only)
+	const choices = new Map<string, { who: VerifiedWithRefresh; tenants: string[]; next: string | null; exp: number }>();
 	const prune = <V extends { exp: number }>(m: Map<string, V>) => {
 		const t = now();
 		for (const [k, v] of m) if (v.exp <= t) m.delete(k);
@@ -155,8 +162,11 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	};
 
 	/** Logs the verified identity into `tenant` with a fresh handle, ending the browser's previous session. */
-	const enter = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string, next: string | null) => {
-		const r = await svc.login(tenant, "user", who);
+	const enter = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: VerifiedWithRefresh, tenant: string, next: string | null, req?: import("node:http").IncomingMessage) => {
+		const r = await svc.login(tenant, "user", { issuer: who.issuer, subject: who.subject });
+		// an MCP connection's request waits for this person: hand over the person and the provider's refresh token
+		// (the park cookie of the browser that started it decides, phi-spaces/mcp/auth afterSignIn)
+		if (mcp && next !== null && RESUME_NEXT.test(next) && req) await mcp.afterSignIn(next, toRequest(req, null), tenant, r.actor.actorId, who.refreshToken);
 		const old = jar.get(SESSION_COOKIE);
 		if (old) svc.state.endSession(old);
 		const maxAgeS = Math.max(1, Math.floor((r.expiresAt - now()) / 1000));
@@ -167,7 +177,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 	};
 
 	/** A verified identity (from the OpenID provider or a password): into the recovery interface, a tenant, or a choice. */
-	const signedIn = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: Verified, tenant: string | null, recovery: boolean, next: string | null = null) => {
+	const signedIn = async (res: import("node:http").ServerResponse, jar: Map<string, string>, who: VerifiedWithRefresh, tenant: string | null, recovery: boolean, next: string | null = null, req?: import("node:http").IncomingMessage) => {
 		if (recovery) {
 			// the roster decides, not the login index or any row of the restored data
 			let r: { handle: string; expiresAt: number };
@@ -183,7 +193,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 		if (tenant !== null && !tenants.includes(tenant)) return noAccess(res, "there", { "set-cookie": clear(LOGIN_COOKIE) });
 		const pick = tenant ?? (tenants.length === 1 ? tenants[0] : null);
 		if (tenants.length === 0) return noAccess(res, "none", { "set-cookie": clear(LOGIN_COOKIE) });
-		if (pick !== null) return enter(res, jar, who, pick, next);
+		if (pick !== null) return enter(res, jar, who, pick, next, req);
 		prune(choices);
 		const token = randomBytes(24).toString("base64url");
 		choices.set(token, { who, tenants, next, exp: now() + ttl });
@@ -242,7 +252,8 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 				return page(res, 200, recovery ? "Recovery sign-in" : "Sign in", `<form method="post" action="/auth/password" class="login">${hidden}<label>Username <input name="username" autocomplete="username" required autofocus></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>`);
 			}
 			// the recovery interface holds the strongest authority: it never rides on an older session at the provider
-			const pending = await o.oidc.begin(recovery ? { maxAgeS: 0 } : {});
+			// an MCP connection asks the provider for lasting access (offline_access): its refresh token checks the person later
+			const pending = await o.oidc.begin(recovery ? { maxAgeS: 0 } : next !== null && mcp && RESUME_NEXT.test(next) ? { offline: true } : {});
 			const binding = randomBytes(24).toString("base64url");
 			logins.set(pending.state, { pending, binding, tenant, recovery, next, exp: now() + ttl });
 			res.writeHead(302, { ...PAGE_HEADERS, ...hsts, location: pending.authorizeUrl, "cache-control": "no-store",
@@ -257,10 +268,10 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			if (!l || l.exp <= now() || !same(l.binding, jar.get(LOGIN_COOKIE) ?? "") || !code)
 				return page(res, 400, "Sign-in failed", `<p>This sign-in was not started here, has expired or was used already. <a href="/auth/login">Sign in again</a></p>`, { "set-cookie": clear(LOGIN_COOKIE) });
 			if (!o.oidc) return page(res, 404, "Sign-in failed", "<p>No identity provider is configured.</p>");
-			let who: Verified;
+			let who: VerifiedWithRefresh;
 			try { who = await o.oidc.complete(l.pending, code); }
 			catch { return page(res, 400, "Sign-in failed", `<p>The identity provider's answer could not be verified. <a href="/auth/login">Sign in again</a></p>`, { "set-cookie": clear(LOGIN_COOKIE) }); }
-			return signedIn(res, jar, who, l.tenant, l.recovery, l.next);
+			return signedIn(res, jar, who, l.tenant, l.recovery, l.next, req);
 		}
 		if (route === "POST /auth/password") {
 			if (o.oidc) return page(res, 404, "Sign-in failed", "<p>Sign in through the identity provider. <a href=\"/auth/login\">Sign in</a></p>");
@@ -294,7 +305,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const tenant = body === null ? null : new URLSearchParams(body.toString("utf8")).get("tenant");
 			if (tenant === null || !c.tenants.includes(tenant)) return noAccess(res, "there");
 			choices.delete(token);
-			return enter(res, jar, c.who, tenant, c.next);
+			return enter(res, jar, c.who, tenant, c.next, req);
 		}
 		if (route === "POST /auth/logout" || route === "POST /recovery/logout") {
 			const name = route === "POST /auth/logout" ? SESSION_COOKIE : RECOVERY_COOKIE;
@@ -337,8 +348,33 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const r = isObj(msg) ? await runOp(recovery ? RECOVERY_OPS : OPS, svc, h, msg.op, msg.args) : { ok: false as const, error: wireError(new BadCall("a call is one JSON object {op, args}")) };
 			return json(res, !r.ok && r.error.code === "unauthenticated" ? 401 : 200, r);
 		}
+		if (mcp) {
+			const h = jar.get(SESSION_COOKIE) ?? null;
+			// the authorization server's forms are small; the MCP endpoint takes a file's text
+			const body = req.method === "POST" ? await readBody(req, url.pathname === "/api/mcp" ? maxBody : 64 * 1024) : null;
+			if (req.method === "POST" && body === null) return json(res, 413, { ok: false, error: { code: "capacityExceeded", message: "the request is too large" } });
+			const r = await mcp.route(toRequest(req, body), { handle: h, csrf: h ? csrfFor(h) : null });
+			if (r) return send(res, r);
+		}
 		json(res, 404, { ok: false, error: { code: "notFound", message: "no such route" } });
 	};
+
+	/** A node request as a web request (the body already read; null: none, or too large). */
+	function toRequest(req: import("node:http").IncomingMessage, body: Buffer | null): Request {
+		const headers = new Headers();
+		for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !k.startsWith(":")) for (const x of ([] as string[]).concat(v)) headers.append(k, x);
+		const method = req.method ?? "GET";
+		return new Request(new URL(req.url ?? "/", origin), { method, headers, ...(body !== null && method !== "GET" && method !== "HEAD" ? { body: new Uint8Array(body) } : {}) });
+	}
+	/** A web response to the node one. */
+	async function send(res: import("node:http").ServerResponse, r: Response): Promise<void> {
+		const headers: Record<string, string | string[]> = { ...hsts };
+		r.headers.forEach((v, k) => { if (k !== "set-cookie") headers[k] = v; });
+		const cookies = r.headers.getSetCookie();
+		if (cookies.length) headers["set-cookie"] = cookies;
+		res.writeHead(r.status, headers);
+		res.end(Buffer.from(await r.arrayBuffer()));
+	}
 
 	const onRequest = (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => {
 		// the global bound: a request counts until it is answered; one with a session enters its tenant's queue, whose

@@ -98,8 +98,8 @@ function tokenAnswer(d: TokenDeps, grant: McpGrantEntry, scopes: readonly string
 
 /** The account exists, is active and is the person of the grant or code. */
 async function accountHolds(d: TokenDeps, sub: string, person: string): Promise<boolean> {
-	const a = await d.accounts.bySub(sub);
-	return a !== null && a.active && a.id === person;
+	const a = await d.accounts.byId(person);
+	return a !== null && a.active && a.id === person && a.sub === sub;
 }
 
 async function exchangeCode(form: URLSearchParams, client: McpClientEntry, d: TokenDeps): Promise<Response> {
@@ -139,7 +139,7 @@ async function exchangeCode(form: URLSearchParams, client: McpClientEntry, d: To
 		...(entry.redirectUri ? { redirectUri: entry.redirectUri } : {}),
 		scopes: [...entry.scopes], readOnly: entry.readOnly ?? false,
 		...(entry.clientAuthMethod ? { clientAuthMethod: entry.clientAuthMethod } : {}),
-		consentAt: entry.consentAt, refreshHash: hashValue(refreshToken), lastUsed: d.now, idleExpires: idleUntil(d, max), maxExpires: max,
+		consentAt: entry.consentAt, ...(entry.appData ? { appData: { ...entry.appData } } : {}), refreshHash: hashValue(refreshToken), lastUsed: d.now, idleExpires: idleUntil(d, max), maxExpires: max,
 		...(entry.upstream ? { upstream: { refreshToken: entry.upstream, checkedAt: d.now, outageSince: null } } : {}),
 	});
 	await d.store.codeSetGrant(codeHash, grant.id);

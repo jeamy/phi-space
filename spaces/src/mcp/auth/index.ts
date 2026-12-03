@@ -17,8 +17,8 @@ export {
 	isCimdClientId, isLoopback, markClientUsed, redirectMatches, register, registerRequest, resolveClient,
 } from "./clients.ts";
 export type { ClientDeps, ClientErrorReason, ClientMetadata } from "./clients.ts";
-export { afterSignIn, authorize, consent, parkCookieName, parkIdFromNext, RESUME_PATH, resume, scopesFromRequest, weakerMethod } from "./authorize.ts";
-export type { AuthorizeDeps, AuthorizePageError, AuthorizeResult, ConsentView, SignInResult } from "./authorize.ts";
+export { afterSignIn, authorize, checkAppData, consent, parkCookieName, parkIdFromNext, RESUME_PATH, resume, scopesFromRequest, weakerMethod } from "./authorize.ts";
+export type { AuthorizeDeps, AuthorizePageError, AuthorizeResult, ConsentDecision, ConsentView, SignInResult } from "./authorize.ts";
 export { ASSERTION_MAX_SECONDS, ASSERTION_TYPE, authenticateClient, CLOCK_TOLERANCE, ClientAuthError } from "./client-auth.ts";
 export type { ClientAuthReason } from "./client-auth.ts";
 export { ACCESS_TOKEN_TYPE, issueAccessToken, readForm, REVOKE_REASONS, TOKEN_MAX_BYTES, TokenError, tokenRequest } from "./token.ts";
@@ -32,7 +32,7 @@ export type { UpstreamAnswer, UpstreamChecker, UpstreamCheckerOptions } from "./
 export { MCP_ENTRY_TYPES, spaceAuthStore } from "./space-store.ts";
 export type { SpaceAuthStoreOptions } from "./space-store.ts";
 export type {
-	ClientAuthMethod, ClientKind, CodeKind, GrantStatus, InstanceSettings, Jwk, Lifetimes, McpAccount, McpAccounts, McpAuthConfig,
+	AppData, ClientAuthMethod, ClientKind, CodeKind, GrantStatus, InstanceSettings, Jwk, Lifetimes, McpAccount, McpAccounts, McpAuthConfig,
 	McpAuthConfigInput, McpAuthStore, McpClientEntry, McpCodeEntry, McpGrantEntry, NewGrant, ParkedSignIn, RefreshHit, ScopeContract,
 	Sealed, SealingKey, SigningKey, UpstreamAccess,
 } from "./types.ts";

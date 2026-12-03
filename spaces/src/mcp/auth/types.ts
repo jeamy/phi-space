@@ -102,8 +102,11 @@ export type McpAccount = {
 export type McpAccounts = {
 	/** the signed-in person of the browser session, or null */
 	fromSession(request: Request): Promise<McpAccount | null>;
-	/** the person of a `sub`, or null */
-	bySub(sub: string): Promise<McpAccount | null>;
+	/**
+	 * the person of an id (`McpAccount.id`), or null; the layer checks that `sub` and `active` still hold, so a person
+	 * bound to another identity at the provider loses every grant
+	 */
+	byId(id: string): Promise<McpAccount | null>;
 };
 
 // ---------------------------------------------------------------------------
@@ -133,6 +136,13 @@ export type McpClientEntry = {
 
 export type CodeKind = "parked" | "code" | "jti";
 
+/**
+ * The application's own values of a connection (e.g. the agent FILES made for it at consent): set by the consent,
+ * carried by the code to the grant, copied to a new grant that an existing one covers. At most 16 keys
+ * (`[A-Za-z0-9_.-]{1,64}`), each value a string of at most 512 characters.
+ */
+export type AppData = Readonly<Record<string, string>>;
+
 /** A sealed value (`v1.<kid>.<iv>.<ciphertext>.<tag>`, base64url) with the key's `kid`. */
 export type Sealed = { kid: string; value: string };
 
@@ -153,6 +163,7 @@ export type McpCodeEntry = {
 	readOnly?: boolean;
 	clientAuthMethod?: ClientAuthMethod;
 	consentAt?: number;
+	appData?: AppData;
 	/** the provider's refresh token, sealed */
 	upstream?: Sealed;
 	/** the hash of the park cookie; `parked` only */
@@ -187,6 +198,7 @@ export type McpGrantEntry = {
 	readOnly: boolean;
 	clientAuthMethod?: ClientAuthMethod;
 	consentAt: number;
+	appData?: AppData;
 	status: GrantStatus;
 	revokedAt?: number;
 	revokeReason?: string;

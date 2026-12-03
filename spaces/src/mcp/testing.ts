@@ -49,6 +49,17 @@ export function storeContractTests(factory: (t: TestContext) => McpAuthStore | P
 		assert.equal(r.filter(Boolean).length, 1);
 	});
 
+	test(`${n}entries keep every field: a code and a grant with the application's data`, async (t) => {
+		const s = await factory(t);
+		const appData = { agent: "mcp-x", folders: "a/b" };
+		const c = { kind: "code" as const, hash: hashValue("full"), clientId: "c", person: "p1", sub: "sub-1", redirectUri: "https://c.example/cb", codeChallenge: "ch", resource: "https://r.example/api/mcp", scopes: ["files:read"], readOnly: true, clientAuthMethod: "none" as const, consentAt: T0, appData, upstream: { kid: "s1", value: "v1.s1.a.b.c" }, expires: later(60) };
+		assert.equal(await s.codeCreate(c), true);
+		assert.deepEqual({ ...(await s.codeGet("code", c.hash, later(1)))!, usedAt: undefined }, { ...c, usedAt: undefined });
+		const g = await s.grantCreate({ ...newGrant("rt-full"), appData, upstream: { refreshToken: { kid: "s1", value: "v1.s1.x.y.z" }, checkedAt: T0, outageSince: null } });
+		assert.deepEqual(await s.grantGet(g.id), g);
+		assert.deepEqual(g.appData, appData);
+	});
+
 	test(`${n}rotation: parallel with the same state, exactly one winner`, async (t) => {
 		const s = await factory(t);
 		const g = await s.grantCreate(newGrant("rt0"));

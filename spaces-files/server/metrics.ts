@@ -50,6 +50,13 @@ export class Metrics {
 	readonly queueRun = new Histogram();
 	readonly #ops = new Map<string, { latency: Histogram; errors: Map<string, number> }>();
 	refusedAtGate = 0;
+	/** Events of the MCP authorization server by type and reason (server/mcp.ts): ids are never counted. */
+	readonly #mcp = new Map<string, number>();
+
+	mcpEvent(type: string, reason?: string): void {
+		const k = reason ? `${type}:${reason.slice(0, 40)}` : type;
+		if (this.#mcp.size < 200 || this.#mcp.has(k)) this.#mcp.set(k, (this.#mcp.get(k) ?? 0) + 1);
+	}
 
 	/** One adapter call: its operation name, how long it took, and its public error code if it failed. */
 	op(name: string, ms: number, errorCode: string | null): void {
@@ -59,9 +66,9 @@ export class Metrics {
 		if (errorCode !== null) o.errors.set(errorCode, (o.errors.get(errorCode) ?? 0) + 1);
 	}
 
-	snapshot(): { uptimeMs: number; queueWait: HistogramView; queueRun: HistogramView; refusedAtGate: number; evaluator: typeof evaluator; ops: Record<string, { latency: HistogramView; errors: Record<string, number> }> } {
+	snapshot(): { uptimeMs: number; queueWait: HistogramView; queueRun: HistogramView; refusedAtGate: number; evaluator: typeof evaluator; ops: Record<string, { latency: HistogramView; errors: Record<string, number> }>; mcp: Record<string, number> } {
 		const ops: Record<string, { latency: HistogramView; errors: Record<string, number> }> = {};
 		for (const [k, v] of [...this.#ops].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) ops[k] = { latency: v.latency.view(), errors: Object.fromEntries(v.errors) };
-		return { uptimeMs: Date.now() - this.started, queueWait: this.queueWait.view(), queueRun: this.queueRun.view(), refusedAtGate: this.refusedAtGate, evaluator: { ...evaluator }, ops };
+		return { uptimeMs: Date.now() - this.started, queueWait: this.queueWait.view(), queueRun: this.queueRun.view(), refusedAtGate: this.refusedAtGate, evaluator: { ...evaluator }, ops, mcp: Object.fromEntries([...this.#mcp].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) };
 	}
 }

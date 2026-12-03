@@ -11,6 +11,8 @@ import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { prepareDataDir, writeDurable } from "./dirs.ts";
+import { MCP_SCHEMA, pruneMcp, revokeAll, revokeAllAfterRestore, sqliteAuthStore } from "./mcp-store.ts";
+import type { McpAuthStore } from "phi-spaces/mcp/auth";
 import type { StateReplica } from "./standby.ts";
 
 export const STATE_FILE = "state.sqlite";
@@ -148,6 +150,7 @@ export class DeploymentState {
 	#init(): void {
 		this.fresh = this.#db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get() === undefined;
 		this.#db.exec(SCHEMA);
+		this.#db.exec(MCP_SCHEMA);
 		// a state from before the sequence number: its content keys count as created before any backup
 		if (!(this.#db.prepare("PRAGMA table_info(content_key_generations)").all() as Array<{ name: string }>).some((c) => c.name === "created_seq"))
 			this.#db.exec("ALTER TABLE content_key_generations ADD COLUMN created_seq INTEGER NOT NULL DEFAULT 0");
@@ -251,6 +254,8 @@ export class DeploymentState {
 		this.#tx(() => {
 			this.#setMeta("session_epoch", next);
 			this.#db.prepare("DELETE FROM sessions WHERE epoch < ?").run(next);
+			// the MCP connections end with the sessions: every grant revoked, every code gone (contract section 6)
+			revokeAllAfterRestore(this.#db, this.#highWater || this.#clock());
 			this.#bump();
 		});
 		return next;
@@ -384,8 +389,33 @@ export class DeploymentState {
 	pruneSessions(): number {
 		const now = this.now();
 		let n = 0;
-		this.#tx(() => { n = Number(this.#db.prepare("DELETE FROM sessions WHERE expires_at <= ? OR idle_until <= ? OR epoch < ?").run(now, now, this.epoch()).changes); });
+		this.#tx(() => { n = Number(this.#db.prepare("DELETE FROM sessions WHERE expires_at <= ? OR idle_until <= ? OR epoch < ?").run(now, now, this.epoch()).changes); pruneMcp(this.#db, now); });
 		return n;
+	}
+
+	// ---------------------------------------------------------------- MCP (docs/mcp-plan-2026-12-03.en.md, D4)
+
+	/** The MCP mode the host operator set (`operator mcp on|off|read-only`); `on` until set. */
+	mcpMode(): "on" | "off" | "read-only" { const v = this.#text("mcp_mode"); return v === "off" || v === "read-only" ? v : "on"; }
+	setMcpMode(mode: "on" | "off" | "read-only"): void {
+		this.#tx(() => this.#setText("mcp_mode", mode));
+		this.operatorAudit("mcpMode", { mode });
+	}
+	/** Ends every MCP connection (the operator's `mcp revoke-all`); the count. */
+	mcpRevokeAll(): number {
+		let n = 0;
+		this.#tx(() => { n = revokeAll(this.#db, "admin", this.#highWater || this.#clock()); });
+		this.operatorAudit("mcpRevokeAll", { grants: n });
+		return n;
+	}
+
+	#mcp: McpAuthStore | null = null;
+	/** The store of the MCP authorization server: its tables in this database, every change one transaction of the state. */
+	mcpStore(): McpAuthStore {
+		return this.#mcp ??= sqliteAuthStore({
+			read: (f) => f(this.#db),
+			write: (f) => { let out!: ReturnType<typeof f>; this.#tx(() => { out = f(this.#db); }); return out; },
+		});
 	}
 
 	// ---------------------------------------------------------------- login index (section 2: a lookup aid only)

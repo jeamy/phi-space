@@ -17,6 +17,10 @@ export type DevIdp = {
 	signIdToken(claims: Record<string, unknown>, o?: { kid?: string; key?: KeyObject; alg?: string }): string;
 	/** Tests: what the login form posts, without a browser; answers the redirect location. */
 	authorize(query: URLSearchParams, subject: string, o?: { authTime?: number }): Promise<string>;
+	/** Tests: ends every refresh token of a subject (a sign-out or a blocked account at the provider). */
+	revoke(subject: string): void;
+	/** Tests: while true the token endpoint answers 503 (an outage). */
+	down: boolean;
 	close(): Promise<void>;
 };
 
@@ -29,7 +33,10 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 	const now = o.now ?? Date.now;
 	const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 	const kid = randomBytes(8).toString("base64url");
-	const codes = new Map<string, { clientId: string; redirectUri: string; challenge: string; nonce: string; subject: string; exp: number; authTime?: number }>();
+	const codes = new Map<string, { clientId: string; redirectUri: string; challenge: string; nonce: string; subject: string; exp: number; authTime?: number; offline: boolean }>();
+	// refresh tokens (only for a login that asked for offline_access), rotated on every use
+	const refreshTokens = new Map<string, { clientId: string; subject: string }>();
+	let down = false;
 	let issuer = "";
 
 	const signIdToken: DevIdp["signIdToken"] = (claims, k = {}) => {
@@ -49,13 +56,30 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 	};
 	const grant = (q: URLSearchParams, subject: string, authTime?: number) => {
 		const code = randomBytes(24).toString("base64url");
-		codes.set(code, { clientId: q.get("client_id")!, redirectUri: q.get("redirect_uri")!, challenge: q.get("code_challenge")!, nonce: q.get("nonce")!, subject, exp: now() + 60_000, authTime });
+		const offline = (q.get("scope") ?? "").split(" ").includes("offline_access");
+		codes.set(code, { clientId: q.get("client_id")!, redirectUri: q.get("redirect_uri")!, challenge: q.get("code_challenge")!, nonce: q.get("nonce")!, subject, exp: now() + 60_000, authTime, offline });
 		const to = new URL(q.get("redirect_uri")!);
 		to.searchParams.set("code", code);
 		to.searchParams.set("state", q.get("state")!);
 		return to.toString();
 	};
+	const newRefresh = (clientId: string, subject: string) => {
+		const rt = randomBytes(32).toString("base64url");
+		refreshTokens.set(rt, { clientId, subject });
+		return rt;
+	};
+	const refresh = (f: URLSearchParams) => {
+		const rt = f.get("refresh_token") ?? "";
+		const r = refreshTokens.get(rt);
+		if (!r || f.get("client_id") !== r.clientId) return null;
+		const c = o.clients.find((c) => c.clientId === r.clientId)!;
+		if (c.clientSecret !== undefined && f.get("client_secret") !== c.clientSecret) return null;
+		refreshTokens.delete(rt);
+		const t = Math.floor(now() / 1000);
+		return { id_token: signIdToken({ sub: r.subject, aud: r.clientId, iat: t, exp: t + 300 }), refresh_token: newRefresh(r.clientId, r.subject), token_type: "Bearer" };
+	};
 	const token = (f: URLSearchParams) => {
+		if (f.get("grant_type") === "refresh_token") return refresh(f);
 		const code = f.get("code") ?? "";
 		const g = codes.get(code);
 		codes.delete(code); // single use
@@ -66,7 +90,7 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 		if (createHash("sha256").update(f.get("code_verifier") ?? "").digest("base64url") !== g.challenge) return null;
 		const t = Math.floor(now() / 1000);
 		// this provider keeps no session of its own: every authorization is an authentication of that moment
-		return { id_token: signIdToken({ sub: g.subject, aud: g.clientId, iat: t, exp: t + 300, nonce: g.nonce, auth_time: g.authTime ?? t }), token_type: "Bearer" };
+		return { id_token: signIdToken({ sub: g.subject, aud: g.clientId, iat: t, exp: t + 300, nonce: g.nonce, auth_time: g.authTime ?? t }), token_type: "Bearer", ...(g.offline ? { refresh_token: newRefresh(g.clientId, g.subject) } : {}) };
 	};
 
 	const server = http.createServer(async (req, res) => {
@@ -100,6 +124,7 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 			res.writeHead(302, { location: to }); res.end(); return;
 		}
 		if (req.method === "POST" && url.pathname === "/token") {
+			if (down) { await body(); return json(503, { error: "temporarily_unavailable" }); }
 			const t = token(await body());
 			return t ? json(200, t) : json(400, { error: "invalid_grant" });
 		}
@@ -116,6 +141,9 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 			if (typeof c === "string") throw new Error(c);
 			return grant(q, subject, a.authTime);
 		},
+		revoke: (subject) => { for (const [k, v] of refreshTokens) if (v.subject === subject) refreshTokens.delete(k); },
+		get down() { return down; },
+		set down(v: boolean) { down = v; },
 		close: () => new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); }),
 	};
 }

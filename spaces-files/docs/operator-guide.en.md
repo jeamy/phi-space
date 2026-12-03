@@ -475,3 +475,24 @@ so quiet days with the service up are no step. A service that was down for longe
 while it runs (the log says "the clock jumped ahead"), refuses sign-ins and operations with "the clock jumped … ahead".
 After checking the host's clock (`date -u`, NTP), `docker:operator -- accept-clock` accepts the step; it is in the
 operator audit.
+
+## 12. AI clients over MCP
+
+`FILES_MCP=1` lets AI clients (Claude, Claude Code; others with `FILES_MCP_CLIENTS`, comma-separated CIMD addresses)
+connect at `<origin>/api/mcp` (docs/mcp-plan-2026-12-03.en.md, phase 3). It needs the OpenID provider: an MCP sign-in
+asks it for `offline_access`, which the client of FILES must be allowed (check that the provider's discovery document
+lists it in `scopes_supported`; Keycloak's realms offer it as an optional scope unless changed), and the provider's
+refresh token is checked every 15 minutes; a sign-out or a blocked account there ends
+the connection at that check. A password-only FILES offers no MCP (the start is refused).
+
+- A person connects on the consent page and chooses folders they own; the connection is an agent of the host `@mcp`
+  with `viewer` or `editor` there, listed among the tenant's actors as `mcp-…`. `/connections` shows a person's
+  connections with "Disconnect".
+- `operator mcp status` lists the mode and the active connections (person, client, scopes, last use; no tokens);
+  `operator mcp off` refuses every call and every new connection at once, `read-only` hides the write tools,
+  `on` switches back; `operator mcp revoke-all` ends every connection (the persons connect again). Each is in the
+  operator audit.
+- The entries live in the deployment state (four tables `mcp_*`), so the standby and a state backup carry them; a
+  restore revokes every connection. The keys are derived from the first content key: nothing to back up beside it.
+- `operator metrics` counts the authorization server's events under `mcp` and each tool's calls under `ops` as
+  `mcp.files_*`.

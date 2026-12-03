@@ -36,6 +36,8 @@ import { InconsistentState } from "./schema.ts";
 export { prepareDataDir } from "./dirs.ts";
 
 /** The store file inside the data directory. */
+/** The reserved agent host of MCP connections (docs/mcp-plan-2026-12-03.en.md, D3): outside the peer IDs of enrolled and socket hosts. */
+export const MCP_HOST = "@mcp";
 export const STORE_FILE = "files.sqlite";
 /** Beside the data: the deployment state's ID and the highest sequence number it reached (section 6.6). */
 export const STATE_MARKER = "state-marker.json";
@@ -1276,8 +1278,33 @@ export class FilesService {
 	 * receipt and the audit row commit together, so a refusal at any folder leaves nothing. The host must be one this
 	 * service knows for the tenant: an enrolled key that is active, or a unix socket of its own.
 	 */
-	async consentAgent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+	consentAgent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+		return this.#consent(handle, host, agentId, grants, operationId, false);
+	}
+
+	/**
+	 * The consent of an MCP connection (docs/mcp-plan-2026-12-03.en.md, D3): as `consentAgent`, for an agent of the
+	 * reserved host `MCP_HOST`, which no enrolled or socket host can be named (`@` is outside their peer IDs). Only the
+	 * MCP adapter calls it, with one agent ID per person and client; the agent then holds this consent's folders alone
+	 * (what it held before and is not named again is revoked in the same commit). The wire has no such operation.
+	 */
+	consentMcpAgent(handle: unknown, agentId: unknown, grants: unknown, operationId: unknown): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+		return this.#consent(handle, MCP_HOST, agentId, grants, operationId, true);
+	}
+
+	/** A person of a tenant as the MCP layer sees them: identity and state of the FsActor row, or null. */
+	async userAccount(tenantId: string, actorId: string): Promise<{ issuer: string; subject: string; enabled: boolean } | null> {
+		if (!schema.TENANT_ID.test(tenantId) || !schema.ACTOR_ID.test(actorId)) return null;
+		if (!this.#ready.has(tenantId) && await this.tenantState(tenantId) !== "ready") return null;
+		return this.inTenant(tenantId, async (space) => {
+			const a = await space.readIfExists({ type: schema.T.actor, fields: { actorKind: "user", actorId } }, 0);
+			return a === null ? null : { issuer: a.fields.issuer as string, subject: a.fields.subject as string, enabled: a.fields.state === "enabled" };
+		});
+	}
+
+	async #consent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown, mcp: boolean): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
 		const op = "consentAgent";
+		if (!mcp && host === MCP_HOST) throw new schema.InvalidInput(`the host ${MCP_HOST} is reserved for MCP connections`);
 		const ident = schema.identityOf("agent", { enrolledHostPeerId: host, agentId }) as schema.AgentIdentity;
 		if (!Array.isArray(grants) || grants.length === 0 || grants.length > CONSENT_MAX) throw new schema.InvalidInput(`a consent names 1 to ${CONSENT_MAX} folders`);
 		const wanted = grants.map((g: unknown) => {
@@ -1292,7 +1319,7 @@ export class FilesService {
 			const digest = requestDigest(op, { host: ident.enrolledHostPeerId, agentId: ident.agentId, grants: wanted.map((w) => ({ workspace: w.workspace, path: pathString(w.segs), relation: w.relation })) });
 			const done = await lookupReceipt(space, s, id.operationId, digest);
 			if (done) return { status: done.status as "created", actorId: done.actorId as string };
-			if (!(await this.#knownHost(s.tenantId, ident.enrolledHostPeerId))) throw new schema.InvalidInput(`no agent host ${ident.enrolledHostPeerId} is connected to this tenant`);
+			if (!mcp && !(await this.#knownHost(s.tenantId, ident.enrolledHostPeerId))) throw new schema.InvalidInput(`no agent host ${ident.enrolledHostPeerId} is connected to this tenant`);
 			const bound = await space.readIfExists(schema.identityTemplate("agent", ident), 0);
 			if (bound !== null && bound.fields.state !== "enabled") throw new schema.InvalidInput("that agent is disabled or deleted: a tenant administrator decides on it");
 			const aid = bound !== null ? bound.fields.actorId as string : ident.agentId;
@@ -1304,6 +1331,14 @@ export class FilesService {
 			const d = bound !== null ? base : { ...base, actor: async (k: schema.ActorKind, i: string) => k === "agent" && i === aid ? { actorKind: "agent" as const, actorId: aid, state: "enabled" as const } : base.actor(k, i) };
 			const rels: Array<ReturnType<typeof schema.meta>> = [];
 			const targets: string[] = [];
+			// an MCP connection's agent holds the latest consent's folders alone: what it held before and is not named
+			// again goes in the same commit (one agent per person and client, so they stay bounded)
+			const held = mcp && bound !== null
+				? (await space.readAll({ type: schema.T.relation, fields: { subjectKind: "agent", subjectId: aid, subjectRelation: schema.DIRECT } }, { limit: this.limits.maxDeleteRelations + 1 })).map((e) => e.fields as unknown as RelRow)
+				: [];
+			if (held.length > this.limits.maxDeleteRelations) throw new schema.CapacityExceeded("the connection's agent holds too many relations");
+			const relKey = (r: { objectKind: unknown; objectId: unknown; relation: unknown }) => `${r.objectKind}\0${r.objectId}\0${r.relation}`;
+			const named = new Set<string>();
 			for (const w of wanted) {
 				const name = w.segs.length ? `${w.workspace}/${pathString(w.segs)}` : w.workspace;
 				const r = await resolve(base, s, w.workspace, w.segs, { limits: this.limits });
@@ -1312,14 +1347,16 @@ export class FilesService {
 				const t = await checkGrant(d, r.node, w.relation, subj);
 				targets.push(r.node.nodeId);
 				const row = schema.relation("node", t.objectId, t.relation, t.subjectKind, t.subjectId, t.subjectRelation);
+				named.add(relKey(row.fields as { objectKind: string; objectId: string; relation: string }));
 				if (bound !== null && await this.#has(space, row)) continue;
 				await checkQuotas(space, this.limits, { grantsOn: { nodeId: r.node.nodeId, n: 1 } }, 0);
 				rels.push(row);
 			}
-			const status = bound === null ? "created" : rels.length ? "granted" : "unchanged";
+			const dropped = held.filter((r) => !named.has(relKey(r)));
+			const status = bound === null ? "created" : rels.length || dropped.length ? "granted" : "unchanged";
 			const rows = [...(bound === null ? [schema.actor("agent", aid, "", ident)] : []), ...rels, receiptRow(s, id, digest, { status, actorId: aid })];
 			await this.#admitRows(s, space, { id, operation: op, targets, rows, demand: { actors: bound === null ? 1 : 0, relations: rels.length } });
-			await this.#commitMutation(s, space, id, op, targets, rows, null);
+			await this.#commitMutation(s, space, id, op, targets, rows, null, dropped.map((r) => ({ type: schema.T.relation, fields: { ...r } as Record<string, string> })));
 			return { status, actorId: aid };
 		});
 	}

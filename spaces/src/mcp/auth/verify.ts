@@ -92,8 +92,8 @@ async function checkQuietly(request: Request, d: VerifyDeps, known: { clientId?:
 	if (grant.idleExpires <= d.now || grant.maxExpires <= d.now) return invalid("grant-expired");
 	if (!clientAllowed(grant.clientId, grant.clientId.startsWith(DCR_PREFIX) ? "dcr" : "cimd", d.settings)) return invalid("client");
 
-	const account = await d.accounts.bySub(grant.sub);
-	if (!account || !account.active || account.id !== grant.person) return invalid("account");
+	const account = await d.accounts.byId(grant.person);
+	if (!account || !account.active || account.id !== grant.person || account.sub !== grant.sub) return invalid("account");
 
 	const upstream = d.upstreamCheck ? await d.upstreamCheck(grant) : "ok";
 	if (upstream === "revoked") { await d.store.grantRevoke(grant.id, "upstream-revoked", d.now); return invalid("upstream-revoked"); }

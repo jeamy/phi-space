@@ -344,6 +344,27 @@ test("an existing grant with the same or wider rights: the code without the cons
 	assert.equal((await w.signIn()).resume.kind, "consentView", "a revoked grant asks again");
 });
 
+test("application data: the consent's appData reaches the grant, a code without consent carries the covering grant's, a wrong one throws", async () => {
+	const w = await world();
+	const c = await w.connect({ appData: { agent: "mcp-a1", folders: "2" } });
+	const r = await checkAccess(w.bearer(c.access_token), w.deps());
+	assert.ok(r.ok);
+	assert.deepEqual(r.grant.appData, { agent: "mcp-a1", folders: "2" });
+	const again = await w.connect({ scope: "files:read" });
+	assert.equal(again.resume.kind, "redirect", "no consent page");
+	const r2 = await checkAccess(w.bearer(again.access_token), w.deps());
+	assert.ok(r2.ok);
+	assert.notEqual(r2.grant.id, r.grant.id);
+	assert.deepEqual(r2.grant.appData, { agent: "mcp-a1", folders: "2" });
+	const plain = await w.connect({ person: "u2" });
+	const r3 = await checkAccess(w.bearer(plain.access_token), w.deps());
+	assert.ok(r3.ok);
+	assert.equal(r3.grant.appData, undefined);
+	await w.store.grantsRevokeFor({ sub: "sub-2" }, "test", w.now);
+	for (const bad of [{ "a b": "x" }, { a: 1 }, { a: "x".repeat(513) }, Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`k${i}`, "v"]))])
+		await assert.rejects(w.signIn({ person: "u2", scope: "files:write", appData: bad as Record<string, string> }), TypeError);
+});
+
 test("Claude Code: a loopback redirect with any port; read-only instance cuts scopes and forces read only", async () => {
 	const w = await world({ settings: { readOnly: true } });
 	const s = await w.signIn({ clientId: CLAUDE_CODE, redirectUri: "http://localhost:53682/callback" });
@@ -521,7 +542,9 @@ test("access: invalid tokens; a revoked grant blocks a valid token; grant, accou
 	w.now -= 16 * 60 * 1000;
 	w.accounts.set("u1", { ...w.accounts.get("u1")!, active: false });
 	assert.equal(await reason(c.access_token), "account");
-	w.accounts.set("u1", { ...w.accounts.get("u1")!, active: true });
+	w.accounts.set("u1", { ...w.accounts.get("u1")!, sub: "sub-other" });
+	assert.equal(await reason(c.access_token), "account", "the person bound to another identity");
+	w.accounts.set("u1", { ...w.accounts.get("u1")!, active: true, sub: "sub-1" });
 	w.settings.allowedClients = [];
 	assert.equal(await reason(c.access_token), "client");
 	w.settings.allowedClients = [CLAUDE];

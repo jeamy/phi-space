@@ -10,7 +10,7 @@
 //   … roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject>
 //   … mark-reconciled <tenant> | restore-status | rebind-actor <tenant> <userId> <issuer> <subject>
 //   … accept-clock   (after review: the clock stepped further ahead than allowed, e.g. a restart after a quiet day)
-//   … health | metrics | maintain [tenant] | compact
+//   … health | metrics | maintain [tenant] | compact | mcp status|on|off|read-only|revoke-all   (MCP connections, server/mcp.ts)
 //   … new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby   (offline: the service stopped)
 //   (root: npm --prefix spaces-files run operator -- …; FILES_STATE_DIR names the state directory)
 import { checkUsername, hashPassword, LOCAL_ISSUER, validHash } from "./passwords.ts";
@@ -68,6 +68,12 @@ export async function serveOperator(svc: FilesService, stateDir: string): Promis
 			case "setPassword": { const u = checkUsername(String(a.subject)); if (!validHash(a.hash)) throw Object.assign(new Error("not a password hash"), { code: "invalidInput" }); svc.state.setPassword(u, a.hash); return { username: u, issuer: LOCAL_ISSUER }; }
 			case "removePassword": return { removed: svc.state.removePassword(checkUsername(String(a.subject))) };
 			case "passwords": return svc.state.passwordUsers();
+			case "mcpStatus": {
+				const grants = await svc.state.mcpStore().grantsList({});
+				return { mode: svc.state.mcpMode(), connections: grants.map((g) => ({ grant: g.id, person: g.person, client: g.clientId, scopes: g.scopes, lastUsed: new Date(g.lastUsed).toISOString() })) };
+			}
+			case "mcpMode": { const m = a.mode; if (m !== "on" && m !== "off" && m !== "read-only") throw Object.assign(new Error("mcp mode is on, off or read-only"), { code: "invalidInput" }); svc.state.setMcpMode(m); return { mode: m }; }
+			case "mcpRevokeAll": return { revoked: svc.state.mcpRevokeAll() };
 			case "restoreStatus": return { journal: svc.state.restoreJournal(), mode: svc.state.mode() };
 			case "rotateContentKey": return { generation: svc.state.rotateContentKey(), note: "seals nothing until the next state backup" };
 			case "setMode": await svc.setMode(a.mode === "maintenance" ? "maintenance" : a.mode === "normal" ? "normal" : (() => { throw Object.assign(new Error("mode is normal or maintenance"), { code: "invalidInput" }); })()); return { mode: svc.state.mode() };
@@ -155,9 +161,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 		: cmd === "set-password" && rest.length === 1 ? { op: "setPassword", args: { subject: rest[0], hash: pwHash } }
 		: cmd === "remove-password" && rest.length === 1 ? { op: "removePassword", args: { subject: rest[0] } }
 		: cmd === "passwords" ? { op: "passwords" }
+		: cmd === "mcp" && rest[0] === "status" ? { op: "mcpStatus" }
+		: cmd === "mcp" && rest.length === 1 && ["on", "off", "read-only"].includes(rest[0]) ? { op: "mcpMode", args: { mode: rest[0] } }
+		: cmd === "mcp" && rest[0] === "revoke-all" ? { op: "mcpRevokeAll" }
 		: null;
 	if (!call) {
-		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | accept-clock | hosts | closed-tenants | reopen-tenant <tenant> | resolve-outcomes | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
+		console.error("usage: operator.ts create-tenant <tenant> <adminId> <homeName> <issuer> <subject> | tenants | mode normal|maintenance | backup <file> | backup-state <file> | rotate-content-key | roster-add|roster-remove <tenant> <issuer> <subject> | roster | approve-reconciler <tenant> <issuer> <subject> | mark-reconciled <tenant> | restore-status | enroll-host <peerId> <tenant,…> | revoke-host <peerId> | rebind-actor <tenant> <userId> <issuer> <subject> | accept-clock | hosts | closed-tenants | reopen-tenant <tenant> | resolve-outcomes | health | metrics | maintain [tenant] | compact | set-password <username> | remove-password <username> | passwords | mcp status|on|off|read-only|revoke-all | new-backup-key <file> | backup-offline <file> | restore <file> | restore-state <file> | promote-standby");
 		process.exit(2);
 	}
 	const t = socketTransport({ path: join(stateDir, OPERATOR_SOCKET) });

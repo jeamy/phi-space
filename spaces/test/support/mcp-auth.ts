@@ -76,7 +76,7 @@ export const pkce = () => {
 	return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
 };
 
-export type SignInOptions = { clientId?: string; redirectUri?: string; person?: string; scope?: string; upstream?: string | null; readOnly?: boolean; state?: string };
+export type SignInOptions = { clientId?: string; redirectUri?: string; person?: string; scope?: string; upstream?: string | null; readOnly?: boolean; state?: string; appData?: Record<string, string> };
 
 export async function world(o: { settings?: Partial<InstanceSettings>; answers?: Record<string, FakeAnswer>; requireUpstream?: boolean; store?: McpAuthStore } = {}) {
 	const config: McpAuthConfig = mcpAuthConfig({
@@ -106,7 +106,7 @@ export async function world(o: { settings?: Partial<InstanceSettings>; answers?:
 		now: Date.parse("2026-12-03T10:00:00Z"),
 		accountsAdapter: {
 			fromSession: async (r: Request) => { const id = r.headers.get("x-session"); return id ? accounts.get(id) ?? null : null; },
-			bySub: async (sub: string) => [...accounts.values()].find((a) => a.sub === sub) ?? null,
+			byId: async (id: string) => accounts.get(id) ?? null,
 		},
 		deps(): AuthorizeDeps & TokenDeps & VerifyDeps {
 			return {
@@ -140,7 +140,7 @@ export async function world(o: { settings?: Partial<InstanceSettings>; answers?:
 			const taken = await afterSignIn({ next: a.next, request: w.req("/cb", { cookie }), account: accounts.get(person)!, upstreamRefreshToken: c.upstream === undefined ? "upstream-rt-1" : c.upstream }, w.deps());
 			const r = await resume(parkId, w.req(a.next, { cookie, session: person }), w.deps());
 			let redirect = r;
-			if (r.kind === "consentView") redirect = await consent(parkId, w.req(`/oauth/consent/${parkId}`, { method: "POST", cookie, session: person }), { allow: true, readOnly: c.readOnly ?? false }, w.deps());
+			if (r.kind === "consentView") redirect = await consent(parkId, w.req(`/oauth/consent/${parkId}`, { method: "POST", cookie, session: person }), { allow: true, readOnly: c.readOnly ?? false, ...(c.appData ? { appData: c.appData } : {}) }, w.deps());
 			if (redirect.kind !== "redirect") throw new Error(`no redirect: ${JSON.stringify(redirect)}`);
 			const url = new URL(redirect.location);
 			return { authorize: a, cookie, parkId, taken, resume: r, redirect, code: url.searchParams.get("code"), url, verifier, clientId, redirectUri };

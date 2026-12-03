@@ -10,7 +10,7 @@ import { ClientError, isLoopback, redirectMatches, resolveClient, type ClientDep
 import { emit } from "./events.ts";
 import { hashValue, randomValue, seal } from "./crypto.ts";
 import type { FetchReason } from "./safe-fetch.ts";
-import type { ClientAuthMethod, ClientKind, McpAccount, McpAccounts, McpClientEntry, McpCodeEntry, McpGrantEntry } from "./types.ts";
+import type { AppData, ClientAuthMethod, ClientKind, McpAccount, McpAccounts, McpClientEntry, McpCodeEntry, McpGrantEntry } from "./types.ts";
 
 /** Errors where no redirect to the client is possible or allowed. */
 export type AuthorizePageError =
@@ -42,6 +42,20 @@ export type AuthorizeResult =
 	| { kind: "redirect"; location: string; error?: { error: string; description: string } }
 	| { kind: "signIn"; next: string; setCookie: string }
 	| { kind: "consentView"; view: ConsentView };
+
+/** The person's decision on the consent page; `appData` the application's values for the connection (types.ts). */
+export type ConsentDecision = { allow: boolean; readOnly?: boolean; appData?: AppData };
+
+const APP_KEY = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/** The application's values, checked: a mistake there is the application's, so it throws. */
+export function checkAppData(v: unknown): AppData {
+	if (typeof v !== "object" || v === null || Array.isArray(v)) throw new TypeError("appData must be an object");
+	const e = Object.entries(v);
+	if (e.length > 16) throw new TypeError("appData has more than 16 keys");
+	for (const [k, x] of e) if (!APP_KEY.test(k) || typeof x !== "string" || x.length > 512) throw new TypeError(`appData.${k} is not allowed`);
+	return Object.fromEntries(e) as AppData;
+}
 
 export type AuthorizeDeps = ClientDeps & {
 	accounts: McpAccounts;
@@ -191,7 +205,7 @@ async function existingGrant(account: McpAccount, client: McpClientEntry, resour
 }
 
 /** Consumes the parked request and creates the code; a redirect with `code`, `state` and `iss`. */
-async function issueCode(parkHash: string, client: McpClientEntry, v: { person: string; scopes: readonly string[]; readOnly: boolean; consentAt: number }, d: AuthorizeDeps): Promise<AuthorizeResult> {
+async function issueCode(parkHash: string, client: McpClientEntry, v: { person: string; scopes: readonly string[]; readOnly: boolean; consentAt: number; appData?: AppData }, d: AuthorizeDeps): Promise<AuthorizeResult> {
 	const park = await d.store.codeConsume("parked", parkHash, d.now);
 	if (!park || !park.request || !park.person || !park.sub || (d.requireUpstream !== false && !park.upstream)) return page("expired");
 	// the account changed in another tab between reading and consuming: no code
@@ -211,6 +225,7 @@ async function issueCode(parkHash: string, client: McpClientEntry, v: { person: 
 		readOnly: v.readOnly,
 		clientAuthMethod: client.metadata.token_endpoint_auth_method,
 		consentAt: v.consentAt,
+		...(v.appData ? { appData: { ...v.appData } } : {}),
 		...(park.upstream ? { upstream: park.upstream } : {}),
 		expires: d.now + d.config.lifetimes.code * 1000,
 	});
@@ -353,7 +368,7 @@ async function resumeQuietly(parkId: string, request: Request, d: AuthorizeDeps,
 	const scopes = parkScopes(park);
 	const existing = await existingGrant(account, client, a.resource!, scopes, d);
 	if (existing) {
-		const r = await issueCode(hash, client, { person: account.id, scopes, readOnly: areReadOnly(scopes, d), consentAt: existing.consentAt }, d);
+		const r = await issueCode(hash, client, { person: account.id, scopes, readOnly: areReadOnly(scopes, d), consentAt: existing.consentAt, ...(existing.appData ? { appData: existing.appData } : {}) }, d);
 		if (r.kind === "redirect" && !r.error) emit(d.event, d.now, { type: "grant.extended", clientId: client.clientId, grantId: existing.id, sub: account.sub, scopes });
 		return r;
 	}
@@ -385,12 +400,13 @@ async function resumeQuietly(parkId: string, request: Request, d: AuthorizeDeps,
  * to the person on the park, instance and client. Deny: `access_denied`; allow: the code (cut to "read only" when chosen).
  * The application checks its CSRF protection before.
  */
-export async function consent(parkId: string, request: Request, decision: { allow: boolean; readOnly?: boolean }, d: AuthorizeDeps): Promise<AuthorizeResult> {
+export async function consent(parkId: string, request: Request, decision: ConsentDecision, d: AuthorizeDeps): Promise<AuthorizeResult> {
 	const box: { clientId?: string } = {};
 	return reportRefusal(d, await consentQuietly(parkId, request, decision, d, box), box.clientId);
 }
 
-async function consentQuietly(parkId: string, request: Request, decision: { allow: boolean; readOnly?: boolean }, d: AuthorizeDeps, box: { clientId?: string }): Promise<AuthorizeResult> {
+async function consentQuietly(parkId: string, request: Request, decision: ConsentDecision, d: AuthorizeDeps, box: { clientId?: string }): Promise<AuthorizeResult> {
+	if (decision.appData !== undefined) checkAppData(decision.appData);
 	if (request.method !== "POST") return page("method", 405);
 	const c = await checkedPark(parkId, request, d, box);
 	if ("kind" in c) return c;
@@ -408,5 +424,5 @@ async function consentQuietly(parkId: string, request: Request, decision: { allo
 	}
 	let scopes = parkScopes(park);
 	if (decision.readOnly || d.settings.readOnly) scopes = readOnlyScopes(scopes, d);
-	return issueCode(hash, client, { person: account.id, scopes, readOnly: areReadOnly(scopes, d), consentAt: d.now }, d);
+	return issueCode(hash, client, { person: account.id, scopes, readOnly: areReadOnly(scopes, d), consentAt: d.now, ...(decision.appData ? { appData: decision.appData } : {}) }, d);
 }

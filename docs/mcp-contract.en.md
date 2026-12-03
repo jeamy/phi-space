@@ -47,7 +47,7 @@ small adapter in FILES) bind the same functions. `tsc` covers them with the core
 `phi-spaces/mcp/auth` values: `ACCESS_TOKEN_TOLERANCE`, `ACCESS_TOKEN_TYPE`, `addressBlocked`, `afterSignIn`,
 `afterSignOut`, `ASSERTION_ALGS`, `ASSERTION_MAX_SECONDS`, `ASSERTION_TYPE`, `authenticateClient`,
 `authorizationServerMetadata`, `authorize`, `bearerToken`, `canonicalOrigin`, `canonicalResource`, `checkAccess`,
-`checkCimdDocument`, `checkFetchUrl`, `CIMD_MIN_CACHE`, `cimdCacheUntil`, `CLIENT_AUTH_METHODS`, `clientAllowed`,
+`checkAppData`, `checkCimdDocument`, `checkFetchUrl`, `CIMD_MIN_CACHE`, `cimdCacheUntil`, `CLIENT_AUTH_METHODS`, `clientAllowed`,
 `ClientAuthError`, `ClientError`, `CLOCK_TOLERANCE`, `connections`, `consent`, `DCR_MAX_BYTES`, `DCR_PREFIX`,
 `DEFAULT_LIFETIMES`, `DEFAULT_REPLAY_RING`, `dnsResolver`, `emit`, `FETCH_DEFAULTS`, `hashValue`, `httpsTransport`,
 `isAdmissibleRedirect`, `isCimdClientId`, `isLoopback`, `issueAccessToken`, `jwks`, `KNOWN_CLIENTS`, `knownClient`,
@@ -60,9 +60,9 @@ small adapter in FILES) bind the same functions. `tsc` covers them with the core
 `tokenRequest`, `UPSTREAM_INTERVAL`, `UPSTREAM_OUTAGE_GRACE`, `UPSTREAM_OUTAGE_PAUSE`, `upstreamChecker`,
 `USE_WRITE_EVERY`, `weakerMethod`, `wwwAuthenticate`.
 
-`phi-spaces/mcp/auth` types: `AccessTokenClaims`, `AccessTokenContent`, `AuthorizeDeps`, `AuthorizePageError`,
+`phi-spaces/mcp/auth` types: `AccessTokenClaims`, `AccessTokenContent`, `AppData`, `AuthorizeDeps`, `AuthorizePageError`,
 `AuthorizeResult`, `BearerError`, `ClientAuthMethod`, `ClientAuthReason`, `ClientDeps`, `ClientErrorReason`,
-`ClientKind`, `ClientMetadata`, `CodeKind`, `Connection`, `ConsentView`, `EventHook`, `EventWithoutTime`,
+`ClientKind`, `ClientMetadata`, `CodeKind`, `Connection`, `ConsentDecision`, `ConsentView`, `EventHook`, `EventWithoutTime`,
 `FetchReason`, `GrantStatus`, `InstanceSettings`, `Jwk`, `KnownClient`, `Lifetimes`, `McpAccount`, `McpAccounts`,
 `McpAuthConfig`, `McpAuthConfigInput`, `McpAuthEvent`, `McpAuthEventType`, `McpAuthStore`, `McpClientEntry`,
 `McpCodeEntry`, `McpGrantEntry`, `NewGrant`, `ParkedSignIn`, `RefreshHit`, `ResolvedAddress`, `Resolver`,
@@ -82,7 +82,7 @@ Names are English. The table maps the template's main names:
 | `McpKontext`, `quelle`, `nurLesen`, `KontextFuer` | `McpContext`, `source`, `readOnly`, `ContextFor` |
 | `pruefeWerkzeuge`, `annotationenVon`, `wirksameScopes`, `erlaubt`, `WerkzeugFehler` | `checkTools`, `annotationsOf`, `effectiveScopes`, `allowed`, `ToolError` |
 | `createMcpHandler`, `seite`, `mcpErgebnis`, `bildInhalt`, `rateLimitImSpeicher`, `ERGEBNIS_MAX_TOKEN` | `mcpHandler`, `page`, `mcpResult`, `imageContent`, `memoryRateLimit`, `RESULT_MAX_TOKENS` |
-| `mcpAuthKonfiguration`, `McpAuthStore`, `McpKontoAdapter` (`ausSitzung`, `nachSub`), `InstanzEinstellungen` | `mcpAuthConfig`, `McpAuthStore`, `McpAccounts` (`fromSession`, `bySub`), `InstanceSettings` |
+| `mcpAuthKonfiguration`, `McpAuthStore`, `McpKontoAdapter` (`ausSitzung`, `nachSub`), `InstanzEinstellungen` | `mcpAuthConfig`, `McpAuthStore`, `McpAccounts` (`fromSession`, `byId`), `InstanceSettings` |
 | `zugriffPruefen`, `tokenAnfrage`, `autorisieren`, `fortsetzen`, `zustimmen`, `anmeldungUebernehmen`, `registrierenAnfrage`, `widerrufAnfrage` | `checkAccess`, `tokenRequest`, `authorize`, `resume`, `consent`, `afterSignIn`, `registerRequest`, `revokeRequest` |
 | `verbindungen`, `verbindungWiderrufen(AlsAdmin)`, `abmeldungUebernehmen`, `clientGrantsWiderrufen` | `connections`, `revokeConnection(AsAdmin)`, `afterSignOut`, `revokeClientGrants` |
 | `upstreamPruefer` (`rolleGilt`, `ausfallFrist`, `ausfallPause`), `storeVertragstests`, `melden` | `upstreamChecker` (`roleHolds`, `outageGrace`, `outagePause`), `storeContractTests`, `emit` |
@@ -268,8 +268,16 @@ As the template's `./auth` in behaviour; the differences:
   token in a query or body.
 - **Step-up.** `insufficient_scope` names the missing scope and the granted scopes it does not include: the 2025-11-25
   rule; 2026-07-28 allows it (a server is "not required" to include them).
-- **Accounts.** `McpAccounts`: `fromSession(request)` (the application's signed-in person or `null`) and `bySub(sub)`;
-  an `McpAccount` is `{ id, sub, name?, active }` (no e-mail: the consent page shows the name only).
+- **Accounts.** `McpAccounts`: `fromSession(request)` (the application's signed-in person or `null`) and `byId(id)`
+  (the template's lookup by `sub`; by id here, because in FILES one `sub` is a person in several tenants); an
+  `McpAccount` is `{ id, sub, name?, active }` (no e-mail: the consent page shows the name only). The token endpoint
+  and `checkAccess` look the grant's person up by id and require it active with the grant's `sub`, so a person bound
+  to another identity loses the grant.
+- **Application data.** `consent(parkId, request, { allow, readOnly?, appData? })`: `appData` (`AppData`, at most 16
+  keys `[A-Za-z0-9_.-]{1,64}`, string values of at most 512 characters, checked by `checkAppData`) is the
+  application's own record of the connection, e.g. the agent FILES made for it with the folders chosen on its consent
+  page. The code carries it to the grant; a code issued without consent because an existing grant covers the scopes
+  carries that grant's `appData`. Not in the template.
 - **Upstream token.** By default a grant needs the provider's refresh token (`offline_access`), as the template.
   `requireUpstream: false` in the dependencies of `authorize`, `resume`, `consent` and `tokenRequest` makes grants
   without it, for a sign-in without a provider (FILES' password sign-in); such grants are then not checked upstream, so
@@ -357,6 +365,13 @@ Two implementations (correction of plan decision D4, see below):
   `phi-spaces-mcp/0.1`. `requireUpstream` (section 5) is new. The store keeps the template's semantics with epoch
   milliseconds and `grantsRevokeFor` in place of `grantsWiderrufenVon`/`grantsWiderrufenFuerClient`; reads wait
   for entries another transaction holds (the template's MongoDB updates are single documents and never hide one).
+- **Phase 3 (FILES).** The template looks a person up by `sub`; here by id (`byId`, section 5), because one `sub` is a
+  person in several FILES tenants (an account is `<tenant>/<actorId>`). `appData` (section 5) carries the agent FILES
+  makes at consent. FILES keeps the store in four tables of its deployment state (`server/mcp-store.ts`: clients,
+  codes, grants and the index of used refresh tokens), held to `storeContractTests`; a restore of the state
+  (`advanceEpoch`) revokes every grant and removes every code in the transaction that ends the sessions. Its signing
+  and sealing keys are derived from the state's first content key (HKDF), which is never retired, is in every state
+  backup and reaches the standby: no key file of their own.
 - **Protocol (phase 1).** The 2026-07-28 rules of 3.2 (`server/discover`, `_meta`, the header checks, `-32020`,
   `-32022`, `404` for unknown methods) come from the specification, not from the template, which left them to the SDK.
   Phase 1 tests them with requests written from the specification's examples.
