@@ -31,7 +31,7 @@ that the container user `node` owns (on the host uid 100999), and sets `PI_AUTH_
 
 ```sh
 mkdir -p -m 755 ~/.pi/agent-node && cp ~/.pi/agent/auth.json ~/.pi/agent-node/
-docker run --rm -v ~/.pi/agent-node:/d node:22-bookworm-slim sh -c 'chown 1000:1000 /d/auth.json && chmod 400 /d/auth.json'
+docker run --rm -v ~/.pi/agent-node:/d node:22-trixie-slim sh -c 'chown 1000:1000 /d/auth.json && chmod 400 /d/auth.json'
 ```
 
 Afterwards `npm --prefix spaces-mmo run docker:big:rust:up`; `docker exec phi-spaces-mmo-npc-west-1 cat /home/node/.pi/agent/auth.json

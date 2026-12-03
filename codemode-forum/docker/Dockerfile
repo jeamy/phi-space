@@ -9,8 +9,8 @@
 #   - production: every role of the forum (space, sources, sandbox, pdf worker, checker, agents, model, web) from one image: by default all
 #                 of them in one container (server/launch.ts); docker/docker-compose.yml runs one container per role
 
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1.99-bookworm
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1.99-trixie
 
 # ---- Stage 1: dependencies (phi-spaces in spaces/ + codemode-forum Next.js/React) ----
 FROM ${NODE_IMAGE} AS deps
@@ -86,7 +86,7 @@ CMD ["node", "--no-warnings", "--experimental-strip-types", "server/launch.ts"]
 
 # ---- Stage 5: production-rust: the production image with the Rust space server (phase 11) ----
 # docker-compose.rust.yml gives it to the space container; the other roles and every other command stay as they are.
-# The builder is Debian bookworm like the Node image, so the binary finds the same libc.
+# The builder is Debian trixie like the Node image, so the binary finds the same libc.
 FROM ${RUST_IMAGE} AS rust-builder
 # The application's own workspace (codemode-forum/rust) takes the core crates as path dependencies from spaces/rust:
 # both are copied with the layout of the checkout (docs/umstellung-verzeichnisse.en.md, D1).

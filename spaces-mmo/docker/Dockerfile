@@ -7,8 +7,8 @@
 # server/llm.ts (model NPCs, off unless SPACES_MMO_LLM is on) loads agent/src/live-models.ts, which needs the agent
 # package's pi-ai: the image carries both, as the codemode-chat image does.
 
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1.99-bookworm
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1.99-trixie
 
 # ---- Stage 1: dependencies (phi-spaces in spaces/ + spaces-mmo Next.js/React/PixiJS) ----
 FROM ${NODE_IMAGE} AS deps
@@ -74,7 +74,7 @@ CMD ["node", "--no-warnings", "--experimental-strip-types", "server/launch.ts"]
 # ---- Stage 5: production-rust: the production image with the Rust space server (docs/rust-portierung.en.md, R4) and the
 # Rust game processes (R8.6) ----
 # docker-compose.rust.yml gives it to the space containers; the other roles and every other command stay as they are.
-# The builder is Debian bookworm like the Node image, so the binary finds the same libc.
+# The builder is Debian trixie like the Node image, so the binary finds the same libc.
 FROM ${RUST_IMAGE} AS rust-builder
 # The application's own workspace (spaces-mmo/rust) takes the core crates as path dependencies from spaces/rust: both are
 # copied with the layout of the checkout (docs/umstellung-verzeichnisse.en.md, D1).

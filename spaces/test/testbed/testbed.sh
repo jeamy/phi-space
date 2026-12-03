@@ -58,7 +58,7 @@ Settings (environment or test/testbed/testbed.env), defaults in brackets:
   TESTBED_SSH_TARGET [big]  TESTBED_SSH_USER  TESTBED_SSH_PORT  TESTBED_SSH_KEY  TESTBED_SSH_OPTS
   TESTBED_SSH_PASSWORD (needs sshpass; a key is preferred)  TESTBED_SSH_BATCH [1]
   TESTBED_REMOTE_DIR [/media/docker/phi-spaces]  TESTBED_SUDO [no|yes]  TESTBED_DOCKER_HOST (rootless socket, autodetected)
-  TESTBED_PROJECT [phi-spaces-test]  TESTBED_NODE_IMAGE [node:22-bookworm-slim]
+  TESTBED_PROJECT [phi-spaces-test]  TESTBED_NODE_IMAGE [node:22-trixie-slim]
   TESTBED_MEM_LIMIT [512m] TESTBED_CPUS [0.5] TESTBED_RUNNER_MEM [2g] TESTBED_RUNNER_CPUS [2.0] TESTBED_PIDS_LIMIT [1024]
   (limits apply per container; 0 switches a limit off)
   TESTBED_NETBIRD_DOMAIN [spacebird.eibrain.org]  TESTBED_NETBIRD_PROJECT [spacebird]
@@ -97,7 +97,7 @@ configure() {
 	: "${TESTBED_SUDO:=no}"
 	: "${TESTBED_SSH_BATCH:=1}"
 	: "${TESTBED_PROJECT:=phi-spaces-test}"
-	: "${TESTBED_NODE_IMAGE:=node:22-bookworm-slim}"
+	: "${TESTBED_NODE_IMAGE:=node:22-trixie-slim}"
 	: "${TESTBED_MEM_LIMIT:=512m}" "${TESTBED_CPUS:=0.5}" "${TESTBED_RUNNER_MEM:=2g}" "${TESTBED_RUNNER_CPUS:=2.0}" "${TESTBED_PIDS_LIMIT:=1024}"
 	: "${TESTBED_NETBIRD_DOMAIN:=spacebird.eibrain.org}" "${TESTBED_NETBIRD_PROJECT:=spacebird}"
 	: "${TESTBED_NETBIRD_DASHBOARD_PORT:=18080}" "${TESTBED_NETBIRD_SERVER_PORT:=18081}"

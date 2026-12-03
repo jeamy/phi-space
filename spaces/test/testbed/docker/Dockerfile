@@ -1,7 +1,7 @@
 # Production-like image: Node, the production dependencies from the lock file and the BUILT artifacts of phi-spaces
 # (the same phi-spaces.mjs bundle the mobile runtime gets, compiled examples and scenarios). No TypeScript source, no
 # tests, no bind-mounted checkout. Built on the server from ./build, which build-artifacts.mjs fills.
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:22-trixie-slim
 FROM ${NODE_IMAGE}
 
 ENV NODE_ENV=production NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false

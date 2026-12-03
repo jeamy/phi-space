@@ -1,6 +1,6 @@
 # The sites of spaces-files' replica test bed (testbed/replica/run.ts): Node with phi-spaces' sources and spaces-files'
 # service. Built from a context run.ts assembles (spaces/ and spaces-files/, sources only), for this machine.
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:22-trixie-slim
 FROM ${NODE_IMAGE}
 COPY spaces /opt/spaces
 COPY spaces-files /opt/spaces-files

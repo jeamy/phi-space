@@ -2,10 +2,10 @@
 # operator-guide.en.md, section 11): the filesystem service in Node and its Space process in Rust (files-space, R-D12:
 # on big and nano only the Rust Space servers run). Build context: the repository root (its .dockerignore).
 # The service needs no npm package beside phi-spaces, whose sources it runs directly; nothing is installed.
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1.99-bookworm
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1.99-trixie
 
-# The builder is Debian bookworm like the Node image, so the binary finds the same libc. The application's workspace
+# The builder is Debian trixie like the Node image, so the binary finds the same libc. The application's workspace
 # takes the core crates as path dependencies from spaces/rust: both with the layout of the checkout.
 FROM ${RUST_IMAGE} AS rust-builder
 WORKDIR /opt/phi-spaces

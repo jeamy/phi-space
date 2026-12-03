@@ -6,8 +6,8 @@
 #   - nano:       the shard engine and the swarm Space process of nano
 #   - production-rust: production with the Rust help-space (the swarm Space containers, docker-compose.rust.yml)
 
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1.99-bookworm
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1.99-trixie
 
 # ---- Stage 1: Base dependencies (phi-spaces in spaces/ + help-site Next.js/React) ----
 FROM ${NODE_IMAGE} AS deps
@@ -148,7 +148,7 @@ CMD ["node", "--no-warnings", "--experimental-strip-types", "help-site/server/na
 
 # ---- Stage 6: production-rust: the production image with the Rust space server (docs/rust-portierung.en.md) ----
 # docker-compose.rust.yml gives it to the swarm Space containers; the hub and the shard engine stay as they are.
-# The builder is Debian bookworm like the Node image, so the binary finds the same libc.
+# The builder is Debian trixie like the Node image, so the binary finds the same libc.
 FROM ${RUST_IMAGE} AS rust-builder
 # The application's own workspace (help-site/rust) takes the core crates as path dependencies from spaces/rust: both are
 # copied with the layout of the checkout (docs/umstellung-verzeichnisse.en.md, D1).
