@@ -732,6 +732,13 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-03
+
+- **Fixed:** a section with two code blocks in a row lost both closing fences when it was saved. The checkers then
+  objected to the unclosed blocks in every round, the writers' fixes were lost again, and such a plan never got its
+  approvals however far the budget was raised. Sections keep their fences now. A section saved earlier stays broken
+  until the models write it again: start a further run in the room.
+
 ### 2026-12-02
 
 - **The room says what the models do.** While a run goes on, the status line says "Die KIs arbeiten" with the phase

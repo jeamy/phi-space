@@ -146,6 +146,13 @@ test("a section is read from a model's answer", () => {
 	assert.equal(parseSection("## Goal\n\nThe goal.\n\n### Detail\nMore.  \n", "goal"), "The goal.\n\n### Detail\nMore.");
 	assert.equal(parseSection("## Another heading\nText.", "Goal"), "## Another heading\nText.");
 	assert.throws(() => parseSection("## Goal\n\n", "Goal"), /section is empty/);
+	// two code blocks keep their closing fences; only a fence around the whole answer is taken off
+	const two = "Build:\n\n```bash\ncmake --build cpp/build\n```\n\nThe gate fails on:\n- a timeout\n\n```bash\nGOLOMB=1 python3 -m unittest\n```\n\nEnd.";
+	assert.equal(parseSection(two, "Goal"), two);
+	assert.equal(parseSection("```markdown\n" + two + "\n```", "Goal"), two);
+	assert.equal(parseSection("```\nPlain text.\n```", "Goal"), "Plain text.");
+	assert.equal(parseSection("```bash\nmake\n```\n\nThen:\n\n```bash\nmake test\n```", "Goal"), "```bash\nmake\n```\n\nThen:\n\n```bash\nmake test\n```");
+	assert.equal(parseSection("```\nmake\n```\n\nThen:\n\n```\nmake test\n```", "Goal"), "```\nmake\n```\n\nThen:\n\n```\nmake test\n```");
 	const long = parseSection(Array.from({ length: 400 }, (_, i) => `Paragraph ${i}: ${"x".repeat(90)}`).join("\n\n"), "Goal");
 	assert.ok(Buffer.byteLength(long) <= DOC_LIMITS.sectionBytes && Buffer.byteLength(long) > DOC_LIMITS.sectionBytes - 200);
 	assert.match(long, /x{90}$/); // cut at a paragraph

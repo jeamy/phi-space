@@ -448,9 +448,12 @@ export function parseOutline(text: string, fixed: string[] = []): Array<{ title:
 	return out.slice(0, OUTLINE.max);
 }
 
-/** A section's body as a model wrote it: without a heading of its own, cut at a paragraph when it is too long. */
+/** A section's body as a model wrote it: without a heading of its own, cut at a paragraph when it is too long. A fence
+ *  around the whole answer is taken off: one marked markdown always, a bare one only when no other fence is inside.
+ *  Never a fence pair within the text: that once took the closing fences of two code blocks in a row. */
 export function parseSection(text: string, title: string): string {
-	let body = cleanText(text.replace(/^```(?:markdown|md)?\n([\s\S]*?)\n```$/m, "$1"));
+	const whole = /^```(markdown|md)?\n([\s\S]*)\n```$/.exec(text.replace(/\r\n/g, "\n").trim());
+	let body = cleanText(whole && (whole[1] || !/^```/m.test(whole[2]!)) ? whole[2]! : text);
 	const first = /^#{1,3} +(.+)(?:\n|$)/.exec(body);
 	if (first && cleanTitle(first[1]!).toLowerCase() === title.toLowerCase()) body = cleanText(body.slice(first[0].length));
 	if (!body) throw new Error("the section is empty");
