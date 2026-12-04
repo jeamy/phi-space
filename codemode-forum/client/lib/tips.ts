@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "github" | "connections" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -48,6 +48,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Your own API keys. Only runs you start use them. Remove one, and it is no longer used from the next call on.",
 		},
 		article: "help.topic.own_access", anchor: "key",
+	},
+	mcpcopy: {
+		text: {
+			de: "Kopiert die Adresse oder den Befehl, um einen KI-Client wie Claude mit FORUM zu verbinden. Die Schritte stehen darunter.",
+			en: "Copies the address or the command to connect an AI client such as Claude to FORUM. The steps are below it.",
+		},
+		article: "help.topic.ai_clients", anchor: "connect",
 	},
 	connections: {
 		text: {

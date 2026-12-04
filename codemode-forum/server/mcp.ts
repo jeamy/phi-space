@@ -87,6 +87,8 @@ export type ForumMcp = {
 	/** a person's connections for the settings (cap in dollars per day) */
 	connectionsOf(userId: string): Promise<Array<{ grantId: string; host: string; scopes: readonly string[]; lastUsed: number; created: number; capUsd: number }>>;
 	disconnect(userId: string, grantId: string): Promise<boolean>;
+	/** the highest daily cap in dollars a person may set, for the settings' instructions */
+	readonly maxCapUsd: number;
 };
 
 /** What the web process takes from the environment or a test; the rest (space, hub, sign-in, storage) is its own. */
@@ -432,6 +434,7 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 			}
 			return null;
 		},
+		maxCapUsd: maxCap,
 		async connectionsOf(userId) {
 			const list = await connections(store, { person: userId }, now());
 			return Promise.all(list.map(async (c) => ({ grantId: c.grantId, host: c.host, scopes: c.scopes, lastUsed: c.lastUsed, created: c.consentAt, capUsd: capOf((await store.grantGet(c.grantId)) ?? {}) })));

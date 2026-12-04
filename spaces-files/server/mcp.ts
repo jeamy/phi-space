@@ -344,14 +344,92 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 					if (!same(f.get("csrf"), session.csrf)) return page(403, "Refused", "<p>The form was not sent from this page.</p>");
 					await revokeConnection(store, me.id, f.get("grant") ?? "", now(), event);
 				}
-				const csrf = session.csrf;
-				const list = await connections(store, { person: me.id }, now());
-				const rows = list.map((c) => `<li><b>${esc(c.host)}</b> · ${esc(c.scopes.join(", "))} · last used ${esc(new Date(c.lastUsed).toISOString().slice(0, 16).replace("T", " "))} UTC <form method="post" action="${CONNECTIONS_PATH}"><input type="hidden" name="csrf" value="${esc(csrf)}"><input type="hidden" name="grant" value="${esc(c.grantId)}"><button>Disconnect</button></form></li>`).join("");
-				return page(200, "Connections", `<p>AI clients connected to your files.</p>${rows ? `<ul>${rows}</ul>` : "<p>None.</p>"}<p><a href="/">Back to the files</a></p>`);
+				return connectionsPage(o.origin, session.csrf, await connections(store, { person: me.id }, now()));
 			}
 			return null;
 		},
 	};
+}
+
+type ConnectionRow = { grantId: string; host: string; scopes: readonly string[]; lastUsed: number };
+
+/**
+ * The person's page of connections: the clients connected, each with a way to end it, and how to connect one, in
+ * English and German (.help-body[lang] of web/i18n.ts, which keeps the language the page chose).
+ */
+function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): Response {
+	const address = `${origin}${MCP_PATH}`;
+	const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace("T", " ");
+	const rows = (l: "en" | "de") => list.map((c) => `<li><b>${esc(c.host)}</b> · ${c.scopes.includes("files:write") ? (l === "de" ? "liest und schreibt" : "reads and writes") : (l === "de" ? "liest" : "reads")} · ${l === "de" ? "zuletzt benutzt" : "last used"} ${esc(when(c.lastUsed))} UTC <form method="post" action="${CONNECTIONS_PATH}"><input type="hidden" name="csrf" value="${esc(csrf)}"><input type="hidden" name="grant" value="${esc(c.grantId)}"><button>${l === "de" ? "Trennen" : "Disconnect"}</button></form></li>`).join("");
+	const a = `<code>${esc(address)}</code>`;
+	const en = `<h1>Connections</h1>
+<p>AI clients such as Claude in the browser, the Claude apps and Claude Code can reach workspaces of yours over MCP. Each connection works as an agent of its own (one per person and client) with the role you chose: it reads, or reads and writes, the whole workspaces you ticked, nothing else.</p>
+<h3>Your connections</h3>${list.length ? `<ul class="consent-list">${rows("en")}</ul>` : "<p>None yet.</p>"}
+<h3>Connect a client</h3>
+<p>The address of this service for AI clients: ${a}</p>
+<dl>
+<dt>Claude in the browser and the Claude apps</dt><dd><ol>
+<li>On claude.ai open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>.</li>
+<li>Name: for example <code>FILES</code>; URL: ${a}. Leave the advanced settings (OAuth client ID and secret) empty. Choose <b>Add</b>.</li>
+<li>Choose <b>Connect</b> beside the new connector. A window of this service opens: sign in as always.</li>
+<li>The consent page follows (below). After <b>Allow</b> the window closes and the connector shows as connected.</li>
+<li>In a chat, switch the connector on in the menu of tools (<b>+</b> or the tools button below the input) and ask, for example: “List my workspaces in FILES.”</li>
+</ol>The connector added on claude.ai is there in the desktop and phone apps too. In a Team or Enterprise organisation an owner adds the custom connector under the organisation's settings first; each member then connects it for themselves.</dd>
+<dt>Claude Code</dt><dd><ol>
+<li>In a terminal: <code>claude mcp add --transport http files ${esc(address)}</code> (with <code>--scope user</code> it is there in every project).</li>
+<li>Start Claude Code, enter <code>/mcp</code>, choose <code>files</code> and <b>Authenticate</b>. The browser opens this service's sign-in and the consent page.</li>
+<li>After <b>Allow</b> the browser says so; back in the terminal <code>/mcp</code> shows the connection as connected.</li>
+</ol></dd>
+<dt>Sign-in</dt><dd>The sign-in of the connection asks for lasting access (offline access), so that this service can check every quarter of an hour that your sign-in still holds. Without the role for it at the sign-in service the sign-in answers <code>not_allowed</code>: ask whoever runs the sign-in service.</dd>
+<dt>Consent</dt><dd>The page names the client and lists the workspaces you own. Tick those it may reach (at most ${CONSENT_MAX}), choose <b>Read and write</b> or <b>Read only</b>, then <b>Allow</b>. Only whole workspaces: an agent reaches a folder only with a role on its workspace's top, which reaches everything below. For one project alone, keep it in a workspace of its own. Connecting the same client again while its connection runs does not ask again and keeps its workspaces; for other workspaces or other access, disconnect it here and connect again: the new consent replaces them.</dd>
+<dt>What the client can do</dt><dd>List the workspaces, list a folder, read a file, and with write access write a file, create a folder and remove a file or an empty folder. It cannot move or rename, give grants or see workspaces you did not tick. What it reads reaches the client and its model.</dd>
+</dl>
+<h3>Ending a connection</h3>
+<p><b>Disconnect</b> above ends a connection at once: the client can no longer call. The agent's grants stay in the workspaces' grant lists, unused, until a new consent of the same client replaces them or an owner revokes them. A connection also ends when your sign-in at the sign-in service is revoked or your account there disabled (within a quarter of an hour), when it was not used for 30 days, and after 90 days at the latest. Signing out at the sign-in service does not end it.</p>
+<h3>When something does not work</h3>
+<dl>
+<dt>“This client is not allowed on this service.”</dt><dd>Only Claude (browser and apps) and Claude Code may connect here.</dd>
+<dt>“No workspace of yours is listed.”</dt><dd>You own no workspace: ask a tenant administrator for one, or for the owner role.</dd>
+<dt>“This request has expired or was used already.”</dt><dd>Start the connection again in the client; a sign-in has ten minutes.</dd>
+<dt>“Connections of AI clients are switched off on this service.”</dt><dd>The host operator switched them off.</dd>
+</dl>`;
+	const de = `<h1>Verbindungen</h1>
+<p>KI-Clients wie Claude im Browser, die Claude-Apps und Claude Code können über MCP Workspaces von dir erreichen. Jede Verbindung arbeitet als eigener Agent (einer pro Person und Client) mit der Rolle, die du gewählt hast: Er liest, oder liest und schreibt, die ganzen Workspaces, die du angehakt hast, sonst nichts.</p>
+<h3>Deine Verbindungen</h3>${list.length ? `<ul class="consent-list">${rows("de")}</ul>` : "<p>Noch keine.</p>"}
+<h3>Einen Client verbinden</h3>
+<p>Die Adresse dieses Dienstes für KI-Clients: ${a}</p>
+<dl>
+<dt>Claude im Browser und die Claude-Apps</dt><dd><ol>
+<li>Auf claude.ai <b>Einstellungen → Konnektoren</b> öffnen und <b>Benutzerdefinierten Konnektor hinzufügen</b> wählen.</li>
+<li>Name: etwa <code>FILES</code>; URL: ${a}. Die erweiterten Einstellungen (OAuth-Client-ID und -Secret) leer lassen. <b>Hinzufügen</b> wählen.</li>
+<li>Beim neuen Konnektor <b>Verbinden</b> wählen. Ein Fenster dieses Dienstes öffnet sich: wie sonst anmelden.</li>
+<li>Danach kommt die Zustimmung (unten). Nach <b>Allow</b> schließt sich das Fenster, der Konnektor gilt als verbunden.</li>
+<li>Im Chat den Konnektor im Werkzeug-Menü einschalten (<b>+</b> oder der Werkzeug-Knopf unter der Eingabe) und etwa fragen: „Liste meine Workspaces in FILES.“</li>
+</ol>Der auf claude.ai hinzugefügte Konnektor steht auch in der Desktop- und der Handy-App bereit. In einer Team- oder Enterprise-Organisation fügt zuerst ein Owner den benutzerdefinierten Konnektor in den Einstellungen der Organisation hinzu; jedes Mitglied verbindet ihn dann für sich.</dd>
+<dt>Claude Code</dt><dd><ol>
+<li>Im Terminal: <code>claude mcp add --transport http files ${esc(address)}</code> (mit <code>--scope user</code> steht er in jedem Projekt bereit).</li>
+<li>Claude Code starten, <code>/mcp</code> eingeben, <code>files</code> wählen und <b>Authenticate</b>. Der Browser öffnet die Anmeldung dieses Dienstes und die Zustimmung.</li>
+<li>Nach <b>Allow</b> meldet der Browser den Erfolg; im Terminal zeigt <code>/mcp</code> die Verbindung als verbunden.</li>
+</ol></dd>
+<dt>Anmeldung</dt><dd>Die Anmeldung der Verbindung fragt nach dauerhaftem Zugang (Offline-Zugang), damit dieser Dienst jede Viertelstunde prüfen kann, ob deine Anmeldung noch gilt. Fehlt dir beim Anmeldedienst die Rolle dafür, antwortet die Anmeldung mit <code>not_allowed</code>: Frag, wer den Anmeldedienst betreibt.</dd>
+<dt>Zustimmung</dt><dd>Die Seite nennt den Client und listet die Workspaces, deren Owner du bist. Hake an, welche er erreichen darf (höchstens ${CONSENT_MAX}), wähle <b>Read and write</b> oder <b>Read only</b>, dann <b>Allow</b>. Nur ganze Workspaces: Ein Agent erreicht einen Ordner nur mit einer Rolle ganz oben in seinem Workspace, und die reicht für alles darunter. Für ein Projekt allein leg es in einen eigenen Workspace. Verbindest du denselben Client noch einmal, solange seine Verbindung läuft, fragt der Dienst nicht erneut und die Workspaces bleiben; für andere Workspaces oder anderen Zugriff hier trennen und neu verbinden: Die neue Zustimmung ersetzt sie.</dd>
+<dt>Was der Client kann</dt><dd>Workspaces auflisten, einen Ordner auflisten, eine Datei lesen, und mit Schreibzugriff eine Datei schreiben, einen Ordner anlegen und eine Datei oder einen leeren Ordner entfernen. Verschieben oder Umbenennen kann er nicht, Rechte vergeben auch nicht, und Workspaces, die du nicht angehakt hast, sieht er nicht. Was er liest, geht an den Client und sein Modell.</dd>
+</dl>
+<h3>Eine Verbindung beenden</h3>
+<p><b>Trennen</b> oben beendet eine Verbindung sofort: Der Client kann nichts mehr aufrufen. Die Rechte des Agenten bleiben ungenutzt in den Rechte-Listen der Workspaces, bis eine neue Zustimmung desselben Clients sie ersetzt oder ein Owner sie entzieht. Eine Verbindung endet auch, wenn deine Anmeldung beim Anmeldedienst widerrufen oder dein Konto dort gesperrt wird (spätestens nach einer Viertelstunde), wenn sie 30 Tage nicht benutzt wurde und spätestens nach 90 Tagen. Eine Abmeldung beim Anmeldedienst beendet sie nicht.</p>
+<h3>Wenn etwas nicht geht</h3>
+<dl>
+<dt>„This client is not allowed on this service.“</dt><dd>Hier dürfen nur Claude (Browser und Apps) und Claude Code verbinden.</dd>
+<dt>„No workspace of yours is listed.“</dt><dd>Du bist Owner keines Workspaces: Bitte einen Tenant-Administrator um einen, oder um die Owner-Rolle.</dd>
+<dt>„This request has expired or was used already.“</dt><dd>Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten.</dd>
+<dt>„Connections of AI clients are switched off on this service.“</dt><dd>Der Betrieb hat sie ausgeschaltet.</dd>
+</dl>`;
+	const back = (l: string, t: string) => `<p lang="${l}"><a href="/">${t}</a></p>`;
+	return new Response(
+		`<!doctype html><html lang="en" data-mode="dark" data-palette="spaces_default"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connections · PHI-SPACES Files</title><link rel="stylesheet" href="/app/style.css"><script type="module" src="/app/theme.ts"></script><script type="module" src="/app/i18n.ts"></script>`
+		+ `<header class="top"><a class="brand" href="/">PHI-<b>SPACES</b> <span class="sub">Files</span></a><span class="spacer"></span><div class="lang-switch" role="group" data-aria="tip.lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div><div class="theme-controls"></div></header>`
+		+ `<main class="note wide"><div class="help-body" lang="en">${en}${back("en", "Back to the files")}</div><div class="help-body" lang="de" hidden>${de}${back("de", "Zurück zu den Dateien")}</div></main></html>`,
+		{ status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" } });
 }
 
 /** The session handle of a web request (the cookie of server/http.ts). */

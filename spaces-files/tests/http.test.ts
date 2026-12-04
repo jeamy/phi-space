@@ -60,6 +60,7 @@ test("two tenants with the same user name: a choice among the bindings only, a f
 		await lea.session();
 		const first = lea.jar.get("__Host-files")!;
 		assert.equal((await lea.session()).json!.value.tenantId, "acme");
+		assert.equal((await lea.session()).json!.value.mcp, false, "without MCP the page shows no way to it");
 		assert.deepEqual(await lea.must("workspaces"), ["lea"]);
 		assert.equal((await lea.session()).json!.value.admin, false);
 		await lea.must("write", { workspace: "lea", path: "acme.txt", contents: Buffer.from("acme").toString("base64"), expectedVersion: 0, operationId: await lea.opId() });

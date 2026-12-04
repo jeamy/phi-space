@@ -218,6 +218,11 @@ test("disconnect by the person, refresh rotation and its replay, the provider's 
 		const page = await b.request("GET", "/connections");
 		assert.equal(page.status, 200);
 		assert.match(page.body, /claude\.ai/);
+		// how to connect, in both languages, with this service's address
+		assert.match(page.body, /<div class="help-body" lang="en">.*<div class="help-body" lang="de" hidden>/s);
+		assert.match(page.body, /claude mcp add --transport http files https?:\/\/[^ <]+\/api\/mcp<\/code>/);
+		assert.match(page.body, /src="\/app\/i18n\.ts"/);
+		assert.equal((await b.session()).json!.value.mcp, true, "the page shows the way to it");
 		const grant = /name="grant" value="([^"]+)"/.exec(page.body)![1];
 		const csrf = /name="csrf" value="([^"]+)"/.exec(page.body)![1];
 		assert.equal((await b.request("POST", "/connections", { headers: FORM, body: form({ csrf, grant }) })).status, 200);

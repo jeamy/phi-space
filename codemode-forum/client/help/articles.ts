@@ -3308,12 +3308,25 @@ Ein KI-Client wie Claude im Browser oder Claude Code kann deine Räume über MCP
 
 ## 1 Verbinden {#connect}
 
-Die Adresse ist die von FORUM mit \`/api/mcp\` dahinter, etwa \`https://codeforum.eibrain.org/api/mcp\`.
+Die Adresse ist die von FORUM mit \`/api/mcp\` dahinter, etwa \`https://codeforum.eibrain.org/api/mcp\`. Unter **Einstellungen → Verbindungen → So verbindest du einen Client** steht sie zum Kopieren, mit dem fertigen Befehl für Claude Code.
 
-- **Claude im Browser:** unter Einstellungen → Konnektoren einen eigenen Konnektor mit dieser Adresse hinzufügen, dann „Verbinden“.
-- **Claude Code:** \`claude mcp add --transport http forum <Adresse>\`, dann in Claude Code \`/mcp\` und die Verbindung wählen.
+**Claude im Browser (claude.ai) und die Claude-Apps**
 
-Der Client öffnet die Anmeldung von FORUM. Du meldest dich wie sonst an; die Anmeldung fragt dabei nach dauerhaftem Zugang, damit FORUM später prüfen kann, ob deine Anmeldung noch gilt. Dann kommt die Zustimmung.
+1. Auf claude.ai **Einstellungen → Konnektoren** öffnen und **Benutzerdefinierten Konnektor hinzufügen** wählen.
+2. Name: etwa \`FORUM\`; URL: die Adresse. Die erweiterten Einstellungen (OAuth-Client-ID und -Secret) bleiben leer: FORUM erkennt Claude an seiner Adresse. **Hinzufügen**.
+3. Beim neuen Konnektor **Verbinden** wählen. Ein Fenster von FORUM öffnet sich; du meldest dich an wie sonst.
+4. Es folgt die [Zustimmung](#consent). Nach **Allow** schließt sich das Fenster, und der Konnektor gilt als verbunden.
+5. Im Chat den Konnektor im Werkzeug-Menü einschalten (**+** oder der Werkzeug-Knopf unter der Eingabe) und etwa fragen: „Welche Räume habe ich in FORUM?“
+
+Der auf claude.ai hinzugefügte Konnektor steht auch in der Desktop- und der Handy-App bereit. In einer Team- oder Enterprise-Organisation fügt zuerst ein Owner den Konnektor in den Einstellungen der Organisation hinzu; jedes Mitglied verbindet ihn dann für sich.
+
+**Claude Code**
+
+1. Im Terminal: \`claude mcp add --transport http forum <Adresse>\`. Mit \`--scope user\` steht FORUM in jedem Projekt bereit, sonst nur im aktuellen.
+2. Claude Code starten, \`/mcp\` eingeben, \`forum\` wählen und **Authenticate**. Der Browser öffnet die Anmeldung von FORUM und danach die Zustimmung.
+3. Nach **Allow** meldet der Browser den Erfolg; im Terminal zeigt \`/mcp\` die Verbindung als verbunden.
+
+**Die Anmeldung** fragt nach dauerhaftem Zugang (Offline-Zugang), damit FORUM jede Viertelstunde prüfen kann, ob deine Anmeldung noch gilt. Antwortet sie mit \`not_allowed\`, fehlt deinem Konto beim Anmeldedienst die Rolle dafür; das richtet ein, wer FORUM betreibt.
 
 ## 2 Die Zustimmung {#consent}
 
@@ -3343,19 +3356,35 @@ Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Clien
 | „its daily cap is $0“ | Die Verbindung erlaubt keine Läufe: trennen und mit einer Grenze neu verbinden. |
 | „this room is encrypted and closed“ | Den Raum auf der Seite öffnen, solange der Client ihn lesen soll. |
 | „no such room“ | Du bist in diesem Raum nicht eingeladen, oder der Name stimmt nicht. |
-| „Connections of AI clients are switched off here“ | Der Betrieb hat den Anschluss ausgeschaltet. |`,
+| „Connections of AI clients are switched off here“ | Der Betrieb hat den Anschluss ausgeschaltet. |
+| „This client is not allowed here.“ | Hier dürfen nur Claude (Browser und Apps) und Claude Code verbinden. |
+| „This request has expired or was used already.“ | Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten. |
+| \`not_allowed\` bei der Anmeldung | Deinem Konto fehlt beim Anmeldedienst der Offline-Zugang: an den Betrieb wenden. |`,
 			en: `## Overview {#overview}
 
 An AI client such as Claude in the browser or Claude Code can reach your rooms over MCP: read rooms and tasks, read results and discussions, create tasks, answer the tables' questions, and start and stop runs. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
 
 ## 1 Connecting {#connect}
 
-The address is FORUM's with \`/api/mcp\` after it, such as \`https://codeforum.eibrain.org/api/mcp\`.
+The address is FORUM's with \`/api/mcp\` after it, such as \`https://codeforum.eibrain.org/api/mcp\`. Under **Settings → Connections → How to connect a client** it is ready to copy, with the finished command for Claude Code.
 
-- **Claude in the browser:** under Settings → Connectors add a custom connector with this address, then "Connect".
-- **Claude Code:** \`claude mcp add --transport http forum <address>\`, then \`/mcp\` in Claude Code and choose the connection.
+**Claude in the browser (claude.ai) and the Claude apps**
 
-The client opens FORUM's sign-in. You sign in as always; the sign-in asks for lasting access, so that FORUM can later check that your sign-in still holds. Then comes the consent.
+1. On claude.ai open **Settings → Connectors** and choose **Add custom connector**.
+2. Name: for example \`FORUM\`; URL: the address. Leave the advanced settings (OAuth client ID and secret) empty: FORUM knows Claude by its address. **Add**.
+3. Choose **Connect** beside the new connector. A window of FORUM opens; you sign in as always.
+4. The [consent](#consent) follows. After **Allow** the window closes and the connector shows as connected.
+5. In a chat, switch the connector on in the tools menu (**+** or the tools button below the input) and ask, for example: "Which rooms do I have in FORUM?"
+
+The connector added on claude.ai is there in the desktop and phone apps too. In a Team or Enterprise organisation an owner adds the connector in the organisation's settings first; each member then connects it for themselves.
+
+**Claude Code**
+
+1. In a terminal: \`claude mcp add --transport http forum <address>\`. With \`--scope user\` FORUM is there in every project, otherwise only in the current one.
+2. Start Claude Code, enter \`/mcp\`, choose \`forum\` and **Authenticate**. The browser opens FORUM's sign-in and then the consent.
+3. After **Allow** the browser says so; back in the terminal \`/mcp\` shows the connection as connected.
+
+**The sign-in** asks for lasting access (offline access), so that FORUM can check every quarter of an hour that your sign-in still holds. If it answers \`not_allowed\`, your account at the sign-in service lacks the role for it; whoever runs FORUM sets that up.
 
 ## 2 The consent {#consent}
 
@@ -3385,7 +3414,10 @@ Under **Settings → Connections** your connections are listed with the client, 
 | "its daily cap is $0" | The connection allows no runs: disconnect and connect again with a cap. |
 | "this room is encrypted and closed" | Open the room on the page while the client is to read it. |
 | "no such room" | You are not invited to this room, or the name is wrong. |
-| "Connections of AI clients are switched off here" | The operator switched the connection off. |`,
+| "Connections of AI clients are switched off here" | The operator switched the connection off. |
+| "This client is not allowed here." | Only Claude (browser and apps) and Claude Code may connect here. |
+| "This request has expired or was used already." | Start the connection again in the client; a sign-in has ten minutes. |
+| \`not_allowed\` at the sign-in | Your account at the sign-in service lacks offline access: ask the operator. |`,
 		},
 	},
 	{

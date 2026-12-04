@@ -732,6 +732,13 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-04
+
+- **Connecting an AI client, step by step:** Settings, Connections has "How to connect a client" with FORUM's address
+  and the Claude Code command to copy, the steps for Claude in the browser and the apps and for Claude Code, and what
+  the consent asks (with this installation's highest daily cap). The help article "Connect an AI client" has the same
+  steps and more messages under "When something does not work".
+
 ### 2026-12-03
 
 - **AI clients over MCP** (where the operator switches it on: `FORUM_MCP=1` with `FORUM_MCP_SECRET`, only with the

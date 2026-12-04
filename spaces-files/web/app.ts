@@ -84,10 +84,11 @@ function showSignIn() { $("app").hidden = true; $("account").hidden = true; $("s
 async function start() {
 	const r = await fetch("/api/session");
 	if (!r.ok) return showSignIn();
-	const reply = await r.json() as Reply<{ tenantId: string; actor: { kind: string; id: string }; admin: boolean; csrf: string }>;
+	const reply = await r.json() as Reply<{ tenantId: string; actor: { kind: string; id: string }; admin: boolean; csrf: string; mcp?: boolean }>;
 	if (!reply.ok) { $("signin").hidden = false; $("signin").querySelector("p")!.textContent = reply.error.message; return; }
 	const s = reply.value;
 	$("admin-open").hidden = !s.admin;
+	$("connections-open").hidden = !(s.mcp && s.actor.kind === "user");
 	isAdmin = s.admin;
 	csrf = s.csrf;
 	$("who").textContent = `${s.actor.id} in ${s.tenantId}`;

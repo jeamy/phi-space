@@ -267,6 +267,7 @@ test("ending a connection: the person in the settings, the provider at the next 
 		const list = await nora.b.request("GET", "/api/me/mcp");
 		assert.equal(list.status, 200, list.body);
 		assert.deepEqual(list.json.connections.map((x: any) => [x.host, x.capUsd]), [["claude.ai", 2]]);
+		assert.deepEqual([list.json.readOnly, list.json.maxCapUsd], [false, 5], "what the settings' instructions name");
 		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: "nothing" })).status, 404);
 		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: list.json.connections[0].grantId })).status, 200);
 		assert.equal((await tool(c, k.tokens!.access_token, "forum_rooms")).status, 401, "the access token ends with its connection");

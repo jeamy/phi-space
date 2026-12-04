@@ -331,7 +331,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const site = req.headers["sec-fetch-site"];
 			if (site !== undefined && site !== "same-origin") return json(res, 403, { ok: false, error: { code: "permissionDenied", message: "a request from another origin" } });
 			if (!h) return json(res, 401, { ok: false, error: { code: "unauthenticated", message: "not signed in" } });
-			try { return json(res, 200, { ok: true, value: { ...(await svc.sessionInfo(h)), csrf: csrfFor(h) } }); }
+			try { return json(res, 200, { ok: true, value: { ...(await svc.sessionInfo(h)), csrf: csrfFor(h), mcp: mcp !== null } }); }
 			catch (e) { const error = wireError(e); return json(res, error.code === "unauthenticated" ? 401 : 200, { ok: false, error }); }
 		}
 		if (route === "POST /api/call" || route === "POST /api/recovery") {

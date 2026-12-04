@@ -446,7 +446,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					const ok = await mcp.disconnect(who.user.userId, String((await readBody(req, 2_000)).grant ?? ""));
 					if (!ok) return json(res, 404, { error: "No such connection" });
 				}
-				return json(res, 200, { connections: await mcp.connectionsOf(who.user.userId) });
+				return json(res, 200, { connections: await mcp.connectionsOf(who.user.userId), readOnly: mcp.settings().readOnly, maxCapUsd: mcp.maxCapUsd });
 			}
 			// ---- model access of a person's own (payer.ts): everyone who signed in, only ever their own ----
 			if (p.startsWith("/api/me/access")) {
