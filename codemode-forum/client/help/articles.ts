@@ -3304,7 +3304,7 @@ The keys GitHub issues for your connection lie in a file just for you, with the 
 		body: {
 			de: `## Überblick {#overview}
 
-Ein KI-Client, der MCP spricht, etwa Claude im Browser, Claude Code oder ChatGPT, kann deine Räume erreichen: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Fragen der Tische beantworten und Läufe starten und anhalten. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
+Ein KI-Client, der MCP spricht, etwa Claude im Browser, Claude Code oder ChatGPT, kann deine Räume erreichen und darin mitarbeiten: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Läufe starten und anhalten, die offenen Fragen der Tische an dich sehen und beantworten, Nachrichten an den Tisch schreiben, Abschnitte des Dokuments schreiben, Einwände erheben und eine Fassung annehmen. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
 
 ## 1 Verbinden {#connect}
 
@@ -3336,7 +3336,7 @@ Andere KI-Clients, die MCP über HTTP mit OAuth sprechen, etwa ChatGPT, Cursor o
 
 Die Seite nennt den Client und fragt zweierlei:
 
-- **Zugriff:** „Lesen, Aufgaben anlegen, Fragen beantworten, Läufe starten“ oder „Nur lesen“.
+- **Zugriff:** „Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs“ (lesen, mitarbeiten: Aufgaben, Nachrichten, Einwände, Abschnitte, Fassungen annehmen; Fragen beantworten, Läufe starten) oder „Read only“.
 - **Dollar pro Tag** für Läufe (0: keine Läufe). Jeder Lauf, den der Client startet, nennt sein [Budget](help.topic.words#budget) in Dollar; die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen diese Grenze, sobald der Lauf beginnt, nicht erst mit dem, was er verbraucht. Ein Lauf darüber wird abgelehnt. Eine Obergrenze für die Grenze gibt es nur, wenn der Betrieb eine festlegt; ohne sie sagt die Zustimmungsseite das ausdrücklich, und deine Zahl ist die einzige Grenze.
 
 Läufe über einen Client zahlt immer **dein eigener Modellzugang** ([Eigener Modellzugang](help.topic.models_and_providers#overview)), wie Läufe, die du auf der Seite startest, auch wenn du Administratorin oder Administrator bist. Ohne eigenen Modellzugang startet ein Client keinen Lauf.
@@ -3346,6 +3346,8 @@ Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Ta
 ## 3 Was der Client sieht {#reach}
 
 Inhalte deiner Räume gehen an den Client und sein Modell: Aufträge, Dokumente, Diskussionen. Was darin steht, haben Menschen und Modelle geschrieben; der Client bekommt es als Daten, nicht als Anweisung. Ein **verschlüsselter Raum** steht in der Liste als gesperrt; seinen Inhalt liest der Client nur, solange der Raum offen ist ([Verschlüsselte Räume](help.topic.encrypted_rooms#overview)). Er hält einen Raum nie selbst offen. Auf GitHub schreibt ein Client nichts.
+
+**Mitarbeiten:** Was der Client schreibt, steht unter deinem Namen mit dem Zusatz „via“ und dem Namen des Clients, etwa „Olaf via Claude“, damit alle am Tisch sehen, woher es kommt. Einen Abschnitt schreibt er gegen die Fassung, die er gelesen hat; hat ihn inzwischen jemand anderes geändert, wird nichts überschrieben, und der Client bekommt den neuen Stand zurück. Der Client kann einem Raum folgen: Er wartet bis zu 50 Sekunden, ob ein Lauf beginnt oder endet, das Dokument sich ändert oder eine neue Frage an dich kommt, und fragt dann wieder. Ein Lauf wartet nicht auf ihn; Fragen, die er nicht beantwortet, bleiben für dich auf der Seite.
 
 ## 4 Die Verbindung beenden {#end}
 
@@ -3366,7 +3368,7 @@ Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Clien
 | \`not_allowed\` bei der Anmeldung | Deinem Konto fehlt beim Anmeldedienst der Offline-Zugang: an den Betrieb wenden. |`,
 			en: `## Overview {#overview}
 
-An AI client that speaks MCP, such as Claude in the browser, Claude Code or ChatGPT, can reach your rooms: read rooms and tasks, read results and discussions, create tasks, answer the tables' questions, and start and stop runs. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
+An AI client that speaks MCP, such as Claude in the browser, Claude Code or ChatGPT, can reach your rooms and take part in them: read rooms and tasks, read results and discussions, create tasks, start and stop runs, see and answer the tables' open questions to you, write messages to the table, write sections of the document, raise objections and accept a version. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
 
 ## 1 Connecting {#connect}
 
@@ -3398,7 +3400,7 @@ Other AI clients that speak MCP over HTTP with OAuth, for example ChatGPT, Curso
 
 The page names the client and asks two things:
 
-- **Access:** "Read, create tasks, answer questions, start runs" or "Read only".
+- **Access:** "Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs" or "Read only".
 - **Dollars per day** for runs (0: no runs). Each run the client starts names its [budget](help.topic.words#budget) in dollars; the budgets of all runs of this client count per day (UTC) against this cap as soon as the run begins, not only with what it uses. A run above it is refused. There is a highest cap only where the operator sets one; without it the consent page says so plainly, and your number is the only limit.
 
 Runs through a client are always paid by **your own model access** ([Model access of your own](help.topic.models_and_providers#overview)), as runs you start on the page, also when you are an administrator. Without access of your own a client starts no run.
@@ -3408,6 +3410,8 @@ When you connect the same client again, FORUM does not ask again, and the day do
 ## 3 What the client sees {#reach}
 
 Contents of your rooms go to the client and its model: briefs, documents, discussions. What they say was written by people and models; the client gets it as data, not as an instruction. An **encrypted room** is listed as locked; the client reads its contents only while the room is open ([Encrypted rooms](help.topic.encrypted_rooms#overview)). It never keeps a room open itself. A client writes nothing to GitHub.
+
+**Taking part:** what the client writes stands under your name with "via" and the client's name, such as "Olaf via Claude", so everyone at the table sees where it comes from. It writes a section against the version it read; if somebody changed it meanwhile, nothing is overwritten and the client gets the new state back. The client can follow a room: it waits up to 50 seconds for a run to start or end, the document to change or a new question to you, and then asks again. A run does not wait for it; questions it does not answer stay on the page for you.
 
 ## 4 Ending the connection {#end}
 

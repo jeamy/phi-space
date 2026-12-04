@@ -734,6 +734,13 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-04
 
+- **AI clients take part:** a connected client (Claude or another MCP client) sees the open questions of the tables
+  to the person in every room and answers them, follows a room (it waits for a run to start or end, the document to
+  change or a new question), writes messages to the table, writes or adds sections of the document against the
+  revision it read (a section changed meanwhile is not overwritten, the client gets the new state), raises objections
+  and accepts a version. What it writes stands under the person's name with "via" and the client's name. A viewer's
+  client still only reads. New tools `forum_questions`, `forum_wait`, `forum_say`, `forum_section_write`,
+  `forum_objection`, `forum_accept`; `forum_result` names each section's id, revision and author.
 - **Other MCP clients** (where the operator allows them: `FORUM_MCP_OPEN=cimd` or `dcr`): besides Claude and Claude
   Code, clients such as ChatGPT, Cursor or VS Code connect with the same address, sign-in and consent. A client that
   registers itself is named so on the consent page; its runs count against one daily cap per person and the host it

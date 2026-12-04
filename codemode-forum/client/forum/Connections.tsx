@@ -45,7 +45,7 @@ const O = {
 		consentText: (readOnly: boolean, max: number | undefined) => <>
 			Die Seite nennt den Client. {readOnly
 				? <>Hier dürfen Clients nur lesen.</>
-				: <>Du wählst den <b>Zugriff</b> („Read, create tasks, answer questions, start runs“ oder „Read only“) und die <b>Dollar pro Tag</b> für Läufe (0: keine Läufe{max !== undefined ? <>, höchstens {max} $</> : null}). Die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen die Grenze, sobald ein Lauf beginnt. Läufe zahlt dein eigener Modellzugang (Einstellungen → Mein Modell-Zugang); ohne ihn startet der Client keinen Lauf.</>}{" "}
+				: <>Du wählst den <b>Zugriff</b> („Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs“ oder „Read only“) und die <b>Dollar pro Tag</b> für Läufe (0: keine Läufe{max !== undefined ? <>, höchstens {max} $</> : null}). Die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen die Grenze, sobald ein Lauf beginnt. Läufe zahlt dein eigener Modellzugang (Einstellungen → Mein Modell-Zugang); ohne ihn startet der Client keinen Lauf.</>}{" "}
 			Dann <b>Allow</b>. Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Tag beginnt nicht von vorn.
 		</>,
 		noMax: "Achtung: Diese Installation setzt keine Höchstgrenze. Die Dollar pro Tag, die du bei der Zustimmung einträgst, sind die einzige Grenze dafür, was ein Client täglich für Läufe auf deinem eigenen Modellzugang ausgeben darf. Wähle sie mit Bedacht; 0 erlaubt keine Läufe.",
@@ -82,7 +82,7 @@ const O = {
 		consentText: (readOnly: boolean, max: number | undefined) => <>
 			The page names the client. {readOnly
 				? <>Here clients may only read.</>
-				: <>You choose the <b>access</b> ("Read, create tasks, answer questions, start runs" or "Read only") and the <b>dollars per day</b> for runs (0: no runs{max !== undefined ? <>, at most ${max}</> : null}). The budgets of all runs of this client count per day (UTC) against the cap as soon as a run begins. Runs are paid by your own model access (Settings → My model access); without it the client starts no run.</>}{" "}
+				: <>You choose the <b>access</b> ("Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs" or "Read only") and the <b>dollars per day</b> for runs (0: no runs{max !== undefined ? <>, at most ${max}</> : null}). The budgets of all runs of this client count per day (UTC) against the cap as soon as a run begins. Runs are paid by your own model access (Settings → My model access); without it the client starts no run.</>}{" "}
 			Then <b>Allow</b>. When you connect the same client again, FORUM does not ask again and the day does not start anew.
 		</>,
 		noMax: "Note: this installation sets no highest cap. The dollars per day you enter at the consent are the only limit on what a client may spend on runs per day on your own model access. Choose them with care; 0 allows no runs.",

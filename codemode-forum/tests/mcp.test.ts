@@ -15,6 +15,7 @@ import { PROTOCOL_2026 } from "phi-spaces/mcp";
 import { spaceAuthStore, type Resolver, type Transport } from "phi-spaces/mcp/auth";
 import { storeContractTests } from "phi-spaces/mcp/testing";
 import { rawSpace } from "../server/sealed-space.ts";
+import { writeVersion } from "../server/plandoc.ts";
 import { loginConfig } from "../server/auth.ts";
 import { newKey } from "../client/lib/roomcrypto.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
@@ -203,6 +204,8 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		assert.equal(r.tokens!.scope, "forum:read");
 		const w = await tool(c, r.tokens!.access_token, "forum_task_create", { room: "ida-own", brief: "Through a read-only connection." });
 		assert.match(w.error ?? "", /allows reading only/, w.body);
+		for (const [name, args] of [["forum_say", { room: "ida-own", task: "x", text: "hi" }], ["forum_section_write", { room: "ida-own", task: "x", text: "hi" }], ["forum_objection", { room: "ida-own", task: "x", section: "s", text: "no" }], ["forum_accept", { room: "ida-own", task: "x" }], ["forum_answer", { room: "ida-own", task: "x", thread: "q", text: "a" }]] as const)
+			assert.match((await tool(c, r.tokens!.access_token, name, args)).error ?? "", /allows reading only/, name);
 		assert.equal((await tool(c, r.tokens!.access_token, "forum_rooms")).data.rooms.length, 1);
 	} finally { await tearDown(c); }
 });
@@ -269,6 +272,62 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		const local2: Client = { id: (await register(c, "http://127.0.0.1:6666/other")).json.client_id, redirect: "http://127.0.0.1:6666/other" };
 		const d2 = await connect(c, "olaf", { cap: "0.50", client: local2 });
 		assert.match((await tool(c, d2.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 0.3, models: FAKES })).error ?? "", /\$0\.20 of \$0\.50 left today/);
+	} finally { await tearDown(c); }
+});
+
+test("taking part: following a room, the questions, a message, a section written against its revision, an objection, accepting a version", async () => {
+	const c = await setUp();
+	try {
+		const olaf = await c.person("olaf");
+		assert.equal((await olaf.b.post("/api/rooms", { room: "part" })).status, 200);
+		const blockId = (await olaf.b.post("/api/rooms/part/task", { brief: "Plan a small app that shows the moon phase." })).json.blockId as string;
+		const t = (await connect(c, "olaf")).tokens!.access_token;
+		const me = `${(await olaf.b.request("GET", "/api/me")).json.user.name} via Claude`;
+		assert.deepEqual((await tool(c, t, "forum_questions")).data, { questions: [] });
+		// the client waits for the room; a table writes the first version meanwhile
+		const waiting = tool(c, t, "forum_wait", { room: "part", seconds: 30 });
+		await new Promise((r) => setTimeout(r, 2500));
+		const tx = await c.stack.space.createTransaction(30_000);
+		await writeVersion(c.stack.space, tx.id, 600_000, { session: "part", blockId, table: "A" }, { author: "M1", model: "fake/alpha" }, { changes: [{ title: "Goal", text: "Show the moon phase." }, { title: "Steps", text: "Compute it." }] });
+		await c.stack.space.commit(tx.id);
+		const w = await waiting;
+		assert.equal(w.error, null, w.body);
+		assert.deepEqual(w.data.changed, [`document of ${blockId} changed`]);
+		assert.deepEqual((await tool(c, t, "forum_wait", { room: "part", seconds: 5 })).data.changed, [], "nothing new: after the time");
+
+		const doc = await tool(c, t, "forum_result", { room: "part", task: blockId });
+		const first = doc.data.sections[0];
+		assert.deepEqual([first.title, first.author, Number.isInteger(first.rev), !!first.sectionId], ["Goal", "M1", true, true], JSON.stringify(first));
+		// a message, in the person's name with the client named
+		const said = await tool(c, t, "forum_say", { room: "part", task: blockId, text: "Please keep the app offline-first." });
+		assert.equal(said.error, null, said.body);
+		const talk = await tool(c, t, "forum_discussion", { room: "part", task: blockId });
+		assert.ok(talk.data.messages.some((m: any) => m.text === "Please keep the app offline-first." && m.from === me), JSON.stringify(talk.data.messages.slice(-3)));
+		// a section against the revision read; written again against the old one it is stale
+		const w1 = await tool(c, t, "forum_section_write", { room: "part", task: blockId, table: "A", sectionId: first.sectionId, base: first.rev, text: "Written by the client." });
+		assert.deepEqual([w1.error, w1.data.written], [null, true], w1.body);
+		const w2 = await tool(c, t, "forum_section_write", { room: "part", task: blockId, table: "A", sectionId: first.sectionId, base: first.rev, text: "Again on the old revision." });
+		assert.equal(w2.data.written, false);
+		assert.equal(w2.data.stale.text, "Written by the client.");
+		assert.match((await tool(c, t, "forum_section_write", { room: "part", task: blockId, sectionId: first.sectionId, text: "x" })).error ?? "", /base/);
+		const added = await tool(c, t, "forum_section_write", { room: "part", task: blockId, table: "A", title: "Risks", text: "None known." });
+		assert.equal(added.data.written, true, added.body);
+		const after = await tool(c, t, "forum_result", { room: "part", task: blockId, table: "A", version: added.data.version });
+		assert.deepEqual(after.data.sections.map((x: any) => [x.title, x.author]), [["Goal", me], ["Steps", "M1"], ["Risks", me]]);
+		// an objection by heading
+		const ob = await tool(c, t, "forum_objection", { room: "part", task: blockId, table: "A", section: "Steps", text: "The moon phase needs the time zone.", fix: "Ask for it." });
+		assert.equal(ob.error, null, ob.body);
+		// accepting a version
+		const acc = await tool(c, t, "forum_accept", { room: "part", task: blockId, table: "A", version: added.data.version });
+		assert.deepEqual([acc.error, acc.data.accepted], [null, added.data.version], acc.body);
+		assert.equal((await tool(c, t, "forum_result", { room: "part", task: blockId })).data.which, "accepted");
+		// a viewer follows, takes no part
+		const vera = await c.person("vera");
+		assert.equal((await olaf.b.post("/api/rooms/part/access", { userId: vera.id, role: "viewer" })).status, 200);
+		const tv = (await connect(c, "vera")).tokens!.access_token;
+		assert.match((await tool(c, tv, "forum_say", { room: "part", task: blockId, text: "hi" })).error ?? "", /role/);
+		assert.match((await tool(c, tv, "forum_accept", { room: "part", task: blockId })).error ?? "", /role/);
+		assert.equal((await tool(c, tv, "forum_wait", { room: "part", seconds: 5 })).error, null, "a viewer may follow");
 	} finally { await tearDown(c); }
 });
 
