@@ -289,7 +289,33 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 	} }),
 };
 
+/** A person's chat (chat.test.ts): the person's message says what the model does. "list": the rooms; "read R T": a
+ *  task's document; "write R T S B text": a section against revision B; "start R T": a run proposed; "loop": tools
+ *  until it may use no more; "bad": a request that cannot be read; "hold": an answer after 6 s; else a greeting. After a tool's result it answers
+ *  with the result's start. */
+const chatTeam = (log: Log): Team => ({ text: async (c, call) => {
+	await log({ model: c.model, kind: call.kind, prompt: c.user });
+	const said = (c.user.split("## The person\n").pop() ?? "").split("\n\n")[0]!.trim();
+	const last = c.user.slice(c.user.lastIndexOf("\n## ") + 4);
+	const tool = (name: string, args: Record<string, unknown>) => ({ text: `TOOL ${name}\n${JSON.stringify(args)}`, model: c.model, usage: use(100, 0.01) });
+	const say = (text: string) => ({ text, model: c.model, usage: use(100, 0.01) });
+	if (c.user.includes("You cannot use any more tools")) return say("Enough tools.");
+	const [verb, ...w] = said.split(/\s+/);
+	if (last.startsWith("Result of ") || last.startsWith("Run proposed")) {
+		if (verb === "loop") return tool("forum_rooms", {});
+		return say(`Done: ${last.slice(last.indexOf("\n") + 1).slice(0, 300)}`);
+	}
+	if (verb === "list" || verb === "loop") return tool("forum_rooms", {});
+	if (verb === "read") return tool("forum_result", { room: w[0], task: w[1] });
+	if (verb === "write") return tool("forum_section_write", { room: w[0], task: w[1], sectionId: w[2], base: Number(w[3]), text: w.slice(4).join(" ") });
+	if (verb === "start") return tool("forum_run_start", { room: w[0], task: w[1], budgetUsd: 0.5 });
+	if (verb === "hold") { await new Promise((r) => setTimeout(r, 6_000)); return say("Late."); }
+	if (verb === "bad") return { text: "TOOL forum_rooms\n{nope", model: c.model, usage: use(100, 0.01) };
+	return say(`Hello from ${c.model}.`);
+} });
+
 export function llmFor(session: string, o: { space: SpaceLike; log: Log }): Partial<Team> {
+	if (session.startsWith("chat:")) return chatTeam(o.log);
 	const make = scenarios[session.split("-")[0] ?? ""];
 	return make ? make(session, o.space, o.log) : {};
 }

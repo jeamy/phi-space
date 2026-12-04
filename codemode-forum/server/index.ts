@@ -24,6 +24,7 @@ import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, enterRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole } from "./rooms.ts";
+import { ChatError, forumChat } from "./chat.ts";
 import { forumMcp, isMcpPath, mcpFromEnv, type ForumMcpSetup } from "./mcp.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
 import { addsAtMost, Storage } from "./storage.ts";
@@ -123,6 +124,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const mcpSetup = o.mcp === undefined ? mcpFromEnv() : o.mcp;
 	if (mcpSetup && !auth) throw new Error("FORUM_MCP needs the sign-in (FORUM_LOGIN=oidc)");
 	const mcp = mcpSetup && auth ? forumMcp({ ...mcpSetup, space: conn.space, hub, auth, storage }) : null;
+	// a person's chat with a model (chat.ts): only with a sign-in, on the person's own access
+	const chat = auth ? forumChat({ space: conn.space, hub, auth, storage }) : null;
 	// encrypted rooms (room-keys.ts): only with a sign-in, a room's key is a person's. Open while a page is connected or
 	// a run is active (a ForumRun an agent holds counts as one)
 	const keeper = auth ? new RoomKeeper(conn.space, async (room) => hub.watching(room) || !!(await readExisting(conn.space, { type: "ForumRun", fields: { session: room } }).catch(() => true))) : null;
@@ -447,6 +450,23 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!ok) return json(res, 404, { error: "No such connection" });
 				}
 				return json(res, 200, { connections: await mcp.connectionsOf(who.user.userId), readOnly: mcp.settings().readOnly, maxCapUsd: mcp.maxCapUsd });
+			}
+			// ---- a person's chat with a model (chat.ts): only their own chats ----
+			if (p === "/api/chat" || p.startsWith("/api/chat/")) {
+				if (!chat || !who) return json(res, 404, { error: "The chat needs a sign-in" });
+				try {
+					if (p === "/api/chat") return req.method === "GET" ? json(res, 200, await chat.list(who.user, who.admin)) : json(res, 405, { error: "GET expected" });
+					if (p === "/api/chat/send") return req.method === "POST" ? json(res, 200, await chat.send(who.user, who.admin, await readBody(req, 16_000))) : json(res, 405, { error: "POST expected" });
+					const m = /^\/api\/chat\/([a-z0-9]{1,40})(?:\/(stop|decide|delete))?$/.exec(p);
+					if (!m) return json(res, 404, { error: "Not found" });
+					if (!m[2]) return req.method === "GET" ? json(res, 200, await chat.turns(who.user, m[1]!)) : json(res, 405, { error: "GET expected" });
+					if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+					const b = await readBody(req, 2_000);
+					if (m[2] === "stop") await chat.stop(who.user, m[1]!);
+					else if (m[2] === "decide") await chat.decide(who.user, m[1]!, b.seq, b.state);
+					else await chat.remove(who.user, m[1]!);
+					return json(res, 200, { ok: true });
+				} catch (e) { if (e instanceof ChatError) return json(res, e.status, { error: e.message }); throw e; }
 			}
 			// ---- model access of a person's own (payer.ts): everyone who signed in, only ever their own ----
 			if (p.startsWith("/api/me/access")) {

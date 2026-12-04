@@ -3304,7 +3304,7 @@ The keys GitHub issues for your connection lie in a file just for you, with the 
 		body: {
 			de: `## Überblick {#overview}
 
-Ein KI-Client, der MCP spricht, etwa Claude im Browser, Claude Code oder ChatGPT, kann deine Räume erreichen und darin mitarbeiten: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Läufe starten und anhalten, die offenen Fragen der Tische an dich sehen und beantworten, Nachrichten an den Tisch schreiben, Abschnitte des Dokuments schreiben, Einwände erheben und eine Fassung annehmen. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
+Ein KI-Client, der MCP spricht, etwa Claude im Browser, Claude Code oder ChatGPT, kann deine Räume erreichen und darin mitarbeiten: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Läufe starten und anhalten, die offenen Fragen der Tische an dich sehen und beantworten, Nachrichten an den Tisch schreiben, Abschnitte des Dokuments schreiben, Einwände erheben und eine Fassung annehmen. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen. Um in FORUM selbst mit einem Modell zu sprechen, nimmst du den Chat links auf der Seite: [Mit einem Modell chatten](help.topic.chat#overview).
 
 ## 1 Verbinden {#connect}
 
@@ -3368,7 +3368,7 @@ Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Clien
 | \`not_allowed\` bei der Anmeldung | Deinem Konto fehlt beim Anmeldedienst der Offline-Zugang: an den Betrieb wenden. |`,
 			en: `## Overview {#overview}
 
-An AI client that speaks MCP, such as Claude in the browser, Claude Code or ChatGPT, can reach your rooms and take part in them: read rooms and tasks, read results and discussions, create tasks, start and stop runs, see and answer the tables' open questions to you, write messages to the table, write sections of the document, raise objections and accept a version. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
+An AI client that speaks MCP, such as Claude in the browser, Claude Code or ChatGPT, can reach your rooms and take part in them: read rooms and tasks, read results and discussions, create tasks, start and stop runs, see and answer the tables' open questions to you, write messages to the table, write sections of the document, raise objections and accept a version. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings. To talk with a model inside FORUM instead, use the chat on the left of the page: [Chat with a model](help.topic.chat#overview).
 
 ## 1 Connecting {#connect}
 
@@ -3430,6 +3430,73 @@ Under **Settings → Connections** your connections are listed with the client, 
 | "This client is not allowed here." | The operator allows only certain clients here (at least Claude and Claude Code). |
 | "This request has expired or was used already." | Start the connection again in the client; a sign-in has ten minutes. If the page says "Connected" instead, the connection was made: close the window. |
 | \`not_allowed\` at the sign-in | Your account at the sign-in service lacks offline access: ask the operator. |`,
+		},
+	},
+	{
+		id: "help.topic.chat",
+		section: "configure",
+		title: { de: "Mit einem Modell chatten", en: "Chat with a model" },
+		short: {
+			de: "Der Chat links auf jeder Seite: ein Modell deines eigenen Zugangs, das deine Räume mit deiner Rolle sieht, Fragen beantwortet, Abschnitte schreibt und Läufe vorschlägt.",
+			en: "The chat on the left of every page: a model of your own access that sees your rooms with your role, answers questions, writes sections and proposes runs.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Links unten öffnet **Chat** ein Fenster, das du mit « wieder einklappst; der Browser merkt sich, ob es offen war. Darin sprichst du mit einem Modell, etwa Claude, GPT oder Gemini. Es arbeitet in FORUM für dich, mit deiner Rolle in jedem Raum, nie mit mehr: Es liest Räume, Aufgaben, Dokumente und Diskussionen, folgt einem Lauf, beantwortet die offenen Fragen der Tische an dich, schreibt Nachrichten, schreibt oder ergänzt Abschnitte, erhebt Einwände und nimmt eine Fassung an. Wo du nur zusiehst, liest es nur. Was es schreibt, steht unter deinem Namen mit „via“ und dem Modell, etwa „Olaf via claude-sonnet-4“.
+
+Der Chat ist nicht dein Claude im Browser oder ChatGPT: Solche Clients erreichen FORUM von außen, siehe [Einen KI-Client verbinden](help.topic.ai_clients#overview). Der Chat ruft die Modelle selbst auf.
+
+## Die Modelle und die Kosten {#models}
+
+Der Chat nimmt die Modelle, die du unter Einstellungen → Mein Modell-Zugang gewählt hast ([Eigener Modell-Zugang](help.topic.own_access#overview)); jeder Aufruf zahlt dein Schlüssel, und die Grenzen pro Minute und Tag deines Zugangs gelten auch hier. Hast du mehrere Modelle, wählst du unten im Chat eines; jedes Gespräch merkt sich das zuletzt genutzte. Ohne eigenen Zugang zeigt der Chat einen Link dorthin. Eine Verwaltung von FORUM kann auch die Modelle der Installation wählen.
+
+Ein Modell nutzt für eine Nachricht höchstens acht Werkzeuge, dann antwortet es. **Anhalten** beendet die Arbeit an der Nachricht. Gespräche bleiben sieben Tage nach ihrer letzten Nachricht, höchstens 20; ✕ löscht eines.
+
+## Läufe {#run}
+
+Einen Lauf startet das Modell nie selbst. Es schlägt ihn vor (Raum, Aufgabe, Budget), und der Chat zeigt den Vorschlag mit **Lauf starten** und **Verwerfen**. Erst dein Klick startet ihn, auf deinem Zugang, mit dem genannten Budget.
+
+## Was das Modell sieht {#reach}
+
+Inhalte deiner Räume gehen an das Modell und seinen Anbieter. Was darin steht, haben Menschen und Modelle geschrieben; das Modell bekommt es als Daten, nicht als Anweisung. **Verschlüsselte Räume** liest und schreibt der Chat nicht: Seine Gespräche werden nicht verschlüsselt gespeichert ([Verschlüsselte Räume](help.topic.encrypted_rooms#overview)).
+
+## Wenn etwas nicht geht {#problems}
+
+| Meldung | Was zu tun ist |
+|---|---|
+| „Choose one of your models“ | Unter Einstellungen → Mein Modell-Zugang einen Schlüssel eintragen und Modelle wählen. |
+| „The model is still working on your last message“ | Warten oder **Anhalten**. |
+| „The model call failed: …“ | Der Anbieter hat den Aufruf abgelehnt, etwa wegen Guthaben oder Grenzen; der Grund steht dabei. |
+| „this room is encrypted …“ | Den Raum auf der Seite selbst bearbeiten. |`,
+			en: `## Overview {#overview}
+
+At the bottom left, **Chat** opens a panel you fold away again with «; the browser remembers whether it was open. In it you talk with a model, such as Claude, GPT or Gemini. It works in FORUM for you, with your role in each room, never more: it reads rooms, tasks, documents and discussions, follows a run, answers the tables' open questions to you, writes messages, writes or adds sections, raises objections and accepts a version. Where you only watch, it only reads. What it writes stands under your name with "via" and the model, such as "Olaf via claude-sonnet-4".
+
+The chat is not your Claude in the browser or ChatGPT: such clients reach FORUM from outside, see [Connect an AI client](help.topic.ai_clients#overview). The chat calls the models itself.
+
+## The models and the costs {#models}
+
+The chat takes the models you chose under Settings → My model access ([Model access of your own](help.topic.own_access#overview)); every call is paid by your key, and your access's limits per minute and day hold here too. With several models you choose one at the bottom of the chat; each conversation remembers the one used last. Without access of your own the chat shows a link there. An administrator of FORUM may also choose the installation's models.
+
+A model uses at most eight tools for one message, then it answers. **Stop** ends the work on the message. Conversations stay seven days after their last message, at most 20; ✕ deletes one.
+
+## Runs {#run}
+
+The model never starts a run itself. It proposes one (room, task, budget), and the chat shows the proposal with **Start run** and **Discard**. Only your click starts it, on your access, with the budget named.
+
+## What the model sees {#reach}
+
+Contents of your rooms go to the model and its provider. What they say was written by people and models; the model gets it as data, not as an instruction. The chat neither reads nor writes **encrypted rooms**: its conversations are not stored encrypted ([Encrypted rooms](help.topic.encrypted_rooms#overview)).
+
+## When something does not work {#problems}
+
+| Message | What to do |
+|---|---|
+| "Choose one of your models" | Add a key under Settings → My model access and choose models. |
+| "The model is still working on your last message" | Wait, or **Stop**. |
+| "The model call failed: …" | The provider refused the call, for example for credit or limits; the reason is given. |
+| "this room is encrypted …" | Work on the room on the page itself. |`,
 		},
 	},
 	{

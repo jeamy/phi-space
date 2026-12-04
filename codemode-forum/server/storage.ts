@@ -21,7 +21,7 @@ export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", 44);
 
 const PASSING = new Set(["UploadPart", "PreviewPart", "PdfPart"]);
 
-/** The bytes all rooms of `owner` hold, as the Space counts them (the JSON of each entry's fields). */
+/** The bytes all rooms of `owner` hold, and their chats, as the Space counts them (the JSON of each entry's fields). */
 export async function storedBy(space: SpaceLike, owner: string): Promise<number> {
 	const raw = rawSpace(space);
 	let bytes = 0;
@@ -29,6 +29,8 @@ export async function storedBy(space: SpaceLike, owner: string): Promise<number>
 		const session = (a.fields as { session: string }).session;
 		for (const e of await raw.readAll({ fields: { session } })) if (!PASSING.has(e.type)) bytes += Buffer.byteLength(JSON.stringify(e.fields));
 	}
+	// the person's chats with a model (chat.ts) count as well
+	for (const type of ["ForumChat", "ChatTurn"]) for (const e of await raw.readAll({ type, fields: { owner } })) bytes += Buffer.byteLength(JSON.stringify(e.fields));
 	return bytes;
 }
 

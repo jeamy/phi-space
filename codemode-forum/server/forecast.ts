@@ -7,7 +7,7 @@ import type { CallKind } from "./calls.ts";
 /** Tokens of one call of a kind when the installation has no recent calls of it. Draft, revise and review as a live run
  *  of table B measured them (2026-11-29: the website brief with its 3.4 kB document, 8 sections, three models; a review
  *  and a revision read the whole document). */
-export const DEFAULT_TOKENS: Record<CallKind, number> = { ping: 30, rollcall: 300, describe: 2_000, kickoff: 2_000, reply: 1_500, outline: 2_000, pick: 2_500, draft: 5_000, revise: 14_000, review: 13_500, turn: 7_000, compare: 9_000 };
+export const DEFAULT_TOKENS: Record<CallKind, number> = { ping: 30, rollcall: 300, describe: 2_000, kickoff: 2_000, reply: 1_500, outline: 2_000, pick: 2_500, draft: 5_000, revise: 14_000, review: 13_500, turn: 7_000, compare: 9_000, chat: 6_000 };
 
 /** The sections a document gets when the task names no outline and the installation has no finished run to go by
  *  (the live run of 2026-11-29 wrote 8). */

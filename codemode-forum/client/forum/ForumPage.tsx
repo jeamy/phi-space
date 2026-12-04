@@ -10,6 +10,7 @@ import { PALETTES } from "../lib/palettes.ts";
 import { T } from "../lib/texts.ts";
 import { useTheme, type Lang, type Mode } from "../lib/theme.ts";
 import { AdminPlace } from "./AdminPlace.tsx";
+import { ChatPanel } from "./ChatPanel.tsx";
 import { OwnAccess } from "./OwnAccess.tsx";
 import { GithubAccess } from "./GithubAccess.tsx";
 import { Connections } from "./Connections.tsx";
@@ -86,6 +87,7 @@ export function ForumPage({ place, room }: { place: Place; room?: string }) {
 			{place === "rooms" ? <RoomsPlace lang={lang} p={p} login={me.login} rooms={rooms} reload={loadRooms} userId={person?.id ?? ""} /> : null}
 			{place === "room" && room ? <RoomPlace lang={lang} p={p} t={T[lang]} room={room} login={me.login} userId={me.login && me.user ? me.user.id : null} row={!me.login ? null : rooms === null ? undefined : rooms.find((r) => r.room === room) ?? null} /> : null}
 			{place === "settings" ? <SettingsPlace lang={lang} p={p} me={me} setMe={setMe} rooms={rooms} theme={theme} /> : null}
+			{person ? <ChatPanel lang={lang} /> : null}
 		</>
 	);
 }

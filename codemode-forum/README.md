@@ -734,6 +734,12 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-04
 
+- **Chat with a model:** a panel on the left of every page (the tab "Chat" at the bottom left, folded with «) talks
+  with a model of the person's own access (an administrator may also choose the installation's); with several models
+  a choice at the bottom picks one. The model reads rooms, follows runs, answers the tables' questions, writes
+  messages and sections, objects and accepts versions, with the person's role and as "<person> via <model>"; a run it
+  proposes starts only on the person's click. Encrypted rooms are not read or written by the chat. Every call is paid
+  by the person's own key and booked as any other. Help: "Chat with a model".
 - **AI clients take part:** a connected client (Claude or another MCP client) sees the open questions of the tables
   to the person in every room and answers them, follows a room (it waits for a run to start or end, the document to
   change or a new question), writes messages to the table, writes or adds sections of the document against the

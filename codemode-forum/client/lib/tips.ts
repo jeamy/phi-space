@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -48,6 +48,27 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Your own API keys. Only runs you start use them. Remove one, and it is no longer used from the next call on.",
 		},
 		article: "help.topic.own_access", anchor: "key",
+	},
+	chat: {
+		text: {
+			de: "Ein Gespräch mit einem Modell deines eigenen Zugangs. Es sieht deine Räume mit deiner Rolle, beantwortet Fragen der Tische, schreibt Nachrichten und Abschnitte. Hier öffnest, schließt, wählst und löschst du Gespräche.",
+			en: "A conversation with a model of your own access. It sees your rooms with your role, answers the tables' questions, writes messages and sections. Here you open, close, choose and delete conversations.",
+		},
+		article: "help.topic.chat", anchor: "overview",
+	},
+	chatsend: {
+		text: {
+			de: "Deine Nachricht an das Modell; Enter sendet, Umschalt+Enter macht eine neue Zeile. Mit mehreren Modellen wählst du darunter eines. Jeder Aufruf zahlt dein eigener Zugang.",
+			en: "Your message to the model; Enter sends, Shift+Enter starts a new line. With several models you choose one below it. Every call is paid by your own access.",
+		},
+		article: "help.topic.chat", anchor: "models",
+	},
+	chatrun: {
+		text: {
+			de: "Ein Lauf, den das Modell vorschlägt. Er beginnt erst, wenn du „Lauf starten“ wählst, und kostet dann das genannte Budget.",
+			en: "A run the model proposes. It begins only when you choose \"Start run\", and then costs the budget it names.",
+		},
+		article: "help.topic.chat", anchor: "run",
 	},
 	mcpcopy: {
 		text: {

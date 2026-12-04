@@ -19,6 +19,7 @@
 //   describe  before the kickoff, on a task with pictures: a model that takes pictures says what one shows (images.ts);
 //             every prompt after it names each picture with the description that counts, and a model that takes
 //             pictures gets them as well (kickoff, outline, draft, revise, review, turn).
+//   chat      a person's chat with a model (chat-prompt.ts): its turns; no run.
 //   compare   a run with both tables: a model compares the two documents blind (X and Y) and says which it prefers,
 //             why per criterion, and what each does better (compare.ts).
 // In a run with both tables a review and a turn also show the other table's document as it stood after its last
@@ -47,9 +48,10 @@ import { seeingModels } from "./payer.ts";
 import { researchOn, webResultsOf } from "./research.ts";
 import { pythonProblem, scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
+import { chatPrompt } from "./chat-prompt.ts";
 
 /** `ping`: the check of a model before a run (hub.checkModels): a few tokens, no run. */
-export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare" | "ping";
+export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare" | "ping" | "chat";
 /** A request for a model call, as an agent writes it (and the model process takes it). */
 export type LlmCall = {
 	callId: string; session: string; runId?: string; kind: CallKind;
@@ -223,6 +225,8 @@ export async function callPrompt(space: SpaceLike, call: LlmCall): Promise<TextC
 async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 	// the check before a run: the same call options as any other, a few tokens
 	if (call.kind === "ping") return { model: call.model, system: "Answer with the single word OK.", user: "Are you there?", maxTokens: 16 };
+	// a person's chat (chat-prompt.ts): its turns, no run
+	if (call.kind === "chat") return chatPrompt(space, call);
 	const run = call.runId ? ((await readExisting(space, { type: runType(call.runId), fields: { session: call.session, runId: call.runId } }))?.fields as unknown as RunEntry | undefined) : undefined;
 	if (!run) throw new Error("the run is over");
 	const aliases = run.params.aliases, me = aliases[call.model] ?? "a model", others = Object.values(aliases).filter((a) => a !== me).sort();
