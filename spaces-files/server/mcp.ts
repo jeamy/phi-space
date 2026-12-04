@@ -56,8 +56,10 @@ export type McpOptions = {
 	oidc: OidcClient;
 	/** the allowed known clients (CIMD addresses); Claude and Claude Code by default */
 	allowedClients?: readonly string[];
-	/** other CIMD clients allowed as well */
+	/** every client with a metadata document of its own (CIMD) as well (FILES_MCP_OPEN=cimd) */
 	otherCimdClients?: boolean;
+	/** clients that register themselves (DCR, RFC 7591) as well (FILES_MCP_OPEN=dcr) */
+	dcr?: boolean;
 	/** tests: the network of the CIMD fetch */
 	fetch?: SafeFetchOptions;
 	now?: () => number;
@@ -174,7 +176,7 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 	const store = svc.state.mcpStore();
 	const settings = (): InstanceSettings => {
 		const mode = svc.state.mcpMode();
-		return { mcpOn: mode !== "off", readOnly: mode === "read-only", allowedClients: o.allowedClients ?? DEFAULT_CLIENTS, otherCimdClients: o.otherCimdClients ?? false, dcrOn: false, allowedOrigins: [] };
+		return { mcpOn: mode !== "off", readOnly: mode === "read-only", allowedClients: o.allowedClients ?? DEFAULT_CLIENTS, otherCimdClients: o.otherCimdClients ?? false, dcrOn: o.dcr ?? false, allowedOrigins: [] };
 	};
 	const account = async (tenant: string, actorId: string): Promise<McpAccount | null> => {
 		const a = await svc.userAccount(tenant, actorId);
@@ -256,6 +258,23 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 		browser: "This request was started in another browser.",
 		account: "You are signed in as another person than the one who started this request.",
 	};
+	// The requests answered with a redirect to the client, for a few minutes: a browser that comes back to the page (the
+	// history, a second click, the client's window) finds that the connection was made, not a refusal.
+	const done = new Map<string, { at: number; denied: boolean }>();
+	const after = (parkId: string, r: AuthorizeResult, denied = false): Response => {
+		const t = now();
+		if (r.kind === "redirect") {
+			for (const [k, v] of done) if (v.at < t - 15 * 60_000 || done.size > 2000) done.delete(k); else break;
+			done.set(parkId, { at: t, denied });
+		}
+		if (r.kind === "errorPage" && r.error === "expired") {
+			const d = done.get(parkId);
+			if (d && d.at >= t - 15 * 60_000) return d.denied
+				? page(200, "Connection denied", "<p>You denied this connection. You can close this window.</p>")
+				: page(200, "Connected", `<p>The client is connected to your files. You can close this window and go back to the client.</p><p class="consent-note">Your connections: <a href="${CONNECTIONS_PATH}">Connections</a>.</p>`);
+		}
+		return render(r);
+	};
 	const render = (r: AuthorizeResult): Response => {
 		if (r.kind === "redirect") return new Response(null, { status: 302, headers: { location: r.location, "cache-control": "no-store" } });
 		if (r.kind === "signIn") return new Response(null, { status: 302, headers: { location: `/auth/login?next=${encodeURIComponent(r.next)}`, "set-cookie": r.setCookie, "cache-control": "no-store" } });
@@ -308,8 +327,9 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 			if (p === OAUTH_PATHS.register) return registerRequest(request, deps());
 			if (p === OAUTH_PATHS.authorize) return render(await authorize(request, deps()));
 			if (p.startsWith(RESUME_PATH)) {
-				const r = await resume(p.slice(RESUME_PATH.length), request, deps());
-				if (r.kind !== "consentView") return render(r);
+				const parkId = p.slice(RESUME_PATH.length);
+				const r = await resume(parkId, request, deps());
+				if (r.kind !== "consentView") return after(parkId, r);
 				return consentPage(r.view, session.handle!, session.csrf!, null);
 			}
 			if (p.startsWith(CONSENT_PATH) && m === "POST") {
@@ -317,9 +337,9 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 				const f = new URLSearchParams(await request.text());
 				// the CSRF token of the session: the core checks cookie binding and person, the form is ours
 				if (!session.handle || !session.csrf || !same(f.get("csrf"), session.csrf)) return page(403, "Connection refused", "<p>The form was not sent from this page.</p>");
-				if (f.get("decision") !== "allow") return render(await consent(parkId, request, { allow: false }, deps()));
+				if (f.get("decision") !== "allow") return after(parkId, await consent(parkId, request, { allow: false }, deps()), true);
 				const view = await resume(parkId, new Request(new URL(`${RESUME_PATH}${parkId}`, url), { headers: request.headers }), deps());
-				if (view.kind !== "consentView") return render(view);
+				if (view.kind !== "consentView") return after(parkId, view);
 				const readOnly = view.view.readOnlyForced || !view.view.scopes.includes("files:write") || f.get("access") === "read";
 				const folders = foldersOf(f, readOnly ? "viewer" : "editor");
 				if (folders.length === 0) return consentPage(view.view, session.handle, session.csrf, "Choose at least one workspace.");
@@ -334,7 +354,7 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 					const w = wireError(e);
 					return consentPage(view.view, session.handle, session.csrf, w.code === "internal" ? "The folders could not be granted." : w.message);
 				}
-				return render(await consent(parkId, request, { allow: true, readOnly, appData: { agent: agentId } }, deps()));
+				return after(parkId, await consent(parkId, request, { allow: true, readOnly, appData: { agent: agentId } }, deps()));
 			}
 			if (p === CONNECTIONS_PATH) {
 				const me = await accounts.fromSession(request);
@@ -363,7 +383,7 @@ function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): R
 	const rows = (l: "en" | "de") => list.map((c) => `<li><b>${esc(c.host)}</b> · ${c.scopes.includes("files:write") ? (l === "de" ? "liest und schreibt" : "reads and writes") : (l === "de" ? "liest" : "reads")} · ${l === "de" ? "zuletzt benutzt" : "last used"} ${esc(when(c.lastUsed))} UTC <form method="post" action="${CONNECTIONS_PATH}"><input type="hidden" name="csrf" value="${esc(csrf)}"><input type="hidden" name="grant" value="${esc(c.grantId)}"><button>${l === "de" ? "Trennen" : "Disconnect"}</button></form></li>`).join("");
 	const a = `<code>${esc(address)}</code>`;
 	const en = `<h1>Connections</h1>
-<p>AI clients such as Claude in the browser, the Claude apps and Claude Code can reach workspaces of yours over MCP. Each connection works as an agent of its own (one per person and client) with the role you chose: it reads, or reads and writes, the whole workspaces you ticked, nothing else.</p>
+<p>AI clients that speak MCP, such as Claude in the browser, the Claude apps and Claude Code, can reach workspaces of yours. Each connection works as an agent of its own (one per person and client) with the role you chose: it reads, or reads and writes, the whole workspaces you ticked, nothing else.</p>
 <h3>Your connections</h3>${list.length ? `<ul class="consent-list">${rows("en")}</ul>` : "<p>None yet.</p>"}
 <h3>Connect a client</h3>
 <p>The address of this service for AI clients: ${a}</p>
@@ -380,6 +400,7 @@ function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): R
 <li>Start Claude Code, enter <code>/mcp</code>, choose <code>files</code> and <b>Authenticate</b>. The browser opens this service's sign-in and the consent page.</li>
 <li>After <b>Allow</b> the browser says so; back in the terminal <code>/mcp</code> shows the connection as connected.</li>
 </ol></dd>
+<dt>Other MCP clients</dt><dd>Other AI clients that speak MCP over HTTP with OAuth, for example ChatGPT, Cursor or VS Code, connect the same way: add a remote MCP server (often called a connector or custom server) with the address above, without a client ID or secret; the client finds the sign-in by itself and, where it needs to, registers itself. The sign-in, the consent and the connection here are the same. How to add a server differs from client to client: see its own help. Whether other clients than Claude may connect is the host operator's choice.</dd>
 <dt>Sign-in</dt><dd>The sign-in of the connection asks for lasting access (offline access), so that this service can check every quarter of an hour that your sign-in still holds. Without the role for it at the sign-in service the sign-in answers <code>not_allowed</code>: ask whoever runs the sign-in service.</dd>
 <dt>Consent</dt><dd>The page names the client and lists the workspaces you own. Tick those it may reach (at most ${CONSENT_MAX}), choose <b>Read and write</b> or <b>Read only</b>, then <b>Allow</b>. Only whole workspaces: an agent reaches a folder only with a role on its workspace's top, which reaches everything below. For one project alone, keep it in a workspace of its own. Connecting the same client again while its connection runs does not ask again and keeps its workspaces; for other workspaces or other access, disconnect it here and connect again: the new consent replaces them.</dd>
 <dt>What the client can do</dt><dd>List the workspaces, list a folder, read a file, and with write access write a file, create a folder and remove a file or an empty folder. It cannot move or rename, give grants or see workspaces you did not tick. What it reads reaches the client and its model.</dd>
@@ -388,13 +409,13 @@ function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): R
 <p><b>Disconnect</b> above ends a connection at once: the client can no longer call. The agent's grants stay in the workspaces' grant lists, unused, until a new consent of the same client replaces them or an owner revokes them. A connection also ends when your sign-in at the sign-in service is revoked or your account there disabled (within a quarter of an hour), when it was not used for 30 days, and after 90 days at the latest. Signing out at the sign-in service does not end it.</p>
 <h3>When something does not work</h3>
 <dl>
-<dt>“This client is not allowed on this service.”</dt><dd>Only Claude (browser and apps) and Claude Code may connect here.</dd>
+<dt>“This client is not allowed on this service.”</dt><dd>The host operator allows only certain clients here (at least Claude and Claude Code).</dd>
 <dt>“No workspace of yours is listed.”</dt><dd>You own no workspace: ask a tenant administrator for one, or for the owner role.</dd>
-<dt>“This request has expired or was used already.”</dt><dd>Start the connection again in the client; a sign-in has ten minutes.</dd>
+<dt>“This request has expired or was used already.”</dt><dd>Start the connection again in the client; a sign-in has ten minutes. If the page says <b>Connected</b> instead, the connection was made: close the window.</dd>
 <dt>“Connections of AI clients are switched off on this service.”</dt><dd>The host operator switched them off.</dd>
 </dl>`;
 	const de = `<h1>Verbindungen</h1>
-<p>KI-Clients wie Claude im Browser, die Claude-Apps und Claude Code können über MCP Workspaces von dir erreichen. Jede Verbindung arbeitet als eigener Agent (einer pro Person und Client) mit der Rolle, die du gewählt hast: Er liest, oder liest und schreibt, die ganzen Workspaces, die du angehakt hast, sonst nichts.</p>
+<p>KI-Clients, die MCP sprechen, etwa Claude im Browser, die Claude-Apps und Claude Code, können Workspaces von dir erreichen. Jede Verbindung arbeitet als eigener Agent (einer pro Person und Client) mit der Rolle, die du gewählt hast: Er liest, oder liest und schreibt, die ganzen Workspaces, die du angehakt hast, sonst nichts.</p>
 <h3>Deine Verbindungen</h3>${list.length ? `<ul class="consent-list">${rows("de")}</ul>` : "<p>Noch keine.</p>"}
 <h3>Einen Client verbinden</h3>
 <p>Die Adresse dieses Dienstes für KI-Clients: ${a}</p>
@@ -411,6 +432,7 @@ function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): R
 <li>Claude Code starten, <code>/mcp</code> eingeben, <code>files</code> wählen und <b>Authenticate</b>. Der Browser öffnet die Anmeldung dieses Dienstes und die Zustimmung.</li>
 <li>Nach <b>Allow</b> meldet der Browser den Erfolg; im Terminal zeigt <code>/mcp</code> die Verbindung als verbunden.</li>
 </ol></dd>
+<dt>Andere MCP-Clients</dt><dd>Andere KI-Clients, die MCP über HTTP mit OAuth sprechen, etwa ChatGPT, Cursor oder VS Code, verbinden sich genauso: einen entfernten MCP-Server (oft Konnektor oder eigener Server genannt) mit der Adresse oben hinzufügen, ohne Client-ID und Secret; der Client findet die Anmeldung selbst und registriert sich, wo er das braucht, selbst. Anmeldung, Zustimmung und die Verbindung hier sind dieselben. Wie man einen Server hinzufügt, ist je Client anders: siehe seine eigene Hilfe. Ob andere Clients als Claude verbinden dürfen, entscheidet der Betrieb.</dd>
 <dt>Anmeldung</dt><dd>Die Anmeldung der Verbindung fragt nach dauerhaftem Zugang (Offline-Zugang), damit dieser Dienst jede Viertelstunde prüfen kann, ob deine Anmeldung noch gilt. Fehlt dir beim Anmeldedienst die Rolle dafür, antwortet die Anmeldung mit <code>not_allowed</code>: Frag, wer den Anmeldedienst betreibt.</dd>
 <dt>Zustimmung</dt><dd>Die Seite nennt den Client und listet die Workspaces, deren Owner du bist. Hake an, welche er erreichen darf (höchstens ${CONSENT_MAX}), wähle <b>Read and write</b> oder <b>Read only</b>, dann <b>Allow</b>. Nur ganze Workspaces: Ein Agent erreicht einen Ordner nur mit einer Rolle ganz oben in seinem Workspace, und die reicht für alles darunter. Für ein Projekt allein leg es in einen eigenen Workspace. Verbindest du denselben Client noch einmal, solange seine Verbindung läuft, fragt der Dienst nicht erneut und die Workspaces bleiben; für andere Workspaces oder anderen Zugriff hier trennen und neu verbinden: Die neue Zustimmung ersetzt sie.</dd>
 <dt>Was der Client kann</dt><dd>Workspaces auflisten, einen Ordner auflisten, eine Datei lesen, und mit Schreibzugriff eine Datei schreiben, einen Ordner anlegen und eine Datei oder einen leeren Ordner entfernen. Verschieben oder Umbenennen kann er nicht, Rechte vergeben auch nicht, und Workspaces, die du nicht angehakt hast, sieht er nicht. Was er liest, geht an den Client und sein Modell.</dd>
@@ -419,9 +441,9 @@ function connectionsPage(origin: string, csrf: string, list: ConnectionRow[]): R
 <p><b>Trennen</b> oben beendet eine Verbindung sofort: Der Client kann nichts mehr aufrufen. Die Rechte des Agenten bleiben ungenutzt in den Rechte-Listen der Workspaces, bis eine neue Zustimmung desselben Clients sie ersetzt oder ein Owner sie entzieht. Eine Verbindung endet auch, wenn deine Anmeldung beim Anmeldedienst widerrufen oder dein Konto dort gesperrt wird (spätestens nach einer Viertelstunde), wenn sie 30 Tage nicht benutzt wurde und spätestens nach 90 Tagen. Eine Abmeldung beim Anmeldedienst beendet sie nicht.</p>
 <h3>Wenn etwas nicht geht</h3>
 <dl>
-<dt>„This client is not allowed on this service.“</dt><dd>Hier dürfen nur Claude (Browser und Apps) und Claude Code verbinden.</dd>
+<dt>„This client is not allowed on this service.“</dt><dd>Der Betrieb lässt hier nur bestimmte Clients zu (mindestens Claude und Claude Code).</dd>
 <dt>„No workspace of yours is listed.“</dt><dd>Du bist Owner keines Workspaces: Bitte einen Tenant-Administrator um einen, oder um die Owner-Rolle.</dd>
-<dt>„This request has expired or was used already.“</dt><dd>Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten.</dd>
+<dt>„This request has expired or was used already.“</dt><dd>Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten. Sagt die Seite stattdessen <b>Connected</b>, steht die Verbindung: Fenster schließen.</dd>
 <dt>„Connections of AI clients are switched off on this service.“</dt><dd>Der Betrieb hat sie ausgeschaltet.</dd>
 </dl>`;
 	const back = (l: string, t: string) => `<p lang="${l}"><a href="/">${t}</a></p>`;

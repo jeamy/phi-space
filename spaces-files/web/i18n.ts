@@ -17,7 +17,7 @@ const T: Record<string, [en: string, de: string]> = {
 	"tip.who": ["You (your actor ID) in the tenant you are signed in to", "Du (deine Akteur-ID) in dem Tenant, in dem du angemeldet bist"],
 	"tip.admin": ["Manage the actors, groups and workspaces of this tenant (tenant administrators only)", "Akteure, Gruppen und Workspaces dieses Tenants verwalten (nur für Tenant-Administratoren)"],
 	"tip.switch": ["Sign in again and choose another tenant you belong to", "Neu anmelden und einen anderen Tenant wählen, zu dem du gehörst"],
-	"tip.connections": ["Your connections of AI clients such as Claude over MCP: how to connect one, and Disconnect", "Deine Verbindungen von KI-Clients wie Claude über MCP: wie man einen verbindet, und Trennen"],
+	"tip.connections": ["Your connections of AI clients over MCP (Claude, ChatGPT and others): how to connect one, and Disconnect", "Deine Verbindungen von KI-Clients über MCP (Claude, ChatGPT und andere): wie man einen verbindet, und Trennen"],
 	"tip.logout": ["End this session on this device", "Diese Sitzung auf diesem Gerät beenden"],
 	"tip.help": ["What every field means", "Was jedes Feld bedeutet"],
 	"tip.lang": ["Language of the page", "Sprache der Seite"],

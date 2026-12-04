@@ -3298,13 +3298,13 @@ The keys GitHub issues for your connection lie in a file just for you, with the 
 		section: "configure",
 		title: { de: "Einen KI-Client verbinden", en: "Connect an AI client" },
 		short: {
-			de: "Claude oder Claude Code mit deinen Räumen verbinden: was der Client darf, wie viel er für Läufe ausgeben darf und wie du die Verbindung beendest.",
-			en: "Connect Claude or Claude Code to your rooms: what the client may do, how much it may spend on runs and how you end the connection.",
+			de: "Claude, Claude Code oder einen anderen MCP-Client mit deinen Räumen verbinden: was der Client darf, wie viel er für Läufe ausgeben darf und wie du die Verbindung beendest.",
+			en: "Connect Claude, Claude Code or another MCP client to your rooms: what the client may do, how much it may spend on runs and how you end the connection.",
 		},
 		body: {
 			de: `## Überblick {#overview}
 
-Ein KI-Client wie Claude im Browser oder Claude Code kann deine Räume über MCP erreichen: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Fragen der Tische beantworten und Läufe starten und anhalten. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
+Ein KI-Client, der MCP spricht, etwa Claude im Browser, Claude Code oder ChatGPT, kann deine Räume erreichen: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Fragen der Tische beantworten und Läufe starten und anhalten. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
 
 ## 1 Verbinden {#connect}
 
@@ -3326,6 +3326,10 @@ Der auf claude.ai hinzugefügte Konnektor steht auch in der Desktop- und der Han
 2. Claude Code starten, \`/mcp\` eingeben, \`forum\` wählen und **Authenticate**. Der Browser öffnet die Anmeldung von FORUM und danach die Zustimmung.
 3. Nach **Allow** meldet der Browser den Erfolg; im Terminal zeigt \`/mcp\` die Verbindung als verbunden.
 
+**Andere MCP-Clients**
+
+Andere KI-Clients, die MCP über HTTP mit OAuth sprechen, etwa ChatGPT, Cursor oder VS Code, verbinden sich genauso: einen entfernten MCP-Server (oft Konnektor oder eigener Server genannt) mit der Adresse hinzufügen, ohne Client-ID und Secret. Der Client findet die Anmeldung selbst und registriert sich, wo er das braucht, selbst; die Zustimmungsseite sagt dann, dass sich der Client selbst registriert hat und was er über sich sagt, nicht geprüft ist. Wie man einen Server hinzufügt, steht in der Hilfe des Clients. Ob andere Clients als Claude verbinden dürfen, entscheidet der Betrieb.
+
 **Die Anmeldung** fragt nach dauerhaftem Zugang (Offline-Zugang), damit FORUM jede Viertelstunde prüfen kann, ob deine Anmeldung noch gilt. Antwortet sie mit \`not_allowed\`, fehlt deinem Konto beim Anmeldedienst die Rolle dafür; das richtet ein, wer FORUM betreibt.
 
 ## 2 Die Zustimmung {#consent}
@@ -3333,11 +3337,11 @@ Der auf claude.ai hinzugefügte Konnektor steht auch in der Desktop- und der Han
 Die Seite nennt den Client und fragt zweierlei:
 
 - **Zugriff:** „Lesen, Aufgaben anlegen, Fragen beantworten, Läufe starten“ oder „Nur lesen“.
-- **Dollar pro Tag** für Läufe (0: keine Läufe). Jeder Lauf, den der Client startet, nennt sein [Budget](help.topic.words#budget) in Dollar; die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen diese Grenze, sobald der Lauf beginnt, nicht erst mit dem, was er verbraucht. Ein Lauf darüber wird abgelehnt. Höchstens erlaubt ist, was der Betrieb festlegt.
+- **Dollar pro Tag** für Läufe (0: keine Läufe). Jeder Lauf, den der Client startet, nennt sein [Budget](help.topic.words#budget) in Dollar; die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen diese Grenze, sobald der Lauf beginnt, nicht erst mit dem, was er verbraucht. Ein Lauf darüber wird abgelehnt. Eine Obergrenze für die Grenze gibt es nur, wenn der Betrieb eine festlegt; ohne sie sagt die Zustimmungsseite das ausdrücklich, und deine Zahl ist die einzige Grenze.
 
 Läufe über einen Client zahlt immer **dein eigener Modellzugang** ([Eigener Modellzugang](help.topic.models_and_providers#overview)), wie Läufe, die du auf der Seite startest, auch wenn du Administratorin oder Administrator bist. Ohne eigenen Modellzugang startet ein Client keinen Lauf.
 
-Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Tag beginnt nicht von vorn. Eine andere Grenze setzt du, indem du die Verbindung beendest und neu verbindest.
+Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Tag beginnt nicht von vorn; das gilt auch für einen Client, der sich bei jeder Verbindung neu registriert (gezählt nach der Adresse, zu der er zurückkehrt). Eine andere Grenze setzt du, indem du die Verbindung beendest und neu verbindest.
 
 ## 3 Was der Client sieht {#reach}
 
@@ -3357,12 +3361,12 @@ Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Clien
 | „this room is encrypted and closed“ | Den Raum auf der Seite öffnen, solange der Client ihn lesen soll. |
 | „no such room“ | Du bist in diesem Raum nicht eingeladen, oder der Name stimmt nicht. |
 | „Connections of AI clients are switched off here“ | Der Betrieb hat den Anschluss ausgeschaltet. |
-| „This client is not allowed here.“ | Hier dürfen nur Claude (Browser und Apps) und Claude Code verbinden. |
-| „This request has expired or was used already.“ | Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten. |
+| „This client is not allowed here.“ | Der Betrieb lässt hier nur bestimmte Clients zu (mindestens Claude und Claude Code). |
+| „This request has expired or was used already.“ | Die Verbindung im Client neu beginnen; eine Anmeldung hat zehn Minuten. Sagt die Seite stattdessen „Connected“, steht die Verbindung: Fenster schließen. |
 | \`not_allowed\` bei der Anmeldung | Deinem Konto fehlt beim Anmeldedienst der Offline-Zugang: an den Betrieb wenden. |`,
 			en: `## Overview {#overview}
 
-An AI client such as Claude in the browser or Claude Code can reach your rooms over MCP: read rooms and tasks, read results and discussions, create tasks, answer the tables' questions, and start and stop runs. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
+An AI client that speaks MCP, such as Claude in the browser, Claude Code or ChatGPT, can reach your rooms: read rooms and tasks, read results and discussions, create tasks, answer the tables' questions, and start and stop runs. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
 
 ## 1 Connecting {#connect}
 
@@ -3384,6 +3388,10 @@ The connector added on claude.ai is there in the desktop and phone apps too. In 
 2. Start Claude Code, enter \`/mcp\`, choose \`forum\` and **Authenticate**. The browser opens FORUM's sign-in and then the consent.
 3. After **Allow** the browser says so; back in the terminal \`/mcp\` shows the connection as connected.
 
+**Other MCP clients**
+
+Other AI clients that speak MCP over HTTP with OAuth, for example ChatGPT, Cursor or VS Code, connect the same way: add a remote MCP server (often called a connector or custom server) with the address, without a client ID or secret. The client finds the sign-in by itself and registers itself where it needs to; the consent page then says that the client registered itself and that what it says about itself is not checked. How to add a server is in the client's own help. Whether clients other than Claude may connect is the operator's choice.
+
 **The sign-in** asks for lasting access (offline access), so that FORUM can check every quarter of an hour that your sign-in still holds. If it answers \`not_allowed\`, your account at the sign-in service lacks the role for it; whoever runs FORUM sets that up.
 
 ## 2 The consent {#consent}
@@ -3391,11 +3399,11 @@ The connector added on claude.ai is there in the desktop and phone apps too. In 
 The page names the client and asks two things:
 
 - **Access:** "Read, create tasks, answer questions, start runs" or "Read only".
-- **Dollars per day** for runs (0: no runs). Each run the client starts names its [budget](help.topic.words#budget) in dollars; the budgets of all runs of this client count per day (UTC) against this cap as soon as the run begins, not only with what it uses. A run above it is refused. The most allowed is what the operator sets.
+- **Dollars per day** for runs (0: no runs). Each run the client starts names its [budget](help.topic.words#budget) in dollars; the budgets of all runs of this client count per day (UTC) against this cap as soon as the run begins, not only with what it uses. A run above it is refused. There is a highest cap only where the operator sets one; without it the consent page says so plainly, and your number is the only limit.
 
 Runs through a client are always paid by **your own model access** ([Model access of your own](help.topic.models_and_providers#overview)), as runs you start on the page, also when you are an administrator. Without access of your own a client starts no run.
 
-When you connect the same client again, FORUM does not ask again, and the day does not start anew. A different cap you set by ending the connection and connecting again.
+When you connect the same client again, FORUM does not ask again, and the day does not start anew; this holds for a client that registers itself anew with every connection too (counted by the address it returns to). A different cap you set by ending the connection and connecting again.
 
 ## 3 What the client sees {#reach}
 
@@ -3415,8 +3423,8 @@ Under **Settings → Connections** your connections are listed with the client, 
 | "this room is encrypted and closed" | Open the room on the page while the client is to read it. |
 | "no such room" | You are not invited to this room, or the name is wrong. |
 | "Connections of AI clients are switched off here" | The operator switched the connection off. |
-| "This client is not allowed here." | Only Claude (browser and apps) and Claude Code may connect here. |
-| "This request has expired or was used already." | Start the connection again in the client; a sign-in has ten minutes. |
+| "This client is not allowed here." | The operator allows only certain clients here (at least Claude and Claude Code). |
+| "This request has expired or was used already." | Start the connection again in the client; a sign-in has ten minutes. If the page says "Connected" instead, the connection was made: close the window. |
 | \`not_allowed\` at the sign-in | Your account at the sign-in service lacks offline access: ask the operator. |`,
 		},
 	},

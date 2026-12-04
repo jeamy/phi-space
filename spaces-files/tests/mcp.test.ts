@@ -21,16 +21,23 @@ const CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 const CIMD = JSON.stringify({ client_id: CLAUDE, client_name: "Claude", client_uri: "https://claude.ai", redirect_uris: [CLAUDE_REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" });
 
 /** The CIMD fetch without a network: claude.ai resolves to a public address and answers its document. */
-const resolver: Resolver = async (host) => { if (host !== "claude.ai") throw new Error(`ENOTFOUND ${host}`); return [{ address: "93.184.216.34", family: 4 }]; };
+// another client with a metadata document of its own, allowed only with FILES_MCP_OPEN
+const TOOL = "https://tool.example/mcp-client.json";
+const TOOL_REDIRECT = "https://tool.example/callback";
+const DOCS: Record<string, string> = { [CLAUDE]: CIMD, [TOOL]: JSON.stringify({ client_id: TOOL, client_name: "Tool", client_uri: "https://tool.example", redirect_uris: [TOOL_REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) };
+const resolver: Resolver = async (host) => { if (host !== "claude.ai" && host !== "tool.example") throw new Error(`ENOTFOUND ${host}`); return [{ address: "93.184.216.34", family: 4 }]; };
 const transport: Transport = async (url) => {
-	if (url.href !== CLAUDE) throw new Error(`no answer for ${url.href}`);
-	return { status: 200, header: (n) => (n.toLowerCase() === "content-type" ? "application/json" : null), body: (async function* () { yield new TextEncoder().encode(CIMD); })(), cancel: () => {} };
+	const doc = DOCS[url.href];
+	if (!doc) throw new Error(`no answer for ${url.href}`);
+	return { status: 200, header: (n) => (n.toLowerCase() === "content-type" ? "application/json" : null), body: (async function* () { yield new TextEncoder().encode(doc); })(), cancel: () => {} };
 };
+type Client = { id: string; redirect: string };
+const CLAUDE_CLIENT: Client = { id: CLAUDE, redirect: CLAUDE_REDIRECT };
 
 type Stack = { svc: FilesService; http: HttpServer; idp: DevIdp; origin: string; now: { t: number }; close(): Promise<void> };
 
 /** acme: adm, lea (owner of sky and notes), max (owner of his own workspace "max-ws"); everyone through the dev IdP. */
-async function stack(): Promise<Stack> {
+async function stack(open?: "cimd" | "dcr"): Promise<Stack> {
 	const now = { t: Date.now() };
 	const port = await freePort();
 	const origin = `https://localhost:${port}`;
@@ -52,7 +59,7 @@ async function stack(): Promise<Stack> {
 	await svc.write(lea, "secret", "key.txt", Buffer.from("do not share"), 0, await id(lea));
 	await svc.rebuildLoginIndex();
 	const oidc = new OidcClient({ issuer: iss, clientId: "files-test", redirectUri: `${origin}/auth/callback` });
-	const http = await serveHttp(svc, { listen: { host: "127.0.0.1", port }, tls: testCert(), origin, oidc, mcp: { fetch: { transport, resolver } }, now: () => now.t });
+	const http = await serveHttp(svc, { listen: { host: "127.0.0.1", port }, tls: testCert(), origin, oidc, mcp: { fetch: { transport, resolver }, ...(open ? { otherCimdClients: true } : {}), ...(open === "dcr" ? { dcr: true } : {}) }, now: () => now.t });
 	return { svc, http, idp, origin, now, close: async () => { await http.close(); await idp.close(); await svc.close(); } };
 }
 
@@ -66,9 +73,9 @@ const FORM = { "content-type": "application/x-www-form-urlencoded" };
 const loc = (r: Res) => String(r.headers.location ?? "");
 
 /** The client's way up to the consent page: authorize, the sign-in at the IdP, the resume. */
-async function toConsent(s: Stack, b: Browser, subject: string, scope = "files:read files:write") {
+async function toConsent(s: Stack, b: Browser, subject: string, scope = "files:read files:write", client: Client = CLAUDE_CLIENT) {
 	const { verifier, challenge } = pkce();
-	const q = new URLSearchParams({ response_type: "code", client_id: CLAUDE, redirect_uri: CLAUDE_REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "st-1", resource: `${s.origin}/api/mcp`, scope });
+	const q = new URLSearchParams({ response_type: "code", client_id: client.id, redirect_uri: client.redirect, code_challenge: challenge, code_challenge_method: "S256", state: "st-1", resource: `${s.origin}/api/mcp`, scope });
 	const a = await b.request("GET", `/oauth/authorize?${q}`);
 	assert.equal(a.status, 302, a.body);
 	assert.match(loc(a), /^\/auth\/login\?next=%2Foauth%2Fauthorize%2Fresume%2F/);
@@ -86,23 +93,33 @@ async function toConsent(s: Stack, b: Browser, subject: string, scope = "files:r
 	return { page, verifier, parkId: next.split("/").pop()! };
 }
 
-async function connect(s: Stack, b: Browser, subject: string, o: { folders?: string[]; access?: "read" | "write" } = {}) {
-	const c = await toConsent(s, b, subject);
+async function connect(s: Stack, b: Browser, subject: string, o: { folders?: string[]; access?: "read" | "write"; client?: Client } = {}) {
+	const c = await toConsent(s, b, subject, undefined, o.client);
+	// the browser comes back to the page (its history, the client's window): the connection was made, no refusal
+	const back = async () => {
+		const again = await b.request("GET", `/oauth/authorize/resume/${c.parkId}`);
+		assert.deepEqual([again.status, /<h1>Connected</.test(again.body)], [200, true], again.body);
+	};
 	// an existing connection with the same or wider rights: the code at once (grant.extended)
-	if (c.page.status === 302) return { access: await exchange(s, b, c.page, c.verifier) };
+	if (c.page.status === 302) { const access = await exchange(s, b, c.page, c.verifier, o.client); await back(); return { access, page: c.page }; }
 	assert.equal(c.page.status, 200, c.page.body);
 	const csrf = /name="csrf" value="([^"]+)"/.exec(c.page.body)![1];
-	const r = await b.request("POST", `/oauth/consent/${c.parkId}`, { body: form({ csrf, folder: o.folders ?? ["sky"], access: o.access ?? "write", decision: "allow" }), headers: FORM });
-	if (r.status !== 302) return { refused: r };
-	return { access: await exchange(s, b, r, c.verifier) };
+	const body = form({ csrf, folder: o.folders ?? ["sky"], access: o.access ?? "write", decision: "allow" });
+	const r = await b.request("POST", `/oauth/consent/${c.parkId}`, { body, headers: FORM });
+	if (r.status !== 302) return { refused: r, page: c.page };
+	const access = await exchange(s, b, r, c.verifier, o.client);
+	await back();
+	const twice = await b.request("POST", `/oauth/consent/${c.parkId}`, { body, headers: FORM });
+	assert.deepEqual([twice.status, /<h1>Connected</.test(twice.body)], [200, true], "a second click on Allow: " + twice.body);
+	return { access, page: c.page };
 }
 
-async function exchange(s: Stack, b: Browser, r: Res, verifier: string) {
+async function exchange(s: Stack, b: Browser, r: Res, verifier: string, client: Client = CLAUDE_CLIENT) {
 	const back = new URL(loc(r));
-	assert.equal(back.origin + back.pathname, CLAUDE_REDIRECT);
+	assert.equal(back.origin + back.pathname, client.redirect);
 	assert.equal(back.searchParams.get("iss"), s.origin);
 	const code = back.searchParams.get("code")!;
-	const t = await b.request("POST", "/oauth/token", { origin: null, headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: CLAUDE_REDIRECT, client_id: CLAUDE }) });
+	const t = await b.request("POST", "/oauth/token", { origin: null, headers: FORM, body: form({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: client.redirect, client_id: client.id }) });
 	assert.equal(t.status, 200, t.body);
 	return t.json as unknown as { access_token: string; refresh_token: string; scope: string };
 }
@@ -262,6 +279,33 @@ test("disconnect by the person, refresh rotation and its replay, the provider's 
 		assert.ok(s.svc.state.mcpRevokeAll() >= 1);
 		assert.equal((await tool(s, c4.access_token, "files_workspaces")).status, 401);
 		assert.ok(Object.keys(s.svc.metrics.snapshot().mcp).some((k) => k.startsWith("grant.created")));
+	} finally { await s.close(); }
+});
+
+test("other clients: refused while only the known ones are allowed; with FILES_MCP_OPEN a client with a metadata document and one that registers itself", async () => {
+	const register = (s: Stack, redirect: string) => new Browser(s.origin).request("POST", "/oauth/register", { origin: null, headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Local tool", redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) });
+	let s = await stack();
+	try {
+		const q = new URLSearchParams({ response_type: "code", client_id: TOOL, redirect_uri: TOOL_REDIRECT, code_challenge: pkce().challenge, code_challenge_method: "S256", state: "s", resource: `${s.origin}/api/mcp`, scope: "files:read" });
+		assert.match((await new Browser(s.origin).request("GET", `/oauth/authorize?${q}`)).body, /not allowed/);
+		assert.equal((await register(s, "http://127.0.0.1:5555/cb")).status, 404, "no registration");
+	} finally { await s.close(); }
+	s = await stack("cimd");
+	try {
+		const k = await connect(s, new Browser(s.origin), "lea", { client: { id: TOOL, redirect: TOOL_REDIRECT } });
+		assert.ok(k.access, k.refused?.body ?? "no tokens");
+		assert.match(k.page.body, /Tool/);
+		assert.equal((await tool(s, k.access.access_token, "files_list", { workspace: "sky", path: "plan" })).error, null);
+		assert.equal((await register(s, "http://127.0.0.1:5555/cb")).status, 404, "cimd alone: no registration");
+	} finally { await s.close(); }
+	s = await stack("dcr");
+	try {
+		const reg = await register(s, "http://127.0.0.1:5555/cb");
+		assert.equal(reg.status, 201, reg.body);
+		const k = await connect(s, new Browser(s.origin), "lea", { client: { id: String((reg.json as unknown as { client_id: string }).client_id), redirect: "http://127.0.0.1:5555/cb" }, access: "read" });
+		assert.ok(k.access, k.refused?.body ?? "no tokens");
+		assert.match(k.page.body, /registered itself/);
+		assert.equal((await tool(s, k.access.access_token, "files_list", { workspace: "sky", path: "plan" })).error, null);
 	} finally { await s.close(); }
 });
 

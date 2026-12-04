@@ -67,10 +67,13 @@ export type ForumMcpOptions = {
 	secret: Uint8Array;
 	/** "read-only": every write and run tool refused */
 	mode?: "on" | "read-only";
-	/** the highest daily cap in dollars a person may set at consent (FORUM_MCP_MAX_CAP_USD) */
+	/** the highest daily cap in dollars a person may set at consent (FORUM_MCP_MAX_CAP_USD); none when unset */
 	maxCapUsd?: number;
 	allowedClients?: readonly string[];
+	/** every client with a metadata document of its own (CIMD) as well, not only `allowedClients` (FORUM_MCP_OPEN=cimd) */
 	otherCimdClients?: boolean;
+	/** clients that register themselves (DCR, RFC 7591) as well (FORUM_MCP_OPEN=dcr) */
+	dcr?: boolean;
 	/** tests: the network of the CIMD fetch */
 	fetch?: SafeFetchOptions;
 	now?: () => number;
@@ -87,8 +90,8 @@ export type ForumMcp = {
 	/** a person's connections for the settings (cap in dollars per day) */
 	connectionsOf(userId: string): Promise<Array<{ grantId: string; host: string; scopes: readonly string[]; lastUsed: number; created: number; capUsd: number }>>;
 	disconnect(userId: string, grantId: string): Promise<boolean>;
-	/** the highest daily cap in dollars a person may set, for the settings' instructions */
-	readonly maxCapUsd: number;
+	/** the highest daily cap in dollars a person may set, for the settings' instructions; none when undefined */
+	readonly maxCapUsd: number | undefined;
 };
 
 /** What the web process takes from the environment or a test; the rest (space, hub, sign-in, storage) is its own. */
@@ -96,8 +99,10 @@ export type ForumMcpSetup = Omit<ForumMcpOptions, "space" | "hub" | "auth" | "st
 
 /**
  * FORUM_MCP=1 (or `read-only`) with FORUM_MCP_SECRET (at least 32 bytes as base64url, base64 or hex; e.g.
- * `openssl rand -base64 48`); FORUM_MCP_MAX_CAP_USD the highest daily cap a person may set (default 20);
- * FORUM_MCP_CLIENTS the CIMD addresses of the allowed clients, separated by spaces (default Claude and Claude Code).
+ * `openssl rand -base64 48`); FORUM_MCP_MAX_CAP_USD the highest daily cap a person may set (unset: no maximum);
+ * FORUM_MCP_CLIENTS the CIMD addresses of the allowed clients, separated by spaces (default Claude and Claude Code);
+ * FORUM_MCP_OPEN `cimd` allows every client with a metadata document of its own (CIMD) too, `dcr` also clients that
+ * register themselves (DCR); unset, only the allowed clients.
  * Null when FORUM_MCP is unset; set to anything else, or without a secret, it refuses the start.
  */
 export function mcpFromEnv(env: Record<string, string | undefined> = process.env): ForumMcpSetup | null {
@@ -107,10 +112,16 @@ export function mcpFromEnv(env: Record<string, string | undefined> = process.env
 	const raw = (env.FORUM_MCP_SECRET ?? "").trim();
 	const secret = /^[0-9a-f]+$/i.test(raw) && raw.length % 2 === 0 ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
 	if (secret.length < 32) throw new Error("FORUM_MCP needs FORUM_MCP_SECRET of at least 32 bytes (openssl rand -base64 48)");
-	const cap = env.FORUM_MCP_MAX_CAP_USD ? Number(env.FORUM_MCP_MAX_CAP_USD) : 20;
-	if (!Number.isFinite(cap) || cap < 0) throw new Error("FORUM_MCP_MAX_CAP_USD: a number of dollars");
+	const capRaw = (env.FORUM_MCP_MAX_CAP_USD ?? "").trim();
+	const cap = capRaw ? Number(capRaw) : undefined;
+	if (cap !== undefined && (!Number.isFinite(cap) || cap < 0)) throw new Error("FORUM_MCP_MAX_CAP_USD: a number of dollars, or unset for no maximum");
 	const clients = (env.FORUM_MCP_CLIENTS ?? "").split(/\s+/).filter(Boolean);
-	return { secret, mode: mode === "read-only" ? "read-only" : "on", maxCapUsd: cap, ...(clients.length ? { allowedClients: clients } : {}) };
+	const open = (env.FORUM_MCP_OPEN ?? "").trim();
+	if (open !== "" && open !== "cimd" && open !== "dcr") throw new Error(`FORUM_MCP_OPEN must be cimd, dcr or empty, got ${open}`);
+	return {
+		secret, mode: mode === "read-only" ? "read-only" : "on", ...(cap !== undefined ? { maxCapUsd: cap } : {}), ...(clients.length ? { allowedClients: clients } : {}),
+		...(open ? { otherCimdClients: true } : {}), ...(open === "dcr" ? { dcr: true } : {}),
+	};
 }
 
 type Ctx = { userId: string; grant: McpGrantEntry };
@@ -143,8 +154,8 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 	const config = mcpAuthConfig({ origin, mcpPath: MCP_PATH, signing: [keys.signing], sealing: [keys.sealing], scopes: SCOPES, local });
 	const raw = rawSpace(space);
 	const store = spaceAuthStore(raw);
-	const maxCap = o.maxCapUsd ?? 20;
-	const settings = (): InstanceSettings => ({ mcpOn: true, readOnly: o.mode === "read-only", allowedClients: o.allowedClients ?? DEFAULT_CLIENTS, otherCimdClients: o.otherCimdClients ?? false, dcrOn: false, allowedOrigins: [] });
+	const maxCap = o.maxCapUsd;
+	const settings = (): InstanceSettings => ({ mcpOn: true, readOnly: o.mode === "read-only", allowedClients: o.allowedClients ?? DEFAULT_CLIENTS, otherCimdClients: o.otherCimdClients ?? false, dcrOn: o.dcr ?? false, allowedOrigins: [] });
 
 	const account = (u: ForumUser | null): McpAccount | null => (u ? { id: u.userId, sub: u.subject, name: u.name, active: u.issuer === oidc.issuer } : null);
 	const userOf = async (userId: string) => ((await peek(space, { type: "ForumUser", fields: { userId } }))?.fields as unknown as ForumUser | undefined) ?? null;
@@ -169,12 +180,22 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 		try { return await f(); } finally { done?.(); }
 	};
 
+	// A client that registered itself (DCR) gets a new client id with every registration: its budget is counted per
+	// person and the host name it returns to (without the port, which a local tool picks anew), so registering anew does
+	// not start the day anew.
+	const budgetKey = async (grant: McpGrantEntry) => {
+		const c = await store.clientGet(grant.clientId, now()).catch(() => null);
+		if (c?.kind !== "dcr") return spendKey(grant);
+		let host = "";
+		try { host = new URL(c.metadata.redirect_uris[0] ?? "").hostname; } catch { /* no address: one budget for all of them */ }
+		return spendKey({ person: grant.person, clientId: `dcr:${host}` });
+	};
 	// the budgets started per person and client and UTC day; one web process, so one start at a time per key here
 	const spending = new Map<string, Promise<unknown>>();
 	const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 	const spentToday = async (key: string) => (await raw.readAll({ type: "McpRunSpend", fields: { key, day: dayOf(now()) } }, { limit: 1000 })).reduce((n, e) => n + Number((e.fields as unknown as RunSpend).usd || 0), 0);
 	const withSpend = async <T extends { runId: string }>(grant: McpGrantEntry, usd: number, start: () => Promise<T>): Promise<T> => {
-		const key = spendKey(grant);
+		const key = await budgetKey(grant);
 		const before = spending.get(key) ?? Promise.resolve();
 		const mine = before.catch(() => {}).then(async () => {
 			const cap = capOf(grant);
@@ -366,6 +387,24 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 		browser: "This request was started in another browser.",
 		account: "You are signed in as another person than the one who started this request.",
 	};
+	// The requests answered with a redirect to the client, for a few minutes: a browser that comes back to the page (the
+	// history, a second click, the client's window) finds that the connection was made, not a refusal.
+	const done = new Map<string, { at: number; denied: boolean }>();
+	const finished = (parkId: string, denied: boolean) => {
+		const t = now();
+		for (const [k, v] of done) if (v.at < t - 15 * 60_000 || done.size > 2000) done.delete(k); else break;
+		done.set(parkId, { at: t, denied });
+	};
+	const after = (parkId: string, r: AuthorizeResult, denied = false): Response => {
+		if (r.kind === "redirect") finished(parkId, denied);
+		if (r.kind === "errorPage" && r.error === "expired") {
+			const d = done.get(parkId);
+			if (d && d.at >= now() - 15 * 60_000) return d.denied
+				? page(200, "Connection denied", "<p>You denied this connection. You can close this window.</p>")
+				: page(200, "Connected", "<p>The client is connected to FORUM. You can close this window and go back to the client.</p><p style=\"font-size:.9rem\">Your connections are listed under Settings, Connections.</p>");
+		}
+		return render(r);
+	};
 	const render = (r: AuthorizeResult): Response => {
 		if (r.kind === "redirect") return new Response(null, { status: 302, headers: { location: r.location, "cache-control": "no-store" } });
 		if (r.kind === "signIn") return new Response(null, { status: 302, headers: { location: `/auth/login?next=${encodeURIComponent(r.next)}`, "set-cookie": r.setCookie, "cache-control": "no-store" } });
@@ -383,7 +422,7 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 			error ? `<p style="color:#b00020">${esc(error)}</p>` : "",
 			`<form method="post" action="${CONSENT_PATH}${esc(v.parkId)}"><input type="hidden" name="csrf" value="${esc(csrf)}">`,
 			write ? `<fieldset><legend>Access</legend><label><input type="radio" name="access" value="write" checked> Read, create tasks, answer questions${run ? ", start runs" : ""}</label><br><label><input type="radio" name="access" value="read"> Read only</label></fieldset>` : `<p>Read only.</p>`,
-			run ? `<fieldset><legend>Runs</legend><label>Dollars per day it may start runs with (0: none; at most ${maxCap}) <input name="cap" type="number" min="0" max="${maxCap}" step="0.01" value="1" style="width:6rem"></label><p style="font-size:.9rem">Runs are paid by your own model access, as runs you start on the page. The budget of each run counts against this cap when the run starts.</p></fieldset>` : "",
+			run ? `<fieldset><legend>Runs</legend><label>Dollars per day it may start runs with (0: none${maxCap !== undefined ? `; at most ${maxCap}` : ""}) <input name="cap" type="number" min="0"${maxCap !== undefined ? ` max="${maxCap}"` : ""} step="0.01" value="1" style="width:6rem"></label><p style="font-size:.9rem">Runs are paid by your own model access, as runs you start on the page. The budget of each run counts against this cap when the run starts.</p>${maxCap === undefined ? `<p style="border:2px solid #b26a00;border-radius:6px;padding:8px 10px;font-weight:600">Note: this installation sets no highest daily cap. The number you enter here is the only limit on what this client may spend on runs per day, on your own model access. Choose it with care; 0 allows no runs.</p>` : ""}</fieldset>` : "",
 			`<p style="font-size:.9rem">Contents of your rooms reach the client and its model; encrypted rooms only while they are open. You can end the connection at any time under Settings, Connections.</p>`,
 			`<button name="decision" value="allow">Allow</button> <button name="decision" value="deny">Deny</button></form>`,
 		].join(""));
@@ -407,8 +446,9 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 			if (p === OAUTH_PATHS.register) return registerRequest(request, deps());
 			if (p === OAUTH_PATHS.authorize) return render(await authorize(request, deps()));
 			if (p.startsWith(RESUME_PATH)) {
-				const r = await resume(p.slice(RESUME_PATH.length), request, deps());
-				if (r.kind !== "consentView") return render(r);
+				const parkId = p.slice(RESUME_PATH.length);
+				const r = await resume(parkId, request, deps());
+				if (r.kind !== "consentView") return after(parkId, r);
 				const who = await auth.whoOfHandle(handle);
 				if (!who) return page(403, "Connection refused", "<p>You are no longer signed in.</p>");
 				return consentPage(r.view, who.csrf, null);
@@ -419,18 +459,18 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 				// the CSRF token of the session: the core checks the park's cookie binding and the person, the form is ours
 				const who = await auth.whoOfHandle(handle);
 				if (!who || !same(f.get("csrf"), who.csrf)) return page(403, "Connection refused", "<p>The form was not sent from this page.</p>");
-				if (f.get("decision") !== "allow") return render(await consent(parkId, request, { allow: false }, deps()));
+				if (f.get("decision") !== "allow") return after(parkId, await consent(parkId, request, { allow: false }, deps()), true);
 				const view = await resume(parkId, new Request(new URL(`${RESUME_PATH}${parkId}`, url), { headers: request.headers }), deps());
-				if (view.kind !== "consentView") return render(view);
+				if (view.kind !== "consentView") return after(parkId, view);
 				const v = view.view;
 				const readOnly = v.readOnlyForced || f.get("access") === "read" || !(v.scopes.includes("forum:write") || v.scopes.includes("forum:run"));
 				let cap = 0;
 				if (!readOnly && v.scopes.includes("forum:run")) {
 					const raw = (f.get("cap") ?? "0").trim();
 					cap = Number(raw);
-					if (!/^\d{1,4}(\.\d{1,2})?$/.test(raw) || cap > maxCap) return consentPage(v, who.csrf, `The daily cap is a number of dollars from 0 to ${maxCap}, to the cent.`);
+					if (!/^\d{1,7}(\.\d{1,2})?$/.test(raw) || (maxCap !== undefined && cap > maxCap)) return consentPage(v, who.csrf, maxCap !== undefined ? `The daily cap is a number of dollars from 0 to ${maxCap}, to the cent.` : "The daily cap is a number of dollars, to the cent.");
 				}
-				return render(await consent(parkId, request, { allow: true, readOnly, appData: { cap: cap.toFixed(2) } }, deps()));
+				return after(parkId, await consent(parkId, request, { allow: true, readOnly, appData: { cap: cap.toFixed(2) } }, deps()));
 			}
 			return null;
 		},

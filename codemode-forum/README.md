@@ -734,6 +734,13 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-04
 
+- **Other MCP clients** (where the operator allows them: `FORUM_MCP_OPEN=cimd` or `dcr`): besides Claude and Claude
+  Code, clients such as ChatGPT, Cursor or VS Code connect with the same address, sign-in and consent. A client that
+  registers itself is named so on the consent page; its runs count against one daily cap per person and the host it
+  returns to. The daily cap has no highest value unless the operator sets `FORUM_MCP_MAX_CAP_USD`; without one the
+  consent page and Settings, Connections say plainly that the person's number is the only limit.
+- **Fixed:** after "Allow", a browser that came back to the consent page (its history, a second click) showed
+  "Connection refused" although the connection had been made; it now says "Connected".
 - **Connecting an AI client, step by step:** Settings, Connections has "How to connect a client" with FORUM's address
   and the Claude Code command to copy, the steps for Claude in the browser and the apps and for Claude Code, and what
   the consent asks (with this installation's highest daily cap). The help article "Connect an AI client" has the same

@@ -51,8 +51,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	mcpcopy: {
 		text: {
-			de: "Kopiert die Adresse oder den Befehl, um einen KI-Client wie Claude mit FORUM zu verbinden. Die Schritte stehen darunter.",
-			en: "Copies the address or the command to connect an AI client such as Claude to FORUM. The steps are below it.",
+			de: "Kopiert die Adresse oder den Befehl, um einen KI-Client wie Claude oder einen anderen MCP-Client mit FORUM zu verbinden. Die Schritte stehen darunter.",
+			en: "Copies the address or the command to connect an AI client such as Claude, or another MCP client, to FORUM. The steps are below it.",
 		},
 		article: "help.topic.ai_clients", anchor: "connect",
 	},

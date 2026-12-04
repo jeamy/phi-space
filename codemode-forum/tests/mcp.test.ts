@@ -26,10 +26,16 @@ process.env.FORUM_REQ_PER_MIN = "10000";
 const CLAUDE = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 const CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 const CIMD = JSON.stringify({ client_id: CLAUDE, client_name: "Claude", client_uri: "https://claude.ai", redirect_uris: [CLAUDE_REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" });
-const resolver: Resolver = async (host) => { if (host !== "claude.ai") throw new Error(`ENOTFOUND ${host}`); return [{ address: "93.184.216.34", family: 4 }]; };
+// another client with a metadata document of its own, allowed only with FORUM_MCP_OPEN
+const TOOL = "https://tool.example/mcp-client.json";
+const TOOL_REDIRECT = "https://tool.example/callback";
+const TOOL_CIMD = JSON.stringify({ client_id: TOOL, client_name: "Tool", client_uri: "https://tool.example", redirect_uris: [TOOL_REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" });
+const DOCS: Record<string, string> = { [CLAUDE]: CIMD, [TOOL]: TOOL_CIMD };
+const resolver: Resolver = async (host) => { if (host !== "claude.ai" && host !== "tool.example") throw new Error(`ENOTFOUND ${host}`); return [{ address: "93.184.216.34", family: 4 }]; };
 const transport: Transport = async (url) => {
-	if (url.href !== CLAUDE) throw new Error(`no answer for ${url.href}`);
-	return { status: 200, header: (n) => (n.toLowerCase() === "content-type" ? "application/json" : null), body: (async function* () { yield new TextEncoder().encode(CIMD); })(), cancel: () => {} };
+	const doc = DOCS[url.href];
+	if (!doc) throw new Error(`no answer for ${url.href}`);
+	return { status: 200, header: (n) => (n.toLowerCase() === "content-type" ? "application/json" : null), body: (async function* () { yield new TextEncoder().encode(doc); })(), cancel: () => {} };
 };
 const FAKES = ["fake/alpha", "fake/beta", "fake/gamma"];
 const HOST = new URL(ORIGIN).host;
@@ -45,7 +51,7 @@ const until = async <T>(what: string, fn: () => Promise<T | undefined | null | f
 
 type Srv = Awaited<ReturnType<typeof startServer>>;
 type Ctx = { root: string; stack: Stack; idp: DevIdp; srv: Srv; clock: { skew: number }; person(name: string): Promise<{ b: Browser; id: string }> };
-async function setUp(o: { runs?: boolean } = {}): Promise<Ctx> {
+async function setUp(o: { runs?: boolean; open?: "cimd" | "dcr"; maxCap?: number | null } = {}): Promise<Ctx> {
 	const root = mkdtempSync(join(tmpdir(), "forum-mcp-"));
 	const stack = await startStack({ dbPath: join(root, "space.sqlite"), model: false, agents: o.runs ?? false });
 	if (o.runs) { await stack.checker(); await stack.model({ fakes: true, providers: true, authFile: join(root, "auth", "credentials.json"), env: { FORUM_LLM: "1", FORUM_MODELS: "" } }); }
@@ -53,7 +59,7 @@ async function setUp(o: { runs?: boolean } = {}): Promise<Ctx> {
 	const clock = { skew: 0 };
 	const srv = await startServer({
 		stack, login: loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: `${idp.issuer} ada` }),
-		mcp: { secret: randomBytes(32), maxCapUsd: 5, fetch: { transport, resolver }, now: () => Date.now() + clock.skew },
+		mcp: { secret: randomBytes(32), ...(o.maxCap === null ? {} : { maxCapUsd: o.maxCap ?? 5 }), ...(o.open ? { otherCimdClients: true } : {}), ...(o.open === "dcr" ? { dcr: true } : {}), fetch: { transport, resolver }, now: () => Date.now() + clock.skew },
 	});
 	const person = async (name: string) => { const b = new Browser(srv.url); await b.signIn(idp, name); return { b, id: (await b.request("GET", "/api/me")).json.user.id as string }; };
 	return { root, stack, idp, srv, clock, person };
@@ -84,9 +90,11 @@ async function sendRaw(b: Browser, method: string, path: string, body: string, h
 }
 
 /** The client's way up to the consent page: authorize, the sign-in at the provider with offline_access, the resume. */
-async function toConsent(c: Ctx, b: Browser, subject: string, scope = "forum:read forum:write forum:run") {
+type Client = { id: string; redirect: string };
+const CLAUDE_CLIENT: Client = { id: CLAUDE, redirect: CLAUDE_REDIRECT };
+async function toConsent(c: Ctx, b: Browser, subject: string, scope = "forum:read forum:write forum:run", client: Client = CLAUDE_CLIENT) {
 	const { verifier, challenge } = pkce();
-	const q = new URLSearchParams({ response_type: "code", client_id: CLAUDE, redirect_uri: CLAUDE_REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "st-1", resource: `${ORIGIN}/api/mcp`, scope });
+	const q = new URLSearchParams({ response_type: "code", client_id: client.id, redirect_uri: client.redirect, code_challenge: challenge, code_challenge_method: "S256", state: "st-1", resource: `${ORIGIN}/api/mcp`, scope });
 	const a = await b.request("GET", `/oauth/authorize?${q}`, { origin: null });
 	assert.equal(a.status, 302, a.body);
 	assert.match(loc(a), /^\/auth\/login\?next=%2Foauth%2Fauthorize%2Fresume%2F/);
@@ -102,24 +110,39 @@ async function toConsent(c: Ctx, b: Browser, subject: string, scope = "forum:rea
 	const page = await b.request("GET", next, { origin: null });
 	return { page, verifier, parkId: next.split("/").pop()! };
 }
-async function exchange(b: Browser, r: Res, verifier: string) {
+async function exchange(b: Browser, r: Res, verifier: string, client: Client = CLAUDE_CLIENT) {
 	const back = new URL(loc(r));
-	assert.equal(back.origin + back.pathname, CLAUDE_REDIRECT, r.body);
+	assert.equal(back.origin + back.pathname, client.redirect, r.body);
 	const code = back.searchParams.get("code")!;
-	const t = await sendRaw(b, "POST", "/oauth/token", new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: CLAUDE_REDIRECT, client_id: CLAUDE }).toString(), FORM, null);
+	const t = await sendRaw(b, "POST", "/oauth/token", new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: client.redirect, client_id: client.id }).toString(), FORM, null);
 	assert.equal(t.status, 200, t.body);
 	return t.json as { access_token: string; refresh_token: string; scope: string };
 }
 /** Connects a client for `subject`: consent with `access` and `cap`; the tokens, or the refused answer. */
-async function connect(c: Ctx, subject: string, o: { access?: "read" | "write"; cap?: string; scope?: string } = {}) {
+async function connect(c: Ctx, subject: string, o: { access?: "read" | "write"; cap?: string; scope?: string; client?: Client } = {}) {
 	const b = new Browser(c.srv.url);
-	const s = await toConsent(c, b, subject, o.scope);
-	if (s.page.status === 302) return { b, tokens: await exchange(b, s.page, s.verifier) };
+	const s = await toConsent(c, b, subject, o.scope, o.client);
+	const back = async () => {
+		// the browser comes back to the page (its history, the client's window): the connection was made, no refusal
+		const again = await b.request("GET", `/oauth/authorize/resume/${s.parkId}`, { origin: null });
+		assert.deepEqual([again.status, /<h1[^>]*>Connected</.test(again.body)], [200, true], again.body);
+	};
+	if (s.page.status === 302) { const tokens = await exchange(b, s.page, s.verifier, o.client); await back(); return { b, tokens, page: s.page }; }
 	assert.equal(s.page.status, 200, s.page.body);
 	const csrf = /name="csrf" value="([^"]+)"/.exec(s.page.body)![1]!;
-	const r = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: o.access ?? "write", cap: o.cap ?? "1", decision: "allow" }).toString(), FORM, ORIGIN);
-	if (r.status !== 302) return { b, refused: r };
-	return { b, tokens: await exchange(b, r, s.verifier) };
+	const form = new URLSearchParams({ csrf, access: o.access ?? "write", cap: o.cap ?? "1", decision: "allow" }).toString();
+	const r = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, form, FORM, ORIGIN);
+	if (r.status !== 302) return { b, refused: r, page: s.page };
+	const tokens = await exchange(b, r, s.verifier, o.client);
+	await back();
+	const twice = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, form, FORM, ORIGIN);
+	assert.deepEqual([twice.status, /<h1[^>]*>Connected</.test(twice.body)], [200, true], "a second click on Allow: " + twice.body);
+	return { b, tokens, page: s.page };
+}
+/** A client that registers itself (DCR) with this return address; its client id. */
+async function register(c: Ctx, redirect: string) {
+	const r = await sendRaw(new Browser(c.srv.url), "POST", "/oauth/register", JSON.stringify({ client_name: "Local tool", redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }), { "content-type": "application/json" }, null);
+	return r;
 }
 let rpc = 0;
 async function tool(c: Ctx, token: string, name: string, args: Record<string, unknown> = {}) {
@@ -185,7 +208,7 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 });
 
 test("runs: on the person's own access, within the connection's daily cap, refused above it; a cap of 0 starts none", async () => {
-	const c = await setUp({ runs: true });
+	const c = await setUp({ runs: true, open: "dcr" });
 	try {
 		const olaf = await c.person("olaf");
 		assert.equal((await olaf.b.post("/api/rooms", { room: "runs" })).status, 200);
@@ -230,6 +253,60 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		const above = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: "write", cap: "6", decision: "allow" }).toString(), FORM, ORIGIN);
 		assert.equal(above.status, 400);
 		assert.match(above.body, /from 0 to 5/);
+		assert.doesNotMatch(s.page.body, /sets no highest daily cap/, "a highest cap set: no note");
+
+		// a client that registers itself gets a new client id each time: its budget is counted per return host, so
+		// registering anew does not start the day anew
+		// a person has one run on their own access at a time: the stopped one ends first
+		await until("the stopped run's end", async () => (await c.stack.space.count({ type: "ForumRun" })) === 0, 60_000);
+		assert.equal((await olaf.b.post("/api/rooms", { room: "runs2" })).status, 200);
+		const block2 = (await olaf.b.post("/api/rooms/runs2/task", { brief: "Plan a tide table for a small harbour." })).json.blockId as string;
+		const local1: Client = { id: (await register(c, "http://127.0.0.1:5555/cb")).json.client_id, redirect: "http://127.0.0.1:5555/cb" };
+		const d1 = await connect(c, "olaf", { cap: "0.50", client: local1 });
+		assert.match(d1.page.body, /registered itself/);
+		const s1 = await tool(c, d1.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 0.3, models: FAKES, way: "turns", rounds: 0 });
+		assert.equal(s1.error, null, s1.body);
+		const local2: Client = { id: (await register(c, "http://127.0.0.1:6666/other")).json.client_id, redirect: "http://127.0.0.1:6666/other" };
+		const d2 = await connect(c, "olaf", { cap: "0.50", client: local2 });
+		assert.match((await tool(c, d2.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 0.3, models: FAKES })).error ?? "", /\$0\.20 of \$0\.50 left today/);
+	} finally { await tearDown(c); }
+});
+
+test("other clients: refused while only the known ones are allowed; with FORUM_MCP_OPEN a client with a metadata document and one that registers itself; no highest cap when none is set", async () => {
+	const tool_ = { id: TOOL, redirect: TOOL_REDIRECT };
+	let c = await setUp();
+	try {
+		await c.person("lea");
+		const b = new Browser(c.srv.url);
+		const q = new URLSearchParams({ response_type: "code", client_id: TOOL, redirect_uri: TOOL_REDIRECT, code_challenge: pkce().challenge, code_challenge_method: "S256", state: "s", resource: `${ORIGIN}/api/mcp`, scope: "forum:read" });
+		const a = await b.request("GET", `/oauth/authorize?${q}`, { origin: null });
+		assert.match(a.body, /not allowed/);
+		assert.equal((await register(c, "http://127.0.0.1:5555/cb")).status, 404, "no registration");
+		assert.equal((await b.request("GET", "/.well-known/oauth-authorization-server", { origin: null })).json.registration_endpoint, undefined);
+	} finally { await tearDown(c); }
+	c = await setUp({ open: "cimd", maxCap: null });
+	try {
+		const lea = await c.person("lea");
+		const k = await connect(c, "lea", { client: tool_, cap: "250.00" });
+		assert.ok(k.tokens, k.refused?.body ?? "no tokens");
+		assert.match(k.page.body, /Tool/);
+		assert.doesNotMatch(k.page.body, /at most/, "no highest cap");
+		assert.match(k.page.body, /sets no highest daily cap/, "and the page says so");
+		assert.equal((await lea.b.request("GET", "/api/me/mcp")).json.maxCapUsd, undefined, "the settings say so too");
+		assert.equal((await tool(c, k.tokens.access_token, "forum_rooms")).error, null);
+		assert.equal((await register(c, "http://127.0.0.1:5555/cb")).status, 404, "cimd alone: no registration");
+	} finally { await tearDown(c); }
+	c = await setUp({ open: "dcr" });
+	try {
+		await c.person("lea");
+		const meta = (await new Browser(c.srv.url).request("GET", "/.well-known/oauth-authorization-server", { origin: null })).json;
+		assert.equal(meta.registration_endpoint, `${ORIGIN}/oauth/register`);
+		const reg = await register(c, "http://127.0.0.1:5555/cb");
+		assert.equal(reg.status, 201, reg.body);
+		const k = await connect(c, "lea", { client: { id: reg.json.client_id, redirect: "http://127.0.0.1:5555/cb" }, access: "read" });
+		assert.ok(k.tokens, k.refused?.body ?? "no tokens");
+		assert.match(k.page.body, /registered itself/);
+		assert.equal((await tool(c, k.tokens.access_token, "forum_rooms")).error, null);
 	} finally { await tearDown(c); }
 });
 

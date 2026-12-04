@@ -478,7 +478,9 @@ operator audit.
 
 ## 12. AI clients over MCP
 
-`FILES_MCP=1` lets AI clients (Claude, Claude Code; others with `FILES_MCP_CLIENTS`, comma-separated CIMD addresses)
+`FILES_MCP=1` lets AI clients (Claude, Claude Code; others with `FILES_MCP_CLIENTS`, comma-separated CIMD addresses;
+`FILES_MCP_OPEN=cimd` every client with a metadata document of its own, `dcr` also clients that register themselves,
+whose consent page says that what they say about themselves is not checked)
 connect at `<origin>/api/mcp` (docs/mcp-plan-2026-12-03.en.md, phase 3). It needs the OpenID provider: an MCP sign-in
 asks it for `offline_access`, which the client of FILES must be allowed (check that the provider's discovery document
 lists it in `scopes_supported`; Keycloak's realms offer it as an optional scope unless changed), and the provider's

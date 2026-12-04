@@ -16,7 +16,7 @@ type Reply = { connections: Connection[]; readOnly?: boolean; maxCapUsd?: number
 
 const O = {
 	de: {
-		title: "Verbindungen", what: "KI-Clients wie Claude oder Claude Code, die deine Räume über MCP erreichen. Sie handeln als du, mit deiner Rolle in jedem Raum; Läufe zahlt dein eigener Modellzugang.",
+		title: "Verbindungen", what: "KI-Clients, die deine Räume über MCP erreichen, etwa Claude, Claude Code oder ChatGPT. Sie handeln als du, mit deiner Rolle in jedem Raum; Läufe zahlt dein eigener Modellzugang.",
 		none: "Noch keine. Wie du einen Client verbindest, steht unten.",
 		reads: "liest", writes: "liest und schreibt", runs: (usd: number) => (usd > 0 ? `startet Läufe bis ${usd.toFixed(2)} $ pro Tag` : "startet keine Läufe"),
 		used: (t: string) => `zuletzt benutzt ${t}`, disconnect: "Trennen", gone: "Getrennt.",
@@ -39,6 +39,8 @@ const O = {
 			<>Claude Code starten, <code>/mcp</code> eingeben, <code>forum</code> wählen und <b>Authenticate</b>. Der Browser öffnet die Anmeldung von FORUM und die Zustimmung.</>,
 			<>Nach <b>Allow</b> meldet der Browser den Erfolg; im Terminal zeigt <code>/mcp</code> die Verbindung als verbunden.</>,
 		],
+		other: "Andere MCP-Clients",
+		otherText: "Andere KI-Clients, die MCP über HTTP mit OAuth sprechen, etwa ChatGPT, Cursor oder VS Code, verbinden sich genauso: einen entfernten MCP-Server (oft Konnektor oder eigener Server genannt) mit der Adresse oben hinzufügen, ohne Client-ID und Secret. Der Client findet die Anmeldung selbst und registriert sich, wo er das braucht, selbst; Anmeldung und Zustimmung sind dieselben. Wie man einen Server hinzufügt, steht in der Hilfe des Clients. Ob andere Clients als Claude verbinden dürfen, entscheidet der Betrieb.",
 		consent: "Die Zustimmung",
 		consentText: (readOnly: boolean, max: number | undefined) => <>
 			Die Seite nennt den Client. {readOnly
@@ -46,11 +48,12 @@ const O = {
 				: <>Du wählst den <b>Zugriff</b> („Read, create tasks, answer questions, start runs“ oder „Read only“) und die <b>Dollar pro Tag</b> für Läufe (0: keine Läufe{max !== undefined ? <>, höchstens {max} $</> : null}). Die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen die Grenze, sobald ein Lauf beginnt. Läufe zahlt dein eigener Modellzugang (Einstellungen → Mein Modell-Zugang); ohne ihn startet der Client keinen Lauf.</>}{" "}
 			Dann <b>Allow</b>. Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Tag beginnt nicht von vorn.
 		</>,
+		noMax: "Achtung: Diese Installation setzt keine Höchstgrenze. Die Dollar pro Tag, die du bei der Zustimmung einträgst, sind die einzige Grenze dafür, was ein Client täglich für Läufe auf deinem eigenen Modellzugang ausgeben darf. Wähle sie mit Bedacht; 0 erlaubt keine Läufe.",
 		signin: "Die Anmeldung fragt nach dauerhaftem Zugang (Offline-Zugang), damit FORUM jede Viertelstunde prüfen kann, ob deine Anmeldung noch gilt. Meldet sie „not_allowed“, fehlt deinem Konto beim Anmeldedienst die Rolle dafür: Frag, wer FORUM betreibt.",
 		more: "Mehr in der Hilfe",
 	},
 	en: {
-		title: "Connections", what: "AI clients such as Claude or Claude Code that reach your rooms over MCP. They act as you, with your role in each room; runs are paid by your own model access.",
+		title: "Connections", what: "AI clients that reach your rooms over MCP, such as Claude, Claude Code or ChatGPT. They act as you, with your role in each room; runs are paid by your own model access.",
 		none: "None yet. How to connect a client is below.",
 		reads: "reads", writes: "reads and writes", runs: (usd: number) => (usd > 0 ? `starts runs up to $${usd.toFixed(2)} a day` : "starts no runs"),
 		used: (t: string) => `last used ${t}`, disconnect: "Disconnect", gone: "Disconnected.",
@@ -73,6 +76,8 @@ const O = {
 			<>Start Claude Code, enter <code>/mcp</code>, choose <code>forum</code> and <b>Authenticate</b>. The browser opens FORUM's sign-in and the consent.</>,
 			<>After <b>Allow</b> the browser says so; back in the terminal <code>/mcp</code> shows the connection as connected.</>,
 		],
+		other: "Other MCP clients",
+		otherText: "Other AI clients that speak MCP over HTTP with OAuth, for example ChatGPT, Cursor or VS Code, connect the same way: add a remote MCP server (often called a connector or custom server) with the address above, without a client ID or secret. The client finds the sign-in by itself and registers itself where it needs to; the sign-in and the consent are the same. How to add a server is in the client's own help. Whether clients other than Claude may connect is the operator's choice.",
 		consent: "The consent",
 		consentText: (readOnly: boolean, max: number | undefined) => <>
 			The page names the client. {readOnly
@@ -80,6 +85,7 @@ const O = {
 				: <>You choose the <b>access</b> ("Read, create tasks, answer questions, start runs" or "Read only") and the <b>dollars per day</b> for runs (0: no runs{max !== undefined ? <>, at most ${max}</> : null}). The budgets of all runs of this client count per day (UTC) against the cap as soon as a run begins. Runs are paid by your own model access (Settings → My model access); without it the client starts no run.</>}{" "}
 			Then <b>Allow</b>. When you connect the same client again, FORUM does not ask again and the day does not start anew.
 		</>,
+		noMax: "Note: this installation sets no highest cap. The dollars per day you enter at the consent are the only limit on what a client may spend on runs per day on your own model access. Choose them with care; 0 allows no runs.",
 		signin: "The sign-in asks for lasting access (offline access), so that FORUM can check every quarter of an hour that your sign-in still holds. If it answers \"not_allowed\", your account at the sign-in service lacks the role for it: ask whoever runs FORUM.",
 		more: "More in the help",
 	},
@@ -141,8 +147,11 @@ export function Connections({ lang, p }: { lang: Lang; p: PageText }) {
 					<p><code className="fp-copyable">{command}</code>{" "}
 						<Act label={o.copyCommand} tip="mcpcopy" lang={lang} onClick={() => void copy(command)} /></p>
 					<ol>{o.codeSteps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+					<h3>{o.other}</h3>
+					<p>{o.otherText}</p>
 					<h3>{o.consent}</h3>
 					<p>{o.consentText(info.readOnly, info.maxCapUsd)}</p>
+					{!info.readOnly && info.maxCapUsd === undefined ? <p className="fp-warn" role="note"><b>{o.noMax}</b></p> : null}
 					<p className="fp-meta">{o.signin}</p>
 					<p><a href={`/help?lang=${lang}&article=help.topic.ai_clients#connect`}>{o.more}</a></p>
 				</details>
