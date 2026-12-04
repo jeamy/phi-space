@@ -684,6 +684,8 @@ These remain in the current version. Anyone who runs FORUM or uses it for confid
   So do older backups from before a room was encrypted, and possibly remains in the store's file until it is compacted.
 - **The room password cannot be recovered.** If every member has lost theirs, the room is lost.
 - **Model providers receive the text they work on**, also from encrypted rooms. Web searches go to the search service.
+- **Chats are not encrypted.** What you write in the chat and what its model reads, from rooms and from FILES, lies in
+  FORUM's store for seven days after the chat's last message, readable by the server's operator.
 - **API keys are stored on the server**, each person's in a file of its own, which the server's operator can read. Use a
   separate key with a spending limit at the provider, and delete it there when you no longer need it.
 
@@ -691,6 +693,9 @@ These remain in the current version. Anyone who runs FORUM or uses it for confid
 
 - **A source can try to steer a model.** Text from files and the web is marked as data in every prompt, but this does
   not stop every attempt. Read a result before you use it.
+- **The chat's model acts with your rights.** Text it reads (a room, a file in FILES) can try to steer it into writing
+  messages, sections or files you did not ask for. Only a run and removing a file wait for your click; look at the tool
+  steps under each answer.
 - **A script's result proves nothing.** It is what the program returned, and a program can return anything. Read a saved
   script before you run it elsewhere: there it runs without the sandbox.
 
@@ -734,6 +739,8 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-04
 
+- **The chat's width:** the chat panel, in FORUM and in FILES, gets wider or narrower by dragging its right edge with
+  the mouse, or with the arrow keys once the edge is selected (Shift for larger steps). The browser remembers the width.
 - **The chat and FILES:** where the operator links them (`FORUM_FILES_URL`, `FORUM_EMBED_ORIGINS`; in FILES
   `FILES_CHAT_URL`), "Connect FILES" in the chat opens FILES in a window of its own: the person signs in there and
   chooses the folders and whether the model may write. The model then lists, reads and writes files there as that
