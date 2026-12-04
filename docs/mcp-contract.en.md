@@ -49,7 +49,7 @@ small adapter in FILES) bind the same functions. `tsc` covers them with the core
 `authorizationServerMetadata`, `authorize`, `bearerToken`, `canonicalOrigin`, `canonicalResource`, `checkAccess`,
 `checkAppData`, `checkCimdDocument`, `checkFetchUrl`, `CIMD_MIN_CACHE`, `cimdCacheUntil`, `CLIENT_AUTH_METHODS`, `clientAllowed`,
 `ClientAuthError`, `ClientError`, `CLOCK_TOLERANCE`, `connections`, `consent`, `DCR_MAX_BYTES`, `DCR_PREFIX`,
-`DEFAULT_LIFETIMES`, `DEFAULT_REPLAY_RING`, `dnsResolver`, `emit`, `FETCH_DEFAULTS`, `hashValue`, `httpsTransport`,
+`DEFAULT_LIFETIMES`, `DEFAULT_REPLAY_RING`, `deriveKeys`, `dnsResolver`, `emit`, `FETCH_DEFAULTS`, `hashValue`, `httpsTransport`,
 `isAdmissibleRedirect`, `isCimdClientId`, `isLoopback`, `issueAccessToken`, `jwks`, `KNOWN_CLIENTS`, `knownClient`,
 `markClientUsed`, `MCP_ENTRY_TYPES`, `mcpAuthConfig`, `McpAuthConfigError`, `metadataResponses`, `newSigningJwk`,
 `OAUTH_PATHS`, `open`, `parkCookieName`, `parkIdFromNext`, `protectedResourceMetadata`, `protectedResourceMetadataUrl`,
@@ -372,6 +372,11 @@ Two implementations (correction of plan decision D4, see below):
   (`advanceEpoch`) revokes every grant and removes every code in the transaction that ends the sessions. Its signing
   and sealing keys are derived from the state's first content key (HKDF), which is never retired, is in every state
   backup and reaches the standby: no key file of their own.
+- **Phase 4 (FORUM).** `deriveKeys(secret, context)` (crypto.ts) derives the signing and sealing keys from an
+  application's secret; FILES passes its first content key, FORUM `FORUM_MCP_SECRET` (FORUM's Space holds no key of
+  its own, and the keys are kept outside the Space whose entries they protect). FORUM's store is `spaceAuthStore` on
+  the raw Space (its types are no room's), held to `storeContractTests` on the TypeScript and the Rust `forum-space`.
+  `appData.cap` carries the daily cap of a client's runs.
 - **Protocol (phase 1).** The 2026-07-28 rules of 3.2 (`server/discover`, `_meta`, the header checks, `-32020`,
   `-32022`, `404` for unknown methods) come from the specification, not from the template, which left them to the SDK.
   Phase 1 tests them with requests written from the specification's examples.

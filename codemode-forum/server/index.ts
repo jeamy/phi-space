@@ -23,7 +23,8 @@ import { Auth, SESSION_COOKIE, clear, cookie, cookieOf as cookieIn, loginConfig,
 import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
-import { accessOf, createRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole, type Role } from "./rooms.ts";
+import { accessOf, createRoom, enterRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole } from "./rooms.ts";
+import { forumMcp, isMcpPath, mcpFromEnv, type ForumMcpSetup } from "./mcp.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
 import { addsAtMost, Storage } from "./storage.ts";
 import { RoomKeeper, roomCryptOf, roomKeyOf, saveUserKey, userKeyOf } from "./room-keys.ts";
@@ -111,13 +112,17 @@ const cookieOf = (req: http.IncomingMessage, name: string): string | undefined =
 
 /** `space`: the shared space (default FORUM_SPACE, else unix:/tmp/codemode-forum-space.sock). */
 /** `login`: the sign-in (default FORUM_LOGIN from the environment; null: open, as for play on one machine). */
-export async function startServer(o: { port?: number; bind?: string; space?: string; useNext?: boolean; dev?: boolean; login?: LoginConfig | null; /** the sign-in's clock (tests) */ now?: () => number; /** PEM files; null: plain HTTP whatever the environment says */ tls?: { cert: string; key: string } | null } = {}) {
+/** `mcp`: AI clients over MCP (default FORUM_MCP from the environment; only with a sign-in; mcp.ts). */
+export async function startServer(o: { port?: number; bind?: string; space?: string; useNext?: boolean; dev?: boolean; login?: LoginConfig | null; mcp?: ForumMcpSetup | null; /** the sign-in's clock (tests) */ now?: () => number; /** PEM files; null: plain HTTP whatever the environment says */ tls?: { cert: string; key: string } | null } = {}) {
 	const login = o.login === undefined ? loginConfig() : o.login;
 	const conn = connectSpace(o.space);
 	const hub = new ForumHub(conn.space);
 	const auth = login ? new Auth(login, conn.space, o.now) : null;
 	const storage = new Storage(conn.space);
 	const presence = announce(conn.space, "web");
+	const mcpSetup = o.mcp === undefined ? mcpFromEnv() : o.mcp;
+	if (mcpSetup && !auth) throw new Error("FORUM_MCP needs the sign-in (FORUM_LOGIN=oidc)");
+	const mcp = mcpSetup && auth ? forumMcp({ ...mcpSetup, space: conn.space, hub, auth, storage }) : null;
 	// encrypted rooms (room-keys.ts): only with a sign-in, a room's key is a person's. Open while a page is connected or
 	// a run is active (a ForumRun an agent holds counts as one)
 	const keeper = auth ? new RoomKeeper(conn.space, async (room) => hub.watching(room) || !!(await readExisting(conn.space, { type: "ForumRun", fields: { session: room } }).catch(() => true))) : null;
@@ -169,6 +174,25 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 		req.on("error", fail);
 	});
 
+	const MCP_BODY_MAX = 1024 * 1024;
+	/** A node request as a web request (the body already read; null: none). */
+	const toRequest = (req: http.IncomingMessage, body: Buffer | null): Request => {
+		const headers = new Headers();
+		for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !k.startsWith(":")) for (const x of ([] as string[]).concat(v)) headers.append(k, x);
+		const method = req.method ?? "GET";
+		return new Request(new URL(req.url ?? "/", auth?.origin ?? "http://localhost"), { method, headers, ...(body !== null && method !== "GET" && method !== "HEAD" ? { body: new Uint8Array(body) } : {}) });
+	};
+	/** A web response to the node one (its own content-security-policy replaces the one set for every answer). */
+	const send = async (res: http.ServerResponse, r: Response): Promise<void> => {
+		const headers: Record<string, string | string[]> = {};
+		r.headers.forEach((v, k) => { if (k !== "set-cookie") headers[k] = v; });
+		const cookies = r.headers.getSetCookie();
+		if (cookies.length) headers["set-cookie"] = cookies;
+		res.writeHead(r.status, headers);
+		res.end(Buffer.from(await r.arrayBuffer()));
+	};
+	if (mcp && auth) auth.afterSignIn = (next, req, user, refreshToken) => mcp.afterSignIn(next, toRequest(req, null), user, refreshToken);
+
 	const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
 		// what this request may add to a person's room stays reserved until it is done (storage.ts)
 		const reserved: Array<() => void> = [];
@@ -182,9 +206,17 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			const url = new URL(req.url ?? "/", "http://localhost");
 			const p = url.pathname;
 			if (p === "/healthz") return json(res, 200, { ok: true });
+			// ---- AI clients over MCP (mcp.ts): before the address limit and the page's sign-in, a bearer token is checked
+			// there and every connection has its own limit ----
+			if (mcp && isMcpPath(p)) {
+				const body = req.method === "GET" || req.method === "HEAD" ? null : await readRaw(req, MCP_BODY_MAX, "A request has at most 1 MB").catch(() => undefined);
+				if (body === undefined) return json(res, 413, { error: "A request has at most 1 MB" });
+				const r = await mcp.route(toRequest(req, body), cookieIn(req, SESSION_COOKIE) ?? null);
+				if (r) return await send(res, r);
+			}
 			if (p.startsWith("/api/") && !allowed(clientIp(req))) return json(res, 429, { error: "Too many requests; retry in a minute" });
 			// ---- the sign-in (server/auth.ts); without FORUM_LOGIN these routes do not exist ----
-			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1");
+			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1", url.searchParams.get("next"));
 			if (auth && p === "/auth/callback" && req.method === "GET") return await auth.complete(req, res, url);
 			if (auth && p === "/auth/logout" && req.method === "POST") { const r = await auth.logout(req); res.writeHead(r.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...r.headers }); return res.end(JSON.stringify(r.body)); }
 			// ---- a person's GitHub connection (github.ts): begun from the page, back from GitHub as a navigation ----
@@ -243,12 +275,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (auth && inRoom !== undefined) {
 				// a script with the admin password stands for the operator; a person needs a role in the room, and a room
 				// they have none in does not exist for them
-				const room = await accessOf(conn.space, inRoom);
-				const role: Role | null = who ? roleIn(room, who.user.userId) : "owner";
 				const need = req.method === "GET" || /^\/api\/rooms\/[^/]+\/unlock$/.test(p) ? "read" : /\/(access|settings|link|encrypt)$/.test(p) ? "own" : "write";
-				if (!may(role, need)) return role ? json(res, 403, { error: "Your role in this room does not allow this" }) : json(res, 404, { error: "No such room" });
+				const entered = await enterRoom(conn.space, inRoom, who ? who.user.userId : null, need, (id) => auth.isAdminId(id));
+				if (!entered.ok) return entered.status === 403 ? json(res, 403, { error: "Your role in this room does not allow this" }) : json(res, 404, { error: "No such room" });
 				keeper?.touch(inRoom);
-				if (room && !auth.isAdminId(room.owner)) store = room.owner;
+				store = entered.store;
 				// what adds to the room needs storage left: by the length of its body (a task adds the documents it copies below).
 				// Not what removes, stops or only asks, nor what goes to spaces-files (a room linked to a workspace only)
 				if (store && req.method === "POST" && !/\/(access|settings|link|crypt|unlock|lock|encrypt|stop|check|forecast|upload|remove)$|\/save\/[^/]+$/.test(p)) {
@@ -406,6 +437,16 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (p === "/api/admin/providers/answer") { await answerPrompt(conn.space, "", b); return json(res, 200, { ok: true }); }
 				if (p === "/api/admin/providers/cancel") { await cancelLogin(conn.space, "", String(b.loginId ?? "")); return json(res, 200, { ok: true }); }
 				return json(res, 404, { error: "Not found" });
+			}
+			// ---- a person's connections of AI clients (mcp.ts): listed and ended in the settings ----
+			if (p === "/api/me/mcp" || p === "/api/me/mcp/disconnect") {
+				if (!mcp || !who) return json(res, 404, { error: "Connections of AI clients are not on here" });
+				if (p === "/api/me/mcp/disconnect") {
+					if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+					const ok = await mcp.disconnect(who.user.userId, String((await readBody(req, 2_000)).grant ?? ""));
+					if (!ok) return json(res, 404, { error: "No such connection" });
+				}
+				return json(res, 200, { connections: await mcp.connectionsOf(who.user.userId) });
 			}
 			// ---- model access of a person's own (payer.ts): everyone who signed in, only ever their own ----
 			if (p.startsWith("/api/me/access")) {

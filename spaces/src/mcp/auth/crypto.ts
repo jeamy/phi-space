@@ -1,7 +1,7 @@
 // Crypto of the authorization server through `node:crypto` only (docs/mcp-contract.en.md, section 5): hashes and
 // random values, sealing with AES-256-GCM in a format of our own, ES256 JWTs for the access tokens, the JWKS, and the
 // verification of signed JWTs of clients (`private_key_jwt`, RS256 and ES256).
-import { createCipheriv, createDecipheriv, createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, verify, type KeyObject } from "node:crypto";
+import { createCipheriv, createDecipheriv, createECDH, createHash, createPrivateKey, createPublicKey, generateKeyPairSync, hkdfSync, randomBytes, sign, verify, type KeyObject } from "node:crypto";
 import type { Jwk, McpAuthConfig, Sealed, SealingKey, SigningKey } from "./types.ts";
 
 /** SHA-256 of a value as base64url: codes, refresh tokens, parked ids and `jti` are kept only so. */
@@ -42,6 +42,27 @@ export function open(ring: readonly SealingKey[], s: Sealed): string {
 	d.setAAD(Buffer.from(`v1.${k.kid}`));
 	d.setAuthTag(tag!);
 	return Buffer.concat([d.update(body!), d.final()]).toString("utf8");
+}
+
+/**
+ * A signing key (ES256) and a sealing key derived from a secret of the application (HKDF-SHA-256; `context` names the
+ * application, e.g. "phi-spaces-files mcp"): the same on every start, so tokens and sealed upstream tokens survive a
+ * restart without a key file. The secret has at least 32 bytes and is kept outside what it protects where possible.
+ */
+export function deriveKeys(secret: Uint8Array, context: string): { signing: SigningKey; sealing: SealingKey } {
+	if (secret.length < 32) throw new RangeError("the secret has at least 32 bytes");
+	const okm = (label: string) => Buffer.from(hkdfSync("sha256", secret, Buffer.alloc(0), `${context} ${label}`, 32));
+	const ecdh = createECDH("prime256v1");
+	let d: Buffer | null = null;
+	// a scalar outside [1, n-1] (probability about 2^-32) takes the next label
+	for (let i = 0; d === null; i++) { const c = okm(`signing v1 ${i}`); try { ecdh.setPrivateKey(c); d = c; } catch { if (i > 8) throw new Error("no signing key"); } }
+	const pub = ecdh.getPublicKey();
+	const x = pub.subarray(1, 33), y = pub.subarray(33, 65);
+	const kid = createHash("sha256").update(pub).digest("base64url").slice(0, 16);
+	return {
+		signing: { kid, privateJwk: { kty: "EC", crv: "P-256", x: x.toString("base64url"), y: y.toString("base64url"), d: d.toString("base64url") } },
+		sealing: { kid: "s1", key: okm("sealing v1") },
+	};
 }
 
 // ---------------------------------------------------------------------------

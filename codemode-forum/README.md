@@ -734,6 +734,13 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-03
 
+- **AI clients over MCP** (where the operator switches it on: `FORUM_MCP=1` with `FORUM_MCP_SECRET`, only with the
+  sign-in). Claude or Claude Code connects to `/api/mcp` and acts as the person who signs in, with that person's role
+  in each room: it lists rooms, reads tasks, results and discussions, creates tasks, answers the tables' questions, and
+  starts and stops runs. Runs through a client are paid by the person's own model access, up to a cap in dollars per
+  day the person sets when connecting (at most `FORUM_MCP_MAX_CAP_USD`, default 20). Encrypted rooms are readable only
+  while open. The connections are listed under Settings, Connections, where "Disconnect" ends one. Help: "Connect an
+  AI client".
 - **Fixed:** a section with two code blocks in a row lost both closing fences when it was saved. The checkers then
   objected to the unclosed blocks in every round, the writers' fixes were lost again, and such a plan never got its
   approvals however far the budget was raised. Sections keep their fences now. A section saved earlier stays broken

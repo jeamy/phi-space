@@ -1,6 +1,7 @@
 // A development OpenID provider for the tests of the sign-in, taken over from spaces-files/server/dev-idp.ts (its
 // command-line part left out, so this copy is not held equal to it): discovery, the code flow with PKCE, an ES256
-// ID token with auth_time, an end-session endpoint; it proves nothing and listens on a loopback address only.
+// ID token with auth_time, an end-session endpoint, refresh tokens for offline_access (an MCP sign-in, mcp.test.ts) with
+// their revocation and an outage; it proves nothing and listens on a loopback address only.
 import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import http from "node:http";
 
@@ -12,6 +13,10 @@ export type DevIdp = {
 	signIdToken(claims: Record<string, unknown>, o?: { kid?: string; key?: KeyObject; alg?: string }): string;
 	/** Tests: what the login form posts, without a browser; answers the redirect location. */
 	authorize(query: URLSearchParams, subject: string, o?: { authTime?: number }): Promise<string>;
+	/** Tests: ends every refresh token of a subject (as a revoked consent or a disabled user). */
+	revoke(subject: string): void;
+	/** Tests: the provider answers 503 to everything while true. */
+	down: boolean;
 	close(): Promise<void>;
 };
 
@@ -24,7 +29,9 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 	const now = o.now ?? Date.now;
 	const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 	const kid = randomBytes(8).toString("base64url");
-	const codes = new Map<string, { clientId: string; redirectUri: string; challenge: string; nonce: string; subject: string; exp: number; authTime?: number }>();
+	const codes = new Map<string, { clientId: string; redirectUri: string; challenge: string; nonce: string; subject: string; exp: number; authTime?: number; offline: boolean }>();
+	const refreshTokens = new Map<string, { clientId: string; subject: string }>();
+	let down = false;
 	let issuer = "";
 
 	const signIdToken: DevIdp["signIdToken"] = (claims, k = {}) => {
@@ -44,13 +51,24 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 	};
 	const grant = (q: URLSearchParams, subject: string, authTime?: number) => {
 		const code = randomBytes(24).toString("base64url");
-		codes.set(code, { clientId: q.get("client_id")!, redirectUri: q.get("redirect_uri")!, challenge: q.get("code_challenge")!, nonce: q.get("nonce")!, subject, exp: now() + 60_000, authTime });
+		codes.set(code, { clientId: q.get("client_id")!, redirectUri: q.get("redirect_uri")!, challenge: q.get("code_challenge")!, nonce: q.get("nonce")!, subject, exp: now() + 60_000, authTime, offline: (q.get("scope") ?? "").split(" ").includes("offline_access") });
 		const to = new URL(q.get("redirect_uri")!);
 		to.searchParams.set("code", code);
 		to.searchParams.set("state", q.get("state")!);
 		return to.toString();
 	};
+	const refresh = (f: URLSearchParams) => {
+		const old = f.get("refresh_token") ?? "", g = refreshTokens.get(old);
+		refreshTokens.delete(old);
+		if (!g || f.get("client_id") !== g.clientId) return null;
+		const c = o.clients.find((c) => c.clientId === g.clientId)!;
+		if (c.clientSecret !== undefined && f.get("client_secret") !== c.clientSecret) return null;
+		const rt = randomBytes(24).toString("base64url"), t = Math.floor(now() / 1000);
+		refreshTokens.set(rt, g);
+		return { id_token: signIdToken({ sub: g.subject, aud: g.clientId, iat: t, exp: t + 300, auth_time: t }), refresh_token: rt, token_type: "Bearer" };
+	};
 	const token = (f: URLSearchParams) => {
+		if (f.get("grant_type") === "refresh_token") return refresh(f);
 		const code = f.get("code") ?? "";
 		const g = codes.get(code);
 		codes.delete(code); // single use
@@ -61,12 +79,15 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 		if (createHash("sha256").update(f.get("code_verifier") ?? "").digest("base64url") !== g.challenge) return null;
 		const t = Math.floor(now() / 1000);
 		// this provider keeps no session of its own: every authorization is an authentication of that moment
-		return { id_token: signIdToken({ sub: g.subject, aud: g.clientId, iat: t, exp: t + 300, nonce: g.nonce, auth_time: g.authTime ?? t }), token_type: "Bearer" };
+		const rt = g.offline ? randomBytes(24).toString("base64url") : null;
+		if (rt) refreshTokens.set(rt, { clientId: g.clientId, subject: g.subject });
+		return { id_token: signIdToken({ sub: g.subject, aud: g.clientId, iat: t, exp: t + 300, nonce: g.nonce, auth_time: g.authTime ?? t }), ...(rt ? { refresh_token: rt } : {}), token_type: "Bearer" };
 	};
 
 	const server = http.createServer(async (req, res) => {
 		const url = new URL(req.url ?? "/", issuer);
 		const json = (status: number, v: unknown) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(v)); };
+		if (down) return json(503, { error: "temporarily_unavailable" });
 		const body = async () => {
 			let s = "";
 			for await (const c of req) { s += c; if (s.length > 16 * 1024) break; }
@@ -111,6 +132,9 @@ export async function startDevIdp(o: { host?: string; port?: number; clients: De
 			if (typeof c === "string") throw new Error(c);
 			return grant(q, subject, a.authTime);
 		},
+		revoke: (subject) => { for (const [k, v] of refreshTokens) if (v.subject === subject) refreshTokens.delete(k); },
+		get down() { return down; },
+		set down(v: boolean) { down = v; },
 		close: () => new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); }),
 	};
 }

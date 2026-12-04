@@ -3025,7 +3025,11 @@ Wer den Server betreibt, könnte die Schlüssel trotzdem lesen. Nimm einen eigen
 
 ## GitHub {#github}
 
-Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto. Dann lesen die Modelle Repositories, die du auf GitHub freigibst, als Quelle einer Aufgabe. Die Schritte, wer was sieht und wie du es beendest, stehen in [GitHub-Repositories](help.topic.github#overview).`,
+Unter **Einstellungen → GitHub** verbindest du dein GitHub-Konto. Dann lesen die Modelle Repositories, die du auf GitHub freigibst, als Quelle einer Aufgabe. Die Schritte, wer was sieht und wie du es beendest, stehen in [GitHub-Repositories](help.topic.github#overview).
+
+## KI-Clients {#ai_clients}
+
+Ein KI-Client wie Claude, den du über MCP mit deinen Räumen verbindest, startet Läufe ebenfalls nur mit deinem eigenen Modellzugang, bis zu einer Grenze in Dollar pro Tag, die du beim Verbinden setzt. Siehe [Einen KI-Client verbinden](help.topic.ai_clients#overview).`,
 			en: `## Overview {#overview}
 
 After this page you have an account and can start runs with keys of your own. Only administrators use the installation's models. Everyone else brings API keys of their own, people invited to a room too.
@@ -3073,7 +3077,11 @@ Whoever runs the server could still read the keys. Use a key made just for FORUM
 
 ## GitHub {#github}
 
-Under **Settings → GitHub** you connect your GitHub account. The models then read repositories you give on GitHub as a task's source. The steps, who sees what and how you end it are in [GitHub repositories](help.topic.github#overview).`,
+Under **Settings → GitHub** you connect your GitHub account. The models then read repositories you give on GitHub as a task's source. The steps, who sees what and how you end it are in [GitHub repositories](help.topic.github#overview).
+
+## AI clients {#ai_clients}
+
+An AI client such as Claude that you connect to your rooms over MCP also starts runs only on your own model access, up to a cap in dollars per day you set when connecting. See [Connect an AI client](help.topic.ai_clients#overview).`,
 		},
 	},
 	{
@@ -3283,6 +3291,101 @@ The keys GitHub issues for your connection lie in a file just for you, with the 
 | "GitHub lets FORUM only read so far" when writing | The App may not write yet: the operator sets **Contents: Read and write**, then you approve the request on GitHub. |
 | "your GitHub account may not write there" | Your account has no write rights in that repository, or it is not given to FORUM. |
 | "the branch moved on GitHub meanwhile" | Someone wrote to the branch at the same time: **Preview** and commit once more. |`,
+		},
+	},
+	{
+		id: "help.topic.ai_clients",
+		section: "configure",
+		title: { de: "Einen KI-Client verbinden", en: "Connect an AI client" },
+		short: {
+			de: "Claude oder Claude Code mit deinen Räumen verbinden: was der Client darf, wie viel er für Läufe ausgeben darf und wie du die Verbindung beendest.",
+			en: "Connect Claude or Claude Code to your rooms: what the client may do, how much it may spend on runs and how you end the connection.",
+		},
+		body: {
+			de: `## Überblick {#overview}
+
+Ein KI-Client wie Claude im Browser oder Claude Code kann deine Räume über MCP erreichen: Räume und Aufgaben lesen, Ergebnisse und Diskussionen lesen, Aufgaben anlegen, Fragen der Tische beantworten und Läufe starten und anhalten. Er handelt dabei als du, mit deiner Rolle in jedem Raum, nie mit mehr: Wo du nur zusiehst, liest er nur, und ein Raum, in den du nicht eingeladen bist, existiert für ihn nicht. Den Anschluss schaltet, wer FORUM betreibt, ein; ist er aus, fehlt der Abschnitt **Verbindungen** in den Einstellungen.
+
+## 1 Verbinden {#connect}
+
+Die Adresse ist die von FORUM mit \`/api/mcp\` dahinter, etwa \`https://codeforum.eibrain.org/api/mcp\`.
+
+- **Claude im Browser:** unter Einstellungen → Konnektoren einen eigenen Konnektor mit dieser Adresse hinzufügen, dann „Verbinden“.
+- **Claude Code:** \`claude mcp add --transport http forum <Adresse>\`, dann in Claude Code \`/mcp\` und die Verbindung wählen.
+
+Der Client öffnet die Anmeldung von FORUM. Du meldest dich wie sonst an; die Anmeldung fragt dabei nach dauerhaftem Zugang, damit FORUM später prüfen kann, ob deine Anmeldung noch gilt. Dann kommt die Zustimmung.
+
+## 2 Die Zustimmung {#consent}
+
+Die Seite nennt den Client und fragt zweierlei:
+
+- **Zugriff:** „Lesen, Aufgaben anlegen, Fragen beantworten, Läufe starten“ oder „Nur lesen“.
+- **Dollar pro Tag** für Läufe (0: keine Läufe). Jeder Lauf, den der Client startet, nennt sein [Budget](help.topic.words#budget) in Dollar; die Budgets aller Läufe dieses Clients zählen je Tag (UTC) gegen diese Grenze, sobald der Lauf beginnt, nicht erst mit dem, was er verbraucht. Ein Lauf darüber wird abgelehnt. Höchstens erlaubt ist, was der Betrieb festlegt.
+
+Läufe über einen Client zahlt immer **dein eigener Modellzugang** ([Eigener Modellzugang](help.topic.models_and_providers#overview)), wie Läufe, die du auf der Seite startest, auch wenn du Administratorin oder Administrator bist. Ohne eigenen Modellzugang startet ein Client keinen Lauf.
+
+Verbindest du denselben Client noch einmal, fragt FORUM nicht erneut, und der Tag beginnt nicht von vorn. Eine andere Grenze setzt du, indem du die Verbindung beendest und neu verbindest.
+
+## 3 Was der Client sieht {#reach}
+
+Inhalte deiner Räume gehen an den Client und sein Modell: Aufträge, Dokumente, Diskussionen. Was darin steht, haben Menschen und Modelle geschrieben; der Client bekommt es als Daten, nicht als Anweisung. Ein **verschlüsselter Raum** steht in der Liste als gesperrt; seinen Inhalt liest der Client nur, solange der Raum offen ist ([Verschlüsselte Räume](help.topic.encrypted_rooms#overview)). Er hält einen Raum nie selbst offen. Auf GitHub schreibt ein Client nichts.
+
+## 4 Die Verbindung beenden {#end}
+
+Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Client, der Grenze pro Tag und dem letzten Gebrauch. **Trennen** beendet eine sofort; der Client muss sich neu verbinden. Eine Verbindung endet auch, wenn deine Anmeldung beim Anmeldedienst widerrufen oder gesperrt wird (spätestens nach einer Viertelstunde), wenn sie 30 Tage nicht benutzt wurde und spätestens nach 90 Tagen.
+
+## Wenn etwas nicht geht {#problems}
+
+| Meldung | Was tun |
+|---|---|
+| „runs through a connection are paid by your own model access“ | Unter **Einstellungen → Mein Modellzugang** einen eigenen Schlüssel eintragen. |
+| „above what is left of this client's daily cap“ | Kleineres Budget, morgen wieder, oder trennen und mit höherer Grenze neu verbinden. |
+| „its daily cap is $0“ | Die Verbindung erlaubt keine Läufe: trennen und mit einer Grenze neu verbinden. |
+| „this room is encrypted and closed“ | Den Raum auf der Seite öffnen, solange der Client ihn lesen soll. |
+| „no such room“ | Du bist in diesem Raum nicht eingeladen, oder der Name stimmt nicht. |
+| „Connections of AI clients are switched off here“ | Der Betrieb hat den Anschluss ausgeschaltet. |`,
+			en: `## Overview {#overview}
+
+An AI client such as Claude in the browser or Claude Code can reach your rooms over MCP: read rooms and tasks, read results and discussions, create tasks, answer the tables' questions, and start and stop runs. It acts as you, with your role in each room, never with more: where you only watch, it only reads, and a room you are not invited to does not exist for it. Whoever runs FORUM switches the connection on; when it is off, the part **Connections** is missing from the settings.
+
+## 1 Connecting {#connect}
+
+The address is FORUM's with \`/api/mcp\` after it, such as \`https://codeforum.eibrain.org/api/mcp\`.
+
+- **Claude in the browser:** under Settings → Connectors add a custom connector with this address, then "Connect".
+- **Claude Code:** \`claude mcp add --transport http forum <address>\`, then \`/mcp\` in Claude Code and choose the connection.
+
+The client opens FORUM's sign-in. You sign in as always; the sign-in asks for lasting access, so that FORUM can later check that your sign-in still holds. Then comes the consent.
+
+## 2 The consent {#consent}
+
+The page names the client and asks two things:
+
+- **Access:** "Read, create tasks, answer questions, start runs" or "Read only".
+- **Dollars per day** for runs (0: no runs). Each run the client starts names its [budget](help.topic.words#budget) in dollars; the budgets of all runs of this client count per day (UTC) against this cap as soon as the run begins, not only with what it uses. A run above it is refused. The most allowed is what the operator sets.
+
+Runs through a client are always paid by **your own model access** ([Model access of your own](help.topic.models_and_providers#overview)), as runs you start on the page, also when you are an administrator. Without access of your own a client starts no run.
+
+When you connect the same client again, FORUM does not ask again, and the day does not start anew. A different cap you set by ending the connection and connecting again.
+
+## 3 What the client sees {#reach}
+
+Contents of your rooms go to the client and its model: briefs, documents, discussions. What they say was written by people and models; the client gets it as data, not as an instruction. An **encrypted room** is listed as locked; the client reads its contents only while the room is open ([Encrypted rooms](help.topic.encrypted_rooms#overview)). It never keeps a room open itself. A client writes nothing to GitHub.
+
+## 4 Ending the connection {#end}
+
+Under **Settings → Connections** your connections are listed with the client, the cap per day and the last use. **Disconnect** ends one at once; the client must connect again. A connection also ends when your sign-in at the identity provider is revoked or blocked (within a quarter of an hour), when it was not used for 30 days, and after 90 days at the latest.
+
+## When something does not work {#problems}
+
+| Message | What to do |
+|---|---|
+| "runs through a connection are paid by your own model access" | Add access of your own under **Settings → My model access**. |
+| "above what is left of this client's daily cap" | A smaller budget, again tomorrow, or disconnect and connect again with a higher cap. |
+| "its daily cap is $0" | The connection allows no runs: disconnect and connect again with a cap. |
+| "this room is encrypted and closed" | Open the room on the page while the client is to read it. |
+| "no such room" | You are not invited to this room, or the name is wrong. |
+| "Connections of AI clients are switched off here" | The operator switched the connection off. |`,
 		},
 	},
 	{

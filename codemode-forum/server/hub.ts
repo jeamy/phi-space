@@ -376,6 +376,18 @@ export class ForumHub {
 		if (crypt.encrypted && !crypt.key) return { state: "locked", tasks: 0, encrypted: true };
 		return { ...(await this.#summary(id)), ...((await this.#encrypted(id)) ? { encrypted: true as const } : {}) };
 	}
+	/** The questions to the person still open in a room, at either table of each task: what a person answers with `say`
+	 *  and the question's `thread` (an MCP client asks for them, mcp.ts). */
+	async openQuestions(id: string): Promise<Array<{ blockId: string; thread: string; author: string; text: string; ts: number }>> {
+		const s = await this.session(id), out: Array<{ blockId: string; thread: string; author: string; text: string; ts: number }> = [];
+		for (const t of await this.#tasks(s.id)) {
+			const all = (await this.host.readAll({ type: "PlanMessage", fields: { session: s.id, blockId: t.blockId } }, { limit: 3000 })).map((e) => e.fields as unknown as PlanMessage).sort((a, b) => a.ts - b.ts || a.msgId.localeCompare(b.msgId));
+			const open = new Set((["A", "B"] as const).flatMap((tb) => owed(all.filter((m) => m.table === tb || m.table === PERSON_TABLE), [], {}).person));
+			for (const m of all) if (open.has(m.thread) && m.msgId === m.thread) out.push({ blockId: t.blockId, thread: m.thread, author: m.author, text: m.text, ts: m.ts });
+		}
+		return out;
+	}
+
 	/** Open questions to the person at either table of a task. */
 	async #openQuestions(session: string, blockId: string): Promise<number> {
 		const all = (await this.host.readAll({ type: "PlanMessage", fields: { session, blockId } }, { limit: 3000 })).map((e) => e.fields as unknown as PlanMessage).sort((a, b) => a.ts - b.ts || a.msgId.localeCompare(b.msgId));

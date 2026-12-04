@@ -25,6 +25,16 @@ export function roleIn(a: RoomAccess | null, userId: string): Role | null {
 	return a.owner === userId ? "owner" : a.members.includes(userId) ? "member" : a.viewers.includes(userId) ? "viewer" : null;
 }
 
+/** A person entering a room, the same for the page and for MCP (index.ts, mcp.ts): the room's access, the person's role
+ *  and the owner whose storage the room's entries count on (none for an administrator's room). `userId` null: a script
+ *  with the admin password, who stands for the operator. No role is "no such room" (404), too little is 403. */
+export async function enterRoom(space: SpaceLike, room: string, userId: string | null, need: "read" | "write" | "own", isAdminId: (id: string) => boolean): Promise<{ ok: true; access: RoomAccess | null; role: Role; store?: string } | { ok: false; status: 403 | 404 }> {
+	const access = await accessOf(space, room);
+	const role: Role | null = userId === null ? "owner" : roleIn(access, userId);
+	if (!may(role, need)) return { ok: false, status: role ? 403 : 404 };
+	return { ok: true, access, role: role!, ...(access && !isAdminId(access.owner) ? { store: access.owner } : {}) };
+}
+
 export async function accessOf(space: SpaceLike, room: string): Promise<RoomAccess | null> {
 	const e = await peek(space, { type: "RoomAccess", fields: { session: room } });
 	return e ? (e.fields as unknown as RoomAccess) : null;

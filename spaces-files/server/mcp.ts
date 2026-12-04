@@ -17,16 +17,16 @@
 // - No move: the service's move needs owner on the node, which a connection's agent never holds (it owns nothing).
 // - Operation IDs: issued per call for the agent (they are signed and bound to the actor, so a client's call ID cannot
 //   be one); a retried write is caught by `expectedVersion`.
-import { createECDH, createHash, hkdfSync, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import {
 	checkTools, imageContent, IMAGE_MAX_BYTES, mcpHandler, mcpResult, memoryRateLimit, ToolError,
 	type McpContext, type McpTool,
 } from "phi-spaces/mcp";
 import {
-	afterSignIn, authorize, checkAccess, connections, consent, mcpAuthConfig, metadataResponses, OAUTH_PATHS, registerRequest,
+	afterSignIn, authorize, checkAccess, connections, consent, deriveKeys, mcpAuthConfig, metadataResponses, OAUTH_PATHS, registerRequest,
 	RESUME_PATH, resume, revokeConnection, revokeRequest, tokenRequest, upstreamChecker,
 	type AuthorizeResult, type ConsentView, type InstanceSettings, type McpAccount, type McpAccounts, type McpAuthConfig,
-	type McpAuthEvent, type McpGrantEntry, type SafeFetchOptions, type SigningKey,
+	type McpAuthEvent, type McpGrantEntry, type SafeFetchOptions,
 } from "phi-spaces/mcp/auth";
 import type { OidcClient } from "./oidc.ts";
 import { CONSENT_MAX, MCP_HOST, type FilesService, type ListEntry } from "./service.ts";
@@ -67,21 +67,9 @@ export type McpOptions = {
 
 export const DEFAULT_CLIENTS = ["https://claude.ai/oauth/mcp-oauth-client-metadata", "https://claude.ai/oauth/claude-code-client-metadata"];
 
-/** The MCP keys from the state's first content key (HKDF-SHA-256, labels of their own); the same on every start. */
-export function deriveMcpKeys(contentKey: Buffer): { signing: SigningKey; sealing: { kid: string; key: Uint8Array } } {
-	const okm = (label: string) => Buffer.from(hkdfSync("sha256", contentKey, Buffer.alloc(0), `phi-spaces-files mcp ${label}`, 32));
-	const ecdh = createECDH("prime256v1");
-	let d: Buffer | null = null;
-	// a scalar outside [1, n-1] (probability about 2^-32) takes the next label
-	for (let i = 0; d === null; i++) { const c = okm(`signing v1 ${i}`); try { ecdh.setPrivateKey(c); d = c; } catch { if (i > 8) throw new Error("no signing key"); } }
-	const pub = ecdh.getPublicKey();
-	const x = pub.subarray(1, 33), y = pub.subarray(33, 65);
-	const kid = createHash("sha256").update(pub).digest("base64url").slice(0, 16);
-	return {
-		signing: { kid, privateJwk: { kty: "EC", crv: "P-256", x: x.toString("base64url"), y: y.toString("base64url"), d: d.toString("base64url") } },
-		sealing: { kid: "s1", key: okm("sealing v1") },
-	};
-}
+/** The MCP keys from the state's first content key (`deriveKeys` of phi-spaces/mcp/auth, labels of FILES' own); the
+ *  same on every start. */
+export const deriveMcpKeys = (contentKey: Buffer) => deriveKeys(contentKey, "phi-spaces-files mcp");
 
 /** `<tenant>/<actorId>`: neither part holds a slash (schema.ts). */
 const accountId = (tenant: string, actorId: string) => `${tenant}/${actorId}`;

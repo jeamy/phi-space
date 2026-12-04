@@ -72,6 +72,9 @@ x-forum-env: &forum-env
   FORUM_MAX_CLAIM_MIB:
   FORUM_MAX_DOC_MIB:
   FORUM_MAX_LOG_KIB:
+  FORUM_MCP:
+  FORUM_MCP_CLIENTS:
+  FORUM_MCP_MAX_CAP_USD:
   FORUM_MEM:
   FORUM_MODEL_PARALLEL:
   FORUM_MODELS:
@@ -345,6 +348,7 @@ services:
       PORT: "4100"
       FORUM_ADMIN_PASSWORD: "${FORUM_ADMIN_PASSWORD:-}"
       FORUM_OIDC_CLIENT_SECRET:
+      FORUM_MCP_SECRET:
     ports:
       # loopback by default, for a reverse proxy in front
       - "${HOST_BIND:-127.0.0.1}:${PORT:-4100}:4100"
@@ -377,6 +381,7 @@ services:
     environment:
       FORUM_ADMIN_PASSWORD: ""
       FORUM_OIDC_CLIENT_SECRET: ""
+      FORUM_MCP_SECRET: ""
       FORUM_GITHUB_CLIENT_SECRET: ""
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"

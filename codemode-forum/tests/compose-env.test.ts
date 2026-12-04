@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { ROOT } from "../server/env.ts";
 
 const compose = readFileSync(join(ROOT, "docker", "docker-compose.yml"), "utf8");
-const SECRETS = ["FORUM_ADMIN_PASSWORD", "FORUM_OIDC_CLIENT_SECRET", "FORUM_GITHUB_CLIENT_SECRET"];
+const SECRETS = ["FORUM_ADMIN_PASSWORD", "FORUM_OIDC_CLIENT_SECRET", "FORUM_MCP_SECRET", "FORUM_GITHUB_CLIENT_SECRET"];
 
 /** The names of `x-forum-env`. */
 function forumEnv(): Set<string> {
@@ -38,8 +38,9 @@ test("no secret is in x-forum-env, and only web gets them by name", () => {
 	const env = forumEnv();
 	for (const s of SECRETS) assert.ok(!env.has(s), `${s} must not be in x-forum-env`);
 	assert.match(compose, /\n {6}FORUM_OIDC_CLIENT_SECRET:\n/, "web passes FORUM_OIDC_CLIENT_SECRET by name");
+	assert.equal([...compose.matchAll(/\n {6}FORUM_MCP_SECRET:\n/g)].length, 1, "web alone passes FORUM_MCP_SECRET by name");
 	// the model container has the whole .env, with the web secrets emptied
-	assert.match(compose, /\n {6}FORUM_ADMIN_PASSWORD: ""\n {6}FORUM_OIDC_CLIENT_SECRET: ""\n {6}FORUM_GITHUB_CLIENT_SECRET: ""\n/);
+	assert.match(compose, /\n {6}FORUM_ADMIN_PASSWORD: ""\n {6}FORUM_OIDC_CLIENT_SECRET: ""\n {6}FORUM_MCP_SECRET: ""\n {6}FORUM_GITHUB_CLIENT_SECRET: ""\n/);
 	// the GitHub App's secret goes to the sources process alone
 	assert.equal([...compose.matchAll(/\n {6}FORUM_GITHUB_CLIENT_SECRET:\n/g)].length, 1, "sources passes FORUM_GITHUB_CLIENT_SECRET by name");
 	// the role anchor gives no env_file any more

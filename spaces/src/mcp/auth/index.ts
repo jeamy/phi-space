@@ -1,6 +1,6 @@
 // `phi-spaces/mcp/auth`: the authorization server of the MCP layer (docs/mcp-contract.en.md, sections 5 and 6).
 export { canonicalOrigin, canonicalResource, DEFAULT_LIFETIMES, DEFAULT_REPLAY_RING, mcpAuthConfig, McpAuthConfigError } from "./config.ts";
-export { hashValue, jwks, newSigningJwk, open, publicJwk, randomValue, seal } from "./crypto.ts";
+export { deriveKeys, hashValue, jwks, newSigningJwk, open, publicJwk, randomValue, seal } from "./crypto.ts";
 export { emit } from "./events.ts";
 export type { EventHook, EventWithoutTime, McpAuthEvent, McpAuthEventType } from "./events.ts";
 export { KNOWN_CLIENTS, knownClient, slugFor } from "./known-clients.ts";

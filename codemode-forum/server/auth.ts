@@ -17,7 +17,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type http from "node:http";
 import { FOREVER, NO_WAIT, peek, type SpaceLike } from "phi-spaces";
-import { OidcClient, type Pending, type Verified } from "./oidc.ts";
+import { OidcClient, type Pending, type Verified, type VerifiedWithRefresh } from "./oidc.ts";
 import { takeExisting } from "./space.ts";
 
 export const SESSION_COOKIE = "__Host-forum";
@@ -33,6 +33,10 @@ type UserSession = { key: string; userId: string; csrf: string; expiresAt: numbe
 export type Who = { user: ForumUser; admin: boolean; csrf: string };
 
 export type LoginConfig = { origin: string; oidc: OidcClient; admins: Set<string> };
+/** Where a sign-in may return to other than the forum: the resume of a parked MCP request (mcp.ts). */
+export const RESUME_NEXT = /^\/oauth\/authorize\/resume\/[A-Za-z0-9_-]{16,128}$/;
+/** Called after a sign-in that returns to `next` (an MCP request): the person and the provider's refresh token. */
+export type AfterSignIn = (next: string, req: http.IncomingMessage, user: ForumUser, refreshToken: string | undefined) => Promise<void>;
 
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 const same = (a: string, b: string) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return timingSafeEqual(x, y); };
@@ -92,7 +96,9 @@ export class Auth {
 		this.#adminIds ??= new Set([...this.config.admins].map((k) => { const i = k.indexOf(" "); return userIdOf(k.slice(0, i), k.slice(i + 1)); }));
 		return this.#adminIds.has(userId);
 	}
-	readonly #logins = new Map<string, { pending: Pending; binding: string; exp: number }>();
+	readonly #logins = new Map<string, { pending: Pending; binding: string; exp: number; next?: string }>();
+	/** set by the web process when MCP is on (mcp.ts) */
+	afterSignIn: AfterSignIn | null = null;
 	readonly #renewed = new Map<string, number>();
 	readonly config: LoginConfig;
 	readonly space: SpaceLike;
@@ -108,8 +114,10 @@ export class Auth {
 	}
 
 	/** The signed-in person of a request, or null. Renews the session's idle lease at most once a minute. */
-	async who(req: http.IncomingMessage): Promise<Who | null> {
-		const h = cookieOf(req, SESSION_COOKIE);
+	async who(req: http.IncomingMessage): Promise<Who | null> { return this.whoOfHandle(cookieOf(req, SESSION_COOKIE)); }
+
+	/** The signed-in person of a session handle (the cookie's value), or null. */
+	async whoOfHandle(h: string | undefined | null): Promise<Who | null> {
 		if (!h || !/^[A-Za-z0-9_-]{43}$/.test(h)) return null;
 		const key = sha(h);
 		const e = await peek(this.space, { type: "UserSession", fields: { key } });
@@ -138,14 +146,16 @@ export class Auth {
 
 	/** GET /auth/login: a fresh login (state, nonce, verifier) and the way to the provider. The login cookie binds the
 	 *  callback to this browser; it is Lax, since the callback arrives as a navigation from the provider's site. `create`: the provider shows the form
-	 *  for a new account first (OpenID Connect's prompt=create); the rest of the login is the same. */
-	async begin(res: http.ServerResponse, create = false): Promise<void> {
+	 *  for a new account first (OpenID Connect's prompt=create); the rest of the login is the same. `next`: the resume of
+	 *  a parked MCP request (RESUME_NEXT, anything else is ignored), for which the provider is asked for offline_access. */
+	async begin(res: http.ServerResponse, create = false, next?: string | null): Promise<void> {
 		const now = this.now();
 		for (const [k, v] of this.#logins) if (v.exp <= now) this.#logins.delete(k);
 		if (this.#logins.size >= 1024) return page(res, 503, "Sign-in busy", "<p>Too many sign-ins at once. Try again in a minute.</p>");
-		const pending = await this.config.oidc.begin();
+		const resume = next && RESUME_NEXT.test(next) && this.afterSignIn ? next : undefined;
+		const pending = await this.config.oidc.begin(resume ? { offline: true } : {});
 		const binding = randomBytes(32).toString("base64url");
-		this.#logins.set(pending.state, { pending, binding, exp: now + LOGIN_TTL_MS });
+		this.#logins.set(pending.state, { pending, binding, exp: now + LOGIN_TTL_MS, ...(resume ? { next: resume } : {}) });
 		const to = new URL(pending.authorizeUrl);
 		if (create) to.searchParams.set("prompt", "create");
 		res.writeHead(302, { location: to.toString(), "cache-control": "no-store", "set-cookie": cookie(LOGIN_COOKIE, binding, { maxAgeS: LOGIN_TTL_MS / 1000, sameSite: "Lax" }) });
@@ -161,7 +171,7 @@ export class Auth {
 		this.#logins.delete(state);
 		const again = `<p><a href="/auth/login">Sign in again</a></p>`;
 		if (!l || l.exp <= this.now() || !code || !same(l.binding, cookieOf(req, LOGIN_COOKIE) ?? "")) return page(res, 400, "Sign-in failed", `<p>This sign-in was not started here, has expired or was used already.</p>${again}`, { "set-cookie": clear(LOGIN_COOKIE) });
-		let who: Verified;
+		let who: VerifiedWithRefresh;
 		try { who = await this.config.oidc.complete(l.pending, code); }
 		catch { return page(res, 400, "Sign-in failed", `<p>The identity provider's answer could not be verified.</p>${again}`, { "set-cookie": clear(LOGIN_COOKIE) }); }
 		const user = await this.#person(who);
@@ -172,7 +182,13 @@ export class Auth {
 		const now = this.now();
 		const s: UserSession = { key: sha(handle), userId: user.userId, csrf: randomBytes(24).toString("base64url"), expiresAt: now + ABSOLUTE_MS, ts: now };
 		await this.space.write({ type: "UserSession", fields: s as never }, null, IDLE_MS);
-		page(res, 200, "Signed in", `<p>Signed in. <a href="/">Go on to the forum</a></p>`, { "set-cookie": [cookie(SESSION_COOKIE, handle, { maxAgeS: ABSOLUTE_MS / 1000, sameSite: "Strict" }), clear(LOGIN_COOKIE)] }, "/");
+		// an MCP request waits for this sign-in: the person and the upstream token go to it, the page returns to its consent
+		let to = "/";
+		if (l.next && this.afterSignIn) {
+			try { await this.afterSignIn(l.next, req, user, who.refreshToken); to = l.next; }
+			catch { /* the request has expired or belongs to another browser: the resume page says so */ to = l.next; }
+		}
+		page(res, 200, "Signed in", `<p>Signed in. <a href="${esc(to)}">Go on</a></p>`, { "set-cookie": [cookie(SESSION_COOKIE, handle, { maxAgeS: ABSOLUTE_MS / 1000, sameSite: "Strict" }), clear(LOGIN_COOKIE)] }, to);
 	}
 
 	/** POST /auth/logout: the session ends here; the answer names the provider's end-session address, where the page

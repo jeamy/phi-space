@@ -1,0 +1,289 @@
+// FORUM as an MCP server (server/mcp.ts; docs/mcp-plan-2026-12-03.en.md, phase 4) with the development provider: the
+// client's authorize, the sign-in with offline_access, the consent page with access and daily cap, the code, the
+// tokens; the tools as the person, with the person's role in each room (someone else's room does not exist, a viewer
+// writes nothing), a read-only connection, runs on the person's own access within the cap and refused above it, an
+// encrypted room readable only while open, the person's disconnect in the settings, the provider's revocation at the
+// next refresh, and the metadata. The store on FORUM's Space held to the contract of phi-spaces/mcp/testing (with
+// FORUM_SPACE_SERVER: on the Rust forum-space).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PROTOCOL_2026 } from "phi-spaces/mcp";
+import { spaceAuthStore, type Resolver, type Transport } from "phi-spaces/mcp/auth";
+import { storeContractTests } from "phi-spaces/mcp/testing";
+import { rawSpace } from "../server/sealed-space.ts";
+import { loginConfig } from "../server/auth.ts";
+import { newKey } from "../client/lib/roomcrypto.ts";
+import { startServer, startStack, type Stack } from "./stack.ts";
+import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
+import { Browser, ORIGIN, type Res } from "./support/browser.ts";
+
+process.env.FORUM_REQ_PER_MIN = "10000";
+
+const CLAUDE = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+const CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback";
+const CIMD = JSON.stringify({ client_id: CLAUDE, client_name: "Claude", client_uri: "https://claude.ai", redirect_uris: [CLAUDE_REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" });
+const resolver: Resolver = async (host) => { if (host !== "claude.ai") throw new Error(`ENOTFOUND ${host}`); return [{ address: "93.184.216.34", family: 4 }]; };
+const transport: Transport = async (url) => {
+	if (url.href !== CLAUDE) throw new Error(`no answer for ${url.href}`);
+	return { status: 200, header: (n) => (n.toLowerCase() === "content-type" ? "application/json" : null), body: (async function* () { yield new TextEncoder().encode(CIMD); })(), cancel: () => {} };
+};
+const FAKES = ["fake/alpha", "fake/beta", "fake/gamma"];
+const HOST = new URL(ORIGIN).host;
+const until = async <T>(what: string, fn: () => Promise<T | undefined | null | false>, ms = 30_000): Promise<T> => {
+	const end = Date.now() + ms;
+	for (;;) {
+		const v = await fn();
+		if (v) return v;
+		if (Date.now() > end) throw new Error(`waited in vain for ${what}`);
+		await new Promise((r) => setTimeout(r, 150));
+	}
+};
+
+type Srv = Awaited<ReturnType<typeof startServer>>;
+type Ctx = { root: string; stack: Stack; idp: DevIdp; srv: Srv; clock: { skew: number }; person(name: string): Promise<{ b: Browser; id: string }> };
+async function setUp(o: { runs?: boolean } = {}): Promise<Ctx> {
+	const root = mkdtempSync(join(tmpdir(), "forum-mcp-"));
+	const stack = await startStack({ dbPath: join(root, "space.sqlite"), model: false, agents: o.runs ?? false });
+	if (o.runs) { await stack.checker(); await stack.model({ fakes: true, providers: true, authFile: join(root, "auth", "credentials.json"), env: { FORUM_LLM: "1", FORUM_MODELS: "" } }); }
+	const idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
+	const clock = { skew: 0 };
+	const srv = await startServer({
+		stack, login: loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: `${idp.issuer} ada` }),
+		mcp: { secret: randomBytes(32), maxCapUsd: 5, fetch: { transport, resolver }, now: () => Date.now() + clock.skew },
+	});
+	const person = async (name: string) => { const b = new Browser(srv.url); await b.signIn(idp, name); return { b, id: (await b.request("GET", "/api/me")).json.user.id as string }; };
+	return { root, stack, idp, srv, clock, person };
+}
+const tearDown = async (c: Ctx) => { await c.srv.close(); await c.idp.close(); await c.stack.close(); rmSync(c.root, { recursive: true, force: true }); };
+
+const pkce = () => { const verifier = randomBytes(32).toString("base64url"); return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") }; };
+const FORM = { "content-type": "application/x-www-form-urlencoded" };
+const loc = (r: Res) => String(r.headers.location ?? "");
+/** A request with a body of its own (a form, JSON-RPC) and the browser's cookies. */
+async function sendRaw(b: Browser, method: string, path: string, body: string, headers: Record<string, string>, origin: string | null): Promise<Res> {
+	const { default: http } = await import("node:http");
+	const u = new URL(path, b.base);
+	const h: Record<string, string> = { ...(origin === null ? {} : { origin }), ...(b.jar.size ? { cookie: [...b.jar].map(([k, v]) => `${k}=${v}`).join("; ") } : {}), ...headers };
+	return new Promise((ok, fail) => {
+		const req = http.request(u, { method, headers: h }, (res) => {
+			let s = "";
+			res.on("data", (c) => (s += c));
+			res.on("end", () => {
+				for (const c of ([] as string[]).concat(res.headers["set-cookie"] ?? [])) { const [kv] = c.split(";"); const i = kv!.indexOf("="); const k = kv!.slice(0, i), v = kv!.slice(i + 1); if (v === "" || /Max-Age=0/.test(c)) b.jar.delete(k); else b.jar.set(k, v); }
+				let json: unknown; try { json = JSON.parse(s); } catch { /* a page */ }
+				ok({ status: res.statusCode ?? 0, headers: res.headers, body: s, json });
+			});
+		});
+		req.on("error", fail);
+		req.end(body);
+	});
+}
+
+/** The client's way up to the consent page: authorize, the sign-in at the provider with offline_access, the resume. */
+async function toConsent(c: Ctx, b: Browser, subject: string, scope = "forum:read forum:write forum:run") {
+	const { verifier, challenge } = pkce();
+	const q = new URLSearchParams({ response_type: "code", client_id: CLAUDE, redirect_uri: CLAUDE_REDIRECT, code_challenge: challenge, code_challenge_method: "S256", state: "st-1", resource: `${ORIGIN}/api/mcp`, scope });
+	const a = await b.request("GET", `/oauth/authorize?${q}`, { origin: null });
+	assert.equal(a.status, 302, a.body);
+	assert.match(loc(a), /^\/auth\/login\?next=%2Foauth%2Fauthorize%2Fresume%2F/);
+	const login = await b.request("GET", loc(a), { origin: null });
+	assert.equal(login.status, 302);
+	const at = new URL(loc(login));
+	assert.equal(at.searchParams.get("scope"), "openid offline_access", "an MCP sign-in asks for lasting access");
+	const cb = new URL(await c.idp.authorize(at.searchParams, subject));
+	const signed = await b.request("GET", cb.pathname + cb.search, { origin: null });
+	assert.equal(signed.status, 200, signed.body);
+	const next = /url=([^"]+)"/.exec(signed.body)![1]!.replace(/&#47;/g, "/");
+	assert.match(next, /^\/oauth\/authorize\/resume\//);
+	const page = await b.request("GET", next, { origin: null });
+	return { page, verifier, parkId: next.split("/").pop()! };
+}
+async function exchange(b: Browser, r: Res, verifier: string) {
+	const back = new URL(loc(r));
+	assert.equal(back.origin + back.pathname, CLAUDE_REDIRECT, r.body);
+	const code = back.searchParams.get("code")!;
+	const t = await sendRaw(b, "POST", "/oauth/token", new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: CLAUDE_REDIRECT, client_id: CLAUDE }).toString(), FORM, null);
+	assert.equal(t.status, 200, t.body);
+	return t.json as { access_token: string; refresh_token: string; scope: string };
+}
+/** Connects a client for `subject`: consent with `access` and `cap`; the tokens, or the refused answer. */
+async function connect(c: Ctx, subject: string, o: { access?: "read" | "write"; cap?: string; scope?: string } = {}) {
+	const b = new Browser(c.srv.url);
+	const s = await toConsent(c, b, subject, o.scope);
+	if (s.page.status === 302) return { b, tokens: await exchange(b, s.page, s.verifier) };
+	assert.equal(s.page.status, 200, s.page.body);
+	const csrf = /name="csrf" value="([^"]+)"/.exec(s.page.body)![1]!;
+	const r = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: o.access ?? "write", cap: o.cap ?? "1", decision: "allow" }).toString(), FORM, ORIGIN);
+	if (r.status !== 302) return { b, refused: r };
+	return { b, tokens: await exchange(b, r, s.verifier) };
+}
+let rpc = 0;
+async function tool(c: Ctx, token: string, name: string, args: Record<string, unknown> = {}) {
+	const r = await sendRaw(new Browser(c.srv.url), "POST", "/api/mcp", JSON.stringify({ jsonrpc: "2.0", id: ++rpc, method: "tools/call", params: { name, arguments: args, _meta: { "io.modelcontextprotocol/protocolVersion": PROTOCOL_2026, "io.modelcontextprotocol/clientCapabilities": {} } } }),
+		{ host: HOST, authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": PROTOCOL_2026, "mcp-method": "tools/call", "mcp-name": name }, null);
+	const body = r.json as { result?: { isError?: boolean; structuredContent?: any; content: Array<{ type: string; text?: string }> } } | undefined;
+	return { status: r.status, body: r.body, error: body?.result?.isError ? body.result.content.map((x) => x.text).join(" ") : null, data: body?.result?.structuredContent };
+}
+const refresh = (c: Ctx, rt: string) => sendRaw(new Browser(c.srv.url), "POST", "/oauth/token", new URLSearchParams({ grant_type: "refresh_token", refresh_token: rt, client_id: CLAUDE }).toString(), FORM, null);
+
+storeContractTests(async (t) => {
+	const stack = await startStack({ agents: false, model: false, checker: false });
+	t.after(() => stack.close());
+	return spaceAuthStore(rawSpace(stack.space));
+}, { name: "FORUM's Space: " });
+
+test("the whole way: a client reads and writes in the person's rooms with the person's roles, and nothing else", async () => {
+	const c = await setUp();
+	try {
+		const nora = await c.person("nora"), olaf = await c.person("olaf"), ida = await c.person("ida");
+		assert.equal((await nora.b.post("/api/rooms", { room: "sky" })).status, 200);
+		const first = (await nora.b.post("/api/rooms/sky/task", { brief: "Plan an app that shows the starry sky at a time and place." })).json.blockId as string;
+		assert.equal((await nora.b.post("/api/rooms/sky/access", { userId: olaf.id, role: "viewer" })).status, 200);
+		assert.equal((await ida.b.post("/api/rooms", { room: "ida-own" })).status, 200);
+
+		const n = await connect(c, "nora");
+		assert.ok(n.tokens, n.refused?.body ?? "no tokens");
+		const t = n.tokens!.access_token;
+		assert.equal(n.tokens!.scope, "forum:read forum:write forum:run");
+		const rooms = await tool(c, t, "forum_rooms");
+		assert.equal(rooms.error, null, rooms.body);
+		assert.deepEqual(rooms.data.rooms.map((r: any) => [r.room, r.role, r.state]), [["sky", "owner", "idle"]], "only her own rooms");
+		const room = await tool(c, t, "forum_room", { room: "sky" });
+		assert.deepEqual(room.data.tasks.map((x: any) => [x.task, x.kind, x.document]), [[first, "plan", null]]);
+		assert.equal(room.data.run, null);
+		const made = await tool(c, t, "forum_task_create", { room: "sky", brief: "Write a guide to the summer constellations.", kind: "document", name: "summer-guide" });
+		assert.equal(made.error, null, made.body);
+		const tasks = (await nora.b.request("GET", "/api/rooms/sky")).json.blocks as any[];
+		assert.deepEqual(tasks.map((x) => x.name ?? null), [null, "summer-guide"], "the page shows the task made through the client");
+		assert.match((await tool(c, t, "forum_result", { room: "sky", task: first })).error ?? "", /no such document yet/);
+		assert.deepEqual((await tool(c, t, "forum_discussion", { room: "sky", task: first })).data.messages, []);
+		assert.match((await tool(c, t, "forum_answer", { room: "sky", task: first, thread: "m-none", text: "yes" })).error ?? "", /Unknown message/);
+		// someone else's room does not exist for her; a name that is no room's neither
+		for (const r of ["ida-own", "nowhere"]) assert.match((await tool(c, t, "forum_room", { room: r })).error ?? "", /no such room/);
+		assert.match((await tool(c, t, "forum_task_create", { room: "ida-own", brief: "Take over this room." })).error ?? "", /no such room/);
+		// runs are paid by her own access, which she has not added
+		assert.match((await tool(c, t, "forum_run_start", { room: "sky", task: first, budgetUsd: 0.5 })).error ?? "", /own model access/);
+
+		// olaf is a viewer of sky: he reads, writes nothing
+		const o = await connect(c, "olaf");
+		const ot = o.tokens!.access_token;
+		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 2);
+		assert.match((await tool(c, ot, "forum_task_create", { room: "sky", brief: "A plan of the viewer's." })).error ?? "", /role in this room does not allow/);
+		assert.match((await tool(c, ot, "forum_run_stop", { room: "sky" })).error ?? "", /role in this room does not allow/);
+
+		// a read-only connection: the write tools are refused for its scope
+		const r = await connect(c, "ida", { access: "read" });
+		assert.equal(r.tokens!.scope, "forum:read");
+		const w = await tool(c, r.tokens!.access_token, "forum_task_create", { room: "ida-own", brief: "Through a read-only connection." });
+		assert.match(w.error ?? "", /allows reading only/, w.body);
+		assert.equal((await tool(c, r.tokens!.access_token, "forum_rooms")).data.rooms.length, 1);
+	} finally { await tearDown(c); }
+});
+
+test("runs: on the person's own access, within the connection's daily cap, refused above it; a cap of 0 starts none", async () => {
+	const c = await setUp({ runs: true });
+	try {
+		const olaf = await c.person("olaf");
+		assert.equal((await olaf.b.post("/api/rooms", { room: "runs" })).status, 200);
+		const blockId = (await olaf.b.post("/api/rooms/runs/task", { brief: "Plan an app that shows the starry sky at a time and place." })).json.blockId as string;
+		// his own access through the fake provider, and his choice of its models
+		const procId = await until("a model process", async () => (await olaf.b.request("GET", "/api/me/access")).json.procs[0]?.procId as string | undefined);
+		const job = await olaf.b.post("/api/me/access/job", { procId, provider: "fake", kind: "login" });
+		assert.equal(job.status, 200, job.body);
+		const q = await until("the key's question", async () => ((await olaf.b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId)?.prompts?.find((p: any) => p.prompt));
+		assert.equal((await olaf.b.post("/api/me/access/answer", { loginId: job.json.jobId, promptId: q.promptId, value: "sk-fake-olaf" })).status, 200);
+		await until("the login's end", async () => ((await olaf.b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId && l.state === "done"));
+		assert.equal((await olaf.b.post("/api/me/access/models", { models: FAKES })).status, 200);
+
+		const k = await connect(c, "olaf", { cap: "1.00" });
+		const t = k.tokens!.access_token;
+		const start = (usd: number) => tool(c, t, "forum_run_start", { room: "runs", task: blockId, budgetUsd: usd, models: FAKES, way: "turns", rounds: 0 });
+		assert.match((await start(1.5)).error ?? "", /above what is left.*\$1\.00 of \$1\.00/);
+		const one = await start(0.6);
+		assert.equal(one.error, null, one.body);
+		const runs = await tool(c, t, "forum_room", { room: "runs" });
+		assert.equal(runs.data.run.runId, one.data.runId);
+		assert.equal((await tool(c, t, "forum_run_stop", { room: "runs" })).error, null);
+		await until("the stopped run", async () => !(await olaf.b.request("GET", "/api/rooms/runs")).json.run?.active);
+		assert.match((await start(0.6)).error ?? "", /\$0\.40 of \$1\.00 left today/, "what was started counts, stopped or not");
+		const two = await start(0.4);
+		assert.equal(two.error, null, two.body);
+		await tool(c, t, "forum_run_stop", { room: "runs" });
+		// what the space keeps of it: the budgets of this grant and day, nothing more
+		assert.equal(await c.stack.space.count({ type: "McpRunSpend" }), 2);
+
+		// a new connection of the same client: consent is not asked again, and the day is not started anew
+		const again = await connect(c, "olaf");
+		assert.match((await tool(c, again.tokens!.access_token, "forum_run_start", { room: "runs", task: blockId, budgetUsd: 0.1, models: FAKES })).error ?? "", /\$0\.00 of \$1\.00 left today/);
+		// the cap is changed by ending the connections and connecting again; a cap of 0 starts nothing
+		for (const x of (await olaf.b.request("GET", "/api/me/mcp")).json.connections) assert.equal((await olaf.b.post("/api/me/mcp/disconnect", { grant: x.grantId })).status, 200);
+		const z = await connect(c, "olaf", { cap: "0" });
+		assert.match((await tool(c, z.tokens!.access_token, "forum_run_start", { room: "runs", task: blockId, budgetUsd: 0.1, models: FAKES })).error ?? "", /daily cap is \$0/);
+		// a cap above the operator's highest is refused on the consent page
+		const b = new Browser(c.srv.url);
+		const s = await toConsent(c, b, "nora");
+		const csrf = /name="csrf" value="([^"]+)"/.exec(s.page.body)![1]!;
+		const above = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: "write", cap: "6", decision: "allow" }).toString(), FORM, ORIGIN);
+		assert.equal(above.status, 400);
+		assert.match(above.body, /from 0 to 5/);
+	} finally { await tearDown(c); }
+});
+
+test("an encrypted room: listed as locked, its contents refused while closed and readable while open", { skip: process.env.FORUM_TEST_ENCRYPT === "1" ? "the test mode gives every room its key" : false }, async () => {
+	const c = await setUp();
+	try {
+		const lea = await c.person("lea");
+		assert.equal((await lea.b.post("/api/me/key", (await newKey("lea's room password")).backup)).status, 200);
+		assert.equal((await lea.b.post("/api/rooms", { room: "vault" })).status, 200);
+		assert.equal((await lea.b.post("/api/rooms/vault/encrypt", {})).status, 200);
+		const block = (await lea.b.post("/api/rooms/vault/task", { brief: "Plan the vault so that only its keepers can read the ledger." })).json.blockId as string;
+		const t = (await connect(c, "lea")).tokens!.access_token;
+		const open = await tool(c, t, "forum_room", { room: "vault" });
+		assert.equal(open.error, null, open.body);
+		assert.deepEqual([open.data.encrypted, open.data.tasks[0].task], [true, block]);
+		assert.equal((await lea.b.post("/api/rooms/vault/lock", {})).status, 200);
+		assert.deepEqual((await tool(c, t, "forum_rooms")).data.rooms.map((r: any) => [r.room, r.state]), [["vault", "locked"]]);
+		for (const [name, args] of [["forum_room", {}], ["forum_discussion", { task: block }], ["forum_result", { task: block }], ["forum_task_create", { brief: "One more plan for the vault." }]] as const)
+			assert.match((await tool(c, t, name, { room: "vault", ...args })).error ?? "", /encrypted and closed/, name);
+	} finally { await tearDown(c); }
+});
+
+test("ending a connection: the person in the settings, the provider at the next refresh; the metadata", async () => {
+	const c = await setUp();
+	try {
+		const nora = await c.person("nora");
+		assert.equal((await nora.b.post("/api/rooms", { room: "sky" })).status, 200);
+		const meta = await sendRaw(new Browser(c.srv.url), "GET", "/.well-known/oauth-protected-resource/api/mcp", "", { host: HOST }, null);
+		assert.equal(meta.status, 200, meta.body);
+		assert.equal(meta.json.resource, `${ORIGIN}/api/mcp`);
+		assert.deepEqual(meta.json.scopes_supported, ["forum:read", "forum:write", "forum:run"]);
+
+		const k = await connect(c, "nora", { cap: "2" });
+		assert.equal((await tool(c, k.tokens!.access_token, "forum_rooms")).error, null);
+		const list = await nora.b.request("GET", "/api/me/mcp");
+		assert.equal(list.status, 200, list.body);
+		assert.deepEqual(list.json.connections.map((x: any) => [x.host, x.capUsd]), [["claude.ai", 2]]);
+		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: "nothing" })).status, 404);
+		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: list.json.connections[0].grantId })).status, 200);
+		assert.equal((await tool(c, k.tokens!.access_token, "forum_rooms")).status, 401, "the access token ends with its connection");
+		assert.equal((await refresh(c, k.tokens!.refresh_token)).status, 400);
+		assert.deepEqual((await nora.b.request("GET", "/api/me/mcp")).json.connections, []);
+		// a cross-site post cannot end a connection
+		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: "x" }, { origin: "https://evil.example" })).status, 401);
+
+		// the provider: a refresh past the check's interval asks it; revoked there, the connection ends
+		const k2 = await connect(c, "nora");
+		c.clock.skew = 16 * 60_000;
+		const r1 = await refresh(c, k2.tokens!.refresh_token);
+		assert.equal(r1.status, 200, r1.body);
+		c.idp.revoke("nora");
+		c.clock.skew = 32 * 60_000;
+		const r2 = await refresh(c, r1.json.refresh_token);
+		assert.equal(r2.status, 400, r2.body);
+		assert.equal((await tool(c, r1.json.access_token, "forum_rooms")).status, 401);
+	} finally { await tearDown(c); }
+});

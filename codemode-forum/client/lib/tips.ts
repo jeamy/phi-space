@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "github" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "connections" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -48,6 +48,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Your own API keys. Only runs you start use them. Remove one, and it is no longer used from the next call on.",
 		},
 		article: "help.topic.own_access", anchor: "key",
+	},
+	connections: {
+		text: {
+			de: "KI-Clients wie Claude, die du mit deinen Räumen verbunden hast: was jeder darf, seine Grenze in Dollar pro Tag für Läufe. Trennen beendet eine Verbindung sofort.",
+			en: "AI clients such as Claude you connected to your rooms: what each may do, its cap in dollars per day for runs. Disconnect ends a connection at once.",
+		},
+		article: "help.topic.ai_clients", anchor: "end",
 	},
 	github: {
 		text: {

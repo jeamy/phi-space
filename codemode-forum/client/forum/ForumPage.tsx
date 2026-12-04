@@ -12,6 +12,7 @@ import { useTheme, type Lang, type Mode } from "../lib/theme.ts";
 import { AdminPlace } from "./AdminPlace.tsx";
 import { OwnAccess } from "./OwnAccess.tsx";
 import { GithubAccess } from "./GithubAccess.tsx";
+import { Connections } from "./Connections.tsx";
 import { Act, Choice, Field } from "./controls.tsx";
 import { RoomPlace } from "./RoomPlace.tsx";
 import { ChangeRoomPassword } from "./RoomCrypt.tsx";
@@ -174,6 +175,7 @@ function SettingsPlace({ lang, p, me, setMe, rooms, theme }: { lang: Lang; p: Pa
 			) : null}
 			{me.login && me.admin ? <AdminPlace lang={lang} p={p} /> : person ? <OwnAccess lang={lang} p={p} /> : null}
 			{person ? <GithubAccess lang={lang} p={p} /> : null}
+			{me.login && me.user ? <Connections lang={lang} p={p} /> : null}
 			{err ? <p className="fp-error" role="alert">{err}</p> : null}
 		</main>
 	);
