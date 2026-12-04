@@ -5,7 +5,7 @@
 // field and not the tip's button.
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { HelpTip } from "../HelpTip.tsx";
-import type { TipId } from "../lib/tips.ts";
+import { TIPS, type TipId } from "../lib/tips.ts";
 import type { Lang } from "../lib/theme.ts";
 
 type Named = { label: string; tip: TipId; lang: Lang; /** the name is said, not shown (a field whose place says it) */ quiet?: boolean };
@@ -92,5 +92,34 @@ export function Act({ label, tip, lang, kind, className, children, ...rest }: Om
 			<button type="button" className={"b" + (kind ? ` b--${kind}` : "") + (className ? ` ${className}` : "")} aria-label={children ? label : undefined} {...rest}>{children ?? label}</button>
 			<HelpTip id={tip} lang={lang} label={label} />
 		</span>
+	);
+}
+
+/** A grip that sets a width: dragged with the mouse (or a finger), or moved with the arrow keys (Home and End to the
+ *  limits); a separator a screen reader names, with the tip's text as its title (a "?" does not fit in its few pixels). */
+export function Grip({ label, tip, lang, value, min, max, onChange, className }: Omit<Named, "quiet"> & { value: number; min: number; max: number; onChange: (v: number) => void; className?: string }) {
+	const clamp = (v: number) => Math.round(Math.min(max, Math.max(min, v)));
+	return (
+		<div role="separator" aria-orientation="vertical" aria-label={label} aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}
+			tabIndex={0} title={TIPS[tip].text[lang]} className={"grip" + (className ? ` ${className}` : "")}
+			onPointerDown={(e) => {
+				if (e.button !== 0) return;
+				e.preventDefault();
+				const el = e.currentTarget, from = e.clientX, start = value;
+				el.setPointerCapture(e.pointerId);
+				document.body.classList.add("grip-dragging");
+				const move = (m: PointerEvent) => onChange(clamp(start + m.clientX - from));
+				const end = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); document.body.classList.remove("grip-dragging"); };
+				el.addEventListener("pointermove", move);
+				el.addEventListener("pointerup", end);
+				el.addEventListener("pointercancel", end);
+			}}
+			onKeyDown={(e) => {
+				const step = e.shiftKey ? 64 : 16;
+				const next = e.key === "ArrowLeft" ? value - step : e.key === "ArrowRight" ? value + step : e.key === "Home" ? min : e.key === "End" ? max : null;
+				if (next === null) return;
+				e.preventDefault();
+				onChange(clamp(next));
+			}} />
 	);
 }

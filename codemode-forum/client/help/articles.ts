@@ -3443,7 +3443,7 @@ Under **Settings → Connections** your connections are listed with the client, 
 		body: {
 			de: `## Überblick {#overview}
 
-Links unten öffnet **Chat** ein Fenster, das du mit « wieder einklappst; der Browser merkt sich, ob es offen war. Darin sprichst du mit einem Modell, etwa Claude, GPT oder Gemini. Es arbeitet in FORUM für dich, mit deiner Rolle in jedem Raum, nie mit mehr: Es liest Räume, Aufgaben, Dokumente und Diskussionen, folgt einem Lauf, beantwortet die offenen Fragen der Tische an dich, schreibt Nachrichten, schreibt oder ergänzt Abschnitte, erhebt Einwände und nimmt eine Fassung an. Wo du nur zusiehst, liest es nur. Was es schreibt, steht unter deinem Namen mit „via“ und dem Modell, etwa „Olaf via claude-sonnet-4“.
+Links unten öffnet **Chat** ein Fenster, das du mit « wieder einklappst; seinen rechten Rand ziehst du mit der Maus breiter oder schmäler (oder mit den Pfeiltasten, wenn er gewählt ist). Der Browser merkt sich, ob es offen war und wie breit. Darin sprichst du mit einem Modell, etwa Claude, GPT oder Gemini. Es arbeitet in FORUM für dich, mit deiner Rolle in jedem Raum, nie mit mehr: Es liest Räume, Aufgaben, Dokumente und Diskussionen, folgt einem Lauf, beantwortet die offenen Fragen der Tische an dich, schreibt Nachrichten, schreibt oder ergänzt Abschnitte, erhebt Einwände und nimmt eine Fassung an. Wo du nur zusiehst, liest es nur. Was es schreibt, steht unter deinem Namen mit „via“ und dem Modell, etwa „Olaf via claude-sonnet-4“.
 
 Der Chat ist nicht dein Claude im Browser oder ChatGPT: Solche Clients erreichen FORUM von außen, siehe [Einen KI-Client verbinden](help.topic.ai_clients#overview). Der Chat ruft die Modelle selbst auf.
 
@@ -3479,7 +3479,7 @@ Inhalte deiner Räume gehen an das Modell und seinen Anbieter. Was darin steht, 
 | „this room is encrypted …“ | Den Raum auf der Seite selbst bearbeiten. |`,
 			en: `## Overview {#overview}
 
-At the bottom left, **Chat** opens a panel you fold away again with «; the browser remembers whether it was open. In it you talk with a model, such as Claude, GPT or Gemini. It works in FORUM for you, with your role in each room, never more: it reads rooms, tasks, documents and discussions, follows a run, answers the tables' open questions to you, writes messages, writes or adds sections, raises objections and accepts a version. Where you only watch, it only reads. What it writes stands under your name with "via" and the model, such as "Olaf via claude-sonnet-4".
+At the bottom left, **Chat** opens a panel you fold away again with «; drag its right edge with the mouse to make it wider or narrower (or use the arrow keys once it is selected). The browser remembers whether it was open and how wide. In it you talk with a model, such as Claude, GPT or Gemini. It works in FORUM for you, with your role in each room, never more: it reads rooms, tasks, documents and discussions, follows a run, answers the tables' open questions to you, writes messages, writes or adds sections, raises objections and accepts a version. Where you only watch, it only reads. What it writes stands under your name with "via" and the model, such as "Olaf via claude-sonnet-4".
 
 The chat is not your Claude in the browser or ChatGPT: such clients reach FORUM from outside, see [Connect an AI client](help.topic.ai_clients#overview). The chat calls the models itself.
 

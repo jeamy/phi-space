@@ -51,8 +51,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	chat: {
 		text: {
-			de: "Ein Gespräch mit einem Modell deines eigenen Zugangs. Es sieht deine Räume mit deiner Rolle, beantwortet Fragen der Tische, schreibt Nachrichten und Abschnitte. Hier öffnest, schließt, wählst und löschst du Gespräche.",
-			en: "A conversation with a model of your own access. It sees your rooms with your role, answers the tables' questions, writes messages and sections. Here you open, close, choose and delete conversations.",
+			de: "Ein Gespräch mit einem Modell deines eigenen Zugangs. Es sieht deine Räume mit deiner Rolle, beantwortet Fragen der Tische, schreibt Nachrichten und Abschnitte. Hier öffnest, schließt, wählst und löschst du Gespräche; den rechten Rand ziehst du mit der Maus breiter oder schmäler (oder mit den Pfeiltasten).",
+			en: "A conversation with a model of your own access. It sees your rooms with your role, answers the tables' questions, writes messages and sections. Here you open, close, choose and delete conversations; drag its right edge with the mouse to make it wider or narrower (or use the arrow keys).",
 		},
 		article: "help.topic.chat", anchor: "overview",
 	},

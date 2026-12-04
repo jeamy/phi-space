@@ -371,9 +371,50 @@ function chatPanel(origin: string): void {
 		if (open) frame();
 	};
 	tab.addEventListener("click", () => show(true));
+	grip($("chat-grip"), "files.chat.width");
 	$("chat-close").addEventListener("click", () => show(false));
 	onLang(() => { if (made) { made = ""; if (!panel.hidden) frame(); } });
 	let open = false;
 	try { open = localStorage.getItem(KEY) === "1"; } catch { /* closed */ }
 	show(open);
+}
+
+/** The chat panel's width (the CSS variable --chat-w): the grip is dragged with the mouse or moved with the arrow keys
+ *  (Shift for larger steps, Home and End to the limits), between 280 px and the window less a margin (1200 px at most);
+ *  this browser remembers it. While dragging, FORUM's frame takes no pointer events, so the drag is not lost in it. */
+function grip(el: HTMLElement, key: string): void {
+	const MIN = 280;
+	const max = () => Math.max(MIN, Math.min(1200, window.innerWidth - 24));
+	const root = document.documentElement;
+	let width = 380;
+	const set = (v: number, keep: boolean) => {
+		width = Math.round(Math.min(max(), Math.max(MIN, v)));
+		root.style.setProperty("--chat-w", `${width}px`);
+		el.setAttribute("aria-valuenow", String(width));
+		el.setAttribute("aria-valuemin", String(MIN));
+		el.setAttribute("aria-valuemax", String(max()));
+		if (keep) try { localStorage.setItem(key, String(width)); } catch { /* not kept */ }
+	};
+	let kept = 0;
+	try { kept = Number(localStorage.getItem(key)); } catch { /* the default */ }
+	set(kept >= MIN ? kept : width, false);
+	el.addEventListener("pointerdown", (e) => {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		const from = e.clientX, start = width;
+		el.setPointerCapture(e.pointerId);
+		document.body.classList.add("chat-dragging");
+		const move = (m: PointerEvent) => set(start + m.clientX - from, true);
+		const end = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); document.body.classList.remove("chat-dragging"); };
+		el.addEventListener("pointermove", move);
+		el.addEventListener("pointerup", end);
+		el.addEventListener("pointercancel", end);
+	});
+	el.addEventListener("keydown", (e) => {
+		const step = e.shiftKey ? 64 : 16;
+		const next = e.key === "ArrowLeft" ? width - step : e.key === "ArrowRight" ? width + step : e.key === "Home" ? MIN : e.key === "End" ? max() : null;
+		if (next === null) return;
+		e.preventDefault();
+		set(next, true);
+	});
 }

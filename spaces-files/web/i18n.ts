@@ -15,6 +15,8 @@ const T: Record<string, [en: string, de: string]> = {
 	"connections": ["AI clients", "KI-Clients"],
 	"chat": ["Chat", "Chat"],
 	"chatClose": ["Close the chat", "Chat schließen"],
+	"chatWidth": ["Width of the chat", "Breite des Chats"],
+	"tip.chatWidth": ["Drag with the mouse to make the chat wider or narrower, or use the arrow keys once it is selected; the browser remembers the width.", "Mit der Maus ziehen macht den Chat breiter oder schmäler, ausgewählt auch die Pfeiltasten; der Browser merkt sich die Breite."],
 	"tip.chat": ["FORUM's chat with a model of your own model access: it reads and writes in the FILES folders you connect it to, and works in your FORUM rooms. Needs a sign-in at FORUM.", "Der Chat von FORUM mit einem Modell deines eigenen Modellzugangs: Er liest und schreibt in den FILES-Ordnern, mit denen du ihn verbindest, und arbeitet in deinen FORUM-Räumen. Braucht eine Anmeldung bei FORUM."],
 	"help": ["Help", "Hilfe"],
 	"tip.who": ["You (your actor ID) in the tenant you are signed in to", "Du (deine Akteur-ID) in dem Tenant, in dem du angemeldet bist"],

@@ -17,7 +17,7 @@ test("the page's controls all have a name and a tip: no raw input, select, texta
 		assert.deepEqual(raw, [], `${f} has raw controls`);
 	}
 	// each wrapper's use names its tip (the types require it; this keeps a cast from slipping one through)
-	for (const f of PAGE) for (const m of read(f).matchAll(/<(Field|Area|Choice|Tick|Act|Options)\b([^>]*?)\/?>/gs)) {
+	for (const f of PAGE) for (const m of read(f).matchAll(/<(Field|Area|Choice|Tick|Act|Options|Grip)\b([^>]*?)\/?>/gs)) {
 		assert.match(m[2]!, /\blabel=/, `${f}: a ${m[1]} without a label`);
 		assert.match(m[2]!, /\btip="[a-z]+"/, `${f}: a ${m[1]} without a tip`);
 	}

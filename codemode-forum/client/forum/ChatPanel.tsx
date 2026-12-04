@@ -8,7 +8,7 @@ import { HelpTip } from "../HelpTip.tsx";
 import { api } from "../lib/api.ts";
 import { renderSection } from "../lib/safe-markdown.ts";
 import type { Lang } from "../lib/theme.ts";
-import { Act, Area, Choice } from "./controls.tsx";
+import { Act, Area, Choice, Grip } from "./controls.tsx";
 
 type Access = "own" | "forum";
 type ChatModel = { label: string; name: string; access: Access };
@@ -17,7 +17,7 @@ type Turn = { seq: number; role: "person" | "model" | "call" | "result" | "propo
 
 const W = {
 	de: {
-		chat: "Chat", open: "Chat öffnen", close: "Chat schließen", which: "Gespräch", fresh: "Neues Gespräch", model: "Modell", message: "Nachricht",
+		chat: "Chat", open: "Chat öffnen", close: "Chat schließen", width: "Breite des Chats", which: "Gespräch", fresh: "Neues Gespräch", model: "Modell", message: "Nachricht",
 		send: "Senden", stop: "Anhalten", remove: "Gespräch löschen", working: "Das Modell arbeitet …", placeholder: "Frag nach dem Stand eines Raums, lass Fragen beantworten oder Abschnitte schreiben …",
 		none: "Für den Chat brauchst du einen eigenen Modell-Zugang und gewählte Modelle.", noneLink: "Einstellungen → Mein Modell-Zugang",
 		empty: "Noch keine Nachricht. Der Chat handelt mit deiner Rolle in jedem Raum; verschlüsselte Räume liest er nicht.",
@@ -28,7 +28,7 @@ const W = {
 		removeFile: "Entfernen", removed: "entfernt",
 	},
 	en: {
-		chat: "Chat", open: "Open the chat", close: "Close the chat", which: "Conversation", fresh: "New conversation", model: "Model", message: "Message",
+		chat: "Chat", open: "Open the chat", close: "Close the chat", width: "Width of the chat", which: "Conversation", fresh: "New conversation", model: "Model", message: "Message",
 		send: "Send", stop: "Stop", remove: "Delete conversation", working: "The model is working …", placeholder: "Ask about a room's state, have questions answered or sections written …",
 		none: "The chat needs a model access of your own and chosen models.", noneLink: "Settings → My model access",
 		empty: "No message yet. The chat acts with your role in each room; it does not read encrypted rooms.",
@@ -41,6 +41,10 @@ const W = {
 } as const;
 
 const KEY = "forum.chat.open";
+const WIDTH = "forum.chat.width";
+/** the panel's width: 280 px at least, at most the window less a margin (1200 px at most) */
+const MIN_W = 280, DEFAULT_W = 360;
+const maxWidth = () => (typeof window === "undefined" ? 1200 : Math.max(MIN_W, Math.min(1200, window.innerWidth - 24)));
 const keyOf = (m: { label: string; access: Access }) => `${m.access}|${m.label}`;
 
 export function ChatPanel({ lang, embedded = false }: { lang: Lang; /** in FILES' frame: always open, no tab */ embedded?: boolean }) {
@@ -68,6 +72,9 @@ export function ChatPanel({ lang, embedded = false }: { lang: Lang; /** in FILES
 		const stop = setTimeout(() => setLinking(false), 10 * 60_000);
 		return () => { clearInterval(t); clearTimeout(stop); };
 	}, [linking]); // eslint-disable-line react-hooks/exhaustive-deps
+	const [width, setWidth] = useState(DEFAULT_W);
+	useEffect(() => { try { const v = Number(localStorage.getItem(WIDTH)); if (v >= MIN_W) setWidth(Math.min(v, maxWidth())); } catch { /* the default */ } }, []);
+	const resize = (v: number) => { setWidth(v); try { localStorage.setItem(WIDTH, String(v)); } catch { /* not kept */ } };
 	const fold = (v: boolean) => { setOpen(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* not kept */ } };
 
 	const loadList = () => api<{ chats: ChatView[]; models: ChatModel[]; busy: string | null }>("/chat").then((r) => {
@@ -120,7 +127,8 @@ export function ChatPanel({ lang, embedded = false }: { lang: Lang; /** in FILES
 		</div>
 	);
 	return (
-		<aside className={embedded ? "fp-chat fp-chat--embed" : "fp-chat"} aria-label={w.chat}>
+		<aside className={embedded ? "fp-chat fp-chat--embed" : "fp-chat"} aria-label={w.chat} style={embedded ? undefined : { width: `min(${width}px, 100vw)` }}>
+			{embedded ? null : <Grip label={w.width} tip="chat" lang={lang} value={width} min={MIN_W} max={maxWidth()} onChange={resize} className="fp-chat__grip" />}
 			<div className="fp-chat__head">
 				<b>{w.chat}</b> <HelpTip id="chat" lang={lang} label={w.chat} />
 				<span className="fp-spacer" />

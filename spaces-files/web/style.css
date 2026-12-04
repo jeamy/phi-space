@@ -149,10 +149,15 @@ main.note.consent { max-width: 34rem; }
 
 /* FORUM's chat (FILES_CHAT_URL): a panel on the left, folded to a tab */
 .chat-tab { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20; }
-.chat-panel { position: fixed; left: 0; top: 0; bottom: 0; z-index: 21; width: min(380px, 100vw); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: 2px 0 16px rgba(0, 0, 0, 0.18); }
+.chat-panel { position: fixed; left: 0; top: 0; bottom: 0; z-index: 21; width: min(var(--chat-w, 380px), 100vw); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: 2px 0 16px rgba(0, 0, 0, 0.18); }
 .chat-panel[hidden] { display: none; }
 .chat-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .chat-head .spacer { flex: 1; }
 .chat-frame { flex: 1; min-height: 0; }
 .chat-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
-@media (min-width: 900px) { body.with-chat { padding-left: 380px; } }
+@media (min-width: 900px) { body.with-chat { padding-left: min(var(--chat-w, 380px), 100vw); } }
+/* the grip on its right edge: wider or narrower with the mouse or the arrow keys */
+.chat-grip { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; touch-action: none; z-index: 1; }
+.chat-grip:hover, .chat-grip:focus-visible { background: var(--accent); opacity: 0.5; outline: none; }
+body.chat-dragging { cursor: col-resize; user-select: none; }
+body.chat-dragging .chat-frame iframe { pointer-events: none; }
