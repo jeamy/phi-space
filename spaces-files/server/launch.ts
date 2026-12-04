@@ -35,6 +35,8 @@
 //                           switches it at run time. FILES_MCP_CLIENTS: the allowed CIMD addresses, comma-separated
 //                           (default Claude and Claude Code); FILES_MCP_OPEN `cimd` allows every client with a metadata
 //                           document of its own too, `dcr` also clients that register themselves (DCR)
+//   FILES_CHAT_URL          FORUM's https origin: the page shows FORUM's chat in a panel on the left (a frame of
+//                           FORUM's /embed/chat; FORUM_EMBED_ORIGINS there must name this origin)
 //   FILES_AGENT_SOCKETS     `hostPeer@tenant=/path/to.sock;…`, one socket per enrolled agent host and tenant
 //   FILES_AGENT_NET         `host:port`: agent hosts on other machines over TLS (server/agent-net.ts), with the
 //                           certificate of FILES_AGENT_NET_CERT / _KEY (default FILES_TLS_CERT / _KEY; behind a TLS proxy
@@ -121,6 +123,7 @@ try {
 		const port = Number(env.FILES_HTTP_PORT || new URL(origin).port || 443);
 		const host = env.FILES_HTTP_HOST || "127.0.0.1";
 		servers.push(await serveHttp(service, { listen: { host, port }, tls: plain ? undefined : { cert: readFileSync(cert), key: readFileSync(key) }, origin, oidc,
+			...(env.FILES_CHAT_URL ? { chat: chatUrl(env.FILES_CHAT_URL) } : {}),
 			...(env.FILES_MCP === "1" ? { mcp: { ...(env.FILES_MCP_CLIENTS ? { allowedClients: env.FILES_MCP_CLIENTS.split(",").map((c) => c.trim()).filter(Boolean) } : {}), ...mcpOpen(env.FILES_MCP_OPEN) } } : {}) }));
 		notes.push(`browser ${origin} (${oidc ? `identity provider ${oidc.issuer}` : "username and password"}; ${plain ? `plain HTTP on ${host}:${port} behind a TLS proxy` : `HTTPS on ${host}:${port}`})`);
 		if (env.FILES_MCP === "1") notes.push(`MCP ${origin}/api/mcp (${service.state.mcpMode()})`);
@@ -150,6 +153,13 @@ if (keepMs > 0) setInterval(() => { try { if (service!.state.keepTime() === null
 for (const n of notes) console.log(`[files] ${n}`);
 // the tests wait for this line
 console.log(`[files] ready (store ${service.storePath ?? "memory"})`);
+
+/** FILES_CHAT_URL: FORUM's origin, whose chat the page shows in a panel (https). */
+function chatUrl(v: string): string {
+	const u = new URL(v.trim());
+	if (u.protocol !== "https:" || u.pathname !== "/" || u.search) throw new Error(`FILES_CHAT_URL is FORUM's https origin, got ${v}`);
+	return u.origin;
+}
 
 /** FILES_MCP_OPEN: `cimd` every client with a metadata document of its own as well, `dcr` also clients that register themselves. */
 function mcpOpen(v: string | undefined): { otherCimdClients?: boolean; dcr?: boolean } {

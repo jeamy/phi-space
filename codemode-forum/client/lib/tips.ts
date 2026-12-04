@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "chatfiles" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -63,10 +63,17 @@ export const TIPS: Record<TipId, Tip> = {
 		},
 		article: "help.topic.chat", anchor: "models",
 	},
+	chatfiles: {
+		text: {
+			de: "Verbindet den Chat mit deinen Dateien in FILES: In einem eigenen Fenster meldest du dich bei FILES an und wählst die Ordner. Was das Modell daraus liest, geht an seinen Anbieter.",
+			en: "Connects the chat to your files in FILES: in a window of its own you sign in at FILES and choose the folders. What the model reads there goes to its provider.",
+		},
+		article: "help.topic.chat", anchor: "files",
+	},
 	chatrun: {
 		text: {
-			de: "Ein Lauf, den das Modell vorschlägt. Er beginnt erst, wenn du „Lauf starten“ wählst, und kostet dann das genannte Budget.",
-			en: "A run the model proposes. It begins only when you choose \"Start run\", and then costs the budget it names.",
+			de: "Ein Lauf oder das Entfernen einer Datei, das das Modell vorschlägt. Es geschieht erst mit deinem Klick; ein Lauf kostet dann das genannte Budget.",
+			en: "A run, or the removal of a file, the model proposes. It happens only on your click; a run then costs the budget it names.",
 		},
 		article: "help.topic.chat", anchor: "run",
 	},

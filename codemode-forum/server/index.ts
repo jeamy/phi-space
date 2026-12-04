@@ -24,6 +24,7 @@ import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, enterRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole } from "./rooms.ts";
+import { FILES_CALLBACK, FILES_CLIENT_DOC, FILES_CONNECT, FILES_COOKIE, filesLink, filesUrlFromEnv } from "./files-link.ts";
 import { ChatError, forumChat } from "./chat.ts";
 import { forumMcp, isMcpPath, mcpFromEnv, type ForumMcpSetup } from "./mcp.ts";
 import { announce, connectSpace, readExisting, takeAll } from "./space.ts";
@@ -113,8 +114,17 @@ const cookieOf = (req: http.IncomingMessage, name: string): string | undefined =
 
 /** `space`: the shared space (default FORUM_SPACE, else unix:/tmp/codemode-forum-space.sock). */
 /** `login`: the sign-in (default FORUM_LOGIN from the environment; null: open, as for play on one machine). */
+/** FORUM_EMBED_ORIGINS: the origins (https) that may frame the chat at /embed/chat, separated by spaces. */
+export function embedOriginsFromEnv(env: Record<string, string | undefined> = process.env): string[] {
+	return (env.FORUM_EMBED_ORIGINS ?? "").split(/\s+/).filter(Boolean).map((x) => {
+		const u = new URL(x);
+		if (u.origin !== x.replace(/\/+$/, "") || (u.protocol !== "https:" && u.hostname !== "localhost")) throw new Error(`FORUM_EMBED_ORIGINS: an https origin, got ${x}`);
+		return u.origin;
+	});
+}
+
 /** `mcp`: AI clients over MCP (default FORUM_MCP from the environment; only with a sign-in; mcp.ts). */
-export async function startServer(o: { port?: number; bind?: string; space?: string; useNext?: boolean; dev?: boolean; login?: LoginConfig | null; mcp?: ForumMcpSetup | null; /** the sign-in's clock (tests) */ now?: () => number; /** PEM files; null: plain HTTP whatever the environment says */ tls?: { cert: string; key: string } | null } = {}) {
+export async function startServer(o: { port?: number; bind?: string; space?: string; useNext?: boolean; dev?: boolean; login?: LoginConfig | null; mcp?: ForumMcpSetup | null; /** the chat's link to FILES (default FORUM_FILES_URL; tests: its network and FORUM's public origin) */ files?: { url: string; origin?: string; fetch?: typeof fetch } | null; /** who may frame /embed/chat (default FORUM_EMBED_ORIGINS) */ embedOrigins?: string[]; /** the sign-in's clock (tests) */ now?: () => number; /** PEM files; null: plain HTTP whatever the environment says */ tls?: { cert: string; key: string } | null } = {}) {
 	const login = o.login === undefined ? loginConfig() : o.login;
 	const conn = connectSpace(o.space);
 	const hub = new ForumHub(conn.space);
@@ -124,8 +134,14 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const mcpSetup = o.mcp === undefined ? mcpFromEnv() : o.mcp;
 	if (mcpSetup && !auth) throw new Error("FORUM_MCP needs the sign-in (FORUM_LOGIN=oidc)");
 	const mcp = mcpSetup && auth ? forumMcp({ ...mcpSetup, space: conn.space, hub, auth, storage }) : null;
+	// the chat's link to FILES (files-link.ts): with a sign-in and FORUM_MCP_SECRET, whose key seals the tokens
+	const filesSetup: { url: string; origin?: string; fetch?: typeof fetch } | null = o.files === undefined ? (() => { const url = filesUrlFromEnv(); return url ? { url } : null; })() : o.files;
+	if (filesSetup && !(auth && mcpSetup)) throw new Error("FORUM_FILES_URL needs the sign-in and FORUM_MCP_SECRET");
+	const files = filesSetup && auth && mcpSetup ? filesLink({ files: filesSetup.url, origin: filesSetup.origin ?? auth.config.origin, space: conn.space, secret: mcpSetup.secret, ...(filesSetup.fetch ? { fetch: filesSetup.fetch } : {}) }) : null;
+	// who may show the chat in a frame of theirs (FILES' page): exact origins
+	const embedOrigins = o.embedOrigins ?? embedOriginsFromEnv();
 	// a person's chat with a model (chat.ts): only with a sign-in, on the person's own access
-	const chat = auth ? forumChat({ space: conn.space, hub, auth, storage }) : null;
+	const chat = auth ? forumChat({ space: conn.space, hub, auth, storage, files }) : null;
 	// encrypted rooms (room-keys.ts): only with a sign-in, a room's key is a person's. Open while a page is connected or
 	// a run is active (a ForumRun an agent holds counts as one)
 	const keeper = auth ? new RoomKeeper(conn.space, async (room) => hub.watching(room) || !!(await readExisting(conn.space, { type: "ForumRun", fields: { session: room } }).catch(() => true))) : null;
@@ -201,8 +217,10 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 		const reserved: Array<() => void> = [];
 		// on every answer (a route's own content-security-policy replaces this one): no framing, no plugins, no other
 		// base URL, no sniffing, no full referrer to other sites
-		res.setHeader("content-security-policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
-		res.setHeader("x-frame-options", "DENY");
+		// the chat alone (/embed/chat) may be framed by the origins of FORUM_EMBED_ORIGINS, and by nothing else
+		const embed = embedOrigins.length > 0 && (req.url ?? "").split("?")[0] === "/embed/chat";
+		res.setHeader("content-security-policy", `frame-ancestors ${embed ? embedOrigins.join(" ") : "'none'"}; object-src 'none'; base-uri 'self'`);
+		if (!embed) res.setHeader("x-frame-options", "DENY");
 		res.setHeader("x-content-type-options", "nosniff");
 		res.setHeader("referrer-policy", "same-origin");
 		try {
@@ -222,6 +240,23 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (auth && p === "/auth/login" && req.method === "GET") return await auth.begin(res, registerOpen() && url.searchParams.get("create") === "1", url.searchParams.get("next"));
 			if (auth && p === "/auth/callback" && req.method === "GET") return await auth.complete(req, res, url);
 			if (auth && p === "/auth/logout" && req.method === "POST") { const r = await auth.logout(req); res.writeHead(r.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...r.headers }); return res.end(JSON.stringify(r.body)); }
+			// ---- the chat's link to FILES (files-link.ts): FORUM's client document, begun in a window of its own, back
+			// from FILES as a navigation that carries the binding cookie of the browser that began it ----
+			if (files && p === FILES_CLIENT_DOC && req.method === "GET") { res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" }); return res.end(JSON.stringify(files.clientDocument())); }
+			if (files && auth && p === FILES_CONNECT && req.method === "GET") {
+				const me = await auth.who(req);
+				if (!me) { res.writeHead(302, { location: `/auth/login?next=${encodeURIComponent(FILES_CONNECT)}`, "cache-control": "no-store" }); return res.end(); }
+				const { location, binding } = await files.start(me.user.userId);
+				res.writeHead(302, { location, "cache-control": "no-store", "set-cookie": cookie(FILES_COOKIE, binding, { maxAgeS: 600, sameSite: "Lax" }) });
+				return res.end();
+			}
+			if (files && p === FILES_CALLBACK && req.method === "GET") {
+				const gone = { "set-cookie": clear(FILES_COOKIE) };
+				try {
+					await files.finish(url.searchParams, cookieIn(req, FILES_COOKIE) ?? "");
+					return page(res, 200, "FILES connected", `<p>FILES is connected to your chat. You can close this window; the chat sees it at once.</p><p><a href="/">FORUM</a></p>`, gone);
+				} catch (e) { return page(res, 400, "FILES", `<p>${escHtml((e as Error).message)}</p><p><a href="/">FORUM</a></p>`, gone); }
+			}
 			// ---- a person's GitHub connection (github.ts): begun from the page, back from GitHub as a navigation ----
 			if (auth && p === "/github/connect" && req.method === "GET") {
 				const me = await auth.who(req);
@@ -455,6 +490,15 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			if (p === "/api/chat" || p.startsWith("/api/chat/")) {
 				if (!chat || !who) return json(res, 404, { error: "The chat needs a sign-in" });
 				try {
+					if (p === "/api/chat/files") {
+						return req.method === "GET" ? json(res, 200, { configured: !!files, ...(files ? { linked: await files.linked(who.user.userId), files: files.files } : {}) }) : json(res, 405, { error: "GET expected" });
+					}
+					if (p === "/api/chat/files/disconnect") {
+						if (!files) return json(res, 404, { error: "FILES is not linked here" });
+						if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
+						await files.disconnect(who.user.userId);
+						return json(res, 200, { linked: false });
+					}
 					if (p === "/api/chat") return req.method === "GET" ? json(res, 200, await chat.list(who.user, who.admin)) : json(res, 405, { error: "GET expected" });
 					if (p === "/api/chat/send") return req.method === "POST" ? json(res, 200, await chat.send(who.user, who.admin, await readBody(req, 16_000))) : json(res, 405, { error: "POST expected" });
 					const m = /^\/api\/chat\/([a-z0-9]{1,40})(?:\/(stop|decide|delete))?$/.exec(p);
@@ -463,7 +507,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 					const b = await readBody(req, 2_000);
 					if (m[2] === "stop") await chat.stop(who.user, m[1]!);
-					else if (m[2] === "decide") await chat.decide(who.user, m[1]!, b.seq, b.state);
+					else if (m[2] === "decide") await chat.decide(who.user, who.admin, m[1]!, b.seq, b.state);
 					else await chat.remove(who.user, m[1]!);
 					return json(res, 200, { ok: true });
 				} catch (e) { if (e instanceof ChatError) return json(res, e.status, { error: e.message }); throw e; }

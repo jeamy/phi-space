@@ -478,6 +478,13 @@ operator audit.
 
 ## 12. AI clients over MCP
 
+**FORUM's chat on the page.** `FILES_CHAT_URL` (FORUM's https origin) shows FORUM's chat in a panel on the left of the
+page, a frame of FORUM's `/embed/chat`; FORUM must name this origin in `FORUM_EMBED_ORIGINS`. The chat connects to a
+person's files as an MCP client of FILES (FORUM's `FORUM_FILES_URL`): admit its client document
+`<FORUM origin>/chat/files/client.json` with `FILES_MCP_CLIENTS` (or `FILES_MCP_OPEN`), and make sure FILES can fetch
+it (outbound https to FORUM). What the chat reads goes to the model's provider and into FORUM's Space for seven days
+(docs/forum-chat-plan-2026-12-04.en.md).
+
 `FILES_MCP=1` lets AI clients (Claude, Claude Code; others with `FILES_MCP_CLIENTS`, comma-separated CIMD addresses;
 `FILES_MCP_OPEN=cimd` every client with a metadata document of its own, `dcr` also clients that register themselves,
 whose consent page says that what they say about themselves is not checked)

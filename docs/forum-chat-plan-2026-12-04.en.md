@@ -70,7 +70,34 @@ The same panel in FILES' page (`web/`), the model calls through FORUM. Two shape
   FORUM would have to trust FILES to name the person (both derive ids from the same provider, but FILES' actor ids are
   not FORUM's `userIdOf`): FILES could then spend anybody's model access. Not preferred.
 
-Recommended: shape 1.
+Recommended: shape 1; chosen by the person on 2026-12-04.
+
+### Phase 2 design (shape 1)
+
+Built 2026-12-04: `codemode-forum/server/files-link.ts`, `/embed/chat` (`client/forum/EmbedChat.tsx`), FILES'
+`FILES_CHAT_URL` panel (`spaces-files/web/app.ts` `chatPanel`); tested against a real FILES in
+`codemode-forum/tests/chat-files.test.ts`. The connect is bound to the browser that began it by a Lax cookie (as
+GitHub's), not to the FORUM session, whose Strict cookie does not survive the way through FILES and the provider.
+
+- **FORUM as an MCP client of FILES.** `FORUM_FILES_URL` names FILES' origin. FORUM serves its own client metadata
+  document (CIMD) at `/chat/files/client.json` with the redirect `/chat/files/callback`, so FILES' consent page names
+  FORUM by its verified host (FILES admits it with `FILES_MCP_OPEN=cimd|dcr` or `FILES_MCP_CLIENTS`). "Connect FILES"
+  opens `/chat/files/connect` in a window of its own (FILES' sign-in and consent refuse to be framed): PKCE, a state
+  bound to the person and used once (10 minutes), the code exchanged by the web process. Access and refresh token are
+  kept sealed (AES-256-GCM, a key derived from `FORUM_MCP_SECRET`, which only the web process holds) in one
+  `ChatFilesLink` per person; refreshed when they expire; a refresh FILES refuses (the person ended the connection under
+  /connections) removes the link and the chat says so. Disconnect in the chat panel revokes the token at FILES.
+- **FILES tools in the chat.** With a link, the chat takes FILES' `tools/list` (kept a few minutes) into the system text
+  and sends a model's `files_*` request as `tools/call` with the bearer token; FILES checks it as any client's call,
+  within the folders the person chose. `files_remove` is a proposal like a run: it runs on the person's click.
+- **FILES contents leave FILES.** What a tool returns goes to the model's provider and lies in FORUM's chat turns,
+  unsealed, for 7 days, counted against the person's storage (help and changelog say so).
+- **The panel in FILES.** `FORUM_EMBED_ORIGINS` names FILES' origin: FORUM's `/embed/chat` (the panel alone, always
+  open) may be framed by it and by nothing else (`frame-ancestors`, no `X-Frame-Options` for that path). FILES shows a
+  fold-in panel on the left with that frame when `FILES_CHAT_URL` names FORUM (`frame-src` of its policy), only to a
+  signed-in person. The two hosts share a site, so FORUM's session cookie reaches the frame; without a FORUM session
+  the frame offers FORUM's sign-in in a window of its own.
+
 
 ## 4. Not in this plan
 

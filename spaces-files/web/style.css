@@ -146,3 +146,13 @@ main.note.consent { max-width: 34rem; }
 .consent-note { color: var(--muted); font-size: 12.5px; }
 .consent-list .consent-note { margin: 4px 0; }
 .consent-reach { border-left: 3px solid var(--danger); padding-left: 8px; overflow-wrap: anywhere; }
+
+/* FORUM's chat (FILES_CHAT_URL): a panel on the left, folded to a tab */
+.chat-tab { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20; }
+.chat-panel { position: fixed; left: 0; top: 0; bottom: 0; z-index: 21; width: min(380px, 100vw); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: 2px 0 16px rgba(0, 0, 0, 0.18); }
+.chat-panel[hidden] { display: none; }
+.chat-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.chat-head .spacer { flex: 1; }
+.chat-frame { flex: 1; min-height: 0; }
+.chat-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (min-width: 900px) { body.with-chat { padding-left: 380px; } }

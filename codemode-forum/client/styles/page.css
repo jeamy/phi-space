@@ -270,3 +270,5 @@ main.fp-room { display: grid; gap: 14px; padding: 12px 16px 24px; align-items: s
 .fp-chat__send textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .fp-chat__send .f { width: 100%; }
 body:has(.fp-chat-tab) .fp-main { padding-bottom: 72px; }
+.fp-chat--embed { position: static; width: 100%; height: 100vh; height: 100dvh; box-shadow: none; border-right: 0; }
+.fp-chat__files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

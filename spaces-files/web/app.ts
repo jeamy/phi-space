@@ -3,7 +3,7 @@
 // Every call goes to POST /api/call with the session's CSRF token; the cookie carries the session, the page never sees
 // it. The editor's draft follows client/draft.ts: a conflict or a refusal keeps it.
 import { afterLostReply, afterSave, dirty, edit, openDraft, operationIdFor, rebase, type Draft, type SaveOutcome } from "../client/draft.ts";
-import { onLang, t } from "./i18n.ts";
+import { lang, onLang, t } from "./i18n.ts";
 
 type Reply<T> = { ok: true; value: T } | { ok: false; error: { code: string; message: string; currentVersion?: number } };
 type Entry = { name: string; kind: "dir" | "file"; restricted?: true };
@@ -84,11 +84,12 @@ function showSignIn() { $("app").hidden = true; $("account").hidden = true; $("s
 async function start() {
 	const r = await fetch("/api/session");
 	if (!r.ok) return showSignIn();
-	const reply = await r.json() as Reply<{ tenantId: string; actor: { kind: string; id: string }; admin: boolean; csrf: string; mcp?: boolean }>;
+	const reply = await r.json() as Reply<{ tenantId: string; actor: { kind: string; id: string }; admin: boolean; csrf: string; mcp?: boolean; chat?: string | null }>;
 	if (!reply.ok) { $("signin").hidden = false; $("signin").querySelector("p")!.textContent = reply.error.message; return; }
 	const s = reply.value;
 	$("admin-open").hidden = !s.admin;
 	$("connections-open").hidden = !(s.mcp && s.actor.kind === "user");
+	if (s.chat && s.actor.kind === "user") chatPanel(s.chat);
 	isAdmin = s.admin;
 	csrf = s.csrf;
 	$("who").textContent = `${s.actor.id} in ${s.tenantId}`;
@@ -346,3 +347,33 @@ $("member").addEventListener("submit", (e) => { e.preventDefault(); void admin(s
 $("workspace").addEventListener("submit", (e) => { e.preventDefault(); void admin("createWorkspace", { name: val("ws-name"), owner: { kind: val("ws-kind"), id: val("ws-owner") } }); });
 
 void start();
+
+/** FORUM's chat (FILES_CHAT_URL) in a panel on the left, open or closed as this browser left it; the frame is made
+ *  when the panel first opens, in the page's language (made anew when that changes). */
+function chatPanel(origin: string): void {
+	const KEY = "files.chat.open";
+	const tab = $("chat-open"), panel = $("chat"), place = $("chat-frame");
+	let made = "";
+	const frame = () => {
+		const src = `${origin}/embed/chat?lang=${lang()}`;
+		if (made === src) return;
+		made = src;
+		const f = document.createElement("iframe");
+		f.src = src;
+		f.title = t("chat");
+		f.setAttribute("referrerpolicy", "no-referrer");
+		place.replaceChildren(f);
+	};
+	const show = (open: boolean) => {
+		panel.hidden = !open; tab.hidden = open;
+		document.body.classList.toggle("with-chat", open);
+		try { localStorage.setItem(KEY, open ? "1" : "0"); } catch { /* not kept */ }
+		if (open) frame();
+	};
+	tab.addEventListener("click", () => show(true));
+	$("chat-close").addEventListener("click", () => show(false));
+	onLang(() => { if (made) { made = ""; if (!panel.hidden) frame(); } });
+	let open = false;
+	try { open = localStorage.getItem(KEY) === "1"; } catch { /* closed */ }
+	show(open);
+}

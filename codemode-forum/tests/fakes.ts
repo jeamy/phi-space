@@ -291,7 +291,7 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 
 /** A person's chat (chat.test.ts): the person's message says what the model does. "list": the rooms; "read R T": a
  *  task's document; "write R T S B text": a section against revision B; "start R T": a run proposed; "loop": tools
- *  until it may use no more; "bad": a request that cannot be read; "hold": an answer after 6 s; else a greeting. After a tool's result it answers
+ *  until it may use no more; "bad": a request that cannot be read; "hold": an answer after 6 s; "fw", "fread W P", "fremove W P": FILES' tools; else a greeting. After a tool's result it answers
  *  with the result's start. */
 const chatTeam = (log: Log): Team => ({ text: async (c, call) => {
 	await log({ model: c.model, kind: call.kind, prompt: c.user });
@@ -309,6 +309,9 @@ const chatTeam = (log: Log): Team => ({ text: async (c, call) => {
 	if (verb === "read") return tool("forum_result", { room: w[0], task: w[1] });
 	if (verb === "write") return tool("forum_section_write", { room: w[0], task: w[1], sectionId: w[2], base: Number(w[3]), text: w.slice(4).join(" ") });
 	if (verb === "start") return tool("forum_run_start", { room: w[0], task: w[1], budgetUsd: 0.5 });
+	if (verb === "fw") return tool("files_workspaces", {});
+	if (verb === "fread") return tool("files_read", { workspace: w[0], path: w[1] });
+	if (verb === "fremove") return tool("files_remove", { workspace: w[0], path: w[1] });
 	if (verb === "hold") { await new Promise((r) => setTimeout(r, 6_000)); return say("Late."); }
 	if (verb === "bad") return { text: "TOOL forum_rooms\n{nope", model: c.model, usage: use(100, 0.01) };
 	return say(`Hello from ${c.model}.`);

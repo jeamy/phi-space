@@ -734,6 +734,12 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-04
 
+- **The chat and FILES:** where the operator links them (`FORUM_FILES_URL`, `FORUM_EMBED_ORIGINS`; in FILES
+  `FILES_CHAT_URL`), "Connect FILES" in the chat opens FILES in a window of its own: the person signs in there and
+  chooses the folders and whether the model may write. The model then lists, reads and writes files there as that
+  connection ("FORUM chat" under FILES' Connections); it only proposes removing a file, which happens on the person's
+  click. The same chat appears on the left of FILES' page. What the model reads from FILES goes to its provider and
+  lies in FORUM's chat entries for seven days, counted against the person's storage.
 - **Chat with a model:** a panel on the left of every page (the tab "Chat" at the bottom left, folded with «) talks
   with a model of the person's own access (an administrator may also choose the installation's); with several models
   a choice at the bottom picks one. The model reads rooms, follows runs, answers the tables' questions, writes

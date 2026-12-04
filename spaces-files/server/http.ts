@@ -44,6 +44,8 @@ export type HttpOptions = {
 	loginTtlMs?: number;
 	/** MCP for AI clients (server/mcp.ts): only with an OpenID provider, whose refresh token the connection checks. */
 	mcp?: Omit<McpOptions, "origin" | "oidc" | "now">;
+	/** FORUM's origin (FILES_CHAT_URL): its chat is shown in a panel of the page, framed from there and nowhere else */
+	chat?: string;
 	now?: () => number;
 };
 
@@ -101,6 +103,9 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
 export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<HttpServer> {
+	// FORUM's chat (FILES_CHAT_URL) may be framed by the page; nothing else
+	const chat = o.chat ? new URL(o.chat).origin : null;
+	const pageHeaders = chat ? { ...PAGE_HEADERS, "content-security-policy": PAGE_HEADERS["content-security-policy"].replace("frame-ancestors", `frame-src ${chat}; frame-ancestors`) } : PAGE_HEADERS;
 	const origin = new URL(o.origin).origin;
 	if (!origin.startsWith("https://")) throw new Error("the public origin must be https");
 	if (!o.tls && !["127.0.0.1", "::1", "localhost"].includes(o.listen.host)) throw new Error("plain HTTP listens only on a loopback address, behind a TLS proxy");
@@ -131,7 +136,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 
 	/** `bilingual`: the page's texts are keys of web/i18n.ts; it gets the language switch. */
 	const page = (res: import("node:http").ServerResponse, status: number, title: string, body: string, extra: Record<string, string | string[]> = {}, bilingual = false) => {
-		res.writeHead(status, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...extra });
+		res.writeHead(status, { ...pageHeaders, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...extra });
 		res.end(versioned(`<!doctype html><html lang="en" data-mode="dark" data-palette="spaces_default"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · PHI-SPACES Files</title><link rel="stylesheet" href="/app/style.css"><script type="module" src="/app/theme.ts"></script>${bilingual ? `<script type="module" src="/app/i18n.ts"></script>` : ""}`
 			+ `<header class="top"><a class="brand" href="/">PHI-<b>SPACES</b> <span class="sub">Files</span></a><span class="spacer"></span>${bilingual ? `<div class="lang-switch" role="group" data-aria="tip.lang"><button type="button" data-lang="de">DE</button><button type="button" data-lang="en">EN</button></div>` : ""}<div class="theme-controls"></div></header><main class="note"><h1${bilingual ? ` data-t="noaccess.title"` : ""}>${esc(title)}</h1>${body}</main></html>`));
 	};
@@ -152,7 +157,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			extra, true);
 	};
 	const json = (res: import("node:http").ServerResponse, status: number, v: unknown, extra: Record<string, string | string[]> = {}) => {
-		res.writeHead(status, { ...PAGE_HEADERS, ...hsts, "content-type": "application/json", "cache-control": "no-store", ...extra });
+		res.writeHead(status, { ...pageHeaders, ...hsts, "content-type": "application/json", "cache-control": "no-store", ...extra });
 		res.end(JSON.stringify(v));
 	};
 	/** A browser request from this origin: Origin must be ours, and a Fetch Metadata header, where sent, same-origin. */
@@ -219,7 +224,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 		const route = `${req.method} ${url.pathname}`;
 
 		if (route === "GET /") {
-			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+			res.writeHead(200, { ...pageHeaders, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
 			res.end(versioned(readFileSync(join(ROOT, "web", "index.html"), "utf8")));
 			return;
 		}
@@ -227,17 +232,17 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const file = ASSETS[url.pathname];
 			const text = readFileSync(join(ROOT, file), "utf8");
 			const js = file.endsWith(".ts");
-			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": js ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "cache-control": "no-cache" });
+			res.writeHead(200, { ...pageHeaders, ...hsts, "content-type": js ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "cache-control": "no-cache" });
 			res.end(js ? stripTypeScriptTypes(text) : text);
 			return;
 		}
 		if (route === "GET /link") {
-			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+			res.writeHead(200, { ...pageHeaders, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
 			res.end(versioned(readFileSync(join(ROOT, "web", "link.html"), "utf8")));
 			return;
 		}
 		if (route === "GET /recovery") {
-			res.writeHead(200, { ...PAGE_HEADERS, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+			res.writeHead(200, { ...pageHeaders, ...hsts, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
 			res.end(versioned(readFileSync(join(ROOT, "web", "recovery.html"), "utf8")));
 			return;
 		}
@@ -256,7 +261,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const pending = await o.oidc.begin(recovery ? { maxAgeS: 0 } : next !== null && mcp && RESUME_NEXT.test(next) ? { offline: true } : {});
 			const binding = randomBytes(24).toString("base64url");
 			logins.set(pending.state, { pending, binding, tenant, recovery, next, exp: now() + ttl });
-			res.writeHead(302, { ...PAGE_HEADERS, ...hsts, location: pending.authorizeUrl, "cache-control": "no-store",
+			res.writeHead(302, { ...pageHeaders, ...hsts, location: pending.authorizeUrl, "cache-control": "no-store",
 				"set-cookie": cookie(LOGIN_COOKIE, binding, { maxAgeS: Math.floor(ttl / 1000), sameSite: "Lax" }) });
 			res.end();
 			return;
@@ -331,7 +336,7 @@ export async function serveHttp(svc: FilesService, o: HttpOptions): Promise<Http
 			const site = req.headers["sec-fetch-site"];
 			if (site !== undefined && site !== "same-origin") return json(res, 403, { ok: false, error: { code: "permissionDenied", message: "a request from another origin" } });
 			if (!h) return json(res, 401, { ok: false, error: { code: "unauthenticated", message: "not signed in" } });
-			try { return json(res, 200, { ok: true, value: { ...(await svc.sessionInfo(h)), csrf: csrfFor(h), mcp: mcp !== null } }); }
+			try { return json(res, 200, { ok: true, value: { ...(await svc.sessionInfo(h)), csrf: csrfFor(h), mcp: mcp !== null, chat } }); }
 			catch (e) { const error = wireError(e); return json(res, error.code === "unauthenticated" ? 401 : 200, { ok: false, error }); }
 		}
 		if (route === "POST /api/call" || route === "POST /api/recovery") {

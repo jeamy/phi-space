@@ -11,7 +11,7 @@ import { OidcClient } from "../server/oidc.ts";
 import { FilesService } from "../server/service.ts";
 import { Browser, webStack } from "./support/browser.ts";
 
-async function setup(o: { maxInflight?: number } = {}) {
+async function setup(o: { maxInflight?: number; chat?: string } = {}) {
 	const clock = { t: Date.now() };
 	const svc = await FilesService.open({ dataDir: null, stateDir: null, blobDir: null, now: () => clock.t });
 	const web = await webStack(svc, o);
@@ -276,5 +276,25 @@ test("Browser helper sanity: a browser without a session is refused at the API",
 	try {
 		const b = new Browser(web.origin);
 		assert.equal((await b.call("workspaces")).status, 401);
+	} finally { await done(); }
+});
+
+test("FORUM's chat (FILES_CHAT_URL): the session names it, and the page may frame it and nothing else", async () => {
+	const plain = await setup();
+	try {
+		const adm = plain.web.browser();
+		await adm.signIn(plain.web.idp, "adm");
+		assert.equal((await adm.session()).json!.value.chat, null, "no chat without FILES_CHAT_URL");
+		assert.doesNotMatch(String((await adm.request("GET", "/")).headers["content-security-policy"]), /frame-src/);
+	} finally { await plain.done(); }
+	const { web, done } = await setup({ chat: "https://forum.example" });
+	try {
+		const adm = web.browser();
+		await adm.signIn(web.idp, "adm");
+		assert.equal((await adm.session()).json!.value.chat, "https://forum.example");
+		const csp = String((await adm.request("GET", "/")).headers["content-security-policy"]);
+		assert.match(csp, /frame-src https:\/\/forum\.example;/);
+		assert.match(csp, /frame-ancestors 'none'/, "FILES itself is still framed by nobody");
+		assert.match((await adm.request("GET", "/")).body, /id="chat-open"/);
 	} finally { await done(); }
 });

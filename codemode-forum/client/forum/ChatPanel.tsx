@@ -24,6 +24,8 @@ const W = {
 		tool: (t: string) => `Werkzeug: ${t}`, refused: "abgelehnt", result: "Ergebnis",
 		proposal: "Vorgeschlagener Lauf", start: "Lauf starten", discard: "Verwerfen", started: "gestartet", discarded: "verworfen",
 		own: "eigener Zugang", forum: "Zugang von FORUM",
+		filesOn: "FILES verbinden", filesLinked: "FILES ist verbunden.", filesOff: "FILES trennen", filesWaiting: "Warte auf die Zustimmung in FILES …",
+		removeFile: "Entfernen", removed: "entfernt",
 	},
 	en: {
 		chat: "Chat", open: "Open the chat", close: "Close the chat", which: "Conversation", fresh: "New conversation", model: "Model", message: "Message",
@@ -33,13 +35,15 @@ const W = {
 		tool: (t: string) => `Tool: ${t}`, refused: "refused", result: "Result",
 		proposal: "Proposed run", start: "Start run", discard: "Discard", started: "started", discarded: "discarded",
 		own: "own access", forum: "FORUM's access",
+		filesOn: "Connect FILES", filesLinked: "FILES is connected.", filesOff: "Disconnect FILES", filesWaiting: "Waiting for the consent in FILES …",
+		removeFile: "Remove", removed: "removed",
 	},
 } as const;
 
 const KEY = "forum.chat.open";
 const keyOf = (m: { label: string; access: Access }) => `${m.access}|${m.label}`;
 
-export function ChatPanel({ lang }: { lang: Lang }) {
+export function ChatPanel({ lang, embedded = false }: { lang: Lang; /** in FILES' frame: always open, no tab */ embedded?: boolean }) {
 	const w = W[lang];
 	const [open, setOpen] = useState(false);
 	const [models, setModels] = useState<ChatModel[] | null>(null);
@@ -52,7 +56,18 @@ export function ChatPanel({ lang }: { lang: Lang }) {
 	const [err, setErr] = useState("");
 	const list = useRef<HTMLDivElement>(null);
 
-	useEffect(() => { try { setOpen(localStorage.getItem(KEY) === "1"); } catch { /* no storage: closed */ } }, []);
+	useEffect(() => { if (embedded) { setOpen(true); return; } try { setOpen(localStorage.getItem(KEY) === "1"); } catch { /* no storage: closed */ } }, [embedded]);
+	// the link to FILES (files-link.ts): connected in a window of its own; while that is open, looked at again
+	const [files, setFiles] = useState<{ configured: boolean; linked?: boolean } | null>(null);
+	const [linking, setLinking] = useState(false);
+	const loadFiles = () => api<{ configured: boolean; linked?: boolean }>("/chat/files").then((f) => { setFiles(f); if (f.linked) setLinking(false); }).catch(() => setFiles({ configured: false }));
+	useEffect(() => { if (open) void loadFiles(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => {
+		if (!linking) return;
+		const t = setInterval(() => void loadFiles(), 3000);
+		const stop = setTimeout(() => setLinking(false), 10 * 60_000);
+		return () => { clearInterval(t); clearTimeout(stop); };
+	}, [linking]); // eslint-disable-line react-hooks/exhaustive-deps
 	const fold = (v: boolean) => { setOpen(v); try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* not kept */ } };
 
 	const loadList = () => api<{ chats: ChatView[]; models: ChatModel[]; busy: string | null }>("/chat").then((r) => {
@@ -86,7 +101,7 @@ export function ChatPanel({ lang }: { lang: Lang }) {
 	const decide = async (t: Turn, state: "started" | "discarded") => {
 		setErr("");
 		try {
-			if (state === "started") {
+			if (state === "started" && t.tool === "forum_run_start") {
 				const a = t.args ?? {};
 				await api(`/rooms/${encodeURIComponent(String(a.room))}/run`, { blockId: a.task, budgetUsd: a.budgetUsd, ...(a.way ? { way: a.way } : {}), ...(a.rounds !== undefined ? { rounds: a.rounds } : {}), ...(a.models?.length ? { models: a.models } : {}) });
 			}
@@ -105,12 +120,21 @@ export function ChatPanel({ lang }: { lang: Lang }) {
 		</div>
 	);
 	return (
-		<aside className="fp-chat" aria-label={w.chat}>
+		<aside className={embedded ? "fp-chat fp-chat--embed" : "fp-chat"} aria-label={w.chat}>
 			<div className="fp-chat__head">
 				<b>{w.chat}</b> <HelpTip id="chat" lang={lang} label={w.chat} />
 				<span className="fp-spacer" />
-				<Act label={w.close} tip="chat" lang={lang} onClick={() => fold(false)}>«</Act>
+				{embedded ? null : <Act label={w.close} tip="chat" lang={lang} onClick={() => fold(false)}>«</Act>}
 			</div>
+			{files?.configured ? (
+				<div className="fp-chat__files fp-meta">
+					{files.linked ? (
+						<>{w.filesLinked} <Act label={w.filesOff} tip="chatfiles" lang={lang} onClick={() => void api("/chat/files/disconnect", {}).then(loadFiles, (e) => setErr((e as Error).message))} /></>
+					) : (
+						<><a href="/chat/files/connect" target="_blank" rel="noopener" onClick={() => setLinking(true)}>{w.filesOn}</a> <HelpTip id="chatfiles" lang={lang} label={w.filesOn} />{linking ? <span role="status"> {w.filesWaiting}</span> : null}</>
+					)}
+				</div>
+			) : null}
 			{models !== null && models.length === 0 ? (
 				<p className="fp-meta">{w.none} <a href="/settings">{w.noneLink}</a></p>
 			) : (
@@ -160,10 +184,10 @@ function TurnView({ t, w, lang, busy, decide }: { t: Turn; w: (typeof W)[Lang]; 
 			<p>{t.text}</p>
 			{t.state === "open" ? (
 				<div className="fp-row">
-					<Act kind="primary" label={w.start} tip="chatrun" lang={lang} disabled={busy} onClick={() => decide(t, "started")} />
+					<Act kind={t.tool === "files_remove" ? "danger" : "primary"} label={t.tool === "files_remove" ? w.removeFile : w.start} tip="chatrun" lang={lang} disabled={busy} onClick={() => decide(t, "started")} />
 					<Act label={w.discard} tip="chatrun" lang={lang} onClick={() => decide(t, "discarded")} />
 				</div>
-			) : <p className="fp-meta">{t.state === "started" ? w.started : w.discarded}</p>}
+			) : <p className="fp-meta">{t.state === "started" ? (t.tool === "files_remove" ? w.removed : w.started) : w.discarded}</p>}
 		</div>
 	);
 	return <p className="fp-chat__note">{t.text}</p>;

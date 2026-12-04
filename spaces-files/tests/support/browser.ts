@@ -117,11 +117,11 @@ export class Browser {
 	}
 }
 
-export async function webStack(svc: FilesService, o: { maxInflight?: number } = {}): Promise<{ http: HttpServer; idp: DevIdp; origin: string; browser(): Browser; close(): Promise<void> }> {
+export async function webStack(svc: FilesService, o: { maxInflight?: number; chat?: string } = {}): Promise<{ http: HttpServer; idp: DevIdp; origin: string; browser(): Browser; close(): Promise<void> }> {
 	const port = await freePort();
 	const origin = `https://localhost:${port}`;
 	const idp = await startDevIdp({ clients: [{ clientId: "files-test", redirectUris: [`${origin}/auth/callback`] }] });
 	const oidc = new OidcClient({ issuer: idp.issuer, clientId: "files-test", redirectUri: `${origin}/auth/callback` });
-	const http = await serveHttp(svc, { listen: { host: "127.0.0.1", port }, tls: testCert(), origin, oidc, maxInflight: o.maxInflight });
+	const http = await serveHttp(svc, { listen: { host: "127.0.0.1", port }, tls: testCert(), origin, oidc, maxInflight: o.maxInflight, ...(o.chat ? { chat: o.chat } : {}) });
 	return { http, idp, origin, browser: () => new Browser(origin), close: async () => { await http.close(); await idp.close(); } };
 }

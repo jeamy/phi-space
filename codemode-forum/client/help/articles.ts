@@ -3457,6 +3457,14 @@ Ein Modell nutzt für eine Nachricht höchstens acht Werkzeuge, dann antwortet e
 
 Einen Lauf startet das Modell nie selbst. Es schlägt ihn vor (Raum, Aufgabe, Budget), und der Chat zeigt den Vorschlag mit **Lauf starten** und **Verwerfen**. Erst dein Klick startet ihn, auf deinem Zugang, mit dem genannten Budget.
 
+## Dateien in FILES {#files}
+
+Wo FORUM mit FILES verbunden ist, zeigt der Chat **FILES verbinden**. Ein eigenes Fenster öffnet FILES: Du meldest dich dort an, wählst die Ordner und ob das Modell nur lesen oder auch schreiben darf, und stimmst zu. Danach liest, listet und schreibt das Modell in diesen Ordnern, als Verbindung „FORUM chat“, die FILES unter Verbindungen (/connections) zeigt; dort oder mit **FILES trennen** im Chat endet sie. Eine Datei entfernt das Modell nie selbst: Es schlägt es vor, und erst dein Klick auf **Entfernen** entfernt sie. FILES braucht ein eigenes Konto, das die Verwaltung von FILES anlegt; ohne es meldet FILES „No access“.
+
+Derselbe Chat erscheint auch in FILES selbst, links auf der Seite, sobald du bei FORUM angemeldet bist.
+
+**Was das Modell aus FILES liest, verlässt FILES:** Es geht an den Anbieter des Modells und liegt sieben Tage lang unverschlüsselt in den Chat-Einträgen von FORUM, gezählt zu deinem Speicher.
+
 ## Was das Modell sieht {#reach}
 
 Inhalte deiner Räume gehen an das Modell und seinen Anbieter. Was darin steht, haben Menschen und Modelle geschrieben; das Modell bekommt es als Daten, nicht als Anweisung. **Verschlüsselte Räume** liest und schreibt der Chat nicht: Seine Gespräche werden nicht verschlüsselt gespeichert ([Verschlüsselte Räume](help.topic.encrypted_rooms#overview)).
@@ -3484,6 +3492,14 @@ A model uses at most eight tools for one message, then it answers. **Stop** ends
 ## Runs {#run}
 
 The model never starts a run itself. It proposes one (room, task, budget), and the chat shows the proposal with **Start run** and **Discard**. Only your click starts it, on your access, with the budget named.
+
+## Files in FILES {#files}
+
+Where FORUM is linked to FILES, the chat shows **Connect FILES**. A window of its own opens FILES: you sign in there, choose the folders and whether the model may only read or also write, and consent. The model then reads, lists and writes in those folders, as the connection "FORUM chat", which FILES shows under Connections (/connections); it ends there or with **Disconnect FILES** in the chat. The model never removes a file itself: it proposes it, and only your click on **Remove** removes it. FILES needs an account of its own, which the administrators of FILES create; without one FILES says "No access".
+
+The same chat appears in FILES itself, on the left of its page, once you are signed in to FORUM.
+
+**What the model reads from FILES leaves FILES:** it goes to the model's provider and lies unencrypted in FORUM's chat entries for seven days, counted against your storage.
 
 ## What the model sees {#reach}
 
