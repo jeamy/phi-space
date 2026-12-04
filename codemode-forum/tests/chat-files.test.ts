@@ -16,11 +16,15 @@ import { loginConfig } from "../server/auth.ts";
 import { startServer, startStack } from "./stack.ts";
 import { startDevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN } from "./support/browser.ts";
-import { FilesService } from "../../spaces-files/server/service.ts";
-import { serveHttp } from "../../spaces-files/server/http.ts";
-import { startDevIdp as startFilesIdp } from "../../spaces-files/server/dev-idp.ts";
-import { OidcClient } from "../../spaces-files/server/oidc.ts";
-import { Browser as FilesBrowser, freePort, testCert } from "../../spaces-files/tests/support/browser.ts";
+// FILES is beside FORUM in the checkout but not in FORUM's image, whose typecheck runs without it: loaded by a path
+// the compiler does not follow.
+const FILES_ROOT = new URL("../../spaces-files/", import.meta.url).href;
+const fromFiles = (path: string): Promise<any> => import(FILES_ROOT + path);
+const { FilesService } = await fromFiles("server/service.ts");
+const { serveHttp } = await fromFiles("server/http.ts");
+const { startDevIdp: startFilesIdp } = await fromFiles("server/dev-idp.ts");
+const { OidcClient } = await fromFiles("server/oidc.ts");
+const { Browser: FilesBrowser, freePort, testCert } = await fromFiles("tests/support/browser.ts");
 
 process.env.FORUM_REQ_PER_MIN = "10000";
 const FAKES = ["fake/alpha", "fake/beta", "fake/gamma"];
