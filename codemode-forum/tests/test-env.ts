@@ -1,6 +1,6 @@
 // Preloaded by `npm test`: keeps a developer's local .env (space, host name, model switch, limits) out of the tests.
 // server/env.ts never overrides variables that are already set, so empty values here win.
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FORUM_SPACE = ""; // tests/stack.ts starts a space of its own for every test
@@ -38,6 +38,8 @@ process.env.FORUM_ROOM_OPEN_S = ""; process.env.FORUM_GRANT_CACHE_MS = ""; proce
 // pictures in files (blobs.ts): a folder of this test process, shared by the web part and the model processes it starts
 // (tests/images.test.ts also runs without it: the pictures in the space, as before FORUM_BLOB_DIR)
 if (process.env.FORUM_TEST_BLOBS !== "space") {
-	process.env.FORUM_BLOB_DIR = mkdtempSync(join(tmpdir(), "forum-blobs-"));
+	const dir = mkdtempSync(join(tmpdir(), "forum-blobs-"));
+	process.env.FORUM_BLOB_DIR = dir;
+	process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 } else process.env.FORUM_BLOB_DIR = "";
 process.env.FORUM_BLOB_MAX_MIB = ""; process.env.FORUM_BLOB_GRACE_H = ""; process.env.FORUM_BLOB_SWEEP_MS = "";

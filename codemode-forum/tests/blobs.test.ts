@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,7 +26,7 @@ test.after(async () => { await stack?.close(); });
 async function withDir<T>(fn: (dir: string) => Promise<T>, env: Record<string, string> = {}): Promise<T> {
 	const keep = { ...process.env }, dir = mkdtempSync(join(tmpdir(), "forum-blobs-test-"));
 	Object.assign(process.env, { FORUM_BLOB_DIR: dir, ...env });
-	try { return await fn(dir); } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
+	try { return await fn(dir); } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); rmSync(dir, { recursive: true, force: true }); }
 }
 const fileOf = (dir: string, session: string, blockId: string, imageId: string, kind: "plain" | "sealed") => join(dir, roomFolder(session), blockId, `${imageId}.${kind}`);
 
