@@ -382,11 +382,11 @@ Warum so: Was ein Raum darf, ist in spaces-files sichtbar und einzeln entziehbar
 
 - **Mitglieder:** Wer in den Raum eingeladen ist, sieht Aufgaben, Tisch und Plan, auch wer nur mitliest. Andere sehen den Raum nicht.
 - **Verschlüsselung je Raum, auf Wunsch:** Die Besitzerin schaltet sie unter „Raum verschlüsseln“ ein, auch nachträglich, nur nicht während eines Laufs; zurücknehmen lässt sie sich nicht. Ein neuer Raum ist zunächst nicht verschlüsselt.
-- **Was dann verschlüsselt liegt:** Aufträge, Material (auch die Kopie aus spaces-files), jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder und die Antworten der Modelle, im Speicher und in den Sicherungen.
+- **Was dann verschlüsselt liegt:** Aufträge, Material (auch die Kopie aus spaces-files), jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder und die Antworten der Modelle, im Speicher, in den Bilddateien daneben und in den Sicherungen.
 - **Wer den Schlüssel hat:** nur die Mitglieder, jedes mit seinem eigenen Raum-Passwort verschlossen. Das Passwort verlässt den Browser nie; ein vergessenes kann niemand wiederherstellen, auch der Betrieb nicht.
 - **Wann der Server mitliest:** Solange ein Mitglied den Raum offen hat oder ein Lauf arbeitet, hält der Server den Schlüssel im Arbeitsspeicher und gibt ihn den Prozessen des Forums (Agenten, Modell, Prüfer). Nach 30 Minuten ohne Tätigkeit, mit „Raum schließen“ oder bei einem Neustart vergisst er ihn.
 - **Die Modelle:** Was ein Modell liest, geht an seinen Anbieter, verschlüsselt oder nicht.
-- **Was lesbar bleibt:** der Name des Raums, wer darin ist, wann etwas geschah und was ein Lauf verbraucht hat.
+- **Was lesbar bleibt:** der Name des Raums, wer darin ist, wann etwas geschah und was ein Lauf verbraucht hat, und wie viele Bilder eine Aufgabe hat und wie groß jedes ist (ihre Dateien liegen verschlüsselt neben dem Speicher).
 - **Die Dateien in spaces-files:** Der Agent des Raums liest nur die Ordner, die ihm freigegeben sind; dort gelten die Regeln von [spaces-files](help.topic.spaces_files#who-reads).
 
 ## Wie phi-spaces verwendet wird {#spaces}
@@ -461,11 +461,11 @@ Why this way: what a room may do is visible in spaces-files and can be revoked o
 
 - **Members:** whoever is invited into the room sees tasks, table and plan, also those who only read along. Others do not see the room.
 - **Encryption per room, on request:** the owner turns it on under "Encrypt the room", also later, only not during a run; it cannot be undone. A new room is not encrypted at first.
-- **What then lies encrypted:** briefs, material (the copy from spaces-files too), every version of the document, messages, objections, ballots, pictures and the models' answers, in the store and in the backups.
+- **What then lies encrypted:** briefs, material (the copy from spaces-files too), every version of the document, messages, objections, ballots, pictures and the models' answers, in the store, in the picture files beside it and in the backups.
 - **Who has the key:** only the members, each sealed with their own room password. The password never leaves the browser; a forgotten one cannot be recovered by anyone, the operators included.
 - **When the server reads along:** while a member has the room open or a run works, the server holds the key in memory and gives it to the forum's processes (agents, model, checker). After 30 minutes without activity, on "Close the room" or on a restart it forgets it.
 - **The models:** what a model reads goes to its provider, encrypted room or not.
-- **What stays readable:** the room's name, who is in it, when something happened and what a run used.
+- **What stays readable:** the room's name, who is in it, when something happened and what a run used, and how many pictures a task has and how large each is (their files lie encrypted beside the store).
 - **The files in spaces-files:** the room's agent reads only the folders granted to it; there the rules of [spaces-files](help.topic.spaces_files#who-reads) hold.
 
 ## How it uses phi-spaces {#spaces}
