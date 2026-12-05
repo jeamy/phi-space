@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { persistentSpaceLimits } from "../server/space-host.ts";
+import { memorySpaceLimits, persistentSpaceLimits } from "../server/space-host.ts";
 import { startStack } from "./stack.ts";
 
 const MiB = 1024 * 1024;
@@ -19,6 +19,10 @@ test("the capacities from the environment: entries 256 MiB by default, the docum
 	assert.deepEqual([big.maxSpaceBytes, big.maxDocBytes].map((b) => b / MiB), [512, 1792]);
 	assert.throws(() => persistentSpaceLimits({ FORUM_MAX_DOC_MIB: "1280" }), /at least FORUM_MAX_CLAIM_MIB \+ FORUM_MAX_SPACE_MIB \+ 64/);
 	for (const v of ["0", "1.5", "x"]) assert.throws(() => persistentSpaceLimits({ FORUM_MAX_SPACE_MIB: v }), /FORUM_MAX_SPACE_MIB must be a positive safe integer/, v);
+	// in memory (FORUM_MEM=1): a small cap leaves the core's 128 MiB document, a large one raises it too
+	assert.deepEqual(memorySpaceLimits({}), {});
+	assert.deepEqual(memorySpaceLimits({ FORUM_MAX_SPACE_MIB: "1" }), { maxSpaceBytes: 1 * MiB });
+	assert.deepEqual(memorySpaceLimits({ FORUM_MAX_SPACE_MIB: "256" }), { maxSpaceBytes: 256 * MiB, maxDocBytes: 352 * MiB });
 });
 
 for (const where of ["memory", "disk"] as const) test(`a write beyond FORUM_MAX_SPACE_MIB is refused (${where})`, async (t) => {

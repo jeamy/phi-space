@@ -5,14 +5,16 @@
 // the grace, and nothing when the space cannot be read.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { readFile, stat, utimes, writeFile } from "node:fs/promises";
+import { readFile, stat, unlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SpaceLike } from "phi-spaces";
 import { blobDir, roomFolder, sweepBlobs } from "../server/blobs.ts";
+import { ForumHub } from "../server/hub.ts";
 import { addImage, imageData, removeImage } from "../server/images.ts";
+import { holdRoomKey, roomCheck } from "../server/sealed-space.ts";
 import { jpeg } from "./fakes.ts";
 import { startStack, type Stack } from "./stack.ts";
 
@@ -106,4 +108,64 @@ test("the sweep: a plain file beside a sealed entry goes at once, a file no entr
 		assert.deepEqual(readdirSync(dir), [], "the empty folders go with them");
 		assert.equal(blobDir(), dir);
 	});
+});
+
+test("a room encrypted between putBlob and writing TaskImage seals the file and drops the plain one; a missing file is omitted from imageRecord and healed on retry", { skip: process.env.FORUM_TEST_ENCRYPT === "1" ? "the test mode seals every room" : false }, async () => {
+	await withDir(async (dir) => {
+		const { space } = stack, bytes = jpeg(1000, 700, { fill: 24_000 }), session = "blob-race-encrypt";
+		const key = randomBytes(32);
+		// flip the room to encrypted right after putBlob wrote the plain file, before TaskImage reaches the space
+		const raced = new Proxy(space, {
+			get(t, k) {
+				if (k === "write") return async (...a: Parameters<SpaceLike["write"]>) => {
+					if (a[0].type === "TaskImage") {
+						await t.write({ type: "RoomCrypt", fields: { session, check: roomCheck(session, key), by: "test", ts: Date.now() } as never }, null, TTL);
+						holdRoomKey(session, key);
+					}
+					return t.write(...a);
+				};
+				const v = Reflect.get(t, k) as unknown;
+				return typeof v === "function" ? v.bind(t) : v;
+			},
+		});
+		try {
+			const { image } = await addImage(raced, TTL, { session, blockId: "b1", imageId: "picture-race", name: "race.jpg", bytes, by: "x" });
+			await assert.rejects(readFile(fileOf(dir, session, "b1", "picture-race", "plain")), /ENOENT/, "no plain file stays");
+			assert.equal((await readFile(fileOf(dir, session, "b1", "picture-race", "sealed"))).subarray(0, 3).toString(), "FB1");
+			assert.deepEqual((await sweepBlobs(space)).removed, [], "the sweep removes nothing");
+			assert.equal(await imageData(space, image), bytes.toString("base64"));
+			await removeImage(space, session, "b1", "picture-race");
+		} finally { holdRoomKey(session, null); }
+
+		// hub: removeImage and addImage serialize per room, FORUM_BLOB_MAX_MIB caps across rooms, and imageRecord checks files
+		const hub = new ForumHub(space);
+		try {
+			const r1 = "blob-hub-1", r2 = "blob-hub-2";
+			const { blockId: b1 } = await hub.createTask(r1, { brief: "Check the pictures of room one in the hub." });
+			const { blockId: b2 } = await hub.createTask(r2, { brief: "Check the pictures of room two in the hub." });
+			const big = jpeg(1200, 900, { fill: 360_000 });
+			await hub.addImage(r1, b1, { imageId: "picture-same", name: "one.jpg", bytes: big, by: "x" });
+			// remove and re-add under the same ID at once: the re-added picture keeps its file
+			await Promise.all([
+				hub.removeImage(r1, b1, "picture-same", "x"),
+				hub.addImage(r1, b1, { imageId: "picture-same", name: "two.jpg", bytes: big, by: "x" }),
+			]);
+			assert.ok((await hub.imageBytes(r1, b1, "picture-same"))?.equals(big), "the re-added picture's file is intact");
+			// a damaged or missing file counts as missing in imageRecord too, and a retry with the original bytes heals it
+			await unlink(fileOf(dir, r1, b1, "picture-same", "plain"));
+			assert.deepEqual((await hub.imageRecord(r1, b1)).images, []);
+			assert.equal((await hub.addImage(r1, b1, { imageId: "picture-same", name: "two.jpg", bytes: big, by: "x" })).again, true);
+			assert.equal((await hub.imageRecord(r1, b1)).images.length, 1);
+			// FORUM_BLOB_MAX_MIB = 1 MiB across rooms at the same moment: one existing (~360 kB) + two concurrent (~360 kB each) -> only one fits
+			const third = await Promise.allSettled([
+				hub.addImage(r1, b1, { imageId: "picture-cap-a", name: "a.jpg", bytes: big, by: "x" }),
+				hub.addImage(r2, b2, { imageId: "picture-cap-b", name: "b.jpg", bytes: big, by: "x" }),
+			]);
+			assert.deepEqual(third.map((x) => x.status).sort(), ["fulfilled", "rejected"]);
+			await hub.removeImage(r1, b1, "picture-same", "x");
+			// removing frees room immediately without waiting for the cache minute
+			const { blockId: b3 } = await hub.createTask("blob-hub-3", { brief: "Check that removing frees room at once." });
+			await hub.addImage("blob-hub-3", b3, { imageId: "picture-cap-c", name: "c.jpg", bytes: big, by: "x" });
+		} finally { await hub.close(); }
+	}, { FORUM_BLOB_MAX_MIB: "1" });
 });

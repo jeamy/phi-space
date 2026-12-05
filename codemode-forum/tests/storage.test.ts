@@ -38,8 +38,8 @@ function jpeg(fill: number): Buffer {
 	]);
 }
 
-test("the limits by default fit the space: 8 MiB for an owner, 11/16 of its entries' limit for all of them (176 of 256 MiB; 44 of the core's 64)", async () => {
-	assert.deepEqual([ownStoreBytes(), ownSpaceBytes()], [8 * MiB, 176 * MiB]);
+test("the limits by default fit the space: 64 MiB for an owner, 11/16 of its entries' limit for all of them (176 of 256 MiB; 44 of the core's 64)", async () => {
+	assert.deepEqual([ownStoreBytes(), ownSpaceBytes()], [64 * MiB, 176 * MiB]);
 	await withEnv({ FORUM_MAX_SPACE_MIB: "64" }, async () => assert.equal(ownSpaceBytes(), 44 * MiB));
 	for (const why of [OWNER_FULL, SPACE_FULL]) assert.match(`x: ${why}`, FATAL_LLM);
 });

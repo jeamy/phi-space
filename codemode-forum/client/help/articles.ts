@@ -1972,7 +1972,7 @@ Zu einer Aufgabe gehören oft Fotos, Skizzen, PDFs oder Tabellen. FORUM nimmt si
 
 Beim Anlegen einer Aufgabe oder später im Bereich **Dateien** wählst du **Bilder hinzufügen**. Auf dem Telefon bietet das die Kamera und die Fotos an, am Schreibtisch die Dateiauswahl. Die Seite macht von jedem Bild eine verkleinerte Kopie: die längere Seite höchstens 1568 Pixel, als JPEG neu geschrieben. Dabei fällt alles weg, was die Datei sonst trägt: Kamera, Zeit und der Ort der Aufnahme. FORUM nimmt eine Kopie, die doch solche Daten trägt, nicht an.
 
-Grenzen: zwölf Bilder je Aufgabe, 400 kB je Bild. Ein Bild, das zweimal ankommt (etwa weil die Antwort verloren ging), zählt einmal.
+Grenzen: vierundzwanzig Bilder je Aufgabe, 400 kB je Bild. Ein Bild, das zweimal ankommt (etwa weil die Antwort verloren ging), zählt einmal.
 
 ## Die Beschreibung {#describe}
 
@@ -2001,7 +2001,7 @@ A task often comes with photos, sketches, PDFs or spreadsheets. FORUM takes them
 
 When you create a task, or later in the part **Files**, choose **Add pictures**. On a phone this offers the camera and the photos, on a desk the file chooser. The page makes a reduced copy of each picture: the longer side at most 1568 pixels, written anew as JPEG. That drops everything else the file carries: the camera, the time and the place it was taken. FORUM does not take a copy that still carries such data.
 
-Limits: twelve pictures a task, 400 kB a picture. A picture that arrives twice (because the reply was lost, say) counts once.
+Limits: twenty-four pictures a task, 400 kB a picture. A picture that arrives twice (because the reply was lost, say) counts once.
 
 ## The description {#describe}
 

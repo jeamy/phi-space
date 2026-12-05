@@ -35,7 +35,14 @@ export function persistentSpaceLimits(env: Readonly<Record<string, string | unde
 }
 
 /** What the document keeps beyond claims and entries by default, and at least. */
-const DOC_RESERVE_MIB = 256, DOC_MARGIN_MIB = 64;
+const DOC_RESERVE_MIB = 256, DOC_MARGIN_MIB = 64, CORE_CLAIM_MIB = 32, CORE_DOC_MIB = 128;
+
+/** In memory (`FORUM_MEM=1`) the core's claim and document limits stay unless `FORUM_MAX_SPACE_MIB` outgrows the document. */
+export function memorySpaceLimits(env: Readonly<Record<string, string | undefined>> = process.env): { maxSpaceBytes?: number; maxDocBytes?: number } {
+	if (!env.FORUM_MAX_SPACE_MIB?.trim()) return {};
+	const maxSpaceBytes = spaceBytes(env), need = (CORE_CLAIM_MIB + DOC_MARGIN_MIB) * MiB + maxSpaceBytes;
+	return { maxSpaceBytes, ...(need > CORE_DOC_MIB * MiB ? { maxDocBytes: need } : {}) };
+}
 
 
 /** Tests only (unset in production, the core's defaults: 4 MiB, 24 h): how many KiB of changes the space keeps
@@ -48,8 +55,8 @@ export function retentionLimits(env: Readonly<Record<string, string | undefined>
 }
 
 export async function startSpaceHost(o: { listen?: string; dbPath?: string | null } = {}) {
-	// in memory (tests, FORUM_MEM) the entries' limit still applies, so a test can set it low; the document keeps the core's
-	const capacity = o.dbPath ? persistentSpaceLimits() : { ...retentionLimits(), ...(process.env.FORUM_MAX_SPACE_MIB?.trim() ? { maxSpaceBytes: spaceBytes() } : {}) };
+	// in memory (tests, FORUM_MEM) the entries' limit still applies, so a test can set it low; a larger one raises the document too
+	const capacity = o.dbPath ? persistentSpaceLimits() : { ...retentionLimits(), ...memorySpaceLimits() };
 	// the store of the space (no agent tools: every process reaches the space over the socket)
 	const harness = o.dbPath ? await (async () => { await mkdir(dirname(o.dbPath!), { recursive: true }); return openSqliteHost(o.dbPath!); })() : openOwnMemoryHost();
 	const stopService = await startService(harness, ctx, { watchDebounceMs: 50 });

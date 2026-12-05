@@ -7,6 +7,7 @@
 //   --dev                                every process restarts when its sources change (node --watch-path), web in dev mode
 import { ROOT } from "./env.ts";
 import { spawn, type ChildProcess } from "node:child_process";
+import { dirname, join } from "node:path";
 import { spaceServer } from "./space-server.ts";
 import { DEFAULT_SPACE } from "./space.ts";
 
@@ -15,8 +16,14 @@ type Role = keyof typeof ROLES;
 const dev = process.argv.includes("--dev");
 const wanted = (process.env.FORUM_ROLES || Object.keys(ROLES).join(",")).split(",").map((r) => r.trim()).filter(Boolean);
 for (const r of wanted) if (!(r in ROLES)) throw new Error(`Unknown role in FORUM_ROLES: ${r} (known: ${Object.keys(ROLES).join(", ")})`);
-// the others reach the space where it listens (unless FORUM_SPACE names another host)
-const env = { ...process.env, FORUM_SPACE: process.env.FORUM_SPACE || process.env.FORUM_LISTEN || DEFAULT_SPACE };
+// the others reach the space where it listens (unless FORUM_SPACE names another host); persistent local runs keep
+// pictures beside the store (`FORUM_BLOB_DIR=""` keeps them in the space)
+const defaultBlobs = join(dirname(process.env.FORUM_SQLITE || join(ROOT, ".local", "forum-space.sqlite")), "blobs");
+const env = {
+	...process.env,
+	FORUM_SPACE: process.env.FORUM_SPACE || process.env.FORUM_LISTEN || DEFAULT_SPACE,
+	...(process.env.FORUM_MEM === "1" || process.env.FORUM_BLOB_DIR !== undefined ? {} : { FORUM_BLOB_DIR: defaultBlobs }),
+};
 
 const children = new Map<Role, ChildProcess>();
 let stopping = false;

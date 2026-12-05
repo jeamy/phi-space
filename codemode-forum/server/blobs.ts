@@ -70,14 +70,15 @@ export function openBlob(file: Buffer, key: Buffer, r: BlobRef): Buffer {
 }
 
 /** Writes a picture's file, sealed when its room is encrypted (a closed room is RoomLocked). Before its entry. */
-export async function putBlob(space: SpaceLike, r: BlobRef, bytes: Buffer): Promise<void> {
+export async function putBlob(space: SpaceLike, r: BlobRef, bytes: Buffer): Promise<"plain" | "sealed"> {
 	const dir = blobDir();
 	if (!dir) throw new Error("FORUM_BLOB_DIR is not set");
 	if (!HEX.test(r.hash) || sha(bytes) !== r.hash) throw new Error("the picture's hash does not match its bytes");
 	const st = await roomStateOf(space, r.session);
 	if (st.encrypted && !st.key) throw new RoomLocked(r.session);
-	if (st.encrypted) await writeWhole(pathOf(dir, r, "sealed"), sealBlob(bytes, st.key!, r));
-	else await writeWhole(pathOf(dir, r, "plain"), bytes);
+	if (st.encrypted) { await writeWhole(pathOf(dir, r, "sealed"), sealBlob(bytes, st.key!, r)); return "sealed"; }
+	await writeWhole(pathOf(dir, r, "plain"), bytes);
+	return "plain";
 }
 
 const readOr = (p: string) => readFile(p).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return null; throw e; });
@@ -112,7 +113,7 @@ export async function sealPlainBlob(key: Buffer, r: BlobRef): Promise<boolean> {
 }
 export async function dropPlain(r: Omit<BlobRef, "hash">): Promise<void> {
 	const dir = blobDir();
-	if (dir) await unlink(pathOf(dir, r, "plain")).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; });
+	if (dir) { await unlink(pathOf(dir, r, "plain")).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); forgetBlobs(dir); }
 }
 /** After its entry was removed: both files, and the task's and room's folders when they are empty. */
 export async function dropBlob(r: Omit<BlobRef, "hash">): Promise<void> {
@@ -121,6 +122,7 @@ export async function dropBlob(r: Omit<BlobRef, "hash">): Promise<void> {
 	for (const kind of ["plain", "sealed"] as const) await unlink(pathOf(dir, r, kind)).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; });
 	await rmdir(dirname(pathOf(dir, r, "plain"))).catch(() => {});
 	await rmdir(join(dir, roomFolder(r.session))).catch(() => {});
+	forgetBlobs(dir);
 }
 
 async function sizeOf(path: string): Promise<number> {
@@ -135,6 +137,43 @@ async function sizeOf(path: string): Promise<number> {
 export const roomBlobBytes = (session: string): Promise<number> => { const dir = blobDir(); return dir ? sizeOf(join(dir, roomFolder(session))) : Promise.resolve(0); };
 /** The bytes all pictures hold. */
 export const allBlobBytes = (): Promise<number> => { const dir = blobDir(); return dir ? sizeOf(dir) : Promise.resolve(0); };
+
+const BLOB_FRESH_MS = 60_000, BLOB_AGAIN_MS = 5_000;
+class BlobTotal {
+	#dir: string;
+	#bytes = 0;
+	#at = -Infinity;
+	#pending = 0;
+	#tail: Promise<unknown> = Promise.resolve();
+	constructor(dir: string) { this.#dir = dir; }
+	forget(): void { this.#at = -Infinity; }
+	async #measure(): Promise<void> { const p = this.#pending, at = Date.now(); this.#bytes = (await sizeOf(this.#dir)) + p; this.#at = at; }
+	admit(need: number, limit: number): Promise<((undo?: boolean) => void) | null> {
+		const p = this.#tail.then(async () => {
+			if (Date.now() - this.#at > BLOB_FRESH_MS) await this.#measure();
+			if (this.#bytes + need > limit && Date.now() - this.#at > BLOB_AGAIN_MS) await this.#measure();
+			if (this.#bytes + need > limit) return null;
+			this.#bytes += need; this.#pending += need;
+			let done = false;
+			return (undo = false) => { if (!done) { done = true; this.#pending -= need; if (undo) this.#bytes -= need; } };
+		});
+		this.#tail = p.catch(() => {});
+		return p;
+	}
+}
+const totals = new Map<string, BlobTotal>();
+export function forgetBlobs(dir = blobDir()): void { if (dir) totals.get(dir)?.forget(); }
+/** Admits `need` bytes under `FORUM_BLOB_MAX_MIB` across all rooms in this process, measuring the folder at most once a
+ *  minute (and after 5 s when full); `done(true)` gives the reservation back when nothing new was written. */
+export async function admitBlob(need: number): Promise<(undo?: boolean) => void> {
+	const dir = blobDir();
+	if (!dir) return () => {};
+	let t = totals.get(dir);
+	if (!t) { if (totals.size >= 32) totals.clear(); t = new BlobTotal(dir); totals.set(dir, t); }
+	const done = await t.admit(need, blobMaxBytes());
+	if (!done) throw new Error("The pictures of this installation have no room left: ask an administrator");
+	return done;
+}
 
 /** The sweep (the web process, every hour): a plain file beside a sealed entry goes at once; a file no entry names, and
  *  a temporary file, once it is older than the grace. Reads only the entries' readable fields; on any error of the
@@ -172,5 +211,6 @@ export async function sweepBlobs(space: SpaceLike, now = Date.now()): Promise<{ 
 		}
 		await rmdir(join(dir, room.name)).catch(() => {});
 	}
+	if (removed.length) forgetBlobs(dir);
 	return { removed };
 }

@@ -632,7 +632,7 @@ With a sign-in, the credentials above serve administrators only. Everyone else b
 - **Runs** have agents and places of their own (`server/places.ts`): one run of a person at a time, `FORUM_OWN_RUNS`
   together (the same value for web and agents). The next start ends those over `FORUM_OWN_RUN_HOURS`.
 - **Storage** (`server/storage.ts`, `tests/storage.test.ts`): the rooms of one owner who is no administrator hold
-  `FORUM_OWN_STORE_MIB` (8) together. Once the whole space holds `FORUM_OWN_SPACE_MIB` (11/16 of its entries' limit, 176 of 256 MiB), these rooms take
+  `FORUM_OWN_STORE_MIB` (64) together. Once the whole space holds `FORUM_OWN_SPACE_MIB` (11/16 of its entries' limit, 176 of 256 MiB), these rooms take
   nothing more. The same values for web and model. It is measured in the space, not booked.
 - **Other limits:** no web search on a person's own access, and at most 20 rooms.
 - **Accounts:** `FORUM_REGISTER=1` shows "Create account". The provider must allow registration (`idp/README.md`).
@@ -755,10 +755,11 @@ who was affected and what operators have to do. It is published only once the fi
 - **More room for everyone:** the space's entries hold 256 MiB together instead of the core's 64 (`FORUM_MAX_SPACE_MIB`,
   set by both space servers; the document derives from claims, entries and 256 MiB besides unless `FORUM_MAX_DOC_MIB`
   names it, and a document too small for them is refused at the start). Rooms of persons who are not administrators
-  share 11/16 of it (176 MiB) instead of 44 MiB. *Operators:* the web process reads `FORUM_MAX_SPACE_MIB` as the space
-  does, so set it the same on both hosts or leave both at the default; a `FORUM_MAX_DOC_MIB` of 1280 left in an `.env`
-  is now too small and stops the space. Measured with the Rust space at 240 MiB of entries: 273 MiB of memory after a
-  restart, ready after one second.
+  share 11/16 of it (176 MiB) instead of 44 MiB, each owner's rooms hold 64 MiB together (`FORUM_OWN_STORE_MIB`, was 8),
+  and a task holds up to 24 pictures (was 12). *Operators:* the web and model processes read `FORUM_MAX_SPACE_MIB` as
+  the space does, so set it the same on both hosts or leave both at the default; a `FORUM_MAX_DOC_MIB` of 1280 left in
+  an `.env` is now too small and stops the space. Measured with the Rust space at 240 MiB of entries: 273 MiB of memory
+  after a restart, ready after one second.
 
 - **Long texts with emoji stay whole:** a source text longer than 12,000 characters was kept in parts cut at a fixed
   length; an emoji or another character outside the basic plane that fell on a cut came back as two replacement

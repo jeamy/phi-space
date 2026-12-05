@@ -14,11 +14,11 @@
 // "no camera metadata" holds whatever the browser did.
 import { createHash } from "node:crypto";
 import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
-import { blobDir, dropBlob, getBlob, putBlob } from "./blobs.ts";
-import { rawSpace } from "./sealed-space.ts";
+import { blobDir, dropBlob, dropPlain, getBlob, putBlob, sealPlainBlob } from "./blobs.ts";
+import { rawSpace, roomStateOf } from "./sealed-space.ts";
 
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
-export const IMAGE_LIMITS = { perTask: 12, bytes: 400_000, side: 1568, note: 2000, name: 120 };
+export const IMAGE_LIMITS = { perTask: 24, bytes: 400_000, side: 1568, note: 2000, name: 120 };
 /** Base64 characters a part holds. */
 const PART = 40_000;
 
@@ -82,13 +82,17 @@ export async function imageViews(space: SpaceLike, session: string, blockId: str
 	const notes = await notesOf(space, session, blockId);
 	return (await imagesOf(space, session, blockId)).map(({ session: _s, parts: _p, ...img }) => { const n = notes.get(img.imageId); return { ...img, note: n ? { text: n.text, by: n.by, ...(n.model ? { model: n.model } : {}), ts: n.ts } : null }; });
 }
-/** A picture's bytes, base64, from its file or its parts; null when it is missing or does not match its hash. */
-export async function imageData(space: SpaceLike, img: Pick<TaskImage, "session" | "blockId" | "imageId" | "parts" | "hash" | "store">): Promise<string | null> {
-	if (img.store === "blob") return (await getBlob(space, img))?.toString("base64") ?? null;
+/** A picture's verified JPEG bytes, from its file or its parts; null when it is missing or does not match its hash. */
+export async function imageBytes(space: SpaceLike, img: Pick<TaskImage, "session" | "blockId" | "imageId" | "parts" | "hash" | "store">): Promise<Buffer | null> {
+	if (img.store === "blob") return getBlob(space, img);
 	const parts = (await space.readAll({ type: "ImagePart", fields: { session: img.session, blockId: img.blockId, imageId: img.imageId } }, { limit: img.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 	if (parts.length !== img.parts || parts.some((p, i) => p.part !== i)) return null;
-	const data = parts.map((p) => p.data).join("");
-	return createHash("sha256").update(Buffer.from(data, "base64")).digest("hex") === img.hash ? data : null;
+	const buf = Buffer.from(parts.map((p) => p.data).join(""), "base64");
+	return createHash("sha256").update(buf).digest("hex") === img.hash ? buf : null;
+}
+/** A picture's bytes, base64, from its file or its parts; null when it is missing or does not match its hash. */
+export async function imageData(space: SpaceLike, img: Pick<TaskImage, "session" | "blockId" | "imageId" | "parts" | "hash" | "store">): Promise<string | null> {
+	return (await imageBytes(space, img))?.toString("base64") ?? null;
 }
 
 /** Removes every entry of a type with these fields. By its ID, not taken: the space keeps what a take returned for a
@@ -108,19 +112,40 @@ async function dropAll(space: SpaceLike, type: string, fields: Record<string, st
  *  caller keeps two adds of one room apart (hub.ts). */
 export async function addImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: TaskImage; again: boolean }> {
 	if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.imageId)) throw new Error("A picture needs an ID of 8 to 40 letters and digits");
-	const had = (await peek(space, { type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }))?.fields as unknown as TaskImage | undefined;
-	if (had) return { image: had, again: true };
+	const key = { session: o.session, blockId: o.blockId, imageId: o.imageId };
+	const had = (await peek(space, { type: "TaskImage", fields: key }))?.fields as unknown as TaskImage | undefined;
+	if (had) {
+		// a retry with the original bytes heals a missing or damaged blob file
+		if (had.store === "blob" && blobDir() && createHash("sha256").update(o.bytes).digest("hex") === had.hash && !(await getBlob(space, had))) {
+			await putBlob(space, { ...key, hash: had.hash }, o.bytes);
+		}
+		return { image: had, again: true };
+	}
 	if (o.bytes.length > IMAGE_LIMITS.bytes) throw new Error(`A picture has at most ${IMAGE_LIMITS.bytes / 1000} kB (this one ${Math.ceil(o.bytes.length / 1000)} kB)`);
 	const { width, height } = checkJpeg(o.bytes);
 	if (Math.max(width, height) > IMAGE_LIMITS.side) throw new Error(`A picture's longer side has at most ${IMAGE_LIMITS.side} pixels (this one ${Math.max(width, height)})`);
 	const data = o.bytes.toString("base64"), parts = Math.ceil(data.length / PART);
 	const image: TaskImage = { session: o.session, blockId: o.blockId, imageId: o.imageId, name: nameOf(o.name), mimeType: "image/jpeg", width, height, bytes: o.bytes.length, hash: createHash("sha256").update(o.bytes).digest("hex"), parts, by: o.by, ts: Date.now() };
 	if ((await imagesOf(space, o.session, o.blockId)).length >= IMAGE_LIMITS.perTask) throw new Error(`A task holds at most ${IMAGE_LIMITS.perTask} pictures`);
-	const key = { session: o.session, blockId: o.blockId, imageId: o.imageId };
 	if (blobDir()) {
-		await putBlob(space, { ...key, hash: image.hash }, o.bytes);
+		const ref = { ...key, hash: image.hash };
+		const kind = await putBlob(space, ref, o.bytes);
 		const stored: TaskImage = { ...image, parts: 0, store: "blob" };
-		await space.write({ type: "TaskImage", fields: stored as never }, null, ttl);
+		let written: { id: string };
+		try { written = await space.write({ type: "TaskImage", fields: stored as never }, null, ttl); }
+		catch (err) {
+			if (!(await peek(rawSpace(space), { type: "TaskImage", fields: key }).catch(() => true))) await dropBlob(key);
+			throw err;
+		}
+		// if the room was encrypted between putBlob and writing TaskImage, seal the file now and remove the plain one once sealed
+		if (kind === "plain") {
+			const st = await roomStateOf(space, o.session);
+			if (st.encrypted && st.key) {
+				await sealPlainBlob(st.key, ref);
+				const raw = await peek(rawSpace(space), { id: written.id });
+				if (raw && "_sealed" in (raw.fields as object)) await dropPlain(key);
+			}
+		}
 		return { image: stored, again: false };
 	}
 	await dropAll(space, "ImagePart", key); // left by an attempt cut off

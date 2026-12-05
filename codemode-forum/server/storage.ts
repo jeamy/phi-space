@@ -2,7 +2,7 @@
 // FORUM_MAX_SPACE_MIB together for everyone (default 256; both space servers set it, spaceBytes), so with open
 // registration there are two limits, for rooms whose owner is not an administrator:
 //
-//   FORUM_OWN_STORE_MIB   what all rooms of one owner hold together (8), whoever wrote it, runs included
+//   FORUM_OWN_STORE_MIB   what all rooms of one owner hold together (64), whoever wrote it, runs and picture files included
 //   FORUM_OWN_SPACE_MIB   once the whole Space holds this much (11/16 of FORUM_MAX_SPACE_MIB), these rooms take nothing more: any number of
 //                         accounts leaves the rest to the administrators' rooms
 //
@@ -25,7 +25,7 @@ export function spaceBytes(env: Readonly<Record<string, string | undefined>> = p
 	if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(value * MiB)) throw new Error("FORUM_MAX_SPACE_MIB must be a positive safe integer in MiB");
 	return value * MiB;
 }
-export const ownStoreBytes = () => mib("FORUM_OWN_STORE_MIB", 8);
+export const ownStoreBytes = () => mib("FORUM_OWN_STORE_MIB", 64);
 /** By default 11/16 of the entries' limit (44 MiB of the core's 64, 176 of the default 256): the rest is the
  *  administrators'. The web process reads FORUM_MAX_SPACE_MIB as the space process does; both have the same default. */
 export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", Math.floor((spaceBytes() / MiB) * 11 / 16));
@@ -115,9 +115,10 @@ export class Storage {
 	async usage(owner: string): Promise<{ used: number; limit: number }> { return { used: await this.#of(owner).now(), limit: ownStoreBytes() }; }
 	/** Something was removed: the next look measures anew. */
 	forget(owner: string): void { this.#of(owner).forget(); this.#all.forget(); }
-	/** Admits a request that adds at most `need` bytes to a room of `owner`, or throws why not. */
-	async admit(owner: string, need: number): Promise<() => void> {
-		const all = await this.#all.take(need, ownSpaceBytes());
+	/** Admits a request that adds at most `need` bytes to a room of `owner` (`spaceNeed` in the Space itself when the
+	 *  rest lies in a file outside it, blobs.ts), or throws why not. */
+	async admit(owner: string, need: number, spaceNeed = need): Promise<() => void> {
+		const all = await this.#all.take(spaceNeed, ownSpaceBytes());
 		if (!all) throw new Error(`${SPACE_FULL}; nothing can be added to this room now`);
 		try {
 			const own = await this.#of(owner).take(need, ownStoreBytes());

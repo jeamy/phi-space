@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api } from "../lib/api.ts";
-import { reducePicture, sendPicture } from "../lib/pictures.ts";
+import { PICTURE, reducePicture, sendPicture } from "../lib/pictures.ts";
 import type { Text } from "../lib/texts.ts";
 import type { Lang } from "../lib/theme.ts";
 import { Act, Area, Choice, Field, Tick } from "./controls.tsx";
@@ -111,7 +111,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 					{docs.map((d) => <li key={d.name}><b>{d.name}</b> <span className="fp-meta">{(new Blob([d.text]).size / 1000).toFixed(1)} kB</span> <Act kind="danger" label={`${p.drop}: ${d.name}`} tip="docs" lang={lang} onClick={() => setDocs((cur) => cur.filter((x) => x.name !== d.name))}>{p.drop}</Act></li>)}
 				</ul>
 			) : null}
-			<Field label={p.addPictures} tip="pictures" lang={lang} type="file" multiple accept="image/*" onChange={(e) => { const got = [...(e.target.files ?? [])]; setPics((cur) => [...cur, ...got].slice(0, 12)); e.target.value = ""; }} />
+			<Field label={p.addPictures} tip="pictures" lang={lang} type="file" multiple accept="image/*" onChange={(e) => { const got = [...(e.target.files ?? [])]; setPics((cur) => [...cur, ...got].slice(0, PICTURE.perTask)); e.target.value = ""; }} />
 			{pics.length ? (
 				<ul className="fp-files">
 					{pics.map((f, i) => <li key={`${f.name}-${i}`}><b>{f.name}</b> <Act kind="danger" label={`${p.drop}: ${f.name}`} tip="pictures" lang={lang} onClick={() => setPics((cur) => cur.filter((_x, j) => j !== i))}>{p.drop}</Act></li>)}

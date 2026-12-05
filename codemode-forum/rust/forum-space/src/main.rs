@@ -29,6 +29,8 @@ fn forum_capacity() -> Result<(f64, f64, f64), String> {
 /// What the document keeps beyond claims and entries by default, and at least.
 const DOC_RESERVE_MIB: f64 = 256.0;
 const DOC_MARGIN_MIB: f64 = 64.0;
+const CORE_CLAIM_MIB: f64 = 32.0;
+const CORE_DOC_MIB: f64 = 128.0;
 
 /// `spaceBytes`: how many MiB the entries hold together (FORUM_MAX_SPACE_MIB, default 256).
 fn space_bytes() -> Result<f64, String> {
@@ -56,10 +58,14 @@ fn instances() -> (Vec<Instance>, String) {
 		}
 		make_parent(f);
 	} else if env("FORUM_MAX_SPACE_MIB").map(|v| !v.trim().is_empty()).unwrap_or(false) {
-		// in memory (tests) the entries' limit still applies, so a test can set it low; the document keeps the core's
+		// in memory (tests) the entries' limit still applies, so a test can set it low; a larger one raises the document too
 		let space = space_bytes().unwrap_or_else(|e| fail(e));
+		let need = (CORE_CLAIM_MIB + DOC_MARGIN_MIB) * MIB + space;
 		if let Json::Object(o) = &mut limits {
 			o.insert("maxSpaceBytes", Json::Number(space));
+			if need > CORE_DOC_MIB * MIB {
+				o.insert("maxDocBytes", Json::Number(need));
+			}
 		}
 	}
 	// `retentionLimits`: tests only, unset in production

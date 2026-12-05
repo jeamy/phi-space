@@ -8,6 +8,7 @@ import { type SpaceLike } from "phi-spaces";
 import { checkTools, mcpResult, page, ToolError, type McpTool } from "phi-spaces/mcp";
 import type { Auth } from "./auth.ts";
 import type { ForumHub } from "./hub.ts";
+import { blobDir } from "./blobs.ts";
 import { IMAGE_LIMITS } from "./images.ts";
 import { accessOfPerson } from "./payer.ts";
 import { TASK_LIMITS } from "./plantask.ts";
@@ -88,8 +89,8 @@ export function forumTools(d: ToolDeps) {
 		return sample;
 	};
 	/** What adds to a room needs storage left, as on the page (storage.ts). */
-	const reserving = async <T>(owner: string | undefined, bytes: number, f: () => Promise<T>): Promise<T> => {
-		const done = owner ? await hubCall(() => storage.admit(owner, bytes)) : null;
+	const reserving = async <T>(owner: string | undefined, bytes: number, f: () => Promise<T>, spaceBytes?: number): Promise<T> => {
+		const done = owner ? await hubCall(() => storage.admit(owner, bytes, spaceBytes)) : null;
 		try { return await f(); } finally { done?.(); }
 	};
 
@@ -243,7 +244,7 @@ export function forumTools(d: ToolDeps) {
 				const r = await enter(c, i.room, "write");
 				const by = await c.by();
 				const bytes = Buffer.from(i.data, "base64");
-				const got = await reserving(r.store, addsAtMost(i.data.length), () => hubCall(() => hub.addImage(i.room, i.task, { imageId: i.imageId, name: i.name, bytes, by })));
+				const got = await reserving(r.store, addsAtMost(bytes.length), () => hubCall(() => hub.addImage(i.room, i.task, { imageId: i.imageId, name: i.name, bytes, by })), blobDir() ? addsAtMost(0) : undefined);
 				return mcpResult({ data: { imageId: got.image.imageId, name: got.image.name, width: got.image.width, height: got.image.height, bytes: got.image.bytes, again: got.again }, foreignFields: ["name"] });
 			},
 		},

@@ -46,7 +46,8 @@ big)
 	# no entry there and is swept after its grace)
 	WEB="${FORUM_WEB_CONTAINER:-phi-spaces-forum-web-1}"
 	if docker exec "$WEB" test -d /blobs; then
-		docker exec "$WEB" tar -C /blobs -cf - . | gzip -q > "$DIR/forum-blobs-$NOW.tar.gz.part"
+		# a picture added, removed or swept while tar walks /blobs returns 1 (non-fatal), whereas a real error returns >= 2
+		docker exec "$WEB" sh -c 'tar --warning=no-file-changed --ignore-failed-read -C /blobs -cf - .; rc=$?; [ "$rc" -le 1 ]' | gzip -q > "$DIR/forum-blobs-$NOW.tar.gz.part"
 		mv "$DIR/forum-blobs-$NOW.tar.gz.part" "$DIR/forum-blobs-$NOW.tar.gz"
 		echo "[forum-backup] $DIR/forum-blobs-$NOW.tar.gz $(du -h "$DIR/forum-blobs-$NOW.tar.gz" | cut -f1)"
 	else echo "[forum-backup] $WEB has no /blobs: pictures are kept in the space" >&2; fi

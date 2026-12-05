@@ -285,7 +285,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			}
 			// the owner whose storage a room's entries count on; none without a sign-in and for an administrator's room
 			let store: string | undefined;
-			const reserve = async (bytes: number) => { if (store) reserved.push(await storage.admit(store, bytes)); };
+			const reserve = async (bytes: number, spaceBytes?: number) => { if (store) reserved.push(await storage.admit(store, bytes, spaceBytes)); };
 			// who asks: with a sign-in every API call needs a person, and one that changes something also our origin and the
 			// session's CSRF token (a script with the admin password as x-admin-token passes as an administrator)
 			let who: Who | null = null;
@@ -330,7 +330,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (req.headers["transfer-encoding"] !== undefined) return json(res, 411, { error: "The request must say its length" });
 					const length = Number(req.headers["content-length"] ?? 0);
 					// more than any of these takes: refused where its body is read, with the limit it has
-					if (length <= 1_500_000) await reserve(addsAtMost(length, /\/(adopt|load\/[^/]+)$/.test(p) ? 1 : /\/run$/.test(p) ? 4 : 0));
+					const inFiles = !!blobDir() && /^\/api\/rooms\/[^/]+\/images\/[a-z0-9]{1,40}$/.test(p);
+					if (length <= 1_500_000) await reserve(addsAtMost(length, /\/(adopt|load\/[^/]+)$/.test(p) ? 1 : /\/run$/.test(p) ? 4 : 0), inFiles ? addsAtMost(0) : undefined);
 				}
 			}
 			// ---- encrypted rooms (room-keys.ts): a person's key, a room's state and the person's box, unlock, close, encrypt ----
@@ -351,7 +352,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (req.method !== "POST") return json(res, 405, { error: "POST expected" });
 				if (act === "unlock") await keeper.unlock(room, (await readBody(req, 2_000)).key);
 				else if (act === "lock") await keeper.close(room);
-				else if (act === "encrypt") { const done = await keeper.encrypt(room, who.user.userId); hub.refresh(room); return json(res, 200, { ok: true, encrypted: true, open: true, ...done }); }
+				else if (act === "encrypt") { const done = await hub.inRoom(room, () => keeper.encrypt(room, who.user.userId)); hub.refresh(room); return json(res, 200, { ok: true, encrypted: true, open: true, ...done }); }
 				else return json(res, 404, { error: "Not found" });
 				hub.refresh(room);
 				return json(res, 200, { ok: true, encrypted: true, open: keeper.isOpen(room) });

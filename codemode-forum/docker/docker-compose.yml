@@ -358,6 +358,7 @@ services:
       FORUM_ADMIN_PASSWORD: "${FORUM_ADMIN_PASSWORD:-}"
       FORUM_OIDC_CLIENT_SECRET:
       FORUM_MCP_SECRET:
+      FORUM_MAX_SPACE_MIB: "${FORUM_MAX_SPACE_MIB:-256}"
       # the tasks' pictures outside the space (server/blobs.ts), shared with the model process
       FORUM_BLOB_DIR: /blobs
     volumes:
@@ -399,6 +400,7 @@ services:
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
+      FORUM_MAX_SPACE_MIB: "${FORUM_MAX_SPACE_MIB:-256}"
       # the credentials of the page's logins, in a volume of their own (server/llm.ts); filled once from the pi CLI login
       # below while the file does not exist
       FORUM_AUTH_FILE: /auth/credentials.json

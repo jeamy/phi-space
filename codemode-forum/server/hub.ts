@@ -35,8 +35,8 @@ import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type Pla
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
-import { allBlobBytes, blobDir, blobMaxBytes } from "./blobs.ts";
-import { addImage, allNotes, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage } from "./images.ts";
+import { admitBlob, blobDir } from "./blobs.ts";
+import { addImage, allNotes, imageBytes, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage } from "./images.ts";
 import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
 import { newestOf } from "./util.ts";
@@ -183,6 +183,9 @@ export class ForumHub {
 		if (list.length >= max) { s.buckets.set(key, list); return false; }
 		list.push(now); s.buckets.set(key, list); return true;
 	}
+
+	/** Runs `fn` under the room's lock (`RoomLock`, shared across web processes) for callers outside the hub (encrypting a room). */
+	async inRoom<T>(id: string, fn: () => Promise<T>): Promise<T> { return this.#exclusive(await this.session(id), fn); }
 
 	/** Runs `fn` after every earlier exclusive operation of the room, in this process and in every other web process. */
 	#exclusive<T>(s: Session, fn: () => Promise<T>): Promise<T> {
@@ -943,18 +946,21 @@ export class ForumHub {
 	async imageBytes(id: string, blockId: string, imageId: string): Promise<Buffer | null> {
 		const s = await this.session(id);
 		const img = (await imagesOf(this.host, s.id, blockId)).find((x) => x.imageId === imageId);
-		const data = img ? await imageData(this.host, img) : null;
-		return data ? Buffer.from(data, "base64") : null;
+		return img ? imageBytes(this.host, img) : null;
 	}
 	/** A member adds a picture (the reduced copy the page made) to a task; sent again under the same ID it is one. */
 	async addImage(id: string, blockId: string, o: { imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: ImageView; again: boolean }> {
 		const s = await this.session(id);
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
-		if (!this.#allow(s, "image", 30)) throw new Error("Too many pictures, slow down");
-		// two adds of one room one after the other: a picture's file is written under its ID before its entry (blobs.ts)
+		if (!this.#allow(s, "image", 60)) throw new Error("Too many pictures, slow down");
+		// two adds or removes of one room one after the other, and all rooms together below FORUM_BLOB_MAX_MIB (blobs.ts)
 		const { image: { session: _s, parts: _p, ...img }, again } = await this.#exclusive(s, async () => {
-			if (blobDir() && !(await peek(this.host, { type: "TaskImage", fields: { session: s.id, blockId, imageId: o.imageId } })) && (await allBlobBytes()) + o.bytes.length > blobMaxBytes()) throw new Error("The pictures of this installation have no room left: ask an administrator");
-			return addImage(this.host, this.#ttl, { session: s.id, blockId, ...o });
+			const done = blobDir() ? await admitBlob(o.bytes.length + 32) : null;
+			try {
+				const got = await addImage(this.host, this.#ttl, { session: s.id, blockId, ...o });
+				done?.(got.again);
+				return got;
+			} catch (e) { done?.(true); throw e; }
 		});
 		if (!again) await systemLine(this.host, null, this.#ttl, s.id, `${o.by} added the picture ${img.name} (${img.width} × ${img.height}, ${Math.ceil(img.bytes / 1000)} kB) to a task`);
 		this.push(s);
@@ -963,7 +969,7 @@ export class ForumHub {
 	/** A person writes or corrects a picture's description. */
 	async noteImage(id: string, blockId: string, imageId: string, text: unknown, by: string): Promise<{ ok: true }> {
 		const s = await this.session(id);
-		if (!this.#allow(s, "image", 30)) throw new Error("Too many changes, slow down");
+		if (!this.#allow(s, "image", 60)) throw new Error("Too many changes, slow down");
 		await noteImage(this.host, this.#ttl, { session: s.id, blockId, imageId, text, by });
 		this.push(s);
 		return { ok: true };
@@ -971,8 +977,11 @@ export class ForumHub {
 	/** A member removes a picture with its descriptions. */
 	async removeImage(id: string, blockId: string, imageId: string, by: string): Promise<{ ok: true }> {
 		const s = await this.session(id);
-		const img = (await imagesOf(this.host, s.id, blockId)).find((x) => x.imageId === imageId);
-		if (!img || !(await removeImage(this.host, s.id, blockId, imageId))) throw new Error("No such picture");
+		const img = await this.#exclusive(s, async () => {
+			const found = (await imagesOf(this.host, s.id, blockId)).find((x) => x.imageId === imageId);
+			if (!found || !(await removeImage(this.host, s.id, blockId, imageId))) throw new Error("No such picture");
+			return found;
+		});
 		await systemLine(this.host, null, this.#ttl, s.id, `${by} removed the picture ${img.name}`);
 		this.push(s);
 		return { ok: true };
@@ -997,11 +1006,13 @@ export class ForumHub {
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
 		return copyManifest(this.host, s.id, blockId);
 	}
-	/** A task's pictures with every description written of them, oldest first (images.ts allNotes). */
+	/** A task's verified pictures (missing or damaged files count as missing) with every description written of them, oldest first. */
 	async imageRecord(id: string, blockId: string): Promise<{ images: Array<Omit<TaskImage, "session" | "parts" | "blockId">>; notes: Array<Omit<ImageNote, "session" | "blockId">> }> {
 		const s = await this.session(id);
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
-		const images = (await imagesOf(this.host, s.id, blockId)).map(({ session: _s, parts: _p, blockId: _b, ...img }) => img);
+		const all = await imagesOf(this.host, s.id, blockId);
+		const present = await Promise.all(all.map(async (img) => ((await imageBytes(this.host, img)) ? img : null)));
+		const images = present.filter((x): x is TaskImage => x !== null).map(({ session: _s, parts: _p, blockId: _b, ...img }) => img);
 		const notes = (await allNotes(this.host, s.id, blockId)).map(({ session: _s, blockId: _b, ...n }) => n);
 		return { images, notes };
 	}

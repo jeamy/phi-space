@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api, firstLine } from "../lib/api.ts";
 import type { Table, TaskPicture } from "../lib/forum-types.ts";
-import { reducePicture, sendPicture } from "../lib/pictures.ts";
+import { PICTURE, reducePicture, sendPicture } from "../lib/pictures.ts";
 import { authHeaders } from "../lib/me.ts";
 import type { Text } from "../lib/texts.ts";
 import type { Lang } from "../lib/theme.ts";
@@ -347,7 +347,7 @@ function TaskPictures({ lang, p, rid, blockId, count, canWrite, act }: { lang: L
 	useEffect(() => { if (count) void load(); }, [rid, blockId, count]);
 	const add = (files: File[]) => act(async () => {
 		setBusy(true);
-		try { for (const f of files.slice(0, 12)) await sendPicture(rid, blockId, f.name, await reducePicture(f)); }
+		try { for (const f of files.slice(0, PICTURE.perTask)) await sendPicture(rid, blockId, f.name, await reducePicture(f)); }
 		finally { setBusy(false); await load(); }
 	});
 	return (
