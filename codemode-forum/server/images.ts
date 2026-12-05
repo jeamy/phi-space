@@ -64,15 +64,15 @@ export async function imagesOf(space: SpaceLike, session: string, blockId: strin
 /** The description that counts for each picture of a task: the newest. */
 export async function notesOf(space: SpaceLike, session: string, blockId: string, txn?: string): Promise<Map<string, ImageNote>> {
 	const out = new Map<string, ImageNote>();
-	for (const e of await space.readAll({ type: "ImageNote", fields: { session, blockId } }, { limit: 400, ...(txn ? { txn } : {}) })) {
+	for (const e of await space.readAll({ type: "ImageNote", fields: { session, blockId } }, { txn })) {
 		const n = e.fields as unknown as ImageNote, had = out.get(n.imageId);
-		if (!had || n.ts > had.ts) out.set(n.imageId, n);
+		if (!had || n.ts >= had.ts) out.set(n.imageId, n);
 	}
 	return out;
 }
 /** Every description of a task's pictures, oldest first: the model's first one stays beside a person's correction. */
 export async function allNotes(space: SpaceLike, session: string, blockId: string): Promise<ImageNote[]> {
-	return (await space.readAll({ type: "ImageNote", fields: { session, blockId } }, { limit: 400 })).map((e) => e.fields as unknown as ImageNote).sort((a, b) => a.ts - b.ts || a.imageId.localeCompare(b.imageId));
+	return (await space.readAll({ type: "ImageNote", fields: { session, blockId } })).map((e) => e.fields as unknown as ImageNote).sort((a, b) => a.ts - b.ts || a.imageId.localeCompare(b.imageId));
 }
 /** The pictures of a task with their descriptions, for the page and the prompts. */
 export async function imageViews(space: SpaceLike, session: string, blockId: string): Promise<ImageView[]> {

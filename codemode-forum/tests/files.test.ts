@@ -194,6 +194,12 @@ test("the copy's manifest (forum_task_sources): each text file's SHA-256 equals 
 	const jpg = got.get("reference/batch-1/sheet.jpg")!;
 	assert.deepEqual([jpg.text, jpg.size, jpg.kind, jpg.sha256], [false, JPEG.length, "jpeg", undefined]);
 	assert.equal(typeof jpg.version, "number");
+	// a copy that lost a part (a write cut off, a store damaged) is refused, by the manifest and by the models' reading alike
+	assert.ok(await srv.stack.space.take({ type: "SourceFile", fields: { session: id, blockId: block.blockId, path: "reference/batch-1/s-01.md", part: 1 } }, 0));
+	await assert.rejects(copyManifest(srv.stack.space, id, block.blockId), /Incomplete source text: reference\/batch-1\/s-01\.md/);
+	const { askSources } = await import("../server/source-host.ts");
+	const read = await askSources(srv.stack.space, { requestId: `r-${id}`, session: id, blockId: block.blockId, op: "call", sourceId: "files", call: { op: "read", path: "reference/batch-1/index.md" }, ts: Date.now() }).then((r) => r.text ?? r.error ?? "", (e: Error) => e.message);
+	assert.match(read, /Incomplete source text/);
 	// a task without a copy has none
 	assert.equal((await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF })).status, 200);
 	const plain = (await snapshot(srv.url, id)).blocks[1]!;

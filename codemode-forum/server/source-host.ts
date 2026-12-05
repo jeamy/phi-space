@@ -29,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
 import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, textParts, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
-import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
+import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, readSourceCopy, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
 import { FilesAgentClient, FilesError } from "./files-client.ts";
 import { netTarget, netTransport, type FilesTransport } from "./files-net.ts";
 import { askPdf } from "./sandbox-ask.ts";
@@ -155,11 +155,7 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 		if (src.kind === "files" || src.kind === "room") return cached(`${src.kind}:${req.session}:${req.blockId}:${src.copy}`, async () => {
 			// the task's copy of the workspace folders, or of the room's other documents: its index and its text files
 			const key = { session: req.session, blockId: req.blockId, sourceId: src.kind, copy: src.copy ?? "" };
-			const index = (await space.readAll({ type: "SourceIndex", fields: key }, { limit: 2000 })).sort((a, b) => Number(a.fields.part) - Number(b.fields.part)).flatMap((e) => (e.fields as unknown as { paths: IndexEntry[] }).paths);
-			const parts = (await space.readAll({ type: "SourceFile", fields: key }, { limit: 2000 })).map((e) => e.fields as unknown as { path: string; part: number; text: string });
-			const by = new Map<string, string[]>();
-			for (const p of parts.sort((a, b) => a.part - b.part)) by.set(p.path, [...(by.get(p.path) ?? []), p.text]);
-			const texts = new Map([...by].map(([path, t]) => [path, Buffer.from(t.join(""), "utf8")]));
+			const { index, texts } = await readSourceCopy(space, key, src.files);
 			return { index, read: async (path: string) => texts.get(path) ?? Buffer.alloc(0) };
 		}).then(async (p) => (src.kind === "files" ? { ...p, notes: await fileNotes(space, req.session) } : p));
 		return cached(`docs:${req.session}:${req.blockId}:${src.indexHash}`, async () => {
@@ -303,9 +299,13 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			await space.write({ type, fields: { ...at, ...fields } as never }, null, req.ttl);
 		};
 		let wrote = 0;
-		for (const f of walked) if (f.text !== undefined) for (const [part, text] of (f.text ? textParts(f.text) : [""]).entries()) {
-			await put("SourceFile", { path: f.path, part, text });
-			if (++wrote === 1) await holdBeforeAnswer("FORUM_TEST_FILES_PAUSE");
+		for (const f of walked) {
+			if (f.text === undefined) continue;
+			const pieces = f.text ? textParts(f.text) : [""];
+			for (const [part, text] of pieces.entries()) {
+				await put("SourceFile", { path: f.path, part, parts: pieces.length, text });
+				if (++wrote === 1) await holdBeforeAnswer("FORUM_TEST_FILES_PAUSE");
+			}
 		}
 		const index = walkedIndex(walked), pages = indexPages(index);
 		for (const [part, paths] of pages.entries()) await put("SourceIndex", { part, parts: pages.length, paths });

@@ -312,7 +312,7 @@ export class ForumHub {
 			else r.info.tables = { ...r.info.tables, [k.params.table]: tableInfo(k.info, true) };
 			r.info.usage = { tokens: r.info.usage.tokens + k.info.usage.tokens, costUsd: r.info.usage.costUsd + k.info.usage.costUsd };
 		}
-		return { ...r.info, active: true, ...(late ? { note: `${waiting} of ${r.params.models.length * r.params.perModel} agents wait for a free slot in an agents process (FORUM_AGENT_SLOTS); their work waits meanwhile` } : {}) };
+		return { ...r.info, startedAt: r.params.startedAt, active: true, ...(late ? { note: `${waiting} of ${r.params.models.length * r.params.perModel} agents wait for a free slot in an agents process (FORUM_AGENT_SLOTS); their work waits meanwhile` } : {}) };
 	}
 
 	/** What the page shows as the room's run: the active one, else how the last one ended. */

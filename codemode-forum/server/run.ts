@@ -79,7 +79,7 @@ export const runType = (runId: string) => (runId.includes("-") ? "TableRun" : "F
 export const TABLE_SHARE = 0.45;
 
 /** What the page shows of a run. `aliases`: the name each model has at the table (M1, M2, …), drawn per run. */
-export type RunInfo = { active: boolean; runId: string; blockId: string;
+export type RunInfo = { startedAt?: number; active: boolean; runId: string; blockId: string;
 	/** The table the run works at: A, where one model writes, or B, where the models write at the same time and
 	 *  review each other. At B: the review round the run is in, of how many, and the objections so far. */
 	table: "A" | "B"; round?: number; rounds?: number; objections?: { raised: number; open: number }; models: string[]; perModel: number; aliases: Record<string, string>;
@@ -321,7 +321,7 @@ async function closeRun(space: SpaceLike, txn: string, ttl: number, r: RunEntry,
 		await space.write({ type: "PlanStrategyStat", fields: stat as never }, txn, ttl);
 	}
 	await takeAll(space, { type: "ForumRunDone", fields: { session } }, { txn });
-	await space.write({ type: "ForumRunDone", fields: { session, runId, info: { ...r.info, active: false, items: { ...r.info.items, open: 0 } }, how, ts: Date.now() } as never }, txn, ttl);
+	await space.write({ type: "ForumRunDone", fields: { session, runId, info: { ...r.info, startedAt: r.params.startedAt, active: false, items: { ...r.info.items, open: 0 } }, how, ts: Date.now() } as never }, txn, ttl);
 	// a stop must work in an encrypted room that is closed too: only its closing line, which would be sealed, is left out
 	await systemLine(space, txn, ttl, session, line).catch((e) => { if (how !== "stopped" || !(e instanceof RoomLocked)) throw e; });
 }

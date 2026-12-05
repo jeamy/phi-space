@@ -754,7 +754,10 @@ who was affected and what operators have to do. It is published only once the fi
   of files, and the number of its pictures, so a client checks what arrived. Two new reading tools show the details:
   `forum_task_sources` lists every file of a task's workspace copy with its size and, for a file copied as text, the
   SHA-256 of the copied text; `forum_task_images` lists a task's pictures with the SHA-256 of their bytes and every
-  description written of them, the model's first one beside a person's correction. A viewer's client and a read-only connection add nothing. The chat's
+  description written of them, the model's first one beside a person's correction, page by page however many there
+  are. `forum_room` and `forum_wait` name when the run started (`startedAt`), so a client whose start reply was lost
+  tells its run from an older one. A copy of which a part is missing is refused, by these tools and by the models'
+  reading alike, instead of being read as if whole. A viewer's client and a read-only connection add nothing. The chat's
   model does not get the picture tool.
 
 ### 2026-12-04

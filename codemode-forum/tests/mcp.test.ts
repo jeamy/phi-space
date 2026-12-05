@@ -223,6 +223,23 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		assert.deepEqual(rec.notes.map((n: any) => [n.imageId, n.text]), [["plot-c01-c02", "Two phase folds, both with a flat bottom."], ["plot-c01-c02", "Two phase folds; the second has a V-shaped dip."]]);
 		assert.ok(rec.notes[0].ts <= rec.notes[1].ts);
 		assert.match((await tool(c, t, "forum_task_images", { room: "sky", task: "nosuchtask" })).error ?? "", /Unknown plan task/);
+		// more descriptions than one page: every one comes, page by page, oldest first (seeded: the page allows 30 a minute)
+		if (process.env.FORUM_TEST_ENCRYPT !== "1") {
+			const base = Date.now();
+			for (let k = 0; k < 130; k++) await rawSpace(c.stack.space).write({ type: "ImageNote", fields: { session: "sky", blockId: crit.data.task, imageId: "plot-c01-c02", text: `correction ${String(k).padStart(3, "0")} ${"x".repeat(400)}`, by: "nora", ts: base + k } }, null, 3600_000);
+			const all: any[] = [];
+			let cursor: string | undefined, pages = 0;
+			do {
+				const pg = await tool(c, t, "forum_task_images", { room: "sky", task: crit.data.task, ...(cursor ? { cursor } : {}) });
+				assert.equal(pg.error, null, pg.body);
+				assert.equal(pg.data.total, 132);
+				all.push(...pg.data.notes);
+				cursor = pg.data.next; pages++;
+			} while (cursor);
+			assert.ok(pages >= 2, `${pages} page(s)`);
+			assert.equal(all.length, 132);
+			assert.deepEqual(all.slice(2).map((n) => n.text.slice(0, 14)), Array.from({ length: 130 }, (_, k) => `correction ${String(k).padStart(3, "0")}`));
+		}
 		// a task without a copy of a workspace says so
 		assert.deepEqual((await tool(c, t, "forum_task_sources", { room: "sky", task: crit.data.task })).data, { task: crit.data.task, copy: null, files: [], total: 0 });
 		assert.match((await tool(c, t, "forum_task_sources", { room: "sky", task: "nosuchtask" })).error ?? "", /Unknown plan task/, "a wrong id is not a task without a copy");
@@ -237,7 +254,7 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 3);
 		assert.match((await tool(c, ot, "forum_image_add", { room: "sky", task: first, imageId: "plot-viewer", name: "v.jpg", data: jpeg(800, 600).toString("base64") })).error ?? "", /role in this room does not allow/);
 		// a viewer reads the record of a task's pictures and its copy; in someone else's room there is none
-		assert.equal((await tool(c, ot, "forum_task_images", { room: "sky", task: crit.data.task })).data.notes.length, 2);
+		assert.equal((await tool(c, ot, "forum_task_images", { room: "sky", task: crit.data.task })).data.total, process.env.FORUM_TEST_ENCRYPT === "1" ? 2 : 132);
 		assert.equal((await tool(c, ot, "forum_task_sources", { room: "sky", task: crit.data.task })).data.copy, null);
 		for (const name of ["forum_task_images", "forum_task_sources"]) assert.match((await tool(c, ot, name, { room: "ida-own", task: first })).error ?? "", /no such room/, name);
 		assert.match((await tool(c, ot, "forum_task_create", { room: "sky", brief: "A plan of the viewer's." })).error ?? "", /role in this room does not allow/);
@@ -276,12 +293,18 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		const t = k.tokens!.access_token;
 		const start = (usd: number) => tool(c, t, "forum_run_start", { room: "runs", task: blockId, budgetUsd: usd, models: FAKES, way: "turns", rounds: 0 });
 		assert.match((await start(1.5)).error ?? "", /above what is left.*\$1\.00 of \$1\.00/);
+		const asked = Date.now();
 		const one = await start(0.6);
 		assert.equal(one.error, null, one.body);
 		const runs = await tool(c, t, "forum_room", { room: "runs" });
 		assert.equal(runs.data.run.runId, one.data.runId);
+		// when it started, so a client whose start reply was lost can tell its run from an older one
+		const startedAt = runs.data.run.startedAt;
+		assert.ok(typeof startedAt === "number" && startedAt >= asked - 1000 && startedAt <= Date.now(), JSON.stringify(runs.data.run));
 		assert.equal((await tool(c, t, "forum_run_stop", { room: "runs" })).error, null);
 		await until("the stopped run", async () => !(await olaf.b.request("GET", "/api/rooms/runs")).json.run?.active);
+		const ended = (await tool(c, t, "forum_room", { room: "runs" })).data.run;
+		assert.deepEqual([ended.runId, ended.active, ended.startedAt], [one.data.runId, false, startedAt], "the ended run keeps its start");
 		assert.match((await start(0.6)).error ?? "", /\$0\.40 of \$1\.00 left today/, "what was started counts, stopped or not");
 		const two = await start(0.4);
 		assert.equal(two.error, null, two.body);
