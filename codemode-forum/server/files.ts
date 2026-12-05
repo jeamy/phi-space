@@ -14,6 +14,7 @@
 // that copy, and name the other files with their kind and size. A copy is written in parts outside any transaction
 // (a transaction holds at most 192 kB), each part under the copy's own ID, and the task's PlanSource names the copy
 // only once it is whole: a walk cut off leaves parts nobody reads, which the next attempt removes.
+import { createHash } from "node:crypto";
 import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
 import { denied, safePath, type IndexEntry } from "./sources.ts";
 import { PDF_LIMITS, type PdfText } from "./pdf-extract.ts";
@@ -229,6 +230,30 @@ export async function askFiles(space: SpaceLike, req: FilesRequest, waitMs: numb
 
 /** A person's note on a file of the room's workspace that has no text to read ("the deadlines are on the second
  *  sheet"), by its path in a copy (`project/…`, `reference/…`): the models are told it with the file. */
+/** What a task's copy of the workspace holds (the tool forum_task_sources): each file with its path and size in the
+ *  folder; a file copied as text also with the length and SHA-256 of the copied text (UTF-8; the copy turns CRLF into LF
+ *  and keeps a BOM, so it matches the file's bytes when those are UTF-8 with LF line ends), any other with its kind and
+ *  its FILES version. Hashed when asked, from the parts the sources process wrote; null without such a copy. */
+export type CopyManifest = { copy: string; files: Array<{ path: string; size: number; text: boolean; textBytes?: number; sha256?: string; kind?: string; version?: number }> };
+export async function copyManifest(space: SpaceLike, session: string, blockId: string): Promise<CopyManifest | null> {
+	const src = (await peek(space, { type: "PlanSource", fields: { session, blockId, sourceId: "files" } }))?.fields as unknown as { copy?: string } | undefined;
+	if (!src?.copy) return null;
+	const key = { session, blockId, sourceId: "files", copy: src.copy };
+	const index = (await space.readAll({ type: "SourceIndex", fields: key }, { limit: 2000 })).sort((a, b) => Number(a.fields.part) - Number(b.fields.part)).flatMap((e) => (e.fields as unknown as { paths: IndexEntry[] }).paths);
+	const parts = (await space.readAll({ type: "SourceFile", fields: key }, { limit: 20_000 })).map((e) => e.fields as unknown as { path: string; part: number; text: string });
+	const texts = new Map<string, string[]>();
+	for (const p of parts.sort((a, b) => a.part - b.part)) texts.set(p.path, [...(texts.get(p.path) ?? []), p.text]);
+	return {
+		copy: src.copy,
+		files: index.map(([path, size, kind, version]) => {
+			const t = texts.get(path), extra = { ...(kind ? { kind } : {}), ...(version !== undefined ? { version } : {}) };
+			if (t === undefined) return { path, size, text: false, ...extra };
+			const bytes = Buffer.from(t.join(""), "utf8");
+			return { path, size, text: true, textBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), ...extra };
+		}),
+	};
+}
+
 export type FileNote = { session: string; path: string; text: string; by: string; ts: number };
 export const FILE_NOTE = { text: 1000, perRoom: 400 };
 /** The notes of a room's files, by path (the newest of each). */

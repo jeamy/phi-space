@@ -23,8 +23,8 @@ import type { Failure } from "./checks.ts";
 import { askSources, indexPages, sourceWaitMs } from "./source-host.ts";
 import { askGithub, codeFilesIn, GITHUB_REPO, PREVIEW_LEASE_MS, PUSH_BRANCH, pushBranchOf, pushDigest, pushPathProblem, pushProblem, type GithubIntent, type GithubPreview, type GithubPush, type GithubUpload, type TreeQuery, type PushOrder, type PushPayload, type PushRef } from "./github.ts";
 import { remoteLimits } from "./remote.ts";
-import { checkDocs, docsPack, indexHash, readable, type IndexEntry, type PlanSource } from "./sources.ts";
-import { agentOf, askFiles, fileNotes, saveName, savesOf, type ConflictAnswer, type PlanSave, PICTURE_TYPES, saveFileNote, UPLOAD, uploadName, type UploadAnswer, type UploadDone, checkFolder, filesInfo, filesWaitMs, folderName, readLink, saveLink, type CheckAnswer, type FilesInfo, type RoomLink } from "./files.ts";
+import { checkDocs, docsPack, indexHash, readable, textParts, type IndexEntry, type PlanSource } from "./sources.ts";
+import { agentOf, askFiles, type CheckAnswer, checkFolder, type ConflictAnswer, copyManifest, type CopyManifest, fileNotes, filesInfo, type FilesInfo, filesWaitMs, folderName, PICTURE_TYPES, type PlanSave, readLink, type RoomLink, saveFileNote, saveLink, saveName, savesOf, UPLOAD, type UploadAnswer, type UploadDone, uploadName } from "./files.ts";
 import { decisionsOf, messagesOf, newMsgId, owed, PERSON_TABLE, TALK_LIMITS, type PlanDecision, type PlanMessage } from "./talk.ts";
 import { objectionsOf, type PlanObjection } from "./review.ts";
 import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots.ts";
@@ -35,7 +35,7 @@ import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type Pla
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
-import { addImage, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageView } from "./images.ts";
+import { addImage, allNotes, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage } from "./images.ts";
 import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
 import { newestOf } from "./util.ts";
@@ -484,7 +484,7 @@ export class ForumHub {
 					const x = await exportPlan(this.host, s.id, other, { shown: await this.#tableOf(s.id, other) });
 					if (!x) throw new Error(`${tasks[at]!.name ?? tasks[at]!.brief.split("\n")[0]!.slice(0, 60)}: no document yet to read`);
 					const path = `${tasks[at]!.name ?? (at === 0 ? "plan" : `document-${at + 1}`)}.md`, text = x.plan;
-					for (let part = 0; part * 12_000 < text.length; part++) await this.host.write({ type: "SourceFile", fields: { ...key, sourceId: "room", copy, path, part, text: text.slice(part * 12_000, (part + 1) * 12_000) } }, null, this.#ttl);
+					for (const [part, piece] of textParts(text).entries()) await this.host.write({ type: "SourceFile", fields: { ...key, sourceId: "room", copy, path, part, text: piece } }, null, this.#ttl);
 					index.push([path, Buffer.byteLength(text)]);
 					read.push({ path, blockId: other, version: x.chosen.version, how: x.chosen.how === "draft" ? "a draft" : "accepted" });
 					said.push(`${path}: version ${x.chosen.version}, ${x.chosen.how === "draft" ? "a draft nobody accepted" : x.chosen.how === "person" ? "accepted by a person" : x.chosen.how === "majority" ? "accepted by its table" : "the result of a run with both tables"}`);
@@ -495,7 +495,7 @@ export class ForumHub {
 			if (docs.length) {
 				const pack = docsPack(docs);
 				// a document in parts of 12 000 characters: an entry stays under the space's 64 KiB whatever the letters
-				for (const d of docs) for (let part = 0; part * 12_000 < d.text.length; part++) await this.host.write({ type: "SourceFile", fields: { ...key, path: d.path, part, text: d.text.slice(part * 12_000, (part + 1) * 12_000) } }, null, this.#ttl);
+				for (const d of docs) for (const [part, piece] of textParts(d.text).entries()) await this.host.write({ type: "SourceFile", fields: { ...key, path: d.path, part, text: piece } }, null, this.#ttl);
 				for (const [part, paths] of indexPages(pack.index).entries()) await this.host.write({ type: "SourceIndex", fields: { ...key, sourceId: "docs", part, parts: 1, paths } as never }, null, this.#ttl);
 				sources.push({ ...key, sourceId: "docs", kind: "docs", name: "documents", files: pack.index.length, bytes: pack.index.reduce((n, [, size]) => n + size, 0), indexHash: indexHash(pack.index), ts: Date.now() });
 			}
@@ -982,6 +982,23 @@ export class ForumHub {
 		const pages = await this.host.readAll({ type: "SourceIndex", fields: { session: s.id, blockId, sourceId: "files", copy: src.copy } }, { limit: 2000 });
 		const index = pages.sort((a, b) => Number(a.fields.part) - Number(b.fields.part)).flatMap((e) => (e.fields as unknown as { paths: IndexEntry[] }).paths);
 		return { files: index.map((e) => ({ path: e[0], size: e[1], kind: e[2] ?? "text", readable: readable(e), ...(notes.get(e[0]) ? { note: notes.get(e[0])! } : {}) })) };
+	}
+	/** What a task's copy of the workspace holds, for a client to check against what it wrote: each file with its path and
+	 *  size in the folder; a file copied as text also with the length and SHA-256 of the copied text (UTF-8; the copy turns
+	 *  CRLF into LF and keeps a BOM, so it matches the file's bytes when those are UTF-8 with LF line ends), any other with
+	 *  its kind and its FILES version. Hashed when asked, from the parts the sources process wrote. */
+	async filesManifest(id: string, blockId: string): Promise<CopyManifest | null> {
+		const s = await this.session(id);
+		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
+		return copyManifest(this.host, s.id, blockId);
+	}
+	/** A task's pictures with every description written of them, oldest first (images.ts allNotes). */
+	async imageRecord(id: string, blockId: string): Promise<{ images: Array<Omit<TaskImage, "session" | "parts" | "blockId">>; notes: Array<Omit<ImageNote, "session" | "blockId">> }> {
+		const s = await this.session(id);
+		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
+		const images = (await imagesOf(this.host, s.id, blockId)).map(({ session: _s, parts: _p, blockId: _b, ...img }) => img);
+		const notes = (await allNotes(this.host, s.id, blockId)).map(({ session: _s, blockId: _b, ...n }) => n);
+		return { images, notes };
 	}
 	/** A picture of the linked folders as it is now, for the page: its bytes and media type (files.ts PICTURE_TYPES). */
 	async preview(id: string, path: string): Promise<{ type: string; bytes: Buffer }> {

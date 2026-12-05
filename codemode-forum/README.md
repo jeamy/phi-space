@@ -741,12 +741,20 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-05
 
+- **Long texts with emoji stay whole:** a source text longer than 12,000 characters was kept in parts cut at a fixed
+  length; an emoji or another character outside the basic plane that fell on a cut came back as two replacement
+  characters, for the models and for every reader of the copy. Texts are now cut between characters (workspace copies,
+  uploaded documents, the room's other documents). Copies taken before keep their parts.
+
 - **AI clients prepare a task completely:** a connected client creates a task with the room's linked workspace as its
   source (`workspace` on `forum_task_create`: the copy of the folders as they are then, refused while the room is not
   linked) and with criteria of its own (`criteria`), and adds pictures for the models to a task (new tool
   `forum_image_add`: a JPEG without metadata as base64, the limits of the page: 400 kB, 1568 pixels, 12 a task; sent
   again under the same ID it is one picture). `forum_room` names for each task the sources it took, with their number
-  of files, and the number of its pictures, so a client checks what arrived. A viewer's client and a read-only connection add nothing. The chat's
+  of files, and the number of its pictures, so a client checks what arrived. Two new reading tools show the details:
+  `forum_task_sources` lists every file of a task's workspace copy with its size and, for a file copied as text, the
+  SHA-256 of the copied text; `forum_task_images` lists a task's pictures with the SHA-256 of their bytes and every
+  description written of them, the model's first one beside a person's correction. A viewer's client and a read-only connection add nothing. The chat's
   model does not get the picture tool.
 
 ### 2026-12-04

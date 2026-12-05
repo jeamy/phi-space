@@ -27,6 +27,19 @@ export type SourceId = "docs" | "repo" | "files" | "room";
 export type IndexEntry = [path: string, size: number, kind?: string, version?: number];
 /** Whether a file of a pack has text to read: every file without a kind, and a PDF whose text was taken out (its kind
  *  then says "pdf, text of N pages"). */
+/** A text in parts of at most `size` UTF-16 units, as the space keeps it (an entry stays under 64 KiB whatever the
+ *  letters): never cut between the two halves of a character outside the BMP (an emoji, a mathematical letter), which
+ *  would come back as two replacement characters. An empty text has no parts. */
+export function textParts(text: string, size = 12_000): string[] {
+	const out: string[] = [];
+	for (let at = 0; at < text.length; ) {
+		let end = Math.min(at + size, text.length);
+		if (end < text.length && end - at > 1) { const c = text.charCodeAt(end - 1); if (c >= 0xd800 && c <= 0xdbff) end--; }
+		out.push(text.slice(at, end));
+		at = end;
+	}
+	return out;
+}
 export const readable = (e: IndexEntry) => !e[2] || e[2].startsWith("pdf, text");
 /** A pack as the calls see it: what files there are, and how one is read. */
 export type Pack = { index: IndexEntry[]; read: (path: string) => Promise<Buffer>;

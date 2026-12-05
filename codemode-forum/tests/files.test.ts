@@ -6,6 +6,7 @@
 // leaves nothing a reader sees.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -147,6 +148,56 @@ test("a revocation stops the next copy and leaves the taken one; unlinking says 
 	const s = await snapshot(srv.url, id);
 	assert.equal(s.link, null);
 	assert.ok(s.lines.some((l) => /unlinked the room from the workspace; tasks keep the copies they took/.test(l.text)));
+});
+
+test("the copy's manifest (forum_task_sources): each text file's SHA-256 equals that of the bytes written to spaces-files, across the copy's parts; CRLF and BOM as the copy keeps them", async (t) => {
+	const f = await filesService();
+	const srv = await startServer();
+	t.after(async () => { await srv.close(); await f.close(); });
+	await srv.stack.sources({ env: f.env });
+	const id = room("manifest"), agent = `room-${id}`;
+	await f.must({ op: "agent", id: agent });
+	await f.must({ op: "workspace", name: "batch" });
+	await f.must({ op: "workspace", name: "out" });
+	// a dossier longer than one part of the copy (12 000 characters) with a character of three bytes on each side of the cut
+	const long = Buffer.from(`${"a".repeat(11_999)}€€${"b".repeat(3000)}\n`, "utf8");
+	const files: Record<string, Buffer> = {
+		"batch-1/index.md": Buffer.from("# Batch 1\n\n- s-01.md\n", "utf8"),
+		"batch-1/s-01.md": long,
+		// a character outside the BMP (two UTF-16 units) across the cut: the copy cuts strings, not bytes
+		"batch-1/s-02.md": Buffer.from(`${"a".repeat(11_999)}😀𝑃${"c".repeat(100)}\n`, "utf8"),
+		"batch-1/crlf.md": Buffer.from("line one\r\nline two\r\n", "utf8"),
+		"batch-1/bom.md": Buffer.from("\ufeff# With a BOM\n", "utf8"),
+		"batch-1/sheet.jpg": JPEG,
+	};
+	for (const [path, bytes] of Object.entries(files)) await f.must({ op: "write", ws: "batch", path, base64: bytes.toString("base64") });
+	await f.must({ op: "grant", ws: "batch", path: ".", relation: "viewer", agent });
+	await f.must({ op: "grant", ws: "out", path: ".", relation: "editor", agent });
+	await until("the sources process to offer spaces-files", async () => (await getJson(srv.url, `/api/rooms/${id}/link`)).files);
+	assert.equal((await post(srv.url, `/api/rooms/${id}/link`, { action: "link", read: { workspace: "batch" }, project: { workspace: "out" } })).status, 200);
+	assert.equal((await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF, files: true })).status, 200);
+	const block = (await snapshot(srv.url, id)).blocks[0]!;
+
+	const { copyManifest } = await import("../server/files.ts");
+	const m = (await copyManifest(srv.stack.space, id, block.blockId))!;
+	assert.ok(m && /^c[0-9a-f]{12}$/.test(m.copy), JSON.stringify(m));
+	const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+	const got = new Map(m.files.map((x) => [x.path, x]));
+	assert.deepEqual([...got.keys()].sort(), Object.keys(files).map((p) => `reference/${p}`).sort());
+	for (const p of ["batch-1/index.md", "batch-1/s-01.md", "batch-1/s-02.md", "batch-1/bom.md"]) {
+		const x = got.get(`reference/${p}`)!;
+		assert.deepEqual([x.text, x.size, x.textBytes, x.sha256], [true, files[p]!.length, files[p]!.length, sha(files[p]!)], p);
+	}
+	// CRLF arrives as LF: the hash is the copied text's, so a client writes LF to have it equal the file's
+	const crlf = got.get("reference/batch-1/crlf.md")!;
+	assert.deepEqual([crlf.size, crlf.textBytes, crlf.sha256], [files["batch-1/crlf.md"]!.length, 18, sha(Buffer.from("line one\nline two\n"))]);
+	const jpg = got.get("reference/batch-1/sheet.jpg")!;
+	assert.deepEqual([jpg.text, jpg.size, jpg.kind, jpg.sha256], [false, JPEG.length, "jpeg", undefined]);
+	assert.equal(typeof jpg.version, "number");
+	// a task without a copy has none
+	assert.equal((await post(srv.url, `/api/rooms/${id}/task`, { brief: BRIEF })).status, 200);
+	const plain = (await snapshot(srv.url, id)).blocks[1]!;
+	assert.equal(await copyManifest(srv.stack.space, id, plain.blockId), null);
 });
 
 test("a sources process killed with a copy taken: another one copies again, and nothing of the first attempt is read", async (t) => {

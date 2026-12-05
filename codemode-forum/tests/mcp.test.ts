@@ -209,6 +209,23 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		// the room tells the client what a task holds, so it can check before it clears what it sent
 		const held = (await tool(c, t, "forum_room", { room: "sky" })).data.tasks.find((x: any) => x.task === crit.data.task);
 		assert.deepEqual([held.sources, held.pictures], [[], 1]);
+		// the record of the pictures: the hash of the bytes sent, and every description, the first beside a correction
+		const sha = createHash("sha256").update(jpeg(1568, 900)).digest("hex");
+		const rec0 = await tool(c, t, "forum_task_images", { room: "sky", task: crit.data.task });
+		assert.equal(rec0.error, null, rec0.body);
+		assert.deepEqual(rec0.data.images.map((x: any) => [x.imageId, x.name, x.width, x.height, x.bytes, x.sha256]), [["plot-c01-c02", "c01-c02.jpg", 1568, 900, jpeg(1568, 900).length, sha]]);
+		assert.deepEqual(rec0.data.notes, []);
+		for (const text of ["Two phase folds, both with a flat bottom.", "Two phase folds; the second has a V-shaped dip."]) {
+			const n = await nora.b.post(`/api/rooms/sky/images/${crit.data.task}/plot-c01-c02/note`, { text });
+			assert.equal(n.status, 200, n.body);
+		}
+		const rec = (await tool(c, t, "forum_task_images", { room: "sky", task: crit.data.task })).data;
+		assert.deepEqual(rec.notes.map((n: any) => [n.imageId, n.text]), [["plot-c01-c02", "Two phase folds, both with a flat bottom."], ["plot-c01-c02", "Two phase folds; the second has a V-shaped dip."]]);
+		assert.ok(rec.notes[0].ts <= rec.notes[1].ts);
+		assert.match((await tool(c, t, "forum_task_images", { room: "sky", task: "nosuchtask" })).error ?? "", /Unknown plan task/);
+		// a task without a copy of a workspace says so
+		assert.deepEqual((await tool(c, t, "forum_task_sources", { room: "sky", task: crit.data.task })).data, { task: crit.data.task, copy: null, files: [], total: 0 });
+		assert.match((await tool(c, t, "forum_task_sources", { room: "sky", task: "nosuchtask" })).error ?? "", /Unknown plan task/, "a wrong id is not a task without a copy");
 		assert.match((await tool(c, t, "forum_image_add", { ...pic, imageId: "plot-with-exif", data: jpeg(800, 600, { exif: true }).toString("base64") })).error ?? "", /metadata/);
 		assert.match((await tool(c, t, "forum_image_add", { ...pic, imageId: "plot-nowhere", task: "nosuchtask" })).error ?? "", /Unknown plan task/);
 		// runs are paid by her own access, which she has not added
@@ -219,6 +236,10 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		const ot = o.tokens!.access_token;
 		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 3);
 		assert.match((await tool(c, ot, "forum_image_add", { room: "sky", task: first, imageId: "plot-viewer", name: "v.jpg", data: jpeg(800, 600).toString("base64") })).error ?? "", /role in this room does not allow/);
+		// a viewer reads the record of a task's pictures and its copy; in someone else's room there is none
+		assert.equal((await tool(c, ot, "forum_task_images", { room: "sky", task: crit.data.task })).data.notes.length, 2);
+		assert.equal((await tool(c, ot, "forum_task_sources", { room: "sky", task: crit.data.task })).data.copy, null);
+		for (const name of ["forum_task_images", "forum_task_sources"]) assert.match((await tool(c, ot, name, { room: "ida-own", task: first })).error ?? "", /no such room/, name);
 		assert.match((await tool(c, ot, "forum_task_create", { room: "sky", brief: "A plan of the viewer's." })).error ?? "", /role in this room does not allow/);
 		assert.match((await tool(c, ot, "forum_run_stop", { room: "sky" })).error ?? "", /role in this room does not allow/);
 

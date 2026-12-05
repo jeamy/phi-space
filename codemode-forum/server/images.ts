@@ -70,6 +70,10 @@ export async function notesOf(space: SpaceLike, session: string, blockId: string
 	}
 	return out;
 }
+/** Every description of a task's pictures, oldest first: the model's first one stays beside a person's correction. */
+export async function allNotes(space: SpaceLike, session: string, blockId: string): Promise<ImageNote[]> {
+	return (await space.readAll({ type: "ImageNote", fields: { session, blockId } }, { limit: 400 })).map((e) => e.fields as unknown as ImageNote).sort((a, b) => a.ts - b.ts || a.imageId.localeCompare(b.imageId));
+}
 /** The pictures of a task with their descriptions, for the page and the prompts. */
 export async function imageViews(space: SpaceLike, session: string, blockId: string): Promise<ImageView[]> {
 	const notes = await notesOf(space, session, blockId);

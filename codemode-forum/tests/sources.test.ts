@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mayRead, parseReads, READING, type ReadStep } from "../server/calls.ts";
 import type { Snapshot } from "../server/hub.ts";
-import { checkDocs, denied, docsPack, gitPack, listDir, readLines, reposOf, resolveCommit, safePath, search, SOURCE_LIMITS, type PlanSource } from "../server/sources.ts";
+import { checkDocs, denied, docsPack, gitPack, listDir, readLines, reposOf, resolveCommit, safePath, search, SOURCE_LIMITS, textParts, type PlanSource } from "../server/sources.ts";
 import { startServer, startStack } from "./stack.ts";
 
 const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
@@ -270,4 +270,21 @@ test("an agent that dies between two steps of its reading: the next one goes on 
 	assert.equal(steps.length, 4);
 	assert.equal(s.run!.usage.tokens, 300 + 450 + 200 + 400 + 3 * (200 + 1000));
 	for (const type of ["LlmResult", "SourceRequest", "SourceResult", "WorkItem"]) assert.equal(await stack.space.count({ type, fields: { session: id } }), 0, type);
+});
+
+test("a text in parts: at most the size each, joined it is the text, never cut inside a character outside the BMP", () => {
+	assert.deepEqual(textParts(""), []);
+	assert.deepEqual(textParts("abc", 2), ["ab", "c"]);
+	// the emoji's two halves would fall on both sides of the cut: the part before ends earlier
+	const t = `${"a".repeat(11_999)}😀𝑃${"c".repeat(100)}`;
+	const parts = textParts(t);
+	assert.deepEqual(parts.map((p) => p.length), [11_999, 104]);
+	assert.equal(parts.join(""), t);
+	for (const p of parts) assert.equal(Buffer.from(p, "utf8").toString("utf8"), p, "each part survives UTF-8 on its own");
+	// a character of the BMP at the cut is not moved
+	assert.deepEqual(textParts(`${"a".repeat(11_999)}€€`).map((p) => p.length), [12_000, 1]);
+	// a long text of such characters only: every part ends on a whole character
+	const emoji = "😀".repeat(20_000);
+	assert.equal(textParts(emoji).join(""), emoji);
+	assert.ok(textParts(emoji).every((p) => p.length <= 12_000 && !/[\ud800-\udbff]$/.test(p)));
 });

@@ -28,7 +28,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
 import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
-import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
+import { answer, denied, docsPack, gitPack, indexHash, reposOf, resolveCommit, textParts, type IndexEntry, type Pack, type PlanSource, type SourceCall, type SourceId } from "./sources.ts";
 import { agentOf, fileNotes, freeName, kindOf, pictureKind, PICTURE_TYPES, PREVIEW_BYTES, workspacePath, type PreviewAnswer, UPLOAD, type UploadAnswer, type SaveAnswer, type ConflictAnswer, type PlanSave, type UploadDone, folderName, walkFolders, walkedIndex, type CheckAnswer, type FilesRequest, type FilesResult, type RoomLink, type SnapshotAnswer } from "./files.ts";
 import { FilesAgentClient, FilesError } from "./files-client.ts";
 import { netTarget, netTransport, type FilesTransport } from "./files-net.ts";
@@ -303,8 +303,8 @@ export async function startSourceHost(o: { space?: string; parallel?: number } =
 			await space.write({ type, fields: { ...at, ...fields } as never }, null, req.ttl);
 		};
 		let wrote = 0;
-		for (const f of walked) if (f.text !== undefined) for (let part = 0; part === 0 || part * 12_000 < f.text.length; part++) {
-			await put("SourceFile", { path: f.path, part, text: f.text.slice(part * 12_000, (part + 1) * 12_000) });
+		for (const f of walked) if (f.text !== undefined) for (const [part, text] of (f.text ? textParts(f.text) : [""]).entries()) {
+			await put("SourceFile", { path: f.path, part, text });
 			if (++wrote === 1) await holdBeforeAnswer("FORUM_TEST_FILES_PAUSE");
 		}
 		const index = walkedIndex(walked), pages = indexPages(index);
