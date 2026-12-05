@@ -1,9 +1,9 @@
-// How much persons may store (docs/forum-byo-keys-plan-2026-11-29.en.md, section 2.4). The Space holds 64 MiB of entries
-// for everyone (the core's maxSpaceBytes, which neither space server raises), so with open registration there are two
-// limits, for rooms whose owner is not an administrator:
+// How much persons may store (docs/forum-byo-keys-plan-2026-11-29.en.md, section 2.4). The Space's entries hold
+// FORUM_MAX_SPACE_MIB together for everyone (default 256; both space servers set it, spaceBytes), so with open
+// registration there are two limits, for rooms whose owner is not an administrator:
 //
 //   FORUM_OWN_STORE_MIB   what all rooms of one owner hold together (8), whoever wrote it, runs included
-//   FORUM_OWN_SPACE_MIB   once the whole Space holds this much (44), these rooms take nothing more: any number of
+//   FORUM_OWN_SPACE_MIB   once the whole Space holds this much (11/16 of FORUM_MAX_SPACE_MIB), these rooms take nothing more: any number of
 //                         accounts leaves the rest to the administrators' rooms
 //
 // What is stored is measured, as it lies in the Space (sealed in an encrypted room), not booked: what lapses or is
@@ -16,8 +16,18 @@ import { rawSpace } from "./sealed-space.ts";
 
 const MiB = 1024 * 1024;
 const mib = (name: string, dflt: number) => { const n = Number(process.env[name] || dflt); return Math.round((Number.isFinite(n) && n > 0 ? n : dflt) * MiB); };
+
+/** How many MiB the entries of the space hold together (FORUM_MAX_SPACE_MIB, default 256; the core's default is 64).
+ *  The entries of a loaded space are in the space process's memory, and a restart reads them all again. */
+export function spaceBytes(env: Readonly<Record<string, string | undefined>> = process.env): number {
+	const raw = env.FORUM_MAX_SPACE_MIB?.trim(), value = raw ? Number(raw) : 256;
+	if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(value * MiB)) throw new Error("FORUM_MAX_SPACE_MIB must be a positive safe integer in MiB");
+	return value * MiB;
+}
 export const ownStoreBytes = () => mib("FORUM_OWN_STORE_MIB", 8);
-export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", 44);
+/** By default 11/16 of the entries' limit (44 MiB of the core's 64, 176 of the default 256): the rest is the
+ *  administrators'. The web process reads FORUM_MAX_SPACE_MIB as the space process does; both have the same default. */
+export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", Math.floor((spaceBytes() / MiB) * 11 / 16));
 
 const PASSING = new Set(["UploadPart", "PreviewPart", "PdfPart"]);
 

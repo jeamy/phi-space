@@ -123,11 +123,12 @@ agents and places of their own (`server/places.ts`):
 ### 2.4 Storage (2026-11-30)
 
 An earlier version of section 2.3 named `FORUM_MAX_CLAIM_MIB` as the capacity all rooms share. That is wrong: it bounds
-the claims. The entries have the core's default of **64 MiB** (`maxSpaceBytes`), which neither space server raises. One
+the claims. The entries had the core's default of **64 MiB** (`maxSpaceBytes`); since 2026-12-05 both space servers set
+`FORUM_MAX_SPACE_MIB` (default 256), and the shares below follow it. One
 account with pictures could have filled it. So for rooms whose owner is not an administrator (`server/storage.ts`):
 
 - **An owner's rooms** hold `FORUM_OWN_STORE_MIB` (8) together. Everything in them counts, whoever wrote it, runs included.
-- **The whole Space:** once it holds `FORUM_OWN_SPACE_MIB` (44), these rooms take nothing more. A limit per account
+- **The whole Space:** once it holds `FORUM_OWN_SPACE_MIB` (44 then; 11/16 of the entries' limit since 2026-12-05), these rooms take nothing more. A limit per account
   alone would not help, since anyone can make several. The rest is left to the administrators' rooms.
 - **Measured, not booked:** the bytes as they lie in the Space, sealed ones included. `readAll` and `stats` leave no
   claim. A measure is used for a minute, with what was admitted since at its largest; a refusal measures again after
