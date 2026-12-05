@@ -12,6 +12,7 @@
 // added to it. Files on their way to or from spaces-files are not counted: they go within the hour, and only a room
 // linked to a workspace has any.
 import type { SpaceLike } from "phi-spaces";
+import { roomBlobBytes } from "./blobs.ts";
 import { rawSpace } from "./sealed-space.ts";
 
 const MiB = 1024 * 1024;
@@ -31,13 +32,16 @@ export const ownSpaceBytes = () => mib("FORUM_OWN_SPACE_MIB", Math.floor((spaceB
 
 const PASSING = new Set(["UploadPart", "PreviewPart", "PdfPart"]);
 
-/** The bytes all rooms of `owner` hold, and their chats, as the Space counts them (the JSON of each entry's fields). */
+/** The bytes all rooms of `owner` hold, and their chats, as the Space counts them (the JSON of each entry's fields),
+ *  and their pictures' files on the disk. */
 export async function storedBy(space: SpaceLike, owner: string): Promise<number> {
 	const raw = rawSpace(space);
 	let bytes = 0;
 	for (const a of await raw.readAll({ type: "RoomAccess", fields: { owner } })) {
 		const session = (a.fields as { session: string }).session;
 		for (const e of await raw.readAll({ fields: { session } })) if (!PASSING.has(e.type)) bytes += Buffer.byteLength(JSON.stringify(e.fields));
+		// its pictures' files outside the space (blobs.ts) count as well
+		bytes += await roomBlobBytes(session);
 	}
 	// the person's chats with a model (chat.ts) count as well
 	for (const type of ["ForumChat", "ChatTurn"]) for (const e of await raw.readAll({ type, fields: { owner } })) bytes += Buffer.byteLength(JSON.stringify(e.fields));

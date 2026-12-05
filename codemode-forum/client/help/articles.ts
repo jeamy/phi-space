@@ -2085,7 +2085,7 @@ The owner of the folders revokes the access in spaces-files whenever they want. 
 		body: {
 			de: `## Überblick {#overview}
 
-Der Inhalt eines verschlüsselten Raums liegt im Speicher des Forums und in seinen Sicherungen nur verschlüsselt: Aufträge, Material, jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder, die Antworten der Modelle. Den Schlüssel des Raums haben nur seine Mitglieder, jedes für sich mit seinem Raum-Passwort verschlossen.
+Der Inhalt eines verschlüsselten Raums liegt im Speicher des Forums, in den Bilddateien neben ihm und in den Sicherungen nur verschlüsselt: Aufträge, Material, jede Fassung des Dokuments, Nachrichten, Einwände, Abstimmungen, Bilder, die Antworten der Modelle. Den Schlüssel des Raums haben nur seine Mitglieder, jedes für sich mit seinem Raum-Passwort verschlossen.
 
 ## Das Raum-Passwort {#password}
 
@@ -2102,6 +2102,7 @@ Ein verschlüsselter Raum ist geschlossen, bis ein Mitglied ihn mit seinem Raum-
 ## Was lesbar bleibt {#readable}
 
 - Der Name des Raums, wer darin ist, wann etwas geschah, und was ein Lauf verbraucht hat.
+- Wie viele Bilder eine Aufgabe hat und wie groß jedes ist: Ihre Dateien liegen verschlüsselt, aber mit ihrer Größe, neben dem Speicher.
 - Was die Modelle lesen, geht wie in jedem Raum an ihre Anbieter.
 - Solange der Raum offen ist, kann der Server ihn lesen.
 - Läuft darin ein [Python-Programm](help.topic.scripts#python), sieht dessen Container während des Laufs das Programm, die Dateien, die es liest, seine Ausgabe und sein Ergebnis im Klartext. Den Schlüssel des Raums bekommt er nicht. Im Speicher des Forums sind Programm, Ausgabe und Ergebnis verschlüsselt. Lesbar ist dort, in welchem Raum ein Programm läuft oder lief, und getrennt davon, wer Python benutzt. Aus den Zeiten lässt sich oft beides zusammenbringen.
@@ -2111,7 +2112,7 @@ Ein verschlüsselter Raum ist geschlossen, bis ein Mitglied ihn mit seinem Raum-
 Niemand kann ein vergessenes Raum-Passwort wiederherstellen, auch der Betrieb nicht. Legst du ein neues fest, bekommst du die Schlüssel deiner Räume wieder, sobald ein anderes Mitglied sie öffnet. Vergessen es alle Mitglieder eines Raums, ist sein Inhalt verloren.`,
 			en: `## Overview {#overview}
 
-The contents of an encrypted room lie in the forum's store and in its backups only encrypted: briefs, material, every version of the document, messages, objections, ballots, pictures, the models' answers. Only its members have the room's key, each sealed with their own room password.
+The contents of an encrypted room lie in the forum's store, in the picture files beside it and in the backups only encrypted: briefs, material, every version of the document, messages, objections, ballots, pictures, the models' answers. Only its members have the room's key, each sealed with their own room password.
 
 ## The room password {#password}
 
@@ -2128,6 +2129,7 @@ An encrypted room is closed until a member opens it with their room password. Th
 ## What stays readable {#readable}
 
 - The room's name, who is in it, when something happened, and what a run used.
+- How many pictures a task has and how large each is: their files lie encrypted, but with their size, beside the store.
 - What the models read goes to their providers, as in every room.
 - While the room is open, the server can read it.
 - When a [Python program](help.topic.scripts#python) runs in it, its container sees the program, the files it reads, its output and its result in plain text during the run. It does not get the room's key. In the forum's store, the program, its output and its result are encrypted. Readable there is in which room a program runs or ran and, apart from that, who uses Python. From the times, the two can often be put together.

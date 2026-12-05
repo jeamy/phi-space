@@ -22,6 +22,7 @@ import { upgradeWebSocket } from "phi-spaces/ws";
 import { Auth, SESSION_COOKIE, clear, cookie, cookieOf as cookieIn, loginConfig, page, type LoginConfig, type Who } from "./auth.ts";
 import { people } from "./people.ts";
 import { askGithub, beginGithub, finishGithub, GITHUB_COOKIE, githubState, START_MS } from "./github.ts";
+import { blobDir, checkBlobDir, sweepBlobs } from "./blobs.ts";
 import { ForumHub } from "./hub.ts";
 import { accessOf, createRoom, enterRoom, MAX_ROOMS, may, roleIn, roomsOf, setRole } from "./rooms.ts";
 import { FILES_CALLBACK, FILES_CLIENT_DOC, FILES_CONNECT, FILES_COOKIE, filesLink, filesUrlFromEnv } from "./files-link.ts";
@@ -126,6 +127,8 @@ export function embedOriginsFromEnv(env: Record<string, string | undefined> = pr
 /** `mcp`: AI clients over MCP (default FORUM_MCP from the environment; only with a sign-in; mcp.ts). */
 export async function startServer(o: { port?: number; bind?: string; space?: string; useNext?: boolean; dev?: boolean; login?: LoginConfig | null; mcp?: ForumMcpSetup | null; /** the chat's link to FILES (default FORUM_FILES_URL; tests: its network and FORUM's public origin) */ files?: { url: string; origin?: string; fetch?: typeof fetch } | null; /** who may frame /embed/chat (default FORUM_EMBED_ORIGINS) */ embedOrigins?: string[]; /** the sign-in's clock (tests) */ now?: () => number; /** PEM files; null: plain HTTP whatever the environment says */ tls?: { cert: string; key: string } | null } = {}) {
 	const login = o.login === undefined ? loginConfig() : o.login;
+	// the pictures' folder (blobs.ts), when set: it must take a file before the page takes a picture
+	await checkBlobDir();
 	const conn = connectSpace(o.space);
 	const hub = new ForumHub(conn.space);
 	const auth = login ? new Auth(login, conn.space, o.now) : null;
@@ -146,6 +149,9 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	// a run is active (a ForumRun an agent holds counts as one)
 	const keeper = auth ? new RoomKeeper(conn.space, async (room) => hub.watching(room) || !!(await readExisting(conn.space, { type: "ForumRun", fields: { session: room } }).catch(() => true))) : null;
 
+	// the pictures' files no entry names, and plain ones beside sealed entries (blobs.ts), every hour
+	const sweep = blobDir() ? setInterval(() => void sweepBlobs(conn.space).then((r) => { if (r.removed.length) console.log(`[forum] pictures: ${r.removed.length} files removed`); }, (e) => console.error("[forum] pictures sweep", (e as Error).message)), Number(process.env.FORUM_BLOB_SWEEP_MS || 3600_000)) : null;
+	sweep?.unref?.();
 	let nextHandler: ((req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>) | null = null;
 	let nextUpgrade: ((req: http.IncomingMessage, socket: any, head: Buffer) => void) | null = null;
 	if (o.useNext) {
@@ -688,7 +694,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const actual = typeof addr === "object" && addr ? addr.port : port;
 	return {
 		url: `${tlsCert ? "https" : "http"}://127.0.0.1:${actual}`, port: actual, hub,
-		async close() { files?.close(); await keeper?.stop(); await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
+		async close() { if (sweep) clearInterval(sweep); files?.close(); await keeper?.stop(); await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
 	};
 }
 

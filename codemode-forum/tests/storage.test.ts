@@ -12,6 +12,7 @@ import { FATAL_LLM } from "../server/limits.ts";
 import { createRoom } from "../server/rooms.ts";
 import { rawSpace } from "../server/sealed-space.ts";
 import { addsAtMost, OWNER_FULL, ownSpaceBytes, ownStoreBytes, SPACE_FULL, Storage, storedBy } from "../server/storage.ts";
+import { blobDir, roomBlobBytes } from "../server/blobs.ts";
 import { readExisting, StillHeld } from "../server/space.ts";
 import { startServer, startStack } from "./stack.ts";
 import { startDevIdp } from "./support/dev-idp.ts";
@@ -94,7 +95,12 @@ test("pictures added and removed leave neither entries nor their bytes in the sp
 		const before = await at();
 		await addImage(space, 600_000, { ...o, imageId: "picture-0" });
 		const stored = (await at()).entries - before.entries;
-		assert.ok(stored > bytes.length * 1.3 && stored <= addsAtMost(bytes.length), `${stored} of ${addsAtMost(bytes.length)}`);
+		// in a file outside the space (FORUM_BLOB_DIR, blobs.ts) only its entry is in the space; else its parts as well
+		if (blobDir()) {
+			assert.ok(stored < 2000, `${stored} bytes in the space for a picture kept in a file`);
+			// sealed (an encrypted room, the test mode FORUM_TEST_ENCRYPT): "FB1", the IV and the tag besides
+			assert.equal(await roomBlobBytes("pics"), bytes.length + (process.env.FORUM_TEST_ENCRYPT === "1" ? 31 : 0), "the room's files hold the picture");
+		} else assert.ok(stored > bytes.length * 1.3 && stored <= addsAtMost(bytes.length), `${stored} of ${addsAtMost(bytes.length)}`);
 		for (let i = 0; i < 3; i++) {
 			assert.equal(await removeImage(space, "pics", "b1", `picture-${i}`), true);
 			for (const type of ["ImagePart", "TaskImage", "ImageNote"]) assert.equal(await space.count({ type, fields: { session: "pics" } }), 0, type);
@@ -102,6 +108,8 @@ test("pictures added and removed leave neither entries nor their bytes in the sp
 		}
 		// about 2 MB went through; taken, the 1.6 MB removed would lie in the claims for a day
 		assert.ok((await at()).claims - before.claims < 150_000, String((await at()).claims - before.claims));
+		// removed pictures leave no file: only the last one's
+		assert.equal(await roomBlobBytes("pics"), blobDir() ? bytes.length + (process.env.FORUM_TEST_ENCRYPT === "1" ? 31 : 0) : 0);
 	} finally { await stack.close(); }
 });
 

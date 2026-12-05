@@ -1,5 +1,8 @@
 // Preloaded by `npm test`: keeps a developer's local .env (space, host name, model switch, limits) out of the tests.
 // server/env.ts never overrides variables that are already set, so empty values here win.
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 process.env.FORUM_SPACE = ""; // tests/stack.ts starts a space of its own for every test
 process.env.FORUM_LISTEN = "";
 process.env.FORUM_SQLITE = "";
@@ -32,3 +35,9 @@ process.env.FORUM_AUTH_SEED = ""; // never the developer's pi login
 process.env.FORUM_PROVIDER_MODULE = "";
 for (const k of ["", "_WORKER", "_PER_DAY", "_PER_PERSON_DAY", "_WAITING", "_WAIT_S", "_PROBE_MS"]) process.env[`FORUM_PYTHON${k}`] = ""; // Python is off (tests/python-flow.test.ts sets its own)
 process.env.FORUM_ROOM_OPEN_S = ""; process.env.FORUM_GRANT_CACHE_MS = ""; process.env.FORUM_ROOM_SWEEP_MS = ""; process.env.FORUM_MAX_LOG_KIB = ""; process.env.FORUM_CHECK_FRESH_S = ""; process.env.FORUM_CLAIM_RESULT_S = ""; // encrypted rooms (tests/rooms-crypt.test.ts sets its own)
+// pictures in files (blobs.ts): a folder of this test process, shared by the web part and the model processes it starts
+// (tests/images.test.ts also runs without it: the pictures in the space, as before FORUM_BLOB_DIR)
+if (process.env.FORUM_TEST_BLOBS !== "space") {
+	process.env.FORUM_BLOB_DIR = mkdtempSync(join(tmpdir(), "forum-blobs-"));
+} else process.env.FORUM_BLOB_DIR = "";
+process.env.FORUM_BLOB_MAX_MIB = ""; process.env.FORUM_BLOB_GRACE_H = ""; process.env.FORUM_BLOB_SWEEP_MS = "";

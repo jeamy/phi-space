@@ -741,6 +741,17 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-05
 
+- **Pictures outside the space:** a task's pictures are kept as files (`FORUM_BLOB_DIR`, `server/blobs.ts`; in Docker the
+  volume `forum-blobs` of the web and model containers on big), the space keeps only their entries with the SHA-256.
+  In an encrypted room a picture's file is sealed with the room's key; a room encrypted later has its pictures' files
+  sealed with its entries and the plain ones removed. Every read checks the hash, so a damaged or swapped file shows
+  as a missing picture. A picture's file counts for its owner's storage as before, and all pictures together hold at
+  most `FORUM_BLOB_MAX_MIB` (4096). Files no entry names are removed after `FORUM_BLOB_GRACE_H` (72) hours. Pictures
+  added before stay in the space and are read from there. *Operators:* recreate web and model with the new compose
+  file (the volume is new); the daily backup on big now also packs the pictures (`forum-blobs-….tar.gz`) and sends
+  them to nano, the restore is in `deploy/forum-backup.sh`. Readable on the disk of an encrypted room: how many
+  pictures a task has and their sizes (help: "What stays readable").
+
 - **More room for everyone:** the space's entries hold 256 MiB together instead of the core's 64 (`FORUM_MAX_SPACE_MIB`,
   set by both space servers; the document derives from claims, entries and 256 MiB besides unless `FORUM_MAX_DOC_MIB`
   names it, and a document too small for them is refused at the start). Rooms of persons who are not administrators

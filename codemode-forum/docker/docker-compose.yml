@@ -73,6 +73,10 @@ x-forum-env: &forum-env
   FORUM_MAX_DOC_MIB:
   FORUM_MAX_LOG_KIB:
   FORUM_MAX_SPACE_MIB:
+  FORUM_BLOB_DIR:
+  FORUM_BLOB_MAX_MIB:
+  FORUM_BLOB_GRACE_H:
+  FORUM_BLOB_SWEEP_MS:
   FORUM_MCP:
   FORUM_MCP_CLIENTS:
   FORUM_MCP_MAX_CAP_USD:
@@ -354,6 +358,10 @@ services:
       FORUM_ADMIN_PASSWORD: "${FORUM_ADMIN_PASSWORD:-}"
       FORUM_OIDC_CLIENT_SECRET:
       FORUM_MCP_SECRET:
+      # the tasks' pictures outside the space (server/blobs.ts), shared with the model process
+      FORUM_BLOB_DIR: /blobs
+    volumes:
+      - forum-blobs:/blobs
     ports:
       # loopback by default, for a reverse proxy in front
       - "${HOST_BIND:-127.0.0.1}:${PORT:-4100}:4100"
@@ -394,10 +402,13 @@ services:
       # the credentials of the page's logins, in a volume of their own (server/llm.ts); filled once from the pi CLI login
       # below while the file does not exist
       FORUM_AUTH_FILE: /auth/credentials.json
+      # the tasks' pictures, which the calls attach (server/blobs.ts); written by the web process
+      FORUM_BLOB_DIR: /blobs
     volumes:
       # the only process with model credentials: the host's pi CLI login (or API keys in .env); PI_AUTH_DIR= skips it
       - "${PI_AUTH_DIR:-${HOME}/.pi/agent}:/home/node/.pi/agent:ro"
       - forum-auth:/auth
+      - forum-blobs:/blobs
 
   sources:
     <<: *big
@@ -473,3 +484,5 @@ volumes:
   forum-python: {}
   forum-files-key: {}
   forum-github: {}
+  # the tasks' pictures (web and model, both on big; FORUM_BLOB_DIR)
+  forum-blobs: {}

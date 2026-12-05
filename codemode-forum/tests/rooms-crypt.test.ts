@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import http from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,8 @@ import { startServer as startWeb } from "../server/index.ts";
 import { newKey, openRoomKey, toB64, unlock, type Box, type KeyBackup } from "../client/lib/roomcrypto.ts";
 import { RoomKeeper } from "../server/room-keys.ts";
 import { roomCheck } from "../server/sealed-space.ts";
+import { blobDir, roomFolder } from "../server/blobs.ts";
+import { jpeg } from "./fakes.ts";
 import { compactStore, residue } from "../server/compact-store.ts";
 import { startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
@@ -227,6 +230,39 @@ test("phase D: a room with a task and a finished run is encrypted later: its ent
 	const key = toB64(await roomKeyFrom(b, lea.id, lea.backup, PW.lea, r));
 	assert.equal((await b.post(`/api/rooms/${r}/unlock`, { key })).status, 200);
 	assert.deepEqual((await b.request("GET", `/api/rooms/${r}`)).json.blocks[0], done.blocks[0]);
+});
+
+test("a room with a picture in a file is encrypted later: the file is sealed and its plain one removed, the page shows the picture, a closed room's picture is not served", { skip }, async (t) => {
+	const dir = blobDir();
+	if (!dir) return t.skip("pictures are kept in the space (FORUM_TEST_BLOBS=space)");
+	const srv = await web();
+	t.after(() => srv.close());
+	const lea = await person(srv.url, "lea");
+	const r = room("gallery");
+	assert.equal((await lea.b.post("/api/rooms", { room: r })).status, 200);
+	const task = await lea.b.post(`/api/rooms/${r}/task`, { brief: SECRET });
+	assert.equal(task.status, 200, task.body);
+	const block = task.json.blockId as string, bytes = jpeg(1200, 800, { fill: 20_000 });
+	const up = await new Promise<{ status: number; body: string }>((ok, fail) => {
+		const req = http.request(new URL(`/api/rooms/${r}/images/${block}?id=picture-crypt&name=chart.jpg`, srv.url), { method: "POST", headers: { origin: ORIGIN, "x-forum-csrf": lea.b.csrf, "content-type": "image/jpeg", cookie: [...lea.b.jar].map(([k, v]) => `${k}=${v}`).join("; ") } }, (res) => { let body = ""; res.on("data", (c) => (body += c)); res.on("end", () => ok({ status: res.statusCode ?? 0, body })); });
+		req.on("error", fail); req.end(bytes);
+	});
+	assert.equal(up.status, 200, up.body);
+	const file = (kind: string) => join(dir, roomFolder(r), block, `picture-crypt.${kind}`);
+	assert.ok((await readFile(file("plain"))).equals(bytes), "plain while the room is not encrypted");
+	const enc = await lea.b.post(`/api/rooms/${r}/encrypt`, {});
+	assert.equal(enc.status, 200, enc.body);
+	await assert.rejects(readFile(file("plain")), /ENOENT/, "the plain file is gone");
+	const sealed = await readFile(file("sealed"));
+	assert.equal(sealed.indexOf(bytes.subarray(0, 64)), -1, "nothing of the JPEG in the sealed file");
+	const shown = await lea.b.request("GET", `/api/rooms/${r}/images/${block}/picture-crypt`);
+	assert.equal(shown.status, 200);
+	// the page's bytes are the JPEG (read raw: the Browser keeps text)
+	const raw = await new Promise<Buffer>((ok, fail) => { http.get(new URL(`/api/rooms/${r}/images/${block}/picture-crypt`, srv.url), { headers: { origin: ORIGIN, cookie: [...lea.b.jar].map(([k, v]) => `${k}=${v}`).join("; ") } }, (res) => { const c: Buffer[] = []; res.on("data", (d) => c.push(d)); res.on("end", () => ok(Buffer.concat(c))); }).on("error", fail); });
+	assert.ok(raw.equals(bytes), "the page serves the picture from the sealed file");
+	// closed: no key in the web process, no picture
+	assert.equal((await lea.b.post(`/api/rooms/${r}/lock`, {})).status, 200);
+	assert.notEqual((await lea.b.request("GET", `/api/rooms/${r}/images/${block}/picture-crypt`)).status, 200);
 });
 
 /** A keeper of its own on the stack's space: its sweeps are called by the test, its first writes of a grant wait for

@@ -19,6 +19,7 @@ import { boxRoomKey, type Box, type KeyBackup } from "../client/lib/roomcrypto.t
 import { Granter } from "./room-grants.ts";
 import { accessOf } from "./rooms.ts";
 import { holdRoomKey, PLAIN, rawSpace, roomCheck } from "./sealed-space.ts";
+import { dropPlain, sealPlainBlob } from "./blobs.ts";
 import { entryLeaseMs, readExisting, takeAll, takeExisting } from "./space.ts";
 
 export type UserKey = KeyBackup & { userId: string; ts: number };
@@ -124,16 +125,24 @@ export class RoomKeeper {
 				more = plain.length > 0;
 				let moved = 0;
 				for (const e of plain) {
+					// a picture whose bytes lie in a file (blobs.ts): the file is sealed first, the plain one goes once the
+					// entry is sealed; cut off in between, the sweep removes the plain file beside the sealed entry
+					const f = e.fields as { store?: unknown; session: string; blockId: string; imageId: string; hash: string };
+					const blob = type === "TaskImage" && f.store === "blob" ? { session: f.session, blockId: f.blockId, imageId: f.imageId, hash: f.hash } : null;
+					if (blob) await sealPlainBlob(this.#open.get(room)!.key, blob);
 					const t = await this.#space.createTransaction(30_000);
+					let rewritten = false;
 					try {
 						const got = await raw.take({ id: e.id }, NO_WAIT, { txn: t.id });
 						if (got) {
 							if (TRANSIENT.has(type)) removed++;
-							else { await this.#space.write({ type, fields: got.fields as never }, t.id, ttl); sealed++; }
+							else { await this.#space.write({ type, fields: got.fields as never }, t.id, ttl); sealed++; rewritten = true; }
 							moved++;
 						}
 						await this.#space.commit(t.id);
 					} catch (err) { await this.#space.abort(t.id).catch(() => {}); throw err; }
+					// only once the entry is sealed: one a transaction holds stays plain, and so does its file
+					if (blob && rewritten) await dropPlain(blob);
 				}
 				if (!moved) more = false; // only held ones are left: the next unlock takes them
 			}

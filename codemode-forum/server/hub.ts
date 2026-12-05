@@ -35,6 +35,7 @@ import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type Pla
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
+import { allBlobBytes, blobDir, blobMaxBytes } from "./blobs.ts";
 import { addImage, allNotes, imageData, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage } from "./images.ts";
 import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
@@ -950,7 +951,11 @@ export class ForumHub {
 		const s = await this.session(id);
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
 		if (!this.#allow(s, "image", 30)) throw new Error("Too many pictures, slow down");
-		const { image: { session: _s, parts: _p, ...img }, again } = await addImage(this.host, this.#ttl, { session: s.id, blockId, ...o });
+		// two adds of one room one after the other: a picture's file is written under its ID before its entry (blobs.ts)
+		const { image: { session: _s, parts: _p, ...img }, again } = await this.#exclusive(s, async () => {
+			if (blobDir() && !(await peek(this.host, { type: "TaskImage", fields: { session: s.id, blockId, imageId: o.imageId } })) && (await allBlobBytes()) + o.bytes.length > blobMaxBytes()) throw new Error("The pictures of this installation have no room left: ask an administrator");
+			return addImage(this.host, this.#ttl, { session: s.id, blockId, ...o });
+		});
 		if (!again) await systemLine(this.host, null, this.#ttl, s.id, `${o.by} added the picture ${img.name} (${img.width} × ${img.height}, ${Math.ceil(img.bytes / 1000)} kB) to a task`);
 		this.push(s);
 		return { image: { ...img, note: null }, again };

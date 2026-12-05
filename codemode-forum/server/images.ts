@@ -1,9 +1,11 @@
 // Pictures for the models (docs/forum-seite-plan-2026-11-26.en.md, section 6, *Files that are not text*). A member
 // adds a picture to a task; the browser sends a reduced copy (the longer side at most 1568 pixels, JPEG, re-encoded,
-// so the camera's metadata and the place it was taken are gone), and the copy is kept in the space with the task:
+// so the camera's metadata and the place it was taken are gone), and the copy is kept with the task:
 //
-//   TaskImage   one picture of a task: its name, size in pixels and bytes, hash, the number of its parts, who added it
-//   ImagePart   its bytes, base64 in parts (an entry holds 64 KiB)
+//   TaskImage   one picture of a task: its name, size in pixels and bytes, hash, who added it, and where its bytes
+//               are: in a file outside the space (`store: "blob"`, blobs.ts, with FORUM_BLOB_DIR), or in ImageParts
+//   ImagePart   its bytes in the space, base64 in parts (an entry holds 64 KiB): without FORUM_BLOB_DIR, and the
+//               pictures written before it was set
 //   ImageNote   what the picture shows, written once by a model that takes pictures before the kickoff, or by a person;
 //               the newest counts, so a person's correction replaces the model's description
 //
@@ -12,6 +14,7 @@
 // "no camera metadata" holds whatever the browser did.
 import { createHash } from "node:crypto";
 import { NO_WAIT, peek, type SpaceLike } from "phi-spaces";
+import { blobDir, dropBlob, getBlob, putBlob } from "./blobs.ts";
 import { rawSpace } from "./sealed-space.ts";
 
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
@@ -19,7 +22,7 @@ export const IMAGE_LIMITS = { perTask: 12, bytes: 400_000, side: 1568, note: 200
 /** Base64 characters a part holds. */
 const PART = 40_000;
 
-export type TaskImage = { session: string; blockId: string; imageId: string; name: string; mimeType: "image/jpeg"; width: number; height: number; bytes: number; hash: string; parts: number; by: string; ts: number };
+export type TaskImage = { session: string; blockId: string; imageId: string; name: string; mimeType: "image/jpeg"; width: number; height: number; bytes: number; hash: string; parts: number; by: string; ts: number; store?: "blob" };
 export type ImageNote = { session: string; blockId: string; imageId: string; text: string; by: string; model?: string; ts: number };
 /** A picture as the page and the prompts see it: with the description that counts. */
 export type ImageView = Omit<TaskImage, "session" | "parts"> & { note: Omit<ImageNote, "session" | "blockId" | "imageId"> | null };
@@ -79,8 +82,9 @@ export async function imageViews(space: SpaceLike, session: string, blockId: str
 	const notes = await notesOf(space, session, blockId);
 	return (await imagesOf(space, session, blockId)).map(({ session: _s, parts: _p, ...img }) => { const n = notes.get(img.imageId); return { ...img, note: n ? { text: n.text, by: n.by, ...(n.model ? { model: n.model } : {}), ts: n.ts } : null }; });
 }
-/** A picture's bytes, base64, from its parts; null when a part is missing. */
-export async function imageData(space: SpaceLike, img: Pick<TaskImage, "session" | "blockId" | "imageId" | "parts" | "hash">): Promise<string | null> {
+/** A picture's bytes, base64, from its file or its parts; null when it is missing or does not match its hash. */
+export async function imageData(space: SpaceLike, img: Pick<TaskImage, "session" | "blockId" | "imageId" | "parts" | "hash" | "store">): Promise<string | null> {
+	if (img.store === "blob") return (await getBlob(space, img))?.toString("base64") ?? null;
 	const parts = (await space.readAll({ type: "ImagePart", fields: { session: img.session, blockId: img.blockId, imageId: img.imageId } }, { limit: img.parts + 2 })).map((e) => e.fields as { part: number; data: string }).sort((a, b) => a.part - b.part);
 	if (parts.length !== img.parts || parts.some((p, i) => p.part !== i)) return null;
 	const data = parts.map((p) => p.data).join("");
@@ -98,9 +102,10 @@ async function dropAll(space: SpaceLike, type: string, fields: Record<string, st
 }
 
 /** Adds a picture to a task, or answers with the one already added under this ID (a request sent again after a lost
- *  reply). The parts go first, outside a transaction (one holds 192 kB, a picture up to 533 kB as base64), the
- *  TaskImage last: a picture is there once its TaskImage is, and parts an attempt cut off left behind are removed by
- *  the next attempt under the same ID. */
+ *  reply). Its bytes go first: into a file (FORUM_BLOB_DIR), or into parts outside a transaction (one holds 192 kB, a
+ *  picture up to 533 kB as base64); the TaskImage last: a picture is there once its TaskImage is. A file or parts an
+ *  attempt cut off left behind are written over by the next attempt under the same ID (or swept, blobs.ts). The
+ *  caller keeps two adds of one room apart (hub.ts). */
 export async function addImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: TaskImage; again: boolean }> {
 	if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.imageId)) throw new Error("A picture needs an ID of 8 to 40 letters and digits");
 	const had = (await peek(space, { type: "TaskImage", fields: { session: o.session, blockId: o.blockId, imageId: o.imageId } }))?.fields as unknown as TaskImage | undefined;
@@ -112,6 +117,12 @@ export async function addImage(space: SpaceLike, ttl: number, o: { session: stri
 	const image: TaskImage = { session: o.session, blockId: o.blockId, imageId: o.imageId, name: nameOf(o.name), mimeType: "image/jpeg", width, height, bytes: o.bytes.length, hash: createHash("sha256").update(o.bytes).digest("hex"), parts, by: o.by, ts: Date.now() };
 	if ((await imagesOf(space, o.session, o.blockId)).length >= IMAGE_LIMITS.perTask) throw new Error(`A task holds at most ${IMAGE_LIMITS.perTask} pictures`);
 	const key = { session: o.session, blockId: o.blockId, imageId: o.imageId };
+	if (blobDir()) {
+		await putBlob(space, { ...key, hash: image.hash }, o.bytes);
+		const stored: TaskImage = { ...image, parts: 0, store: "blob" };
+		await space.write({ type: "TaskImage", fields: stored as never }, null, ttl);
+		return { image: stored, again: false };
+	}
 	await dropAll(space, "ImagePart", key); // left by an attempt cut off
 	for (let part = 0; part < parts; part++) await space.write({ type: "ImagePart", fields: { ...key, part, data: data.slice(part * PART, (part + 1) * PART) } }, null, ttl);
 	await space.write({ type: "TaskImage", fields: image as never }, null, ttl);
@@ -123,6 +134,8 @@ export async function removeImage(space: SpaceLike, session: string, blockId: st
 	// the TaskImage first: without it the parts are nobody's, and go one by one
 	const had = await space.take({ type: "TaskImage", fields: { session, blockId, imageId } }, NO_WAIT);
 	for (const type of ["ImageNote", "ImagePart"]) await dropAll(space, type, { session, blockId, imageId });
+	// its file after its entry: a picture without a TaskImage is nobody's (the sweep would take it too)
+	await dropBlob({ session, blockId, imageId });
 	return !!had;
 }
 

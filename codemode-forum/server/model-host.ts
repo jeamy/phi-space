@@ -17,6 +17,7 @@
 // It also serves the providers of the page (provider-host.ts): their state, the logins, removing a credential, the
 // test call; and it applies the administrator's limits (settings.ts).
 import { ROOT } from "./env.ts";
+import { checkBlobDir } from "./blobs.ts";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
@@ -89,6 +90,8 @@ async function applyAdmin(space: SpaceLike): Promise<void> {
 }
 
 export async function startModelHost(o: { space?: string; parallel?: number } = {}) {
+	// the pictures' folder (blobs.ts), when set: the calls read the pictures from there
+	await checkBlobDir();
 	const conn = connectSpace(o.space);
 	const space = conn.space;
 	const presence = announce(space, "model");

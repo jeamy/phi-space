@@ -76,7 +76,8 @@ COPY --from=builder --chown=node:node /opt/phi-spaces/codemode-forum/public ./co
 # /run/python: the Python worker's socket, a volume the sandbox and the python container share (server/python-worker.ts)
 # /keys: the sources process's host key for spaces-files over TLS and the certificate it trusts (server/files-net.ts)
 # /github: the persons' GitHub tokens, the sources process's alone (server/github-host.ts)
-RUN mkdir -p /data /repos /cache /auth /run/pdf /run/python /keys /github && chown -R node:node /data /cache /auth /run/pdf /run/python /keys /github && chmod 700 /auth /run/pdf /run/python /keys /github
+# /blobs: the tasks' pictures (server/blobs.ts), web and model, a volume of their own; mode 700
+RUN mkdir -p /data /repos /cache /auth /run/pdf /run/python /keys /github /blobs && chown -R node:node /data /cache /auth /run/pdf /run/python /keys /github /blobs && chmod 700 /auth /run/pdf /run/python /keys /github /blobs
 USER node
 EXPOSE 4100 4180
 WORKDIR /opt/phi-spaces/codemode-forum
