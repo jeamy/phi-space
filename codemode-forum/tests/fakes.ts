@@ -311,7 +311,7 @@ const chatTeam = (log: Log): Team => ({ text: async (c, call) => {
 	if (verb === "start") return tool("forum_run_start", { room: w[0], task: w[1], budgetUsd: 0.5 });
 	if (verb === "fw") return tool("files_workspaces", {});
 	if (verb === "fread") return tool("files_read", { workspace: w[0], path: w[1] });
-	if (verb === "fremove") return tool("files_remove", { workspace: w[0], path: w[1] });
+	if (verb === "fremove") return tool("files_remove", { workspace: w[0], path: w[1], ...(w[2] ? { expectedVersion: Number(w[2]) } : {}) });
 	if (verb === "hold") { await new Promise((r) => setTimeout(r, 6_000)); return say("Late."); }
 	if (verb === "bad") return { text: "TOOL forum_rooms\n{nope", model: c.model, usage: use(100, 0.01) };
 	return say(`Hello from ${c.model}.`);

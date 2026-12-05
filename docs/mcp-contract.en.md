@@ -52,7 +52,7 @@ small adapter in FILES) bind the same functions. `tsc` covers them with the core
 `DEFAULT_LIFETIMES`, `DEFAULT_REPLAY_RING`, `deriveKeys`, `dnsResolver`, `emit`, `FETCH_DEFAULTS`, `hashValue`, `httpsTransport`,
 `isAdmissibleRedirect`, `isCimdClientId`, `isLoopback`, `issueAccessToken`, `jwks`, `KNOWN_CLIENTS`, `knownClient`,
 `markClientUsed`, `MCP_ENTRY_TYPES`, `mcpAuthConfig`, `McpAuthConfigError`, `metadataResponses`, `newSigningJwk`,
-`OAUTH_PATHS`, `open`, `parkCookieName`, `parkIdFromNext`, `protectedResourceMetadata`, `protectedResourceMetadataUrl`,
+`OAUTH_PATHS`, `open`, `consentHistory`, `parkCookieName`, `parkIdFromNext`, `protectedResourceMetadata`, `protectedResourceMetadataUrl`,
 `publicJwk`, `randomValue`, `readAccessToken`, `readForm`, `redirectMatches`, `register`, `registerRequest`,
 `resolveClient`, `RESUME_PATH`, `resume`, `REVOCATION_REASONS`, `REVOKE_REASONS`, `revokeClientGrants`,
 `revokeConnection`, `revokeConnectionAsAdmin`, `revokeRequest`, `safeFetch`, `SafeFetchError`, `safeFetchJson`,

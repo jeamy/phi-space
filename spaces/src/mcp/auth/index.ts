@@ -17,7 +17,7 @@ export {
 	isCimdClientId, isLoopback, markClientUsed, redirectMatches, register, registerRequest, resolveClient,
 } from "./clients.ts";
 export type { ClientDeps, ClientErrorReason, ClientMetadata } from "./clients.ts";
-export { afterSignIn, authorize, checkAppData, consent, parkCookieName, parkIdFromNext, RESUME_PATH, resume, scopesFromRequest, weakerMethod } from "./authorize.ts";
+export { afterSignIn, authorize, checkAppData, consent, consentHistory, parkCookieName, parkIdFromNext, RESUME_PATH, resume, scopesFromRequest, weakerMethod } from "./authorize.ts";
 export type { AuthorizeDeps, AuthorizePageError, AuthorizeResult, ConsentDecision, ConsentView, SignInResult } from "./authorize.ts";
 export { ASSERTION_MAX_SECONDS, ASSERTION_TYPE, authenticateClient, CLOCK_TOLERANCE, ClientAuthError } from "./client-auth.ts";
 export type { ClientAuthReason } from "./client-auth.ts";

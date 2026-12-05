@@ -114,7 +114,6 @@ export function forumChat(d: ToolDeps & { files?: FilesLink | null }) {
 		const ctx: ToolCtx = {
 			userId: user.userId, plainOnly: true,
 			by: async () => authorOf(user.name || "person", chat.model),
-			spend: async () => { throw new Error("a chat never starts a run itself"); },
 		};
 		try {
 			for (let step = 0; step <= CHAT.steps; step++) {

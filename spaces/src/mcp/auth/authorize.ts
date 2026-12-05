@@ -57,10 +57,29 @@ export function checkAppData(v: unknown): AppData {
 	return Object.fromEntries(e) as AppData;
 }
 
+/** Repeat visits after a completed browser flow. Only a successful code or an explicit denial is remembered. */
+export function consentHistory(now: () => number) {
+	const entries = new Map<string, { at: number; status: "connected" | "denied" }>();
+	return (park: string, r: AuthorizeResult, denied: boolean) => {
+		const t = now(), cutoff = t - 15 * 60_000;
+		if (r.kind === "redirect" && (!r.error || (denied && r.error.error === "access_denied"))) {
+			for (const [k, v] of entries) {
+				if (v.at >= cutoff && entries.size < 2000) break;
+				entries.delete(k);
+			}
+			entries.set(park, { at: t, status: r.error ? "denied" : "connected" });
+		}
+		const e = entries.get(park);
+		return r.kind === "errorPage" && r.error === "expired" && e && e.at >= cutoff ? e.status : null;
+	};
+}
+
 export type AuthorizeDeps = ClientDeps & {
 	accounts: McpAccounts;
 	/** a grant needs the provider's refresh token (`offline_access`); true by default */
 	requireUpstream?: boolean;
+	/** Also check application-owned consent before reusing a previous grant. */
+	consentCurrent?: (grant: McpGrantEntry) => Promise<boolean>;
 };
 
 // ---------------------------------------------------------------------------
@@ -199,7 +218,7 @@ async function existingGrant(account: McpAccount, client: McpClientEntry, resour
 		if (g.idleExpires <= d.now || g.maxExpires <= d.now) continue;
 		if (weakerMethod(client.metadata.token_endpoint_auth_method, g.clientAuthMethod)) continue;
 		const has = effectiveScopes(g.scopes, d.config.scopes.includes);
-		if (scopes.every((s) => has.has(s))) return g;
+		if (scopes.every((s) => has.has(s)) && (!d.consentCurrent || await d.consentCurrent(g))) return g;
 	}
 	return null;
 }

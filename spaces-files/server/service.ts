@@ -38,6 +38,12 @@ export { prepareDataDir } from "./dirs.ts";
 /** The store file inside the data directory. */
 /** The reserved agent host of MCP connections (docs/mcp-plan-2026-12-03.en.md, D3): outside the peer IDs of enrolled and socket hosts. */
 export const MCP_HOST = "@mcp";
+/** Internal session credential. The tenant queue checks this generation together with the current ACL. */
+export class McpSession {
+	readonly handle: string;
+	readonly generation: string;
+	constructor(handle: string, generation: string) { this.handle = handle; this.generation = generation; }
+}
 export const STORE_FILE = "files.sqlite";
 /** Beside the data: the deployment state's ID and the highest sequence number it reached (section 6.6). */
 export const STATE_MARKER = "state-marker.json";
@@ -465,12 +471,14 @@ export class FilesService {
 	 * operations, the maintenance metadata operations and `issueOperationIds` continue, everything else is `unavailable`.
 	 */
 	async #session<T>(cls: OpClass, handle: unknown, op: (session: Session, space: TenantSpace) => Promise<T>): Promise<T> {
-		const found = typeof handle === "string" ? this.state.lookupSession(handle) : null;
+		const token = handle instanceof McpSession ? handle.handle : handle;
+		const found = typeof token === "string" ? this.state.lookupSession(token) : null;
 		// a recoverer's session opens the recovery interface alone: no file, version or ordinary session access
 		if (found === null || found.actorKind === "recoverer") throw new schema.Unauthenticated();
 		const view = { ...found, actorKind: found.actorKind };
 		return this.inTenant(view.tenantId, async (space) => {
 			const a = await this.#enabledActor(space, view.actorKind, view.actorId);
+			if (a.fields.enrolledHostPeerId === MCP_HOST && (!(handle instanceof McpSession) || handle.generation !== (a.fields.mcpGeneration ?? ""))) throw new schema.PermissionDenied("this folder consent was replaced");
 			const mode = this.state.mode();
 			if (mode === "normal" && cls === "maintenance") throw new Unavailable("maintenance operations are offered in maintenance mode only");
 			if (mode === "maintenance") {
@@ -1209,6 +1217,7 @@ export class FilesService {
 			const replaced: EntryDraft[] = [schema.node(node.nodeId, node.parentId, node.name, node.kind)];
 			let drop: { blobId: string; size: number } | undefined;
 			if (node.kind === "file") {
+				if (handle instanceof McpSession && expected === null) throw new schema.InvalidInput("expectedVersion is required to remove a file");
 				const cur = await this.#contentRow(s.tenantId, space, node);
 				if (expected !== null && cur.version !== expected) throw new schema.VersionConflict(cur.version);
 				takes.push({ type: schema.T.content, fields: { nodeId: node.nodeId, blobId: cur.ref.blobId } });
@@ -1288,8 +1297,15 @@ export class FilesService {
 	 * MCP adapter calls it, with one agent ID per person and client; the agent then holds this consent's folders alone
 	 * (what it held before and is not named again is revoked in the same commit). The wire has no such operation.
 	 */
-	consentMcpAgent(handle: unknown, agentId: unknown, grants: unknown, operationId: unknown): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
-		return this.#consent(handle, MCP_HOST, agentId, grants, operationId, true);
+	consentMcpAgent(handle: unknown, agentId: unknown, grants: unknown, operationId: unknown, generation: string): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+		return this.#consent(handle, MCP_HOST, agentId, grants, operationId, true, generation);
+	}
+
+	async mcpConsentCurrent(tenant: string, agent: string, generation: string): Promise<boolean> {
+		return this.inTenant(tenant, async space => {
+			const row = await space.readIfExists({ type: schema.T.actor, fields: { actorKind: "agent", actorId: agent, enrolledHostPeerId: MCP_HOST, state: "enabled" } }, 0);
+			return !!row && (row.fields.mcpGeneration ?? "") === generation;
+		});
 	}
 
 	/** A person of a tenant as the MCP layer sees them: identity and state of the FsActor row, or null. */
@@ -1302,7 +1318,7 @@ export class FilesService {
 		});
 	}
 
-	async #consent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown, mcp: boolean): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
+	async #consent(handle: unknown, host: unknown, agentId: unknown, grants: unknown, operationId: unknown, mcp: boolean, generation?: string): Promise<{ status: "created" | "granted" | "unchanged"; actorId: string }> {
 		const op = "consentAgent";
 		if (!mcp && host === MCP_HOST) throw new schema.InvalidInput(`the host ${MCP_HOST} is reserved for MCP connections`);
 		const ident = schema.identityOf("agent", { enrolledHostPeerId: host, agentId }) as schema.AgentIdentity;
@@ -1316,7 +1332,7 @@ export class FilesService {
 		return this.withSession(handle, async (s, space) => {
 			if (s.actorKind !== "user") throw new schema.PermissionDenied("only a person consents to an agent");
 			const id = verifyOperationId(this.state, s, operationId, this.limits);
-			const digest = requestDigest(op, { host: ident.enrolledHostPeerId, agentId: ident.agentId, grants: wanted.map((w) => ({ workspace: w.workspace, path: pathString(w.segs), relation: w.relation })) });
+			const digest = requestDigest(op, { host: ident.enrolledHostPeerId, agentId: ident.agentId, ...(generation ? { generation } : {}), grants: wanted.map((w) => ({ workspace: w.workspace, path: pathString(w.segs), relation: w.relation })) });
 			const done = await lookupReceipt(space, s, id.operationId, digest);
 			if (done) return { status: done.status as "created", actorId: done.actorId as string };
 			if (!mcp && !(await this.#knownHost(s.tenantId, ident.enrolledHostPeerId))) throw new schema.InvalidInput(`no agent host ${ident.enrolledHostPeerId} is connected to this tenant`);
@@ -1354,9 +1370,13 @@ export class FilesService {
 			}
 			const dropped = held.filter((r) => !named.has(relKey(r)));
 			const status = bound === null ? "created" : rels.length || dropped.length ? "granted" : "unchanged";
-			const rows = [...(bound === null ? [schema.actor("agent", aid, "", ident)] : []), ...rels, receiptRow(s, id, digest, { status, actorId: aid })];
-			await this.#admitRows(s, space, { id, operation: op, targets, rows, demand: { actors: bound === null ? 1 : 0, relations: rels.length } });
-			await this.#commitMutation(s, space, id, op, targets, rows, null, dropped.map((r) => ({ type: schema.T.relation, fields: { ...r } as Record<string, string> })));
+			const actor = bound === null ? schema.actor("agent", aid, "", ident) : { type: schema.T.actor, fields: { ...bound.fields } };
+			if (generation) actor.fields.mcpGeneration = generation;
+			const rows = [...(bound === null || generation ? [actor] : []), ...rels, receiptRow(s, id, digest, { status, actorId: aid })];
+			const takes: Array<{ type: string; fields: Record<string, string> }> = dropped.map((r) => ({ type: schema.T.relation, fields: { ...r } as Record<string, string> }));
+			if (generation && bound) takes.push({ type: schema.T.actor, fields: { actorKind: "agent", actorId: aid } });
+			await this.#admitRows(s, space, { id, operation: op, targets, rows, demand: { actors: bound === null ? 1 : 0, relations: rels.length }, replaced: generation && bound ? [{ type: schema.T.actor, fields: bound.fields }] : [] });
+			await this.#commitMutation(s, space, id, op, targets, rows, null, takes);
 			return { status, actorId: aid };
 		});
 	}

@@ -156,6 +156,8 @@ test("the whole way: a client connects with the folder sky, reads and writes the
 		assert.match(stale.error ?? "", /versionConflict.*current version/);
 		assert.equal((await tool(s, t, "files_mkdir", { workspace: "sky", path: "plan/drafts" })).error, null);
 		assert.equal((await tool(s, t, "files_write", { workspace: "sky", path: "plan/drafts/a.md", text: "draft", expectedVersion: 0 })).error, null);
+		assert.match((await tool(s, t, "files_remove", { workspace: "sky", path: "plan/drafts/a.md" })).error ?? "", /expectedVersion/);
+		assert.match((await tool(s, t, "files_remove", { workspace: "sky", path: "plan/brief.md", expectedVersion: v })).error ?? "", /versionConflict/);
 		const a = await tool(s, t, "files_read", { workspace: "sky", path: "plan/drafts/a.md" });
 		assert.equal((await tool(s, t, "files_remove", { workspace: "sky", path: "plan/drafts/a.md", expectedVersion: a.data.version })).error, null);
 		assert.equal((await tool(s, t, "files_remove", { workspace: "sky", path: "plan/drafts" })).error, null);
@@ -180,8 +182,14 @@ test("one agent per person and client: a new consent replaces its workspaces, no
 		const adm = async () => (await s.svc.login("acme", "user", { issuer: s.idp.issuer, subject: "adm" })).handle;
 		const agents = async () => (await s.svc.listActors(await adm())).filter((x) => x.kind === "agent");
 		const b = new Browser(s.origin);
+		const old = (await connect(s, b, "lea", { access: "read", folders: ["sky"] })).access!;
+		assert.deepEqual((await tool(s, old.access_token, "files_workspaces")).data.workspaces, ["sky"]);
+		const refused = await connect(s, b, "lea", { folders: ["missing-workspace"] });
+		assert.equal(refused.refused?.status, 400);
+		assert.deepEqual((await tool(s, old.access_token, "files_workspaces")).data.workspaces, ["sky"]);
 		const first = (await connect(s, b, "lea", { folders: ["sky", "notes"] })).access!;
 		assert.deepEqual((await tool(s, first.access_token, "files_workspaces")).data.workspaces.sort(), ["notes", "sky"]);
+		assert.match((await tool(s, old.access_token, "files_list", { workspace: "notes" })).error ?? "", /consent was replaced/);
 		s.svc.state.mcpRevokeAll();
 		for (let i = 0; i < 3; i++) {
 			const again = (await connect(s, b, "lea", { folders: ["notes"] })).access!;

@@ -688,7 +688,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	const actual = typeof addr === "object" && addr ? addr.port : port;
 	return {
 		url: `${tlsCert ? "https" : "http"}://127.0.0.1:${actual}`, port: actual, hub,
-		async close() { await keeper?.stop(); await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
+		async close() { files?.close(); await keeper?.stop(); await hub.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); await presence.stop(); conn.close(); },
 	};
 }
 

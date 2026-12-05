@@ -87,11 +87,14 @@ function asConnection(g: McpGrantEntry): Connection {
 }
 
 /** The active, unexpired connections of a person (or, without `person`, of all; the administrators' view). */
-export async function connections(store: McpAuthStore, filter: { person?: string; clientId?: string }, now: number): Promise<Connection[]> {
+type ConnectionFilter = { person?: string; clientId?: string };
+export function connections(store: McpAuthStore, filter: ConnectionFilter, now: number): Promise<Connection[]>;
+export function connections<T>(store: McpAuthStore, filter: ConnectionFilter, now: number, project: (c: Connection, g: McpGrantEntry) => T): Promise<T[]>;
+export async function connections<T>(store: McpAuthStore, filter: ConnectionFilter, now: number, project?: (c: Connection, g: McpGrantEntry) => T): Promise<(T | Connection)[]> {
 	return (await store.grantsList(filter))
 		.filter((g) => g.status === "active" && g.idleExpires > now && g.maxExpires > now)
-		.map(asConnection)
-		.sort((a, b) => b.lastUsed - a.lastUsed);
+		.sort((a, b) => b.lastUsed - a.lastUsed)
+		.map(g => project ? project(asConnection(g), g) : asConnection(g));
 }
 
 /** Revocation by the person: only their own grant; false when it is not theirs or already revoked. */

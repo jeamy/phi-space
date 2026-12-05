@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { Resolver, Transport } from "phi-spaces/mcp/auth";
+import { filesLink } from "../server/files-link.ts";
 import { loginConfig } from "../server/auth.ts";
 import { startServer, startStack } from "./stack.ts";
 import { startDevIdp } from "./support/dev-idp.ts";
@@ -92,7 +93,10 @@ test("the chat with FILES: connect, files as the person in the chosen folder, a 
 		const job = await olaf.post("/api/me/access/job", { procId, provider: "fake", kind: "login" });
 		const q = await until("the key's question", async () => ((await olaf.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId)?.prompts?.find((p: any) => p.prompt));
 		assert.equal((await olaf.post("/api/me/access/answer", { loginId: job.json.jobId, promptId: q.promptId, value: "sk-fake-olaf" })).status, 200);
-		await until("the login's end", async () => ((await olaf.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId && l.state === "done"));
+		await until("the person's published models", async () => {
+			const view = (await olaf.request("GET", "/api/me/access")).json;
+			return FAKES.every(label => view.models.some((m: { label: string }) => m.label === label));
+		});
 		assert.equal((await olaf.post("/api/me/access/models", { models: FAKES })).status, 200);
 		assert.deepEqual((await olaf.request("GET", "/api/chat/files")).json, { configured: true, linked: false, files });
 
@@ -164,11 +168,19 @@ test("the chat with FILES: connect, files as the person in the chosen folder, a 
 		assert.equal(refused.turns[1].ok, false);
 		assert.doesNotMatch(refused.turns[1].text, /not for the chat/);
 		// a removal is only proposed; the click removes it
-		const rm = await ask("fremove docs old.md", ws.chatId);
+		const rm = await ask("fremove docs old.md 1", ws.chatId);
 		const prop = rm.turns.find((t: any) => t.role === "proposal");
 		assert.ok(prop, JSON.stringify(rm.turns));
 		assert.ok((await svc.listPage(olafF, "docs", ".", null, 100)).entries.some((e: any) => e.name === "old.md"), "nothing removed yet");
+		await svc.write(olafF, "docs", "old.md", Buffer.from("changed since the proposal"), 1, await id(olafF));
 		assert.equal((await olaf.post(`/api/chat/${ws.chatId}/decide`, { seq: prop.seq, state: "started" })).status, 200);
+		assert.equal((await svc.read(olafF, "docs", "old.md")).version, 2);
+		const stale = (await olaf.request("GET", `/api/chat/${ws.chatId}`)).json.turns.at(-1);
+		assert.equal(stale.ok, false);
+		assert.match(stale.text, /versionConflict/);
+		const updated = await ask("fremove docs old.md 2", ws.chatId);
+		const confirmed = updated.turns.find(t => t.role === "proposal");
+		assert.equal((await olaf.post(`/api/chat/${ws.chatId}/decide`, { seq: confirmed.seq, state: "started" })).status, 200);
 		assert.ok(!(await svc.listPage(olafF, "docs", ".", null, 100)).entries.some((e: any) => e.name === "old.md"), "removed on the click");
 		const after = (await olaf.request("GET", `/api/chat/${ws.chatId}`)).json.turns as any[];
 		assert.deepEqual([after.at(-1).role, after.at(-1).tool, after.at(-1).ok], ["result", "files_remove", true]);
@@ -188,4 +200,57 @@ test("the chat with FILES: connect, files as the person in the chosen folder, a 
 		assert.equal(gone.turns[1].ok, false);
 		assert.match(gone.turns[1].text, /no tool files_workspaces/i);
 	} finally { await filesHttp.close(); await filesIdp.close(); await svc.close(); await srv.close(); await idp.close(); await stack.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test("refresh once, ignore a previous link's late 401, retry a failed revocation after restart", async () => {
+	const stack = await startStack({ model: false, agents: false });
+	let time = Date.now(), refreshes = 0, revoked = false, offline = true;
+	const blocked = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+	const fake: typeof fetch = async (url, init) => {
+		const path = new URL(String(url)).pathname;
+		if (path === "/oauth/token") {
+			const form = new URLSearchParams(String(init?.body));
+			const refresh = form.get("grant_type") === "refresh_token";
+			if (refresh) refreshes++;
+			const token = refresh ? "renewed" : form.get("code");
+			return Response.json({ access_token: token, refresh_token: token, expires_in: 60 });
+		}
+		if (path === "/oauth/revoke") {
+			if (offline) return new Response(null, { status: 503 });
+			revoked = true;
+			return new Response(null);
+		}
+		if (JSON.parse(String(init?.body)).params.name === "blocked") {
+			blocked.resolve();
+			await release.promise;
+			return new Response(null, { status: 401 });
+		}
+		return Response.json({ result: { content: [] } });
+	};
+	const setup = { origin: FORUM_PUBLIC, files: "https://files.example", secret: randomBytes(32), space: stack.space, now: () => time, fetch: fake };
+	let link = filesLink(setup);
+	const connect = async (code: string) => {
+		const start = await link.start("person"), q = new URL(start.location).searchParams;
+		q.set("code", code);
+		await link.finish(q, start.binding);
+	};
+	try {
+		await connect("first");
+		time += 45_000;
+		await Promise.all([link.callTool("person", "a", {}), link.callTool("person", "b", {})]);
+		assert.equal(refreshes, 1);
+		const late = link.callTool("person", "blocked", {});
+		await blocked.promise;
+		await connect("second");
+		release.resolve();
+		await assert.rejects(late, /ended the connection/);
+		assert.equal(await link.linked("person"), true);
+		await link.disconnect("person");
+		assert.equal(await link.linked("person"), false);
+		assert.ok(await stack.space.count({ type: "ChatFilesRevoke" }));
+		link.close();
+		offline = false;
+		link = filesLink(setup);
+		await until("durable revocation", async () => revoked && !(await stack.space.count({ type: "ChatFilesRevoke" })));
+	} finally { release.resolve(); link.close(); await stack.close(); }
 });

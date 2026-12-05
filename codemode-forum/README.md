@@ -666,6 +666,8 @@ administrator included; a script with `x-admin-token` passes as the owner. `GET 
 
 ## Safety notes
 
+MCP run starts book the client’s UTC daily budget together with the run. A pending room wait checks access again before returning content. FORUM retries failed FILES revocations after disconnect and after a restart.
+
 Text from the sources is data: it is marked as such in every prompt, and the reading calls can change nothing. A
 repository as a source needs the admin login, because its excerpts leave the machine. Without `FORUM_LOGIN` identities are unauthenticated: anyone who reaches the page can start a run in any room, within the visitor limits.
 The space socket has no TLS and treats every connection as a process of the forum; never publish it on a public

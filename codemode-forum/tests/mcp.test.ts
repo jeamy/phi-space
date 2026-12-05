@@ -211,7 +211,7 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 });
 
 test("runs: on the person's own access, within the connection's daily cap, refused above it; a cap of 0 starts none", async () => {
-	const c = await setUp({ runs: true, open: "dcr" });
+	const c = await setUp({ runs: true, open: "dcr", maxCap: 20 });
 	try {
 		const olaf = await c.person("olaf");
 		assert.equal((await olaf.b.post("/api/rooms", { room: "runs" })).status, 200);
@@ -222,7 +222,10 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		assert.equal(job.status, 200, job.body);
 		const q = await until("the key's question", async () => ((await olaf.b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId)?.prompts?.find((p: any) => p.prompt));
 		assert.equal((await olaf.b.post("/api/me/access/answer", { loginId: job.json.jobId, promptId: q.promptId, value: "sk-fake-olaf" })).status, 200);
-		await until("the login's end", async () => ((await olaf.b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId && l.state === "done"));
+		await until("the person's published models", async () => {
+			const view = (await olaf.b.request("GET", "/api/me/access")).json;
+			return FAKES.every(label => view.models.some((m: { label: string }) => m.label === label));
+		});
 		assert.equal((await olaf.b.post("/api/me/access/models", { models: FAKES })).status, 200);
 
 		const k = await connect(c, "olaf", { cap: "1.00" });
@@ -253,9 +256,9 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		const b = new Browser(c.srv.url);
 		const s = await toConsent(c, b, "nora");
 		const csrf = /name="csrf" value="([^"]+)"/.exec(s.page.body)![1]!;
-		const above = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: "write", cap: "6", decision: "allow" }).toString(), FORM, ORIGIN);
+		const above = await sendRaw(b, "POST", `/oauth/consent/${s.parkId}`, new URLSearchParams({ csrf, access: "write", cap: "21", decision: "allow" }).toString(), FORM, ORIGIN);
 		assert.equal(above.status, 400);
-		assert.match(above.body, /from 0 to 5/);
+		assert.match(above.body, /from 0 to 20/);
 		assert.doesNotMatch(s.page.body, /sets no highest daily cap/, "a highest cap set: no note");
 
 		// a client that registers itself gets a new client id each time: its budget is counted per return host, so
@@ -272,6 +275,20 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		const local2: Client = { id: (await register(c, "http://127.0.0.1:6666/other")).json.client_id, redirect: "http://127.0.0.1:6666/other" };
 		const d2 = await connect(c, "olaf", { cap: "0.50", client: local2 });
 		assert.match((await tool(c, d2.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 0.3, models: FAKES })).error ?? "", /\$0\.20 of \$0\.50 left today/);
+		const receipts = await c.stack.space.count({ type: "McpRunSpend" });
+		const active = await tool(c, d2.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 0.1, models: FAKES });
+		assert.match(active.error ?? "", /already active/);
+		assert.equal(await c.stack.space.count({ type: "McpRunSpend" }), receipts, "a refused start rolls its booking back");
+
+		const legacy: Client = { id: (await register(c, "http://localhost:6666/old")).json.client_id, redirect: "http://localhost:6666/old" };
+		const old = await connect(c, "olaf", { cap: "11.00", client: legacy });
+		const key = createHash("sha256").update(olaf.id + "\0dcr:localhost").digest("base64url").slice(0, 32);
+		const day = new Date().toISOString().slice(0, 10);
+		for (let i = 0; i < 1001; i += 25) {
+			await c.stack.space.batch(Array.from({ length: Math.min(25, 1001 - i) }, () => ({ op: "write" as const, entry: { type: "McpRunSpend", fields: { key, day, usd: 0.01 } } })));
+		}
+		assert.match((await tool(c, old.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 1, models: FAKES })).error ?? "", /\$0\.99 of \$11\.00 left today/);
+
 	} finally { await tearDown(c); }
 });
 
@@ -328,6 +345,11 @@ test("taking part: following a room, the questions, a message, a section written
 		assert.match((await tool(c, tv, "forum_say", { room: "part", task: blockId, text: "hi" })).error ?? "", /role/);
 		assert.match((await tool(c, tv, "forum_accept", { room: "part", task: blockId })).error ?? "", /role/);
 		assert.equal((await tool(c, tv, "forum_wait", { room: "part", seconds: 5 })).error, null, "a viewer may follow");
+		const revoked = tool(c, tv, "forum_wait", { room: "part", seconds: 5 });
+		await new Promise(resolve => setTimeout(resolve, 750));
+		assert.equal((await olaf.b.post("/api/rooms/part/access", { userId: vera.id, role: null })).status, 200);
+		assert.match((await revoked).error ?? "", /no such room/);
+
 	} finally { await tearDown(c); }
 });
 
@@ -405,8 +427,11 @@ test("ending a connection: the person in the settings, the provider at the next 
 		assert.deepEqual(list.json.connections.map((x: any) => [x.host, x.capUsd]), [["claude.ai", 2]]);
 		assert.deepEqual([list.json.readOnly, list.json.maxCapUsd], [false, 5], "what the settings' instructions name");
 		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: "nothing" })).status, 404);
+		const pending = tool(c, k.tokens!.access_token, "forum_wait", { room: "sky", seconds: 5 });
+		await new Promise(resolve => setTimeout(resolve, 750));
 		assert.equal((await nora.b.post("/api/me/mcp/disconnect", { grant: list.json.connections[0].grantId })).status, 200);
 		assert.equal((await tool(c, k.tokens!.access_token, "forum_rooms")).status, 401, "the access token ends with its connection");
+		assert.match((await pending).error ?? "", /no longer authorized/);
 		assert.equal((await refresh(c, k.tokens!.refresh_token)).status, 400);
 		assert.deepEqual((await nora.b.request("GET", "/api/me/mcp")).json.connections, []);
 		// a cross-site post cannot end a connection

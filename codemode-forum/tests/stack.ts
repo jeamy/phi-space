@@ -11,7 +11,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startServer as startWeb } from "../server/index.ts";
 import { connectSpace } from "../server/space.ts";
-import type { SpaceLike } from "phi-spaces";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let seq = 0;
@@ -31,7 +30,7 @@ function run(file: string, env: Record<string, string>, ready: (line: string) =>
 const stop = (c: ChildProcess, sig: NodeJS.Signals = "SIGTERM") => new Promise<void>((r) => { if (c.exitCode !== null || c.signalCode !== null) return r(); c.once("exit", () => r()); c.kill(sig); });
 
 export type Stack = {
-	spec: string; space: SpaceLike;
+	spec: string; space: ReturnType<typeof connectSpace>["space"];
 	/** Starts one more model process (`fakes`: the fake models of tests/fakes.ts, or the names of some of them;
 	 *  `authFile`: its credential file, by default one in a directory of its own that close() removes; `providers`: the
 	 *  test providers of tests/providers.ts beside the built-in ones; `env`: further variables, e.g. FORUM_LLM). */

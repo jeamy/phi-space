@@ -40,7 +40,10 @@ test("a chat with a model of one's own: tools as the person, a run only proposed
 		assert.equal(job.status, 200, job.body);
 		const q = await until("the key's question", async () => ((await b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId)?.prompts?.find((p: any) => p.prompt));
 		assert.equal((await b.post("/api/me/access/answer", { loginId: job.json.jobId, promptId: q.promptId, value: key })).status, 200);
-		await until("the login's end", async () => ((await b.request("GET", "/api/me/access")).json.logins as any[]).find((l) => l.loginId === job.json.jobId && l.state === "done"));
+		await until("the person's published models", async () => {
+			const view = (await b.request("GET", "/api/me/access")).json;
+			return FAKES.every(label => view.models.some((m: { label: string }) => m.label === label));
+		});
 		assert.equal((await b.post("/api/me/access/models", { models: FAKES })).status, 200);
 	};
 	/** Sends a message and waits until the model is done with it; the turns after the message. */

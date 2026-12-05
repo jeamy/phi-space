@@ -68,13 +68,31 @@ export function filesLink(o: FilesLinkOptions) {
 		return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString()) as Tokens;
 	};
 	const linkOf = async (owner: string) => ((await peek(raw, { type: "ChatFilesLink", fields: { owner } }))?.fields as unknown as Link | undefined) ?? null;
-	const drop = async (owner: string) => { while (await raw.take({ type: "ChatFilesLink", fields: { owner } }, NO_WAIT).catch(() => null)); tools.delete(owner); };
-	const keep = async (owner: string, t: Tokens) => {
-		await drop(owner);
-		await raw.write({ type: "ChatFilesLink", fields: { owner, sealed: seal(t, owner), files: o.files, ts: now() } satisfies Link as never }, null, LINK_MS);
+	const pending = new Map<string, Promise<unknown>>();
+	const ordered = async <T>(owner: string, f: () => Promise<T>): Promise<T> => {
+		const previous = pending.get(owner) ?? Promise.resolve();
+		const mine = previous.catch(() => {}).then(f);
+		pending.set(owner, mine);
+		try { return await mine; } finally { if (pending.get(owner) === mine) pending.delete(owner); }
+	};
+	// Replace precisely the encrypted record read by the caller. A delayed 401 cannot drop a newer login.
+	const record = (owner: string, t: Tokens): Link => ({ owner, sealed: seal(t, owner), files: o.files, ts: now() });
+	const replace = async (owner: string, old: Link | null, next?: Link, revoke = false) => {
+		const tx = await raw.createTransaction(10_000);
+		try {
+			if (old && !(await raw.takeIfExists({ type: "ChatFilesLink", fields: { owner, sealed: old.sealed } }, 0, { txn: tx.id }))) {
+				await raw.abort(tx.id);
+				return false;
+			}
+			if (revoke && old && old.files === o.files) await raw.write({ type: "ChatFilesRevoke", fields: { ...old } }, tx.id, LINK_MS);
+			if (next) await raw.write({ type: "ChatFilesLink", fields: { ...next } }, tx.id, LINK_MS, old ? {} : { unique: ["owner"] });
+			await raw.commit(tx.id);
+			tools.delete(owner);
+			return true;
+		} catch (e) { await raw.abort(tx.id).catch(() => {}); throw e; }
 	};
 	const form = async (path: string, body: Record<string, string>) => {
-		const r = await net(`${o.files}${path}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body: new URLSearchParams(body).toString(), signal: AbortSignal.timeout(CALL_MS) });
+		const r = await net(`${o.files}${path}`, { method: "POST", redirect: "error", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body: new URLSearchParams(body).toString(), signal: AbortSignal.timeout(CALL_MS) });
 		const json = (await r.json().catch(() => ({}))) as Record<string, unknown>;
 		return { status: r.status, json };
 	};
@@ -83,38 +101,55 @@ export function filesLink(o: FilesLinkOptions) {
 		return { access: j.access_token, ...(typeof j.refresh_token === "string" ? { refresh: j.refresh_token } : old?.refresh ? { refresh: old.refresh } : {}), exp: now() + Math.max(60, Number(j.expires_in ?? 600)) * 1000, scope: String(j.scope ?? old?.scope ?? "") };
 	};
 	/** The person's access token, refreshed when it runs out; null: no link (or FILES ended it). */
-	const access = async (owner: string): Promise<string | null> => {
+	const access = (owner: string) => ordered(owner, async () => {
 		const l = await linkOf(owner);
 		if (!l || l.files !== o.files) return null;
 		let t: Tokens;
-		try { t = unseal(l.sealed, owner); } catch { await drop(owner); return null; }
-		if (t.exp - 30_000 > now()) return t.access;
-		if (!t.refresh) { await drop(owner); return null; }
+		try { t = unseal(l.sealed, owner); } catch { await replace(owner, l); return null; }
+		if (t.exp - 30_000 > now()) return { token: t.access, link: l };
+		if (!t.refresh) { await replace(owner, l); return null; }
 		const r = await form("/oauth/token", { grant_type: "refresh_token", refresh_token: t.refresh, client_id: clientId });
-		if (r.status === 400 || r.status === 401) { await drop(owner); return null; } // the connection was ended at FILES
+		if (r.status === 400 && r.json.error === "invalid_grant") { await replace(owner, l); return null; } // the connection was ended at FILES
 		if (r.status !== 200) throw new FilesLinkError(`FILES did not renew the connection (${r.status})`);
 		const fresh = tokensFrom(r.json, t);
-		await keep(owner, fresh);
-		return fresh.access;
-	};
+		const saved = record(owner, fresh);
+		return await replace(owner, l, saved) ? { token: fresh.access, link: saved } : null;
+	});
 	let rpc = 0;
 	const call = async (owner: string, method: string, params: Record<string, unknown>, name?: string): Promise<Record<string, unknown>> => {
 		const token = await access(owner);
 		if (!token) throw new FilesLinkError("FILES is not connected (or the connection was ended there): connect it again in the chat");
 		const r = await net(`${o.files}/api/mcp`, {
-			method: "POST", signal: AbortSignal.timeout(CALL_MS),
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": PROTOCOL_2026, "mcp-method": method, ...(name ? { "mcp-name": name } : {}) },
+			method: "POST", redirect: "error", signal: AbortSignal.timeout(CALL_MS),
+			headers: { authorization: `Bearer ${token.token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": PROTOCOL_2026, "mcp-method": method, ...(name ? { "mcp-name": name } : {}) },
 			body: JSON.stringify({ jsonrpc: "2.0", id: ++rpc, method, params: { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": PROTOCOL_2026, "io.modelcontextprotocol/clientCapabilities": {} } } }),
 		});
-		if (r.status === 401) { await drop(owner); throw new FilesLinkError("FILES ended the connection: connect it again in the chat"); }
+		if (r.status === 401) { await ordered(owner, () => replace(owner, token.link)); throw new FilesLinkError("FILES ended the connection: connect it again in the chat"); }
 		const j = (await r.json().catch(() => null)) as { result?: Record<string, unknown>; error?: { message?: string } } | null;
 		if (!j || j.error || !j.result) throw new FilesLinkError(`FILES refused the call: ${j?.error?.message ?? r.status}`);
 		return j.result;
 	};
 	const tools = new Map<string, { at: number; list: FilesTool[] }>();
 
+	// Keep failed revocations sealed across outages and restarts. Only this configured FILES origin receives them.
+	let draining: Promise<void> | undefined;
+	const drain = () => draining ??= (async () => {
+		const rows = await raw.readAll({ type: "ChatFilesRevoke", fields: { files: o.files } });
+		for (const row of rows) {
+			const link = row.fields as unknown as Link;
+			try {
+				const t = unseal(link.sealed, link.owner);
+				const r = await form("/oauth/revoke", { token: t.refresh ?? t.access, client_id: clientId });
+				if (r.status === 200) await raw.takeIfExists({ type: "ChatFilesRevoke", fields: { owner: link.owner, sealed: link.sealed } }, 0);
+			} catch { /* retry on the next sweep */ }
+		}
+	})().catch(() => {}).finally(() => { draining = undefined; });
+	const sweep = setInterval(() => void drain(), 60_000);
+	sweep.unref();
+	void drain();
+
 	return {
-		files: o.files, clientId, redirect,
+		files: o.files, clientId, redirect, close: () => clearInterval(sweep),
 		/** FORUM's client metadata document. */
 		clientDocument: () => ({ client_id: clientId, client_name: "FORUM chat", client_uri: o.origin, redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none", scope: SCOPE }),
 		/** Where the person's window goes to connect: FILES' authorize, with a state of theirs used once, and the binding
@@ -129,28 +164,35 @@ export function filesLink(o: FilesLinkOptions) {
 		/** FILES sent the window back: the code becomes the link of the person who began it (in this browser). */
 		async finish(q: URLSearchParams, binding: string): Promise<string> {
 			const state = q.get("state") ?? "";
-			const e = state ? await raw.take({ type: "ChatFilesStart", fields: { state } }, NO_WAIT).catch(() => null) : null;
-			const s = e?.fields as unknown as Start | undefined;
-			const same = !!s && !!binding && createHash("sha256").update(binding).digest("base64url") === s.bind;
-			if (!s || !same || now() - s.ts > START_MS) throw new FilesLinkError("This connection request has expired or was begun in another browser: start it again from the chat");
-			const owner = s.owner;
-			if (q.get("error")) throw new FilesLinkError(q.get("error") === "access_denied" ? "You declined the connection at FILES" : `FILES refused: ${q.get("error")}`);
-			const iss = q.get("iss");
-			if (iss !== null && iss !== o.files) throw new FilesLinkError("The answer did not come from FILES");
-			const code = q.get("code");
-			if (!code) throw new FilesLinkError("FILES sent no code");
-			const r = await form("/oauth/token", { grant_type: "authorization_code", code, code_verifier: s.verifier, redirect_uri: redirect, client_id: clientId });
-			if (r.status !== 200) throw new FilesLinkError(`FILES did not accept the code (${String(r.json.error ?? r.status)})`);
-			await keep(owner, tokensFrom(r.json));
-			return owner;
+			const started = state && await peek(raw, { type: "ChatFilesStart", fields: { state } });
+			if (!started) throw new FilesLinkError("This connection request has expired");
+			return ordered(String(started.fields.owner), async () => {
+				const e = await raw.take({ type: "ChatFilesStart", fields: { state } }, NO_WAIT);
+				const s = e?.fields as unknown as Start | undefined;
+				const same = !!s && !!binding && createHash("sha256").update(binding).digest("base64url") === s.bind;
+				if (!s || !same || now() - s.ts > START_MS) throw new FilesLinkError("This connection request has expired or was begun in another browser: start it again from the chat");
+				const owner = s.owner;
+				if (q.get("error")) throw new FilesLinkError(q.get("error") === "access_denied" ? "You declined the connection at FILES" : `FILES refused: ${q.get("error")}`);
+				const iss = q.get("iss");
+				if (iss !== null && iss !== o.files) throw new FilesLinkError("The answer did not come from FILES");
+				const code = q.get("code");
+				if (!code) throw new FilesLinkError("FILES sent no code");
+				const r = await form("/oauth/token", { grant_type: "authorization_code", code, code_verifier: s.verifier, redirect_uri: redirect, client_id: clientId });
+				if (r.status !== 200) throw new FilesLinkError(`FILES did not accept the code (${String(r.json.error ?? r.status)})`);
+				if (!await replace(owner, await linkOf(owner), record(owner, tokensFrom(r.json)), true)) throw new FilesLinkError("Connection changed: start again");
+				void drain();
+				return owner;
+			});
 		},
 		async linked(owner: string): Promise<boolean> { const l = await linkOf(owner); return !!l && l.files === o.files; },
 		/** Ends the link here and at FILES. */
 		async disconnect(owner: string): Promise<void> {
-			const l = await linkOf(owner);
-			await drop(owner);
-			if (!l) return;
-			try { const t = unseal(l.sealed, owner); await form("/oauth/revoke", { token: t.refresh ?? t.access, client_id: clientId }); } catch { /* ended here in any case */ }
+			await ordered(owner, async () => {
+				while (await raw.takeIfExists({ type: "ChatFilesStart", fields: { owner } }, 0)) { /* cancel pending browser callbacks */ }
+				const l = await linkOf(owner);
+				if (l) await replace(owner, l, undefined, true);
+			});
+			await drain();
 		},
 		/** FILES' tools for this person (kept a few minutes); [] without a link. */
 		async toolsOf(owner: string): Promise<FilesTool[]> {

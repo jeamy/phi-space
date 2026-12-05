@@ -5,7 +5,7 @@
 // - A connection is an agent of the person (decision D3): an agent of the reserved host `@mcp`, one per person and
 //   client, with `viewer` or `editor` on the workspaces the person chose and owns (`consentMcpAgent`). Whole
 //   workspaces: an agent reaches a folder only with a role on its workspace's root, which reaches all below. A new
-//   consent replaces the agent's workspaces, for every connection of that client, so agents and grants stay bounded.
+//   consent replaces the agent's workspaces and generation together. Only grants of that generation can use them.
 //   The agent ID rides in the grant's `appData`. Every tool call runs in a session of that agent, so the policy of the
 //   service decides, and the client never holds more than the workspaces.
 // - The person: an account is `<tenant>/<actorId>` of a user bound to the OpenID provider's identity; the sign-in asks
@@ -23,13 +23,13 @@ import {
 	type McpContext, type McpTool,
 } from "phi-spaces/mcp";
 import {
-	afterSignIn, authorize, checkAccess, connections, consent, deriveKeys, mcpAuthConfig, metadataResponses, OAUTH_PATHS, registerRequest,
+	afterSignIn, authorize, checkAccess, connections, consent, consentHistory, deriveKeys, mcpAuthConfig, metadataResponses, OAUTH_PATHS, registerRequest,
 	RESUME_PATH, resume, revokeConnection, revokeRequest, tokenRequest, upstreamChecker,
 	type AuthorizeResult, type ConsentView, type InstanceSettings, type McpAccount, type McpAccounts, type McpAuthConfig,
 	type McpAuthEvent, type McpGrantEntry, type SafeFetchOptions,
 } from "phi-spaces/mcp/auth";
 import type { OidcClient } from "./oidc.ts";
-import { CONSENT_MAX, MCP_HOST, type FilesService, type ListEntry } from "./service.ts";
+import { CONSENT_MAX, MCP_HOST, McpSession, type FilesService, type ListEntry } from "./service.ts";
 import { wireError } from "./wire.ts";
 
 export const MCP_PATH = "/api/mcp";
@@ -88,7 +88,7 @@ function toolErrorOf(e: unknown): never {
 
 const IMAGE_MAGIC: Array<[string, "image/png" | "image/jpeg"]> = [["89504e470d0a1a0a", "image/png"], ["ffd8ff", "image/jpeg"]];
 
-type Ctx = { svc: FilesService; tenant: string; call<T>(f: (handle: string) => Promise<T>): Promise<T>; opId(handle: string): Promise<string> };
+type Ctx = { svc: FilesService; call<T>(f: (handle: McpSession) => Promise<T>): Promise<T>; opId(handle: McpSession): Promise<string> };
 
 const ws = { type: "string", minLength: 1, maxLength: 255, description: "the workspace (a top-level folder)" };
 const path = { type: "string", minLength: 1, maxLength: 4096, description: "a path inside the workspace, e.g. plan/brief.md; \".\" is the workspace itself" };
@@ -193,7 +193,11 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 	};
 	const upstream = upstreamChecker({ config, store, refresh: (rt) => o.oidc.refresh(rt), roleHolds: () => true, now });
 	const event = (e: McpAuthEvent) => { svc.metrics.mcpEvent(e.type, "reason" in e && typeof e.reason === "string" ? e.reason : undefined); o.event?.(e); };
-	const deps = () => ({ config, store, settings: settings(), now: now(), accounts, upstreamCheck: upstream, event, ...(o.fetch ? { fetch: o.fetch } : {}) });
+	const consentCurrent = async (g: McpGrantEntry) => {
+		const p = splitAccount(g.person);
+		return !!p && !!g.appData?.agent && svc.mcpConsentCurrent(p[0], g.appData.agent, g.appData.generation ?? "");
+	};
+	const deps = () => ({ consentCurrent, config, store, settings: settings(), now: now(), accounts, upstreamCheck: upstream, event, ...(o.fetch ? { fetch: o.fetch } : {}) });
 
 	// the agent session of each grant, kept until it ends; a login is a durable row of the state, not one per call
 	const agentSessions = new Map<string, { handle: string; expiresAt: number }>();
@@ -231,15 +235,15 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 				return s.handle;
 			};
 			const c: Ctx = {
-				svc, tenant,
+				svc,
 				async call(f) {
 					let h: string;
 					try { h = await login(false); } catch (e) { return toolErrorOf(e); }
-					try { return await f(h); }
+					try { return await f(new McpSession(h, g.appData?.generation ?? "")); }
 					catch (e) {
 						// the session ended (logout of the epoch, idle): once more with a new one
 						if ((e as { code?: string }).code !== "unauthenticated") return toolErrorOf(e);
-						try { return await f(await login(true)); } catch (e2) { return toolErrorOf(e2); }
+						try { return await f(new McpSession(await login(true), g.appData?.generation ?? "")); } catch (e2) { return toolErrorOf(e2); }
 					}
 				},
 				async opId(h) { return (await svc.issueOperationIds(h, 1))[0]; },
@@ -260,19 +264,12 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 	};
 	// The requests answered with a redirect to the client, for a few minutes: a browser that comes back to the page (the
 	// history, a second click, the client's window) finds that the connection was made, not a refusal.
-	const done = new Map<string, { at: number; denied: boolean }>();
+	const history = consentHistory(now);
 	const after = (parkId: string, r: AuthorizeResult, denied = false): Response => {
-		const t = now();
-		if (r.kind === "redirect") {
-			for (const [k, v] of done) if (v.at < t - 15 * 60_000 || done.size > 2000) done.delete(k); else break;
-			done.set(parkId, { at: t, denied });
-		}
-		if (r.kind === "errorPage" && r.error === "expired") {
-			const d = done.get(parkId);
-			if (d && d.at >= t - 15 * 60_000) return d.denied
-				? page(200, "Connection denied", "<p>You denied this connection. You can close this window.</p>")
+		const status = history(parkId, r, denied);
+		if (status) return status === "denied"
+			? page(200, "Connection denied", "<p>You denied this connection. You can close this window.</p>")
 				: page(200, "Connected", `<p>The client is connected to your files. You can close this window and go back to the client.</p><p class="consent-note">Your connections: <a href="${CONNECTIONS_PATH}">Connections</a>.</p>`);
-		}
 		return render(r);
 	};
 	const render = (r: AuthorizeResult): Response => {
@@ -347,14 +344,16 @@ export function filesMcp(svc: FilesService, o: McpOptions): FilesMcp {
 				const me = await accounts.fromSession(request);
 				if (!me) return page(403, "Connection refused", "<p>You are no longer signed in.</p>");
 				const agentId = `mcp-${createHash("sha256").update(`${me.id}\0${view.view.clientId}`).digest("base64url").slice(0, 32)}`;
+				const result = await consent(parkId, request, { allow: true, readOnly, appData: { agent: agentId, generation: parkId } }, deps());
+				if (result.kind !== "redirect" || result.error) return after(parkId, result);
 				try {
 					const [opId] = await svc.issueOperationIds(session.handle, 1);
-					await svc.consentMcpAgent(session.handle, agentId, folders, opId);
+					await svc.consentMcpAgent(session.handle, agentId, folders, opId, parkId);
 				} catch (e) {
 					const w = wireError(e);
-					return consentPage(view.view, session.handle, session.csrf, w.code === "internal" ? "The folders could not be granted." : w.message);
+					return page(400, "Connection refused", `<p>${esc(w.code === "internal" ? "The folders could not be granted." : w.message)}. Start the connection again.</p>`);
 				}
-				return after(parkId, await consent(parkId, request, { allow: true, readOnly, appData: { agent: agentId } }, deps()));
+				return after(parkId, result);
 			}
 			if (p === CONNECTIONS_PATH) {
 				const me = await accounts.fromSession(request);

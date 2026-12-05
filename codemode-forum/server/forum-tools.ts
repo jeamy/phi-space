@@ -1,7 +1,7 @@
 // The tools of FORUM as a client or a model sees them (docs/mcp-plan-2026-12-03.en.md, phase 4; the chat of
 // docs/forum-chat-plan-2026-12-04.en.md): one table for both. Each acts as the person `ctx.userId`, with their role in
 // each room (`enterRoom`, as on the page), through the hub's calls and their limits; what it writes carries `ctx.by()`
-// ("<person> via <client or model>"). `ctx.spend` is the gate a run's budget passes (the MCP client's daily cap); the
+// ("<person> via <client or model>"). `ctx.bookBudget` is the gate a run's budget passes (the MCP client's daily cap); the
 // chat never calls forum_run_start's run itself, it shows the proposal to the person. `ctx.plainOnly`: encrypted rooms
 // are refused (the chat keeps its turns unsealed, so nothing of such a room may reach them).
 import { type SpaceLike } from "phi-spaces";
@@ -26,7 +26,8 @@ export type ToolCtx = {
 	/** the author of what a tool writes */
 	by: () => Promise<string>;
 	/** a run's budget in dollars passes here before the run starts */
-	spend: <T extends { runId: string }>(usd: number, start: () => Promise<T>) => Promise<T>;
+	bookBudget?: (usd: number, txn: string, runId: string) => Promise<void>;
+	recheckAccess?: () => Promise<void>;
 	/** encrypted rooms refused */
 	plainOnly?: boolean;
 };
@@ -71,6 +72,16 @@ export function forumTools(d: ToolDeps) {
 			versions: Object.fromEntries(snap.blocks.map((b) => [b.blockId, b.doc ? `${b.doc.table}${b.doc.version}${b.accepted ? `+${b.accepted.version}` : ""}` : ""])),
 			questions: questions.map((q) => ({ task: q.blockId, thread: q.thread, from: q.author, text: q.text, ts: q.ts })),
 		};
+	};
+	// All current waiters in a room observe the same next sample. Never retain a completed snapshot.
+	const polls = new Map<string, ReturnType<typeof roomState>>();
+	const nextSample = (room: string) => {
+		let sample = polls.get(room);
+		if (!sample) {
+			sample = new Promise<void>(resolve => setTimeout(resolve, 2000)).then(() => roomState(room)).finally(() => polls.delete(room));
+			polls.set(room, sample);
+		}
+		return sample;
 	};
 	/** What adds to a room needs storage left, as on the page (storage.ts). */
 	const reserving = async <T>(owner: string | undefined, bytes: number, f: () => Promise<T>): Promise<T> => {
@@ -216,8 +227,7 @@ export function forumTools(d: ToolDeps) {
 				const end = Date.now() + (i.seconds ?? 40) * 1000;
 				let now_ = before, changed: string[] = [];
 				while (Date.now() < end) {
-					await new Promise((r) => setTimeout(r, 2000));
-					now_ = await roomState(i.room);
+					now_ = await nextSample(i.room);
 					const a = before.run, b = now_.run;
 					if ((a?.runId ?? "") !== (b?.runId ?? "")) changed.push(b ? "run started" : "run gone");
 					else if (a && b) {
@@ -229,6 +239,10 @@ export function forumTools(d: ToolDeps) {
 					if (now_.questions.some((q) => !had.has(q.thread))) changed.push("new question to you");
 					if (changed.length) break;
 				}
+				await enter(c, i.room, "read");
+				await c.recheckAccess?.();
+				const lock = await roomStateOf(space, i.room);
+				if (lock.encrypted && !lock.key) throw new ToolError(LOCKED);
 				return mcpResult({ data: { room: i.room, changed, run: now_.run, questions: now_.questions }, foreignFields: ["questions[].text", "questions[].from"] });
 			},
 		},
@@ -305,10 +319,12 @@ export function forumTools(d: ToolDeps) {
 				const r = await enter(c, i.room, "write");
 				if (!(await accessOfPerson(space, c.userId)).providers.length) throw new ToolError(OWN_ACCESS);
 				const usd = Math.round(i.budgetUsd * 100) / 100;
-				const got = await c.spend(usd, () => reserving(r.store, addsAtMost(Buffer.byteLength(JSON.stringify(i)), 4), () => hubCall(() => hub.startRun(i.room, {
-					blockId: i.task, budgetUsd: usd, ...(i.way ? { way: i.way } : {}), ...(i.rounds !== undefined ? { rounds: i.rounds } : {}), ...(i.models?.length ? { models: i.models } : {}),
+				if (!c.bookBudget) throw new ToolError("A chat run needs confirmation");
+				const book = c.bookBudget;
+				const got = await reserving(r.store, addsAtMost(Buffer.byteLength(JSON.stringify(i)), 4), () => hubCall(() => hub.startRun(i.room, {
+					bookBudget: (txn, runId) => book(usd, txn, runId), blockId: i.task, budgetUsd: usd, ...(i.way ? { way: i.way } : {}), ...(i.rounds !== undefined ? { rounds: i.rounds } : {}), ...(i.models?.length ? { models: i.models } : {}),
 					client: { ip: `user:${c.userId}`, admin: false }, ...(r.store ? { store: r.store } : {}),
-				}))));
+				})));
 				return mcpResult({ data: { runId: got.runId, budgetUsd: usd } });
 			},
 		},
