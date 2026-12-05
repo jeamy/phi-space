@@ -14,7 +14,7 @@ import type { ForumUser } from "./auth.ts";
 import type { LlmCall, LlmResultEntry } from "./calls.ts";
 import { CHAT, CHAT_SESSION, chatTurns, parseToolCall, type ChatAccess, type ChatTurn, type ForumChat } from "./chat-prompt.ts";
 import { FilesLinkError, type FilesLink, type FilesTool } from "./files-link.ts";
-import { clip, forumTools, type ToolCtx, type ToolDeps } from "./forum-tools.ts";
+import { clip, forumTools, IMAGE_ADD, type ToolCtx, type ToolDeps } from "./forum-tools.ts";
 import { callType, modelsFor, type Client } from "./payer.ts";
 import { rawSpace } from "./sealed-space.ts";
 
@@ -49,7 +49,7 @@ const FILES_PROPOSED = new Set(["files_remove"]);
 
 export function forumChat(d: ToolDeps & { files?: FilesLink | null }) {
 	const space: SpaceLike = d.space, raw = rawSpace(d.space);
-	const tools = forumTools(d);
+	const tools = forumTools(d).filter((t) => t.name !== IMAGE_ADD);
 	const byName = new Map<string, McpTool>(tools.map((t) => [t.name, t]));
 	/** the person whose message is being worked on, and whether they asked to stop */
 	const busy = new Map<string, { chatId: string; stop: boolean; callId?: string; type?: "LlmCall" | "OwnCall" }>();

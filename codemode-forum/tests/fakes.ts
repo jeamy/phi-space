@@ -322,3 +322,20 @@ export function llmFor(session: string, o: { space: SpaceLike; log: Log }): Part
 	const make = scenarios[session.split("-")[0] ?? ""];
 	return make ? make(session, o.space, o.log) : {};
 }
+
+/** A JPEG as the page's canvas makes one, by its segments (nothing here decodes it): JFIF, a frame of the given size,
+ *  a scan of `fill` bytes. `exif`, `comment`: what a camera's file carries and the reduced copy must not. */
+export function jpeg(width: number, height: number, o: { exif?: boolean; comment?: boolean; fill?: number } = {}): Buffer {
+	const seg = (marker: number, body: Buffer) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
+	const sof = Buffer.from([8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0]);
+	return Buffer.concat([
+		Buffer.from([0xff, 0xd8]),
+		seg(0xe0, Buffer.from("JFIF\0\x01\x01\0\0\x01\0\x01\0\0", "latin1")),
+		...(o.exif ? [seg(0xe1, Buffer.from("Exif\0\0GPS 48.2N 16.4E", "latin1"))] : []),
+		...(o.comment ? [seg(0xfe, Buffer.from("taken at home", "latin1"))] : []),
+		seg(0xc0, sof),
+		seg(0xda, Buffer.from([1, 1, 0, 0, 0x3f, 0])),
+		Buffer.alloc(o.fill ?? 64, 0x55),
+		Buffer.from([0xff, 0xd9]),
+	]);
+}

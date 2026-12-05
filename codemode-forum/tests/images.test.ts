@@ -6,29 +6,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Snapshot } from "../server/hub.ts";
 import { checkJpeg, IMAGE_LIMITS } from "../server/images.ts";
+import { jpeg } from "./fakes.ts";
 import { startServer } from "./stack.ts";
 
 const THREE = ["fake/alpha", "fake/beta", "fake/gamma"];
 const BRIEF = "Plan an app that shows the starry sky at a time and place.";
 let seq = 0;
 const room = (scenario: string) => `${scenario}-i${process.pid}-${seq++}`;
-
-/** A JPEG as the page's canvas makes one, by its segments (nothing here decodes it): JFIF, a frame of the given size,
- *  a scan of `fill` bytes. `exif`, `comment`: what a camera's file carries and the reduced copy must not. */
-function jpeg(width: number, height: number, o: { exif?: boolean; comment?: boolean; fill?: number } = {}): Buffer {
-	const seg = (marker: number, body: Buffer) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
-	const sof = Buffer.from([8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0]);
-	return Buffer.concat([
-		Buffer.from([0xff, 0xd8]),
-		seg(0xe0, Buffer.from("JFIF\0\x01\x01\0\0\x01\0\x01\0\0", "latin1")),
-		...(o.exif ? [seg(0xe1, Buffer.from("Exif\0\0GPS 48.2N 16.4E", "latin1"))] : []),
-		...(o.comment ? [seg(0xfe, Buffer.from("taken at home", "latin1"))] : []),
-		seg(0xc0, sof),
-		seg(0xda, Buffer.from([1, 1, 0, 0, 0x3f, 0])),
-		Buffer.alloc(o.fill ?? 64, 0x55),
-		Buffer.from([0xff, 0xd9]),
-	]);
-}
 
 const post = async (url: string, path: string, body: unknown) => {
 	const r = await fetch(url + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

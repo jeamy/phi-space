@@ -18,6 +18,7 @@ import { rawSpace } from "../server/sealed-space.ts";
 import { writeVersion } from "../server/plandoc.ts";
 import { loginConfig } from "../server/auth.ts";
 import { newKey } from "../client/lib/roomcrypto.ts";
+import { jpeg } from "./fakes.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
 import { startDevIdp, type DevIdp } from "./support/dev-idp.ts";
 import { Browser, ORIGIN, type Res } from "./support/browser.ts";
@@ -189,13 +190,35 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		// someone else's room does not exist for her; a name that is no room's neither
 		for (const r of ["ida-own", "nowhere"]) assert.match((await tool(c, t, "forum_room", { room: r })).error ?? "", /no such room/);
 		assert.match((await tool(c, t, "forum_task_create", { room: "ida-own", brief: "Take over this room." })).error ?? "", /no such room/);
+		// a task with criteria; one that asks for the workspace is refused while the room is linked to none
+		const crit = await tool(c, t, "forum_task_create", { room: "sky", brief: "Rank the signals of this batch by their evidence.", kind: "document", name: "batch-1", criteria: ["Every signal has a rank", "Every rank cites its dossier"] });
+		assert.equal(crit.error, null, crit.body);
+		const page = (await nora.b.request("GET", "/api/rooms/sky")).json.blocks as any[];
+		assert.deepEqual(page.find((x) => x.blockId === crit.data.task).criteria, ["Every signal has a rank", "Every rank cites its dossier"]);
+		assert.match((await tool(c, t, "forum_task_create", { room: "sky", brief: "Rank the signals in the linked folder.", workspace: true })).error ?? "", /not linked to a workspace/);
+		assert.equal(((await nora.b.request("GET", "/api/rooms/sky")).json.blocks as any[]).length, 3, "the refused task was not made");
+		// a picture for the models: added once under its ID, shown on the page; metadata and a wrong task refused
+		const pic = { room: "sky", task: crit.data.task, imageId: "plot-c01-c02", name: "c01-c02.jpg", data: jpeg(1568, 900).toString("base64") };
+		const added = await tool(c, t, "forum_image_add", pic);
+		assert.equal(added.error, null, added.body);
+		assert.deepEqual(added.data, { imageId: "plot-c01-c02", name: "c01-c02.jpg", width: 1568, height: 900, bytes: jpeg(1568, 900).length, again: false });
+		assert.equal((await tool(c, t, "forum_image_add", pic)).data.again, true);
+		const shown = (await nora.b.request("GET", `/api/rooms/sky/images/${crit.data.task}`)).json.images as any[];
+		assert.deepEqual(shown.map((x) => [x.imageId, x.name]), [["plot-c01-c02", "c01-c02.jpg"]]);
+		assert.match(shown[0].by, / via Claude$/, "in her name, with the client named");
+		// the room tells the client what a task holds, so it can check before it clears what it sent
+		const held = (await tool(c, t, "forum_room", { room: "sky" })).data.tasks.find((x: any) => x.task === crit.data.task);
+		assert.deepEqual([held.sources, held.pictures], [[], 1]);
+		assert.match((await tool(c, t, "forum_image_add", { ...pic, imageId: "plot-with-exif", data: jpeg(800, 600, { exif: true }).toString("base64") })).error ?? "", /metadata/);
+		assert.match((await tool(c, t, "forum_image_add", { ...pic, imageId: "plot-nowhere", task: "nosuchtask" })).error ?? "", /Unknown plan task/);
 		// runs are paid by her own access, which she has not added
 		assert.match((await tool(c, t, "forum_run_start", { room: "sky", task: first, budgetUsd: 0.5 })).error ?? "", /own model access/);
 
 		// olaf is a viewer of sky: he reads, writes nothing
 		const o = await connect(c, "olaf");
 		const ot = o.tokens!.access_token;
-		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 2);
+		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 3);
+		assert.match((await tool(c, ot, "forum_image_add", { room: "sky", task: first, imageId: "plot-viewer", name: "v.jpg", data: jpeg(800, 600).toString("base64") })).error ?? "", /role in this room does not allow/);
 		assert.match((await tool(c, ot, "forum_task_create", { room: "sky", brief: "A plan of the viewer's." })).error ?? "", /role in this room does not allow/);
 		assert.match((await tool(c, ot, "forum_run_stop", { room: "sky" })).error ?? "", /role in this room does not allow/);
 
@@ -204,7 +227,7 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		assert.equal(r.tokens!.scope, "forum:read");
 		const w = await tool(c, r.tokens!.access_token, "forum_task_create", { room: "ida-own", brief: "Through a read-only connection." });
 		assert.match(w.error ?? "", /allows reading only/, w.body);
-		for (const [name, args] of [["forum_say", { room: "ida-own", task: "x", text: "hi" }], ["forum_section_write", { room: "ida-own", task: "x", text: "hi" }], ["forum_objection", { room: "ida-own", task: "x", section: "s", text: "no" }], ["forum_accept", { room: "ida-own", task: "x" }], ["forum_answer", { room: "ida-own", task: "x", thread: "q", text: "a" }]] as const)
+		for (const [name, args] of [["forum_say", { room: "ida-own", task: "x", text: "hi" }], ["forum_section_write", { room: "ida-own", task: "x", text: "hi" }], ["forum_objection", { room: "ida-own", task: "x", section: "s", text: "no" }], ["forum_accept", { room: "ida-own", task: "x" }], ["forum_image_add", { room: "ida-own", task: "x", imageId: "plot-read-only", name: "r.jpg", data: "AAAA" }], ["forum_answer", { room: "ida-own", task: "x", thread: "q", text: "a" }]] as const)
 			assert.match((await tool(c, r.tokens!.access_token, name, args)).error ?? "", /allows reading only/, name);
 		assert.equal((await tool(c, r.tokens!.access_token, "forum_rooms")).data.rooms.length, 1);
 	} finally { await tearDown(c); }
