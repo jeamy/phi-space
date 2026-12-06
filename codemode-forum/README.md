@@ -749,7 +749,9 @@ who was affected and what operators have to do. It is published only once the fi
   request the pictures are not described first (`describe: "none"`, or set it yourself). The mode is fixed when a run
   starts; runs started before keep giving every picture. `forum_task_images` lists which pictures each model asked for
   (`views`, with a cursor of its own) and leaves the pictures out on later pages. In an encrypted room which pictures
-  were asked for is sealed. Checking a task's pictures reads eight at a time (it failed above about 30).
+  were asked for is sealed. Checking a task's pictures reads eight at a time (it failed above about 30), the checker
+  recognizes all 200 picture names in backticks (was 20), and the per-minute request and upload limits allow sending a
+  full 200-picture batch in one go (`FORUM_REQ_PER_MIN` 300, MCP 300, 240 pictures a minute per room).
 
 ### 2026-12-05
 

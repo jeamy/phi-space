@@ -6,7 +6,7 @@
 // Env (also read from codemode-forum/.env): PORT (4100), FORUM_BIND (127.0.0.1), FORUM_SPACE (unix:/tmp/codemode-forum-space.sock),
 //      FORUM_HOST_NAME (name in the system bar),
 //      FORUM_ADMIN_PASSWORD (the admin login; scripts may send it as the header x-admin-token; unset: no admin),
-//      FORUM_REQ_PER_MIN (API requests and WebSocket connects per client IP and minute, default 120),
+//      FORUM_REQ_PER_MIN (API requests and WebSocket connects per client IP and minute, default 300),
 //      FORUM_TTL_HOURS (lifetime of a room's entries in hours, default 8760; 0 = for good),
 //      FORUM_LOGIN=oidc with FORUM_PUBLIC_ORIGIN, FORUM_OIDC_*, FORUM_ADMINS (server/auth.ts): every API call and the
 //      WebSocket need a signed-in person, a change also our origin and the session's CSRF token; the admin password is
@@ -162,7 +162,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 		if (typeof app.getUpgradeHandler === "function") nextUpgrade = app.getUpgradeHandler();
 	}
 
-	const allowed = quota(Number(process.env.FORUM_REQ_PER_MIN ?? 120));
+	const allowed = quota(Number(process.env.FORUM_REQ_PER_MIN ?? 300));
 	// admin sessions after a login with the password (HttpOnly cookie); a POST with the cookie must also carry the header
 	// x-forum-admin (a cross-site form cannot set it), or the password itself as x-admin-token (scripts, tests). A session
 	// is an AdminSession entry in the space (leased for its lifetime), so every web process knows it and a restart keeps

@@ -8,6 +8,7 @@ import "./env.ts";
 import { pathToFileURL } from "node:url";
 import { NO_WAIT, peek, TransactionError, type SpaceLike } from "phi-spaces";
 import { checkDoc, type PlanCheck, type SourceFiles } from "./checks.ts";
+import { imagesOf } from "./images.ts";
 import { fullDoc, headOf } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 import { askSources } from "./source-host.ts";
@@ -32,7 +33,7 @@ export async function sourceFiles(space: SpaceLike, session: string, blockId: st
 	// the documents a person uploaded come first: a name that is in both is the document's
 	for (const p of pages.sort((a, b) => a.sourceId.localeCompare(b.sourceId))) for (const [path] of p.paths) if (!files.has(path)) files.set(path, p.sourceId);
 	// the task's pictures are named by their names (images.ts): one cited in backticks is no file the plan makes up
-	for (const e of await space.readAll({ type: "TaskImage", fields: { session, blockId } }, { limit: 20 })) { const name = (e.fields as { name: string }).name; if (!files.has(name)) files.set(name, "picture"); }
+	for (const img of await imagesOf(space, session, blockId)) if (!files.has(img.name)) files.set(img.name, "picture");
 	return files;
 }
 

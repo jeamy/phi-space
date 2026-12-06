@@ -80,7 +80,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 	};
 	const create = () => act(async () => {
 		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(picMode ? { pictures: picMode } : {}), ...(describe ? { describe } : {}), ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ...(ghPrivate && ghShare ? { shareWithRoom: true } : {}), ref: ghRef.trim() || "HEAD" } } : {}) });
-		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); setGhRepo(""); setGhRef(""); setGhPrivate(false); setGhShare(false); onMade(r.blockId);
+		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setPicMode(""); setDescribe(""); setReads(new Set()); setGhRepo(""); setGhRef(""); setGhPrivate(false); setGhShare(false); onMade(r.blockId);
 		// the pictures go after the task is there, each as its reduced copy; one that fails is named, the others go on
 		const failed: string[] = [];
 		for (const f of pics) { try { await sendPicture(rid, r.blockId, f.name, await reducePicture(f)); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); } }

@@ -9,8 +9,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import type { Snapshot } from "../server/hub.ts";
 import { ForumHub } from "../server/hub.ts";
-import { mayView, parseViews, viewedOf, viewingText, type ReadStep } from "../server/calls.ts";
-import { addImage, describeMode, IMAGE_LIMITS, pictureLimit, pictureMode, VIEWING } from "../server/images.ts";
+import { callPrompt, mayView, parseViews, viewedOf, viewingText, type ReadStep } from "../server/calls.ts";
+import { sourceFiles } from "../server/check-host.ts";
+import { addImage, describeMode, IMAGE_LIMITS, noteImage, pictureLimit, pictureMode, VIEWING } from "../server/images.ts";
 import { rawSpace } from "../server/sealed-space.ts";
 import { jpeg } from "./fakes.ts";
 import { startServer } from "./stack.ts";
@@ -52,6 +53,7 @@ test("the parts: the mode by count, the limits, parsing a VIEW answer, the index
 	const fresh = viewingText(index, [], true).join("\n");
 	assert.match(fresh, /The task has 30 pictures/);
 	assert.match(fresh, /- sheet-002: s2\.jpg \(1568 × 780\) — A dip every four days\./);
+	assert.match(fresh, /names it by its name in backticks, as `s0\.jpg`/);
 	assert.ok(!fresh.includes("Attached to this message"));
 	assert.ok(fresh.length < 5000, "a description is cut in the index");
 	assert.match(fresh, /a first line VIEW, then up to 12 lines/);
@@ -156,4 +158,28 @@ test("the mode is fixed when the run starts: unset, 25 pictures go on request wi
 	assert.equal(up.status, 400);
 	assert.match(((await up.json()) as { error: string }).error, /at most 24 pictures/);
 	assert.equal((await post(srv.url, `/api/rooms/${room("pictures")}/task`, { brief: BRIEF, pictures: "sometimes" })).status, 400);
+
+	// 200 pictures uploaded in one batch through the hub/API succeed, the 201st is refused, and the checker knows #200
+	const fullId = room("pictures");
+	assert.equal((await post(srv.url, `/api/rooms/${fullId}/task`, { brief: BRIEF, pictures: "view", describe: "none", docs: [{ name: "band.md", text: "# Band\nSignals 11 to 30.\n" }] })).status, 200);
+	const fullBlock = (await snapshot(srv.url, fullId)).blocks[0]!.blockId;
+	const tiny = new Uint8Array(jpeg(80, 80));
+	for (let i = 0; i < VIEWING.perTask; i++) {
+		const res = await fetch(`${srv.url}/api/rooms/${fullId}/images/${fullBlock}?id=sheet-b${String(i).padStart(3, "0")}&name=${encodeURIComponent(`sheet ${i}.jpg`)}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: tiny });
+		assert.equal(res.status, 200, `picture ${i}`);
+	}
+	const over200 = await fetch(`${srv.url}/api/rooms/${fullId}/images/${fullBlock}?id=sheet-b200&name=over.jpg`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: tiny });
+	assert.equal(over200.status, 400);
+	assert.match(((await over200.json()) as { error: string }).error, /at most 200 pictures/);
+	const known = await sourceFiles(srv.stack.space, fullId, fullBlock);
+	assert.equal(known?.get("sheet 199.jpg"), "picture", "the checker knows all 200 picture names");
+
+	// calls that carry no pictures (pick, reply, compare) get the compact clipped index in view mode, never raw 2000-char notes
+	await noteImage(srv.stack.space, 3600_000, { session: fullId, blockId: fullBlock, imageId: "sheet-b000", text: "Deep transit dip. ".repeat(110), by: "test" });
+	await srv.stack.space.write({ type: "ForumRun", fields: { session: fullId, runId: "rpick", params: { runId: "rpick", blockId: fullBlock, table: "B", way: "parallel", rounds: 1, startedAt: Date.now(), models: THREE, perModel: 1, aliases: { "fake/alpha": "M1", "fake/beta": "M2", "fake/gamma": "M3" }, lang: "en", budget: { tokens: 100_000 }, pictures: "view", describe: "none" }, info: { active: true, runId: "rpick", blockId: fullBlock, table: "B", models: THREE, perModel: 1, aliases: { "fake/alpha": "M1", "fake/beta": "M2", "fake/gamma": "M3" }, phase: "pick", items: { open: 1, done: 0 }, usage: { tokens: 0, costUsd: 0 }, budget: { tokens: 100_000 } }, pending: 1, phaseLeft: 1, ts: Date.now() } }, null, 3600_000);
+	const pickCall = await callPrompt(srv.stack.space, { callId: "cpick", session: fullId, runId: "rpick", kind: "pick", table: "B", agent: 0, model: "fake/alpha", lang: "en", ts: Date.now() });
+	assert.equal(pickCall.images, undefined);
+	assert.match(pickCall.user, /The task has 200 pictures \(not attached to this step\)/);
+	assert.ok(!pickCall.user.includes("a first line VIEW") && !pickCall.user.includes("(not described yet)"));
+	assert.ok(pickCall.user.length < 15_000, `clipped index length ${pickCall.user.length}`);
 });

@@ -35,7 +35,7 @@ export async function sendPicture(rid: string, blockId: string, name: string, bl
 		try {
 			const r = await fetch(path, { method: "POST", headers: { "content-type": "image/jpeg", "x-forum-admin": "1", ...authHeaders() }, body: blob });
 			const data = await r.json().catch(() => ({}));
-			if (!r.ok) throw Object.assign(new Error((data as { error?: string }).error || r.statusText), { final: true });
+			if (!r.ok) throw Object.assign(new Error((data as { error?: string }).error || r.statusText), { final: r.status < 500 && r.status !== 429 });
 			return;
 		} catch (e) {
 			if ((e as { final?: boolean }).final || attempt >= 2) throw e;

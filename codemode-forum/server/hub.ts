@@ -956,7 +956,7 @@ export class ForumHub {
 	async addImage(id: string, blockId: string, o: { imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: ImageView; again: boolean }> {
 		const s = await this.session(id);
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
-		if (!this.#allow(s, "image", 60)) throw new Error("Too many pictures, slow down");
+		if (!this.#allow(s, "image", 240)) throw new Error("Too many pictures, slow down");
 		// two adds or removes of one room one after the other, and all rooms together below FORUM_BLOB_MAX_MIB (blobs.ts)
 		const { image: { session: _s, parts: _p, ...img }, again } = await this.#exclusive(s, async () => {
 			const done = blobDir() ? await admitBlob(o.bytes.length + 32) : null;
@@ -975,7 +975,7 @@ export class ForumHub {
 	/** A person writes or corrects a picture's description. */
 	async noteImage(id: string, blockId: string, imageId: string, text: unknown, by: string): Promise<{ ok: true }> {
 		const s = await this.session(id);
-		if (!this.#allow(s, "image", 60)) throw new Error("Too many changes, slow down");
+		if (!this.#allow(s, "image-note", 60)) throw new Error("Too many changes, slow down");
 		await noteImage(this.host, this.#ttl, { session: s.id, blockId, imageId, text, by });
 		this.push(s);
 		return { ok: true };
