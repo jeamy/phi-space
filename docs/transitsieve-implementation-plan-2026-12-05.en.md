@@ -276,7 +276,12 @@ Found on the way: the TAP server gzips its CSV unless asked for `identity`; in M
 APERTURE headers carry CHECKSUM without DATASUM and fail in astropy in all 665 files (the primary passes; the injected
 files pass in every HDU), so the primary checksum is required and the others recorded, integrity resting on length
 and SHA-256; and astropy's checksum warnings crossed the four download threads (`catch_warnings` is process-wide),
-so the checks ask each HDU directly.
+so the checks ask each HDU directly. Twelve light-curve records written before that fix were taken out of the store
+by hand with their files (a copy and the note in `cache/logs/`) and fetched again. The sealed ledger also holds
+`HostRows`, every KOI, EB and INJ row on each sampled star (INJ3's two rows per star are the primary and secondary
+eclipse of one period); 4 of the 17 injection hosts carry a real KOI or EB, which T6 separates from the injected train
+by period and epoch, as the pilot plan asks. The acceptance is `scripts/t1-kill-resume.sh` (ab0e55f). For T2: 10 of
+the 40 stars come with a Q0 file, which the search leaves out (the DR25 runs and the SCR orders use Q1–Q17).
 
 ### T2. Analysis worker (`analysis/`)
 
