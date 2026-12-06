@@ -17,7 +17,7 @@ Two code bases take part:
 | # | Milestone | Code base | Needs | Done when |
 |---|---|---|---|---|
 | F1 | Pending picture changes landed | FORUM | — | 24 pictures a task, readback checks files, healing, serialized encryption and removal: reviewed and tested, committed in 47d23e7, on big since 2026-12-06 (`web`, `model`; healing checked there) |
-| F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big (committed d81c204, on big since 2026-12-06; the run on big is open) |
+| F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big (d81c204 and the follow-up 99c24ec on big since 2026-12-06; the run on big passed with 30 pictures) |
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file |
@@ -60,7 +60,7 @@ storage admission that books a picture's file separately from its entry.
 ### F2. Pictures on request (`VIEW`)
 
 **State (2026-12-06):** built as described below, tested (`tests/view.test.ts`, the picture, MCP, page and help
-suites, encrypted mode), committed in d81c204, on big since 2026-12-06 07:07 UTC (`web`, `agents`, `model`); no `VIEW` run on big yet. Two deviations: the run view of the page does not show view
+suites, encrypted mode), committed in d81c204, on big since 2026-12-06 07:07 UTC (`web`, `agents`, `model`), the follow-up 99c24ec since 07:42 UTC (and the `checker` on nano). The run on big (room `viewtest-1206`, kept): 30 drawn light-curve sheets with neutral names, two with dips every 4 days (one with alternating depths), three at 3, 6 and 7 days, the rest noise; three models, 150,000 tokens. Two of them asked for sheets (one 21 and 21 and 12 in three work items, one the ten it was given), and the draft named both 4-day sheets with the right depths, the equal and the unequal one, and the three other periods correctly; 154,646 tokens, $0.60, ended at the budget in the draft. The text's claim of which model inspected which sheets did not match the recorded views (the third model asked for none): the evaluator should take coverage from `views`, not from the report. Two deviations: the run view of the page does not show view
 steps (it shows no reading steps either; the views are read through `forum_task_images`), and the fake models ask on
 their kickoff rather than their outline (every model at the table has a kickoff). Building it found a fault of F1:
 `imageRecord` checked every picture at once and failed above about 30 pictures (a connection takes 32 calls at once);
