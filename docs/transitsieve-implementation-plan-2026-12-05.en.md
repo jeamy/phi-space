@@ -19,7 +19,7 @@ Two code bases take part:
 | F1 | Pending picture changes landed | FORUM | — | 24 pictures a task, readback checks files, healing, serialized encryption and removal: reviewed and tested, committed in 47d23e7, on big since 2026-12-06 (`web`, `model`; healing checked there) |
 | F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big (d81c204 and the follow-up 99c24ec on big since 2026-12-06; the run on big passed with 30 pictures) |
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
-| T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite |
+| T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite (a7526b5, 2026-12-06) |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file |
 | T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured |
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works |
@@ -236,6 +236,14 @@ transitsieve/
   `batch run|resume|status`, `replay`.
 - **Done when** `uv sync --locked` and `pytest` pass in CI on an empty suite, and `transitsieve env` prints the pinned
   versions.
+
+State (2026-12-06): done in transitsieve a7526b5 (github.com/jeamy/transitsieve, pushed to knot as well). Python
+3.13.18 through uv 0.13.13, 86 packages locked (numpy 2.5.5, scipy 1.18.1, astropy 8.0.3, astroquery 0.4.12,
+lightkurve 2.6.0, wotan 2.1.1, matplotlib 3.11.2, pillow 13.0.0, httpx 0.29.0; pytest 9.2.0 in the dev group).
+`transitsieve env` records Python, every direct dependency, numpy's and scipy's wheel tags and their OpenBLAS
+(numpy 0.3.34, scipy 0.3.31.dev: two OpenBLAS builds in one process) with the kernel each chose for the CPU at run
+time, and the SHA-256 of `uv.lock`. CI runs on GitHub Actions (`ubuntu-24.04`) with a test of `env` instead of an
+empty suite. Still open: the pilot host's image for CI, chosen with the host before T2's CPU measurement.
 
 ### T1. Archive worker (`archive/`)
 
