@@ -21,7 +21,7 @@ Two code bases take part:
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite (a7526b5, 2026-12-06) |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file (done 2026-12-06) |
-| T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured |
+| T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured (done 2026-12-06: 57 tasks, median 30 CPU min per light curve, 15 of 23 known trains) |
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works |
 | T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
 | T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks |
@@ -305,6 +305,37 @@ Following the pilot plan, *Responsibilities and flow*, step 2:
 - **Tests**: golden output on a frozen fixture (three injected signals in a real quiet star, the expected periods and
   depths with tolerances); harmonic merging; the odd/even test on a synthetic eclipsing binary in both phases.
 - **Done when** the golden test passes, the 40 stars are analysed, and the CPU time is recorded in the method version.
+
+State (2026-12-06): done in transitsieve 2d86679 and 2374433 with method version `kepler-1`
+(`config/method-kepler-1.toml`; `kepler-0` kept as history). Decided with the user, against the text above: the period
+grid is logarithmic with a fixed D_min of 1 h (df = D_min · f / (OS · T), 556,762 periods for a 4-year span; Ofir's
+f^(1/3) grid saves periods only with a floor growing like P^(1/3), which misses short transits), and the duration
+ceiling is 2 · D_circ with no 15 h cap (15 h only where the stellar table has no radius or mass), at most a quarter of
+the period. kepler-1 adds a repeat rule to the sieve: a peak within the harmonic tolerance of a period already found is
+masked and kept as that candidate's alias without taking a K_max slot, up to 10 passes (kepler-0 lost the planet
+anchor to a systematic near 13.03 d found in four passes). The golden test (Q15 of the quiet anchor with three
+injected trapezoids, output frozen to 6 digits) passes in CI.
+
+All 57 tasks (40 DR25 curves, 11 INJ1, 2 INJ2, 4 INJ3) are analysed, written as `QualityCut`, `Signal` and
+`StarAnalysis` records. The first run failed three tasks: the masks of a binary at 2.24 d (four passes of 6–12 h
+durations on a subgiant) took every cadence, and a secondary eclipse with no cadence at phase 0.5 had an infinite error;
+the sieve now stops when nothing is left and such values are null. The rerun wrote the same records for a finished
+task (the replay check) and the failed task's partial ones. The cost is the record `MethodCost` `kepler-1/sample-40`:
+105,434 CPU s for the 57 tasks on one core each, median 1,823 s (30 min) per light curve, maximum 4,429 s; the BLS takes
+99.8 % of it; wall time 10,399 s on 15 cores plus a rerun of 2,419 s. At that rate a sample of thousands of stars
+with its controls needs days on this machine: the oversampling, the period range or D_min are reconsidered before T6,
+as the risk table says. The pilot host's own CPU is still unmeasured.
+
+Recovery, by the operator's script `scripts/t2-recovery.py` against the sealed ledger (not part of any dossier): 15 of
+23 known trains found at their period and epoch, or at half or twice it. Found: both confirmed KOIs (8678594's 133 d
+planet only at P/2, the grid ends at 100 d), the binary's KOI, the INJ1 anchor at 26.32 d, 6 of 10 other INJ1 trains,
+both INJ2 trains (one DR25 missed), 3 of 4 INJ3 trains. Missed: the three INJ1 trains with expected MES under 8, which
+DR25 missed as well; two INJ1 trains (MES 13.7 and 15.5) on stars whose variability at 0.97 d and 1.59 d fills all five
+slots in DR25 and INJ1 alike (the detrending, not the sieve); the INJ3 train at 91.4 d on that 2.24 d binary; and the
+planet anchor (0.85 d, 124 ppm): a systematic at 13.03 and 13.08 d, 0.37 % apart and so two candidates under the
+0.2 % tolerance, and long-period peaks at 92 and 65 d (SDE 8–10) rank above it. These are the inputs of a kepler-2
+before T6 (a power spectrum normalized against its trend over the period, a stronger filter for short-period
+variability, a wider repeat tolerance), not changes to kepler-1.
 
 ### T3. Controls and injections (`controls/`)
 
