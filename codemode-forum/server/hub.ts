@@ -36,7 +36,8 @@ import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors
 import { chosenOf, exportPlan, parseSaved, type Chosen, type Unaccepted } from "./export.ts";
 import { drawAliases, endRun, rid, startSpaceRun, systemLine, type RollCall, type RunEntry, type RunInfo, type RunParams } from "./run.ts";
 import { admitBlob, blobDir } from "./blobs.ts";
-import { addImage, allNotes, imageBytes, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage } from "./images.ts";
+import type { ReadStep } from "./calls.ts";
+import { addImage, allNotes, imageBytes, imagesOf, imageViews, noteImage, removeImage, type ImageNote, type ImageView, type TaskImage, pictureMode, describeMode, pictureLimit } from "./images.ts";
 import { roomStateOf } from "./sealed-space.ts";
 import { entryLeaseMs, keepAlive, readExisting, StillHeld, takeAll, takeExisting, type ProcessInfo } from "./space.ts";
 import { newestOf } from "./util.ts";
@@ -441,7 +442,7 @@ export class ForumHub {
 	 *  `name`, or a remote one by its https `url`, which the sources process fetches now if its host is allowed; the
 	 *  server lets only an admin name one: `admin`; or one of the signed-in `person`'s on GitHub, `github` as owner/name,
 	 *  which their own connection fetches: github-host.ts). Its document begins with the first run on it. */
-	async createTask(id: string, o: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; docs?: unknown; repo?: unknown; files?: unknown; room?: unknown; kind?: unknown; name?: unknown; admin?: boolean; by?: string; person?: string }): Promise<{ blockId: string }> {
+	async createTask(id: string, o: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; docs?: unknown; repo?: unknown; files?: unknown; room?: unknown; kind?: unknown; name?: unknown; pictures?: unknown; describe?: unknown; admin?: boolean; by?: string; person?: string }): Promise<{ blockId: string }> {
 		const s = await this.session(id);
 		const task = planTask(o), docs = checkDocs(o.docs), blockId = `b${Date.now().toString(36)}${rid()}`;
 		const room = o.room === undefined || o.room === null ? [] : Array.isArray(o.room) ? [...new Set(o.room.map(String))] : (() => { throw new Error("room: the block IDs of the room's documents to read"); })();
@@ -801,7 +802,10 @@ export class ForumHub {
 			if (!head) throw new Error(`Table ${table} has no document to vote on yet`);
 			if (head.sections.some((x) => x.rev === 1)) throw new Error(`The document of table ${table} still has sections that are not written; a vote needs every section written`);
 		}
-		const params: RunParams = { runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.store ? { store: o.store } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
+		// how the models get the task's pictures, fixed for the whole run (images.ts pictureMode, describeMode)
+		const count = (await imagesOf(this.host, s.id, task.blockId)).length, mode = pictureMode(task, count);
+		const pictureParams = count ? { pictures: mode, describe: describeMode(task, mode, count) } : {};
+		const params: RunParams = { ...pictureParams, runId: `r${Date.now().toString(36)}${rid()}`, blockId: task.blockId, table, rounds: vote ? 1 : rounds, ...(vote ? { vote } : {}), startedAt: Date.now(), models, perModel, aliases: drawAliases(models), lang: task.lang, budget, ...(both ? { both } : {}), ...(o.store ? { store: o.store } : {}), ...(o.client ? { client: { ip: o.client.ip, admin: o.client.admin } } : {}), ...(room.personWaitS !== undefined ? { personWaitMs: room.personWaitS * 1000 } : {}) };
 		// checked and written under the room's lock and in one transaction: the ForumRun is unique per room, so of two
 		// requests only one starts a run; the agent processes carry it out (model calls by the model process)
 		await this.#exclusive(s, async () => {
@@ -957,7 +961,9 @@ export class ForumHub {
 		const { image: { session: _s, parts: _p, ...img }, again } = await this.#exclusive(s, async () => {
 			const done = blobDir() ? await admitBlob(o.bytes.length + 32) : null;
 			try {
-				const got = await addImage(this.host, this.#ttl, { session: s.id, blockId, ...o });
+				// as many as the task's picture mode allows (images.ts pictureLimit): 24 inline, 200 on request
+				const task = (await this.#tasks(s.id)).find((t) => t.blockId === blockId);
+				const got = await addImage(this.host, this.#ttl, { session: s.id, blockId, ...o, max: pictureLimit(task ?? {}) });
 				done?.(got.again);
 				return got;
 			} catch (e) { done?.(true); throw e; }
@@ -1007,14 +1013,21 @@ export class ForumHub {
 		return copyManifest(this.host, s.id, blockId);
 	}
 	/** A task's verified pictures (missing or damaged files count as missing) with every description written of them, oldest first. */
-	async imageRecord(id: string, blockId: string): Promise<{ images: Array<Omit<TaskImage, "session" | "parts" | "blockId">>; notes: Array<Omit<ImageNote, "session" | "blockId">> }> {
+	async imageRecord(id: string, blockId: string, o: { images?: boolean } = {}): Promise<{ images: Array<Omit<TaskImage, "session" | "parts" | "blockId">>; notes: Array<Omit<ImageNote, "session" | "blockId">>; views: Array<{ runId: string; itemId: string; step: number; by: string; views: string[]; ts: number }> }> {
 		const s = await this.session(id);
 		if (!(await this.#tasks(s.id)).some((t) => t.blockId === blockId)) throw new Error("Unknown plan task");
-		const all = await imagesOf(this.host, s.id, blockId);
-		const present = await Promise.all(all.map(async (img) => ((await imageBytes(this.host, img)) ? img : null)));
+		// the pictures only when asked (each file is read and checked against its hash); a later page leaves them out
+		const all = o.images === false ? [] : await imagesOf(this.host, s.id, blockId);
+		// eight at a time: each check asks the space, and a connection takes at most 32 calls at once (200 pictures a task)
+		const present: Array<TaskImage | null> = [];
+		for (let i = 0; i < all.length; i += 8) present.push(...(await Promise.all(all.slice(i, i + 8).map(async (img) => ((await imageBytes(this.host, img)) ? img : null)))));
 		const images = present.filter((x): x is TaskImage => x !== null).map(({ session: _s, parts: _p, blockId: _b, ...img }) => img);
 		const notes = (await allNotes(this.host, s.id, blockId)).map(({ session: _s, blockId: _b, ...n }) => n);
-		return { images, notes };
+		// which pictures each model asked for (VIEW, calls.ts), oldest first
+		const views = (await this.host.readAll({ type: "ReadStep", fields: { session: s.id, blockId } })).map((e) => e.fields as unknown as ReadStep)
+			.filter((x) => x.views?.length).sort((a, b) => a.ts - b.ts || a.slot.localeCompare(b.slot))
+			.map((x) => ({ runId: x.runId, itemId: x.itemId, step: x.step, by: x.by ?? "", views: x.views!, ts: x.ts }));
+		return { images, notes, views };
 	}
 	/** A picture of the linked folders as it is now, for the page: its bytes and media type (files.ts PICTURE_TYPES). */
 	async preview(id: string, path: string): Promise<{ type: string; bytes: Buffer }> {

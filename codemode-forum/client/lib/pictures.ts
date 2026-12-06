@@ -4,7 +4,8 @@
 // lowered until the copy fits in 400 kB.
 import { authHeaders } from "./me.ts";
 
-export const PICTURE = { perTask: 24, side: 1568, bytes: 400_000 };
+/** perTask: given inline on every call; perTaskView: given on request (server/images.ts VIEWING). */
+export const PICTURE = { perTask: 24, perTaskView: 200, side: 1568, bytes: 400_000 };
 
 /** The reduced copy of a picture a person chose, as a JPEG blob. Throws when the browser cannot read the file. */
 export async function reducePicture(file: Blob): Promise<Blob> {

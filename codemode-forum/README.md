@@ -739,6 +739,18 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-06
+
+- **Pictures on request:** a task can give its pictures to the models on request instead of all on every call
+  (`pictures: "view"` on the page's new-task form, in `forum_task_create`, and by default from the 25th picture). The
+  models then get an index (id, name, size, description) and answer with a first line `VIEW` and up to twelve ids;
+  what a piece of work asked for is attached to its later calls until it is done, at most 24 pictures in three steps,
+  counted apart from reading. Such a task holds up to 200 pictures, a task that chose `inline` 24. With more than 24 on
+  request the pictures are not described first (`describe: "none"`, or set it yourself). The mode is fixed when a run
+  starts; runs started before keep giving every picture. `forum_task_images` lists which pictures each model asked for
+  (`views`, with a cursor of its own) and leaves the pictures out on later pages. In an encrypted room which pictures
+  were asked for is sealed. Checking a task's pictures reads eight at a time (it failed above about 30).
+
 ### 2026-12-05
 
 - **Pictures outside the space:** a task's pictures are kept as files (`FORUM_BLOB_DIR`, `server/blobs.ts`; in Docker the

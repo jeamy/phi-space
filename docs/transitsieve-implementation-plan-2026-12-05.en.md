@@ -16,7 +16,7 @@ Two code bases take part:
 
 | # | Milestone | Code base | Needs | Done when |
 |---|---|---|---|---|
-| F1 | Pending picture changes landed | FORUM | — | 24 pictures a task, readback checks files, healing, serialized encryption and removal: reviewed and tested, committed in 47d23e7; to be deployed on big (`web`, `model`) |
+| F1 | Pending picture changes landed | FORUM | — | 24 pictures a task, readback checks files, healing, serialized encryption and removal: reviewed and tested, committed in 47d23e7, on big since 2026-12-06 (`web`, `model`; healing checked there) |
 | F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big |
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite |
@@ -58,6 +58,13 @@ storage admission that books a picture's file separately from its entry.
 **Done when** the four steps pass and the pilot plan's step 4 and its *Integration acceptance* say "on big".
 
 ### F2. Pictures on request (`VIEW`)
+
+**State (2026-12-06):** built as described below, tested (`tests/view.test.ts`, the picture, MCP, page and help
+suites, encrypted mode), not yet committed or deployed. Two deviations: the run view of the page does not show view
+steps (it shows no reading steps either; the views are read through `forum_task_images`), and the fake models ask on
+their kickoff rather than their outline (every model at the table has a kickoff). Building it found a fault of F1:
+`imageRecord` checked every picture at once and failed above about 30 pictures (a connection takes 32 calls at once);
+it now checks eight at a time.
 
 Today every seeing model gets every picture of the task on every call (`server/calls.ts`, `sends`). With more than a
 few pictures that costs vision tokens on every call, reaches the providers' request limits, and spreads the models'
@@ -403,7 +410,7 @@ Following the pilot plan, *Responsibilities and flow*, step 2:
 
 ## 4. Order of work
 
-1. **Now, in parallel**: F1's deploy on big (reviewed and committed), T0, T1 with the 40-star download, T4.
+1. **Now, in parallel**: F1 (on big since 2026-12-06), T0, T1 with the 40-star download, T4.
 2. Then F2 (`VIEW`) and F3 in FORUM while T2, T3 and T5 are built and the 40 stars are analysed.
 3. T6 and the Phase 1 sample; Phase 1 exit.
 4. T7 and T8 against a local FORUM; F2 and F3 deployed on big; the rehearsal on big.

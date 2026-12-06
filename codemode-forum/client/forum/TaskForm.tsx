@@ -65,6 +65,10 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 	const [criteria, setCriteria] = useState("");
 	const [docs, setDocs] = useState<Array<{ name: string; text: string }>>([]);
 	const [pics, setPics] = useState<File[]>([]);
+	// how the models get the pictures (server/images.ts pictureMode): "" decides by their number when a run starts
+	const [picMode, setPicMode] = useState<"" | "inline" | "view">("");
+	const [describe, setDescribe] = useState<"" | "all" | "none">("");
+	const picCap = picMode === "inline" ? PICTURE.perTask : PICTURE.perTaskView;
 	const [ghRepo, setGhRepo] = useState("");
 	const [ghRef, setGhRef] = useState("");
 	// a private repository is shared with the room only on the person's explicit tick (hub.ts checks shareWithRoom)
@@ -75,7 +79,7 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 		setDocs((cur) => [...cur.filter((d) => !read.some((x) => x.name === d.name)), ...read]);
 	};
 	const create = () => act(async () => {
-		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ...(ghPrivate && ghShare ? { shareWithRoom: true } : {}), ref: ghRef.trim() || "HEAD" } } : {}) });
+		const r = await api<{ blockId: string }>(`/rooms/${rid}/task`, { brief, lang: docLang, outline, criteria, kind, ...(picMode ? { pictures: picMode } : {}), ...(describe ? { describe } : {}), ...(docName.trim() ? { name: docName.trim() } : {}), ...(reads.size ? { room: [...reads] } : {}), ...(docs.length ? { docs } : {}), ...(linked && fromWs ? { files: true } : {}), ...(ghRepo ? { repo: { github: ghRepo, ...(ghPrivate && ghShare ? { shareWithRoom: true } : {}), ref: ghRef.trim() || "HEAD" } } : {}) });
 		setBrief(""); setOutline(""); setCriteria(""); setDocs([]); setDocName(""); setReads(new Set()); setGhRepo(""); setGhRef(""); setGhPrivate(false); setGhShare(false); onMade(r.blockId);
 		// the pictures go after the task is there, each as its reduced copy; one that fails is named, the others go on
 		const failed: string[] = [];
@@ -111,7 +115,9 @@ export function NewTask({ lang, p, t, rid, open, linked, others, act, onMade, gu
 					{docs.map((d) => <li key={d.name}><b>{d.name}</b> <span className="fp-meta">{(new Blob([d.text]).size / 1000).toFixed(1)} kB</span> <Act kind="danger" label={`${p.drop}: ${d.name}`} tip="docs" lang={lang} onClick={() => setDocs((cur) => cur.filter((x) => x.name !== d.name))}>{p.drop}</Act></li>)}
 				</ul>
 			) : null}
-			<Field label={p.addPictures} tip="pictures" lang={lang} type="file" multiple accept="image/*" onChange={(e) => { const got = [...(e.target.files ?? [])]; setPics((cur) => [...cur, ...got].slice(0, PICTURE.perTask)); e.target.value = ""; }} />
+			<Field label={p.addPictures} tip="pictures" lang={lang} type="file" multiple accept="image/*" onChange={(e) => { const got = [...(e.target.files ?? [])]; setPics((cur) => [...cur, ...got].slice(0, picCap)); e.target.value = ""; }} />
+			<Choice label={p.pictureMode} tip="picturemode" lang={lang} value={picMode} onChange={(e) => { const m = e.target.value as "" | "inline" | "view"; setPicMode(m); if (m === "inline") setPics((cur) => cur.slice(0, PICTURE.perTask)); }}><option value="">{p.modeAuto}</option><option value="inline">{p.modeInline}</option><option value="view">{p.modeView}</option></Choice>
+			<Choice label={p.describeMode} tip="picturemode" lang={lang} value={describe} onChange={(e) => setDescribe(e.target.value as "" | "all" | "none")}><option value="">{p.describeAuto}</option><option value="all">{p.describeAll}</option><option value="none">{p.describeNone}</option></Choice>
 			{pics.length ? (
 				<ul className="fp-files">
 					{pics.map((f, i) => <li key={`${f.name}-${i}`}><b>{f.name}</b> <Act kind="danger" label={`${p.drop}: ${f.name}`} tip="pictures" lang={lang} onClick={() => setPics((cur) => cur.filter((_x, j) => j !== i))}>{p.drop}</Act></li>)}

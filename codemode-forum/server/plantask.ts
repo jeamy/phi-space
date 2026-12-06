@@ -14,7 +14,13 @@ export type PlanTask = { session: string; blockId: string; brief: string; lang: 
 	/** Headings the document must keep, in this order; empty: the models propose the outline. */
 	outline: string[];
 	/** The person's own criteria, checked beside the fixed ones. */
-	criteria: string[]; ts: number };
+	criteria: string[];
+	/** How the models get the task's pictures (images.ts pictureMode): all on every call (`inline`), or the ones each
+	 *  model asks for (`view`, calls.ts VIEW); missing: decided by their number when a run starts. */
+	pictures?: "inline" | "view";
+	/** Whether the pictures are described before a run (`all`) or not (`none`); missing: decided when a run starts. */
+	describe?: "all" | "none";
+	ts: number };
 
 /** The criteria every plan is held against (section 9 of the plan). */
 export const FIXED_CRITERIA = [
@@ -47,7 +53,7 @@ export function taskName(raw: unknown): string | undefined {
 const lines = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(/\r?\n/) : []).map((l) => l.replace(/^\s*(?:[-*•]|#{1,6}|\d+[.)])\s*/, "").replace(/\s+/g, " ").trim()).filter(Boolean);
 
 /** What a person hands in, checked: the brief, the language, the outline and the criteria. Throws what is wrong. */
-export function planTask(x: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; kind?: unknown; name?: unknown }): Pick<PlanTask, "brief" | "lang" | "outline" | "criteria" | "kind" | "name"> {
+export function planTask(x: { brief?: unknown; lang?: unknown; outline?: unknown; criteria?: unknown; kind?: unknown; name?: unknown; pictures?: unknown; describe?: unknown }): Pick<PlanTask, "brief" | "lang" | "outline" | "criteria" | "kind" | "name" | "pictures" | "describe"> {
 	const brief = String(x.brief ?? "").replace(/\r\n/g, "\n").trim();
 	if (brief.length < 20) throw new Error("The brief needs at least 20 characters: say what the plan is for");
 	if (brief.length > TASK_LIMITS.brief) throw new Error(`The brief has at most ${TASK_LIMITS.brief} characters`);
@@ -58,5 +64,8 @@ export function planTask(x: { brief?: unknown; lang?: unknown; outline?: unknown
 	const kind = x.kind === "document" ? "document" as const : undefined, name = taskName(x.name);
 	if (x.kind !== undefined && x.kind !== null && x.kind !== "" && x.kind !== "plan" && x.kind !== "document") throw new Error("A task is a plan or a document");
 	if (kind && !name) throw new Error("A document needs a name: the file it is saved as");
-	return { brief, lang: x.lang === "de" ? "de" : "en", outline, criteria, ...(kind ? { kind } : {}), ...(name ? { name } : {}) };
+	const given = (v: unknown) => v !== undefined && v !== null && v !== "";
+	if (given(x.pictures) && x.pictures !== "inline" && x.pictures !== "view") throw new Error("The pictures go to the models inline or on request (view)");
+	if (given(x.describe) && x.describe !== "all" && x.describe !== "none") throw new Error("The pictures are described (all) or not (none)");
+	return { brief, lang: x.lang === "de" ? "de" : "en", outline, criteria, ...(kind ? { kind } : {}), ...(name ? { name } : {}), ...(given(x.pictures) ? { pictures: x.pictures as "inline" | "view" } : {}), ...(given(x.describe) ? { describe: x.describe as "all" | "none" } : {}) };
 }

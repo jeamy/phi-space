@@ -223,6 +223,14 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		assert.deepEqual(rec.notes.map((n: any) => [n.imageId, n.text]), [["plot-c01-c02", "Two phase folds, both with a flat bottom."], ["plot-c01-c02", "Two phase folds; the second has a V-shaped dip."]]);
 		assert.ok(rec.notes[0].ts <= rec.notes[1].ts);
 		assert.match((await tool(c, t, "forum_task_images", { room: "sky", task: "nosuchtask" })).error ?? "", /Unknown plan task/);
+		// pictures on request (VIEW): a task chooses it when it is created; the views come with a cursor of their own, and a
+		// later page leaves the pictures out instead of reading every file again
+		const viewTask = await tool(c, t, "forum_task_create", { room: "sky", brief: "Rank the sheets of this batch by what they show.", pictures: "view", describe: "none" });
+		assert.equal(viewTask.error, null, viewTask.body);
+		assert.match((await tool(c, t, "forum_task_create", { room: "sky", brief: "A task with a picture mode that does not exist.", pictures: "sometimes" })).error ?? "", /pictures|enum|allowed/i);
+		const page1 = (await tool(c, t, "forum_task_images", { room: "sky", task: crit.data.task })).data;
+		assert.deepEqual([page1.views, page1.viewsTotal, page1.imagesOmitted], [[], 0, undefined]);
+		if (page1.next) assert.equal((await tool(c, t, "forum_task_images", { room: "sky", task: crit.data.task, cursor: page1.next })).data.imagesOmitted, true);
 		// more descriptions than one page: every one comes, page by page, oldest first (seeded: the page allows 30 a minute)
 		if (process.env.FORUM_TEST_ENCRYPT !== "1") {
 			const base = Date.now();
@@ -251,7 +259,7 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		// olaf is a viewer of sky: he reads, writes nothing
 		const o = await connect(c, "olaf");
 		const ot = o.tokens!.access_token;
-		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 3);
+		assert.equal((await tool(c, ot, "forum_room", { room: "sky" })).data.tasks.length, 4);
 		assert.match((await tool(c, ot, "forum_image_add", { room: "sky", task: first, imageId: "plot-viewer", name: "v.jpg", data: jpeg(800, 600).toString("base64") })).error ?? "", /role in this room does not allow/);
 		// a viewer reads the record of a task's pictures and its copy; in someone else's room there is none
 		assert.equal((await tool(c, ot, "forum_task_images", { room: "sky", task: crit.data.task })).data.total, process.env.FORUM_TEST_ENCRYPT === "1" ? 2 : 132);

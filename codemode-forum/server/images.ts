@@ -19,6 +19,17 @@ import { rawSpace, roomStateOf } from "./sealed-space.ts";
 
 /** Pictures a task holds at most, the bytes of one, the longer side in pixels, a description's characters. */
 export const IMAGE_LIMITS = { perTask: 24, bytes: 400_000, side: 1568, note: 2000, name: 120 };
+/** Pictures on request (calls.ts VIEW): a step asks for at most `perStep`, a work item carries at most `perItem`
+ *  (kept from the step that asked for them to the item's end) in at most `steps` steps, a task holds `perTask`. */
+export const VIEWING = { steps: 3, perStep: 12, perItem: 24, perTask: 200 };
+/** How a run gives the models a task's pictures: the task's own choice, else all of them on every call up to the
+ *  inline limit (as every task before VIEW) and on request above it. */
+export const pictureMode = (task: { pictures?: "inline" | "view" }, count: number): "inline" | "view" => task.pictures ?? (count > IMAGE_LIMITS.perTask ? "view" : "inline");
+/** Whether a run describes the pictures first: the task's own choice, else not when they are more than the inline limit
+ *  and only asked for (hundreds of describe calls would cost more than the run). */
+export const describeMode = (task: { describe?: "all" | "none" }, mode: "inline" | "view", count: number): "all" | "none" => task.describe ?? (mode === "view" && count > IMAGE_LIMITS.perTask ? "none" : "all");
+/** How many pictures a task may hold: the inline limit when the task chose inline, else as many as can be asked for. */
+export const pictureLimit = (task: { pictures?: "inline" | "view" }) => (task.pictures === "inline" ? IMAGE_LIMITS.perTask : VIEWING.perTask);
 /** Base64 characters a part holds. */
 const PART = 40_000;
 
@@ -62,7 +73,7 @@ const nameOf = (raw: unknown) => String(raw ?? "").split(/[\\/]/).at(-1)!.replac
 
 /** The pictures of a task, in the order they were added. */
 export async function imagesOf(space: SpaceLike, session: string, blockId: string, txn?: string): Promise<TaskImage[]> {
-	return (await space.readAll({ type: "TaskImage", fields: { session, blockId } }, { limit: IMAGE_LIMITS.perTask + 4, ...(txn ? { txn } : {}) })).map((e) => e.fields as unknown as TaskImage).sort((a, b) => a.ts - b.ts || a.imageId.localeCompare(b.imageId));
+	return (await space.readAll({ type: "TaskImage", fields: { session, blockId } }, { limit: VIEWING.perTask + 4, ...(txn ? { txn } : {}) })).map((e) => e.fields as unknown as TaskImage).sort((a, b) => a.ts - b.ts || a.imageId.localeCompare(b.imageId));
 }
 /** The description that counts for each picture of a task: the newest. */
 export async function notesOf(space: SpaceLike, session: string, blockId: string, txn?: string): Promise<Map<string, ImageNote>> {
@@ -110,7 +121,7 @@ async function dropAll(space: SpaceLike, type: string, fields: Record<string, st
  *  picture up to 533 kB as base64); the TaskImage last: a picture is there once its TaskImage is. A file or parts an
  *  attempt cut off left behind are written over by the next attempt under the same ID (or swept, blobs.ts). The
  *  caller keeps two adds of one room apart (hub.ts). */
-export async function addImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; name: unknown; bytes: Buffer; by: string }): Promise<{ image: TaskImage; again: boolean }> {
+export async function addImage(space: SpaceLike, ttl: number, o: { session: string; blockId: string; imageId: string; name: unknown; bytes: Buffer; by: string; max?: number }): Promise<{ image: TaskImage; again: boolean }> {
 	if (!/^[a-zA-Z0-9_-]{8,40}$/.test(o.imageId)) throw new Error("A picture needs an ID of 8 to 40 letters and digits");
 	const key = { session: o.session, blockId: o.blockId, imageId: o.imageId };
 	const had = (await peek(space, { type: "TaskImage", fields: key }))?.fields as unknown as TaskImage | undefined;
@@ -126,7 +137,8 @@ export async function addImage(space: SpaceLike, ttl: number, o: { session: stri
 	if (Math.max(width, height) > IMAGE_LIMITS.side) throw new Error(`A picture's longer side has at most ${IMAGE_LIMITS.side} pixels (this one ${Math.max(width, height)})`);
 	const data = o.bytes.toString("base64"), parts = Math.ceil(data.length / PART);
 	const image: TaskImage = { session: o.session, blockId: o.blockId, imageId: o.imageId, name: nameOf(o.name), mimeType: "image/jpeg", width, height, bytes: o.bytes.length, hash: createHash("sha256").update(o.bytes).digest("hex"), parts, by: o.by, ts: Date.now() };
-	if ((await imagesOf(space, o.session, o.blockId)).length >= IMAGE_LIMITS.perTask) throw new Error(`A task holds at most ${IMAGE_LIMITS.perTask} pictures`);
+	const max = o.max ?? IMAGE_LIMITS.perTask;
+	if ((await imagesOf(space, o.session, o.blockId)).length >= max) throw new Error(`A task holds at most ${max} pictures`);
 	if (blobDir()) {
 		const ref = { ...key, hash: image.hash };
 		const kind = await putBlob(space, ref, o.bytes);

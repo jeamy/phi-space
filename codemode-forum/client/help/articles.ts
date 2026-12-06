@@ -1972,13 +1972,19 @@ Zu einer Aufgabe gehören oft Fotos, Skizzen, PDFs oder Tabellen. FORUM nimmt si
 
 Beim Anlegen einer Aufgabe oder später im Bereich **Dateien** wählst du **Bilder hinzufügen**. Auf dem Telefon bietet das die Kamera und die Fotos an, am Schreibtisch die Dateiauswahl. Die Seite macht von jedem Bild eine verkleinerte Kopie: die längere Seite höchstens 1568 Pixel, als JPEG neu geschrieben. Dabei fällt alles weg, was die Datei sonst trägt: Kamera, Zeit und der Ort der Aufnahme. FORUM nimmt eine Kopie, die doch solche Daten trägt, nicht an.
 
-Grenzen: vierundzwanzig Bilder je Aufgabe, 400 kB je Bild. Ein Bild, das zweimal ankommt (etwa weil die Antwort verloren ging), zählt einmal.
+Grenzen: 400 kB je Bild; vierundzwanzig Bilder je Aufgabe, wenn die Modelle alle bei jedem Aufruf bekommen, zweihundert, wenn sie sie [auf Anforderung](#view) bekommen. Ein Bild, das zweimal ankommt (etwa weil die Antwort verloren ging), zählt einmal.
 
 ## Die Beschreibung {#describe}
 
 Nicht jedes Modell kann Bilder sehen. Darum beschreibt zu Beginn eines Laufs das erste Modell am [Tisch](help.topic.words#table), das Bilder nimmt, jedes noch nicht beschriebene Bild einmal: was es zeigt, jeden Text darin, was es für den [Auftrag](help.topic.words#brief) bedeuten kann. Diese Beschreibung bekommen alle Modelle; die Modelle, die Bilder nehmen, bekommen die Bilder dazu.
 
 Ein Lauf auf einer Aufgabe mit Bildern braucht deshalb mindestens ein solches Modell am Tisch und wird sonst mit diesem Grund abgelehnt. Stimmt eine Beschreibung nicht, schreibst du sie neu und speicherst sie: Dein Text zählt, auch in späteren Läufen.
+
+## Auf Anforderung {#view}
+
+Beim Anlegen einer Aufgabe wählst du, wie die Modelle die Bilder bekommen. **Alle bei jedem Aufruf** (bis 24 Bilder): Jedes Modell, das Bilder sieht, bekommt jedes Mal alle. **Auf Anforderung** (bis 200 Bilder): Die Modelle bekommen ein Verzeichnis der Bilder mit Namen, Größe und Beschreibung und fordern an, was sie ansehen wollen, höchstens zwölf auf einmal und vierundzwanzig in einem Arbeitsschritt, etwa für einen Abschnitt. Was ein Modell angefordert hat, bleibt bei ihm, bis der Arbeitsschritt fertig ist; ein anderer Arbeitsschritt fängt ohne Bilder an. Das spart viel, wenn eine Aufgabe viele Bilder hat und jeder Abschnitt nur einige braucht. Ohne Wahl entscheidet die Anzahl, wenn der Lauf beginnt: bis 24 alle, darüber auf Anforderung.
+
+Bei vielen Bildern auf Anforderung werden sie vorab nicht beschrieben (das wären Hunderte Aufrufe); ihre Namen und das Material der Aufgabe sagen dann, was sie zeigen. Du kannst das Beschreiben auch ausdrücklich ein- oder ausschalten. Modelle, die keine Bilder sehen, kennen sie nur aus dem Verzeichnis. Welche Bilder welches Modell angefordert hat, liest ein verbundener Client mit \`forum_task_images\`.
 
 ## Dateien hochladen {#upload}
 
@@ -2001,13 +2007,19 @@ A task often comes with photos, sketches, PDFs or spreadsheets. FORUM takes them
 
 When you create a task, or later in the part **Files**, choose **Add pictures**. On a phone this offers the camera and the photos, on a desk the file chooser. The page makes a reduced copy of each picture: the longer side at most 1568 pixels, written anew as JPEG. That drops everything else the file carries: the camera, the time and the place it was taken. FORUM does not take a copy that still carries such data.
 
-Limits: twenty-four pictures a task, 400 kB a picture. A picture that arrives twice (because the reply was lost, say) counts once.
+Limits: 400 kB a picture; twenty-four pictures a task when the models get all of them on every call, two hundred when they get them [on request](#view). A picture that arrives twice (because the reply was lost, say) counts once.
 
 ## The description {#describe}
 
 Not every model can see pictures. So when a run begins, the first model at the [table](help.topic.words#table) that takes pictures describes each picture not yet described, once: what it shows, every text in it, what it may mean for the [brief](help.topic.words#brief). Every model gets that description; the models that take pictures get the pictures as well.
 
 A run on a task with pictures therefore needs at least one such model at the table, and is refused with that reason otherwise. If a description is wrong, write it anew and save it: your text counts, in later runs too.
+
+## On request {#view}
+
+When you create a task you choose how the models get its pictures. **All on every call** (up to 24 pictures): every model that sees pictures gets all of them each time. **On request** (up to 200 pictures): the models get an index of the pictures with their names, sizes and descriptions and ask for the ones they want to look at, at most twelve at once and twenty-four in one piece of work, such as a section. What a model asked for stays with it until that piece of work is done; another piece of work starts without pictures. That saves a lot when a task has many pictures and each section needs only some. Without a choice their number decides when the run begins: up to 24 all, above that on request.
+
+With many pictures on request they are not described first (that would be hundreds of calls); their names and the task's material then say what they show. You can also switch describing on or off yourself. Models that do not see pictures know them from the index only. Which pictures which model asked for, a connected client reads with \`forum_task_images\`.
 
 ## Uploading files {#upload}
 

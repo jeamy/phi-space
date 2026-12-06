@@ -48,7 +48,7 @@ export const PLAIN: Readonly<Record<string, readonly string[]>> = {
 	FilesResult: ["requestId", "session", "ts"],
 	PdfPart: ["jobId", "session", "part"],
 	PdfResult: ["jobId", "session", "ts"],
-	ReadStep: ["session", "itemId", "slot", "ts"],
+	ReadStep: ["session", "blockId", "itemId", "slot", "ts"],
 	GithubPush: ["session", "blockId", "pushId", "ts"],
 	GithubPreview: ["session", "pushId", "ts"],
 	GithubRoomResult: ["session", "owner", "jobId", "ts"],

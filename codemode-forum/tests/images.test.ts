@@ -113,12 +113,11 @@ test("pictures of a task: one under one ID, refused beyond a limit, described on
 	const work = later.filter((c) => c.kind !== "rollcall");
 	assert.ok(work.length > 0 && work.every((c) => c.prompt.includes("2. chart.jpg: A star chart of Cassiopeia drawn by hand; the labels read M52 and M103.")), JSON.stringify(work.map((c) => c.kind)));
 
-	// a member removes a picture; a task holds at most twenty-four
+	// a member removes a picture; a task that did not choose how its pictures are given takes more than the inline
+	// limit (they go on request from the 25th, tests/view.test.ts), one that chose inline at most twenty-four
 	assert.equal((await post(srv.url, `/api/rooms/${id}/images/${block}/pic-sketch-1/remove`, {})).status, 200);
 	assert.deepEqual((await getJson(srv.url, `/api/rooms/${id}/images/${block}`)).images.map((x: { imageId: string }) => x.imageId), ["pic-chart-02"]);
 	for (let i = 0; i < IMAGE_LIMITS.perTask - 1; i++) assert.equal((await upload(srv.url, id, block, `pic-many-${i}x`, jpeg(100, 100))).status, 200);
-	const over = await upload(srv.url, id, block, "pic-many-last", jpeg(100, 100));
-	assert.equal(over.status, 400);
-	assert.match(over.body.error, /at most 24 pictures/);
+	assert.equal((await upload(srv.url, id, block, "pic-many-last", jpeg(100, 100))).status, 200, "the 25th: given on request");
 	assert.ok((await snapshot(srv.url, id)).lines.some((l) => /added the picture sky sketch\.jpg \(1200 × 800, 1 kB\)/.test(l.text)));
 });

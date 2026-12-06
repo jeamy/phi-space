@@ -2,6 +2,7 @@
 // test runs in a room of its own, and the room's name up to the first "-" names the scenario. They talk to the test
 // only through the space: what they saw goes into FakeCall entries (`log`), and a model that must hang until the test
 // says so waits for a FakeGate entry.
+import { createHash } from "node:crypto";
 import type { SpaceLike } from "phi-spaces";
 import type { LlmCall } from "../server/calls.ts";
 import { callSignal, type TextAnswer, type TextCall } from "../server/llm.ts";
@@ -223,6 +224,23 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 	pictures: (_s, _space, log) => ({ text: async (c, call) => {
 		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, mimeTypes: (c.images ?? []).map((x) => x.mimeType), prompt: c.user });
 		if (call.kind === "describe") return { text: `A sketch of the evening sky with Orion low in the south, described by ${c.model}.`, model: c.model, usage: use(300, 0.03) };
+		return answer(c, call);
+	} }),
+	// pictures on request (view.test.ts): every call logs which pictures came with it (their SHA-256, in order); the model
+	// that takes pictures asks for three of the index on its kickoff (every model at the table has one), then answers
+	viewing: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, hashes: (c.images ?? []).map((x) => createHash("sha256").update(Buffer.from(x.data, "base64")).digest("hex")), prompt: c.user });
+		const ids = [...c.user.matchAll(/^- ([A-Za-z0-9_-]{8,40}): /gm)].map((m) => m[1]!);
+		if (call.kind === "kickoff" && c.user.includes("a first line VIEW") && !c.user.includes("Attached to this message")) return { text: `VIEW\n${ids[4]}\n${ids[1]}\nnot-a-picture\n${ids[4]}\n${ids[7]}`, model: c.model, usage: use(200, 0.02) };
+		return answer(c, call);
+	} }),
+	// the same, and a model that asks for twelve new pictures on every kickoff call until it may ask no more
+	viewhog: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, prompt: c.user });
+		const ids = [...c.user.matchAll(/^- ([A-Za-z0-9_-]{8,40}): /gm)].map((m) => m[1]!);
+		const attached = /Attached to this message, in this order: (.*)\./.exec(c.user)?.[1];
+		const had = attached ? attached.split(", ").length : 0;
+		if (call.kind === "kickoff" && c.user.includes("a first line VIEW")) return { text: `VIEW\n${ids.slice(had, had + 12).join("\n")}`, model: c.model, usage: use(200, 0.02) };
 		return answer(c, call);
 	} }),
 	// the same, and an answer that follows a reading is held at the gate

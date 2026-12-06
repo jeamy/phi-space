@@ -46,7 +46,7 @@
 import { randomBytes } from "node:crypto";
 import { NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { Usage } from "./llm.ts";
-import { otherTable } from "./calls.ts";
+import { otherTable, mayView, parseViews, viewedOf } from "./calls.ts";
 import { mayRead, parseOutline, parseReads, parseSection, READING, readSteps, ROLLCALL_CHARS, sourcesOf, type CallKind, type LlmCall, type LlmResultEntry, type ReadStep } from "./calls.ts";
 import { researchOn, webResultsOf } from "./research.ts";
 import { askScript, parseRun, pruneScriptRuns, pythonProblem, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
@@ -69,7 +69,7 @@ import { DocRefused, headOf, writeVersion, type PlanDoc } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 import { keepAlive, readExisting, StillHeld, takeAll, takeExisting } from "./space.ts";
 import { RoomLocked } from "./sealed-space.ts";
-import { cleanNote, imagesOf, notesOf, type ImageNote } from "./images.ts";
+import { cleanNote, imagesOf, notesOf, VIEWING, type ImageNote } from "./images.ts";
 import { callType, seeingModels, slotType } from "./payer.ts";
 
 export const rid = () => randomBytes(4).toString("hex");
@@ -125,6 +125,9 @@ export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: s
 	vote?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
 	/** Who started it: a visitor's usage counts against the day's allowance of their address; an admin's does not. */
 	client?: { ip: string; admin: boolean };
+	/** How the models get the task's pictures and whether they are described first, fixed when the run starts
+	 *  (images.ts pictureMode, describeMode); missing: inline and described, as every run before VIEW. */
+	pictures?: "inline" | "view"; describe?: "all" | "none";
 	/** The room's owner whose storage the run adds to (storage.ts); none: no limit. */
 	store?: string;
 	/** How long the table waits for the person in this run (the room's setting; else FORUM_PERSON_WAIT_S). */
@@ -590,7 +593,11 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
 async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: RunEntry, kind: CallKind, more: Partial<LlmCall>, until = Infinity): Promise<{ text: string; usage?: Usage }> {
 	const { space } = d, sources = await sourcesOf(space, it.session, run.params.blockId);
 	// a model may also search the web when research is on for the room (research.ts)
-	const scripting = await scriptsOn(space), reading = sources.length > 0 || scripting || (await researchOn(space, it.session, run.params.client));
+	const scripting = await scriptsOn(space);
+	// pictures on request (VIEW, calls.ts): in such a run a model that takes pictures may ask for them in steps, as it reads
+	const index = run.params.pictures === "view" && ["kickoff", "outline", "draft", "revise", "review", "turn"].includes(kind) ? await imagesOf(space, it.session, run.params.blockId) : [];
+	const viewing = index.length > 0 && (await seeingModels(space, run.params.client)).has(slot.model);
+	const reading = sources.length > 0 || scripting || viewing || (await researchOn(space, it.session, run.params.client));
 	for (;;) {
 		const steps = reading ? await readSteps(space, it.session, it.itemId) : [];
 		// the steps before were booked as they were kept: the budget may be gone by now
@@ -627,6 +634,25 @@ async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Ru
 				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
 			});
 			if (result) await pruneScriptRuns(space, it.session).catch(() => 0);
+			paid.set(it, undefined);
+			continue;
+		}
+		const view = viewing ? parseViews(String(v.text), index) : null;
+		if (view) {
+			if (!mayView(steps)) throw new ModelFailed("the model asked for pictures when it had to hand in its work", v.usage);
+			const had = new Set(viewedOf(steps)), fresh = view.ids.filter((id) => !had.has(id)).slice(0, VIEWING.perItem - had.size);
+			const names = new Map(index.map((x) => [x.imageId, x.name]));
+			const text = [
+				fresh.length ? `> view ${fresh.join(", ")}\nAttached from your next message on: ${fresh.map((id) => `${id} (${names.get(id)})`).join(", ")}.` : "> view\nNo new picture: name pictures by their ids in the index.",
+				...(view.unknown.length ? [`Not in the index: ${view.unknown.join("; ")}`] : []),
+			].join("\n");
+			const by = run.params.aliases[slot.model] ?? slot.model;
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, blockId: run.params.blockId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: fresh.map((id) => `view ${id}`), views: fresh, by, text, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
 			paid.set(it, undefined);
 			continue;
 		}
@@ -893,7 +919,8 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 			else {
 				r.info.present = present; r.info.writer = present[0]!;
 				// pictures nobody described yet are described first, once, by a model at the table that takes them
-				const pictures = await imagesOf(d.space, r.session, r.params.blockId, txn), notes = pictures.length ? await notesOf(d.space, r.session, r.params.blockId, txn) : new Map();
+				// (not when the run gives them on request without descriptions: their names and the sources describe them)
+				const pictures = r.params.describe === "none" ? [] : await imagesOf(d.space, r.session, r.params.blockId, txn), notes = pictures.length ? await notesOf(d.space, r.session, r.params.blockId, txn) : new Map();
 				const open = pictures.filter((x) => !notes.has(x.imageId));
 				if (open.length) {
 					const sees = await seeingModels(d.space, r.params.client), by = present.find((m) => sees.has(m));

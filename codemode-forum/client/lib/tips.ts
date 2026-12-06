@@ -8,7 +8,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "models" | "way" | "rounds" | "vote" | "modelcheck" | "budget" | "budgetusd" | "preset" | "modelset" | "advanced" | "sets" | "guide" | "start" | "stop" | "answer" | "say"
 	| "scriptlanguage" | "version" | "compare" | "accept" | "adopt" | "status" | "reach" | "object" | "tableview" | "language" | "mode" | "palette"
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
-	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturenote" | "upload" | "filenote"
+	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturemode" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
 	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "chatfiles" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
@@ -545,6 +545,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Photos or sketches for the models. The page reduces them and removes the place and camera data before they are sent.",
 		},
 		article: "help.topic.pictures", anchor: "add",
+	},
+	picturemode: {
+		text: {
+			de: "Alle Bilder bei jedem Aufruf (bis 24), oder nur die, die ein Modell anfordert (bis 200): Es bekommt dann ein Verzeichnis und fordert an, was es ansehen will. Ohne Wahl entscheidet die Anzahl beim Start des Laufs.",
+			en: "All pictures on every call (up to 24), or only those a model asks for (up to 200): it then gets an index and asks for what it wants to look at. Without a choice their number decides when the run starts.",
+		},
+		article: "help.topic.pictures", anchor: "view",
 	},
 	picturenote: {
 		text: {
