@@ -24,7 +24,7 @@ Two code bases take part:
 | T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured (done 2026-12-06: 57 tasks, median 30 CPU min per light curve, 15 of 23 known trains) |
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works (done 2026-12-06: 80 controls listed, not yet analysed) |
 | T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
-| T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks |
+| T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks (done 2026-12-07 for kepler-1: 107 dossiers on 41 curves; kepler-2's after its run) |
 | T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed |
 | T7 | Arm A and arm B | transitsieve | T5, T6 | Both arms rank a development batch; arm B's ledger matches the provider |
 | T8 | FORUM and FILES client, orchestrator | transitsieve | F2, F3, T5 | One batch runs end to end against a local FORUM, then a rehearsal on big |
@@ -412,6 +412,40 @@ sample, split and labels through it. T2 and T3 still to come.
   metadata segment in a JPEG (FORUM refuses those too); the pseudonym map not reachable from this package.
 - **Tests**: the checks on crafted bad dossiers and JPEGs; a sheet's size under the limit for the 40 stars.
 - **Done when** dossiers and sheets for the 40 stars pass every check.
+
+State (2026-12-07): done in transitsieve ffa896a for kepler-1: 107 dossiers and sheets of the 41 light curves with a
+signal pass every check (`cache/dossiers/kepler-1/sample-40/b137d27f1af6/`; at most 1,279 bytes a dossier, sheets
+median 237 kB and at most 249 kB, JPEG quality 65 or more); kepler-2's follow when its run over the 57 tasks is
+complete. Decisions made while building it:
+- **Pseudonyms per star and variant** (the user's decision, 2026-12-06): every light curve, the ordinary one and each
+  injected one, gets its own ID, five consonants (no vowel, no Q, no digit) from the stream
+  `pseudonym/<batch>/<kic>/<variant>`; a signal is `<ID>-<n>`, n its rank in the sieve. A shared star ID would show a
+  reviewer the same noise with one more dip. The map goes only to the sealed ledger (`Pseudonym` `<batch>/<ID>`); the
+  public `Dossier` record is keyed by method, batch, template (the first 12 hex digits of its SHA-256, so a changed
+  template is a new version beside the old one, files as well) and pseudonym and holds digests, sizes, JPEG quality, the method's
+  and the template's SHA-256, no star and no signal key. `dossier/` imports nothing else of transitsieve (a test), so
+  the import-graph guard holds by construction; `blinding/`, outside it, is the one place that knows both.
+- **A whitelist, not a filter**: the template takes a `Facts` record copied field by field from the `Signal`; the
+  reference epoch, the single events' absolute times, the sieve pass, the BLS power and the detector's column names
+  never reach it. Numbers are rounded and grouped by thousands, so the check against runs of six digits (a catalogue
+  number) is exact; the run also checks that the star's own number is in neither file.
+- **Alternatives are facts, not a verdict**: the sieve's period aliases of the signal and the other signals of the same
+  light curve with their period ratios. Odd/even and secondary stay numbers; a rule that turns them into a flag is
+  the pilot plan's example of a method change and waits for it.
+- **Leakage checks** beyond the list above: time scales (BJD, BKJD, BTJD, MJD), segment words and labels (quarter,
+  sector, Q7), cadence (also "29.4 min"), the detector's column names (PDCSAP, SAP, CROWDSAP, FLFRCSAP, MOM_CENTR), the
+  experiment's own words (injected, inverted, scrambled, control, ledger), coordinate patterns; quality cuts appear as
+  counts only. A sheet's JPEG may carry no application segment but JFIF (FORUM also allows a colour profile), no
+  comment, baseline coding, exactly 1568 × 780.
+- **Sheet**: six panels (light curve before detrending with its trend, detrended with the signal's points marked, phase
+  fold, odd, even, half a period later) and the depth of each single transit against its number, numbered so odd and
+  even keep the parity of their panels. Times are days from the first point or hours from mid-transit. One style
+  file, matplotlib's Agg and DejaVu Sans, Pillow with 4:4:4 chroma; the quality is the highest of 90 to 50 that brings
+  the sheet under 250 kB (else 400 kB); the same arrays give the same bytes (a test). Rendering re-reads the light
+  curve and prepares it as the analysis did (`prepare_series`), held against the clipped-point count of its
+  `QualityCut`, and is refused unless every task of the sample was analysed by the same method file.
+- **Band file**: `band.md` from the dossiers in a given order, refused on any of the three limits or a leak; tested
+  with 20 synthetic dossiers, since arm B's order comes with T7.
 
 ### T6. Evaluator and the Phase 1 exit (`evaluate/`)
 
