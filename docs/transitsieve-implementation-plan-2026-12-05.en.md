@@ -197,6 +197,10 @@ their settings are made on the page.
 Tests in `tests/mcp.test.ts` (owner, member, viewer, read-only connection, limits), changelog, MCP plan note.
 **Done when** the orchestrator (T8) can prepare a room except its link without the page.
 
+State (2026-12-06): built as specified; `forum_room_settings` merges the given fields over the room's defaults (an
+empty `models` list removes them), `forum_room_create` returns an owned room again with `existed: true` so a
+re-run of T8's preparation is harmless. Held by `tests/mcp.test.ts` ("rooms over MCP").
+
 ## 3. transitsieve
 
 ### T0. Repository and environment

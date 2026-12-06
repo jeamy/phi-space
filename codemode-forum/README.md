@@ -752,6 +752,11 @@ who was affected and what operators have to do. It is published only once the fi
   were asked for is sealed. Checking a task's pictures reads eight at a time (it failed above about 30), the checker
   recognizes all 200 picture names in backticks (was 20), and the per-minute request and upload limits allow sending a
   full 200-picture batch in one go (`FORUM_REQ_PER_MIN` 300, MCP 300, 240 pictures a minute per room).
+- **Rooms over MCP:** an AI client can create a room (`forum_room_create`; creating a room you own again returns it,
+  at most 20 rooms a person as on the page) and set its defaults (`forum_room_settings`, the owner only, with the
+  page's checks: research, the person's wait, saving an accepted version, models, way, rounds, budgets; the fields
+  given replace those values, the others stay). `forum_room` shows the room's defaults and its linked folders, and
+  `forum_task_create` takes a fixed `outline` (the headings in order). Linking a room to the files stays on the page.
 
 ### 2026-12-05
 

@@ -59,10 +59,11 @@ async function setUp(o: { runs?: boolean; open?: "cimd" | "dcr"; maxCap?: number
 	if (o.runs) { await stack.checker(); await stack.model({ fakes: true, providers: true, authFile: join(root, "auth", "credentials.json"), env: { FORUM_LLM: "1", FORUM_MODELS: "" } }); }
 	const idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
 	const clock = { skew: 0 };
+	// a server that does not start (a tool table the MCP layer refuses) ends the stack, or its processes hold the file
 	const srv = await startServer({
 		stack, login: loginConfig({ FORUM_LOGIN: "oidc", FORUM_PUBLIC_ORIGIN: ORIGIN, FORUM_OIDC_ISSUER: idp.issuer, FORUM_OIDC_CLIENT_ID: "forum-test", FORUM_OIDC_CLIENT_SECRET: "s3cret", FORUM_ADMINS: `${idp.issuer} ada` }),
 		mcp: { secret: randomBytes(32), ...(o.maxCap === null ? {} : { maxCapUsd: o.maxCap ?? 5 }), ...(o.open ? { otherCimdClients: true } : {}), ...(o.open === "dcr" ? { dcr: true } : {}), fetch: { transport, resolver }, now: () => Date.now() + clock.skew },
-	});
+	}).catch(async (e) => { await idp.close(); await stack.close(); rmSync(root, { recursive: true, force: true }); throw e; });
 	const person = async (name: string) => { const b = new Browser(srv.url); await b.signIn(idp, name); return { b, id: (await b.request("GET", "/api/me")).json.user.id as string }; };
 	return { root, stack, idp, srv, clock, person };
 }
@@ -276,6 +277,63 @@ test("the whole way: a client reads and writes in the person's rooms with the pe
 		for (const [name, args] of [["forum_say", { room: "ida-own", task: "x", text: "hi" }], ["forum_section_write", { room: "ida-own", task: "x", text: "hi" }], ["forum_objection", { room: "ida-own", task: "x", section: "s", text: "no" }], ["forum_accept", { room: "ida-own", task: "x" }], ["forum_image_add", { room: "ida-own", task: "x", imageId: "plot-read-only", name: "r.jpg", data: "AAAA" }], ["forum_answer", { room: "ida-own", task: "x", thread: "q", text: "a" }]] as const)
 			assert.match((await tool(c, r.tokens!.access_token, name, args)).error ?? "", /allows reading only/, name);
 		assert.equal((await tool(c, r.tokens!.access_token, "forum_rooms")).data.rooms.length, 1);
+	} finally { await tearDown(c); }
+});
+
+test("rooms over MCP: a room created (again: the same room), its defaults set by the owner alone, its link and defaults read, a task with an outline; the limit of rooms", async () => {
+	const c = await setUp();
+	try {
+		const rita = await c.person("rita"), olaf = await c.person("olaf"), ida = await c.person("ida");
+		assert.equal((await olaf.b.post("/api/rooms", { room: "olaf-room" })).status, 200);
+		const rt = (await connect(c, "rita")).tokens!.access_token;
+		// created, and created again: the same room, nothing added; someone else's name refused; a bad name by the schema
+		assert.deepEqual((await tool(c, rt, "forum_room_create", { room: "batch-1" })).data, { room: "batch-1", role: "owner", existed: false });
+		assert.deepEqual((await tool(c, rt, "forum_room_create", { room: "batch-1" })).data, { room: "batch-1", role: "owner", existed: true });
+		assert.deepEqual(((await rita.b.request("GET", "/api/rooms")).json.rooms as any[]).map((r) => [r.room, r.role]), [["batch-1", "owner"]], "the page lists it");
+		assert.match((await tool(c, rt, "forum_room_create", { room: "olaf-room" })).error ?? "", /name is taken/);
+		assert.ok((await tool(c, rt, "forum_room_create", { room: "bad name!" })).error, "a name the page refuses");
+		// a new room: no link, no defaults
+		const fresh = (await tool(c, rt, "forum_room", { room: "batch-1" })).data;
+		assert.deepEqual([fresh.link, fresh.defaults], [null, {}]);
+		// the defaults: the fields given replace those values, the others stay; the page reads the same
+		const s1 = await tool(c, rt, "forum_room_settings", { room: "batch-1", research: true, personWaitS: 0 });
+		assert.equal(s1.error, null, s1.body);
+		assert.deepEqual(s1.data.defaults, { research: true, personWaitS: 0 });
+		assert.deepEqual((await tool(c, rt, "forum_room_settings", { room: "batch-1", saveOnAccept: true })).data.defaults, { research: true, personWaitS: 0, saveOnAccept: true });
+		assert.deepEqual((await tool(c, rt, "forum_room_settings", { room: "batch-1", research: false, saveOnAccept: false })).data.defaults, { personWaitS: 0 });
+		assert.deepEqual((await rita.b.request("GET", "/api/rooms/batch-1/settings")).json.defaults, { personWaitS: 0 });
+		assert.deepEqual((await tool(c, rt, "forum_room", { room: "batch-1" })).data.defaults, { personWaitS: 0 });
+		// the page's checks: a wait above the ceiling, too few models, a model that is not there; nothing changes
+		assert.match((await tool(c, rt, "forum_room_settings", { room: "batch-1", personWaitS: 10_000_000 })).error ?? "", /Waiting for the person/);
+		assert.match((await tool(c, rt, "forum_room_settings", { room: "batch-1", models: ["nowhere/one", "nowhere/two"] })).error ?? "", /3 to 5/);
+		assert.match((await tool(c, rt, "forum_room_settings", { room: "batch-1", models: ["nowhere/one", "nowhere/two", "nowhere/three"] })).error ?? "", /not available/);
+		assert.deepEqual((await tool(c, rt, "forum_room", { room: "batch-1" })).data.defaults, { personWaitS: 0 });
+		// a task with an outline: kept in order and shown; a heading twice refused
+		const outline = ["Ranking", "Evidence per signal", "What to observe next"];
+		const made = await tool(c, rt, "forum_task_create", { room: "batch-1", brief: "Rank the band's signals.", kind: "document", name: "ranking", outline });
+		assert.equal(made.error, null, made.body);
+		assert.deepEqual((await tool(c, rt, "forum_room", { room: "batch-1" })).data.tasks.find((x: any) => x.task === made.data.task).outline, outline);
+		assert.deepEqual(((await rita.b.request("GET", "/api/rooms/batch-1")).json.blocks as any[])[0].outline, outline);
+		assert.match((await tool(c, rt, "forum_task_create", { room: "batch-1", brief: "Rank the band's signals once more.", kind: "document", name: "twice", outline: ["Ranking", "ranking"] })).error ?? "", /heading twice/);
+		// a member writes tasks but not the defaults; a viewer neither; someone without a role finds no room
+		assert.equal((await rita.b.post("/api/rooms/batch-1/access", { userId: olaf.id, role: "member" })).status, 200);
+		assert.equal((await rita.b.post("/api/rooms/batch-1/access", { userId: ida.id, role: "viewer" })).status, 200);
+		const ot = (await connect(c, "olaf")).tokens!.access_token, it = (await connect(c, "ida")).tokens!.access_token;
+		assert.equal((await tool(c, ot, "forum_task_create", { room: "batch-1", brief: "A member's plan for the same band." })).error, null);
+		assert.match((await tool(c, ot, "forum_room_settings", { room: "batch-1", research: true })).error ?? "", /role in this room does not allow/);
+		assert.match((await tool(c, it, "forum_room_settings", { room: "batch-1", research: true })).error ?? "", /role in this room does not allow/);
+		assert.deepEqual((await tool(c, it, "forum_room", { room: "batch-1" })).data.defaults, { personWaitS: 0 }, "a viewer reads them");
+		assert.match((await tool(c, ot, "forum_room_create", { room: "batch-1" })).error ?? "", /name is taken/, "a member does not own it");
+		// a read-only connection creates and sets nothing (a person without an earlier grant: a remembered one is not asked again)
+		const uwe = await c.person("uwe");
+		assert.equal((await rita.b.post("/api/rooms/batch-1/access", { userId: uwe.id, role: "member" })).status, 200);
+		const ro = (await connect(c, "uwe", { access: "read" })).tokens!.access_token;
+		for (const [name, args] of [["forum_room_create", { room: "uwe-ro" }], ["forum_room_settings", { room: "batch-1", research: true }]] as const)
+			assert.match((await tool(c, ro, name, args)).error ?? "", /allows reading only/, name);
+		// at most 20 rooms a person owns, as on the page
+		for (let k = 2; k <= 20; k++) assert.equal((await tool(c, rt, "forum_room_create", { room: `batch-${k}` })).error, null, `room ${k}`);
+		assert.match((await tool(c, rt, "forum_room_create", { room: "batch-21" })).error ?? "", /20 rooms already/);
+		assert.equal((await tool(c, rt, "forum_room_create", { room: "batch-20" })).data.existed, true, "one she owns still comes back");
 	} finally { await tearDown(c); }
 });
 
