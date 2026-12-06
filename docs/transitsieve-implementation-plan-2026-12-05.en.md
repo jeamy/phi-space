@@ -20,10 +20,10 @@ Two code bases take part:
 | F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big (d81c204 and the follow-up 99c24ec on big since 2026-12-06; the run on big passed with 30 pictures) |
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite (a7526b5, 2026-12-06) |
-| T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file |
+| T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file (done 2026-12-06) |
 | T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured |
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works |
-| T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay |
+| T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
 | T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks |
 | T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed |
 | T7 | Arm A and arm B | transitsieve | T5, T6 | Both arms rank a development batch; arm B's ledger matches the provider |
@@ -252,7 +252,7 @@ empty suite. Still open: the pilot host's image for CI, chosen with the host bef
   with URL, date and SHA-256 in the manifest.
 - **Light curves**: DR25 long-cadence files through MAST (`astroquery.mast` / `lightkurve.search_lightcurve` with the
   DR25 product filter), per star into `cache/lc/<kic>/`.
-- **Injected curves**: the NASA wget scripts for INJ1–INJ3 are downloaded (≈15 MB each), parsed, and only the lines of
+- **Injected curves**: the NASA wget scripts for INJ1–INJ3 are downloaded (585, 139 and 39 MB: one line per star and quarter), parsed, and only the lines of
   the sampled stars are run; at most 4 in parallel, as NASA asks. The 40-star test decides whether this works; if not,
   T3's local injections take over (the pilot plan's fallback).
 - **Manifest** (`records/`): one record per file: source URL, product, version, bytes, SHA-256, fetch time. A file is
@@ -262,6 +262,21 @@ empty suite. Still open: the pilot host's image for CI, chosen with the host bef
   as the milestone's acceptance, killed once in the middle and resumed.
 - **Done when** the 40 stars (one confirmed planet, one eclipsing binary, one injected signal, one quiet star, the rest
   stratified) are cached, verified and listed in the manifest after a forced restart.
+
+State (2026-12-06): done in transitsieve ddf5811…e13c872. The sources were looked up, not remembered: TAP
+`Q1_Q17_DR25_KOI` (8,054 rows) and `Q1_Q17_DR25_KS` (200,038; `st_quarters` counts Q1–Q17), the `plti` tables (INJ1
+146,294 rows, INJ2 33,978, INJ3 19,712: two rows for each of its 9,856 stars), the three wget scripts (2,131,091,
+506,647 and 140,966 lines), MAST's listings, and the Villanova catalogue (third revision 2019-08-08, 2,920 rows; a
+Django form with a CSRF token). The 40 stars are drawn by the stream `sample-40` from the master seed in
+`config/sample-40.toml` into the development split (`SplitAssignment`), their strata in the sealed ledger: the four
+anchors, INJ1 10, confirmed 2, INJ2 2, INJ3 4, field 18 (the pilot's fractions without the reserve). The run planned
+944 files (665 DR25 long-cadence files, 14 to 18 quarters a star, and 279 injected ones), was killed with SIGKILL
+after 151, and resumed: 151 reused after re-verification, 793 fetched, 300 MB; `fetch verify` passes all 993 records.
+Found on the way: the TAP server gzips its CSV unless asked for `identity`; in MAST's DR25 files the LIGHTCURVE and
+APERTURE headers carry CHECKSUM without DATASUM and fail in astropy in all 665 files (the primary passes; the injected
+files pass in every HDU), so the primary checksum is required and the others recorded, integrity resting on length
+and SHA-256; and astropy's checksum warnings crossed the four download threads (`catch_warnings` is process-wide),
+so the checks ask each HDU directly.
 
 ### T2. Analysis worker (`analysis/`)
 
@@ -314,6 +329,10 @@ Following the pilot plan, *Responsibilities and flow*, step 2:
   restart resumes at the first step without an outcome.
 - **Tests**: duplicate writes, digest conflict, a journal cut after each step resumes correctly.
 - **Done when** the tests pass and T1–T3 write their records through it.
+
+State (2026-12-06): built in transitsieve 4b20928 (`records/`: the store, the journal, the sealed ledger, named seed
+streams), tested with six processes racing one key and a cut after every journal write; T1 writes its manifest,
+sample, split and labels through it. T2 and T3 still to come.
 
 ### T5. Dossiers and plot sheets (`dossier/`)
 
