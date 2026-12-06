@@ -351,11 +351,15 @@ variability, a wider repeat tolerance), not changes to kepler-1.
   transit is found by T2 at its period.
 - **Done when** the tests pass and the controls for the 40 stars are generated and listed.
 
-State (2026-12-06): done in transitsieve cec38cc. KSCI-19114-002 itself places the inversion later than the first bullet
+State (2026-12-06): done in transitsieve cec38cc, fixed in 15325ee. KSCI-19114-002 itself places the inversion later than the first bullet
 above: the light curve is inverted "after each light curve was detrended and normalized to a baseline flux of 0.0",
-immediately before the search. The analysis does that (2 − the detrended flux, after the upward clipping and the
-variability step), so a flare clipped as an outlier does not come back as a dip; the biweight commutes with the
-inversion, the clipping does not. Scrambling runs after the per-quarter normalization as the document says: the k-th
+immediately before the search. The analysis inverts right after the detrending (2 − the detrended flux, after the
+upward clipping), so a flare clipped as an outlier does not come back as a dip; the biweight commutes with the
+inversion, the clipping does not. Since transitsieve 15325ee the inversion comes before kepler-2's variability step,
+not after it: the step's box guard sees only dips, so it protects the inverted series' dips as it does an ordinary
+curve's; the normalized PDCSAP and SAP series are mirrored as well, so the raw and detrended panels of a dossier agree
+in sign (`prepare_series`, shared with T5). Kepler-1 has no variability step, so for it nothing moves; ordinary
+analyses are unchanged by the fix (the golden tests of both method versions pass). Scrambling runs after the per-quarter normalization as the document says: the k-th
 quarter of the order takes the k-th of the star's own quarter positions, keeps its own cadence spacing and starts after
 the block before it plus the star's own gap at that position (the span stays the same, no blocks overlap); a quarter
 the star lacks drops out of order and positions alike. Each star gets an inverted control and one scrambled control,
