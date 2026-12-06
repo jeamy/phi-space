@@ -17,7 +17,7 @@ Two code bases take part:
 | # | Milestone | Code base | Needs | Done when |
 |---|---|---|---|---|
 | F1 | Pending picture changes landed | FORUM | — | 24 pictures a task, readback checks files, healing, serialized encryption and removal: reviewed and tested, committed in 47d23e7, on big since 2026-12-06 (`web`, `model`; healing checked there) |
-| F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big |
+| F2 | Pictures on request (`VIEW`) | FORUM | F1 | A run in a task with 100 pictures attaches only what each model asked for; tested locally, in an encrypted room and on big (committed d81c204, on big since 2026-12-06; the run on big is open) |
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file |
@@ -43,7 +43,7 @@ are touched, deploy on big and nano only with the person's word.
 
 ### F1. Land the pending picture changes
 
-Reviewed, tested (the full FORUM suite, encrypted mode, both space servers) and committed on 2026-12-05 in 47d23e7, not yet deployed: 24 pictures a task,
+Reviewed, tested (the full FORUM suite, encrypted mode, both space servers) and committed on 2026-12-05 in 47d23e7, on big since 2026-12-06: 24 pictures a task,
 `forum_task_images` checking each picture's file against its hash and leaving out a missing or damaged one, healing by
 a retried `forum_image_add` with the same ID and bytes, room encryption and removals serialized with uploads, and the
 storage admission that books a picture's file separately from its entry.
@@ -60,7 +60,7 @@ storage admission that books a picture's file separately from its entry.
 ### F2. Pictures on request (`VIEW`)
 
 **State (2026-12-06):** built as described below, tested (`tests/view.test.ts`, the picture, MCP, page and help
-suites, encrypted mode), not yet committed or deployed. Two deviations: the run view of the page does not show view
+suites, encrypted mode), committed in d81c204, on big since 2026-12-06 07:07 UTC (`web`, `agents`, `model`); no `VIEW` run on big yet. Two deviations: the run view of the page does not show view
 steps (it shows no reading steps either; the views are read through `forum_task_images`), and the fake models ask on
 their kickoff rather than their outline (every model at the table has a kickoff). Building it found a fault of F1:
 `imageRecord` checked every picture at once and failed above about 30 pictures (a connection takes 32 calls at once);
