@@ -22,7 +22,7 @@ Two code bases take part:
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite (a7526b5, 2026-12-06) |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file (done 2026-12-06) |
 | T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured (done 2026-12-06: 57 tasks, median 30 CPU min per light curve, 15 of 23 known trains) |
-| T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works |
+| T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works (done 2026-12-06: 80 controls listed, not yet analysed) |
 | T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
 | T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks |
 | T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed |
@@ -350,6 +350,24 @@ variability, a wider repeat tolerance), not changes to kepler-1.
 - **Tests**: one star per scrambling order checked against the quarter sequence; inversion round-trips; an injected
   transit is found by T2 at its period.
 - **Done when** the tests pass and the controls for the 40 stars are generated and listed.
+
+State (2026-12-06): done in transitsieve cec38cc. KSCI-19114-002 itself places the inversion later than the first bullet
+above: the light curve is inverted "after each light curve was detrended and normalized to a baseline flux of 0.0",
+immediately before the search. The analysis does that (2 − the detrended flux, after the upward clipping and the
+variability step), so a flare clipped as an outlier does not come back as a dip; the biweight commutes with the
+inversion, the clipping does not. Scrambling runs after the per-quarter normalization as the document says: the k-th
+quarter of the order takes the k-th of the star's own quarter positions, keeps its own cadence spacing and starts after
+the block before it plus the star's own gap at that position (the span stays the same, no blocks overlap); a quarter
+the star lacks drops out of order and positions alike. Each star gets an inverted control and one scrambled control,
+its order drawn from the seed stream `scramble/<kic>`; `transitsieve controls` lists them as `ControlItem` records
+(80: 40 `inv`, 14 `scr1`, 15 `scr2`, 11 `scr3`) with the source files by SHA-256, and `analyse --controls` runs them
+(the curves are made inside the analysis, not stored). One real star per order was checked against the quarter
+sequence, its cadence spacing and its span (1,459.49 d each; `cache/logs/t3-real-scramble-check.txt`), the same for
+synthetic quarters in the tests, with a missing quarter as well. The local injection (small-planet quadratic limb
+darkening, supersampled over the long cadence) is found by kepler-2 at its period in the golden curve, and the inverted
+golden curve shows none of its three transits. Since INJ1 was fetched, no local cohort is made for the 40 stars.
+The controls are not analysed yet: they are the data for the SDE threshold (provisional at 7, which a quiet star's
+noise already reaches) and wait for the method version chosen after kepler-2's run.
 
 ### T4. Records (`records/`)
 
