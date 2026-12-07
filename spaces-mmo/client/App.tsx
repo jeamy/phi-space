@@ -707,7 +707,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const tapFrom = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
 	const [atlasPage, setAtlasPage] = useState(false);
 	const [helpArticle, setHelpArticle] = useState<string | null>(null);
-	const [pad, setPadState] = useState<"off" | "left" | "right">(() => { try { const v = localStorage.getItem("mmo.pad"); return v === "off" || v === "left" || v === "right" ? v : isTouch() ? "right" : "off"; } catch { return "right"; } });
+	const [pad, setPadState] = useState<"off" | "left" | "right">(() => { try { const v = localStorage.getItem("mmo.pad"); return v === "off" || v === "left" || v === "right" ? v : "off"; } catch { return "off"; } });
 	const setPad = (v: "off" | "left" | "right") => { setPadState(v); try { localStorage.setItem("mmo.pad", v); } catch { /* private window */ } };
 	const [toast, setToast] = useState<{ key: string; from: string } | null>(null);
 	useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
