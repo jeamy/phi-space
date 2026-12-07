@@ -13,7 +13,7 @@ import { sceneryText, type CropDef, type SortDef, type WorldDef } from "./engine
 import { loadOf } from "./engine/pack.ts";
 import { NOTICE_MS, whereTo } from "./engine/context.ts";
 import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView } from "./engine/worldtime.ts";
-import { baysOf, linerOf, type Timetable } from "./engine/liner.ts";
+import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
 import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
@@ -88,7 +88,7 @@ function spend(b: Bucket, burst: number, refillMs: number): boolean {
 	return true;
 }
 
-type Client = { ws: WsConnection; me: Me; lang?: "en"; room: string | null; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
+type Client = { ws: WsConnection; me: Me; lang?: "en"; room: string | null; /** its figure is aboard the large ship: the page shows the deck (DECK) */ aboard?: boolean; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
 	/** The client's commands, one after another (a step counts the ones waiting before it). */ chain: Promise<void> };
 /** At most this often the overview's state goes out after a change (people walk, fires burn down, fog moves). */
 const ATLAS_MS = 1_000;
@@ -126,6 +126,8 @@ export class Gateway {
 	readonly #clients = new Set<Client>();
 	// the world as the change stream showed it
 	readonly #chars = new Map<string, CharacterFields>(); // by charId
+	/** The figures on the deck of the large ship as the passengers' pages were last told (aboard and online). */
+	readonly #deck = new Set<string>();
 	readonly #charOf = new Map<string, string>(); // space entry id -> charId
 	readonly #charEntry = new Map<string, string>(); // charId -> its current space entry id (no scan per move)
 	readonly #sessions = new Map<string, string>(); // session entry id -> charId
@@ -395,13 +397,16 @@ export class Gateway {
 			return;
 		}
 		c.awaitsHello = false;
-		c.room = self.room;
-		const chars = [...this.#chars.values()].filter((ch) => ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars));
+		c.room = self.room; c.aboard = !!self.aboard;
+		// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded in
+		// (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
+		const chars = [...this.#chars.values()].filter((ch) => self.aboard ? ch.charId === self.charId || (!!this.#online.get(ch.charId) && !!ch.aboard) : ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars));
 		const objs = [...this.#objs.values()].filter((o) => o.location === self.room || o.location === self.charId || this.#inOwnChest(o.location, self.charId, self.room)).map((o) => this.#view(o));
 		// the word for this player of the last 14 days that it was told already comes with the room's lines (the page's
 		// first hello fills its log with them; what is new comes right after as a message of its own, #tell)
 		const kept = [...this.#notices.values()].filter((n) => n.charId === self.charId && n.told).map(({ noticeId: _n, charId: _c, told: _t, ...m }) => m as MsgFields);
-		const lines = kept.length ? [...(this.#recent.get(self.room) ?? []), ...kept.sort((a, b) => a.at - b.at).slice(-NOTICES_SHOWN)].sort((a, b) => a.at - b.at) : this.#recent.get(self.room) ?? [];
+		const here = self.aboard ? DECK : self.room;
+		const lines = kept.length ? [...(this.#recent.get(here) ?? []), ...kept.sort((a, b) => a.at - b.at).slice(-NOTICES_SHOWN)].sort((a, b) => a.at - b.at) : this.#recent.get(here) ?? [];
 		const log = lines.map((m) => msgView(m, self.charId, this.#modelNames, self.name, this.#playerNames()));
 		queueMicrotask(() => {
 			c.ws.send({ t: "trade", trade: this.#trade(c) } satisfies ServerFrame);
@@ -488,7 +493,8 @@ export class Gateway {
 					for (const c of this.#clients) if (c.room !== null && (trade || seeking.has(c.me.charId))) c.ws.send({ t: "trade", trade: this.#trade(c) } satisfies ServerFrame);
 					if (chars.size || fogs.size || objs.size) this.#atlasChanged();
 					for (const room of fogs) for (const c of this.#clients) if (c.room === room) c.ws.send({ t: "fog", level: this.#fog.get(room) ?? 0 } satisfies ServerFrame);
-					for (const m of msgs) for (const c of this.#clients) if (m.to.startsWith("#") || (m.to === "*" ? c.room === m.room : c.me.charId === m.to)) c.ws.send({ t: "msg", m: msgView(m, c.me.charId, this.#modelNames, this.#chars.get(c.me.charId)?.name, m.kind === "who" ? this.#playerNames() : undefined) } satisfies ServerFrame);
+					// what is said on the deck reaches the passengers' pages, what is said in a room that room's (a passenger's page hears its deck)
+					for (const m of msgs) for (const c of this.#clients) if (m.to.startsWith("#") || (m.to === "*" ? (c.aboard ? m.room === DECK : c.room === m.room) : c.me.charId === m.to)) c.ws.send({ t: "msg", m: msgView(m, c.me.charId, this.#modelNames, this.#chars.get(c.me.charId)?.name, m.kind === "who" ? this.#playerNames() : undefined) } satisfies ServerFrame);
 				}
 				rev = ch.next;
 				this.#advance(region, rev);
@@ -507,6 +513,7 @@ export class Gateway {
 	#reset(region: string): void {
 		if (this.#regions.size === 1) {
 			this.#clock = null;
+			this.#deck.clear();
 			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds]) m.clear();
 			return;
 		}
@@ -690,9 +697,17 @@ export class Gateway {
 	#announce(charId: string, roomBefore: string | null): void {
 		const c = this.#chars.get(charId);
 		const visible = !!c && !!this.#online.get(charId);
+		// on the deck of the large ship now, and before: the passengers' pages see it come aboard, move and leave
+		const onDeck = visible && !!c!.aboard, wasOnDeck = this.#deck.has(charId);
+		if (onDeck) this.#deck.add(charId); else this.#deck.delete(charId);
 		for (const cl of this.#clients) {
-			// its own room changed (a client not greeted yet gets its hello from attach)
-			if (cl.me.charId === charId && c && (cl.awaitsHello || (cl.room !== null && cl.room !== c.room))) { this.#hello(cl); continue; }
+			// its own room changed, or it went aboard or ashore (a client not greeted yet gets its hello from attach)
+			if (cl.me.charId === charId && c && (cl.awaitsHello || (cl.room !== null && (cl.room !== c.room || !!cl.aboard !== !!c.aboard)))) { this.#hello(cl); continue; }
+			if (cl.aboard) {
+				if (onDeck) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
+				else if (wasOnDeck) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);
+				continue;
+			}
 			// a passenger of the large ship is gone from the room for the others
 			if (visible && cl.room === c!.room && (!c!.aboard || cl.me.charId === charId)) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
 			else if (cl.room !== null && (cl.room === roomBefore || cl.room === c?.room)) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);

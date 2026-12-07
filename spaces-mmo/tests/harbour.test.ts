@@ -502,6 +502,45 @@ test("aboard the large ship a passenger eats, fishes over the rail and sleeps in
 	} finally { await srv.close(); }
 });
 
+test("the deck of the large ship: passengers see one another and hear what is said there; the bay hears none of it, and they none of the bay", { timeout: 180_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const join = async (name: string) => { const p = new Player(srv.url); assert.equal((await p.post("/api/register", { name, password: "geheim-123" })).status, 200); return { p, me: (await p.play()).me.charId }; };
+		const a = await join("Deckgast"), b = await join("Mitfahrerin"), c = await join("Strandgast");
+		const room = String((await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: a.me } }))[0], 10_000, a.me))!.fields.room);
+		const here = t.stops.findIndex((x) => x.room === room), target = t.stops[(here + 2) % t.stops.length]!, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		await at(t.cycleMs * 10 + startOf(here) + 60_000); // it lies here
+		for (const x of [a, b]) await give(s, x.me, w.currency, w.liner!.fare);
+		await does(a.p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		// the first passenger's page shows the deck: itself, and not the one still on the shore
+		const seen = (p: Player, id: string, from = 0) => p.frames.slice(from).some((f) => (f.t === "char" && f.c.charId === id) || (f.t === "hello" && f.chars.some((ch) => ch.charId === id)));
+		const fromA = a.p.frames.length;
+		await does(b.p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		// the second comes aboard: the first sees it on deck, and the second's page shows the first
+		await a.p.until((f) => f.t === "char" && f.c.charId === b.me && !!f.c.aboard, 10_000, fromA);
+		const hello = [...b.p.frames].reverse().find((f) => f.t === "hello") as Extract<ServerFrame, { t: "hello" }>;
+		assert.ok(hello.chars.some((ch) => ch.charId === a.me), "the deck the second passenger's page shows has the first on it");
+		assert.ok(!hello.chars.some((ch) => ch.charId === c.me), "and not the one on the shore");
+		// what is said on deck: the passengers hear it, the bay not; what is said in the bay: the passengers not
+		const heardB = b.p.frames.length, heardC = c.p.frames.length;
+		a.p.send("say Ahoi an Deck");
+		await b.p.until((f) => f.t === "msg" && /Deckgast: Ahoi an Deck/.test(f.m.text), 10_000, heardB);
+		c.p.send("say Moin in der Bucht");
+		await c.p.until((f) => f.t === "msg" && /Moin in der Bucht/.test(f.m.text), 10_000, heardC);
+		await new Promise((r) => setTimeout(r, 1500));
+		assert.ok(!c.p.frames.slice(heardC).some((f) => f.t === "msg" && /Ahoi an Deck/.test(f.m.text)), "the bay does not hear the deck");
+		assert.ok(!b.p.frames.slice(heardB).some((f) => f.t === "msg" && /Moin in der Bucht/.test(f.m.text)), "the deck does not hear the bay");
+		assert.ok(!seen(c.p, a.me, 0) || c.p.frames.some((f) => f.t === "gone" && f.charId === a.me), "the shore does not see the passengers");
+		// the first lands: it is gone from the deck of the second
+		const left = b.p.frames.length;
+		await at((await eventually(async () => ((await s.readAll({ type: "Character", fields: { charId: a.me } }))[0]?.fields as unknown as CharacterFields | undefined)?.aboard, 10_000, "aboard"))!.arriveWorldMs + 1000);
+		await does(a.p, "ausschiffen", /kommst in .* an/);
+		await b.p.until((f) => f.t === "gone" && f.charId === a.me, 10_000, left);
+	} finally { await srv.close(); }
+});
+
 test("the next stop a passenger can leave at: the one after the bay boarded in while it still lies there, then each on the way, never the destination", () => {
 	const t = linerOf(w)!, n = t.stops.length, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
 	const base = t.cycleMs * 10, from = t.stops[0]!.room, to = t.stops[3 % n]!.room;

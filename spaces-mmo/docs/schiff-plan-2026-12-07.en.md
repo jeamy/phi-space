@@ -84,6 +84,18 @@ page only (no walking, places at the rail); `say` and `emote` aboard go to the d
 deck lives when passengers come from two regions (the ship's leg crosses a region border): the region of the leg's start
 holds it, or each region its own half.
 
+**State (2026-12-07).** Built, in both engines and both web processes: `say` and `emote` aboard write their Msg with the
+room `DECK` (`@deck`, `shared/liner.ts`, `liner.rs`), which belongs to no region, so the web process keeps it from every
+region; a page whose figure is aboard is greeted with the deck (every figure aboard and online, settlers too, which hold
+sessions) and the deck's recent lines, hears `@deck` instead of its bay, and sees passengers come aboard and leave
+(`#deck` in `gateway.ts`, `deck` in `gateway.rs`); its own figure going aboard or ashore greets it anew. The deck is no
+place of the space: the open question above is answered by the web process, which follows all regions. The view from the
+rail shows the passengers as figures on deck with their names, the own one first. Tests: `tests/harbour.test.ts` "the
+deck of the large ship" and `tests/regions-live.test.ts` "… one deck" (two regions), both also with `SPACES_MMO_WEB_CMD`,
+`SPACES_MMO_WORLD_CMD` and `SPACES_MMO_SPACE_SERVER` on the Rust binaries. Looked at in Chrome: two passengers on deck, a
+line said by one in the log of the other. Fixed on the way (f4855ba): the ship's way keeps three cells off the land (it
+lay at the quay with its hull in the land), and it sails over the middles of the way's cells.
+
 ## Step 3: working the passage and the galley
 
 - **Anheuern:** instead of 3 coins, `anheuern` boards for free and asks for work on the way: one task per leg, the

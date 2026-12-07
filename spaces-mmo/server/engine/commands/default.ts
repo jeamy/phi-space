@@ -2,6 +2,7 @@
 // transaction its intent is taken in: what it changes and what it says commit together, or not at all. An item changes
 // hands by being taken (it is then held by this transaction, invisible to every other) and written anew.
 import { grownPoint } from "../room-growth.ts";
+import { DECK } from "../../../shared/liner.ts";
 import { settlementIn } from "./settlement.ts";
 import { cutText, FOREVER, NO_WAIT, type Taken } from "phi-spaces";
 import { fieldsOf, type SceneryFields, type OfferFields, type BeaconFields, type ContributionFields, type CharacterFields, type ExitFields, type HelpEntryFields, type ItemFields, type RoomGrowthFields, type RoomFields, type SessionFields } from "../../model.ts";
@@ -198,10 +199,11 @@ const look: Command = {
 
 const say: Command = {
 	key: "say", aliases: ["sag", "sage", "'"],
-	help: "say <text> – etwas sagen; alle hier hören es (kurz: '<text>)",
+	help: "say <text> – etwas sagen; alle hier hören es, an Bord des großen Schiffs alle an Deck (kurz: '<text>)",
 	async func(c, text) {
 		if (!text) throw new CommandError("Was möchtest du sagen? Zum Beispiel: say Hallo");
-		await msg(c, "*", "say", `${c.actor.name}: ${cutText(text, MAX_SAY)}`);
+		// aboard the large ship the passengers hear it, from whichever bay they boarded in (liner.ts DECK)
+		await msg(c, "*", "say", `${c.actor.name}: ${cutText(text, MAX_SAY)}`, c.actor.aboard ? { room: DECK } : {});
 	},
 };
 
@@ -210,7 +212,7 @@ const emote: Command = {
 	help: "emote <tut etwas> – eine Handlung zeigen, z. B. emote winkt (kurz: :winkt)",
 	async func(c, text) {
 		if (!text) throw new CommandError("Was tust du? Zum Beispiel: emote winkt");
-		await msg(c, "*", "emote", `${c.actor.name} ${cutText(text, MAX_SAY)}`);
+		await msg(c, "*", "emote", `${c.actor.name} ${cutText(text, MAX_SAY)}`, c.actor.aboard ? { room: DECK } : {});
 	},
 };
 

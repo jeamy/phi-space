@@ -348,14 +348,20 @@ async fn look(c: &mut Ctx, arg: &str) -> Result<()> {
 	not_understood(format!("Hier ist nichts, was „{}“ heißt.", js::slice16(arg, 0, Some(30))))
 }
 
+/// What a passenger says or shows goes to the deck (liner.rs DECK), else to the room.
+fn deck_opts(c: &Ctx) -> MsgOpts { if j::truthy(j::at(&c.actor, "aboard")) { MsgOpts { room: Some(crate::liner::DECK.to_owned()), ..Default::default() } } else { MsgOpts::default() } }
+
 async fn say(c: &mut Ctx, text: &str) -> Result<()> {
 	if text.is_empty() { return refuse("Was möchtest du sagen? Zum Beispiel: say Hallo"); }
-	msg(c, "*", "say", &format!("{}: {}", key_text(j::at(&c.actor, "name")), phi_spaces_client::cut_text(text, MAX_SAY)), MsgOpts::default()).await
+	// aboard the large ship the passengers hear it, from whichever bay they boarded in (liner.rs DECK)
+	let on_deck = deck_opts(c);
+	msg(c, "*", "say", &format!("{}: {}", key_text(j::at(&c.actor, "name")), phi_spaces_client::cut_text(text, MAX_SAY)), on_deck).await
 }
 
 async fn emote(c: &mut Ctx, text: &str) -> Result<()> {
 	if text.is_empty() { return refuse("Was tust du? Zum Beispiel: emote winkt"); }
-	msg(c, "*", "emote", &format!("{} {}", key_text(j::at(&c.actor, "name")), phi_spaces_client::cut_text(text, MAX_SAY)), MsgOpts::default()).await
+	let on_deck = deck_opts(c);
+	msg(c, "*", "emote", &format!("{} {}", key_text(j::at(&c.actor, "name")), phi_spaces_client::cut_text(text, MAX_SAY)), on_deck).await
 }
 
 async fn who(c: &mut Ctx) -> Result<()> {

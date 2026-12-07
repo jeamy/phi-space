@@ -1931,7 +1931,7 @@ export const EN: Record<string, string> = {
 	"rübe": "turnip",
 	"rüben": "turnips",
 	"sammle samen – in der wilden Flora hier nach Samen suchen (findet nicht immer etwas; an dieser Stelle danach eine kurze Pause)": "gather seeds – search the wild plants here for seeds (you don't always find any; a short pause at this spot afterwards)",
-	"say <text> – etwas sagen; alle hier hören es (kurz: '<text>)": "say <text> – say something; everyone here hears it (short: '<text>)",
+	"say <text> – etwas sagen; alle hier hören es, an Bord des großen Schiffs alle an Deck (kurz: '<text>)": "say <text> – say something; everyone here hears it, aboard the large ship everyone on deck (short: '<text>)",
 	"schaltet sie frei; sie kosten Tokens)": "enables them; they cost tokens)",
 	"scheuche [hase|reh|fuchs|maus] – ein Tier aus dem Nebel bis drei Schritte von dir zurückjagen, bevor es frisst": "scare [hase|reh|fuchs|maus] – chase an animal from the fog back from up to three steps away, before it eats",
 	"schären": "skerries",

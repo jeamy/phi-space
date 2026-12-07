@@ -148,6 +148,10 @@ export function lane(ground: string[], b: { x: number; y: number; along: "x" | "
 /** Cells the ship is long. */
 export const SHIP_LENGTH = 4;
 
+/** The deck of the large ship as the room of what its passengers say and show (docs/schiff-plan-2026-12-07.en.md step 2): a
+ *  Msg with this room reaches every page whose figure is aboard, from whichever region; no room of the world has this id. */
+export const DECK = "@deck";
+
 /** Where the ship lies in a bay: the strip of SHIP_LENGTH water cells along x or y nearest the spawn whose cells around
  *  are water too (or beyond the room's edge, the open sea), so it floats clear of the shore. Its first cell and the
  *  direction, or null when the bay has no such water. */

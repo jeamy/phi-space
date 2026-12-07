@@ -11,6 +11,7 @@ use mmo_engine::commands::wild::wild_kinds;
 use mmo_engine::context::NOTICE_MS;
 use mmo_engine::fire::key_text as txt;
 use mmo_engine::j;
+use mmo_engine::liner::DECK;
 use mmo_engine::js;
 use mmo_engine::liner::{bays_of, liner_of};
 use mmo_engine::regions::region_of_room;
@@ -59,6 +60,8 @@ pub struct Client {
 	me: Me,
 	lang: RefCell<Option<String>>,
 	room: RefCell<Option<String>>,
+	/// its figure is aboard the large ship: the page shows the deck (DECK)
+	aboard: Cell<bool>,
 	lease: RefCell<Option<String>>,
 	lease_region: RefCell<Option<String>>,
 	awaits_hello: Cell<bool>,
@@ -75,7 +78,10 @@ struct State {
 	rooms: OMap<Json>, winds: HashMap<String, f64>,
 	objs: OMap<Json>, obj_of: HashMap<String, String>, obj_entry: HashMap<String, String>,
 	objs_by_loc: HashMap<String, OMap<()>>, atlas_objs: OMap<()>,
-	recent: HashMap<String, Vec<Json>>, flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
+	recent: HashMap<String, Vec<Json>>,
+	/// the figures on the deck of the large ship as the passengers' pages were last told (aboard and online)
+	deck: HashSet<String>,
+	flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
 	clock: Option<Json>,
 	offers: OMap<Json>, orders: OMap<Json>, listings: OMap<Json>, wanted: OMap<Json>, notices: OMap<Json>, notices_by_char: HashMap<String, OMap<()>>, seed_rests: OMap<Json>, work_rests: OMap<Json>, epochs: OMap<Json>, site_orders: OMap<Json>, mill_loads: OMap<Json>, herds: HashMap<String, Json>,
 	applied: HashMap<String, f64>, char_region: HashMap<String, String>,
@@ -259,7 +265,7 @@ impl Gateway {
 		let mine: Vec<Rc<Client>> = self.clients.borrow().iter().filter(|x| x.me.account_id == me.account_id).cloned().collect();
 		for old in mine.iter().take((mine.len() + 1).saturating_sub(MAX_PAGES)) { old.ws.close(); }
 		let limits = match mine.last() { Some(m) => m.limits.clone(), None => Rc::new(RefCell::new(Limits { steps: Bucket { left: STEP_BURST, at: now() }, cmds: Bucket { left: self.cmd_burst.get(), at: now() } })) };
-		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), lang: RefCell::new(None), room: RefCell::new(None), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
+		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), lang: RefCell::new(None), room: RefCell::new(None), aboard: Cell::new(false), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
 		self.clients.borrow_mut().push(c.clone());
 		{
 			let (g, c2) = (Rc::downgrade(&self.rc()), Rc::downgrade(&c));
@@ -467,10 +473,15 @@ impl Gateway {
 		let my_room = j::s(&me, "room").to_owned();
 		let my_id = j::s(&me, "charId").to_owned();
 		*c.room.borrow_mut() = Some(my_room.clone());
+		let my_aboard = j::truthy(j::at(&me, "aboard"));
+		c.aboard.set(my_aboard);
 		let players = self.player_names();
 		let (chars, objs, log) = {
 			let st = self.st.borrow();
-			let chars: Vec<Json> = st.chars.values().filter(|ch| j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (st.online.get(j::s(ch, "charId")).copied().unwrap_or(0.0) > 0.0 && !j::truthy(j::at(ch, "aboard"))))).map(|ch| char_view(ch, &self.model_chars)).collect();
+			// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded
+			// in (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
+			let online = |ch: &Json| st.online.get(j::s(ch, "charId")).copied().unwrap_or(0.0) > 0.0;
+			let chars: Vec<Json> = st.chars.values().filter(|ch| if my_aboard { j::s(ch, "charId") == my_id || (online(ch) && j::truthy(j::at(ch, "aboard"))) } else { j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (online(ch) && !j::truthy(j::at(ch, "aboard")))) }).map(|ch| char_view(ch, &self.model_chars)).collect();
 			let mut seen_oids: HashSet<&str> = HashSet::new();
 			let mut oids: Vec<&str> = Vec::new();
 			let mut push_loc = |loc: &str| {
@@ -486,7 +497,7 @@ impl Gateway {
 			oids.sort_by_key(|id| st.objs.index_of(id).unwrap_or(usize::MAX));
 			let objs: Vec<Json> = oids.into_iter().filter_map(|id| st.objs.get(id)).map(|o| self.view(&st, o)).collect();
 			let mut kept: Vec<Json> = st.notices_by_char.get(&my_id).into_iter().flat_map(|m| m.keys()).filter_map(|id| st.notices.get(id)).filter(|n| j::truthy(j::at(n, "told"))).map(|n| { let mut o = j::object(n); o.remove("noticeId"); o.remove("charId"); o.remove("told"); Json::Object(o) }).collect();
-			let recent = st.recent.get(&my_room).cloned().unwrap_or_default();
+			let recent = st.recent.get(if my_aboard { DECK } else { my_room.as_str() }).cloned().unwrap_or_default();
 			let lines = if kept.is_empty() { recent } else {
 				kept.sort_by(|a, b| j::n(a, "at").total_cmp(&j::n(b, "at")));
 				let skip = kept.len().saturating_sub(NOTICES_SHOWN);
@@ -665,7 +676,8 @@ impl Gateway {
 			let to = j::s(m, "to");
 			let who = (j::s(m, "kind") == "who").then(|| self.player_names());
 			for c in &clients {
-				if to.starts_with('#') || (if to == "*" { c.room.borrow().as_deref() == Some(j::s(m, "room")) && !j::at(m, "room").is_null() } else { c.me.char_id == to }) {
+				// what is said on the deck reaches the passengers' pages, what is said in a room that room's
+				if to.starts_with('#') || (if to == "*" { if c.aboard.get() { j::s(m, "room") == DECK } else { c.room.borrow().as_deref() == Some(j::s(m, "room")) && !j::at(m, "room").is_null() } } else { c.me.char_id == to }) {
 					let name = self.st.borrow().chars.get(&c.me.char_id).map_or_else(String::new, |x| j::s(x, "name").to_owned());
 					c.ws.send(&obj! { "t" => "msg", "m" => msg_view(m, &c.me.char_id, &self.model_names, &name, who.as_ref()) });
 				}
@@ -678,7 +690,7 @@ impl Gateway {
 		if self.regions.size() == 1 {
 			let mut st = self.st.borrow_mut();
 			st.clock = None;
-			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
+			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.deck.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
 			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear();
 			// also what the stream's site orders and winds showed: an order or a wind that went while the stream was
 			// away would stay for good
@@ -1003,13 +1015,24 @@ impl Gateway {
 	/// After a batch: tells the clients of the character's room (and of the room it left) where it is now.
 	fn announce(&self, char_id: &str, room_before: Option<&str>) {
 		let (c, visible) = { let st = self.st.borrow(); let c = st.chars.get(char_id).cloned(); let v = c.is_some() && st.online.get(char_id).copied().unwrap_or(0.0) > 0.0; (c, v) };
+		// on the deck of the large ship now, and before: the passengers' pages see it come aboard, move and leave
+		let on_deck = visible && c.as_ref().is_some_and(|c| j::truthy(j::at(c, "aboard")));
+		let was_on_deck = { let mut st = self.st.borrow_mut(); let was = st.deck.contains(char_id); if on_deck { st.deck.insert(char_id.to_owned()); } else { st.deck.remove(char_id); } was };
 		let view = c.as_ref().filter(|_| visible).map(|c| char_view(c, &self.model_chars));
 		let view_text = view.as_ref().map(|v| obj! { "t" => "char", "c" => v.clone() }.to_json_text());
 		let gone_text = obj! { "t" => "gone", "charId" => char_id }.to_json_text();
 		let clients: Vec<Rc<Client>> = self.clients.borrow().clone();
 		for cl in clients {
 			let room = cl.room();
-			if let Some(c) = &c { if cl.me.char_id == char_id && (cl.awaits_hello.get() || room.as_ref().is_some_and(|r| r != j::s(c, "room"))) { self.hello(&cl); continue; } }
+			// its own room changed, or it went aboard or ashore
+			if let Some(c) = &c { if cl.me.char_id == char_id && (cl.awaits_hello.get() || room.as_ref().is_some_and(|r| r != j::s(c, "room") || cl.aboard.get() != j::truthy(j::at(c, "aboard")))) { self.hello(&cl); continue; } }
+			if cl.aboard.get() {
+				if let (true, Some(c), Some(v), Some(vt)) = (on_deck, &c, &view, &view_text) {
+					let ack = j::at(c, "ack");
+					if cl.me.char_id == char_id && j::s(ack, "conn") == cl.ws.id && !ack.is_null() { cl.ws.send(&obj! { "t" => "char", "c" => v.clone(), "ack" => j::at(ack, "seq").clone() }); } else { cl.ws.send_text(vt); }
+				} else if was_on_deck { cl.ws.send_text(&gone_text); }
+				continue;
+			}
 			if let (true, Some(c), Some(v), Some(vt)) = (visible, &c, &view, &view_text) {
 				if room.as_deref() == Some(j::s(c, "room")) && (!j::truthy(j::at(c, "aboard")) || cl.me.char_id == char_id) {
 					let ack = j::at(c, "ack");

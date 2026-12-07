@@ -18,7 +18,7 @@
 				"sage",
 				"'"
 			],
-			"help": "say <text> – etwas sagen; alle hier hören es (kurz: '<text>)"
+			"help": "say <text> – etwas sagen; alle hier hören es, an Bord des großen Schiffs alle an Deck (kurz: '<text>)"
 		},
 		{
 			"module": "default",
