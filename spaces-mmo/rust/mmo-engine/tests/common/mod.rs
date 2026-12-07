@@ -13,9 +13,9 @@ use std::process::Command;
 use std::sync::Once;
 
 /// The commit the port follows (docs/rust-portierung.en.md, R8.2). On new-world the grid switch moves it with each step
-/// that changes entries (65901f9: a road's cells in RoadCells entries, phase 1 step 10); a merge of master that moves it too keeps
+/// that changes entries (9521d36: the large ship step 1, docs/schiff-plan-2026-12-07.en.md; before 65901f9, a road's cells in RoadCells entries); a merge of master that moves it too keeps
 /// the later of the two by hand.
-pub const FROZEN: &str = "65901f9";
+pub const FROZEN: &str = "9521d36";
 
 /// The top of the checkout (this crate is spaces-mmo/rust/mmo-engine): `git archive` has to run there, as from a
 /// subdirectory it packs only that one.
