@@ -21,10 +21,10 @@ Two code bases take part:
 | F3 | Rooms over MCP, `outline` | FORUM | — | A client creates a room with its settings and a task with a fixed outline; linking stays the owner's step on the page |
 | T0 | Repository and environment | transitsieve | — | Locked environment, CI green on an empty test suite (a7526b5, 2026-12-06) |
 | T1 | Archive worker | transitsieve | T0 | 40-star download resumes after a kill and verifies every file (done 2026-12-06) |
-| T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured (done 2026-12-06: 57 tasks, median 30 CPU min per light curve, 15 of 23 known trains) |
+| T2 | Analysis worker | transitsieve | T1 | Golden test on a frozen injection fixture; CPU per star measured (done 2026-12-06: 57 tasks, median 30 CPU min per light curve, 15 of 23 known trains; kepler-2 2026-12-07: 38 CPU min, 17 of 23) |
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works (done 2026-12-06: 80 controls listed, not yet analysed) |
 | T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
-| T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks (done 2026-12-07 for kepler-1: 107 dossiers on 41 curves; kepler-2's after its run) |
+| T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks (done 2026-12-07: kepler-1 107 dossiers, kepler-2 268) |
 | T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed |
 | T7 | Arm A and arm B | transitsieve | T5, T6 | Both arms rank a development batch; arm B's ledger matches the provider |
 | T8 | FORUM and FILES client, orchestrator | transitsieve | F2, F3, T5 | One batch runs end to end against a local FORUM, then a rehearsal on big |
@@ -337,6 +337,20 @@ planet anchor (0.85 d, 124 ppm): a systematic at 13.03 and 13.08 d, 0.37 % apart
 before T6 (a power spectrum normalized against its trend over the period, a stronger filter for short-period
 variability, a wider repeat tolerance), not changes to kepler-1.
 
+Kepler-2 (2026-12-07, transitsieve f5eb4d9 with c2b6e9b; `config/method-kepler-2.toml`): the power spectrum normalized
+per block of 10,000 periods (median and MAD, SDE from the normalized spectrum, the raw one kept as `sde_raw`), a 0.5 %
+repeat tolerance and guarded removal of periodic variability (a sinusoid with harmonics per quarter, subtracted only
+where it beats the best box at P and 2P). All 57 tasks: 126,227 CPU s, median 2,255 s a light curve (kepler-1: 1,823 s),
+at most 3,996 s; the search 99.6 %. Recovery 17 of 23 (kepler-1: 15): new are the planet anchor at 0.85 d (#1, 97 ppm)
+and the INJ1 train on the star rotating at 0.97 d (#1, 95 ppm); the INJ1 anchor moved from #2 to #1. The INJ2 train of
+10921183 is found only at P/2 (half depth, odd/even 24.9 σ), where kepler-1 had it at P. Still missed: the three INJ1
+trains under MES 8, the INJ1 train on the star varying at 1.59 d (the box guard leaves that variability in), the INJ2
+train of 10978008 (kepler-1 missed it too) and the INJ3 train on the 2.24 d binary. Almost every curve now fills its
+five slots (268 signals, median SDE 9.3): on the normalized spectrum noise reaches SDE 8–10, so the threshold of 7 is
+calibrated on the T3 controls before T6. One task (6761307) failed at first: a later signal's mask covered every
+transit of an earlier one, which `measure` now measures as the sieve saw it (`masked_by_later`; c2b6e9b). A check of
+twice the period where odd and even differ would be a kepler-3, left to the user with the calibration.
+
 ### T3. Controls and injections (`controls/`)
 
 - **Inversion**: each quarter normalized to 0, multiplied by −1 (KSCI-19114-002, 2.3).
@@ -413,10 +427,12 @@ sample, split and labels through it. T2 and T3 still to come.
 - **Tests**: the checks on crafted bad dossiers and JPEGs; a sheet's size under the limit for the 40 stars.
 - **Done when** dossiers and sheets for the 40 stars pass every check.
 
-State (2026-12-07): done in transitsieve ffa896a for kepler-1: 107 dossiers and sheets of the 41 light curves with a
-signal pass every check (`cache/dossiers/kepler-1/sample-40/b137d27f1af6/`; at most 1,279 bytes a dossier, sheets
-median 237 kB and at most 249 kB, JPEG quality 65 or more); kepler-2's follow when its run over the 57 tasks is
-complete. Decisions made while building it:
+State (2026-12-07): done in transitsieve ffa896a and f46d6dd. Under template 0f5b80c54dd3 every dossier and sheet
+passes every check: kepler-1 107 on the 41 light curves with a signal, kepler-2 268 on 56
+(`cache/dossiers/<method>/sample-40/0f5b80c54dd3/`; at most 1,345 bytes a dossier, sheets median 239 kB and at most
+250 kB, JPEG quality 60 or more). The check refused two kepler-2 dossiers of the template before: a centroid shift of
+0.000093 arcsec written out as a run of digits; shifts are now in milliarcseconds and numbers under 0.001 written as
+"< 0.001". Decisions made while building it:
 - **Pseudonyms per star and variant** (the user's decision, 2026-12-06): every light curve, the ordinary one and each
   injected one, gets its own ID, five consonants (no vowel, no Q, no digit) from the stream
   `pseudonym/<batch>/<kic>/<variant>`; a signal is `<ID>-<n>`, n its rank in the sieve. A shared star ID would show a
