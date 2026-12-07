@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 56,
+	"version": 57,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -5956,6 +5956,44 @@
 				"color": "#e8c060"
 			},
 			"icon": "items/huehnersuppe.png",
+			"turns": {
+				"afterMs": 432000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "zwieback",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Zwieback",
+			"desc": "Zweimal gebackenes Brot aus der Kombüse, hart und haltbar.",
+			"aliases": [
+				"schiffszwieback",
+				"ship's biscuit",
+				"biscuit",
+				"rusk"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#c89a5a"
+			},
+			"icon": "items/zwieback.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "fischsuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Fischsuppe",
+			"desc": "Eine Schüssel Fischsuppe aus der Kombüse des großen Schiffs.",
+			"aliases": [
+				"fish soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0d0a0"
+			},
+			"icon": "items/fischsuppe.png",
 			"turns": {
 				"afterMs": 432000000
 			},
@@ -16708,6 +16746,8 @@
 		"foods": {
 			"grillhaehnchen": 28800000,
 			"huehnersuppe": 28800000,
+			"zwieback": 14400000,
+			"fischsuppe": 28800000,
 			"entenbraten": 36000000,
 			"gaensebraten": 50400000,
 			"lammbraten": 43200000,
@@ -16762,6 +16802,7 @@
 				"birnensaft",
 				"kohlsuppe",
 				"huehnersuppe",
+				"fischsuppe",
 				"eintopf",
 				"huehnchen",
 				"entenfleisch",
@@ -16985,7 +17026,42 @@
 	"liner": {
 		"fare": 3,
 		"stayWorldMs": 1200000,
-		"unitWorldMs": 720000
+		"unitWorldMs": 720000,
+		"crew": {
+			"tasks": 1,
+			"rope": "tangseil"
+		},
+		"lookout": [
+			{
+				"proto": null,
+				"weight": 12
+			},
+			{
+				"proto": "treibholz",
+				"weight": 5
+			},
+			{
+				"proto": "bernstein",
+				"weight": 1
+			}
+		],
+		"galley": {
+			"sells": [
+				{
+					"proto": "zwieback",
+					"price": 1
+				},
+				{
+					"proto": "fischsuppe",
+					"price": 2
+				}
+			],
+			"cook": {
+				"from": "fisch",
+				"to": "fischsuppe",
+				"price": 1
+			}
+		}
 	},
 	"rail": {
 		"plan": "bahnhof",

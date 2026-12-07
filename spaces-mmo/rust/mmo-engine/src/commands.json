@@ -560,6 +560,15 @@
 		},
 		{
 			"module": "fishing",
+			"key": "anheuern",
+			"aliases": [
+				"heuer",
+				"sign"
+			],
+			"help": "anheuern <insel> – in der Bucht auf dem großen Schiff anheuern, solange es hier liegt: Du fährst ohne Fahrgeld mit und erledigst dafür an Bord eine Aufgabe (schrubbe, spleiße, ausguck); sonst kostet die Fahrt bei der Landung doch"
+		},
+		{
+			"module": "fishing",
 			"key": "schaufle",
 			"aliases": [
 				"schaufeln",
@@ -576,6 +585,45 @@
 				"aussteigen"
 			],
 			"help": "ausschiffen – an Bord des großen Schiffs: von Bord gehen, sobald es die Insel erreicht hat (das geschieht von selbst); „ausschiffen nächster“ steigt schon beim nächsten Halt auf der Fahrt aus"
+		},
+		{
+			"module": "passage",
+			"key": "schrubbe",
+			"aliases": [
+				"schrubben",
+				"scrub"
+			],
+			"help": "schrubbe – an Bord des großen Schiffs das Deck schrubben: eine Aufgabe für die Heuer und ein Dienst für deinen Ruf; danach ruhst du eine Weile"
+		},
+		{
+			"module": "passage",
+			"key": "spleiße",
+			"aliases": [
+				"spleisse",
+				"spleißen",
+				"spleissen",
+				"splice"
+			],
+			"help": "spleiße – an Bord des großen Schiffs ein Tangseil aus deiner Tasche in die Takelage spleißen: eine Aufgabe für die Heuer und ein Dienst für deinen Ruf"
+		},
+		{
+			"module": "passage",
+			"key": "ausguck",
+			"aliases": [
+				"lookout",
+				"ausschau"
+			],
+			"help": "ausguck – an Bord des großen Schiffs Ausschau halten: meist nur Wasser und Möwen, manchmal treibt etwas, das der Bootsmann für dich herausfischt; eine Aufgabe für die Heuer"
+		},
+		{
+			"module": "passage",
+			"key": "kombüse",
+			"aliases": [
+				"kombuese",
+				"galley",
+				"smutje"
+			],
+			"help": "kombüse – an Bord des großen Schiffs: was der Smutje verkauft; „kombüse <ding>“ kauft es, „kombüse koche“ kocht einen Fisch aus deiner Tasche zur Fischsuppe"
 		},
 		{
 			"module": "garden",

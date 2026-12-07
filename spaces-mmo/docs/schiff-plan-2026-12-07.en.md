@@ -98,15 +98,38 @@ lay at the quay with its hull in the land), and it sails over the middles of the
 
 ## Step 3: working the passage and the galley
 
-- **Anheuern:** instead of 3 coins, `anheuern` boards for free and asks for work on the way: one task per leg, the
-  passenger lands with "Schuld" if it is not done (it pays the fare then, or the reputation with the shipping line drops).
-- **Tasks aboard**, each a command with the rest after it: the lookout (`ausguck`: a sighting at random times of the
-  leg, flotsam, whales, a storm front; the first to report gets a small reward), splicing rope (`spleiße`: tangseil from
-  the own bag, reputation), mending sail (`flicke segel`: cloth), loading in the bay (`lade`, while the ship lies there).
-- **The galley:** a cook (a script figure of the ship, not of an island) sells ship's food (Zwieback, Fischsuppe, Grog)
-  and cooks the catch from the rail for a coin; a meal at his table sates longer, as at a table in a house.
-- **Orders aboard:** a board with orders for the islands of this loop ("bring 3 Käse nach Kupferhafen"), as the order
-  boards on land.
+The rules (both engines, the commands in `passage.ts`/`passage.rs`; the world data in `liner` of `world.ts`):
+
+- **Anheuern:** `anheuern <insel>` boards as `einschiffen` does, without the fare: the figure is crew (`aboard.crew`, with
+  `owed` = `liner.crew.tasks` tasks). Each task aboard lowers `owed`. Landing with tasks owed, the shipping line takes the
+  fare from the bag; without the coins it writes the debt (`ShipDebt`, the figure's own state: it goes along to another
+  region with the handover). While a debt stands `anheuern` is refused, and `einschiffen` takes the fare and the debt
+  together and clears it.
+- **Tasks aboard** (any figure aboard, crew or passenger; each a work with the rest after it, as on land, and a deed
+  of the kind `schiff` for the reputation):
+  - `schrubbe` scrubs the deck: nothing needed.
+  - `spleiße` splices rope: one `tangseil` from the bag.
+  - `ausguck` keeps the lookout: one draw from `liner.lookout` (mostly water and gulls, now and then drift wood, rarely
+    amber), the find given to the figure.
+- **The galley** (`kombüse`, aboard only): the cook sells what `liner.galley.sells` lists (Zwieback, Fischsuppe) for
+  coins, `kombüse <ding>` buys one; `kombüse koche` cooks a fish from the bag into a Fischsuppe for `liner.galley.cook`'s
+  price. Zwieback and Fischsuppe are new things of the world, food that sates (`food.foods`).
+- What a task or the galley says is told to the figure alone (`doneTo`).
+
+The page: the menu of a bay where the ship lies offers "Anheuern nach …" beside "Mitfahren nach …"; the bar aboard shows
+the tasks still owed and offers the lookout, scrubbing and the galley. The help says all of it.
+
+Left for later (step 3b): orders for the islands of the loop on a board aboard, and the cook as a figure one sees on deck.
+
+**State (2026-12-07).** Built, in both engines: `anheuern` (`goAboard` in `fishing.ts`/`go_aboard` in `fishing.rs`, crew
+with `liner.crew.tasks` owed), `schrubbe`, `spleiße`, `ausguck`, `kombüse` and the landing's `unworked` (`passage.ts`,
+`passage.rs`), the deed kind `schiff` (`deeds.ts`, `deeds.rs`: "× an Bord des großen Schiffs gearbeitet"), `ShipDebt` in
+`FIGURE_STATES`; the things Zwieback and Fischsuppe (drawn by `assets/items-src/galley.py`), world version 57; both web
+processes send `aboard.crew` to the page, which shows "Heuer: noch eine Aufgabe", the buttons Ausguck, Deck schrubben and
+Kombüse, and "Anheuern nach …" in the bay's menu. Tests: `tests/harbour.test.ts` "working the passage" (a worked passage,
+the galley, a debt, the debt paid, the fare taken), on TypeScript and on the Rust web, world and space. Looked at in
+Chrome at desktop and phone width: the bar with the crew line and the new buttons; the lookout done from its button.
+Seen: the bar reflows when the crew line goes, so a button moves under a finger that taps twice quickly.
 
 ## Step 4: events and encounters
 

@@ -1,11 +1,12 @@
 // Fishing, step 7 (docs/siedeln.en.md "Boats and fishing"): beside a jetty, anyone's, `wirf netz` brings a catch, now and then a
 // find, and costs the rest that work costs; the net holds. A smokehouse turns fish into smoked fish by a recipe.
 import { fieldsOf, type BuildingFields, type ItemFields } from "../../model.ts";
+import { NO_WAIT } from "phi-spaces";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, msg, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { handOff } from "../handover.ts";
 import { baysOf, linerOf, shipComes, shipState } from "../liner.ts";
-import { board } from "./passage.ts";
+import { board, shipDebt } from "./passage.ts";
 import { regionOfRoom } from "../regions.ts";
 import { amount, distTo, giveBack, planOf, rested, tire } from "./build.ts";
 import { worldNowOf } from "../clock.ts";
@@ -159,10 +160,9 @@ const fahrplan: Command = {
 	},
 };
 
-const einschiffen: Command = {
-	key: "einschiffen", aliases: ["board"],
-	help: "einschiffen <insel> – in der Bucht auf das große Schiff gehen, solange es hier liegt (fahrplan); du fährst mit, bis es die Insel erreicht",
-	async func(c, arg) {
+/** Goes aboard the large ship lying in this bay for `arg`'s island: as a passenger for the fare (and a debt to the shipping
+ *  line with it), or as crew (anheuern) for its tasks. */
+async function goAboard(c: CommandCtx, arg: string, crew: boolean): Promise<void> {
 		const d = c.world.liner, t = linerOf(c.world);
 		if (!d || !t) throw new CommandError("In dieser Welt gibt es keinen Fahrplan.");
 		const here = t.stops.findIndex((x) => x.room === c.actor.room), word = arg.trim().toLowerCase();
@@ -171,16 +171,32 @@ const einschiffen: Command = {
 		if (wait) throw new CommandError(`Das Schiff liegt nicht hier; es kommt erst in etwa ${mins(wait)} Weltminuten.`);
 		const to = t.stops.findIndex((x, i) => i !== here && x.island.toLowerCase() === word);
 		if (to < 0) throw new NotUnderstood(`Das Schiff fährt nach: ${t.stops.filter((_, i) => i !== here).map((x) => x.island).join(", ")}.`);
+		// what it owes the shipping line from a passage it did not work: anheuern waits for it, einschiffen pays it with the fare
+		const debt = await shipDebt(c);
+		if (crew && debt) throw new CommandError(`Du schuldest der Reederei noch ${debt} Münzen; anheuern darfst du erst wieder, wenn sie bezahlt sind („einschiffen“ zahlt sie mit).`);
+		const due = crew ? 0 : d.fare + debt;
 		const purse = (await inventory(c)).filter((i) => i.f.proto === c.world.currency);
-		if (purse.length < d.fare) throw new CommandError(`Die Fahrt kostet ${d.fare} Münzen.`);
-		for (const m of purse.slice(0, d.fare)) await consume(c, m.f, c.actor.charId);
+		if (purse.length < due) throw new CommandError(debt ? `Die Fahrt kostet ${d.fare} Münzen, dazu deine Schuld bei der Reederei: ${due} Münzen.` : `Die Fahrt kostet ${d.fare} Münzen.`);
+		for (const m of purse.slice(0, due)) await consume(c, m.f, c.actor.charId);
+		if (debt) await c.space.takeIfExists({ type: "ShipDebt", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
 		const stop = t.stops[to]!, rooms = c.world.allRooms ?? c.world.rooms, bay = rooms.find((r) => r.roomId === stop.room)!;
 		// the passenger stays aboard until the ship lies at the island: it is the time of the loop, not a jump
-		await board(c, { to: stop.room, island: stop.island, spot: bay.spawn!, arriveWorldMs: now + shipComes(t, now, to), from: c.actor.room });
-	},
+		await board(c, { to: stop.room, island: stop.island, spot: bay.spawn!, arriveWorldMs: now + shipComes(t, now, to), from: c.actor.room, ...(crew ? { crew: Math.max(1, d.crew?.tasks ?? 1) } : {}) });
+}
+
+const einschiffen: Command = {
+	key: "einschiffen", aliases: ["board"],
+	help: "einschiffen <insel> – in der Bucht auf das große Schiff gehen, solange es hier liegt (fahrplan); du fährst mit, bis es die Insel erreicht",
+	func: (c, arg) => goAboard(c, arg, false),
 };
 
-export const FISHING_COMMANDS: Command[] = [wirf, rudere, segle, luke, fahrplan, einschiffen, schaufle];
+const anheuern: Command = {
+	key: "anheuern", aliases: ["heuer", "sign"],
+	help: "anheuern <insel> – in der Bucht auf dem großen Schiff anheuern, solange es hier liegt: Du fährst ohne Fahrgeld mit und erledigst dafür an Bord eine Aufgabe (schrubbe, spleiße, ausguck); sonst kostet die Fahrt bei der Landung doch",
+	func: (c, arg) => goAboard(c, arg, true),
+};
+
+export const FISHING_COMMANDS: Command[] = [wirf, rudere, segle, luke, fahrplan, einschiffen, anheuern, schaufle];
 
 /** The land beside a jetty that lies on the water (where one steps ashore): its first walkable neighbour; null for a jetty on land. */
 function shoreOf(w: WorldDef, ground: string[], r: { x: number; y: number; w: number; h: number }): { x: number; y: number } | null {

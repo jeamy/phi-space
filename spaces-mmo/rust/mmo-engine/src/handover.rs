@@ -23,9 +23,9 @@ use crate::rules::free_cell_radius;
 fn guest_ms() -> f64 { std::env::var("SPACES_MMO_GUEST_TTL_MS").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(7.0 * 24.0 * 3_600_000.0) }
 
 /// `FIGURE_STATES`: what belongs to a figure alone, one entry each by its charId, and goes along to another region: a
-/// meal, the rested works of a sleep, the rest after a work, the chapel's blessing and the pause after a beam
-/// (docs/schiff-plan-2026-12-07.en.md step 1).
-pub const FIGURE_STATES: [&str; 5] = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest"];
+/// meal, the rested works of a sleep, the rest after a work, the chapel's blessing, the pause after a beam and a debt to
+/// the shipping line (docs/schiff-plan-2026-12-07.en.md steps 1 and 3).
+pub const FIGURE_STATES: [&str; 6] = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt"];
 
 /// `handOff`, step 1 inside the command's transaction in region `from`: the character leaves for `room` at `at`
 /// (`{x, y}`) in `to`.

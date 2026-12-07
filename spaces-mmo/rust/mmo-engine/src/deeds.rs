@@ -16,14 +16,14 @@ pub async fn credit_deed(c: &Ctx, kind: &str) -> Result<()> {
 	Ok(())
 }
 
-/// `deedsOf`: an account's deeds by kind (beet, bau, tiere), summed over the spaces.
-pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 3]> {
-	let mut out = [0.0; 3];
+/// `deedsOf`: an account's deeds by kind (beet, bau, tiere, schiff), summed over the spaces.
+pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 4]> {
+	let mut out = [0.0; 4];
 	for space in spaces {
 		let rows = space.read_all(&tmpl("Deed", obj! { "accountId" => account_id }), None).await.unwrap_or_default();
 		for e in rows {
 			let d = fields(&e);
-			let i = match j::s(d, "kind") { "beet" => 0, "bau" => 1, "tiere" => 2, _ => continue };
+			let i = match j::s(d, "kind") { "beet" => 0, "bau" => 1, "tiere" => 2, "schiff" => 3, _ => continue };
 			let n = j::number(j::at(d, "points"));
 			out[i] += if n.is_nan() || n == 0.0 { 0.0 } else { n };
 		}
@@ -32,8 +32,8 @@ pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 3]> {
 }
 
 /// `deedText`.
-pub fn deed_text(d: [f64; 3]) -> String {
+pub fn deed_text(d: [f64; 4]) -> String {
 	let n = |x: f64| phi_json::number_text(x);
-	[(d[0], "× am Gemeinschaftsbeet"), (d[1], "× fremde Bauten ausgebessert"), (d[2], "× fremde Tiere gefüttert")].iter().filter(|(k, _)| *k != 0.0).map(|(k, t)| format!("{}{t}", n(*k))).collect::<Vec<_>>().join(", ")
+	[(d[0], "× am Gemeinschaftsbeet"), (d[1], "× fremde Bauten ausgebessert"), (d[2], "× fremde Tiere gefüttert"), (d[3], "× an Bord des großen Schiffs gearbeitet")].iter().filter(|(k, _)| *k != 0.0).map(|(k, t)| format!("{}{t}", n(*k))).collect::<Vec<_>>().join(", ")
 }
 

@@ -33,14 +33,14 @@ export type HandoverFields = {
 	items?: Array<{ type: string; types: string[]; fields: Record<string, unknown> }>;
 	arrivalGrowthRevision?: number;
 	at: number;
-	/** The figure's own state that goes with it (FIGURE_STATES): sated, rested, its rest after work, a blessing, a beam's pause. */
+	/** The figure's own state that goes with it (FIGURE_STATES): sated, rested, its rest after work, a blessing, a beam's pause, a debt to the shipping line. */
 	states?: Array<{ type: string; fields: Record<string, unknown> }>;
 };
 
 /** What belongs to a figure alone, one entry each by its charId, and goes along to another region: a meal, the rested works of a
- *  sleep, the rest after a work, the chapel's blessing and the pause after a beam hold there as here (docs/schiff-plan-2026-12-07.en.md
- *  step 1). */
-export const FIGURE_STATES = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest"] as const;
+ *  sleep, the rest after a work, the chapel's blessing, the pause after a beam and a debt to the shipping line hold there as here
+ *  (docs/schiff-plan-2026-12-07.en.md steps 1 and 3). */
+export const FIGURE_STATES = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt"] as const;
 
 /** Step 1, inside the command's transaction in region `from`: the character leaves this region for `dest` in `to`. */
 export async function handOff(c: CommandCtx, from: string, to: string, dest: { room: string; x: number; y: number }, arrivalGrowthRevision = 0): Promise<void> {

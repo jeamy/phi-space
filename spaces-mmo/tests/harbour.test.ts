@@ -541,6 +541,69 @@ test("the deck of the large ship: passengers see one another and hear what is sa
 	} finally { await srv.close(); }
 });
 
+test("working the passage: anheuern without the fare, the tasks aboard and the galley; landing with a task owed costs the fare, or a debt that the next einschiffen pays", { timeout: 240_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Matrose", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = await read(), at0 = t.stops.findIndex((x) => x.room === c.room), n = t.stops.length;
+		const startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const coins = async () => s.count({ type: "Item", fields: { location: me, proto: w.currency } });
+		const landAt = async () => { const a = (await read()).aboard!; await at(a.arriveWorldMs + 1000); await does(p, "ausschiffen", /kommst in .* an/); return eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed"); };
+		let base = t.cycleMs * 10;
+		// 1. signed on, the tasks done: no fare
+		await at(base + startOf(at0) + 60_000);
+		assert.match(await does(p, `anheuern ${t.stops[(at0 + 1) % n]!.island}`, /angeheuert/), /eine Aufgabe an Bord/);
+		assert.equal((await read()).aboard!.crew?.owed, 1);
+		assert.match(await does(p, "schrubbe", /Heuer|glänzen/), /.+/);
+		await eventually(async () => (await read()).aboard?.crew?.owed === 0, 10_000, "the task counted");
+		assert.equal(await s.count({ type: "Deed", fields: { kind: "schiff" } }), 1, "a deed for the reputation");
+		// the galley: the list, buying with too few coins, buying, cooking a fish
+		assert.match(await does(p, "kombüse", /Smutje hat/), /Zwieback \(1 Münze\), Fischsuppe \(2 Münzen\)/);
+		assert.match(await does(p, "kombüse zwieback", /kostet/), /1 Münze/);
+		await give(s, me, w.currency, 2); await give(s, me, "fisch");
+		assert.match(await does(p, "kombüse zwieback", /kaufst/), /Zwieback/);
+		assert.match(await does(p, "kombüse koche", /kocht/), /Fischsuppe/);
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: "fischsuppe" } }), 1);
+		assert.equal(await coins(), 0);
+		// splicing needs a rope
+		assert.match(await does(p, "spleiße", /brauchst/), /Tangseil/);
+		await landAt();
+		assert.equal(await coins(), 0, "the passage cost nothing");
+		// 2. signed on, nothing done, no coins: a debt; anheuern refused while it stands; einschiffen pays it with the fare
+		const now = (await read()).room, i2 = t.stops.findIndex((x) => x.room === now);
+		base += t.cycleMs;
+		await at(base + startOf(i2) + 60_000);
+		await does(p, `anheuern ${t.stops[(i2 + 1) % n]!.island}`, /angeheuert/);
+		await landAt();
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), /schuldest der Reederei 3 Münzen/);
+		assert.equal((await s.readAll({ type: "ShipDebt", fields: { charId: me } }))[0]?.fields.coins, 3);
+		const roomi3 = (await read()).room, i3 = t.stops.findIndex((x) => x.room === roomi3);
+		base += t.cycleMs;
+		await at(base + startOf(i3) + 60_000);
+		assert.match(await does(p, `anheuern ${t.stops[(i3 + 1) % n]!.island}`, /schuldest/), /erst wieder/);
+		await give(s, me, w.currency, w.liner!.fare);
+		assert.match(await does(p, `einschiffen ${t.stops[(i3 + 1) % n]!.island}`, /kostet|legt ab/), /dazu deine Schuld bei der Reederei: 6 Münzen/);
+		await give(s, me, w.currency, 3);
+		await does(p, `einschiffen ${t.stops[(i3 + 1) % n]!.island}`, /Das Schiff legt ab/);
+		assert.equal(await s.count({ type: "ShipDebt", fields: { charId: me } }), 0, "the debt is paid");
+		assert.equal(await coins(), 0);
+		// 3. signed on, nothing done, with coins: the fare is taken at the landing
+		await landAt();
+		const roomi4 = (await read()).room, i4 = t.stops.findIndex((x) => x.room === roomi4);
+		base += t.cycleMs;
+		await at(base + startOf(i4) + 60_000);
+		await give(s, me, w.currency, 4);
+		await does(p, `anheuern ${t.stops[(i4 + 1) % n]!.island}`, /angeheuert/);
+		await landAt();
+		assert.equal(await coins(), 1, "the fare taken after all");
+	} finally { await srv.close(); }
+});
+
 test("the next stop a passenger can leave at: the one after the bay boarded in while it still lies there, then each on the way, never the destination", () => {
 	const t = linerOf(w)!, n = t.stops.length, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
 	const base = t.cycleMs * 10, from = t.stops[0]!.room, to = t.stops[3 % n]!.room;

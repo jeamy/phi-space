@@ -317,7 +317,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 56,
+	version: 57,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -437,6 +437,9 @@ export const world: WorldDef = {
 		{ key: "borsten", parent: "ding", typeclass: "Produce", name: "Borsten", desc: "Steife Schweineborsten. Gesa kauft sie für Bürsten und Pinsel.", aliases: ["borste", "bristles"], glyph: { shape: "diamond", color: "#d8b0a0" }, icon: "items/borsten.png", locks: ITEM_LOCKS },
 		{ key: "grillhaehnchen", parent: "ding", typeclass: "Produce", name: "Grillhähnchen", desc: "Ein goldbraunes Grillhähnchen, knusprig und heiß.", aliases: ["grillhähnchen", "brathähnchen", "brathaehnchen", "roast chicken"], glyph: { shape: "circle", color: "#c8782a" }, icon: "items/grillhaehnchen.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
 		{ key: "huehnersuppe", parent: "ding", typeclass: "Produce", name: "Hühnersuppe", desc: "Eine Schüssel Hühnersuppe mit Möhren und Kohl.", aliases: ["hühnersuppe", "suppe", "chicken soup", "soup"], glyph: { shape: "circle", color: "#e8c060" }, icon: "items/huehnersuppe.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
+		// the galley of the large ship (docs/schiff-plan-2026-12-07.en.md step 3): sold aboard, a fish cooked there
+		{ key: "zwieback", parent: "ding", typeclass: "Produce", name: "Zwieback", desc: "Zweimal gebackenes Brot aus der Kombüse, hart und haltbar.", aliases: ["schiffszwieback", "ship's biscuit", "biscuit", "rusk"], glyph: { shape: "square", color: "#c89a5a" }, icon: "items/zwieback.png", locks: ITEM_LOCKS },
+		{ key: "fischsuppe", parent: "ding", typeclass: "Produce", name: "Fischsuppe", desc: "Eine Schüssel Fischsuppe aus der Kombüse des großen Schiffs.", aliases: ["fish soup"], glyph: { shape: "circle", color: "#e0d0a0" }, icon: "items/fischsuppe.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
 		{ key: "entenbraten", parent: "ding", typeclass: "Produce", name: "Entenbraten", desc: "Ein knuspriger Entenbraten.", aliases: ["roast duck"], glyph: { shape: "circle", color: "#a05a2a" }, icon: "items/entenbraten.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
 		{ key: "gaensebraten", parent: "ding", typeclass: "Produce", name: "Gänsebraten", desc: "Ein großer Gänsebraten, ein Festessen.", aliases: ["gänsebraten", "roast goose"], glyph: { shape: "circle", color: "#b8702a" }, icon: "items/gaensebraten.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
 		{ key: "lammbraten", parent: "ding", typeclass: "Produce", name: "Lammbraten", desc: "Eine Lammkeule, mit Kräutern gebraten.", aliases: ["lammkeule", "roast lamb", "leg of lamb"], glyph: { shape: "circle", color: "#9a5030" }, icon: "items/lammbraten.png", turns: { afterMs: 5 * 24 * 3600_000 }, locks: ITEM_LOCKS },
@@ -810,9 +813,9 @@ export const world: WorldDef = {
 	townhall: { plan: "rathaus", voteWorldMs: 24 * 3600_000, zoneRadius: 3, maxTax: 5 },
 	growth: { strip: 4, fullShare: 0.7, maxW: 36, maxH: 24, tile: "," },
 	// docs/siedeln.en.md "Food": there is no hunger, whoever eats only rests less
-	food: { foods: { grillhaehnchen: 8 * 3600_000, huehnersuppe: 8 * 3600_000, entenbraten: 10 * 3600_000, gaensebraten: 14 * 3600_000, lammbraten: 12 * 3600_000, eintopf: 10 * 3600_000, schweinebraten: 12 * 3600_000, bratwurst: 6 * 3600_000, steak: 10 * 3600_000, rinderbraten: 14 * 3600_000, speck: 6 * 3600_000, schinken: 10 * 3600_000, raeucherwurst: 8 * 3600_000, schmalzbrot: 6 * 3600_000, poekelfleisch: 8 * 3600_000, trockenfleisch: 8 * 3600_000, festessen: 24 * 3600_000, honig: 6 * 3600_000, brot: 12 * 3600_000, bier: 2 * 3600_000, raeucherfisch: 10 * 3600_000, kaese: 8 * 3600_000, fisch: 5 * 3600_000, ei: 4 * 3600_000, ruehrei: 8 * 3600_000, kohlsuppe: 6 * 3600_000, kohlroulade: 10 * 3600_000, sauerkraut: 4 * 3600_000, honigbrot: 8 * 3600_000, met: 3 * 3600_000, pfannkuchen: 6 * 3600_000, kuchen: 12 * 3600_000, moehre: 3 * 3600_000, kartoffel: 3 * 3600_000, apfel: 2 * 3600_000, birne: 2 * 3600_000, apfelsaft: 3 * 3600_000, birnensaft: 3 * 3600_000, apfelkompott: 6 * 3600_000, birnenkompott: 6 * 3600_000 }, maxWorldMs: 24 * 3600_000, restFactor: 1.5, table: { proto: "tisch", factor: 1.25 } },
+	food: { foods: { grillhaehnchen: 8 * 3600_000, huehnersuppe: 8 * 3600_000, zwieback: 4 * 3600_000, fischsuppe: 8 * 3600_000, entenbraten: 10 * 3600_000, gaensebraten: 14 * 3600_000, lammbraten: 12 * 3600_000, eintopf: 10 * 3600_000, schweinebraten: 12 * 3600_000, bratwurst: 6 * 3600_000, steak: 10 * 3600_000, rinderbraten: 14 * 3600_000, speck: 6 * 3600_000, schinken: 10 * 3600_000, raeucherwurst: 8 * 3600_000, schmalzbrot: 6 * 3600_000, poekelfleisch: 8 * 3600_000, trockenfleisch: 8 * 3600_000, festessen: 24 * 3600_000, honig: 6 * 3600_000, brot: 12 * 3600_000, bier: 2 * 3600_000, raeucherfisch: 10 * 3600_000, kaese: 8 * 3600_000, fisch: 5 * 3600_000, ei: 4 * 3600_000, ruehrei: 8 * 3600_000, kohlsuppe: 6 * 3600_000, kohlroulade: 10 * 3600_000, sauerkraut: 4 * 3600_000, honigbrot: 8 * 3600_000, met: 3 * 3600_000, pfannkuchen: 6 * 3600_000, kuchen: 12 * 3600_000, moehre: 3 * 3600_000, kartoffel: 3 * 3600_000, apfel: 2 * 3600_000, birne: 2 * 3600_000, apfelsaft: 3 * 3600_000, birnensaft: 3 * 3600_000, apfelkompott: 6 * 3600_000, birnenkompott: 6 * 3600_000 }, maxWorldMs: 24 * 3600_000, restFactor: 1.5, table: { proto: "tisch", factor: 1.25 } },
 	keeps: [
-		{ proto: "fass", keeps: ["apfelsaft", "birnensaft", "kohlsuppe", "huehnersuppe", "eintopf", "huehnchen", "entenfleisch", "gaensefleisch", "lammfleisch", "ziegenfleisch", "schweinefleisch", "speckseite", "rindfleisch", "rinderfilet"], factor: 2 },
+		{ proto: "fass", keeps: ["apfelsaft", "birnensaft", "kohlsuppe", "huehnersuppe", "fischsuppe", "eintopf", "huehnchen", "entenfleisch", "gaensefleisch", "lammfleisch", "ziegenfleisch", "schweinefleisch", "speckseite", "rindfleisch", "rinderfilet"], factor: 2 },
 		{ proto: "obstkiste", keeps: ["apfel", "birne"], factor: 2 },
 		{ proto: "speiseschrank", keeps: ["kohlroulade", "grillhaehnchen", "entenbraten", "gaensebraten", "lammbraten", "schweinebraten", "bratwurst", "steak", "rinderbraten", "schmalzbrot", "ruehrei", "pfannkuchen", "kuchen", "honigbrot", "festessen"], factor: 2 },
 	],
@@ -825,7 +828,11 @@ export const world: WorldDef = {
 	sand: { tool: "spaten", makes: "sand", count: 2, tile: "." },
 	cart: { road: "strasse", proto: "karren", capacity: 20, hopWorldMs: 3600_000,
 		route: { epoch: 2, stone: "stein", stonePer: 2, woodProto: "treibholz", wood: 2, workPer: 4, minWork: 3, voteWorldMs: 2 * 24 * 3600_000, siteWorldMs: 14 * 24 * 3600_000, keepWorldMs: 45 * 24 * 3600_000, keepSetting: "keep.lager", repair: [{ proto: "stein", count: 2 }], points: 2 } },
-	liner: { fare: 3, stayWorldMs: 20 * 60_000, unitWorldMs: 12 * 60_000 },
+	// the large ship (docs/schiff-plan-2026-12-07.en.md): its fare, its stay in a bay, its speed; a crew member owes
+	// `crew.tasks` tasks a passage (anheuern), the lookout's draws, the galley's food and the price of cooking a fish
+	liner: { fare: 3, stayWorldMs: 20 * 60_000, unitWorldMs: 12 * 60_000, crew: { tasks: 1, rope: "tangseil" },
+		lookout: [{ proto: null, weight: 12 }, { proto: "treibholz", weight: 5 }, { proto: "bernstein", weight: 1 }],
+		galley: { sells: [{ proto: "zwieback", price: 1 }, { proto: "fischsuppe", price: 2 }], cook: { from: "fisch", to: "fischsuppe", price: 1 } } },
 	rail: { plan: "bahnhof", fare: 1, everyWorldMs: 20 * 60_000, freight: { capacity: 20, keepWorldMs: 7 * 24 * 3600_000 } },
 	wind: { stepMs: 6 * 3600_000, names: ["Flaute", "Eine leichte Brise", "Frischer Wind", "Sturm"], mill: [0.5, 1, 1.5, 2] },
 	festival: { regatta: "steg", plan: "park", showWorldMs: 2 * 24 * 3600_000, restWorldMs: 7 * 24 * 3600_000, prize: 10, careWorldMs: 24 * 3600_000, tendedWorldMs: 7 * 24 * 3600_000 },

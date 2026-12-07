@@ -1323,9 +1323,15 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			<button className="aboard-leave" onClick={() => { setShifting(null); setEditing(false); }}>Bearbeiten beenden</button></div>}
 		{aboard && worldTime && <div className="aboard" role="status"><span>{tr("An Bord des Großen Schiffs")} → {tr(aboard.island)} · {tr(`Ankunft in etwa ${Math.max(1, Math.ceil((aboard.arriveWorldMs - shownWorldMs(worldTime.v, worldTime.at, Date.now())) / 60_000))} Weltminuten`)}</span>
 			{besideShip && <span className="aboard-beside">{tr(besideShip.side)}: {tr(besideShip.island)}</span>}
+			{/* a crew member sees the tasks it still owes (step 3) */}
+			{aboard.crew && aboard.crew.owed > 0 && <span className="aboard-beside">{tr(`Heuer: noch ${aboard.crew.owed === 1 ? "eine Aufgabe" : `${aboard.crew.owed} Aufgaben`}`)}</span>}
 			{/* what one can do aboard with what one carries: eat, fish over the rail, sleep in a bunk */}
 			{aboardFood && <button className="aboard-leave" onClick={() => send(`iss ${aboardFood}`)}>{tr("Essen")}: {tr(aboardFood)}</button>}
 			{aboardNet && <button className="aboard-leave" onClick={() => send("wirf netz")}>{tr("Netz über die Reling")}</button>}
+			{/* the tasks aboard and the galley (step 3) */}
+			<button className="aboard-leave" onClick={() => send("ausguck")}>{tr("Ausguck")}</button>
+			<button className="aboard-leave" onClick={() => send("schrubbe")}>{tr("Deck schrubben")}</button>
+			<button className="aboard-leave" onClick={() => send("kombüse")}>{tr("Kombüse")}</button>
 			<button className="aboard-leave" onClick={() => send("schlafe")}>{tr("In die Koje")}</button>
 			{/* a passenger need not sail to the end: the next stop on the way, with when the ship lies there */}
 			{(() => { const now = shownWorldMs(worldTime.v, worldTime.at, Date.now()), next = liner && aboard.to ? nextStop(liner, now, aboard.from, aboard.to) : null;

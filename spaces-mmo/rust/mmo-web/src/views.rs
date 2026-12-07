@@ -25,6 +25,8 @@ pub fn char_view(c: &Json, model_chars: &HashSet<String>) -> Json {
 		let mut b = obj_of(obj! { "island" => j::at(a, "island").clone(), "arriveWorldMs" => j::at(a, "arriveWorldMs").clone() });
 		put_some(&mut b, "to", a.get("to"));
 		if j::truthy(j::at(a, "from")) { b.insert("from", j::at(a, "from").clone()); }
+		// signed on as crew: the tasks it still owes (docs/schiff-plan-2026-12-07.en.md step 3)
+		if j::truthy(j::at(a, "crew")) { b.insert("crew", j::at(a, "crew").clone()); }
 		o.insert("aboard", Json::Object(b));
 	}
 	if model_chars.contains(id) { o.insert("ai", Json::Bool(true)); }
