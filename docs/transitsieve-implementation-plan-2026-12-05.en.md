@@ -564,7 +564,18 @@ As the rule stands:
 - the 73.5 h train is eligible, a preprocessing loss;
 - the other two are ineligible only because their masks leave no noise to measure.
 
-A duration limit for eligibility, set before the Phase 1 sample, is the user's decision.
+Decided with the user (2026-12-07): a reference duration over 15 h is not eligible. 15 h is the longest pulse the DR25
+pipeline searched, and the limit is a property of the reference, not of the method (`eligibility.MAX_DURATION_HOURS`).
+
+On the 40 stars it removes five trains:
+- the three unphysical trains above;
+- 4358355's INJ1 train (17.8 h, P = 90 d);
+- 10286253's INJ3 train (27.5 h, with a non-zero `Recovered` in the DR25 table).
+
+The last two were search losses. kepler-4, evaluator 56e589525fb3:
+- INJ1: 7 of 7 eligible, strict (Clopper–Pearson 0.59–1.00);
+- INJ2: none eligible;
+- INJ3: 2 of 3 strict, 1 alias at P/2.
 
 ### T7. Arm A and arm B (`arms/`)
 
