@@ -13,9 +13,14 @@ use crate::j;
 use crate::source::{hex, random_bytes, time_now};
 use crate::space::{fields, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 
-const ABOARD: [&str; 12] = ["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter"];
+/// What an aboard figure may do: look around, talk, read, eat, fish over the rail, sleep in a bunk
+/// (docs/schiff-plan-2026-12-07.en.md step 1).
+const ABOARD: [&str; 15] = ["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe"];
 /// `mayAboard`.
 pub fn may_aboard(key: &str) -> bool { ABOARD.contains(&key) }
+/// `doneTo`: whom what the actor does is told to: the room, or aboard the actor alone (it stands hidden in the bay it
+/// boarded in).
+pub fn done_to(c: &Ctx) -> String { if j::truthy(j::at(&c.actor, "aboard")) { c.char_id().to_owned() } else { "*".to_owned() } }
 
 fn mins(ms: f64) -> f64 { 1f64.max((ms / 60_000.0).ceil()) }
 
@@ -85,6 +90,12 @@ async fn ausschiffen(c: &mut Ctx, arg: &str) -> Result<()> {
 	// the next stop on the way: the destination moves there; lying there now, the figure lands at once
 	if js::re(r"^(n(ä|ae|a)chste[rnm]?|next|halt|hier)\b", "i").test(js::trim(arg)) { a = to_next_stop(c, &a, now).await?; if now < j::n(&a, "arriveWorldMs") { return Ok(()); } }
 	if now < j::n(&a, "arriveWorldMs") { return refuse(aboard_text(c).await?); }
+	// asleep in a bunk: the landing wakes it (sleep.rs); the rested works go along to another region (handover.rs FIGURE_STATES)
+	{
+		let txn = c.txn.clone();
+		let me = c.char_id().to_owned();
+		if let Some(w) = super::sleep::wake(&c.space, &txn, &me).await? { msg(c, &me, "info", &super::sleep::woke_text(&w), MsgOpts::default()).await?; }
+	}
 	// the figure is free again: no longer aboard, the passage entry gone, then to the bay
 	let Some(e) = c.space.take(&tmpl("Character", obj! { "charId" => c.char_id() }), 5_000.0, c.txn()).await? else { return refuse("Deine Figur ist gerade nicht greifbar; bitte noch einmal.") };
 	c.space.write(&tmpl("Character", j::without(fields(&e), "aboard")), c.txn(), FOREVER).await?;

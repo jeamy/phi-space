@@ -33,7 +33,14 @@ export type HandoverFields = {
 	items?: Array<{ type: string; types: string[]; fields: Record<string, unknown> }>;
 	arrivalGrowthRevision?: number;
 	at: number;
+	/** The figure's own state that goes with it (FIGURE_STATES): sated, rested, its rest after work, a blessing, a beam's pause. */
+	states?: Array<{ type: string; fields: Record<string, unknown> }>;
 };
+
+/** What belongs to a figure alone, one entry each by its charId, and goes along to another region: a meal, the rested works of a
+ *  sleep, the rest after a work, the chapel's blessing and the pause after a beam hold there as here (docs/schiff-plan-2026-12-07.en.md
+ *  step 1). */
+export const FIGURE_STATES = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest"] as const;
 
 /** Step 1, inside the command's transaction in region `from`: the character leaves this region for `dest` in `to`. */
 export async function handOff(c: CommandCtx, from: string, to: string, dest: { room: string; x: number; y: number }, arrivalGrowthRevision = 0): Promise<void> {
@@ -46,10 +53,16 @@ export async function handOff(c: CommandCtx, from: string, to: string, dest: { r
 	let acc: Taken | null;
 	try { acc = await takeExisting(c.space, { type: "Account", fields: { accountId: ch.accountId } }, 2_000, { txn: c.txn }); }
 	catch (e) { if (e instanceof StillHeld) throw new Error("the account is held; the crossing is tried again"); throw e; }
+	const states: NonNullable<HandoverFields["states"]> = [];
+	for (const type of FIGURE_STATES) {
+		const s = await c.space.takeIfExists({ type, fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
+		if (s) states.push({ type, fields: s.fields as Record<string, unknown> });
+	}
 	const handover: HandoverFields = {
 		arrivalGrowthRevision,
 		handoverId: `h-${c.actor.charId}-${timeNow().toString(36)}`, charId: c.actor.charId, from, to,
 		character: { ...ch, ...dest, ...(c.step ? { ack: c.step } : {}) }, account: acc ? fieldsOf<AccountFields>(acc) : null, at: timeNow(),
+		...(states.length ? { states } : {}),
 	};
 	await c.space.write({ type: "Handover", fields: handover as never }, c.txn, FOREVER);
 }
@@ -79,6 +92,11 @@ export async function arrive(space: SpaceLike, w: WorldDef, h: HandoverFields): 
 		}
 		await space.write({ type: "Character", fields: { ...h.character, ...at } as never }, txn, FOREVER);
 		for (const it of h.items ?? []) await space.write({ type: it.type, types: it.types.slice(1), fields: it.fields as never }, txn, FOREVER);
+		// the figure's own state replaces whatever it left here on an earlier visit
+		for (const s of h.states ?? []) {
+			await space.takeIfExists({ type: s.type, fields: { charId: h.charId } }, NO_WAIT, { txn });
+			await space.write({ type: s.type, fields: s.fields as never }, txn, FOREVER);
+		}
 		if (!(await readExisting(space, actorToken(h.charId), { txn }).catch(() => true))) await space.write(actorToken(h.charId), txn, FOREVER);
 		await space.write({ type: "Msg", fields: { room: h.character.room, to: "*", kind: "info", text: `${h.character.name} kommt mit dem Kahn an.`, from: "", at: timeNow() } as never }, txn, 60_000);
 		await space.commit(txn);

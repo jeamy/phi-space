@@ -1,6 +1,6 @@
 // Food, step 7 (docs/siedeln.en.md "Food"): `iss` eats a thing and keeps the figure sated for a while, the better food the
 // longer; whoever is sated rests less after work. There is no hunger: nobody loses anything, whoever does not eat only works at
-// the base pace. Like a blessing it is one entry per figure in its region.
+// the base pace. Like a blessing it is one entry per figure, which goes along to another region (handover.ts FIGURE_STATES).
 import { FOREVER, NO_WAIT } from "phi-spaces";
 import { fieldsOf, type SatedFields } from "../../model.ts";
 import { worldNowOf } from "../clock.ts";
@@ -8,6 +8,7 @@ import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, msg, NotUnderstood, type CommandCtx } from "../context.ts";
 import { peek } from "../../space.ts";
 import { consume } from "./trade.ts";
+import { doneTo } from "./passage.ts";
 
 /** How much shorter the rest is for a figure that is sated now: 1 when it is not. */
 export async function satedFactor(c: CommandCtx, now: number): Promise<number> {
@@ -36,7 +37,7 @@ const iss: Command = {
 		const now = await worldNowOf(c.space, c.txn), held = await c.space.takeIfExists({ type: "Sated", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
 		const from = held ? Math.max(now, fieldsOf<SatedFields>(held).untilWorldMs) : now;
 		await c.space.write({ type: "Sated", fields: { charId: c.actor.charId, untilWorldMs: Math.min(now + d.maxWorldMs, from + ms) } satisfies SatedFields as never }, c.txn, FOREVER);
-		await msg(c, "*", "info", `$you() $conj(isst|isst) ${it.f.name}${atTable ? " am Tisch" : ""}.`, { templ: true });
+		await msg(c, doneTo(c), "info", `$you() $conj(isst|isst) ${it.f.name}${atTable ? " am Tisch" : ""}.`, { templ: true });
 	},
 };
 

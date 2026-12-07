@@ -57,14 +57,19 @@ async fn wirf(c: &mut Ctx, arg: &str) -> Result<()> {
 	let Some(d) = j::opt(c.w(), "fishing").cloned() else { return refuse("In dieser Welt wird nicht gefischt.") };
 	if !js::trim(arg).is_empty() && !js::re(r"^(?:(?:das\s+)?netz|net)$", "i").test(js::trim(arg)) { return not_understood("So geht es: wirf netz"); }
 	let plan = j::s(&d, "plan").to_owned();
-	if !beside(c, &plan).await? { return refuse(format!("Das Netz wirft man direkt neben {} aus.", dative(c, &plan))); }
+	// aboard the large ship the rail is the jetty
+	let aboard = j::truthy(j::at(&c.actor, "aboard"));
+	if !aboard && !beside(c, &plan).await? { return refuse(format!("Das Netz wirft man direkt neben {} aus.", dative(c, &plan))); }
 	if !carries(c, j::at(&d, "net")).await? { return refuse("Dafür brauchst du ein Netz."); }
 	let (now, rest) = rested(c).await?;
 	let got = weighted(j::a(&d, "catch"));
 	let proto = txt(j::at(&got, "proto"));
 	give_back(c, &[(proto.clone(), 1.0)]).await?;
 	tire(c, now, rest.as_ref()).await?;
-	msg(c, "*", "info", &format!("$you() $conj(ziehst|zieht) {} aus dem Wasser.", proto_name(c.w(), &proto)), templ()).await
+	let caught = proto_name(c.w(), &proto);
+	// aboard told to the passenger alone (passage.rs done_to)
+	if aboard { let me = c.char_id().to_owned(); return msg(c, &me, "info", &format!("Du ziehst {caught} über die Reling aus dem Wasser."), MsgOpts::default()).await; }
+	msg(c, "*", "info", &format!("$you() $conj(ziehst|zieht) {caught} aus dem Wasser."), templ()).await
 }
 
 async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {

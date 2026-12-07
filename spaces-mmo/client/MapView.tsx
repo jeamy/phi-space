@@ -100,10 +100,13 @@ export function MapView({ world, room, chars, objs, me, fog, onCell, onMenu, onF
 		const ts = world.tileSize / gridScale(), shrink = ts / world.tileSize, w = room.ground[0]!.length, h = room.ground.length;
 		void (async () => {
 			const pixi = await import("pixi.js");
+			// taken off the page while pixi loaded (aboard the ship the map gives way to the world map): no WebGL failure
+			if (dead || !host.current) return;
 			const a = new pixi.Application();
 			try {
 				await a.init({ width: fill ? Math.max(1, host.current!.clientWidth) : w * ts, height: fill ? Math.max(1, host.current!.clientHeight) : h * ts, background: "#0b1016", antialias: false, preference: "webgl", resolution: Math.max(1, Math.round(window.devicePixelRatio || 1)), autoDensity: true });
 			} catch (e) {
+				if (dead) return;
 				latest.current.onFail(`Die Karte braucht WebGL (${(e as Error).message || "nicht verfügbar"}); das Spiel läuft als Text weiter.`);
 				return;
 			}

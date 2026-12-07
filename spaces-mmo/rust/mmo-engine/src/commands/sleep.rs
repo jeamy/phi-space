@@ -48,7 +48,7 @@ pub async fn wake(space: &Space, txn: &str, char_id: &str) -> Result<Option<Woke
 }
 
 /// `wokeText`.
-fn woke_text(w: &Woke) -> String {
+pub fn woke_text(w: &Woke) -> String {
 	let mins = js::round(w.slept / 60_000.0);
 	let long = if mins >= 120.0 { format!("{} Stunden", nt(js::round(mins / 60.0))) } else { format!("{} Minuten", nt(mins)) };
 	if w.left == 0.0 { return format!("Du wachst auf nach {long} Schlaf; das war zu kurz, um ausgeruht zu sein."); }
@@ -64,10 +64,13 @@ pub async fn wake_outside(space: &Space, txn: &str, char_id: &str, room: &str) -
 }
 
 
-/// `wokenBy`: an actor asleep (only inside a house) is woken by whatever it sends, and nothing else is done; true when
-/// it woke.
+/// `wokenBy`: an actor asleep (only inside a house, or in a bunk aboard the large ship) is woken by whatever it sends,
+/// and nothing else is done; true when it woke. The landing aboard (`ausschiffen` once the ship lies at the island, an
+/// intent of the tick) is not stopped: it wakes the figure itself and lands it (passage.rs).
 pub async fn woken_by(c: &mut Ctx, line: &str) -> Result<bool> {
-	if !is_interior(c.room()) || js::re(r"^(schlafe|schlafen|sleep)\b", "i").test(line) { return Ok(false); }
+	let aboard = j::at(&c.actor, "aboard").clone();
+	if (!is_interior(c.room()) && !j::truthy(&aboard)) || js::re(r"^(schlafe|schlafen|sleep)\b", "i").test(line) { return Ok(false); }
+	if j::truthy(&aboard) && js::re(r"^(ausschiffen|disembark|landen|aussteigen)\s*$", "i").test(line) && world_now_of(&c.space, c.txn()).await? >= j::n(&aboard, "arriveWorldMs") { return Ok(false); }
 	let txn = c.txn.clone();
 	let me = c.char_id().to_owned();
 	let Some(w) = wake(&c.space, &txn, &me).await? else { return Ok(false) };
@@ -87,7 +90,20 @@ pub async fn spend_rested(c: &Ctx) -> Result<bool> {
 	Ok(true)
 }
 
+/// Aboard the large ship: a bunk of one's own (its "bed" is the figure's), told to the sleeper alone.
+async fn bunk(c: &mut Ctx) -> Result<()> {
+	if c.space.peek(&tmpl("Sleep", obj! { "charId" => c.char_id() }), None).await?.is_some() { return refuse("Du schläfst schon."); }
+	let now = world_now_of(&c.space, c.txn()).await?;
+	let rate = 1f64.max(setting(&c.space, "sleep.rate").await?);
+	let max = setting(&c.space, "sleep.max").await?;
+	let me = c.char_id().to_owned();
+	let f = obj! { "charId" => me.as_str(), "name" => j::at(&c.actor, "name").clone(), "room" => c.room(), "bed" => format!("koje-{me}"), "sinceWorldMs" => now };
+	c.space.write(&tmpl("Sleep", f), c.txn(), FOREVER).await?;
+	msg(c, &me, "info", &format!("Du legst dich in eine Koje und schläfst ein. Je {} Minuten Schlaf arbeitest du danach einmal ohne Pause, bis {}; jeder Befehl weckt dich, die Landung auch.", nt(rate), nt(max)), MsgOpts::default()).await
+}
+
 async fn schlafe(c: &mut Ctx) -> Result<()> {
+	if j::truthy(j::at(&c.actor, "aboard")) { return bunk(c).await; }
 	let Some(bed) = furnishing_for(c, "sleep").await? else { return refuse("Schlafen kann man im Bett einer Hütte; geh hinein („betrete“ neben ihr).") };
 	let bname = txt(j::at(&bed, "name"));
 	if near_buildings(c, Some("sleep")).await?.is_empty() || dist_to((j::n(&c.actor, "x"), j::n(&c.actor, "y")), Rect::of(&bed)) > beside() { return refuse(format!("Geh zum {bname}.")); }

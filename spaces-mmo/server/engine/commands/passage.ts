@@ -13,6 +13,7 @@ import { dropOffers, placeIn, relocate } from "./default.ts";
 import { countTrip } from "../travel.ts";
 import { linerOf, nextStop } from "../liner.ts";
 import { randomBytes, timeNow } from "../source.ts";
+import { wake, wokeText } from "./sleep.ts";
 
 const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
 
@@ -30,9 +31,12 @@ export async function board(c: CommandCtx, p: { to: string; island: string; spot
 	await msg(c, c.actor.charId, "info", `Das Schiff legt ab. Du fährst nach ${p.island}, Ankunft in etwa ${mins(p.arriveWorldMs - now)} Weltminuten.`);
 }
 
-/** What an aboard figure may do: look around, talk, read; the rest waits for the landing. */
-const ABOARD = new Set(["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter"]);
+/** What an aboard figure may do: look around, talk, read, eat, fish over the rail, sleep in a bunk (docs/schiff-plan-2026-12-07.en.md
+ *  step 1); the rest waits for the landing. */
+const ABOARD = new Set(["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe"]);
 export const mayAboard = (key: string) => ABOARD.has(key);
+/** Whom what the actor does is told to: the room, or aboard the actor alone (it stands in the bay it boarded in, hidden there). */
+export const doneTo = (c: Pick<CommandCtx, "actor">) => (c.actor.aboard ? c.actor.charId : "*");
 
 /** The refusal text of a figure aboard. */
 export async function aboardText(c: CommandCtx): Promise<string> {
@@ -69,6 +73,9 @@ const ausschiffen: Command = {
 		// the next stop on the way: the destination moves there; lying there now, the figure lands at once
 		if (/^(n(ä|ae|a)chste[rnm]?|next|halt|hier)\b/i.test(arg.trim())) { a = await toNextStop(c, a, now); if (now < a.arriveWorldMs) return; }
 		if (now < a.arriveWorldMs) throw new CommandError(await aboardText(c));
+		// asleep in a bunk: the landing wakes it (sleep.ts); the rested works go along to another region (handover.ts FIGURE_STATES)
+		const woke = await wake(c.space, c.txn, c.actor.charId);
+		if (woke) await msg(c, c.actor.charId, "info", wokeText(woke));
 		// the figure is free again: no longer aboard, the passage entry gone, then to the bay (across regions by the handover)
 		const e = await c.space.take({ type: "Character", fields: { charId: c.actor.charId } }, 5_000, { txn: c.txn });
 		if (!e) throw new CommandError("Deine Figur ist gerade nicht greifbar; bitte noch einmal.");

@@ -9,6 +9,8 @@ import { AdminPanel } from "./AdminPanel.tsx";
 import { useTheme } from "./lib/theme.ts";
 import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, ServerFrame, TradeView } from "../shared/frames.ts";
 import { Atlas } from "./Atlas.tsx";
+import { VoyageView3D } from "./VoyageView3D.tsx";
+import { abeam, chartOf, shipOn } from "./voyage.ts";
 import { HelpPanel } from "./HelpPanel.tsx";
 import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
@@ -1106,6 +1108,17 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const said = useMemo(() => log.filter((l): l is MsgView => l.kind === "say" && !!l.from).slice(-8).map((l) => ({ from: l.from, text: l.text, at: l.at })), [log]);
 	const mapChars = useMemo(() => (aboard ? new Map([...chars].filter(([id]) => id !== me)) : chars), [chars, me, aboard]);
 	useEffect(() => { if (!aboard) return; const id = setInterval(() => setShipTick((n) => n + 1), 5000); return () => clearInterval(id); }, [aboard]);
+	// aboard: the chart of the voyage (voyage.ts) for the view from the rail and the island beside the ship, and what one
+	// can do there with what one carries (docs/schiff-plan-2026-12-07.en.md step 1)
+	const voyageChart = useMemo(() => (aboard && atlas && liner ? chartOf(atlas, liner) : null), [!!aboard, atlas, liner]);
+	const besideShip = (() => {
+		if (!voyageChart || !atlas || !liner || !worldTime) return null;
+		const on = shipOn(voyageChart, liner, shownWorldMs(worldTime.v, worldTime.at, Date.now()));
+		return on ? abeam(atlas, voyageChart, on) : null;
+	})();
+	const aboardCarries = aboard ? [...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name) : [];
+	const aboardFood = aboardCarries.find((n) => hello?.world.uses.foods?.[n] !== undefined) ?? null;
+	const aboardNet = aboardCarries.includes("Netz");
 	// the island railway's tracks through this room (engine/rail.ts): from the stations of the region and this room's exits,
 	// first in the map so everything stands on them; they block nothing
 	const railPlan = hello?.world.rail?.plan, stations = atlasState?.stops.stations.join(",") ?? "";
@@ -1309,16 +1322,26 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{editing && <div className="aboard edit-bar" role="status"><span>{shifting ? `${movingObj?.name ?? ""}: Pfeiltasten verschieben · Leertaste ablegen · Esc abbrechen` : "Bearbeiten: ein Objekt anklicken (Bau, Baustelle, Ruine, Beet, Acker, Baum)"}</span>
 			<button className="aboard-leave" onClick={() => { setShifting(null); setEditing(false); }}>Bearbeiten beenden</button></div>}
 		{aboard && worldTime && <div className="aboard" role="status"><span>{tr("An Bord des Großen Schiffs")} → {tr(aboard.island)} · {tr(`Ankunft in etwa ${Math.max(1, Math.ceil((aboard.arriveWorldMs - shownWorldMs(worldTime.v, worldTime.at, Date.now())) / 60_000))} Weltminuten`)}</span>
+			{besideShip && <span className="aboard-beside">{tr(besideShip.side)}: {tr(besideShip.island)}</span>}
+			{/* what one can do aboard with what one carries: eat, fish over the rail, sleep in a bunk */}
+			{aboardFood && <button className="aboard-leave" onClick={() => send(`iss ${aboardFood}`)}>{tr("Essen")}: {tr(aboardFood)}</button>}
+			{aboardNet && <button className="aboard-leave" onClick={() => send("wirf netz")}>{tr("Netz über die Reling")}</button>}
+			<button className="aboard-leave" onClick={() => send("schlafe")}>{tr("In die Koje")}</button>
 			{/* a passenger need not sail to the end: the next stop on the way, with when the ship lies there */}
 			{(() => { const now = shownWorldMs(worldTime.v, worldTime.at, Date.now()), next = liner && aboard.to ? nextStop(liner, now, aboard.from, aboard.to) : null;
 				return next && <button className="aboard-leave" onClick={() => send("ausschiffen nächster")}>{next.inMs > 0 ? `${tr("Beim nächsten Halt aussteigen")}: ${tr(next.stop.island)} · ${tr(`in etwa ${Math.max(1, Math.ceil(next.inMs / 60_000))} Weltminuten`)}` : `${tr("Hier aussteigen")}: ${tr(next.stop.island)}`}</button>; })()}
 		</div>}
-		<MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}
+		{/* aboard: the view from the rail in 3D, the world map with the ship on its route in 2D, instead of the bay boarded in */}
+		{aboard && atlas && liner ? (mapMode === "3d"
+			? <VoyageView3D atlas={atlas} atlasState={atlasState} tiles={hello.world.tiles} liner={liner} worldTime={worldTime}
+				onFail={(why) => { setMapMode("2d"); append({ kind: "error", text: `${why} Die 2D-Karte bleibt aktiv.`, from: "", at: Date.now() }); }} />
+			: <div className="map voyage-chart"><Atlas atlas={atlas} state={atlasState} page ship={worldTime ? { t: liner, now: () => shownWorldMs(worldTime.v, worldTime.at, Date.now()) } : null} /></div>
+		) : <MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}
 			fill goal={movingObj ? { x: movingObj.x, y: movingObj.y } : walkGoal} insetBottom={isShort() ? 0 : detent === "peek" ? detentPx("peek", window.innerHeight) : Math.min(sheetPx ?? detentPx("half", window.innerHeight), window.innerHeight * 0.7)}
 			controls={pad !== "off" ? <TouchPad hold={(d) => { input.current?.blur(); stopWalk.current(); setMenu(null); hold(d); }} release={release} action={action} noAction /> : undefined}
 			onCell={(x, y) => { input.current?.blur(); setMenu(null); if (editing) { pickToMove(x, y); return; } if (hereOpen) setHereOpen(false); if (detent !== "peek") setDetent("peek"); else onTap(x, y); }}
 			onMenu={(x, y, left, top) => { input.current?.blur(); stopWalk.current(); setMenu({ x, y, left, top }); }}
-			onFail={(why) => { setMapMode(mapMode === "3d" ? "2d" : "text"); append({ kind: "error", text: `${why} ${mapMode === "3d" ? "Die 2D-Karte bleibt aktiv." : "Das Spiel läuft als Text weiter."}`, from: "", at: Date.now() }); }} />
+			onFail={(why) => { setMapMode(mapMode === "3d" ? "2d" : "text"); append({ kind: "error", text: `${why} ${mapMode === "3d" ? "Die 2D-Karte bleibt aktiv." : "Das Spiel läuft als Text weiter."}`, from: "", at: Date.now() }); }} />}
 		</>
 	) : <div className="map"><p className="muted">Verbinde …</p></div>;
 	// the search for seeds rests a while in the room it was made (server: garden.ts): the page does not offer it then

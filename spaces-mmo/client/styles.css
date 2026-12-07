@@ -537,6 +537,8 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 /* leave at the next stop: the one thing in the bar a finger may touch */
 .aboard .aboard-leave { pointer-events: auto; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--accent-fill); color: var(--accent-ink); border: 0; font: 650 max(13px, var(--min-font))/1.2 var(--font-sans); }
 @media (pointer: coarse) { .aboard { top: calc(60px + env(safe-area-inset-top)); border-radius: 16px; } .aboard .aboard-leave { min-height: 44px; } }
+/* a narrow screen: below the header, the words a line each, the buttons side by side (aboard the ship there are four) */
+@media (max-width: 760px) { .aboard { top: calc(60px + env(safe-area-inset-top)); width: calc(100% - 24px); border-radius: 16px; padding: 6px 8px; gap: 4px 6px; } .aboard > span { flex-basis: 100%; } .aboard .aboard-leave { padding: 0 10px; } }
 /* the "Figur" panel (client/AvatarPanel.tsx) */
 .panel.avatar { border-color: var(--line); display: grid; gap: 8px; max-height: 80vh; overflow-y: auto; }
 .avatar-preview { width: 100%; height: 220px; display: block; border-radius: 10px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface)); }

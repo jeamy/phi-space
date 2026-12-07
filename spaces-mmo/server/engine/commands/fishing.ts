@@ -20,19 +20,23 @@ const weighted = (xs: Array<{ proto: string; weight: number }>) => { let r = ran
 
 const wirf: Command = {
 	key: "wirf", aliases: ["fische", "fish"],
-	help: "wirf netz – an einem Steg neben dir das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile",
+	help: "wirf netz – an einem Steg neben dir, oder an Bord des großen Schiffs über die Reling, das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile",
 	async func(c, arg) {
 		const d = c.world.fishing;
 		if (!d) throw new CommandError("In dieser Welt wird nicht gefischt.");
 		if (arg.trim() && !/^(?:(?:das\s+)?netz|net)$/i.test(arg.trim())) throw new NotUnderstood("So geht es: wirf netz");
-		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan: d.plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
+		// aboard the large ship the rail is the jetty
+		const near = !!c.actor.aboard || (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan: d.plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
 		if (!near) throw new CommandError(`Das Netz wirft man direkt neben ${planOf(c.world, d.plan)?.dative ?? "einem Steg"} aus.`);
 		if (!(await inventory(c)).some((i) => i.f.proto === d.net)) throw new CommandError("Dafür brauchst du ein Netz.");
 		const { now, rest } = await rested(c);
 		const got = weighted(d.catch);
 		await giveBack(c, [{ proto: got.proto, count: 1 }]);
 		await tire(c, now, rest);
-		await msg(c, "*", "info", `$you() $conj(ziehst|zieht) ${c.world.prototypes.find((p) => p.key === got.proto)?.name ?? got.proto} aus dem Wasser.`, { templ: true });
+		const caught = c.world.prototypes.find((p) => p.key === got.proto)?.name ?? got.proto;
+		// aboard told to the passenger alone (passage.ts doneTo)
+		if (c.actor.aboard) await msg(c, c.actor.charId, "info", `Du ziehst ${caught} über die Reling aus dem Wasser.`);
+		else await msg(c, "*", "info", `$you() $conj(ziehst|zieht) ${caught} aus dem Wasser.`, { templ: true });
 	},
 };
 

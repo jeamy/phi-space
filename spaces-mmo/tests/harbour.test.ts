@@ -457,6 +457,51 @@ test("a passenger of the large ship sails with it to the island and lands there:
 	} finally { await srv.close(); }
 });
 
+test("aboard the large ship a passenger eats, fishes over the rail and sleeps in a bunk, told to itself alone; the landing wakes it rested", { timeout: 180_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url), q = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Passagier", password: "geheim-123" })).status, 200);
+		assert.equal((await q.post("/api/register", { name: "Zuschauer", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		await q.play();
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = await read(), here = t.stops.findIndex((x) => x.room === c.room), n = t.stops.length;
+		const target = t.stops[(here + 2) % n]!, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const base = t.cycleMs * 10;
+		await at(base + startOf(here) + 60_000); // it lies here
+		await give(s, me, w.currency, w.liner!.fare);
+		await give(s, me, "bratwurst");
+		await give(s, me, w.fishing!.net);
+		await does(p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		const heard = q.frames.length;
+		// eating: sated as on land
+		assert.match(await does(p, "iss bratwurst", /Bratwurst/), /^Du isst Bratwurst\.$/);
+		assert.equal(await s.count({ type: "Sated", fields: { charId: me } }), 1);
+		// fishing over the rail, without a jetty, with the rest after it
+		assert.match(await does(p, "wirf netz", /aus dem Wasser/), /über die Reling/);
+		assert.equal(await s.count({ type: "WorkRest", fields: { charId: me } }), 1);
+		assert.match(await does(p, "wirf netz", /müde/), /noch müde/);
+		// a bunk: any command wakes, as in a house
+		assert.match(await does(p, "schlafe", /Koje/), /schläfst ein/);
+		assert.equal(await s.count({ type: "Sleep", fields: { charId: me } }), 1);
+		assert.match(await does(p, "look", /wachst auf/), /Schlaf/);
+		assert.equal(await s.count({ type: "Sleep", fields: { charId: me } }), 0);
+		// asleep at the landing: the landing wakes it, rested by the long sleep, and lands it
+		await does(p, "schlafe", /Koje/);
+		const aboard = (await read()).aboard!;
+		await at(aboard.arriveWorldMs + 1000);
+		assert.match(await does(p, "ausschiffen", /wachst auf/), /Ausgeruht/);
+		const landed = await eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed");
+		assert.equal(landed!.room, target.room);
+		assert.equal(await s.count({ type: "Rested", fields: { charId: me } }), 1);
+		// the other player in the bay heard nothing of what the passenger did aboard
+		assert.ok(!q.frames.slice(heard).some((f) => f.t === "msg" && /Bratwurst|Reling|Koje/.test(f.m.text)), "told to the passenger alone");
+	} finally { await srv.close(); }
+});
+
 test("the next stop a passenger can leave at: the one after the bay boarded in while it still lies there, then each on the way, never the destination", () => {
 	const t = linerOf(w)!, n = t.stops.length, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
 	const base = t.cycleMs * 10, from = t.stops[0]!.room, to = t.stops[3 % n]!.room;

@@ -54,10 +54,12 @@ export async function wakeOutside(space: Space, txn: string, charId: string, roo
 	if (w) await toPlayer(space as SpaceLike, { room, to: charId, kind: "info", text: wokeText(w), from: "", fromId: "", at: timeNow() }, txn);
 }
 
-/** The command path: an actor asleep (only inside a house) is woken by whatever it sends, and nothing else is done.
- *  True when it woke. */
+/** The command path: an actor asleep (only inside a house, or in a bunk aboard the large ship) is woken by whatever it
+ *  sends, and nothing else is done. True when it woke. The landing aboard (`ausschiffen` once the ship lies at the
+ *  island, an intent of the tick) is not stopped: it wakes the figure itself and lands it (passage.ts). */
 export async function wokenBy(c: CommandCtx, line: string): Promise<boolean> {
-	if (!isInterior(c.actor.room) || /^(schlafe|schlafen|sleep)\b/i.test(line)) return false;
+	if ((!isInterior(c.actor.room) && !c.actor.aboard) || /^(schlafe|schlafen|sleep)\b/i.test(line)) return false;
+	if (c.actor.aboard && /^(ausschiffen|disembark|landen|aussteigen)\s*$/i.test(line) && (await worldNowOf(c.space, c.txn)) >= c.actor.aboard.arriveWorldMs) return false;
 	const w = await wake(c.space, c.txn, c.actor.charId);
 	if (!w) return false;
 	await msg(c, c.actor.charId, "info", wokeText(w));
@@ -78,8 +80,9 @@ export async function spendRested(c: CommandCtx): Promise<boolean> {
 
 const schlafe: Command = {
 	key: "schlafe", aliases: ["schlafen", "sleep"],
-	help: "schlafe – im Bett der Hütte schlafen: je länger, desto mehr Arbeiten danach ohne Pause (bis acht); jeder Befehl weckt",
+	help: "schlafe – im Bett der Hütte, oder an Bord des großen Schiffs in einer Koje, schlafen: je länger, desto mehr Arbeiten danach ohne Pause (bis acht); jeder Befehl weckt, die Landung auch",
 	async func(c) {
+		if (c.actor.aboard) return bunk(c);
 		const bed = await furnishingFor(c, "sleep");
 		if (!bed) throw new CommandError("Schlafen kann man im Bett einer Hütte; geh hinein („betrete“ neben ihr).");
 		if (!(await nearBuildings(c, "sleep")).length || distTo(c.actor, bed) > BESIDE) throw new CommandError(`Geh zum ${bed.name}.`);
@@ -92,5 +95,13 @@ const schlafe: Command = {
 		await msg(c, c.actor.charId, "info", `Je ${rate} Minuten Schlaf arbeitest du danach einmal ohne Pause, bis ${max}; jeder Befehl weckt dich.`);
 	},
 };
+
+/** Aboard the large ship: a bunk of one's own (its "bed" is the figure's), told to the sleeper alone. */
+async function bunk(c: CommandCtx): Promise<void> {
+	if (await peek(c.space, { type: "Sleep", fields: { charId: c.actor.charId } })) throw new CommandError("Du schläfst schon.");
+	const now = await worldNowOf(c.space, c.txn), rate = Math.max(1, await setting(c.space, "sleep.rate")), max = await setting(c.space, "sleep.max");
+	await c.space.write({ type: "Sleep", fields: { charId: c.actor.charId, name: c.actor.name, room: c.actor.room, bed: `koje-${c.actor.charId}`, sinceWorldMs: now } satisfies SleepFields as never }, c.txn, FOREVER);
+	await msg(c, c.actor.charId, "info", `Du legst dich in eine Koje und schläfst ein. Je ${rate} Minuten Schlaf arbeitest du danach einmal ohne Pause, bis ${max}; jeder Befehl weckt dich, die Landung auch.`);
+}
 
 export const SLEEP_COMMANDS: Command[] = [schlafe];

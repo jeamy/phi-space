@@ -47,5 +47,6 @@ pub async fn iss(c: &mut Ctx, arg: &str) -> Result<()> {
 	let held = c.space.take_if_exists(&tmpl("Sated", obj! { "charId" => me.as_str() }), NO_WAIT, c.txn()).await?;
 	let from = held.map_or(now, |h| now.max(j::n(fields(&h), "untilWorldMs")));
 	c.space.write(&tmpl("Sated", obj! { "charId" => me.as_str(), "untilWorldMs" => (now + j::n(&d, "maxWorldMs")).min(from + ms) }), c.txn(), FOREVER).await?;
-	msg(c, "*", "info", &format!("$you() $conj(isst|isst) {}{}.", key_text(j::at(&f, "name")), if at_table { " am Tisch" } else { "" }), MsgOpts { templ: true, ..Default::default() }).await
+	let to = super::passage::done_to(c);
+	msg(c, &to, "info", &format!("$you() $conj(isst|isst) {}{}.", key_text(j::at(&f, "name")), if at_table { " am Tisch" } else { "" }), MsgOpts { templ: true, ..Default::default() }).await
 }

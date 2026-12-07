@@ -342,7 +342,7 @@
 				"schlafen",
 				"sleep"
 			],
-			"help": "schlafe – im Bett der Hütte schlafen: je länger, desto mehr Arbeiten danach ohne Pause (bis acht); jeder Befehl weckt"
+			"help": "schlafe – im Bett der Hütte, oder an Bord des großen Schiffs in einer Koje, schlafen: je länger, desto mehr Arbeiten danach ohne Pause (bis acht); jeder Befehl weckt, die Landung auch"
 		},
 		{
 			"module": "siteorder",
@@ -512,7 +512,7 @@
 				"fische",
 				"fish"
 			],
-			"help": "wirf netz – an einem Steg neben dir das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile"
+			"help": "wirf netz – an einem Steg neben dir, oder an Bord des großen Schiffs über die Reling, das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile"
 		},
 		{
 			"module": "fishing",

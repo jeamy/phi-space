@@ -8,7 +8,7 @@ import { BACKGROUND_CONTEXT as ctx } from "phi-spaces/context";
 import { openOwnMemoryHost } from "phi-spaces/store/host";
 import { loadWorld } from "../server/engine/world.ts";
 import { checkRegions, regionOfRoom, regionsOf, regionWorld } from "../server/engine/regions.ts";
-import { arrive, deliver, handOff, type HandoverFields } from "../server/engine/handover.ts";
+import { arrive, deliver, FIGURE_STATES, handOff, type HandoverFields } from "../server/engine/handover.ts";
 import { connectSpace, parseTarget } from "../server/space.ts";
 import { WORLD_LOCK, actorToken, type CharacterFields } from "../server/model.ts";
 import type { CommandCtx } from "../server/engine/context.ts";
@@ -65,6 +65,10 @@ test("a character crosses to another region with its pack, its boat's cargo, the
 		for (const itemId of backing) await a.space.write({ type: "Coin", types: ["Item"], fields: { itemId, proto: "muenze", name: "Münze", location: itemId.startsWith("w1") ? "wechsel-1" : "wechsel-2", x: -1, y: -1 } }, null, FOREVER);
 		// another worker got as far as B with one thing and died: it is not written twice
 		await b.space.write({ type: "Coin", types: ["Item"], fields: { itemId: "m-7", proto: "muenze", name: "Münze", location: "c-1", x: -1, y: -1 } }, null, FOREVER);
+		// the figure's own state (handover.ts FIGURE_STATES) goes along; B's older one of an earlier visit is replaced
+		const states = FIGURE_STATES.map((type, i) => ({ type, fields: (type === "Rested" ? { charId: "c-1", left: 3 } : { charId: "c-1", untilWorldMs: 1_000_000 + i }) as Record<string, string | number> }));
+		for (const st of states) await a.space.write({ type: st.type, fields: st.fields }, null, FOREVER);
+		await b.space.write({ type: "Sated", fields: { charId: "c-1", untilWorldMs: 5 } }, null, FOREVER);
 		const room = nord.rooms.find((r) => r.roomId === "moewenfels-strand")!;
 		await b.space.write({ type: "Room", fields: { roomId: room.roomId, name: room.name, desc: "", ground: room.ground, spawn: room.spawn } }, null, FOREVER);
 		// step 1 in a command's transaction of A
@@ -93,6 +97,10 @@ test("a character crosses to another region with its pack, its boat's cargo, the
 		assert.equal((await b.space.readAll({ type: "Account" })).length, 1);
 		assert.ok(await b.space.readIfExists(actorToken("c-1"), NO_WAIT), "a token in B");
 		assert.equal((await b.space.readAll({ type: "Spot", fields: { charId: "c-1" } })).length, 1, "a cell in B");
+		for (const st of states) {
+			assert.deepEqual((await b.space.readAll({ type: st.type, fields: { charId: "c-1" } })).map((e) => e.fields), [st.fields], `${st.type} went along`);
+			assert.equal(await a.space.count({ type: st.type }), 0, `no ${st.type} left in A`);
+		}
 		halt.abort();
 		await running;
 	} finally { halt.abort(); await a.close(); await b.close(); }
