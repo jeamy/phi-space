@@ -384,7 +384,20 @@ Calibration on the controls:
 
 In one control (4050047 scr3), the masks of a 0.51 d signal left blocks of constant power. The normalization then
 divided by a zero MAD and the sieve stopped on a NaN level. That is the stop for masks that took every cadence,
-reached by another path: to be made explicit with the next method change.
+reached by another path; since kepler-4 the sieve stops on it explicitly, with the same records.
+
+**kepler-4** is kepler-3 with the SDE threshold 10 (2026-12-07, chosen with the user). Measured on all 57 tasks and
+the 80 controls:
+- Every signal of all 137 curves equals kepler-3's signals before the first pass whose peak falls below 10: period,
+  epoch, duration, SDE and pass. The pass counts differ only where kepler-3 rejected peaks above 7 without a signal
+  (7826620 inv: kepler-4 stops at pass 6, kepler-3 found its next signal at pass 9).
+- The same 17 of 23 trains with the loose rule; 66 signals instead of 270.
+- Passes: 131 instead of 289 on the tasks, 164 instead of 411 on the controls, together 42 %.
+- Median CPU a light curve: 504 s (kepler-3: 1,137 s); a control 318 s (993 s). Wall time on 8 cores: 5,706 s for
+  the tasks, 8,144 s for the controls.
+- Controls with a detection: 36 of 80, with 74 signals. The estimate from kepler-3's records was 48: there a control
+  could reach a signal above 10 at a later pass, behind a pass below 10 that kepler-4 stops on.
+- 66 dossiers in 64 s.
 
 For later (the user, 2026-12-07): kepler-3's `bls_oversample = 5` gives 12-minute phase bins for a D_min of 1 h. For TESS
 2-minute data with a D_min of 0.5 h (phase 3), the same value gives 6-minute bins, which is 3 cadences. Check this once
@@ -516,6 +529,42 @@ passes every check: kepler-1 107 on the 41 light curves with a signal, kepler-2 
 - **Phase 1**: the 40-star test, then the sample sized from T2's candidates per star and T6's positives per candidate
   (pilot plan, *Sample size*), downloaded with T1, analysed, scored.
 - **Done when** the Phase 1 exit of the pilot plan is met, or its miss is reported with the losses by stage.
+
+**State (2026-12-07, transitsieve f7f58af).** `transitsieve evaluate --method …` exists:
+- matching, eligibility, losses by stage and intervals;
+- the guard of the sealed group;
+- records keyed by the method and the evaluator's digest, the star rows in the sealed ledger.
+
+The splits and the Phase 1 sample are still to come. A binary entry that describes a KOI's eclipses (same period or
+twice it, epoch on a KOI midpoint) joins the KOI's train: one object, one train. Otherwise the one-to-one assignment
+left its double unmatched (8129189).
+
+kepler-4 on the 40 stars, strict:
+
+| Cohort | Eligible | Strict | Loss |
+|---|---|---|---|
+| INJ1 | 8 of 11 | 7 (CP 0.47–1.00) | 1 search loss |
+| INJ2 | 1 of 2 | 0 | 1 preprocessing loss |
+| INJ3 | 4 of 4 | 2 | 1 alias at P/2, 1 search loss |
+| Catalogue trains | — | 4 of 5 | 1 alias at P/2 |
+
+- **DR25 pipeline (INJ1 rule):** 6 of 6.
+- **Unmatched signals:** 51 of 66.
+
+Against `scripts/t2-recovery.py`'s 17, two differ:
+- **8129189**, the KOI and its binary entry, now one train.
+- **10921183's INJ2 train**, which the loose rule found at P/2. That signal's period is 0.2 % off half the period, so it
+  drifts 41 h from the reference over the span, against a tolerance of 37 h.
+
+The second case shows an open question. That train's injected duration is 73.5 h (`i_dor` 2.8). Two other trains
+(10978008 INJ2: 266 h; 9180170 INJ1: 396 h; `i_dor` 0.24 and 0.69) are unphysical, with a/R* near or below 1. No
+transit search can find such long dips, and the DR25 pipeline recovered none of the three.
+
+As the rule stands:
+- the 73.5 h train is eligible, a preprocessing loss;
+- the other two are ineligible only because their masks leave no noise to measure.
+
+A duration limit for eligibility, set before the Phase 1 sample, is the user's decision.
 
 ### T7. Arm A and arm B (`arms/`)
 
