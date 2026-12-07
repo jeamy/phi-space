@@ -335,7 +335,8 @@ img.icon { image-rendering: pixelated; display: inline-block; vertical-align: mi
    (.sheet). Fingers need 44 px; 16 px in a field, or iOS zooms the page. */
 html { -webkit-tap-highlight-color: transparent; }
 html.page-held, html.page-held body { overflow: hidden; overscroll-behavior: none; height: 100%; }
-html.page-held body { position: fixed; inset: 0; width: 100%; touch-action: manipulation; }
+/* pan-x pan-y, not manipulation: that would leave the browser's pinch zoom to every finger outside the map's canvas */
+html.page-held body { position: fixed; inset: 0; width: 100%; touch-action: pan-x pan-y; }
 .game-touch { --sheet-peek: 58px; position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100%); overflow: hidden; display: flex; background: var(--map-bg); overscroll-behavior: none; }
 /* a phone on its side is low but wide: closed, the sheet is a strip at the bottom right; open, it stands beside the map over the
    whole height, a drawer (client/Sheet.tsx detentPx has the same numbers) */

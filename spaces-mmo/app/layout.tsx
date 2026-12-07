@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 };
 
 // the page reaches under a notch or the rounded corners (viewport-fit=cover); styles.css keeps its content out of
-// them with the safe-area insets. Zooming the page stays allowed; the map takes pinches itself (touch-action: none).
+// them with the safe-area insets. While the game is shown the page does not zoom (client/useShell.ts usePageHeld); the
+// map takes pinches itself (touch-action: none).
 export const viewport: Viewport = {
 	width: "device-width",
 	initialScale: 1,

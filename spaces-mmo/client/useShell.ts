@@ -23,15 +23,28 @@ export function useKeyboardInset(): void {
 	}, []);
 }
 
-/** A game on a phone's page holds still: no rubber band, no zoom of the page by a pinch (Safari ignores the viewport's and,
- *  on what is not the map, touch-action), no double-tap zoom. */
+/** A game on a phone's page holds still: no rubber band, no zoom of the page by a pinch or a double tap, only the map zooms
+ *  (with its own pinch). Three ways, as no browser honours all of them: the viewport forbids scaling (Chrome and Firefox on
+ *  Android), `touch-action: pan-x pan-y` on the body (styles.css) leaves scrolling only, and Safari, which ignores both
+ *  outside the map, gets its gesture events and every move of two fingers cancelled. The map reads pointer events, which a
+ *  cancelled touchmove does not stop. */
 export function usePageHeld(on: boolean): void {
 	useEffect(() => {
 		if (!on) return;
 		const stop = (e: Event) => e.preventDefault();
+		const twoFingers = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+		const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+		const was = meta?.content;
+		if (meta && was !== undefined) meta.content = `${was.split(",").map((s) => s.trim()).filter((s) => !/^(maximum-scale|minimum-scale|user-scalable)=/.test(s)).join(", ")}, maximum-scale=1, user-scalable=no`;
 		document.documentElement.classList.add("page-held");
-		document.addEventListener("gesturestart", stop);
-		return () => { document.documentElement.classList.remove("page-held"); document.removeEventListener("gesturestart", stop); };
+		for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, stop, { passive: false });
+		document.addEventListener("touchmove", twoFingers, { passive: false });
+		return () => {
+			document.documentElement.classList.remove("page-held");
+			for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.removeEventListener(g, stop);
+			document.removeEventListener("touchmove", twoFingers);
+			if (meta && was !== undefined) meta.content = was;
+		};
 	}, [on]);
 }
 
