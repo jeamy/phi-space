@@ -351,6 +351,45 @@ calibrated on the T3 controls before T6. One task (6761307) failed at first: a l
 transit of an earlier one, which `measure` now measures as the sieve saw it (`masked_by_later`; c2b6e9b). A check of
 twice the period where odd and even differ would be a kepler-3, left to the user with the calibration.
 
+Kepler-3 (2026-12-07, transitsieve 069eb6e and bc03f5c; `config/method-kepler-3.toml`) changes only the grid's cost,
+as chosen with the user on `scripts/grid-compare.py`:
+- the period oversampling goes from 3 to 2;
+- astropy's phase bins per shortest duration go from 10 to 5, now the method field `grid.bls_oversample` (where it is
+  absent, astropy's 10 applies, so kepler-1 and kepler-2 are unchanged);
+- the normalization block goes to 6,667 periods.
+
+On eight curves, every train a coarser grid could lose stays its pass's peak:
+- the planet anchor;
+- the weak INJ1 trains;
+- the INJ1 anchor;
+- one INJ3 train;
+- the 15 d planet.
+
+kepler-2's configuration in the script reproduces its records exactly. All 57 tasks:
+- median 1,153 CPU s a light curve, about half of kepler-2's;
+- the same 17 of 23 trains, each at the same pass and period ratio;
+- 270 signals.
+
+The 80 controls (T3) cost a median of 993 CPU s each, and 13,594 s of wall time on 8 cores.
+
+Calibration on the controls:
+- Every control has a detection at SDE 8, 48 of 80 at 10, 24 at 12, 16 at 15 and 11 at 20.
+- The recovered trains reach SDE 11.2 (10921183's INJ2 train at P/2), 15.5 (the INJ1 anchor), 19.2, and above.
+- So a threshold of 10 keeps every recovered train, and 12 loses the P/2 detection.
+- The control detections that remain at high SDE are mostly short-period variability: 209 of the 385 have P < 3 d.
+  - Inversion keeps a rotation or pulsation signal as dips (SDE 45–75 at 0.86–1.7 d).
+  - Scrambling keeps an eclipse train within its quarters.
+  - No threshold separates these false alarms from weak planets. A variability veto, or the reviewers, has to do it.
+- At a threshold of 10, the passes fall to 42 % of those at 7.
+
+In one control (4050047 scr3), the masks of a 0.51 d signal left blocks of constant power. The normalization then
+divided by a zero MAD and the sieve stopped on a NaN level. That is the stop for masks that took every cadence,
+reached by another path: to be made explicit with the next method change.
+
+For later (the user, 2026-12-07): kepler-3's `bls_oversample = 5` gives 12-minute phase bins for a D_min of 1 h. For TESS
+2-minute data with a D_min of 0.5 h (phase 3), the same value gives 6-minute bins, which is 3 cadences. Check this once
+before tess-1.
+
 ### T3. Controls and injections (`controls/`)
 
 - **Inversion**: each quarter normalized to 0, multiplied by −1 (KSCI-19114-002, 2.3).
