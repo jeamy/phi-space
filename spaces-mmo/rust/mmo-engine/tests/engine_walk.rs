@@ -1819,18 +1819,23 @@ fn on_the_water() {
 	run(&mut w, &a, "segle möwenfels", rest);
 	run(&mut w, &a, "luke", 0.0);
 	run(&mut w, &a, "segle graue insel", rest);
-	// the large ship
-	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels")] { run(&mut w, who, line, 0.0); }
+	// the large ship; aboard (docs/schiff-plan-2026-12-07.en.md steps 1 to 3): a meal, rope and a fish for the galley, coins
+	for (p, k) in [("bratwurst", 1), ("tangseil", 1), ("fisch", 1), ("muenze", 4)] { give(&mut w, &a, p, k); }
+	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels"), (&a, "anheuern möwenfels"), (&a, "schrubbe"), (&a, "kombüse")] { run(&mut w, who, line, 0.0); }
 	stand(&mut w, 1, "graue-bucht", 10.0, 8.0);
 	let mut boarded = false;
 	for _ in 0..60 {
 		run(&mut w, &a, "fahrplan", 0.0);
 		if run(&mut w, &a, "einschiffen gibtsnicht", 0.0) == "ran" { break; }
-		if run(&mut w, &a, "einschiffen tangriff", 0.0) == "ran" { boarded = true; break; }
+		// signed on as crew: its tasks aboard below pay the passage (step 3)
+		if run(&mut w, &a, "anheuern tangriff", 0.0) == "ran" { boarded = true; break; }
 		run(&mut w, &a, "look", 25.0 * 60_000.0);
 	}
 	assert!(boarded, "the ship never lay in the bay");
-	for line in ["look", "schaufle", "west", "fahrplan", "ausschiffen", "ausschiffen nächster"] { run(&mut w, &a, line, 0.0); }
+	for line in ["look", "schaufle", "west", "say ahoi an deck", "emote winkt", "iss bratwurst", "kombüse", "kombüse zwieback", "kombüse koche", "kombüse rum", "schrubbe", "spleiße"] { run(&mut w, &a, line, 0.0); }
+	for line in ["spleiße", "ausguck", "wirf netz", "ausguck", "spleiße"] { run(&mut w, &a, line, rest); }
+	for line in ["schlafe", "schlafe", "look", "schlafe"] { run(&mut w, &a, line, 0.0); }
+	for line in ["fahrplan", "ausschiffen", "ausschiffen nächster"] { run(&mut w, &a, line, 0.0); }
 	let mut landed = false;
 	for _ in 0..60 {
 		run(&mut w, &b, "look", 25.0 * 60_000.0);
