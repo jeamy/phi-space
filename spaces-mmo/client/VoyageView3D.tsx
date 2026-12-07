@@ -5,7 +5,8 @@
 // the islands pass as it goes; it rolls a little on the swell. Dragging turns the view round the ship, a pinch or the wheel
 // comes closer or goes farther. Visual only: what the passenger does still goes through its commands.
 import { useEffect, useRef } from "react";
-import type { AtlasState, AtlasView } from "../shared/frames.ts";
+import type { AtlasState, AtlasView, CharView } from "../shared/frames.ts";
+import { makeFigure } from "./figure3d.ts";
 import type { Timetable } from "../shared/liner.ts";
 import { calendar, shownWorldMs, WORLD_HOUR_MS, type WorldTimeView } from "../shared/worldtime.ts";
 import { daylightAt, shadowLightAt } from "./camera3d.ts";
@@ -26,6 +27,10 @@ export type VoyageProps = {
 	tiles: Record<string, { walk: boolean }>;
 	liner: Timetable;
 	worldTime: { v: WorldTimeView; at: number } | null;
+	/** Who is on deck (the passengers the server shows a passenger's page, docs/schiff-plan-2026-12-07.en.md step 2), and who
+	 *  the player is. */
+	deck: CharView[];
+	me: string;
 	/** Drawn over the view, e.g. the bar of what one can do aboard. */
 	controls?: React.ReactNode;
 	onFail: (why: string) => void;
@@ -37,6 +42,47 @@ const LAND_LIFT = 3;
 /** The ship's length in world units: SHIP_LENGTH cells of scale 1, as it lies in a bay. */
 const SHIP_LEN = 4;
 const ZOOM = { min: 2.5, max: 80, start: 7 };
+/** A figure on deck against one on the ground of a room: the ship is SHIP_LENGTH cells long but half a cell wide. */
+const ON_DECK = 0.32;
+/** The places on deck (the ship's own units, bow to +x, deck about 0.45 high): aft of the deckhouse and forward of it by
+ *  turns, starboard and port by turns, so that the names over them stand apart; the player's own figure takes the first.
+ *  More passengers than places stand on the places again. */
+const PLACES: Array<[number, number]> = [[-1.15, 0.13], [0.95, -0.12], [-1.45, -0.1], [1.25, 0.1], [-0.85, -0.14], [0.7, 0.13], [-1.45, 0.1], [1.25, -0.1], [-1.15, -0.13], [0.95, 0.12], [-0.85, 0.14], [1.45, 0]];
+const DECK_Y = 0.46;
+
+/** A name over a figure on deck, its size kept in screen pixels (userData.px, as the island's names). */
+function nameTag(t: T, text: string, color: string): import("three").Sprite {
+	const canvas = document.createElement("canvas"), g = canvas.getContext("2d")!;
+	canvas.width = 256; canvas.height = 48; g.font = "600 22px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+	g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,.8)"; g.strokeText(text.slice(0, 24), 128, 24); g.fillStyle = color; g.fillText(text.slice(0, 24), 128, 24);
+	const texture = new t.CanvasTexture(canvas); texture.colorSpace = t.SRGBColorSpace;
+	const sprite = new t.Sprite(new t.SpriteMaterial({ map: texture, transparent: true, depthTest: false, sizeAttenuation: false, fog: false }));
+	sprite.userData.px = [150, 28]; sprite.renderOrder = 10;
+	return sprite;
+}
+
+/** The passengers on deck as figures at their places, the player's own first; made anew when who is there changes. */
+function sync(t: T, ship: import("three").Group, deck: CharView[], me: string, fit: (o: import("three").Object3D) => void): void {
+	const old = ship.children.find((o) => o.userData.passengers);
+	const order = [...deck].sort((a, b) => Number(b.charId === me) - Number(a.charId === me) || a.charId.localeCompare(b.charId));
+	const sig = order.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}`).join("|");
+	if (old?.userData.sig === sig) return;
+	if (old) { ship.remove(old); old.traverse((o) => { const s = o as import("three").Sprite; if (s.isSprite) { s.material.map?.dispose(); s.material.dispose(); } }); }
+	const group = new t.Group(); group.userData.passengers = true; group.userData.sig = sig;
+	order.forEach((c, i) => {
+		const [x, z] = PLACES[i % PLACES.length]!;
+		const fig = makeFigure(t, { id: c.charId, skin: c.skin, own: c.charId === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}) });
+		fig.group.scale.setScalar(ON_DECK);
+		fig.group.position.set(x, DECK_Y, z);
+		// looking out over the rail of its side
+		fig.group.rotation.y = z > 0 ? 0 : Math.PI;
+		const tag = nameTag(t, c.settler ? `${c.name} (Siedler)` : c.name, c.charId === me ? "#dfff73" : c.ai ? "#9fd3ff" : "#ffffff");
+		tag.position.set(x, DECK_Y + 1.5 * ON_DECK + 0.12, z);
+		group.add(fig.group, tag);
+	});
+	ship.add(group);
+	fit(group);
+}
 
 /** The land of every room as columns rising from below the water: one merged mesh, coloured by kind and greyed by its fog. */
 function islands(t: T, atlas: AtlasView, chart: Chart, tiles: Record<string, { walk: boolean }>, state: AtlasState | null): import("three").Mesh {
@@ -85,6 +131,10 @@ export function VoyageView3D(props: VoyageProps) {
 	const host = useRef<HTMLDivElement>(null);
 	const latest = useRef(props);
 	latest.current = props;
+	// the scene's hook for the passengers on deck: set when the scene stands, called when they change
+	const live = useRef<{ sync: () => void } | null>(null);
+	const deckSig = props.deck.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}`).join("|");
+	useEffect(() => { live.current?.sync(); }, [deckSig, props.me]);
 
 	useEffect(() => {
 		let dead = false, frame = 0;
@@ -141,20 +191,26 @@ export function VoyageView3D(props: VoyageProps) {
 				canvas.addEventListener("wheel", wheel, { passive: false });
 
 				// the names keep a size in screen pixels (as MapView3D fitSprites): a sprite without size attenuation is measured in
-				// parts of the view's height
+				// parts of the view's height (and a figure's name on deck in its scaled group: divided by the scale again)
+				const fit = (root: import("three").Object3D) => {
+					const perPx = (2 * Math.tan((camera.fov * Math.PI) / 360)) / (el.clientHeight || 1);
+					root.traverse((o) => { const px = o.userData.px as [number, number] | undefined; if (px) o.scale.set(px[0] * perPx, px[1] * perPx, 1); });
+				};
 				const resize = () => {
 					const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-					const perPx = (2 * Math.tan((camera.fov * Math.PI) / 360)) / h;
-					cards.traverse((o) => { const px = o.userData.px as [number, number] | undefined; if (px) o.scale.set(px[0] * perPx, px[1] * perPx, 1); });
+					fit(cards); fit(ship);
 				};
 				const watch = new ResizeObserver(resize); watch.observe(el); resize();
 
 				let lightAt = -Infinity, hourFor = -1, pos = { x: chart.w / 2, z: chart.h / 2, heading: 0 };
+				live.current = { sync: () => sync(t, ship, latest.current.deck, latest.current.me, fit) };
+				live.current.sync();
 				const tick = (ms: number) => {
 					if (dead) return;
 					const p = latest.current, worldMs = p.worldTime ? shownWorldMs(p.worldTime.v, p.worldTime.at, Date.now()) : 0;
 					const on = shipOn(chart, p.liner, worldMs);
-					if (on) pos = { x: on.x, z: on.y, heading: on.heading };
+					// a way's points are cells: the ship sails over their middles, as the islands' columns stand on theirs
+					if (on) pos = { x: on.x + 0.5, z: on.y + 0.5, heading: on.heading };
 					const sec = ms / 1000;
 					setWaterTime(sec);
 					// on the swell: a slow roll and pitch, a little heave
@@ -191,7 +247,7 @@ export function VoyageView3D(props: VoyageProps) {
 				if (!dead) latest.current.onFail(`3D konnte nicht gestartet werden (${(e as Error).message || "WebGL nicht verfügbar"}).`);
 			}
 		})();
-		return () => { dead = true; cleanup(); };
+		return () => { dead = true; live.current = null; cleanup(); };
 	}, [props.atlas, props.liner]);
 
 	return (

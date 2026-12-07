@@ -38,11 +38,22 @@ test("the ship lies at the start of its next leg, sails along it, and the island
 	}
 });
 
+test("the ship keeps off the land: its whole hull is on the water, lying in every bay and all along every leg", () => {
+	const c = chartOf(atlas, t), base = t.cycleMs * 10, land: Array<[number, number]> = [];
+	for (const r of atlas.rooms) { const { px, py } = roomAt(c, r); r.ground.forEach((row, y) => [...row].forEach((k, x) => { if (k !== "~") land.push([px + x + 0.5, py + y + 0.5]); })); }
+	// the gap between the hull's middle line (SHIP_LENGTH cells along its heading) and the nearest cell of land, in cells
+	const gap = (s: { x: number; y: number; heading: number }) => { let min = Infinity; for (let u = -2; u <= 2; u += 0.25) { const x = s.x + 0.5 + Math.cos(s.heading) * u, y = s.y + 0.5 + Math.sin(s.heading) * u; for (const [lx, ly] of land) min = Math.min(min, Math.max(Math.abs(lx - x), Math.abs(ly - y)) - 0.5); } return min; };
+	for (let i = 0; i < t.stops.length; i++) {
+		assert.ok(gap(shipOn(c, t, base + startOf(i) + 1000)!) >= 0.5, `lying in the bay of ${t.stops[i]!.island}`);
+		for (let f = 0.02; f < 1; f += 0.04) assert.ok(gap(shipOn(c, t, base + startOf(i) + t.stayMs + t.legMs[i]! * f)!) >= 0.5, `${t.stops[i]!.island}, ${Math.round(f * 100)} % of its leg`);
+	}
+});
+
 test("the side of the island: right of the heading is starboard, left is port, in front ahead, behind astern", () => {
 	// one room of open water with a single cell of land in its middle
 	const ground = Array.from({ length: ROOM_H }, (_, y) => (y === 8 ? `${"~".repeat(12)}.${"~".repeat(ROOM_W - 13)}` : "~".repeat(ROOM_W)));
 	const one: AtlasView = { rooms: [{ roomId: "r", name: "R", island: "Insel", x: 0, y: 0, ground, fires: [] }], links: [] };
-	const c = chartOf(one, null), land = { x: roomAt(c, { x: 0, y: 0 }).px + 12.5, y: 8.5 };
+	const c = chartOf(one, null), land = { x: roomAt(c, { x: 0, y: 0 }).px + 12, y: 8 };
 	const at = (dx: number, dy: number, heading: number) => abeam(one, c, { x: land.x - dx, y: land.y - dy, heading, lies: null })!.side;
 	// heading east (y points south): the land south of the ship is to its right
 	assert.equal(at(0, 3, 0), "Steuerbord");

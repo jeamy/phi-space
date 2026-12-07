@@ -1333,7 +1333,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		</div>}
 		{/* aboard: the view from the rail in 3D, the world map with the ship on its route in 2D, instead of the bay boarded in */}
 		{aboard && atlas && liner ? (mapMode === "3d"
-			? <VoyageView3D atlas={atlas} atlasState={atlasState} tiles={hello.world.tiles} liner={liner} worldTime={worldTime}
+			? <VoyageView3D atlas={atlas} atlasState={atlasState} tiles={hello.world.tiles} liner={liner} worldTime={worldTime} me={me} deck={[...chars.values()].filter((c) => c.charId === me || !!c.aboard)}
 				onFail={(why) => { setMapMode("2d"); append({ kind: "error", text: `${why} Die 2D-Karte bleibt aktiv.`, from: "", at: Date.now() }); }} />
 			: <div className="map voyage-chart"><Atlas atlas={atlas} state={atlasState} page ship={worldTime ? { t: liner, now: () => shownWorldMs(worldTime.v, worldTime.at, Date.now()) } : null} /></div>
 		) : <MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}

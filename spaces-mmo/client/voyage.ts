@@ -8,6 +8,9 @@ import { alongWay, seaWays, shipState, type Timetable } from "../shared/liner.ts
 /** A room's cell of the chart: a room is ROOM_W × ROOM_H units on it, wherever its preview is smaller. */
 export const ROOM_W = 24, ROOM_H = 16;
 
+/** How many cells the ship's way keeps off the land where it can (it is SHIP_LENGTH long and turns at the ends of its legs). */
+export const CLEARANCE = 3;
+
 export type Chart = { x0: number; y0: number; cols: number; rows: number; /** units of the chart, ROOM_W × ROOM_H a room */ w: number; h: number; ways: Array<Array<{ x: number; y: number }>> };
 
 /** Where a room lies on the chart (its north-west corner, in units). */
@@ -23,10 +26,30 @@ export function chartOf(atlas: AtlasView, t: Timetable | null): Chart {
 		const { px, py } = roomAt({ x0, y0 }, r);
 		r.ground.forEach((row, y) => [...row].forEach((k, x) => { if (px + x < w && py + y < h) wet[(py + y) * w + px + x] = k === "~" ? 1 : 0; }));
 	}
-	const ways = seaWays(t, w, h, (x, y) => wet[y * w + x] === 1, (st) => ({ x: (st.x - x0 + 0.5) * ROOM_W, y: (st.y - y0 + 0.5) * ROOM_H }));
+	// the ship is SHIP_LENGTH cells long and turns at the ends of its legs: its way keeps CLEARANCE cells off the land where
+	// the water allows, else two, else one, and only a leg that has no other goes along the shore (seaWays draws the straight
+	// line for a leg without any way)
+	const at = (st: { x: number; y: number }) => ({ x: (st.x - x0 + 0.5) * ROOM_W, y: (st.y - y0 + 0.5) * ROOM_H });
+	const off = (r: number) => {
+		if (!r) return wet;
+		const out = new Uint8Array(w * h);
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+			let ok = wet[y * w + x] === 1;
+			for (let dy = -r; ok && dy <= r; dy++) for (let dx = -r; ok && dx <= r; dx++) {
+				const nx = x + dx, ny = y + dy;
+				if (dx * dx + dy * dy <= r * r && nx >= 0 && ny >= 0 && nx < w && ny < h && wet[ny * w + nx] !== 1) ok = false;
+			}
+			out[y * w + x] = ok ? 1 : 0;
+		}
+		return out;
+	};
+	const tries = [CLEARANCE, 2, 1, 0].map((r) => { const m = off(r); return seaWays(t, w, h, (x, y) => m[y * w + x] === 1, at); });
+	const straight = (way: Array<{ x: number; y: number }>, i: number) => { const a = at(t.stops[i]!), b = at(t.stops[(i + 1) % t.stops.length]!); return way.length === 2 && way[0]!.x === a.x && way[0]!.y === a.y && way[1]!.x === b.x && way[1]!.y === b.y; };
+	const ways = t.stops.map((_, i) => tries.map((ws) => ws[i]!).find((way) => !straight(way, i)) ?? tries.at(-1)![i]!);
 	return { x0, y0, cols, rows, w, h, ways };
 }
 
+/** Where the ship is on the chart, in cells (a way's points are cells: the middle of cell x is x + 0.5). */
 export type ShipOnChart = { x: number; y: number; /** the heading, atan2 of the way ahead on the chart (x east, y south) */ heading: number; /** the stop it lies at, or null while it sails */ lies: number | null };
 
 /** Where the ship is on its way at world time `now`: lying in a bay it waits at the start of its next leg, sailing it is
@@ -49,7 +72,7 @@ export function abeam(atlas: AtlasView, chart: Chart, ship: ShipOnChart, reach =
 		const { px, py } = roomAt(chart, r);
 		r.ground.forEach((row, y) => [...row].forEach((k, x) => {
 			if (k === "~") return;
-			const dx = px + x + 0.5 - ship.x, dy = py + y + 0.5 - ship.y, d = Math.hypot(dx, dy);
+			const dx = px + x - ship.x, dy = py + y - ship.y, d = Math.hypot(dx, dy);
 			if (d <= reach && (!best || d < best.d)) best = { island: r.island, dx, dy, d };
 		}));
 	}
