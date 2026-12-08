@@ -564,18 +564,53 @@ As the rule stands:
 - the 73.5 h train is eligible, a preprocessing loss;
 - the other two are ineligible only because their masks leave no noise to measure.
 
-Decided with the user (2026-12-07): a reference duration over 15 h is not eligible. 15 h is the longest pulse the DR25
-pipeline searched, and the limit is a property of the reference, not of the method (`eligibility.MAX_DURATION_HOURS`).
+**The reference cut** (decided with the user, 2026-12-08, replacing a 15 h limit of the day before): a reference is
+eligible only when it is physical. Its duration is at most 30 h, and where the table gives a/R*, `i_dor > 1 + i_ror`
+(`eligibility.physical`). The DR25 pipeline's recovery is reported three ways:
+- unfiltered;
+- on the same cut. On the full INJ1 table (P < 100 d, MES ≥ 10, ≥ 3 transits) the cut gives 7,922 / 8,638 = 91.7 %,
+  against 8,009 / 9,470 = 84.6 % unfiltered;
+- on exactly the trains the evaluator finds eligible.
 
-On the 40 stars it removes five trains:
-- the three unphysical trains above;
-- 4358355's INJ1 train (17.8 h, P = 90 d);
-- 10286253's INJ3 train (27.5 h, with a non-zero `Recovered` in the DR25 table).
+On the 40 stars only the three unphysical trains drop out. kepler-4, evaluator 2916acbdcee1:
+- INJ1: 7 of 8 strict (Clopper–Pearson 0.47–1.00). On the same 8 trains the DR25 pipeline finds 6.
+- INJ2: none eligible.
+- INJ3: 2 of 4 strict, 1 alias at P/2.
 
-The last two were search losses. kepler-4, evaluator 56e589525fb3:
-- INJ1: 7 of 7 eligible, strict (Clopper–Pearson 0.59–1.00);
-- INJ2: none eligible;
-- INJ3: 2 of 3 strict, 1 alias at P/2.
+**The Phase 1 sample** (decided with the user, 2026-12-08; `config/sample-phase1.toml`, `archive/phase1.py`,
+transitsieve db6f77a):
+- **5,000 stars**, the 10 % reserve included and drawn from the same strata: INJ1 25 %, confirmed planets 5 %, INJ2 5 %,
+  INJ3 10 %, KOI- and EB-free field stars 30 %, inverted 7.5 %, scrambled 7.5 %. None of the 40 development stars.
+- **Sizing basis** (kepler-4 on the 40 stars, one curve a star):
+  - 1.05 candidates a star; the joint 95 % lower bound of the weighted sum is about 0.84.
+  - The sealed group (about 900 stars) then holds about 130 candidates a batch, and about 24 reference positives a
+    batch, 18 of them INJ1.
+- **One curve a star.** An injection host brings only its injected curve, a control star only its control, the others
+  their DR25 curve.
+- **INJ1 by Expected MES and period.**
+  - The MES bins (< 7.1, 7.1–10, 10–20, ≥ 20) get 15 / 15 / 50 / 20 %, with equal thirds over 0.5–10 / 10–30 /
+    30–100 d inside each.
+  - A short cell gives what it has, and its shortfall goes evenly to the others. MES ≥ 20 has 27 stars at P < 10 d and
+    108 at 10–30 d once the physical cut and the 14-quarter rule apply.
+  - Injections are drawn only when physical.
+- **The split by star** inside each stratum and INJ1 cell: the reserve first, then 60 / 20 / 20 to `development`,
+  `threshold` and `sealed`.
+  - The split, the strata and the catalogue rows are in the sealed ledger. Public are only the stars, their products and
+    their one curve variant, which the download paths show anyway.
+  - `analyse --split` reads the membership in the CLI, because the analysis may not import the ledger.
+- **Drawn:**
+  - 2,697 development, 905 threshold, 896 sealed and 502 reserve stars.
+  - Without the reserve: 4,498 curves and 74,336 files (about 26 GB), plus 2,499 MAST listings; the threshold split
+    alone is 5.2 GB.
+  - The reserve is about 2.9 GB, fetched only when its rule fires.
+  - `fetch lc` skips the reserve and fetches the threshold split first.
+- **The threshold rule**, fixed in the config before any curve of the sample is searched:
+  - The threshold split runs first.
+  - If kepler-4 (SDE 10) recovers at least 85 % of its eligible INJ1 trains strictly, 10 is frozen and the other splits
+    run with kepler-4.
+  - Otherwise the threshold split is searched again at 9.5 and 9.0, and the highest of them that reaches 85 % is taken
+    (the one with the highest rate if none does) before the rest is searched.
+  - `evaluate --split threshold` needs no review assent; `sealed` and `reserve` stay behind `--open`.
 
 ### T7. Arm A and arm B (`arms/`)
 
