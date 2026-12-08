@@ -21,7 +21,9 @@ export type CharacterFields = { charId: string; accountId: string; name: string;
 	/** Why the last step was not taken (engine/commands/default.ts: told once per reason); gone with the next move. */
 	refused?: string;
 	/** On board of the large ship, on its way to `island` (its bay `to`, landing at `spot`) until the world time `arriveWorldMs`: hidden from the rooms, no walking (engine/commands/passage.ts). */
-	aboard?: { to: string; island: string; spot: { x: number; y: number }; arriveWorldMs: number; /** the bay it was boarded in (older entries: none) */ from?: string; /** signed on as crew (anheuern): the tasks it still owes this passage */ crew?: { owed: number } } };
+	aboard?: { to: string; island: string; spot: { x: number; y: number }; arriveWorldMs: number; /** the bay it was boarded in (older entries: none) */ from?: string; /** signed on as crew (anheuern): the tasks it still owes this passage */ crew?: { owed: number } };
+	/** an order taken from the board aboard the large ship (`tafel`): so many of a thing to the island's harbour master, for so many coins */
+	shipOrder?: ShipOrder };
 /** A passenger of the large ship, scanned by the tick that sends the landing when the time has come. */
 export type PassageFields = { charId: string; to: string; arriveWorldMs: number };
 
@@ -126,6 +128,8 @@ export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "
 /** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
  *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
 export type ShipDebtFields = { charId: string; coins: number };
+/** An order of a harbour master, taken from the board aboard the large ship (docs/schiff-plan-2026-12-07.en.md step 3b). */
+export type ShipOrder = { island: string; proto: string; /** the thing's name, for the page */ name: string; count: number; pay: number };
 /** A line of a warehouse's log: who laid in or took what (`kind`), counted for the quota by world time. */
 /** What a site pays for (docs/siedeln.en.md, engine/commands/siteorder.ts): `proto` "" is work; the coins lie at `orderId`. */
 export type SiteOrderFields = { orderId: string; buildId: string; siteName: string; room: string; x: number; y: number; w: number; h: number; ownerName: string; proto: string; name: string; left: number; pay: number; at: number };

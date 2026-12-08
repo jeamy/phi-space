@@ -6,7 +6,7 @@ use crate::clock::world_now_of;
 use super::default::{crossing, place_in, relocate};
 use crate::context::{msg, room_of, Ctx, MsgOpts};
 use crate::js;
-use crate::liner::{liner_of, next_stop};
+use crate::liner::{liner_of, next_stop, Timetable};
 use crate::occupancy::release_spot;
 use crate::travel::count_trip;
 use crate::j;
@@ -19,7 +19,7 @@ use super::trade::consume;
 
 /// What an aboard figure may do: look around, talk, read, eat, fish over the rail, sleep in a bunk
 /// (docs/schiff-plan-2026-12-07.en.md step 1).
-const ABOARD: [&str; 19] = ["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe", "schrubbe", "spleiße", "ausguck", "kombüse"];
+const ABOARD: [&str; 20] = ["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe", "schrubbe", "spleiße", "ausguck", "kombüse", "tafel"];
 /// `mayAboard`.
 pub fn may_aboard(key: &str) -> bool { ABOARD.contains(&key) }
 /// `doneTo`: whom what the actor does is told to: the room, or aboard the actor alone (it stands hidden in the bay it
@@ -72,6 +72,7 @@ pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 		"spleiße" => spleisse(c).await,
 		"ausguck" => ausguck(c).await,
 		"kombüse" => kombuese(c, arg).await,
+		"tafel" => tafel(c, arg).await,
 		k => Err(Error::Other(format!("unported: passage/{k}"))),
 	}
 }
@@ -115,6 +116,9 @@ async fn ausschiffen(c: &mut Ctx, arg: &str) -> Result<()> {
 		let me = c.char_id().to_owned();
 		if let Some(w) = super::sleep::wake(&c.space, &txn, &me).await? { msg(c, &me, "info", &super::sleep::woke_text(&w), MsgOpts::default()).await?; }
 	}
+	// an order of the board for this island goes to its harbour master (step 3b), so its pay may meet the fare below
+	let mine = j::at(&c.actor, "shipOrder").clone();
+	if j::truthy(&mine) && j::at(&mine, "island") == j::at(&a, "island") { deliver(c, &mine, false).await?; }
 	// a crew member with tasks owed pays the fare after all, or owes it (step 3)
 	if j::truthy(j::at(&a, "crew")) && j::n(j::at(&a, "crew"), "owed") > 0.0 { unworked(c).await?; }
 	// the figure is free again: no longer aboard, the passage entry gone, then to the bay
@@ -269,4 +273,85 @@ async fn kombuese(c: &mut Ctx, arg: &str) -> Result<()> {
 	pay(c, j::n(&sell, "price")).await?;
 	give_back(c, &[(j::s(&sell, "proto").to_owned(), 1.0)]).await?;
 	msg(c, &me, "info", &format!("Du kaufst beim Smutje {} für {}.", name_of(&w, j::s(&sell, "proto")), coins(j::n(&sell, "price"))), MsgOpts::default()).await
+}
+
+fn order_text(w: &Json, o: &Json) -> String { format!("{} × {} nach {} für {}", phi_json::number_text(j::n(o, "count")), name_of(w, j::s(o, "proto")), crate::fire::key_text(j::at(o, "island")), coins(j::n(o, "pay"))) }
+
+/// `boardAt`: the board of the loop the ship sails at `now`: `orders` orders, the wants and the islands of the loop each
+/// taken in turn.
+pub fn board_at(w: &Json, t: &Timetable, now: f64) -> Vec<Json> {
+	let b = j::at(j::at(w, "liner"), "board");
+	let wants = j::ao(b, "wants").unwrap_or(&[]);
+	if wants.is_empty() || t.stops.is_empty() { return Vec::new(); }
+	let orders = j::n(b, "orders");
+	let base = (now / t.cycle_ms).floor() * orders;
+	let n = (orders.max(0.0) as usize).min(t.stops.len());
+	(0..n).map(|i| {
+		let k = base + i as f64;
+		let want = &wants[(k % wants.len() as f64) as usize];
+		obj! { "island" => t.stops[(k % t.stops.len() as f64) as usize].island.as_str(), "proto" => j::at(want, "proto").clone(), "name" => name_of(w, j::s(want, "proto")), "count" => j::at(want, "count").clone(), "pay" => j::at(want, "pay").clone() }
+	}).collect()
+}
+
+/// `setOrder`: writes the figure's order (or takes it away).
+async fn set_order(c: &mut Ctx, o: Option<&Json>) -> Result<()> {
+	let Some(e) = c.space.take(&tmpl("Character", obj! { "charId" => c.char_id() }), 5_000.0, c.txn()).await? else { return refuse("Deine Figur ist gerade nicht greifbar; bitte noch einmal.") };
+	let mut ch = j::without(fields(&e), "shipOrder");
+	if let Some(o) = o { j::set(&mut ch, "shipOrder", o.clone()); }
+	c.space.write(&tmpl("Character", ch), c.txn(), FOREVER).await?;
+	Ok(())
+}
+
+/// `deliver`: the order goes to the harbour master of its island; without all its things it stays (`asked`: refused).
+async fn deliver(c: &mut Ctx, o: &Json, asked: bool) -> Result<()> {
+	let w = c.w().clone();
+	let me = c.char_id().to_owned();
+	let proto = j::s(o, "proto").to_owned();
+	let count = j::n(o, "count");
+	let have: Vec<Json> = inventory(c).await?.into_iter().filter(|i| j::s(fields(i), "proto") == proto).collect();
+	if (have.len() as f64) < count {
+		let text = format!("Für deinen Auftrag fehlen dir noch {} × {}; der Hafenmeister von {} wartet darauf.", phi_json::number_text(count - have.len() as f64), name_of(&w, &proto), crate::fire::key_text(j::at(o, "island")));
+		if asked { return refuse(text); }
+		return msg(c, &me, "info", &text, MsgOpts::default()).await;
+	}
+	for it in have.iter().take(count as usize) { consume(c, fields(it), &me).await?; }
+	give_back(c, &[(j::s(&w, "currency").to_owned(), j::n(o, "pay"))]).await?;
+	set_order(c, None).await?;
+	crate::deeds::credit_deed(c, "schiff").await?;
+	msg(c, &me, "info", &format!("Der Hafenmeister von {} nimmt {} × {} ab und zahlt dir {}.", crate::fire::key_text(j::at(o, "island")), phi_json::number_text(count), name_of(&w, &proto), coins(j::n(o, "pay"))), MsgOpts::default()).await
+}
+
+async fn tafel(c: &mut Ctx, arg: &str) -> Result<()> {
+	let word = js::lower(js::trim(arg));
+	let mine = j::opt(&c.actor, "shipOrder").filter(|o| j::truthy(o)).cloned();
+	let t = liner_of(c.w());
+	let w = c.w().clone();
+	let me = c.char_id().to_owned();
+	if js::re(r"^(ab|weg|zurück|zurueck|lass|drop)(\s|$)", "").test(&word) {
+		let Some(mine) = mine else { return refuse("Du hast keinen Auftrag von der Tafel.") };
+		set_order(c, None).await?;
+		return msg(c, &me, "info", &format!("Du gibst den Auftrag zurück: {}.", order_text(&w, &mine)), MsgOpts::default()).await;
+	}
+	if !j::truthy(j::at(&c.actor, "aboard")) {
+		// on land: in the bay of its island the order is delivered; elsewhere the figure is told what it carries
+		let bay = t.as_ref().and_then(|t| t.stops.iter().find(|s| s.room == c.room()).map(|s| s.island.clone()));
+		if let Some(mine) = &mine {
+			if bay.as_deref() == Some(j::s(mine, "island")) { return deliver(c, mine, true).await; }
+			return msg(c, &me, "info", &format!("Dein Auftrag: {}. Du lieferst bei der Landung auf {} ab oder mit „tafel“ in der Bucht dort.", order_text(&w, mine), crate::fire::key_text(j::at(mine, "island"))), MsgOpts::default()).await;
+		}
+		return refuse("Die Tafel mit den Aufträgen hängt an Bord des großen Schiffs.");
+	}
+	let (Some(t), true) = (t, j::truthy(j::at(j::at(&w, "liner"), "board"))) else { return refuse("Auf diesem Schiff hängt keine Tafel.") };
+	let now = world_now_of(&c.space, c.txn()).await?;
+	let board = board_at(&w, &t, now);
+	let list = board.iter().enumerate().map(|(i, o)| format!("{}. {} sucht {} × {} für {}", i + 1, crate::fire::key_text(j::at(o, "island")), phi_json::number_text(j::n(o, "count")), name_of(&w, j::s(o, "proto")), coins(j::n(o, "pay")))).collect::<Vec<_>>().join("; ");
+	if word.is_empty() {
+		let tail = match &mine { Some(m) => format!(" Dein Auftrag: {} („tafel ab“ gibt ihn zurück).", order_text(&w, m)), None => " „tafel 1“ nimmt einen an.".to_owned() };
+		return msg(c, &me, "info", &format!("An der Tafel hängen die Aufträge der Hafenmeister: {list}.{tail}"), MsgOpts::default()).await;
+	}
+	let n = if !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit()) { word.parse::<usize>().ok() } else { None };
+	let Some(o) = n.and_then(|n| n.checked_sub(1)).and_then(|i| board.get(i)).cloned() else { return not_understood(format!("An der Tafel hängen: {list}.")) };
+	if let Some(m) = &mine { return refuse(format!("Du hast schon einen Auftrag: {}. „tafel ab“ gibt ihn zurück.", order_text(&w, m))); }
+	set_order(c, Some(&o)).await?;
+	msg(c, &me, "info", &format!("Du nimmst den Auftrag: {}. Du lieferst bei der Landung auf {} ab oder mit „tafel“ in der Bucht dort.", order_text(&w, &o), crate::fire::key_text(j::at(&o, "island"))), MsgOpts::default()).await
 }

@@ -119,7 +119,7 @@ The rules (both engines, the commands in `passage.ts`/`passage.rs`; the world da
 The page: the menu of a bay where the ship lies offers "Anheuern nach …" beside "Mitfahren nach …"; the bar aboard shows
 the tasks still owed and offers the lookout, scrubbing and the galley. The help says all of it.
 
-Left for later (step 3b): orders for the islands of the loop on a board aboard, and the cook as a figure one sees on deck.
+Left for later (step 3b, below): orders for the islands of the loop on a board aboard, and the cook as a figure one sees on deck.
 
 **State (2026-12-07).** Built, in both engines: `anheuern` (`goAboard` in `fishing.ts`/`go_aboard` in `fishing.rs`, crew
 with `liner.crew.tasks` owed), `schrubbe`, `spleiße`, `ausguck`, `kombüse` and the landing's `unworked` (`passage.ts`,
@@ -130,6 +130,29 @@ Kombüse, and "Anheuern nach …" in the bay's menu. Tests: `tests/harbour.test.
 the galley, a debt, the debt paid, the fare taken), on TypeScript and on the Rust web, world and space. Looked at in
 Chrome at desktop and phone width: the bar with the crew line and the new buttons; the lookout done from its button.
 Seen: the bar reflows when the crew line goes, so a button moves under a finger that taps twice quickly.
+
+**Step 3b (2026-12-08).** The rules (both engines, `passage.ts`/`passage.rs`; the world data in `liner.board`):
+
+- **The board** (`tafel`, aboard): each loop of the ship (`cycleMs` of the timetable) it shows `liner.board.orders` orders
+  of the harbour masters, the wants of `liner.board.wants` (so many of a thing for so many coins, about half again the
+  store's price) and the islands of the loop each taken in turn (`boardAt`), so every region reads the same board from
+  the world time alone and no entry holds it. `tafel <nummer>` takes one: the order is a field of the figure
+  (`Character.shipOrder`, with the thing's name for the page), so it goes along with the handover; one at a time,
+  `tafel ab` gives it back, anywhere.
+- **Delivery:** landing on the order's island, the harbour master takes the things from the bag and pays (before a crew
+  member's fare is asked, so the pay may meet it), with a deed of the kind `schiff`; without all of them the order stays
+  and the figure is told what it lacks. On land, `tafel` in the island's bay delivers (refused while something lacks);
+  elsewhere it says what the figure carries.
+- **The page:** the bar aboard shows the order taken ("Auftrag: 4 × Ziegel → Krabbensand · 18 Münzen") and offers
+  **Tafel**; the menu at the ship in the order's bay offers **Auftrag abliefern**. On deck in the 3D view the cook stands
+  in white before the deckhouse and the board hangs on its forward wall, each with its name; a tap on the cook opens the
+  galley, a tap on the board the board (`onDeck` of `VoyageView3D`). The cook is the page's alone: no figure of the space.
+
+**State (2026-12-08).** Built as above, world version 58. Tests: `tests/harbour.test.ts` "the board aboard" (the list, a
+number not on it, an order taken, a second refused, a landing without all of it, the delivery in the bay, the delivery
+with the landing paying a crew member's fare, given back), on TypeScript and on the Rust web, world and space; the walk
+`on_the_water` reads the board, takes, refuses and gives back orders, keeps one for the island it sails to and delivers
+it at the landing. Looked at in Chrome at phone width: the order in the bar, the cook and the board on deck, a tap on each.
 
 ## Step 4: events and encounters
 

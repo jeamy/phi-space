@@ -29,6 +29,8 @@ pub fn char_view(c: &Json, model_chars: &HashSet<String>) -> Json {
 		if j::truthy(j::at(a, "crew")) { b.insert("crew", j::at(a, "crew").clone()); }
 		o.insert("aboard", Json::Object(b));
 	}
+	// an order taken from the board aboard (step 3b)
+	if j::truthy(j::at(c, "shipOrder")) { o.insert("shipOrder", j::at(c, "shipOrder").clone()); }
 	if model_chars.contains(id) { o.insert("ai", Json::Bool(true)); }
 	if id.starts_with("npc-siedler-") { o.insert("settler", Json::Bool(true)); }
 	if j::truthy(j::at(c, "guest")) { o.insert("guest", Json::Bool(true)); }

@@ -31,6 +31,8 @@ export type VoyageProps = {
 	 *  the player is. */
 	deck: CharView[];
 	me: string;
+	/** The cook or the board on deck was tapped (docs/schiff-plan-2026-12-07.en.md step 3b): the page opens the galley or the board. */
+	onDeck?: (what: "cook" | "board") => void;
 	/** Drawn over the view, e.g. the bar of what one can do aboard. */
 	controls?: React.ReactNode;
 	onFail: (why: string) => void;
@@ -82,6 +84,26 @@ function sync(t: T, ship: import("three").Group, deck: CharView[], me: string, f
 	});
 	ship.add(group);
 	fit(group);
+}
+
+/** The ship's own people and things on deck (step 3b): the cook at the galley before the deckhouse, the board of the
+ *  harbour masters' orders on its forward wall. Each is marked (userData.pick) for a tap. */
+function crew(t: T): import("three").Group {
+	const group = new t.Group();
+	const cook = makeFigure(t, { id: "smutje", skin: 0, own: false, ai: false, style: { body: 2, coat: 7, hair: 5, skin: 1, hat: 2, glasses: false, gloves: false } });
+	cook.group.scale.setScalar(ON_DECK); cook.group.position.set(0.52, DECK_Y, -0.1); cook.group.rotation.y = Math.PI / 2;
+	cook.group.userData.pick = "cook";
+	const cookTag = nameTag(t, tr("Smutje"), "#ffd39f"); cookTag.position.set(0.52, DECK_Y + 1.5 * ON_DECK + 0.12, -0.1); cookTag.userData.pick = "cook";
+	// a slate in a wooden frame, a few lines of chalk on it
+	const board = new t.Group(); board.userData.pick = "board";
+	const frame = new t.Mesh(new t.BoxGeometry(0.02, 0.17, 0.23), new t.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.9 }));
+	const slate = new t.Mesh(new t.BoxGeometry(0.01, 0.14, 0.2), new t.MeshStandardMaterial({ color: 0x24302a, roughness: 0.95 })); slate.position.x = 0.008;
+	board.add(frame, slate);
+	for (let i = 0; i < 4; i++) { const line = new t.Mesh(new t.BoxGeometry(0.004, 0.008, 0.06 + ((i * 37) % 7) / 60), new t.MeshBasicMaterial({ color: 0xd8d8cc })); line.position.set(0.014, 0.045 - i * 0.03, -0.03 + ((i * 13) % 5) / 100); board.add(line); }
+	board.position.set(0.432, DECK_Y + 0.15, 0.16);
+	const boardTag = nameTag(t, tr("Tafel"), "#e8e2c8"); boardTag.position.set(0.45, DECK_Y + 0.33, 0.16); boardTag.userData.pick = "board";
+	group.add(cook.group, cookTag, board, boardTag);
+	return group;
 }
 
 /** The land of every room as columns rising from below the water: one merged mesh, coloured by kind and greyed by its fog. */
@@ -174,10 +196,22 @@ export function VoyageView3D(props: VoyageProps) {
 				hull.userData.keep = true; ship.add(hull); scene.add(ship);
 
 				// held upright the view is narrow: the camera starts farther off, so the whole ship is in it
+				// the cook and the board: their names are sized with the ship's (fit below)
+				const aboard = crew(t); ship.add(aboard);
+
 				const view = { turn: -Math.PI / 2 - 0.5, lift: 0.22, dist: Math.min(ZOOM.max, ZOOM.start / Math.min(1, (el.clientWidth || 1) / (el.clientHeight || 1))) };
 				const ptrs = new Map<number, { x: number; y: number }>();
 				let spread = 0;
-				const down = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; spread = Math.hypot(a!.x - b!.x, a!.y - b!.y); } };
+				// a tap (one finger, hardly moved) on the cook or the board opens the galley or the board
+				let tap: { x: number; y: number } | null = null;
+				const ray = new t.Raycaster(); ray.camera = camera;
+				const picked = (e: PointerEvent): "cook" | "board" | null => {
+					const r = canvas.getBoundingClientRect();
+					ray.setFromCamera(new t.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+					for (const hit of ray.intersectObject(aboard, true)) for (let o: import("three").Object3D | null = hit.object; o; o = o.parent) if (o.userData.pick) return o.userData.pick as "cook" | "board";
+					return null;
+				};
+				const down = (e: PointerEvent) => { tap = ptrs.size === 0 ? { x: e.clientX, y: e.clientY } : null; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; spread = Math.hypot(a!.x - b!.x, a!.y - b!.y); } };
 				const move = (e: PointerEvent) => {
 					const was = ptrs.get(e.pointerId);
 					if (!was) return;
@@ -185,7 +219,11 @@ export function VoyageView3D(props: VoyageProps) {
 					if (ptrs.size === 1) { view.turn += (e.clientX - was.x) * 0.006; view.lift = Math.min(1.2, Math.max(0.04, view.lift + (e.clientY - was.y) * 0.004)); }
 					else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], now = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (spread > 0 && now > 0) view.dist = Math.min(ZOOM.max, Math.max(ZOOM.min, view.dist * (spread / now))); spread = now; }
 				};
-				const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); spread = 0; };
+				const up = (e: PointerEvent) => {
+					ptrs.delete(e.pointerId); spread = 0;
+					if (e.type === "pointerup" && tap && ptrs.size === 0 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8) { const what = picked(e); if (what) latest.current.onDeck?.(what); }
+					tap = null;
+				};
 				const wheel = (e: WheelEvent) => { e.preventDefault(); view.dist = Math.min(ZOOM.max, Math.max(ZOOM.min, view.dist * Math.exp(Math.sign(e.deltaY) * 0.12))); };
 				canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
 				canvas.addEventListener("wheel", wheel, { passive: false });

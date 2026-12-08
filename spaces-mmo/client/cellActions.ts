@@ -250,6 +250,9 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Mitfahren nach ${r.island} · ${o.fare ?? 1} ${o.fare === 1 ? "Münze" : "Münzen"}`, line: `einschiffen ${r.island}` });
 				// working the passage instead of paying it (passage.ts, docs/schiff-plan-2026-12-07.en.md step 3)
 				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Anheuern nach ${r.island} · eine Aufgabe an Bord`, line: `anheuern ${r.island}` });
+				// an order of the board for this island (the one the ship does not go to from here): delivered to its harbour master (step 3b)
+				const order = self?.shipOrder;
+				if (order && !(o.routes ?? []).some((r) => r.island === order.island)) entries.push({ label: `Auftrag abliefern: ${order.count} × ${order.name}`, line: "tafel" });
 			}
 			continue;
 		}

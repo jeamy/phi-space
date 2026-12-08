@@ -14,6 +14,7 @@ import { loanTick, shopPrice } from "../server/engine/commands/shop.ts";
 import { buildSweep } from "../server/engine/commands/build.ts";
 import { chainsOf, chainTick, coversOf, flameOf, fogTick, isLit, roomsAround } from "../server/engine/fire.ts";
 import { showTick } from "../server/engine/commands/festival.ts";
+import { boardAt } from "../server/engine/commands/passage.ts";
 import { alongWay, baysOf, berth, linerOf, nextStop, seaWays, SHIP_LENGTH, lane, shipComes, shipPlace, shipState, timetable } from "../server/engine/liner.ts";
 
 const w = await loadWorld();
@@ -601,6 +602,69 @@ test("working the passage: anheuern without the fare, the tasks aboard and the g
 		await does(p, `anheuern ${t.stops[(i4 + 1) % n]!.island}`, /angeheuert/);
 		await landAt();
 		assert.equal(await coins(), 1, "the fare taken after all");
+	} finally { await srv.close(); }
+});
+
+test("the board aboard: orders of the harbour masters by the loop, one at a time, delivered at the landing or in the island's bay, the pay and a deed; given back", { timeout: 240_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Ladegast", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const n = t.stops.length;
+		const startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const coins = async () => s.count({ type: "Item", fields: { location: me, proto: w.currency } });
+		const landAt = async () => { const a = (await read()).aboard!; await at(a.arriveWorldMs + 1000); await does(p, "ausschiffen", /kommst in .* an/); return eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed"); };
+		// a loop from `k` on whose board has an order for the island after stop `i`: its time in the bay of `i`, the order's number
+		const loopFor = (i: number, k: number) => { for (;; k++) { const m = k * t.cycleMs + startOf(i) + 60_000, j = boardAt(w, t, m).findIndex((o) => o.island === t.stops[(i + 1) % n]!.island); if (j >= 0) return { m, j, o: boardAt(w, t, m)[j]! }; } };
+		const room0 = (await read()).room, i0 = t.stops.findIndex((x) => x.room === room0);
+		// 1. aboard: the board, a number not on it, an order taken, a second refused
+		const l1 = loopFor(i0, 10);
+		await at(l1.m);
+		await give(s, me, w.currency, w.liner!.fare);
+		await does(p, `einschiffen ${l1.o.island}`, /Das Schiff legt ab/);
+		const list = await does(p, "tafel", /Aufträge der Hafenmeister/);
+		for (const o of boardAt(w, t, l1.m)) assert.ok(list.includes(`${o.island} sucht ${o.count} ×`), list);
+		assert.match(await does(p, "tafel 9", /An der Tafel hängen/), /sucht/);
+		assert.match(await does(p, `tafel ${l1.j + 1}`, /nimmst den Auftrag/), new RegExp(`${l1.o.count} × .* nach ${l1.o.island} für ${l1.o.pay} Münzen`));
+		assert.deepEqual((await read()).shipOrder, l1.o);
+		await p.until((f) => f.t === "char" && f.c.charId === me && f.c.shipOrder?.island === l1.o.island, 10_000);
+		assert.match(await does(p, "tafel 1", /schon einen Auftrag/), /tafel ab/);
+		// 2. landing without all of it: the order stays; on land in the bay `tafel` delivers once it is all there
+		await give(s, me, l1.o.proto, l1.o.count - 1);
+		await landAt();
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), /fehlen dir noch 1 ×/);
+		assert.deepEqual((await read()).shipOrder, l1.o);
+		assert.match(await does(p, "tafel", /fehlen dir noch/), /wartet darauf/);
+		await give(s, me, l1.o.proto);
+		assert.match(await does(p, "tafel", /Hafenmeister von/), new RegExp(`zahlt dir ${l1.o.pay} Münzen`));
+		assert.equal((await read()).shipOrder, undefined);
+		assert.equal(await coins(), l1.o.pay);
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: l1.o.proto } }), 0);
+		assert.equal(await s.count({ type: "Deed", fields: { kind: "schiff" } }), 1, "a deed for the reputation");
+		assert.match(await does(p, "tafel", /hängt an Bord/), /Tafel/);
+		// 3. the next order delivered with the landing itself, its pay in the bag before the fare of a crew member is asked
+		const room1 = (await read()).room, i1 = t.stops.findIndex((x) => x.room === room1), l2 = loopFor(i1, Math.floor(l1.m / t.cycleMs) + 1);
+		await at(l2.m);
+		await does(p, `anheuern ${l2.o.island}`, /angeheuert/);
+		await does(p, `tafel ${l2.j + 1}`, /nimmst den Auftrag/);
+		await give(s, me, l2.o.proto, l2.o.count);
+		const before = await coins();
+		await landAt();
+		await eventually(async () => (await coins()) === before + l2.o.pay - w.liner!.fare || undefined, 10_000, "delivered and the fare taken");
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), new RegExp(`Hafenmeister von ${l2.o.island} nimmt`));
+		assert.equal(await s.count({ type: "ShipDebt", fields: { charId: me } }), 0);
+		// 4. given back
+		const room2 = (await read()).room, i2 = t.stops.findIndex((x) => x.room === room2), l3 = loopFor(i2, Math.floor(l2.m / t.cycleMs) + 1);
+		await at(l3.m);
+		await does(p, `anheuern ${l3.o.island}`, /angeheuert/);
+		await does(p, "tafel 1", /nimmst den Auftrag/);
+		assert.match(await does(p, "tafel ab", /gibst den Auftrag zurück/), /Münzen/);
+		assert.equal((await read()).shipOrder, undefined);
+		assert.match(await does(p, "tafel ab", /keinen Auftrag/), /Tafel/);
 	} finally { await srv.close(); }
 });
 

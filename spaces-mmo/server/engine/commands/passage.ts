@@ -4,7 +4,7 @@
 // step 3) a figure can work: a crew member (`anheuern`) owes its tasks for the passage, and any figure aboard scrubs the
 // deck, splices rope or keeps the lookout, and buys from the galley.
 import { NO_WAIT, FOREVER, type SpaceLike } from "phi-spaces";
-import { fieldsOf, type CharacterFields, type PassageFields, type IntentFields, type ShipDebtFields } from "../../model.ts";
+import { fieldsOf, type CharacterFields, type PassageFields, type IntentFields, type ShipDebtFields, type ShipOrder } from "../../model.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, msg, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { handOff } from "../handover.ts";
@@ -13,7 +13,7 @@ import { worldNowOf } from "../clock.ts";
 import { releaseSpot } from "../occupancy.ts";
 import { dropOffers, placeIn, relocate } from "./default.ts";
 import { countTrip } from "../travel.ts";
-import { linerOf, nextStop } from "../liner.ts";
+import { linerOf, nextStop, type Timetable } from "../liner.ts";
 import { randomBytes, randomInt, timeNow } from "../source.ts";
 import { wake, wokeText } from "./sleep.ts";
 import { giveBack, rested, tire } from "./build.ts";
@@ -48,7 +48,7 @@ export async function shipDebt(c: CommandCtx): Promise<number> {
 
 /** What an aboard figure may do: look around, talk, read, eat, fish over the rail, sleep in a bunk (docs/schiff-plan-2026-12-07.en.md
  *  step 1); the rest waits for the landing. */
-const ABOARD = new Set(["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe", "schrubbe", "spleiße", "ausguck", "kombüse"]);
+const ABOARD = new Set(["look", "inventory", "who", "time", "reputation", "help", "fahrplan", "ausschiffen", "say", "emote", "epoche", "wetter", "iss", "wirf", "schlafe", "schrubbe", "spleiße", "ausguck", "kombüse", "tafel"]);
 export const mayAboard = (key: string) => ABOARD.has(key);
 /** Whom what the actor does is told to: the room, or aboard the actor alone (it stands in the bay it boarded in, hidden there). */
 export const doneTo = (c: Pick<CommandCtx, "actor">) => (c.actor.aboard ? c.actor.charId : "*");
@@ -91,6 +91,8 @@ const ausschiffen: Command = {
 		// asleep in a bunk: the landing wakes it (sleep.ts); the rested works go along to another region (handover.ts FIGURE_STATES)
 		const woke = await wake(c.space, c.txn, c.actor.charId);
 		if (woke) await msg(c, c.actor.charId, "info", wokeText(woke));
+		// an order of the board for this island goes to its harbour master (step 3b), so its pay may meet the fare below
+		if (c.actor.shipOrder?.island === a.island) await deliver(c, c.actor.shipOrder, false);
 		// a crew member with tasks owed pays the fare after all, or owes it (step 3)
 		if (a.crew && a.crew.owed > 0) await unworked(c);
 		// the figure is free again: no longer aboard, the passage entry gone, then to the bay (across regions by the handover)
@@ -212,7 +214,76 @@ const kombuese: Command = {
 	},
 };
 
-export const PASSAGE_COMMANDS: Command[] = [ausschiffen, schrubbe, spleisse, ausguck, kombuese];
+const coinsText = (n: number) => `${n} ${n === 1 ? "Münze" : "Münzen"}`;
+const protoName = (c: CommandCtx, k: string) => c.world.prototypes.find((p) => p.key === k)?.name ?? k;
+const orderText = (c: CommandCtx, o: ShipOrder) => `${o.count} × ${protoName(c, o.proto)} nach ${o.island} für ${coinsText(o.pay)}`;
+
+/** The board of the loop the ship sails at `now`: `orders` orders, the wants and the islands of the loop each taken in
+ *  turn, so every loop shows others and every region reads the same board from the world time alone. */
+export function boardAt(w: CommandCtx["world"], t: Timetable, now: number): ShipOrder[] {
+	const b = w.liner?.board;
+	if (!b?.wants.length) return [];
+	const base = Math.floor(now / t.cycleMs) * b.orders;
+	return Array.from({ length: Math.min(b.orders, t.stops.length) }, (_, i) => {
+		const want = b.wants[(base + i) % b.wants.length]!;
+		return { island: t.stops[(base + i) % t.stops.length]!.island, proto: want.proto, name: w.prototypes.find((p) => p.key === want.proto)?.name ?? want.proto, count: want.count, pay: want.pay };
+	});
+}
+
+/** Writes the figure's order (or takes it away). */
+async function setOrder(c: CommandCtx, o: ShipOrder | null): Promise<void> {
+	const e = await c.space.take({ type: "Character", fields: { charId: c.actor.charId } }, 5_000, { txn: c.txn });
+	if (!e) throw new CommandError("Deine Figur ist gerade nicht greifbar; bitte noch einmal.");
+	const { shipOrder: _was, ...ch } = fieldsOf<CharacterFields>(e);
+	await c.space.write({ type: "Character", fields: (o ? { ...ch, shipOrder: o } : ch) as never }, c.txn, FOREVER);
+}
+
+/** The order goes to the harbour master of its island: the things out of the bag, the pay and a deed in; without all of
+ *  them it stays (`asked`: the figure asked for it in the bay, so a missing thing is refused). */
+async function deliver(c: CommandCtx, o: ShipOrder, asked: boolean): Promise<void> {
+	const have = (await inventory(c)).filter((i) => i.f.proto === o.proto);
+	if (have.length < o.count) {
+		const text = `Für deinen Auftrag fehlen dir noch ${o.count - have.length} × ${protoName(c, o.proto)}; der Hafenmeister von ${o.island} wartet darauf.`;
+		if (asked) throw new CommandError(text);
+		return msg(c, c.actor.charId, "info", text);
+	}
+	for (const it of have.slice(0, o.count)) await consume(c, it.f, c.actor.charId);
+	await giveBack(c, [{ proto: c.world.currency, count: o.pay }]);
+	await setOrder(c, null);
+	await creditDeed(c, "schiff");
+	await msg(c, c.actor.charId, "info", `Der Hafenmeister von ${o.island} nimmt ${o.count} × ${protoName(c, o.proto)} ab und zahlt dir ${coinsText(o.pay)}.`);
+}
+
+const tafel: Command = {
+	key: "tafel", aliases: ["schiffstafel", "noticeboard"],
+	help: "tafel – an Bord des großen Schiffs: die Aufträge der Hafenmeister; „tafel <nummer>“ nimmt einen an, „tafel ab“ gibt ihn zurück. Du lieferst bei der Landung auf der Insel ab oder mit „tafel“ in ihrer Bucht",
+	async func(c, arg) {
+		const word = arg.trim().toLowerCase(), mine = c.actor.shipOrder, t = linerOf(c.world);
+		if (/^(ab|weg|zurück|zurueck|lass|drop)(\s|$)/.test(word)) {
+			if (!mine) throw new CommandError("Du hast keinen Auftrag von der Tafel.");
+			await setOrder(c, null);
+			return msg(c, c.actor.charId, "info", `Du gibst den Auftrag zurück: ${orderText(c, mine)}.`);
+		}
+		if (!c.actor.aboard) {
+			// on land: in the bay of its island the order is delivered; elsewhere the figure is told what it carries
+			const bay = t?.stops.find((s) => s.room === c.actor.room);
+			if (mine && bay?.island === mine.island) return deliver(c, mine, true);
+			if (mine) return msg(c, c.actor.charId, "info", `Dein Auftrag: ${orderText(c, mine)}. Du lieferst bei der Landung auf ${mine.island} ab oder mit „tafel“ in der Bucht dort.`);
+			throw new CommandError("Die Tafel mit den Aufträgen hängt an Bord des großen Schiffs.");
+		}
+		if (!t || !c.world.liner?.board) throw new CommandError("Auf diesem Schiff hängt keine Tafel.");
+		const board = boardAt(c.world, t, await worldNowOf(c.space, c.txn));
+		const list = board.map((o, i) => `${i + 1}. ${o.island} sucht ${o.count} × ${protoName(c, o.proto)} für ${coinsText(o.pay)}`).join("; ");
+		if (!word) return msg(c, c.actor.charId, "info", `An der Tafel hängen die Aufträge der Hafenmeister: ${list}.${mine ? ` Dein Auftrag: ${orderText(c, mine)} („tafel ab“ gibt ihn zurück).` : " „tafel 1“ nimmt einen an."}`);
+		const n = /^\d+$/.test(word) ? Number(word) : NaN, o = board[n - 1];
+		if (!o) throw new NotUnderstood(`An der Tafel hängen: ${list}.`);
+		if (mine) throw new CommandError(`Du hast schon einen Auftrag: ${orderText(c, mine)}. „tafel ab“ gibt ihn zurück.`);
+		await setOrder(c, o);
+		await msg(c, c.actor.charId, "info", `Du nimmst den Auftrag: ${orderText(c, o)}. Du lieferst bei der Landung auf ${o.island} ab oder mit „tafel“ in der Bucht dort.`);
+	},
+};
+
+export const PASSAGE_COMMANDS: Command[] = [ausschiffen, schrubbe, spleisse, ausguck, kombuese, tafel];
 
 /** The landings whose time has come, as intents of the figures (in the job of the garden). How many were sent. */
 export async function passageTick(space: SpaceLike, _leaseMs: number): Promise<number> {

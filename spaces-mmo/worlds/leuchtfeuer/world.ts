@@ -317,7 +317,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 57,
+	version: 58,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -829,10 +829,12 @@ export const world: WorldDef = {
 	cart: { road: "strasse", proto: "karren", capacity: 20, hopWorldMs: 3600_000,
 		route: { epoch: 2, stone: "stein", stonePer: 2, woodProto: "treibholz", wood: 2, workPer: 4, minWork: 3, voteWorldMs: 2 * 24 * 3600_000, siteWorldMs: 14 * 24 * 3600_000, keepWorldMs: 45 * 24 * 3600_000, keepSetting: "keep.lager", repair: [{ proto: "stein", count: 2 }], points: 2 } },
 	// the large ship (docs/schiff-plan-2026-12-07.en.md): its fare, its stay in a bay, its speed; a crew member owes
-	// `crew.tasks` tasks a passage (anheuern), the lookout's draws, the galley's food and the price of cooking a fish
+	// `crew.tasks` tasks a passage (anheuern), the lookout's draws, the galley's food and the price of cooking a fish, the board's orders
 	liner: { fare: 3, stayWorldMs: 20 * 60_000, unitWorldMs: 12 * 60_000, crew: { tasks: 1, rope: "tangseil" },
 		lookout: [{ proto: null, weight: 12 }, { proto: "treibholz", weight: 5 }, { proto: "bernstein", weight: 1 }],
-		galley: { sells: [{ proto: "zwieback", price: 1 }, { proto: "fischsuppe", price: 2 }], cook: { from: "fisch", to: "fischsuppe", price: 1 } } },
+		galley: { sells: [{ proto: "zwieback", price: 1 }, { proto: "fischsuppe", price: 2 }], cook: { from: "fisch", to: "fischsuppe", price: 1 } },
+		// the board aboard (step 3b): three orders a loop, what the harbour masters want, paid about half again the store's price
+		board: { orders: 3, wants: [{ proto: "treibholz", count: 4, pay: 12 }, { proto: "tangseil", count: 2, pay: 9 }, { proto: "raeucherfisch", count: 2, pay: 12 }, { proto: "ziegel", count: 4, pay: 18 }, { proto: "wolle", count: 3, pay: 14 }, { proto: "brot", count: 3, pay: 14 }, { proto: "kerze", count: 2, pay: 20 }, { proto: "bohle", count: 2, pay: 15 }, { proto: "glas", count: 2, pay: 15 }] } },
 	rail: { plan: "bahnhof", fare: 1, everyWorldMs: 20 * 60_000, freight: { capacity: 20, keepWorldMs: 7 * 24 * 3600_000 } },
 	wind: { stepMs: 6 * 3600_000, names: ["Flaute", "Eine leichte Brise", "Frischer Wind", "Sturm"], mill: [0.5, 1, 1.5, 2] },
 	festival: { regatta: "steg", plan: "park", showWorldMs: 2 * 24 * 3600_000, restWorldMs: 7 * 24 * 3600_000, prize: 10, careWorldMs: 24 * 3600_000, tendedWorldMs: 7 * 24 * 3600_000 },

@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 57,
+	"version": 58,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -17061,6 +17061,56 @@
 				"to": "fischsuppe",
 				"price": 1
 			}
+		},
+		"board": {
+			"orders": 3,
+			"wants": [
+				{
+					"proto": "treibholz",
+					"count": 4,
+					"pay": 12
+				},
+				{
+					"proto": "tangseil",
+					"count": 2,
+					"pay": 9
+				},
+				{
+					"proto": "raeucherfisch",
+					"count": 2,
+					"pay": 12
+				},
+				{
+					"proto": "ziegel",
+					"count": 4,
+					"pay": 18
+				},
+				{
+					"proto": "wolle",
+					"count": 3,
+					"pay": 14
+				},
+				{
+					"proto": "brot",
+					"count": 3,
+					"pay": 14
+				},
+				{
+					"proto": "kerze",
+					"count": 2,
+					"pay": 20
+				},
+				{
+					"proto": "bohle",
+					"count": 2,
+					"pay": 15
+				},
+				{
+					"proto": "glas",
+					"count": 2,
+					"pay": 15
+				}
+			]
 		}
 	},
 	"rail": {

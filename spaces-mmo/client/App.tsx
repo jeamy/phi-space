@@ -1325,6 +1325,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			{besideShip && <span className="aboard-beside">{tr(besideShip.side)}: {tr(besideShip.island)}</span>}
 			{/* a crew member sees the tasks it still owes (step 3) */}
 			{aboard.crew && aboard.crew.owed > 0 && <span className="aboard-beside">{tr(`Heuer: noch ${aboard.crew.owed === 1 ? "eine Aufgabe" : `${aboard.crew.owed} Aufgaben`}`)}</span>}
+			{/* the order taken from the board (step 3b) */}
+			{self?.shipOrder && <span className="aboard-beside">{tr("Auftrag")}: {self.shipOrder.count} × {tr(self.shipOrder.name)} → {tr(self.shipOrder.island)} · {tr(`${self.shipOrder.pay} Münzen`)}</span>}
 			{/* what one can do aboard with what one carries: eat, fish over the rail, sleep in a bunk */}
 			{aboardFood && <button className="aboard-leave" onClick={() => send(`iss ${aboardFood}`)}>{tr("Essen")}: {tr(aboardFood)}</button>}
 			{aboardNet && <button className="aboard-leave" onClick={() => send("wirf netz")}>{tr("Netz über die Reling")}</button>}
@@ -1332,6 +1334,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			<button className="aboard-leave" onClick={() => send("ausguck")}>{tr("Ausguck")}</button>
 			<button className="aboard-leave" onClick={() => send("schrubbe")}>{tr("Deck schrubben")}</button>
 			<button className="aboard-leave" onClick={() => send("kombüse")}>{tr("Kombüse")}</button>
+			<button className="aboard-leave" onClick={() => send("tafel")}>{tr("Tafel")}</button>
 			<button className="aboard-leave" onClick={() => send("schlafe")}>{tr("In die Koje")}</button>
 			{/* a passenger need not sail to the end: the next stop on the way, with when the ship lies there */}
 			{(() => { const now = shownWorldMs(worldTime.v, worldTime.at, Date.now()), next = liner && aboard.to ? nextStop(liner, now, aboard.from, aboard.to) : null;
@@ -1340,6 +1343,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{/* aboard: the view from the rail in 3D, the world map with the ship on its route in 2D, instead of the bay boarded in */}
 		{aboard && atlas && liner ? (mapMode === "3d"
 			? <VoyageView3D atlas={atlas} atlasState={atlasState} tiles={hello.world.tiles} liner={liner} worldTime={worldTime} me={me} deck={[...chars.values()].filter((c) => c.charId === me || !!c.aboard)}
+				onDeck={(what) => send(what === "cook" ? "kombüse" : "tafel")}
 				onFail={(why) => { setMapMode("2d"); append({ kind: "error", text: `${why} Die 2D-Karte bleibt aktiv.`, from: "", at: Date.now() }); }} />
 			: <div className="map voyage-chart"><Atlas atlas={atlas} state={atlasState} page ship={worldTime ? { t: liner, now: () => shownWorldMs(worldTime.v, worldTime.at, Date.now()) } : null} /></div>
 		) : <MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}

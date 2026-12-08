@@ -626,6 +626,15 @@
 			"help": "kombüse – an Bord des großen Schiffs: was der Smutje verkauft; „kombüse <ding>“ kauft es, „kombüse koche“ kocht einen Fisch aus deiner Tasche zur Fischsuppe"
 		},
 		{
+			"module": "passage",
+			"key": "tafel",
+			"aliases": [
+				"schiffstafel",
+				"noticeboard"
+			],
+			"help": "tafel – an Bord des großen Schiffs: die Aufträge der Hafenmeister; „tafel <nummer>“ nimmt einen an, „tafel ab“ gibt ihn zurück. Du lieferst bei der Landung auf der Insel ab oder mit „tafel“ in ihrer Bucht"
+		},
+		{
 			"module": "garden",
 			"key": "beet",
 			"aliases": [
