@@ -1821,7 +1821,9 @@ fn on_the_water() {
 	run(&mut w, &a, "segle graue insel", rest);
 	// the large ship; aboard (docs/schiff-plan-2026-12-07.en.md steps 1 to 3): a meal, rope and a fish for the galley, coins
 	for (p, k) in [("bratwurst", 1), ("tangseil", 1), ("fisch", 1), ("muenze", 4)] { give(&mut w, &a, p, k); }
-	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels"), (&a, "anheuern möwenfels"), (&a, "schrubbe"), (&a, "kombüse")] { run(&mut w, who, line, 0.0); }
+	// what the harbour masters want (step 3b): enough for any order of the board
+	for (p, k) in [("treibholz", 4), ("tangseil", 2), ("raeucherfisch", 2), ("ziegel", 4), ("wolle", 3), ("brot", 3), ("kerze", 2), ("bohle", 2), ("glas", 2)] { give(&mut w, &a, p, k); }
+	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels"), (&a, "anheuern möwenfels"), (&a, "schrubbe"), (&a, "kombüse"), (&a, "tafel"), (&a, "tafel ab")] { run(&mut w, who, line, 0.0); }
 	stand(&mut w, 1, "graue-bucht", 10.0, 8.0);
 	let mut boarded = false;
 	for _ in 0..60 {
@@ -1832,10 +1834,24 @@ fn on_the_water() {
 		run(&mut w, &a, "look", 25.0 * 60_000.0);
 	}
 	assert!(boarded, "the ship never lay in the bay");
+	// the board (step 3b): the list, a number not on it, one taken, a second refused, given back
+	for line in ["tafel", "tafel 9", "tafel eins", "tafel 1", "tafel 2", "tafel", "tafel ab", "tafel ab"] { run(&mut w, &a, line, 0.0); }
 	for line in ["look", "schaufle", "west", "say ahoi an deck", "emote winkt", "iss bratwurst", "kombüse", "kombüse zwieback", "kombüse koche", "kombüse rum", "schrubbe", "spleiße"] { run(&mut w, &a, line, 0.0); }
 	for line in ["spleiße", "ausguck", "wirf netz", "ausguck", "spleiße"] { run(&mut w, &a, line, rest); }
 	for line in ["schlafe", "schlafe", "look", "schlafe"] { run(&mut w, &a, line, 0.0); }
 	for line in ["fahrplan", "ausschiffen", "ausschiffen nächster"] { run(&mut w, &a, line, 0.0); }
+	// the order for the island it now lands on, if the board has one, kept for the landing (delivered with it); the others
+	// taken and given back
+	let me = |w: &mut Walk| w.peek(obj! { "type" => "Character", "fields" => obj! { "charId" => a.as_str() } }).and_then(|e| e.get("fields").cloned()).unwrap_or(Json::Null);
+	let lands = me(&mut w).get("aboard").and_then(|x| x.get("island")).and_then(Json::as_str).map(str::to_owned);
+	let mut kept = false;
+	for i in 1..=3 {
+		run(&mut w, &a, &format!("tafel {i}"), 0.0);
+		let island = me(&mut w).get("shipOrder").and_then(|o| o.get("island")).and_then(Json::as_str).map(str::to_owned);
+		if island.is_some() && island == lands { kept = true; break; }
+		run(&mut w, &a, "tafel ab", 0.0);
+	}
+	eprintln!("lands on {lands:?}, an order kept for it: {kept}");
 	let mut landed = false;
 	for _ in 0..60 {
 		run(&mut w, &b, "look", 25.0 * 60_000.0);
@@ -1844,7 +1860,9 @@ fn on_the_water() {
 		if w.where_is(&a).0 != "graue-bucht" { landed = true; break; }
 	}
 	assert!(landed, "never landed");
-	for line in ["ausschiffen", "fahrplan", "inventory"] { run(&mut w, &a, line, 0.0); }
+	// the order kept for this island went to its harbour master with the landing
+	if kept { assert!(me(&mut w).get("shipOrder").is_none(), "the order was not delivered"); }
+	for line in ["ausschiffen", "fahrplan", "inventory", "tafel", "tafel ab"] { run(&mut w, &a, line, 0.0); }
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 20, "{said:?}");
 }
 
