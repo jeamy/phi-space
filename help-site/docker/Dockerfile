@@ -89,6 +89,11 @@ CMD ["npm", "--prefix", "help-site", "test"]
 
 # ---- Stage 4: Hardened Production Image (`production`) for https://spaces.eibrain.org ----
 FROM ${NODE_IMAGE} AS production
+# OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
+# their own CVEs into the image (vuln-scan big 2026-12-10)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
 ENV NODE_ENV=production \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
