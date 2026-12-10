@@ -87,6 +87,12 @@ USER node
 WORKDIR /opt/phi-spaces
 CMD ["npm", "--prefix", "help-site", "test"]
 
+# ---- the core package's node_modules for production: phi-spaces has only devDependencies (esbuild,
+# typescript, pi-codemode, @types/node: build and tests); none is loaded at runtime, and esbuild/tsc are Go
+# binaries with their own CVEs (vuln-scan big 2026-12-10). dev-test keeps the full builder. ----
+FROM builder AS spaces-prod-deps
+RUN npm --prefix spaces prune --omit=dev --no-audit --no-fund && mkdir -p spaces/node_modules
+
 # ---- Stage 4: Hardened Production Image (`production`) for https://spaces.eibrain.org ----
 FROM ${NODE_IMAGE} AS production
 # OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
@@ -107,7 +113,7 @@ WORKDIR /opt/phi-spaces
 
 # Copy production runtime dependencies and built artifacts
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/package.json /opt/phi-spaces/spaces/package-lock.json ./spaces/
-COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/node_modules ./spaces/node_modules
+COPY --from=spaces-prod-deps --chown=node:node /opt/phi-spaces/spaces/node_modules ./spaces/node_modules
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/src ./spaces/src
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/examples ./spaces/examples
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/agent/package.json /opt/phi-spaces/spaces/agent/package-lock.json ./spaces/agent/
