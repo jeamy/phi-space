@@ -611,6 +611,26 @@ transitsieve db6f77a):
   - Otherwise the threshold split is searched again at 9.5 and 9.0, and the highest of them that reaches 85 % is taken
     (the one with the highest rate if none does) before the rest is searched.
   - `evaluate --split threshold` needs no review assent; `sealed` and `reserve` stay behind `--open`.
+- **The threshold split, measured** (905 tasks: 755 curves and 150 controls; evaluator 1e621de14372). INJ1 strict on
+  the 175 eligible trains, 149 needed for 85 %:
+
+  | Method | SDE | INJ1 strict | Clopper-Pearson | Controls with a signal | Control signals |
+  |---|---|---|---|---|---|
+  | kepler-4 | 10 | 142/175, 81.1 % | 74.5–86.6 % | 53/150 | 87 |
+  | kepler-5 | 9.5 | 145/175, 82.9 % | 76.4–88.1 % | 73/150 | 120 |
+  | kepler-6 | 9.0 | 146/175, 83.4 % | 77.1–88.6 % | 101/150 | 209 |
+
+  - None reaches 85 %. At 9.0 the losses are 11 in preprocessing (the same at every threshold), 15 in the search and
+    3 aliases; DR25's own pipeline recovers 155 of the same 175.
+  - **Taken: kepler-5 (9.5), against the letter of the rule** (the highest rate, 9.0). The user decided on
+    2026-12-12 to stay at 9.5 when 9.0 is not sensible: 9.0 gains one train, well inside the interval, and costs
+    28 more controls with a signal (101 instead of 73) and 89 more control signals.
+  - The rule's miss is reported as it is. The largest lever is the 11 preprocessing losses, a new method version on
+    the development split; going below 9.0 is not tried.
+  - The development split runs with kepler-5, two thirds on a second machine of the user's (all its cores) and one
+    third here; that machine reproduced six finished threshold tasks byte for byte (`--replay`, every record
+    "exists") before it started, and its records come back through `put`, digest-checked
+    (`scripts/merge-records.py`).
 
 ### T7. Arm A and arm B (`arms/`)
 
