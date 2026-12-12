@@ -463,7 +463,7 @@ The proposed learning mechanism lives in `transitsieve`.
 - A table vote records a hypothesis; an independent measurement or adjudicated reference supplies the outcome.
 
 ```mermaid
-flowchart LR
+flowchart TD
     ACT["Active method version"] --> RUN["Task runs<br/>pinned to it"]
     RUN --> CASES["Development cases:<br/>misses, false alarms,<br/>verified outcomes"]
     CASES --> PROP["Proposed change<br/>(FORUM critiques)"]
@@ -656,7 +656,7 @@ Proposed sampling fractions, fixed before the download, recorded with the method
 
 ```mermaid
 pie showData
-    title Proposed Phase 1 sampling fractions (%)
+    title Proposed Phase 1 sampling fractions (%, slice labels rounded)
     "INJ1 on-target injections" : 25
     "Confirmed planets" : 5
     "INJ2 off-target events" : 5
