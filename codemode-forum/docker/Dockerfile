@@ -44,8 +44,19 @@ USER node
 WORKDIR /opt/phi-spaces
 CMD ["npm", "--prefix", "codemode-forum", "test"]
 
+# ---- the core package's node_modules for production: phi-spaces has only devDependencies (esbuild,
+# typescript, pi-codemode, @types/node: build and tests); none is loaded at runtime, and esbuild/tsc are Go
+# binaries with their own CVEs (vuln-scan big 2026-12-10). dev-test keeps the full builder. ----
+FROM builder AS spaces-prod-deps
+RUN npm --prefix spaces prune --omit=dev --no-audit --no-fund && mkdir -p spaces/node_modules
+
 # ---- Stage 4: production (`production`): every role; the command picks one ----
 FROM ${NODE_IMAGE} AS production
+# OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
+# their own CVEs into the image (vuln-scan big 2026-12-10)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
 # the sources process reads repositories with git (objects of a commit, never a working tree). The repositories are
 # mounted read-only and belong to another user, which git refuses by default: they are declared safe here, where
 # nothing is ever executed from them.
@@ -58,7 +69,7 @@ ENV NODE_ENV=production \
     FORUM_SQLITE=/data/forum-space.sqlite
 WORKDIR /opt/phi-spaces
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/package.json /opt/phi-spaces/spaces/package-lock.json ./spaces/
-COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/node_modules ./spaces/node_modules
+COPY --from=spaces-prod-deps --chown=node:node /opt/phi-spaces/spaces/node_modules ./spaces/node_modules
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/src ./spaces/src
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/agent/package.json /opt/phi-spaces/spaces/agent/package-lock.json ./spaces/agent/
 COPY --from=builder --chown=node:node /opt/phi-spaces/spaces/agent/node_modules ./spaces/agent/node_modules
@@ -112,6 +123,11 @@ RUN npm ci --ignore-scripts --no-audit --no-fund \
     && chmod -R a+rX,go-w /pyodide
 
 FROM ${NODE_IMAGE} AS python
+# OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
+# their own CVEs into the image (vuln-scan big 2026-12-10)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
 ENV NODE_ENV=production
 WORKDIR /opt/forum-python
 COPY --from=python-deps /pyodide ./pyodide
@@ -126,6 +142,11 @@ CMD ["node", "--no-warnings", "--experimental-strip-types", "python-worker.ts"]
 # From the bare Node image (no Node is used): an SSH client and the script, nothing of the forum. It runs as the
 # container's root, which under rootless Docker is the account Docker runs as; the key in /keys must be that account's.
 FROM ${NODE_IMAGE} AS link
+# OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
+# their own CVEs into the image (vuln-scan big 2026-12-10)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client && rm -rf /var/lib/apt/lists/*
 COPY --chmod=755 codemode-forum/docker/link.sh /usr/local/bin/forum-link
 ENTRYPOINT ["/usr/local/bin/forum-link"]

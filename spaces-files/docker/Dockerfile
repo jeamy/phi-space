@@ -15,6 +15,11 @@ WORKDIR /opt/phi-spaces/spaces-files/rust
 RUN cargo build --release --locked -p files-space
 
 FROM ${NODE_IMAGE} AS production
+# OS updates; npm/corepack/yarn are not needed at runtime (every role starts with node), they only bring
+# their own CVEs into the image (vuln-scan big 2026-12-10)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm
 ENV NODE_ENV=production \
     FILES_DATA_DIR=/srv/files/data FILES_STATE_DIR=/srv/files/state FILES_BLOB_DIR=/srv/files/blobs \
     FILES_SPACE_SERVER=/usr/local/bin/files-space
