@@ -631,6 +631,26 @@ transitsieve db6f77a):
     third here; that machine reproduced six finished threshold tasks byte for byte (`--replay`, every record
     "exists") before it started, and its records come back through `put`, digest-checked
     (`scripts/merge-records.py`).
+  - Done on 2026-12-13: the second machine ran until it was stopped, and this machine's GPU (`analyse --backend cuda`)
+    ran the rest. Every merge wrote only new keys or found the same payload (`exists`), with no conflict.
+- **The development split, measured** (2,697 tasks: 2,248 curves and 449 controls; kepler-5, evaluator
+  6bc46423f52a):
+
+  | Measure | Result | Clopper-Pearson |
+  |---|---|---|
+  | INJ1 strict | 449/514, 87.4 % | 84.2–90.1 % |
+  | INJ2 strict | 99/119, 83.2 % | 75.2–89.4 % |
+  | INJ3 strict | 122/236, 51.7 % (90 aliases) | 45.1–58.2 % |
+  | Catalogue trains strict | 183/217 (5 aliases) | |
+  | DR25's pipeline, the same INJ1 trains | 464/514, 90.3 % | 87.4–92.7 % |
+  | Controls with a signal | 229/449 (424 signals) | |
+
+  - INJ1's losses: 12 in preprocessing, 48 in the search, 5 aliases.
+  - Signals: 3,505 on 2,248 curves, 2,447 of them matched to no train.
+  - Half the controls carry a signal (51 %, against 49 % on the threshold split). The false-alarm rate is the open
+    question before arms A and B.
+  - An operator's page of the open splits (`transitsieve report`) shows each signal's plot sheet. It goes to no one
+    else, never shows the sealed or reserve split, and writes nothing to the records.
 
 ### T7. Arm A and arm B (`arms/`)
 
