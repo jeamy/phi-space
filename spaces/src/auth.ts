@@ -74,6 +74,8 @@ export function verifySignature(rec: Pick<PeerKeyRec, "algorithm" | "publicKey">
 /** What a client holds: a key id and a way to sign (the private key may live in a keystore). */
 export type Signer = { keyId: string; algorithm: Algorithm; /** base64 public key: needed to enroll it */ publicKey?: string; sign(data: Uint8Array): Promise<Uint8Array> | Uint8Array };
 /** A fresh key pair in this process (tests, desktop tools). The public half goes to the control space. */
+/** A detached signature in the form the signed envelopes carry (base64). */
+export const signatureOf = async (signer: Signer, message: Uint8Array): Promise<string> => Buffer.from(await signer.sign(message)).toString("base64");
 export function generateKey(algorithm: Algorithm, keyId: string): { signer: Signer; publicKey: string } {
 	if (algorithm === "ed25519") {
 		const { publicKey, privateKey } = generateKeyPairSync("ed25519");

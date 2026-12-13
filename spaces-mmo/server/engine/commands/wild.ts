@@ -13,6 +13,7 @@
 //   the guards: fed, the geese keep hares and foxes from their room, a dog hares, deer and foxes, a cat the mice.
 // - Gulls (step 7) come by day to the rack of a smokehouse (its chest) for fish; a net laid on it keeps them off.
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
+import { claimedIn } from "../occupancy.ts";
 import { fieldsOf, type AnimalFields, type BedFields, type BedPlant, type BuildingFields, type FieldFields, type ItemFields } from "../../model.ts";
 import { decayNowOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
@@ -25,6 +26,7 @@ import { atCell, distTo, planOf, putBack, takeNear, type Rect } from "./build.ts
 import { cropOf, fieldName, harvestOf } from "./field.ts";
 import { bedHere, bedName, growFactor, mayTend, nextDue, protoName, sortOf, writeBed } from "./garden.ts";
 import { random, randomBytes, timeNow } from "../source.ts";
+import { BESIDE } from "../../../shared/rules.ts";
 
 const night = (worldMs: number) => { const h = calendar(worldMs).hour; return h >= 20 || h < 6; };
 /** Cells between two rectangles (0: touching or overlapping), as one walks: diagonal steps count one. */
@@ -262,7 +264,7 @@ export async function wildTick(space: SpaceLike, w: WorldDef, leaseMs: number, r
 		if (rnd() >= (k.chance[Math.min(3, fog)] ?? 0) * (isNight ? k.nightFactor : (k.dayFactor ?? 1))) continue;
 		const target = pick(await targets(space, w, k, room, s), rnd);
 		if (!target) continue;
-		const covered = new Set((await space.readAll({ type: "Plot", fields: { room } })).map((e) => `${e.fields.x},${e.fields.y}`));
+		const covered = new Set((await claimedIn(space, room)).keys());
 		const at = beside(w, room, target.r, covered, rnd);
 		if (!at) continue;
 		const a: AnimalFields = { animalId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, ...(k.key === "hase" ? { bedId: target.id } : { target: target.id }), eatsAtWorldMs: now + k.eatAfterWorldMs, at: now };
@@ -319,7 +321,7 @@ const zaeune: Command = {
 	help: "zäune – einen Zaun um ein Beet (2 Treibholz, 1 Tangseil), einen Acker oder einen Hühnerstall neben dir setzen: Hasen, Rehe und Füchse kommen nicht mehr hinein",
 	async func(c) {
 		const wd = wild(c), room = { room: c.actor.room };
-		const near = <F extends Rect>(xs: F[]) => xs.filter((x) => distTo(c.actor, x) <= 1 && atCell(c, x));
+		const near = <F extends Rect>(xs: F[]) => xs.filter((x) => distTo(c.actor, x) <= BESIDE && atCell(c, x));
 		const beds = near((await c.space.readAll({ type: "Bed", fields: room })).map((e) => fieldsOf<BedFields>(e))).filter((b) => mayTend(c, b));
 		if (beds.length) {
 			const b = await bedHere(c, { may: (x) => mayTend(c, x), reach: 1 });
@@ -330,7 +332,7 @@ const zaeune: Command = {
 		}
 		const mineField = (f: FieldFields) => f.accountId === c.account?.accountId || !!f.open;
 		if (wd.fieldFence && near((await c.space.readAll({ type: "Field", fields: room })).map((e) => fieldsOf<FieldFields>(e))).some(mineField)) {
-			const r = await takeNear<FieldFields>(c, "Field", "fieldId", 1, mineField);
+			const r = await takeNear<FieldFields>(c, "Field", "fieldId", BESIDE, mineField);
 			if (!("f" in r)) throw new CommandError("Der Acker ist gerade nicht greifbar; bitte noch einmal.");
 			if (r.f.fenced) throw new CommandError(`Um die ${fieldName(r.f)} steht schon ein Zaun.`);
 			await payFence(c, wd.fieldFence, wd.fieldFenceAlt);
@@ -340,7 +342,7 @@ const zaeune: Command = {
 		const houses = wildKinds(wd).find((k) => k.key === "fuchs")?.houses ?? [];
 		const mineCoop = (b: BuildingFields) => b.accountId === c.account?.accountId && houses.includes(b.plan);
 		if (wd.coopFence && near((await c.space.readAll({ type: "Building", fields: room })).map((e) => fieldsOf<BuildingFields>(e))).some(mineCoop)) {
-			const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, mineCoop);
+			const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, mineCoop);
 			if (!("f" in r)) throw new CommandError("Der Stall ist gerade nicht greifbar; bitte noch einmal.");
 			if (r.f.fenced) throw new CommandError("Um den Stall steht schon ein Zaun.");
 			await payFence(c, wd.coopFence, wd.coopFenceAlt);

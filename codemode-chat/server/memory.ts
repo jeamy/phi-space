@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { NO_WAIT, type SpaceLike } from "phi-spaces";
 import type { PathStep } from "./bottask.ts";
 import type { ChanceSeen, TideSeen } from "./toyisland.ts";
+import { cells } from "./grid.ts";
 
 /** One path of the memory, as the judge gets it from the freeze. */
 export type MemoryPath = { memoryId: string; gen: number; author: string; episode: string; goal: string; path: PathStep[]; /** an observation (goal "tide"): what the judge logged of a landing (step 7) or of a day of the chance tide (step 8) */ obs?: TideSeen | ChanceSeen };
@@ -26,15 +27,18 @@ export type Recall =
 	| { found: true; from: PathStep; distance: number; jumps: number; cost: number; steps: PathStep[]; links: Array<[PathStep, PathStep]> }
 	| { found: false; reason: string };
 
-/** "Near": in the same room, at most this many cells apart (Manhattan). */
-export const NEAR = 3;
-/** What a jump from one remembered path to another costs, in cells. */
-export const JUMP_CELLS = 10;
+/** "Near": in the same room, at most this many cells apart (Manhattan; 3 of scale 1). */
+export const NEAR = cells(3);
+/** What a jump from one remembered path to another costs, in cells (10 of scale 1). */
+export const JUMP_CELLS = cells(10);
 /** The most paths a block remembers, and the most a freeze names. */
 export const MAX_MEMORY = 300;
 
 /** The same path gets the same id in a block, so a bot that walks it again adds nothing. */
 export const memoryIdOf = (goal: string, path: PathStep[]): string => createHash("sha256").update(JSON.stringify([goal, path])).digest("hex").slice(0, 20);
+/** The id of an observation (goal "tide"): a landing by its cell and piece (step 7), a day of the chance tide by its
+ *  island and seed (step 8). */
+export const observationIdOf = (o: TideSeen | ChanceSeen): string => "rooms" in o ? memoryIdOf("tide", [["day", 0, 0], [o.island, o.seed, -1]] as never) : memoryIdOf("tide", [[o.room, o.x, o.y], [o.island, o.seed, o.piece]] as never);
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 

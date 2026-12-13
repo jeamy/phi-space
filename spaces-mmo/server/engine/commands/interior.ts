@@ -15,13 +15,16 @@ import { fieldsOf, type BedFields, type BuildingFields, type CharacterFields, ty
 import type { Command } from "../cmdsets.ts";
 import { CommandError, msg, NotUnderstood, toPlayer, type CommandCtx } from "../context.ts";
 import { timeNow } from "../source.ts";
-import { blockedIn, cellKey, freeCellNear, releaseSpot } from "../occupancy.ts";
+import { blockedIn, cellKey, footprint, freeCellNear, releaseSpot, writeFootprint } from "../occupancy.ts";
 import { draftOf } from "../typeclasses.ts";
 import { walkable, type InteriorDef, type WorldDef } from "../world.ts";
 import { decayNowOf, worldNowOf } from "../clock.ts";
 import { describeRoom, dropOffers, placeIn, relocate } from "./default.ts";
 import { ARTICLE, atCell, distTo, planOf } from "./build.ts";
 import { wakeOutside } from "./sleep.ts";
+import { dropRoomLock, writeRoomLock } from "../room-lock.ts";
+import { areaCells, type Area } from "../../../shared/grid.ts";
+import { BESIDE, FREE_CELL_RADIUS, gridScale } from "../../../shared/rules.ts";
 
 export const INTERIOR = "in-";
 export const interiorOf = (buildId: string) => `${INTERIOR}${buildId}`;
@@ -41,13 +44,13 @@ async function frontOf(space: Space, w: WorldDef, b: Pick<BuildingFields, "room"
 	const roomE = (await space.readAll({ type: "Room", fields: { roomId: b.room } }))[0];
 	if (!roomE) return null;
 	const ground = fieldsOf<RoomFields>(roomE).ground, blocked = await blockedIn(space as SpaceLike, w, b.room);
-	const exits = new Set((await space.readAll({ type: "Exit", fields: { location: b.room } })).map((e) => cellKey(e.fields as unknown as { x: number; y: number })));
+	const exits = new Set((await space.readAll({ type: "Exit", fields: { location: b.room } })).flatMap((e) => areaCells(e.fields as unknown as Area).map(cellKey)));
 	const mid = b.x + Math.floor(b.w / 2), rim: Array<{ x: number; y: number }> = [{ x: mid, y: b.y + b.h }];
 	for (let x = b.x - 1; x <= b.x + b.w; x++) rim.push({ x, y: b.y + b.h });
 	for (let y = b.y + b.h - 1; y >= b.y; y--) rim.push({ x: b.x - 1, y }, { x: b.x + b.w, y });
 	for (let x = b.x - 1; x <= b.x + b.w; x++) rim.push({ x, y: b.y - 1 });
 	const free = rim.find((p) => walkable(w, ground, p.x, p.y) && !blocked.has(cellKey(p)) && !exits.has(cellKey(p)));
-	return free ?? freeCellNear(w, ground, { x: mid, y: b.y + b.h }, new Set([...blocked, ...exits]));
+	return free ?? freeCellNear(w, ground, { x: mid, y: b.y + b.h }, new Set([...blocked, ...exits]), FREE_CELL_RADIUS);
 }
 
 /** Writes the inside of `b` once (nothing when its room is there already, or its plan has none). */
@@ -63,13 +66,16 @@ export async function makeInterior(space: Space, txn: string, w: WorldDef, b: Bu
 	const room: RoomFields = { roomId, name: `${plan.name} von ${b.ownerName}`, desc: insideText(plan.name, plan.dative, def), ground: def.ground, spawn: def.spawn,
 		building: { buildId: b.buildId, name: b.name, room: b.room, x: b.x, y: b.y, w: b.w, h: b.h, accountId: b.accountId, ownerName: b.ownerName } };
 	await space.write(draftOf("Room", w.typeclasses, room), txn, FOREVER);
+	await writeRoomLock(space as SpaceLike, txn, roomId);
 	const outside = w.rooms.find((r) => r.roomId === b.room)?.name ?? "draußen";
-	const exit: ExitFields = { exitId: exitIdOf(b.buildId), name: "hinaus", aliases: ["raus", "tür", "tuer", "out"], desc: `Hinaus nach ${outside}.`, location: roomId, destination: b.room, x: def.door.x, y: def.door.y, arrive: front, locks: "", ...(revision ? { arriveGrowthRevision: revision } : {}) };
+	const exit: ExitFields = { exitId: exitIdOf(b.buildId), name: "hinaus", aliases: ["raus", "tür", "tuer", "out"], desc: `Hinaus nach ${outside}.`, location: roomId, destination: b.room, x: def.door.x, y: def.door.y, arrive: front, locks: "", ...(revision ? { arriveGrowthRevision: revision } : {}),
+		// at a finer grid the door is an area like every exit (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 2.2)
+		...(gridScale() > 1 ? { w: gridScale(), h: gridScale() } : {}) };
 	await space.write(draftOf("Exit", w.typeclasses, exit), txn, FOREVER);
 	for (const f of def.furniture) {
 		const s: SceneryFields = { sceneryId: furnishingId(b.buildId, f.kind), room: roomId, x: f.x, y: f.y, w: 1, h: 1, model: f.kind, name: f.name, fixed: true, work: 0, left: 0, yields: [], of: b.buildId, plan: b.plan, owner: b.owner, ...(f.use ? { use: f.use } : {}), desc: f.desc };
 		await space.write({ type: "Scenery", fields: s as never }, txn, FOREVER);
-		await space.write({ type: "Plot", fields: { room: roomId, x: f.x, y: f.y, of: s.sceneryId } as never }, txn, FOREVER, { unique: ["room", "x", "y"] });
+		await writeFootprint(space as SpaceLike, txn, footprint(roomId, s.sceneryId, s));
 	}
 	// a greenhouse's beds: the owner's, no light taken, kept while the building stands (garden.ts goes by `of`)
 	const beds = def.beds ?? [];
@@ -78,7 +84,7 @@ export async function makeInterior(space: Space, txn: string, w: WorldDef, b: Bu
 		const bed: BedFields = { ...(d.kind ? { kind: d.kind } : {}), of: b.buildId, bedId: bedIdOf(b.buildId, i), room: roomId, x: d.x, y: d.y, w: d.w, h: d.h, owner: b.owner, ownerName: b.ownerName, accountId: b.accountId, beaconId: "", points: 0,
 			sponsors: [], plants: [], wateredWorldMs: now, weedy: false, dueWorldMs: FOREVER, untilWorldMs: FOREVER, at: now };
 		await space.write({ type: "Bed", fields: bed as never }, txn, FOREVER);
-		for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) await space.write({ type: "Plot", fields: { room: roomId, x, y, of: bed.bedId } as never }, txn, FOREVER, { unique: ["room", "x", "y"] });
+		await writeFootprint(space as SpaceLike, txn, footprint(roomId, bed.bedId, bed));
 	}
 	return room;
 }
@@ -90,8 +96,10 @@ const bedWords = (def: InteriorDef) => (def.beds ?? []).map((d) => (d.kind === "
 
 /** Takes the inside of a building that is gone: whoever is in it stands in front of where it stood (`at`, the ruin or
  *  the building's place), what lies on its floor goes to the owner's estate, the room, its exit and furnishings go. */
-export async function dropInterior(space: Space, txn: string, w: WorldDef, roomId: string, at: (Pick<BuildingFields, "room" | "x" | "y" | "w" | "h" | "accountId" | "ownerName" | "name">) | null): Promise<void> {
+export async function dropInterior(space: Space, txn: string, w: WorldDef, roomId: string, at: (Pick<BuildingFields, "room" | "x" | "y" | "w" | "h" | "accountId" | "ownerName" | "name">) | null): Promise<boolean> {
 	const buildId = buildIdOf(roomId)!;
+	// its lock first (room-lock.ts: the lock before what stands on the room), gone with the room; still held: the next sweep
+	if (!(await dropRoomLock(space as SpaceLike, txn, roomId))) return false;
 	const front = at ? await frontOf(space, w, at) : null;
 	const start = w.rooms.find((r) => r.roomId === w.start)!;
 	const to = at && front ? { room: at.room, ...front } : { room: start.roomId, ...start.spawn };
@@ -114,10 +122,11 @@ export async function dropInterior(space: Space, txn: string, w: WorldDef, roomI
 	} else for (const it of floor) await space.takeIfExists({ id: it.id }, NO_WAIT, { txn });
 	for (const e of await space.readAll({ type: "Scenery", fields: { room: roomId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
 	for (const e of await space.readAll({ type: "Bed", fields: { room: roomId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
-	for (const e of await space.readAll({ type: "Plot", fields: { room: roomId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
+	for (const e of await space.readAll({ type: "Footprint", fields: { room: roomId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
 	for (const e of await space.readAll({ type: "Spot", fields: { room: roomId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
 	await space.takeIfExists({ type: "Exit", fields: { exitId: exitIdOf(buildId) } }, NO_WAIT, { txn });
 	await space.takeIfExists({ type: "Room", fields: { roomId } }, NO_WAIT, { txn });
+	return true;
 }
 
 /** Every sweep: a building of a plan with an inside gets its room, an inside whose building is gone goes. */
@@ -137,7 +146,7 @@ export async function interiorSweep(space: SpaceLike, w: WorldDef | undefined, i
 		// without a ruin the building went by a way that logs itself (torn down, voted down, destroyed: "building gone"); a
 		// line here without such a line before it is a building that went unaccounted for
 		if (!b && !ruin) console.error(`[world] inside ${roomId} taken: its building is gone without a ruin (${JSON.stringify(kept.get(roomId)?.building ?? null)})`);
-		await inTxn(async (txn) => { await dropInterior(space, txn, w, roomId, at); return true; });
+		await inTxn((txn) => dropInterior(space, txn, w, roomId, at));
 	}
 }
 
@@ -152,12 +161,12 @@ const isOwner = (c: CommandCtx, b: BuildingFields) => !!c.account && !c.account.
  *  beside the furnishing that does `use` (any furnishing, or none needed, without one). */
 export async function nearBuildings(c: CommandCtx, use?: "cook" | "chest" | "sleep" | "water"): Promise<BuildingFields[]> {
 	const inside = buildIdOf(c.actor.room);
-	if (!inside) return (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= 1 && atCell(c, b));
+	if (!inside) return (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= BESIDE && atCell(c, b));
 	const b = (await c.space.readAll({ type: "Building", fields: { buildId: inside } }))[0];
 	if (!b) return [];
 	if (use) {
 		const pieces = (await c.space.readAll({ type: "Scenery", fields: { room: c.actor.room } })).map((e) => fieldsOf<SceneryFields>(e)).filter((s) => s.use === use);
-		if (!pieces.some((s) => distTo(c.actor, s) <= 1)) return [];
+		if (!pieces.some((s) => distTo(c.actor, s) <= BESIDE)) return [];
 	}
 	return [fieldsOf<BuildingFields>(b)];
 }
@@ -171,7 +180,7 @@ export async function furnishingFor(c: CommandCtx, use: "cook" | "chest" | "slee
 async function enterable(c: CommandCtx, arg: string): Promise<BuildingFields> {
 	const at = /^(\d+)\s+(\d+)$/.exec(arg.trim()), n = arg.trim().replace(ARTICLE, "").toLowerCase();
 	const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e))
-		.filter((b) => distTo(c.actor, b) <= 1 && atCell(c, b) && (at ? distTo({ x: Number(at[1]), y: Number(at[2]) }, b) === 0 : !n || planOf(c.world, n)?.key === b.plan || b.name.toLowerCase() === n));
+		.filter((b) => distTo(c.actor, b) <= BESIDE && atCell(c, b) && (at ? distTo({ x: Number(at[1]), y: Number(at[2]) }, b) === 0 : !n || planOf(c.world, n)?.key === b.plan || b.name.toLowerCase() === n));
 	const houses = near.filter((b) => planOf(c.world, b.plan)?.interior);
 	if (!houses.length) throw new (near.length ? CommandError : NotUnderstood)(near.length ? `In ${planOf(c.world, near[0]!.plan)?.dative ?? near[0]!.name} geht man nicht hinein.` : "Geh direkt neben eine Hütte (ein Backhaus, eine Metzgerei, ein Gewächshaus), in die du darfst.");
 	return houses.find((b) => isOwner(c, b)) ?? houses.find((b) => mayEnter(c, b)) ?? houses[0]!;
@@ -204,7 +213,7 @@ const betrete: Command = {
 async function ownHouse(c: CommandCtx): Promise<BuildingFields> {
 	const inside = buildIdOf(c.actor.room);
 	const all = inside ? (await c.space.readAll({ type: "Building", fields: { buildId: inside } })).map((e) => fieldsOf<BuildingFields>(e))
-		: (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= 1 && atCell(c, b));
+		: (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= BESIDE && atCell(c, b));
 	const b = all.find((x) => planOf(c.world, x.plan)?.interior && isOwner(c, x));
 	if (!b) throw new CommandError(all.some((x) => planOf(c.world, x.plan)?.interior) ? "Einladen kann nur, wem der Bau gehört." : "Stell dich neben deine Hütte (oder dein Backhaus, deine Metzgerei, dein Gewächshaus) oder geh hinein.");
 	const e = await c.space.take({ type: "Building", fields: { buildId: b.buildId } }, 5_000, { txn: c.txn });

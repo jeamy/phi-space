@@ -22,6 +22,7 @@ Projekte, die auf phi-spaces aufbauen (codemode-chat, help-site, künftige), bin
 | `phi-spaces/store/sqlite` | `src/store/sqlite.ts` | Eigener SQLite-Store (`openSqliteHost`, `StoreUnavailable`), `SqliteStoreOptions`, `FORMAT_VERSION`, `DEFAULT_MEMORY_BUDGET`, `openFiles`, `hostOver`, `StoreFiles`, `StoreFaults`, `Compaction`, `LedgerReplication` |
 | `phi-spaces/store/documents` | `src/store/documents.ts` | Dokument-Helfer des Stores: `defineDoc`, `defineDocFamily` |
 | `phi-spaces/ws` | `src/ws.ts` | WebSocket-Gateway der Web-Prozesse (`upgradeWebSocket(req, socket, head, { maxMessagesPerMin })` mit `WsOptions`, liefert `WsConnection` oder `null`; RFC 6455, nur Text, Rahmen bis 1 MiB) |
+| `phi-spaces/erasure-sqlite` | `src/erasure-sqlite.ts` | `compactErasedSqlite`: schreibt einen gestoppten phi-spaces-SQLite-Speicher neu, damit keine gelöschten Bytes in freien Seiten oder im WAL bleiben (unten, bei der Löschung) |
 | `phi-spaces/package.json` | `package.json` | Das Paketmanifest selbst |
 
 Nur diese Unterpfade sind Vertrag; ein neuer Unterpfad ist eine API-Änderung und gehört in diese Tabelle.
@@ -618,7 +619,7 @@ Die CLI [run-distributed-erasure.ts](../../spaces/test/testbed/run-distributed-e
 bindet dies für den eigenen Testverbund an echte Prozesse, lokale Löschbelege,
 Archivdateien und die unabhängigen mTLS-Registereinträge.
 
-`compactErasedSqlite(path, assertExclusiveFenced)` (in `src/erasure-sqlite.ts`, kein Paketexport) bereinigt einen gestoppten
+`compactErasedSqlite(path, assertExclusiveFenced)` (`phi-spaces/erasure-sqlite`) bereinigt einen gestoppten
 eigenen SQLite-Speicher nach einer Löschung. Der Speicher hält keine
 Revisionshistorie. Bytes gelöschter Zeilen können aber in freien Seiten und im
 WAL bleiben. Der Aufruf nimmt die Besitzersperre, schreibt die Datei mit

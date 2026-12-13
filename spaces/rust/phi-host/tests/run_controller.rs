@@ -224,7 +224,8 @@ fn line(r: &mut Rng, cmd: &mut u64, now: f64, hashes: &HashMap<String, String>) 
 	obj! { "op" => op, "id" => id, "args" => args, "plan" => plan(r) }
 }
 fn number_text_of(n: f64) -> String { phi_json::number_text(n) }
-/// The limits and cuts a random walk never reaches: the command history and the issued list of one run, the schedules of a
+/// The limits and cuts a random walk never reaches: the command history (full, it drops its oldest applied command) and the
+/// issued list of one run, the schedules of a
 /// run, the resolved list, the auto-reconcile ids of long and odd incarnations and recoveries, and long Member errors.
 fn prelude() -> VecDeque<Json> {
 	let (a, b, c, d) = (MEMBERS[0].0, MEMBERS[1].0, MEMBERS[2].0, MEMBERS[0].0);
@@ -395,7 +396,7 @@ fn a_walk_of_runs_leaves_the_same_journal() {
 	// the default length reaches the common paths; a schedule that comes due on an idle run takes a longer walk
 	let wanted: &[&str] = if steps >= 2000 { &["state running", "state paused", "state stopped", "state needsReview", "state reconciling", "state pauseIncomplete", "failed run", "auto control", "auto rec", "schedule issued"] } else if steps >= 300 { &["state running", "state stopped", "state needsReview", "failed run"] } else { &[] };
 	{
-		for wanted in wanted.iter().chain(&["failed run command", "failed at most 16", "auto control-x", "auto rrrr"]) {
+		for wanted in wanted.iter().chain(&["failed at most 16", "auto control-x", "auto rrrr"]) {
 			assert!(seen.keys().any(|k| k.starts_with(wanted)), "never reached {wanted}: {seen:?}");
 		}
 	}

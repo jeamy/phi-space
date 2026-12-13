@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use phi_json::{obj, Json};
 
 use super::animals::{collect, means_yield};
-use super::build::{besides, building_here, cells, free_cells, give_back, human, light_for, no_article, plural, put_back, refusal, release_light, take_near, use_light, Rect, SITE_REACH};
+use super::build::{besides, building_here, cells, free_cells, give_back, human, light_for, no_article, plural, put_back, refusal, release_light, take_near, use_light, Rect, site_reach};
 use super::field::{harvest_field, sow_on_field};
 use super::trees::{harvest_tree, means_tree, plant_tree};
 use super::settlement::need_rank;
@@ -20,6 +20,7 @@ use crate::js;
 use crate::prototypes::{resolve_prototype, spawn, At};
 use crate::source::{hex, random, random_bytes, random_int};
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
+use crate::rules::is_flower_neighbour;
 
 fn txt(v: &Json) -> String { key_text(v) }
 fn nt(n: f64) -> String { phi_json::number_text(n) }
@@ -95,7 +96,7 @@ pub fn barrel_water(g: &Json, b: &Json, now: f64) -> (f64, f64) {
 /// `bedHere`: a bed within reach (`own`: one's own; `may`: one this figure may do something at), taken in the transaction.
 pub async fn bed_here(c: &Ctx, own: bool, may: Option<&dyn Fn(&Json) -> bool>, reach: Option<f64>) -> Result<Json> {
 	let pick = |b: &Json| (!own || mine(c, b)) && may.is_none_or(|m| m(b));
-	match take_near(c, "Bed", "bedId", reach.unwrap_or(SITE_REACH), &pick).await? {
+	match take_near(c, "Bed", "bedId", reach.unwrap_or(site_reach()), &pick).await? {
 		Ok(b) => Ok(b),
 		Err(far) => not_understood(if far { if own { "Geh näher an dein Beet heran." } else { "Geh näher an das Beet heran (höchstens zwei Schritte entfernt)." } } else { "Hier ist kein Beet. „umgraben“ legt eins an (mit einem Spaten)." }),
 	}
@@ -133,7 +134,7 @@ async fn free_bed(space: &Space, txn: &str, b: &Json) -> Result<()> {
 	Ok(())
 }
 
-fn unique_or(e: Error, why: &str) -> Result<()> { if e.to_string().contains("unique entry already exists") { refuse(why) } else { Err(e) } }
+fn unique_or(e: Error, why: &str) -> Result<()> { if e.is_unique_refusal() { refuse(why) } else { Err(e) } }
 
 /// `dig`: `[zier|gemeinschaft] [x y]`.
 async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
@@ -168,12 +169,13 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	let (mut rect, mut why) = (None, String::new());
 	for r in tries { match refusal(c, &room, r, true, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
 	let Some(rect) = rect else { return refuse(format!("Hier passt kein Beet hin: {why}")) };
+	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
+	if let Some(again) = super::build::refusal_locked(c, &room, rect, true, true, None, true).await? { return refuse(format!("Hier passt kein Beet hin: {again}")); }
 	let bed_id = format!("bed-{}", hex(&random_bytes(6)));
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let room_id = j::s(&room, "roomId").to_owned();
-	for p in cells(rect) {
-		if let Err(e) = c.space.write_unique(&tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => p.0, "y" => p.1, "of" => bed_id.as_str() }), c.txn(), FOREVER, &["room", "x", "y"]).await { unique_or(e, "Dort hat gerade jemand anderes umgegraben.")?; }
-	}
+	crate::occupancy::write_footprint(&c.space, &c.txn, crate::occupancy::footprint(&room_id, &bed_id, &rect.json()), false).await?;
 	if kind == Some("gemein") {
 		if let Err(e) = c.space.write_unique(&tmpl("BedCommons", obj! { "beaconId" => light.beacon_id.as_str(), "bedId" => bed_id.as_str() }), c.txn(), FOREVER, &["beaconId"]).await { unique_or(e, "Im Licht dieses Feuers hat gerade jemand ein Gemeinschaftsbeet angelegt.")?; }
 	}
@@ -220,6 +222,9 @@ async fn beet(c: &mut Ctx, arg: &str) -> Result<()> {
 	let kw = js::re(KIND_WORD, "i").test(&word);
 	if js::re(r"^(?:anlegen|neu|new|umgraben|\d+)$", "i").test(&word) || kw { let a = if js::re(r"^\d+$", "").test(&word) || kw { arg.to_owned() } else { rest.join(" ") }; return dig(c, &a).await; }
 	if js::re(r"^(?:aufgeben|abreissen|abreißen|weg|remove)$", "i").test(&word) {
+		// the room's lock before the bed (room_lock.rs): its cells may come free
+		let here = j::s(&c.actor, "room").to_owned();
+		crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, &here).await?;
 		// „beet aufgeben ja x y“ (the map's menu): the one of one's beds on that cell, not just the nearest
 		let num = |i: usize| rest.get(i).map_or(f64::NAN, |v| js::to_number(v));
 		let (cx, cy) = (num(1), num(2));
@@ -295,14 +300,21 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	};
 	if kind(&b) == "zier" && j::s(&sort, "kind") != "zier" { return refuse(format!("Ins Zierbeet kommen nur Blumen; {} gehört in ein Gartenbeet.", txt(j::at(&sort, "name")))); }
 	let mut plants = plants_of(&b);
-	let free: Vec<(f64, f64)> = cells(Rect::of(&b)).into_iter().filter(|p| !plants.iter().any(|q| j::n(q, "x") == p.0 && j::n(q, "y") == p.1)).collect();
+	// a bed holds bed_capacity plants (at a finer grid fewer than its cells), in any of its free cells
+	let left = crate::rules::bed_capacity(j::n(&b, "w"), j::n(&b, "h")) - plants.len() as f64;
+	// at a finer grid the corner of each block of grid_scale × grid_scale cells (a cell of scale 1) first, so that the
+	// plants spread over the bed as at scale 1 and are not lined up in its first row; at scale 1 every cell is a corner
+	let (gs, bx, by) = (crate::rules::grid_scale(), j::n(&b, "x"), j::n(&b, "y"));
+	let corner = |p: &(f64, f64)| (p.0 - bx) % gs == 0.0 && (p.1 - by) % gs == 0.0;
+	let open: Vec<(f64, f64)> = if left > 0.0 { cells(Rect::of(&b)).into_iter().filter(|p| !plants.iter().any(|q| j::n(q, "x") == p.0 && j::n(q, "y") == p.1)).collect() } else { vec![] };
+	let free: Vec<(f64, f64)> = open.iter().filter(|p| corner(p)).chain(open.iter().filter(|p| !corner(p))).copied().collect();
 	let first: isize = match (&m[2], &m[3]) {
 		(Some(x), Some(y)) => { let (x, y) = (js::to_number(x), js::to_number(y)); free.iter().position(|p| p.0 == x && p.1 == y).map_or(-1, |i| i as isize) }
 		_ => 0,
 	};
 	if first < 0 || free.is_empty() { return refuse(if !free.is_empty() { "Diese Zelle gehört nicht zum Beet oder ist schon bepflanzt." } else { "Das Beet ist voll; ernte erst oder jäte das Welke aus." }); }
 	let first = first as usize;
-	let targets: Vec<(f64, f64)> = free[first..].iter().chain(free[..first].iter()).take(want as usize).copied().collect();
+	let targets: Vec<(f64, f64)> = free[first..].iter().chain(free[..first].iter()).take(want.min(left) as usize).copied().collect();
 	let hv = variety(&hf).cloned();
 	// the oracle compares the variety objects themselves: a crossing's seed is the same only as itself
 	let same: Vec<&Json> = hits.iter().filter(|i| { let f = fields(i); j::at(f, "proto") == j::at(&hf, "proto") && match (&hv, j::opt(f, "variety")) { (None, None) => true, (Some(_), Some(_)) => j::at(f, "itemId") == j::at(&hf, "itemId"), _ => false } }).collect();
@@ -373,7 +385,7 @@ pub fn crossings(g: &Json, plants: &[Json], ripe: &[usize]) -> Vec<(usize, usize
 	for &i in ripe {
 		let p = &plants[i];
 		if !zier(p) { continue; }
-		let beside: Vec<usize> = (0..plants.len()).filter(|&k| { let q = &plants[k]; k != i && j::n(q, "stage") < 3.0 && zier(q) && (j::n(q, "x") - j::n(p, "x")).abs() + (j::n(q, "y") - j::n(p, "y")).abs() == 1.0 && strain(q) != strain(p) }).collect();
+		let beside: Vec<usize> = (0..plants.len()).filter(|&k| { let q = &plants[k]; k != i && j::n(q, "stage") < 3.0 && zier(q) && is_flower_neighbour((j::n(q, "x") - j::n(p, "x")).abs() + (j::n(q, "y") - j::n(p, "y")).abs()) && strain(q) != strain(p) }).collect();
 		if !beside.is_empty() && random() < j::n(g, "crossChance") { let k = (random() * beside.len() as f64).floor() as usize % beside.len(); out.push((i, beside[k])); }
 	}
 	out
@@ -501,7 +513,7 @@ async fn pate(c: &mut Ctx, arg: &str) -> Result<()> {
 	let (first, rest) = words(arg);
 	let remove = js::re(r"^(?:weg|ende|kündige|kuendige|stop|remove)$", "i").test(&first);
 	let name = js::trim(&if remove { rest.join(" ") } else { arg.to_owned() }).to_owned();
-	let mut b = bed_here(c, true, Some(&|x: &Json| kind(x) != "gemein"), Some(SITE_REACH)).await?;
+	let mut b = bed_here(c, true, Some(&|x: &Json| kind(x) != "gemein"), Some(site_reach())).await?;
 	let me = c.char_id().to_owned();
 	let sponsors = j::a(&b, "sponsors").to_vec();
 	if name.is_empty() {
@@ -689,9 +701,13 @@ pub async fn garden_tick(space: &Space, w: &Json) -> Result<f64> {
 		if j::n(b, "dueWorldMs") > now && lasts(b) { continue; }
 		let txn = space.create_transaction(10_000.0).await?;
 		let r: Result<bool> = async {
+			// a bed that goes back to grass frees its cells: the room's lock first (room_lock.rs), held: the next tick
+			let lapses = !lasts(b);
+			if lapses && !crate::room_lock::hold_room(space, &txn, j::s(b, "room"), crate::room_lock::LOCK_WAIT_MS).await? { return Ok(false); }
 			let Some(t) = space.take_if_exists(&tmpl("Bed", obj! { "bedId" => j::at(b, "bedId").clone() }), NO_WAIT, Some(&txn)).await? else { return Ok(false) };
 			let mut bed = fields(&t).clone();
 			if j::n(&bed, "dueWorldMs") > now && lasts(&bed) { return Ok(false); }
+			if !lasts(&bed) && !lapses { return Ok(false); }
 			if !lasts(&bed) { free_bed(space, &txn, &bed).await?; } else {
 				let fog = fog_of(space, j::s(&bed, "room")).await?;
 				let reach = glass.map_or(f64::NAN, |gl| j::n(gl, "reach"));

@@ -22,6 +22,7 @@ Projects built on phi-spaces (codemode-chat, help-site, future ones) include the
 | `phi-spaces/store/sqlite` | `src/store/sqlite.ts` | phi-spaces SQLite store (`openSqliteHost`, `StoreUnavailable`), `SqliteStoreOptions`, `FORMAT_VERSION`, `DEFAULT_MEMORY_BUDGET`, `openFiles`, `hostOver`, `StoreFiles`, `StoreFaults`, `Compaction`, `LedgerReplication` |
 | `phi-spaces/store/documents` | `src/store/documents.ts` | Document helpers of the store: `defineDoc`, `defineDocFamily` |
 | `phi-spaces/ws` | `src/ws.ts` | WebSocket gateway of the web processes (`upgradeWebSocket(req, socket, head, { maxMessagesPerMin })` with `WsOptions`, returns `WsConnection` or `null`; RFC 6455, text only, frames up to 1 MiB) |
+| `phi-spaces/erasure-sqlite` | `src/erasure-sqlite.ts` | `compactErasedSqlite`: rewrites a stopped phi-spaces SQLite store so no deleted bytes stay in free pages or the WAL (below, at the erasure) |
 | `phi-spaces/package.json` | `package.json` | The package manifest itself |
 
 Only these subpaths are contract; a new subpath is an API change and belongs in this table.
@@ -637,7 +638,7 @@ The CLI [run-distributed-erasure.ts](../spaces/test/testbed/run-distributed-eras
 binds this for the test federation to real processes, local deletion receipts,
 archive files and the independent mTLS register entries.
 
-`compactErasedSqlite(path, assertExclusiveFenced)` (in `src/erasure-sqlite.ts`, no package export) cleans a stopped
+`compactErasedSqlite(path, assertExclusiveFenced)` (`phi-spaces/erasure-sqlite`) cleans a stopped
 phi-spaces SQLite store after a deletion. The store keeps no
 revision history. Bytes of deleted rows can however remain in free pages and in the
 WAL. The call takes the owner lock, rewrites the file with

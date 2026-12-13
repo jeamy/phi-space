@@ -3,6 +3,7 @@
 // separate control commit that changes only that Member's replication and target binding and raises policyVersion.
 // The signature only identifies the sender. The authority is the independent register: the router adopts a notice
 // only if the named primary is active there with exactly this permit, which only a fenced transition can produce.
+import { signatureOf } from "./auth.ts";
 import type { Context } from "./context.ts";
 import { canonicalJson } from "./canonical.ts";
 import type { Algorithm, Signer } from "./auth.ts";
@@ -42,7 +43,7 @@ export function replicaConfigNotice(journal: PrimarySyncJournal, transitionId: s
 	throw new PrimarySyncBlocked("the transition has no configuration entry in this chain");
 }
 export async function signReplicaConfigNotice(notice: ReplicaConfigNotice, signer: Signer): Promise<SignedReplicaConfigNotice> {
-	return { notice, issuer: notice.primaryReplica, algorithm: signer.algorithm, signature: Buffer.from(await signer.sign(bytes(notice))).toString("base64") };
+	return { notice, issuer: notice.primaryReplica, algorithm: signer.algorithm, signature: await signatureOf(signer, bytes(notice)) };
 }
 
 const sameNotice = (n: ReplicaConfigNotice, r: { recoveryId?: string; primaryReplica: string; standbyReplica?: string; replicaConfigVersion: number; durability: string }, t: { hostId: string; primaryEpoch: number; dataIncarnation: string }) =>

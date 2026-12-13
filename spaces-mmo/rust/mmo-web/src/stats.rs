@@ -173,7 +173,7 @@ async fn futures_join<F: std::future::Future>(fs: Vec<F>) -> Vec<F::Output> {
 	out
 }
 
-fn js_string(v: &Json) -> String { match v { Json::String(s) => s.clone(), Json::Number(n) => js::number_text(*n), Json::Null => "null".into(), o => o.to_json_text() } }
+use crate::js_string;
 
 /// The statistics, read at most every 20 s.
 pub struct StatsCache { regions: Rc<RegionSpaces>, w: Rc<Json>, last: RefCell<Option<(f64, Json)>>, loading: RefCell<Option<Rc<tokio::sync::OnceCell<Json>>>> }

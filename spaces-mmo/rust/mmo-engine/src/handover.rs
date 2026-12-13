@@ -17,9 +17,15 @@ use crate::room_growth::{grown_point, pin_terrain, rows};
 use crate::source::time_now;
 use crate::space::{fields, refuse, tmpl, Error, Result, Space, FOREVER, HELD_WAIT_MS, NO_WAIT};
 use crate::transfer::{move_things, MoveOptions};
+use crate::rules::free_cell_radius;
 
 /// A guest account's lease, as the accounts write it.
 fn guest_ms() -> f64 { std::env::var("SPACES_MMO_GUEST_TTL_MS").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(7.0 * 24.0 * 3_600_000.0) }
+
+/// `FIGURE_STATES`: what belongs to a figure alone, one entry each by its charId, and goes along to another region: a
+/// meal, the rested works of a sleep, the rest after a work, the chapel's blessing, the pause after a beam and a debt to
+/// the shipping line (docs/schiff-plan-2026-12-07.en.md steps 1 and 3).
+pub const FIGURE_STATES: [&str; 6] = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt"];
 
 /// `handOff`, step 1 inside the command's transaction in region `from`: the character leaves for `room` at `at`
 /// (`{x, y}`) in `to`.
@@ -33,15 +39,20 @@ pub async fn hand_off(c: &mut Ctx, from: &str, to: &str, room: &str, at: &Json, 
 		Err(Error::StillHeld(_)) => return Err(Error::Other("the account is held; the crossing is tried again".into())),
 		Err(e) => return Err(e),
 	};
+	let mut states: Vec<Json> = Vec::new();
+	for ty in FIGURE_STATES {
+		if let Some(s) = c.space.take_if_exists(&tmpl(ty, obj! { "charId" => char_id.as_str() }), NO_WAIT, c.txn()).await? { states.push(obj! { "type" => ty, "fields" => fields(&s).clone() }); }
+	}
 	let mut character = j::object(&ch);
 	character.insert("room", Json::from(room));
 	for (k, v) in j::entries(at) { character.insert(k, v.clone()); }
 	if let Some(s) = c.step.as_ref().filter(|s| j::truthy(s)) { character.insert("ack", s.clone()); }
-	let handover = obj! {
+	let mut handover = obj! {
 		"arrivalGrowthRevision" => arrival_growth_revision,
 		"handoverId" => format!("h-{char_id}-{}", crate::js::base36(time_now())), "charId" => char_id.as_str(), "from" => from, "to" => to,
 		"character" => Json::Object(character), "account" => acc.map_or(Json::Null, |a| fields(&a).clone()), "at" => time_now()
 	};
+	if !states.is_empty() { j::set(&mut handover, "states", Json::Array(states)); }
 	c.space.write(&tmpl("Handover", handover), c.txn(), FOREVER).await?;
 	Ok(())
 }
@@ -72,7 +83,7 @@ pub async fn arrive(space: &Space, w: &Json, h: &Json) -> Result<bool> {
 				avoid.extend(blocked_in(space, rid).await?);
 				let ground = rows(j::at(room, "ground"));
 				for _ in 0..4 {
-					let Some(cell) = free_cell_near(w, &ground, (j::n(&at, "x"), j::n(&at, "y")), &|k| avoid.contains(k), 8) else { break };
+					let Some(cell) = free_cell_near(w, &ground, (j::n(&at, "x"), j::n(&at, "y")), &|k| avoid.contains(k), free_cell_radius() as usize) else { break };
 					if claim_spot(space, &txn, char_id, j::at(ch, "name"), rid, cell.0, cell.1).await?.is_none() { at = obj! { "x" => cell.0, "y" => cell.1 }; break; }
 					avoid.insert(cell_key(cell.0, cell.1));
 				}
@@ -85,6 +96,12 @@ pub async fn arrive(space: &Space, w: &Json, h: &Json) -> Result<bool> {
 		for it in j::a(h, "items") {
 			let types: Vec<Json> = j::a(it, "types").iter().skip(1).cloned().collect();
 			space.write(&obj! { "type" => j::at(it, "type").clone(), "types" => Json::Array(types), "fields" => j::at(it, "fields").clone() }, Some(&txn), FOREVER).await?;
+		}
+		// the figure's own state replaces whatever it left here on an earlier visit
+		for s in j::a(h, "states") {
+			let ty = j::s(s, "type");
+			space.take_if_exists(&tmpl(ty, obj! { "charId" => char_id }), NO_WAIT, Some(&txn)).await?;
+			space.write(&tmpl(ty, j::at(s, "fields").clone()), Some(&txn), FOREVER).await?;
 		}
 		if let Ok(None) = space.read_existing(&actor_token(char_id), Some(&txn), HELD_WAIT_MS).await { space.write(&actor_token(char_id), Some(&txn), FOREVER).await?; }
 		let text = format!("{} kommt mit dem Kahn an.", key_text(j::at(ch, "name")));

@@ -16,6 +16,7 @@ use crate::liner::{liner_of, ship_comes, ship_state};
 use crate::source::random_int;
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result};
 use crate::travel::count_trip;
+use crate::rules;
 
 fn txt(v: &Json) -> String { key_text(v) }
 fn nt(n: f64) -> String { phi_json::number_text(n) }
@@ -34,7 +35,7 @@ fn weighted(xs: &[Json]) -> Json {
 /// Whether a building of `plan` stands right beside the actor in its room.
 async fn beside(c: &Ctx, plan: &str) -> Result<bool> {
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	Ok(c.space.read_all(&tmpl("Building", obj! { "room" => c.room(), "plan" => plan }), None).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= 1.0))
+	Ok(c.space.read_all(&tmpl("Building", obj! { "room" => c.room(), "plan" => plan }), None).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= rules::beside()))
 }
 async fn carries(c: &mut Ctx, proto: &Json) -> Result<bool> { Ok(inventory(c).await?.iter().any(|i| j::at(fields(i), "proto") == proto)) }
 
@@ -46,7 +47,8 @@ pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 		"segle" => segle(c, arg).await,
 		"luke" => luke(c, arg).await,
 		"fahrplan" => fahrplan(c).await,
-		"einschiffen" => einschiffen(c, arg).await,
+		"einschiffen" => go_aboard(c, arg, false).await,
+		"anheuern" => go_aboard(c, arg, true).await,
 		"schaufle" => schaufle(c).await,
 		k => Err(Error::Other(format!("unported: fishing/{k}"))),
 	}
@@ -56,14 +58,19 @@ async fn wirf(c: &mut Ctx, arg: &str) -> Result<()> {
 	let Some(d) = j::opt(c.w(), "fishing").cloned() else { return refuse("In dieser Welt wird nicht gefischt.") };
 	if !js::trim(arg).is_empty() && !js::re(r"^(?:(?:das\s+)?netz|net)$", "i").test(js::trim(arg)) { return not_understood("So geht es: wirf netz"); }
 	let plan = j::s(&d, "plan").to_owned();
-	if !beside(c, &plan).await? { return refuse(format!("Das Netz wirft man direkt neben {} aus.", dative(c, &plan))); }
+	// aboard the large ship the rail is the jetty
+	let aboard = j::truthy(j::at(&c.actor, "aboard"));
+	if !aboard && !beside(c, &plan).await? { return refuse(format!("Das Netz wirft man direkt neben {} aus.", dative(c, &plan))); }
 	if !carries(c, j::at(&d, "net")).await? { return refuse("Dafür brauchst du ein Netz."); }
 	let (now, rest) = rested(c).await?;
 	let got = weighted(j::a(&d, "catch"));
 	let proto = txt(j::at(&got, "proto"));
 	give_back(c, &[(proto.clone(), 1.0)]).await?;
 	tire(c, now, rest.as_ref()).await?;
-	msg(c, "*", "info", &format!("$you() $conj(ziehst|zieht) {} aus dem Wasser.", proto_name(c.w(), &proto)), templ()).await
+	let caught = proto_name(c.w(), &proto);
+	// aboard told to the passenger alone (passage.rs done_to)
+	if aboard { let me = c.char_id().to_owned(); return msg(c, &me, "info", &format!("Du ziehst {caught} über die Reling aus dem Wasser."), MsgOpts::default()).await; }
+	msg(c, "*", "info", &format!("$you() $conj(ziehst|zieht) {caught} aus dem Wasser."), templ()).await
 }
 
 async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {
@@ -74,7 +81,7 @@ async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {
 	let island = j::by(j::a(c.w(), "rooms"), "roomId", c.room()).map(|r| j::at(r, "island").clone());
 	let jetties: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "plan" => plan.as_str() }), None).await?.iter().map(|e| fields(e).clone()).collect();
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	if !jetties.iter().any(|b| j::s(b, "room") == c.room() && dist_to(me, Rect::of(b)) <= 1.0) { return refuse(format!("Abgelegt wird direkt neben {}.", dative(c, &plan))); }
+	if !jetties.iter().any(|b| j::s(b, "room") == c.room() && dist_to(me, Rect::of(b)) <= rules::beside()) { return refuse(format!("Abgelegt wird direkt neben {}.", dative(c, &plan))); }
 	let there: Vec<Json> = j::a(c.w(), "rooms").iter().filter(|r| Some(j::at(r, "island").clone()) == island && j::s(r, "roomId") != c.room() && jetties.iter().any(|b| j::at(b, "room") == j::at(r, "roomId"))).cloned().collect();
 	let list = there.iter().map(|r| txt(j::at(r, "name"))).collect::<Vec<_>>().join(", ");
 	let word = js::lower(js::trim(arg));
@@ -203,7 +210,9 @@ async fn fahrplan(c: &mut Ctx) -> Result<()> {
 	msg(c, &me, "info", &format!("{where_}{mine} Es läuft an: {} und wieder von vorn, die Fahrt kostet {} Münzen; die Fähren fahren jederzeit.", t.stops.iter().map(|x| x.island.clone()).collect::<Vec<_>>().join(" → "), txt(j::at(&d, "fare"))), MsgOpts::default()).await
 }
 
-async fn einschiffen(c: &mut Ctx, arg: &str) -> Result<()> {
+/// `goAboard`: goes aboard the large ship lying in this bay for `arg`'s island: as a passenger for the fare (and a debt
+/// to the shipping line with it), or as crew (anheuern) for its tasks.
+async fn go_aboard(c: &mut Ctx, arg: &str, crew: bool) -> Result<()> {
 	let d = j::opt(c.w(), "liner").filter(|d| j::truthy(d)).cloned();
 	let (Some(d), Some(t)) = (d, liner_of(c.w())) else { return refuse("In dieser Welt gibt es keinen Fahrplan.") };
 	let word = js::lower(js::trim(arg));
@@ -215,18 +224,24 @@ async fn einschiffen(c: &mut Ctx, arg: &str) -> Result<()> {
 		return not_understood(format!("Das Schiff fährt nach: {}.", t.stops.iter().enumerate().filter(|(i, _)| *i != here).map(|(_, x)| x.island.clone()).collect::<Vec<_>>().join(", ")));
 	};
 	let fare = j::n(&d, "fare");
+	// what it owes the shipping line from a passage it did not work: anheuern waits for it, einschiffen pays it with the fare
+	let debt = super::passage::ship_debt(c).await?;
+	if crew && debt != 0.0 { return refuse(format!("Du schuldest der Reederei noch {} Münzen; anheuern darfst du erst wieder, wenn sie bezahlt sind („einschiffen“ zahlt sie mit).", nt(debt))); }
+	let due = if crew { 0.0 } else { fare + debt };
 	let currency = j::at(c.w(), "currency").clone();
 	let purse: Vec<Json> = inventory(c).await?.into_iter().filter(|i| *j::at(fields(i), "proto") == currency).collect();
-	if (purse.len() as f64) < fare { return refuse(format!("Die Fahrt kostet {} Münzen.", nt(fare))); }
+	if (purse.len() as f64) < due { return refuse(if debt != 0.0 { format!("Die Fahrt kostet {} Münzen, dazu deine Schuld bei der Reederei: {} Münzen.", nt(fare), nt(due)) } else { format!("Die Fahrt kostet {} Münzen.", nt(fare)) }); }
 	let me = c.char_id().to_owned();
-	for m in purse.iter().take(fare as usize) { consume(c, fields(m), &me).await?; }
+	for m in purse.iter().take(due as usize) { consume(c, fields(m), &me).await?; }
+	if debt != 0.0 { c.space.take_if_exists(&crate::space::tmpl("ShipDebt", phi_json::obj! { "charId" => me.as_str() }), crate::space::NO_WAIT, c.txn()).await?; }
 	let stop = t.stops[to].clone();
 	let rooms = rooms_of(c.w()).to_vec();
 	let bay = j::by(&rooms, "roomId", &stop.room).cloned().unwrap_or(Json::Null);
 	let spawn = j::at(&bay, "spawn").clone();
 	// the passenger stays aboard until the ship lies at the island: it is the time of the loop, not a jump
 	let from = c.room().to_owned();
-	board(c, &stop.room, &stop.island, &spawn, now + ship_comes(&t, now, to), Some(&from)).await
+	let owed = if crew { Some(1f64.max(j::no(j::at(&d, "crew"), "tasks").unwrap_or(1.0))) } else { None };
+	board(c, &stop.room, &stop.island, &spawn, now + ship_comes(&t, now, to), Some(&from), owed).await
 }
 
 /// `shoreOf`: the land beside a jetty that lies on the water (where one steps ashore): its first walkable neighbour;

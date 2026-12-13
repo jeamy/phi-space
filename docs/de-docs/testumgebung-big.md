@@ -66,7 +66,7 @@ des Docker-Daemons umgesetzt.
 Lokal: `ssh`, `rsync`, `bash`, `node` und die installierten Entwicklungsabhängigkeiten (`esbuild` baut die Artefakte; für ein
 Passwort statt Schlüssel zusätzlich `sshpass`). Auf dem Server: Docker mit
 Compose-Plugin und `rsync`. Der Server braucht Zugriff auf Docker Hub und die npm-Registry
-(Image `node:22-bookworm-slim`, `npm ci` im Build).
+(Image `node:22-trixie-slim`, `npm ci` im Build).
 
 ## 4. Konfiguration
 
@@ -83,7 +83,7 @@ Alle Einstellungen kommen aus Umgebungsvariablen oder der Datei `test/testbed/te
 | `TESTBED_SUDO` | `no` | `yes`: Befehle über `sudo -n` |
 | `TESTBED_DOCKER_HOST` | automatisch | Docker-Socket, z.B. `unix:///run/user/<uid>/docker.sock`; erkannt, wenn kein System-Socket existiert |
 | `TESTBED_PROJECT` | `phi-spaces-test` | Compose-Projektname; Präfix für Container, Netz, Volumes, Image |
-| `TESTBED_NODE_IMAGE` | `node:22-bookworm-slim` | Basisimage |
+| `TESTBED_NODE_IMAGE` | `node:22-trixie-slim` | Basisimage |
 | `TESTBED_RUNNER_MEM` / `_CPUS` | `2g` / `2.0` | Limits des Runners |
 | `TESTBED_MEM_LIMIT` / `_CPUS` / `_PIDS_LIMIT` | `512m` / `0.5` / `1024` | Limits je Host-Container; `0` schaltet ein Limit ab |
 

@@ -9,6 +9,9 @@ mod walk;
 use phi_json::{obj, Json};
 use walk::{Dice, Walk, START};
 
+/// A fixture's Footprint entry (model.ts FootprintFields), as the game writes one for an object on cells.
+fn print(room: &str, of: &str, x: f64, y: f64, w: f64, h: f64) -> Json { obj! { "type" => "Footprint", "fields" => obj! { "room" => room, "of" => of, "x" => x, "y" => y, "w" => w, "h" => h } } }
+
 #[test]
 fn loading_the_world() {
 	let mut w = Walk::new("load", 7, START);
@@ -61,9 +64,14 @@ fn walking() {
 				let target = exits[(i / 45) % exits.len()];
 				let def = w.w.get("rooms").and_then(Json::as_array).unwrap().iter().find(|r| r.get("roomId").and_then(Json::as_str) == Some(room.as_str())).unwrap();
 				let ground = mmo_engine::room_growth::rows(def.get("ground").unwrap());
-				match mmo_engine::world::find_path(&w.w, &ground, (x, y), target, 200, &|_| false).and_then(|p| p.first().copied()) {
-					Some((nx, ny)) => format!("step {} {}", nx - x, ny - y),
-					None => "step 1 0".to_owned(),
+				// at scale 2 two cells of the way in one line are one double step (plan section 3, "Movement")
+				let s = w.scale();
+				match mmo_engine::world::find_path(&w.w, &ground, (x, y), target, (200.0 * s) as usize, []) {
+					Some(p) if !p.is_empty() => {
+						let (dx, dy) = (p[0].0 - x, p[0].1 - y);
+						if s > 1.0 && p.len() > 1 && (p[1].0 - p[0].0, p[1].1 - p[0].1) == (dx, dy) { format!("step {} {}", 2.0 * dx, 2.0 * dy) } else { format!("step {dx} {dy}") }
+					}
+					_ => "step 1 0".to_owned(),
 				}
 			}
 			_ => ["step 1 0", "step -1 0", "step 0 1", "step 0 -1"][dice.next(4) as usize].to_owned(),
@@ -140,10 +148,12 @@ fn crowding() {
 		w.compare(&format!("{i}: {line} -> {r}"));
 		said.push(r);
 	};
-	run(&mut w, 0, &a, "step 1 0", None); // onto the offline one's Spot
-	run(&mut w, 1, &a, "step 1 0", None); // onto the online one's
-	run(&mut w, 2, &a, "step 1 0", Some(obj! { "conn" => "k", "seq" => 1.0 })); // the same, a page's step: answered
-	run(&mut w, 3, &a, "step 1 0", Some(obj! { "conn" => "k", "seq" => 2.0 })); // told once
+	// one cell of scale 1 to the east: a double step at scale 2
+	let east = format!("step {} 0", w.scale());
+	run(&mut w, 0, &a, &east, None); // onto the offline one's Spot
+	run(&mut w, 1, &a, &east, None); // onto the online one's
+	run(&mut w, 2, &a, &east, Some(obj! { "conn" => "k", "seq" => 1.0 })); // the same, a page's step: answered
+	run(&mut w, 3, &a, &east, Some(obj! { "conn" => "k", "seq" => 2.0 })); // told once
 	w.write(spot(&b, "Wanderer2", 11.0, 8.0)); // someone on its cell
 	run(&mut w, 4, &a, "arrive", None);
 	run(&mut w, 5, &a, "move 8 8", None);
@@ -153,7 +163,8 @@ fn crowding() {
 	w.write(offer("o-2", &b, &a));
 	run(&mut w, 8, &a, "ost", None);
 	run(&mut w, 9, &b, "look", None);
-	assert!(said.iter().any(|r| r.contains("Dort steht schon Wanderer2")), "{said:?}");
+	// at scale 2 the refused second leg of a double step keeps the first and tells it as an error message (default.ts step)
+	assert!(said.iter().any(|r| r.contains("Dort steht schon Wanderer2")) || w.entries_with("Dort steht schon Wanderer2") >= 1, "{said:?}");
 	assert!(w.entries_with(r#""Notice""#) >= 1, "no notice");
 }
 
@@ -231,15 +242,15 @@ fn building() {
 	give(&mut w, &a, "muschel", 3);
 	for (who, line) in [(&a, "verstaue muschel"), (&a, "verstaue muschel in hütte"), (&a, "verstaue muschel in 2"), (&a, "verstaue muschel in die hütte in den salzwiesen"), (&a, "verstaue muschel in die hütte in den dünen"), (&a, "verstaue muschel in die hütte am kai")] { run(&mut w, who, line); }
 	// a ruin of someone else with its estate, and a warehouse in a closed settlement
-	for x in [3.0, 4.0] { w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => x, "y" => 9.0, "of" => "r-1" } }); }
+	w.write(print("graue-bucht", "r-1", 3.0, 9.0, 2.0, 1.0));
 	w.write(obj! { "type" => "Ruin", "fields" => obj! { "buildId" => "r-1", "plan" => "huette", "name" => "Hütte", "room" => "graue-bucht", "x" => 3.0, "y" => 9.0, "w" => 2.0, "h" => 1.0, "owner" => "c-old", "ownerName" => "Alte", "accountId" => "a-walk1", "untilWorldMs" => 9e15 } });
 	w.write(obj! { "type" => "Estate", "fields" => obj! { "estateId" => "est-r-1", "accountId" => "a-walk1", "ownerName" => "Wanderer1", "room" => "graue-bucht", "name" => "Hütte", "untilWorldMs" => 9e15 } });
 	give(&mut w, "est-r-1", "muschel", 2);
-	for x in [19.0, 20.0, 21.0] { for y in [12.0, 13.0] { w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => x, "y" => y, "of" => "l-1" } }); } }
+	w.write(print("graue-bucht", "l-1", 19.0, 12.0, 3.0, 2.0));
 	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "l-1", "plan" => "lagerhaus", "name" => "Lagerhaus", "room" => "graue-bucht", "x" => 19.0, "y" => 12.0, "w" => 3.0, "h" => 2.0, "owner" => b.as_str(), "ownerName" => "Wanderer2", "accountId" => "a-walk2", "beaconId" => "feuer-bucht", "points" => 3.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } });
 	give(&mut w, &b, "muenze", 3);
 	give(&mut w, &b, "treibholz", 6);
-	w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => 6.0, "y" => 11.0, "of" => "v-1" } });
+	w.write(print("graue-bucht", "v-1", 6.0, 11.0, 1.0, 1.0));
 	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "v-1", "plan" => "vogelscheuche", "name" => "Vogelscheuche", "room" => "graue-bucht", "x" => 6.0, "y" => 11.0, "w" => 1.0, "h" => 1.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } });
 	w.compare("ruin and warehouse");
 	for (who, line) in [
@@ -981,7 +992,7 @@ fn growing() {
 		let mut put = 0;
 		for (x, y) in cells {
 			if put >= want { break; }
-			if skip(x, y) || !used.insert(format!("{room} {x} {y}")) { continue; } plots += 1; put += 1; w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => room, "x" => x, "y" => y, "of" => format!("p-{plots}") } }); }
+			if skip(x, y) || !used.insert(format!("{room} {x} {y}")) { continue; } plots += 1; put += 1; w.write_raw(print(room, &format!("p-{plots}"), x, y, 1.0, 1.0)); }
 	};
 	w.compare("setup");
 	w.tick("epoch");
@@ -1079,12 +1090,12 @@ fn moving_things() {
 	let b = w.player_as(2, "graue-bucht", (14.0, 12.0), true, false);
 	assert!(w.take(obj! { "type" => "Account", "fields" => obj! { "accountId" => "a-walk2" } }));
 	w.write(obj! { "type" => "Account", "fields" => obj! { "accountId" => "a-walk2", "name" => "Wanderer2", "guest" => false, "admin" => true, "perms" => Json::Array(vec![]), "createdAt" => START, "touchedAt" => START } });
-	for x in [15.0, 16.0] { for y in [12.0, 13.0] { w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => x, "y" => y, "of" => "h-w" } }); } }
+	w.write(print("graue-bucht", "h-w", 15.0, 12.0, 2.0, 2.0));
 	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-w", "plan" => "huette", "name" => "Hütte", "room" => "graue-bucht", "x" => 15.0, "y" => 12.0, "w" => 2.0, "h" => 2.0, "owner" => b.as_str(), "ownerName" => "Wanderer2", "accountId" => "a-walk2", "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } });
-	for x in [20.0, 21.0] { for y in [12.0, 13.0] { w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => x, "y" => y, "of" => "bed-w" } }); } }
+	w.write(print("graue-bucht", "bed-w", 20.0, 12.0, 2.0, 2.0));
 	w.write(obj! { "type" => "Bed", "fields" => obj! { "bedId" => "bed-w", "room" => "graue-bucht", "x" => 20.0, "y" => 12.0, "w" => 2.0, "h" => 2.0, "owner" => b.as_str(), "ownerName" => "Wanderer2", "accountId" => "a-walk2", "beaconId" => "feuer-bucht", "points" => 1.0, "sponsors" => Json::Array(vec![]),
 		"plants" => Json::Array(vec![obj! { "x" => 21.0, "y" => 12.0, "sort" => "strandnelke", "stage" => 1.0, "dueWorldMs" => 9e15 }]), "wateredWorldMs" => START, "weedy" => false, "dueWorldMs" => 9e15, "untilWorldMs" => 9e15, "at" => START } });
-	w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => 3.0, "y" => 14.0, "of" => "tree-w" } });
+	w.write(print("graue-bucht", "tree-w", 3.0, 14.0, 1.0, 1.0));
 	w.write(obj! { "type" => "Tree", "fields" => obj! { "treeId" => "tree-w", "sort" => "birke", "room" => "graue-bucht", "x" => 3.0, "y" => 14.0, "w" => 1.0, "h" => 1.0, "owner" => b.as_str(), "ownerName" => "Wanderer2", "accountId" => "a-walk2", "beaconId" => "feuer-bucht", "points" => 1.0, "stage" => 0.0, "dueWorldMs" => 9e15, "at" => START } });
 	w.compare("setup");
 	let i = std::cell::Cell::new(0);
@@ -1660,7 +1671,7 @@ fn the_wild() {
 	let mut f = w.peek(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-1" } }).unwrap().get("fields").cloned().unwrap();
 	assert!(w.take(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-1" } }));
 	walk::j_set(&mut f, "keeper", obj! { "kind" => "katze", "fedUntilWorldMs" => 9e15 });
-	w.write(obj! { "type" => "Building", "fields" => f });
+	w.write_raw(obj! { "type" => "Building", "fields" => f });
 	w.write(obj! { "type" => "Building", "fields" => { let mut x = building("h-2", "huette", "Hütte", 18.0, 13.0, (2.0, 2.0), 2).get("fields").cloned().unwrap(); walk::j_set(&mut x, "keeper", obj! { "kind" => "hund", "fedUntilWorldMs" => 9e15 }); x } });
 	assert!(w.take(obj! { "type" => "Item", "fields" => obj! { "location" => "h-1", "proto" => "mausefalle" } }));
 	// the job as the worker runs it
@@ -1690,7 +1701,9 @@ fn carts_and_trains() {
 	// two finished roads (road.rs): Graue Bucht to Klippenpfad, Klippenpfad to Klippenkopf
 	let island = |room: &str| mmo_engine::j::s(mmo_engine::j::by(mmo_engine::j::a(&world, "rooms"), "roomId", room).unwrap_or(&Json::Null), "island").to_owned();
 	for (id, from, to) in [("road-1", "graue-bucht", "klippenpfad"), ("road-2", "klippenkopf", "klippenpfad")] {
-		w.write(obj! { "type" => "Route", "fields" => obj! { "routeId" => id, "pair" => format!("{from}|{to}"), "island" => island(from), "rooms" => Json::Array(vec![Json::from(from), Json::from(to)]), "names" => Json::Array(vec![Json::from(from), Json::from(to)]), "cells" => Json::Array(vec![]), "state" => "built", "untilWorldMs" => 9e15, "points" => 2.0 } });
+		let route = obj! { "routeId" => id, "pair" => format!("{from}|{to}"), "island" => island(from), "rooms" => Json::Array(vec![Json::from(from), Json::from(to)]), "names" => Json::Array(vec![Json::from(from), Json::from(to)]), "cells" => Json::Array(vec![]), "state" => "built", "untilWorldMs" => 9e15, "points" => 2.0 };
+		w.write(obj! { "type" => "Route", "fields" => route.clone() });
+		for e in mmo_engine::commands::road::road_cells_entries(&route) { w.write(e); }
 	}
 	w.compare("setup");
 	let at = std::cell::Cell::new(START);
@@ -1806,18 +1819,39 @@ fn on_the_water() {
 	run(&mut w, &a, "segle möwenfels", rest);
 	run(&mut w, &a, "luke", 0.0);
 	run(&mut w, &a, "segle graue insel", rest);
-	// the large ship
-	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels")] { run(&mut w, who, line, 0.0); }
+	// the large ship; aboard (docs/schiff-plan-2026-12-07.en.md steps 1 to 3): a meal, rope and a fish for the galley, coins
+	for (p, k) in [("bratwurst", 1), ("tangseil", 1), ("fisch", 1), ("muenze", 4)] { give(&mut w, &a, p, k); }
+	// what the harbour masters want (step 3b): enough for any order of the board
+	for (p, k) in [("treibholz", 4), ("tangseil", 2), ("raeucherfisch", 2), ("ziegel", 4), ("wolle", 3), ("brot", 3), ("kerze", 2), ("bohle", 2), ("glas", 2)] { give(&mut w, &a, p, k); }
+	for (who, line) in [(&a, "fahrplan"), (&a, "einschiffen möwenfels"), (&a, "anheuern möwenfels"), (&a, "schrubbe"), (&a, "kombüse"), (&a, "tafel"), (&a, "tafel ab")] { run(&mut w, who, line, 0.0); }
 	stand(&mut w, 1, "graue-bucht", 10.0, 8.0);
 	let mut boarded = false;
 	for _ in 0..60 {
 		run(&mut w, &a, "fahrplan", 0.0);
 		if run(&mut w, &a, "einschiffen gibtsnicht", 0.0) == "ran" { break; }
-		if run(&mut w, &a, "einschiffen tangriff", 0.0) == "ran" { boarded = true; break; }
+		// signed on as crew: its tasks aboard below pay the passage (step 3)
+		if run(&mut w, &a, "anheuern tangriff", 0.0) == "ran" { boarded = true; break; }
 		run(&mut w, &a, "look", 25.0 * 60_000.0);
 	}
 	assert!(boarded, "the ship never lay in the bay");
-	for line in ["look", "schaufle", "west", "fahrplan", "ausschiffen", "ausschiffen nächster"] { run(&mut w, &a, line, 0.0); }
+	// the board (step 3b): the list, a number not on it, one taken, a second refused, given back
+	for line in ["tafel", "tafel 9", "tafel eins", "tafel 1", "tafel 2", "tafel", "tafel ab", "tafel ab"] { run(&mut w, &a, line, 0.0); }
+	for line in ["look", "schaufle", "west", "say ahoi an deck", "emote winkt", "iss bratwurst", "kombüse", "kombüse zwieback", "kombüse koche", "kombüse rum", "schrubbe", "spleiße"] { run(&mut w, &a, line, 0.0); }
+	for line in ["spleiße", "ausguck", "wirf netz", "ausguck", "spleiße"] { run(&mut w, &a, line, rest); }
+	for line in ["schlafe", "schlafe", "look", "schlafe"] { run(&mut w, &a, line, 0.0); }
+	for line in ["fahrplan", "ausschiffen", "ausschiffen nächster"] { run(&mut w, &a, line, 0.0); }
+	// the order for the island it now lands on, if the board has one, kept for the landing (delivered with it); the others
+	// taken and given back
+	let me = |w: &mut Walk| w.peek(obj! { "type" => "Character", "fields" => obj! { "charId" => a.as_str() } }).and_then(|e| e.get("fields").cloned()).unwrap_or(Json::Null);
+	let lands = me(&mut w).get("aboard").and_then(|x| x.get("island")).and_then(Json::as_str).map(str::to_owned);
+	let mut kept = false;
+	for i in 1..=3 {
+		run(&mut w, &a, &format!("tafel {i}"), 0.0);
+		let island = me(&mut w).get("shipOrder").and_then(|o| o.get("island")).and_then(Json::as_str).map(str::to_owned);
+		if island.is_some() && island == lands { kept = true; break; }
+		run(&mut w, &a, "tafel ab", 0.0);
+	}
+	eprintln!("lands on {lands:?}, an order kept for it: {kept}");
 	let mut landed = false;
 	for _ in 0..60 {
 		run(&mut w, &b, "look", 25.0 * 60_000.0);
@@ -1826,7 +1860,9 @@ fn on_the_water() {
 		if w.where_is(&a).0 != "graue-bucht" { landed = true; break; }
 	}
 	assert!(landed, "never landed");
-	for line in ["ausschiffen", "fahrplan", "inventory"] { run(&mut w, &a, line, 0.0); }
+	// the order kept for this island went to its harbour master with the landing
+	if kept { assert!(me(&mut w).get("shipOrder").is_none(), "the order was not delivered"); }
+	for line in ["ausschiffen", "fahrplan", "inventory", "tafel", "tafel ab"] { run(&mut w, &a, line, 0.0); }
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 20, "{said:?}");
 }
 
@@ -1903,7 +1939,8 @@ fn sweeping() {
 	for (id, at) in [("so-1", "b-5"), ("so-2", "b-gone")] { w.write(obj! { "type" => "ShopOrder", "fields" => obj! { "orderId" => id, "buildId" => at, "room" => "graue-bucht", "storeName" => "Kaufhaus", "ownerName" => "Wanderer1", "proto" => "muschel", "protoName" => "Muschel", "count" => 1.0, "reward" => 1.0 } }); }
 	w.write(building("b-2", 6.0, later.clone()));
 	w.write(building("b-3", 10.0, later.clone()));
-	for (_, at, of) in [("p-1", (2.0, 13.0), "b-1"), ("p-2", (14.0, 13.0), "site-1"), ("p-3", (18.0, 13.0), "r-1")] { w.write(obj! { "type" => "Plot", "fields" => obj! { "room" => "graue-bucht", "x" => at.0, "y" => at.1, "of" => of } }); }
+	// the 2×2 they stand on, as the game writes it (the walk's occupancy check, common/walk.rs)
+	for (at, of) in [((2.0, 13.0), "b-1"), ((14.0, 13.0), "site-1"), ((18.0, 13.0), "r-1")] { w.write(print("graue-bucht", of, at.0, at.1, 2.0, 2.0)); }
 	for e in [
 		obj! { "type" => "Site", "fields" => obj! { "buildId" => "site-1", "plan" => "huette", "name" => "Hütte", "room" => "graue-bucht", "x" => 14.0, "y" => 13.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "needs" => Json::Array(vec![]), "by" => obj! {}, "workNeed" => 0.0, "work" => 0.0, "human" => 0.0, "other" => 0.0, "untilWorldMs" => 0.0 } },
 		obj! { "type" => "Ruin", "fields" => obj! { "buildId" => "r-1", "plan" => "huette", "name" => "Hütte", "room" => "graue-bucht", "x" => 18.0, "y" => 13.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "untilWorldMs" => 0.0 } },
@@ -2034,7 +2071,7 @@ fn crossing_regions() {
 	w.region("west");
 	let mut f = moved.get("fields").cloned().unwrap();
 	walk::j_set(&mut f, "location", cou.get("fields").and_then(|c| c.get("courierId")).cloned().unwrap());
-	w.write(obj! { "type" => "Item", "fields" => f });
+	w.write_raw(obj! { "type" => "Item", "fields" => f });
 	w.write(obj! { "type" => "Courier", "fields" => cou.get("fields").cloned().unwrap() });
 	assert_eq!(deliver(&mut w, "a courier again"), 1.0);
 	// by ferry to the north and back, with the pack
@@ -2043,7 +2080,7 @@ fn crossing_regions() {
 	let h = w.peek(obj! { "type" => "Handover" }).expect("the handover");
 	deliver(&mut w, "the ferry north");
 	// a try that died after the character arrived: the order back, a thing of the pack still here
-	w.write(obj! { "type" => "Handover", "fields" => h.get("fields").cloned().unwrap() });
+	w.write_raw(obj! { "type" => "Handover", "fields" => h.get("fields").cloned().unwrap() });
 	w.write(thing(&world, "t-1", "muenze", &a));
 	assert_eq!(deliver(&mut w, "the ferry again"), 1.0);
 	w.region("nord");
@@ -2180,7 +2217,8 @@ fn roads_and_insides() {
 	let cells: Vec<(f64, f64)> = road.as_ref().and_then(|r| r.get("cells")).and_then(Json::as_array).map(|c| c.iter().map(|c| (c.get("x").and_then(Json::as_f64).unwrap(), c.get("y").and_then(Json::as_f64).unwrap())).collect()).unwrap_or_default();
 	assert!(!cells.is_empty(), "the road has no trace: {road:?}");
 	let first = cells[0];
-	stand(&mut w, 1, "graue-bucht", first.0, first.1);
+	let s = w.scale();
+	stand(&mut w, 1, "graue-bucht", first.0 / s, first.1 / s);
 	for (who, line) in [(&a, "liefere stein an straße"), (&a, "liefere 3 stein an straße"), (&a, "liefere treibholz an straße"), (&a, "liefere muschel an straße"), (&a, "straße"), (&a, "arbeite an der straße"), (&g, "arbeite an der straße")] { run(&mut w, who, line); }
 	for (who, line) in [(&a, "liefere 11 stein an straße"), (&a, "liefere 2 treibholz an straße"), (&a, "liefere stein an straße")] { run(&mut w, who, line); }
 	for _ in 0..40 { run(&mut w, &a, "arbeite an der straße"); if w.entries_with(r#""state":"built""#) > 0 { break; } }
@@ -2191,8 +2229,8 @@ fn roads_and_insides() {
 		for (k, v) in extra { walk::j_set(&mut f, k, v.clone()); }
 		obj! { "type" => "Route", "fields" => f }
 	};
-	w.write(route("r-v", "klippenkopf", "klippenpfad", "vote", &[("voteUntil", Json::from(1.0)), ("voters", Json::Array(vec![Json::from("a-walk2")])), ("yes", Json::Array(vec![])), ("no", Json::Array(vec![])), ("planner", Json::from("a-walk2")), ("plannerName", Json::from("Wanderer2"))]));
-	w.write(route("r-b", "klippenkopf", "moewenfels-strand", "built", &[]));
+	{ let r = route("r-v", "klippenkopf", "klippenpfad", "vote", &[("voteUntil", Json::from(1.0)), ("voters", Json::Array(vec![Json::from("a-walk2")])), ("yes", Json::Array(vec![])), ("no", Json::Array(vec![])), ("planner", Json::from("a-walk2")), ("plannerName", Json::from("Wanderer2"))]); for e in mmo_engine::commands::road::road_cells_entries(r.get("fields").unwrap()) { w.write(e); } w.write(r); }
+	{ let r = route("r-b", "klippenkopf", "moewenfels-strand", "built", &[]); for e in mmo_engine::commands::road::road_cells_entries(r.get("fields").unwrap()) { w.write(e); } w.write(r); }
 	w.compare("routes to tick");
 	w.tick("epoch");
 	run(&mut w, &b, "straße");

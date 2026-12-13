@@ -61,8 +61,11 @@ async function serveStore(listen: string, dbPath: string | null, peer: string) {
 	// with every commit, so its size is paid on every call: 4 MiB (the default) are some thousand batches and halved the
 	// steps a space could take. 512 KiB hold several seconds at full load; a web process that falls further behind reads
 	// the world again.
+	// The claims of ten minutes are some 60 MiB for a region's space with nobody playing (Rust processes, about 100 kB/s,
+	// TypeScript 60; inventory section 8, "Case 3"): the default of 32 MiB refused every call after about six minutes,
+	// so a world in memory gets the limits of one on files.
 	const logBytes = Number(process.env.SPACES_MMO_LOG_BYTES) > 0 ? Number(process.env.SPACES_MMO_LOG_BYTES) : 512 * 1024;
-	await local.setLimits({ maxTxnsPerOwner: 1000, maxWaitersPerOwner: 1000, maxRegsPerOwner: 1000, claimResultMs, generationAdmitMs: claimResultMs, maxLogBytes: logBytes, ...(dbPath ? { maxClaimBytes: 512 * MiB, maxDocBytes: 640 * MiB } : {}) });
+	await local.setLimits({ maxTxnsPerOwner: 1000, maxWaitersPerOwner: 1000, maxRegsPerOwner: 1000, claimResultMs, generationAdmitMs: claimResultMs, maxLogBytes: logBytes, maxClaimBytes: 512 * MiB, maxDocBytes: 640 * MiB });
 	return { local, async close() { if (compacting) clearInterval(compacting); await server.close(); await stopService(); await harness.close(ctx); } };
 }
 
@@ -95,9 +98,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const dataDir = mem ? null : process.env.SPACES_MMO_DATA || join(ROOT, ".local");
 	const region = process.env.SPACES_MMO_REGION || undefined;
 	const host = await startSpaceHost({ listen: process.env.SPACES_MMO_LISTEN || DEFAULT_SPACE, accountsListen: process.env.SPACES_MMO_ACCOUNTS_LISTEN || DEFAULT_ACCOUNTS, dataDir, spaces: servedSpaces(), ...(region ? { region } : {}) });
-	// the starter and the tests wait for this line
-	console.log(`[space] ready: world on ${host.listen ?? "-"}, accounts on ${host.accountsListen ?? "-"} (${dataDir ?? "memory"})`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 3000).unref(); await host.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the starter and the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[space] ready: world on ${host.listen ?? "-"}, accounts on ${host.accountsListen ?? "-"} (${dataDir ?? "memory"})`);
 }

@@ -8,13 +8,29 @@ use phi_json::Json;
 use crate::j;
 use crate::space::{Error, Result};
 
+/// `gridScaleOfEnv`: the scale of the world definition a process loads, SPACES_MMO_GRID_SCALE (default 1; 2: the one
+/// derived from it, plan section 2.4).
+pub fn grid_scale_of_env() -> Result<f64> {
+	match std::env::var("SPACES_MMO_GRID_SCALE").unwrap_or_default().as_str() {
+		"" | "1" => Ok(1.0),
+		"2" => Ok(2.0),
+		v => Err(Error::Other(format!("SPACES_MMO_GRID_SCALE: 1 or 2, got {v}"))),
+	}
+}
+
+/// `worldFile`: the file of a world's definition at `scale` (scripts/world-json.ts writes both).
+pub fn world_file(scale: f64) -> String { if scale == 1.0 { "world.json".into() } else { format!("world-scale{}.json", phi_json::number_text(scale)) } }
+
 /// `loadWorld(id)` below `root` (the spaces-mmo folder).
 pub fn load_world(root: &Path, id: &str) -> Result<Json> {
 	if id.is_empty() || id.len() > 40 || !id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') {
 		return Err(Error::Other(format!("SPACES_MMO_WORLD: a-z, 0-9 and -, got {id}")));
 	}
-	let text = std::fs::read_to_string(root.join("worlds").join(id).join("world.json")).map_err(|e| Error::Other(format!("world {id}: {e}")))?;
-	phi_json::parse(&text).map_err(|e| Error::Other(format!("world {id}: {e:?}")))
+	let text = std::fs::read_to_string(root.join("worlds").join(id).join(world_file(grid_scale_of_env()?))).map_err(|e| Error::Other(format!("world {id}: {e}")))?;
+	let w = phi_json::parse(&text).map_err(|e| Error::Other(format!("world {id}: {e:?}")))?;
+	// the rule values of this process are the world's scale (rules.rs): one world per process
+	crate::rules::use_grid_scale(j::opt(&w, "gridScale").and_then(Json::as_f64).unwrap_or(1.0)).map_err(|e| Error::Other(format!("world {id}: {e}")))?;
+	Ok(w)
 }
 
 /// `walkable(w, ground, x, y)`.
@@ -27,39 +43,10 @@ pub fn walkable(w: &Json, ground: &[String], x: f64, y: f64) -> bool {
 	j::b(j::at(j::at(w, "tiles"), &k.to_string()), "walk")
 }
 
-/// `findPath`: the cells from `from` (not included) to `to` over walkable cells, at most `max` steps; empty when they are
-/// the same cell, None when there is no way.
-pub fn find_path(w: &Json, ground: &[String], from: (f64, f64), to: (f64, f64), max: usize, blocked: &dyn Fn(&str) -> bool) -> Option<Vec<(f64, f64)>> {
-	let cell = |x: f64, y: f64| format!("{},{}", phi_json::number_text(x), phi_json::number_text(y));
-	if !walkable(w, ground, to.0, to.1) || blocked(&cell(to.0, to.1)) { return None; }
-	if from == to { return Some(vec![]); }
-	let width = crate::js::len16(&ground[0]) as f64;
-	let key = |x: f64, y: f64| y * width + x;
-	let k0 = key(from.0, from.1);
-	let mut prev: std::collections::HashMap<u64, f64> = std::collections::HashMap::from([(k0.to_bits(), -1.0)]);
-	let mut frontier = vec![from];
-	let mut step = 0;
-	while step < max && !frontier.is_empty() {
-		let mut next = Vec::new();
-		for c in &frontier {
-			for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
-				let (x, y) = (c.0 + dx, c.1 + dy);
-				let k = key(x, y);
-				if prev.contains_key(&(k + 0.0).to_bits()) || !walkable(w, ground, x, y) || blocked(&cell(x, y)) { continue; }
-				prev.insert((k + 0.0).to_bits(), key(c.0, c.1));
-				if x == to.0 && y == to.1 {
-					let mut path = Vec::new();
-					let mut at = k;
-					while at != k0 { path.insert(0, (at % width, (at / width).floor())); at = prev[&(at + 0.0).to_bits()]; }
-					return Some(path);
-				}
-				next.push((x, y));
-			}
-		}
-		frontier = next;
-		step += 1;
-	}
-	None
+/// `findPath`: the cells from `from` (not included) to `to` over walkable cells not in `blocked` ("x,y"), at most `max`
+/// steps; empty when they are the same cell, None when there is no way. On the room's grid (`grid::Grid::path`).
+pub fn find_path<'a>(w: &Json, ground: &[String], from: (f64, f64), to: (f64, f64), max: usize, blocked: impl IntoIterator<Item = &'a String>) -> Option<Vec<(f64, f64)>> {
+	crate::grid::Grid::walk(w, ground).closing(blocked).path(from, to, max)
 }
 
 /// `wayTo`: the name of the first exit on the shortest way between two rooms.

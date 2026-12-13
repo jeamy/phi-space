@@ -99,6 +99,10 @@ test("a run on a plan task: the roll call, then one model writes the outline and
 		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 50_000 })).status, 200);
 		const again = await until("the second run to end", async () => { const x = await snapshot(srv.url, id); return x.run && !x.run.active && x.run.runId !== s.run!.runId ? x : null; });
 		assert.deepEqual([again.run!.phase, again.run!.doc, again.run!.usage.tokens], ["done", { table: "A", version: 4, sections: 3, written: 3 }, 300]);
+		// a version a person accepted: the room list says the plan is ready
+		assert.equal((await srv.hub.summary(id)).state, "idle");
+		assert.equal((await post(srv.url, `/api/rooms/${id}/accept`, { blockId, version: 4 })).status, 200);
+		assert.deepEqual(await srv.hub.summary(id), { state: "ready", tasks: 1 });
 	} finally { await srv.close(); }
 });
 
@@ -123,7 +127,7 @@ test("a run needs a plan task, three to five different allowed models and a budg
 		// a visitor's run gets the default budget, and never more than it
 		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 10_000_000, perModel: 2 })).status, 200);
 		const s = await ended(srv.url, id);
-		assert.deepEqual(s.run!.budget, { tokens: 300_000 });
+		assert.deepEqual(s.run!.budget, { tokens: 1_000_000 });
 		assert.equal(s.run!.perModel, 2);
 		assert.equal(s.rollcall.length, 3); // two agents a model, still one answer a model
 		// the writer's two agents wrote the two sections side by side: each is one version, none is lost
@@ -143,6 +147,7 @@ test("a stopped run leaves nothing behind, and the room takes the next run", asy
 		await task(srv.url, id);
 		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 50_000 })).status, 200);
 		await until("the models to be asked", async () => (await srv.stack.space.count({ type: "FakeCall", fields: { session: id } })) >= 2);
+		assert.deepEqual(await srv.hub.summary(id), { state: "running", tasks: 1 }, "the room list's state of a working room");
 		const second = await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 50_000 });
 		assert.equal(second.status, 400);
 		assert.match(second.body.error, /already active/);
@@ -150,6 +155,7 @@ test("a stopped run leaves nothing behind, and the room takes the next run", asy
 		const s = await snapshot(srv.url, id);
 		assert.equal(s.run!.active, false);
 		assert.match(s.lines.at(-1)!.text, /^Run stopped: 0 of 3 models answered/);
+		assert.deepEqual(await srv.hub.summary(id), { state: "idle", tasks: 1 });
 		// the agents and the model process let go of what they held: nothing of the run stays, also not a moment later
 		const left = async () => (await Promise.all(["WorkItem", "AgentSlot", "LlmCall", "LlmResult", "ItemStart"].map((type) => srv.stack.space.count({ type, fields: { session: id } })))).reduce((a, b) => a + b, 0);
 		await new Promise((r) => setTimeout(r, 4000));
@@ -201,6 +207,34 @@ test("a run does not go beyond its budget by more than the calls it had admitted
 	} finally { await srv.close(); }
 });
 
+test("a budget in dollars alone ends the run at it; a member's dollars are cut to the largest; the forecast is kept beside the run", async () => {
+	const srv = await startServer();
+	try {
+		// $0.30 an answer against $0.50: the run ends at the dollars, without a token limit. Before the first call has
+		// booked, a call's dollars are not known (run.ts estimate), so the roll call goes out whole; nothing after it
+		const id = room("dear");
+		await task(srv.url, id);
+		await srv.hub.startRun(id, { models: THREE, budgetUsd: 0.5 });
+		const s = await ended(srv.url, id);
+		assert.deepEqual([s.run!.ended, s.run!.budget, s.run!.phase, s.run!.doc], ["budget", { usd: 0.5 }, "rollcall", undefined]);
+		assert.ok(s.run!.usage.costUsd >= 0.5 && (await srv.stack.space.count({ type: "FakeCall", fields: { session: id } })) <= 3, JSON.stringify(s.run!.usage));
+		// what was expected before the start stands beside it
+		assert.ok(s.forecast && s.forecast.tokens.high > s.forecast.tokens.low, JSON.stringify(s.forecast));
+		// a member asks for $5 where the operator allows $0.40 a run: the run gets $0.40 (and the tokens' default)
+		process.env.FORUM_RUN_BUDGET_USD = "0.4";
+		const other = room("dear");
+		await task(srv.url, other);
+		assert.equal((await post(srv.url, `/api/rooms/${other}/run`, { models: THREE, budgetUsd: 5 })).status, 200);
+		const m = await ended(srv.url, other);
+		assert.deepEqual([m.run!.ended, m.run!.budget], ["budget", { tokens: 1_000_000, usd: 0.4 }]);
+		assert.equal(m.visitorUsd, 0.4);
+		// the dollars per address and day: used up, the next run is refused
+		process.env.FORUM_USD_PER_IP_DAY = "0.5";
+		const r = await post(srv.url, `/api/rooms/${other}/run`, { models: THREE, budgetUsd: 0.4 });
+		assert.match(String(r.body.error), /dollars of today/, JSON.stringify(r.body));
+	} finally { delete process.env.FORUM_RUN_BUDGET_USD; delete process.env.FORUM_USD_PER_IP_DAY; await srv.close(); }
+});
+
 test("a run goes on after the agents were killed and the space and the model process restarted", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "forum-test-"));
 	const stack = await startStack({ dbPath: join(dir, "space.sqlite"), agents: false, model: false });
@@ -245,6 +279,22 @@ test("an outline nobody can use is asked for again, and a section too long is cu
 	} finally { await srv.close(); }
 });
 
+test("an answer longer than one result entry holds is a failed call, booked once and not paid again", async () => {
+	const srv = await startServer();
+	try {
+		const id = room("huge");
+		await task(srv.url, id);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { models: THREE, budgetTokens: 50_000 })).status, 200);
+		await ended(srv.url, id, 40_000);
+		const space = srv.stack.space, count = (kind: string) => space.count({ type: "FakeCall", fields: { session: id, kind } });
+		assert.equal(await count("huge"), 1);
+		// every call a fake answered is booked: before, the refused result took its Spend along and the call was made again
+		const paid = (await space.readAll({ type: "Spend", fields: { session: id } }, { limit: 500 })).length;
+		const calls = (await space.readAll({ type: "FakeCall", fields: { session: id } }, { limit: 500 })).length;
+		assert.equal(paid, calls);
+	} finally { await srv.close(); }
+});
+
 test("a section someone else revised while the model wrote is not overwritten: the model writes again, on the newer text", async () => {
 	const srv = await startServer();
 	try {
@@ -274,19 +324,50 @@ test("a section someone else revised while the model wrote is not overwritten: t
 	} finally { await srv.close(); }
 });
 
+test("a room's set of models: a start that names none takes the administrator's set; a set with a model not allowed is refused", async () => {
+	process.env.FORUM_ADMIN_PASSWORD = "open sesame";
+	const srv = await startServer();
+	try {
+		const cookie = (await post(srv.url, "/api/admin/login", { password: "open sesame" })).cookie.split(";")[0]!;
+		const admin = { cookie, "x-forum-admin": "1" };
+		// only administrators set them; everyone reads them with the models
+		assert.equal((await post(srv.url, "/api/admin/sets", { strong: THREE })).status, 403);
+		const bad = await post(srv.url, "/api/admin/sets", { strong: [...THREE.slice(0, 2), "real/unknown"] }, admin);
+		assert.equal(bad.status, 400);
+		assert.match(String(bad.body.error), /model not allowed: real\/unknown/);
+		assert.match(String((await post(srv.url, "/api/admin/sets", { cheap: THREE.slice(0, 2) }, admin)).body.error), /3 to 5 different models/);
+		const named = [THREE[2]!, THREE[0]!, THREE[1]!];
+		assert.deepEqual((await post(srv.url, "/api/admin/sets", { strong: named }, admin)).body.sets, { strong: named });
+		assert.deepEqual(((await (await fetch(`${srv.url}/api/models`)).json()) as { sets: unknown }).sets, { strong: named });
+		// the room names the set; a run that names no models starts with the set's
+		const id = room("roll");
+		await task(srv.url, id);
+		assert.match(String((await post(srv.url, `/api/rooms/${id}/settings`, { set: "best" })).body.error), /strong or cheap/);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/settings`, { set: "strong" })).status, 200);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { budgetTokens: 50_000 })).status, 200);
+		const s = await ended(srv.url, id);
+		assert.deepEqual(s.run!.models, named);
+		// the room's own models come before its set
+		assert.equal((await post(srv.url, `/api/rooms/${id}/settings`, { set: "strong", models: [...THREE].reverse() })).status, 200);
+		assert.equal((await post(srv.url, `/api/rooms/${id}/run`, { budgetTokens: 50_000 })).status, 200);
+		const t = await until("the second run to end", async () => { const x = await snapshot(srv.url, id); return x.run && !x.run.active && x.run.runId !== s.run!.runId ? x : null; }, 40_000);
+		assert.deepEqual(t.run!.models, [...THREE].reverse());
+	} finally { delete process.env.FORUM_ADMIN_PASSWORD; await srv.close(); }
+});
+
 test("the admin logs in with the password, and only then chooses the models", async () => {
 	process.env.FORUM_ADMIN_PASSWORD = "open sesame";
 	const srv = await startServer();
 	try {
-		const session = async (cookie = "") => (await (await fetch(`${srv.url}/api/admin/session`, { headers: { cookie } })).json()) as { admin: boolean; available: boolean };
-		assert.deepEqual(await session(), { admin: false, available: true });
+		const session = async (cookie = "") => (await (await fetch(`${srv.url}/api/admin/session`, { headers: { cookie } })).json()) as { admin: boolean; available: boolean; signIn: boolean };
+		assert.deepEqual(await session(), { admin: false, available: true, signIn: false });
 		assert.equal((await post(srv.url, "/api/admin/models", { allowed: THREE })).status, 403);
 		assert.equal((await post(srv.url, "/api/admin/login", { password: "wrong" })).status, 403);
 		const login = await post(srv.url, "/api/admin/login", { password: "open sesame" });
 		assert.equal(login.status, 200);
 		const cookie = login.cookie.split(";")[0]!;
 		assert.match(login.cookie, /HttpOnly; SameSite=Strict/);
-		assert.deepEqual(await session(cookie), { admin: true, available: true });
+		assert.deepEqual(await session(cookie), { admin: true, available: true, signIn: false });
 		// the cookie alone is not enough for a change: a cross-site form could send it
 		assert.equal((await post(srv.url, "/api/admin/models", { allowed: THREE }, { cookie })).status, 403);
 		const saved = await post(srv.url, "/api/admin/models", { allowed: THREE, on: true }, { cookie, "x-forum-admin": "1" });
@@ -303,6 +384,6 @@ test("the admin logs in with the password, and only then chooses the models", as
 		const spends = (await srv.stack.space.readAll({ type: "Spend", fields: { session: id } }, { limit: 20 })).map((e) => e.fields as unknown as Spend);
 		assert.deepEqual([spends.length, spends.every((x) => x.admin)], [10, true]);
 		assert.equal((await post(srv.url, "/api/admin/logout", {}, { cookie })).status, 200);
-		assert.deepEqual(await session(cookie), { admin: false, available: true });
+		assert.deepEqual(await session(cookie), { admin: false, available: true, signIn: false });
 	} finally { process.env.FORUM_ADMIN_PASSWORD = ""; await srv.close(); }
 });

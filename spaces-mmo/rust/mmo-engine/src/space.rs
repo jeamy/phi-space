@@ -43,6 +43,8 @@ impl From<SpaceError> for Error {
 }
 
 impl Error {
+	/// The space refused a unique write because a matching entry is there (phi-spaces' text, matched in one place).
+	pub fn is_unique_refusal(&self) -> bool { self.to_string().contains("unique entry already exists") }
 	/// `e instanceof CommandError` (NotUnderstood included).
 	pub fn is_command(&self) -> bool { matches!(self, Error::Command(_) | Error::NotUnderstood(_) | Error::AskModel(..)) }
 }
@@ -53,6 +55,22 @@ pub fn refuse<T>(text: impl Into<String>) -> Result<T> { Err(Error::Command(text
 pub fn not_understood<T>(text: impl Into<String>) -> Result<T> { Err(Error::NotUnderstood(text.into())) }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// `Promise.all` within one task: polls every future until all are ready and gives their results in the order given, so
+/// several calls are on the wire at once (the socket answers them by id). For reads: on a buffered space each call under
+/// the transaction flushes the waiting writes first, and calls at once would interleave those flushes.
+pub async fn join_all<'a, T>(mut futures: Vec<std::pin::Pin<Box<dyn std::future::Future<Output = T> + 'a>>>) -> Vec<T> {
+	let mut out: Vec<Option<T>> = futures.iter().map(|_| None).collect();
+	std::future::poll_fn(move |cx| {
+		let mut done = true;
+		for (f, o) in futures.iter_mut().zip(out.iter_mut()) {
+			if o.is_none() {
+				match f.as_mut().poll(cx) { std::task::Poll::Ready(v) => *o = Some(v), std::task::Poll::Pending => done = false }
+			}
+		}
+		if done { std::task::Poll::Ready(out.iter_mut().map(|o| o.take().expect("ready")).collect()) } else { std::task::Poll::Pending }
+	}).await
+}
 
 /// The space of a world (or of the accounts). Ported code reaches the space only through these methods, so a buffered
 /// transaction or a copy of the world (`bufferedTxn`, `Mirror` of `server/space.ts`) can come in here.
@@ -76,6 +94,8 @@ impl Space {
 	/// `bufferedTxn(space, txn)`: this space with the plain writes under `txn` (no `unique`) kept until its `commit`,
 	/// which sends them with the commit in one batch; any other call that names a transaction sends them first.
 	pub fn buffered(&self, txn: &str) -> Self { Self { remote: self.remote.clone(), mirror: self.mirror.clone(), buffer: Some(Rc::new(Buffer { txn: txn.to_owned(), waiting: Default::default() })) } }
+	/// Waits until the copy holds what the space has committed (`Mirror.fresh`); without a copy at once.
+	pub async fn fresh(&self) -> Result<()> { match &self.mirror { Some(m) => m.fresh().await, None => Ok(()) } }
 	/// The plain space (no copy, no buffer).
 	pub fn plain(&self) -> Self { Self::new(self.remote.clone()) }
 	pub fn remote(&self) -> &Rc<RemoteSpace> { &self.remote }
@@ -139,6 +159,8 @@ impl Space {
 		if txn.is_some() { self.flush().await?; }
 		Ok(self.remote.read_all(tmpl, Some(limit as f64), txn).await?)
 	}
+	/// `stats()`: the space's counts (`byType` among them).
+	pub async fn stats(&self) -> Result<Json> { self.flush().await?; Ok(self.remote.stats().await?) }
 	pub async fn count(&self, tmpl: &Json, txn: Option<&str>) -> Result<f64> {
 		if let Some(m) = self.copy(txn) { return Ok(m.count(tmpl)); }
 		if txn.is_some() { self.flush().await?; }

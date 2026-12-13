@@ -18,15 +18,15 @@ import { blessed } from "./chapel.ts";
 import { zoneRefusal } from "./townhall.ts";
 import { satedFactor } from "./food.ts";
 import { closeOrders, keptUntil, orderLine, ordersOfSite, payFor } from "./siteorder.ts";
-import { FOREVER, NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
-import { fieldsOf, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type PlotFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
+import { FOREVER, NO_WAIT, StillHeld, takeExisting, type SpaceLike, type Taken } from "phi-spaces";
+import { fieldsOf, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
 import { peek } from "../../space.ts";
 import { decayNowOf, patienceOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { byName, CommandError, exitsHere, inventory, msg, NotUnderstood, roomOf, type CommandCtx, itemsNamed } from "../context.ts";
 import { coversOf, flameOf, isLit } from "../fire.ts";
-import { blockedIn, cellKey, isPassage, occupiedIn } from "../occupancy.ts";
+import { blockedIn, cellKey, footprint, footprintCells, footprintsIn, isPassage, occupiedIn, takeFootprint, writeFootprint } from "../occupancy.ts";
 import { placeIn, relocate } from "./default.ts";
 import { walkable, type PlanDef, type WorldDef } from "../world.ts";
 import { setting, workRestMs } from "../../settings.ts";
@@ -38,6 +38,9 @@ import { baysOf, berth, SHIP_LENGTH } from "../liner.ts";
 import { roadCellsIn, routeDeliver, routeNear, routeWork } from "./road.ts";
 import { spendRested } from "./sleep.ts";
 import { interiorOf, interiorSweep, isInterior, makeInterior, nearBuildings } from "./interior.ts";
+import { COMMAND_LOCK_WAIT_MS, holdRoom, holdRoomOrRefuse } from "../room-lock.ts";
+import { areaCells, besideArea, closing, distToArea, indexOf, reachIn, walkGrid } from "../../../shared/grid.ts";
+import { BESIDE, FIRE_CLEARANCE, SITE_REACH, EXIT_REACH, MOVE_BUILDING, MOVE_WINDOW, onRing } from "../../../shared/rules.ts";
 
 export const ARTICLE = /^(?:eine?n?|einem|der|die|das|den|dem|a|an|the)\s+/i;
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -56,39 +59,24 @@ export const planOf = (w: WorldDef, name: string): PlanDef | undefined => {
 };
 export const missing = (s: SiteFields) => [...s.needs.filter((n) => n.have < n.count).map((n) => `${n.count - n.have} ${n.name}`), ...(s.work < s.workNeed ? [`${s.workNeed - s.work} Arbeit`] : [])];
 
-/** The cells reachable from `from` without passing `blocked` (4 directions, as one walks). */
-function reachable(w: WorldDef, ground: string[], from: { x: number; y: number }, blocked: ReadonlySet<string>): Set<string> {
-	const seen = new Set<string>([cellKey(from)]);
-	let ring = [from];
-	while (ring.length) {
-		const next: Array<{ x: number; y: number }> = [];
-		for (const c of ring) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-			const n = { x: c.x + dx, y: c.y + dy }, k = cellKey(n);
-			if (seen.has(k) || blocked.has(k) || !walkable(w, ground, n.x, n.y)) continue;
-			seen.add(k); next.push(n);
-		}
-		ring = next;
-	}
-	return seen;
-}
-
 /** Why `rect` cannot be built on (null: it can). */
 /** The cobbles of paths and plazas: nothing is built or dug on them (docs/siedeln.en.md "Bebauung"). */
 export const PATH = ":";
 /** `onPeople`: beds and fields are dug and sown under anyone's feet, who walks off them afterwards (default.ts moveTo). */
 /** How far from an exit a plan `atExit` may lie: the cells right beside it stay free (isPassage). */
-export const EXIT_REACH = 2;
 
 /** Why `rect` cannot be built on, or null. `own`: the object being moved there (versetze, builder.ts): its own cells
- *  are no obstacle. */
-export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green = false, onPeople = false, own?: string): Promise<string | null> {
+ *  are no obstacle. `locked`: the room's lock is held (room-lock.ts); the occupied cells, and with them whether a way
+ *  stays open, are read inside the transaction, as the space holds them now (the decisive check after the search). */
+export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green = false, onPeople = false, own?: string, locked = false): Promise<string | null> {
 	const height = room.ground.length, width = room.ground[0]?.length ?? 0;
 	if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > width || rect.y + rect.h > height) return "Dort ist der Raum zu Ende.";
 	const zoned = await zoneRefusal(c, room.roomId, cells(rect), green);
 	if (zoned) return zoned;
 	const exits = (await exitsHere(c, room.roomId)).map((x) => x.f);
-	const blocked = await blockedIn(c.space, c.world, room.roomId);
-	if (own) for (const e of await c.space.readAll({ type: "Plot", fields: { room: room.roomId, of: own } })) blocked.delete(cellKey(e.fields as never));
+	const blocked = await blockedIn(c.space, c.world, room.roomId, locked ? c.txn : null);
+	const mine = own ? (await footprintsIn(c.space, room.roomId, locked ? c.txn : null)).find((f) => f.of === own) : undefined;
+	if (mine) for (const p of footprintCells(mine)) blocked.delete(cellKey(p));
 	// the builder is no one in the way: it steps off the site it staked out (bau); beds and fields are dug under anyone's feet
 	const people = await occupiedIn(c.space, room.roomId, c.actor.charId);
 	const things = new Set((await c.space.readAll({ type: "Item", fields: { location: room.roomId } })).map((e) => cellKey(e.fields as never)));
@@ -99,7 +87,7 @@ export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green
 		if (!walkable(c.world, room.ground, p.x, p.y)) return "Dort ist kein fester Boden.";
 		if (room.ground[p.y]?.[p.x] === PATH) return "Das ist ein Weg; Wege und Plätze bleiben frei.";
 		if (isPassage(exits, p)) return "Dort ist ein Weg hinaus; den baut niemand zu.";
-		if (fires.some((b) => Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) <= 1)) return "So nah am Feuer baut man nicht.";
+		if (fires.some((b) => distToArea(p, b) <= FIRE_CLEARANCE)) return "So nah am Feuer baut man nicht.";
 		if (blocked.has(k)) { const piece = (await c.space.readAll({ type: "Scenery", fields: { room: room.roomId } })).map((e) => fieldsOf<SceneryFields>(e)).find((s) => distTo(p, s) === 0); return piece && !piece.fixed ? `Dort steht ${piece.name}; erst abräumen (räume).` : "Dort steht schon etwas oder wird gebaut."; }
 		if (!onPeople && people.has(k)) return "Dort steht jemand.";
 		if (things.has(k)) return "Dort liegt etwas; räum es erst weg.";
@@ -107,10 +95,10 @@ export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green
 	// nothing may close a way: from the room's spawn every exit, every fire's side and the builder stay reachable
 	const after = new Set([...blocked, ...cells(rect).map(cellKey)]);
 	const start = room.spawn && !after.has(cellKey(room.spawn)) ? room.spawn : exits[0] ? { x: exits[0].x, y: exits[0].y } : { x: c.actor.x, y: c.actor.y };
-	const reach = reachable(c.world, room.ground, start, after);
-	const ok = (p: { x: number; y: number }) => reach.has(cellKey(p));
-	if (!exits.every((x) => ok(x)) || (room.spawn && !ok(room.spawn)) || !(ok(c.actor) || distTo(c.actor, rect) === 0)) return "Damit wäre ein Weg zugebaut.";
-	if (!fires.every((b) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => ok({ x: b.x + dx!, y: b.y + dy! })))) return "Damit käme niemand mehr ans Feuer.";
+	const grid = closing(walkGrid(c.world.tiles, room.ground), after), reach = reachIn(grid, start);
+	const ok = (p: { x: number; y: number }) => { const i = indexOf(grid, p); return i >= 0 && reach[i] === 1; };
+	if (!exits.every((x) => areaCells(x).some(ok)) || (room.spawn && !ok(room.spawn)) || !(ok(c.actor) || distTo(c.actor, rect) === 0)) return "Damit wäre ein Weg zugebaut.";
+	if (!fires.every((b) => besideArea(b).some(ok))) return "Damit käme niemand mehr ans Feuer.";
 	return null;
 }
 
@@ -121,7 +109,7 @@ function besidesOf(p: { x: number; y: number }, plan: Pick<PlanDef, "w" | "h">):
 	const { x, y } = p, out: Rect[] = [];
 	for (let ry = y - plan.h; ry <= y + 1; ry++) for (let rx = x - plan.w; rx <= x + 1; rx++) {
 		const r = { x: rx, y: ry, w: plan.w, h: plan.h };
-		if (distTo(p, r) === 1) out.push(r);
+		if (onRing(distTo(p, r))) out.push(r);
 	}
 	const side = (r: Rect) => (r.y === y + 1 ? 0 : r.x === x + 1 ? 1 : r.x + r.w === x ? 2 : 3) * 10 + Math.abs(r.x + r.w / 2 - 0.5 - x) + Math.abs(r.y + r.h / 2 - 0.5 - y);
 	return out.sort((a, b) => side(a) - side(b));
@@ -154,13 +142,14 @@ export async function noteBuilder(c: CommandCtx, beaconId: string): Promise<void
 
 /** Why a jetty cannot go on `rect` (null: it can): it lies on water only, one of its cells beside the land (where one
  *  stands to fish, row and load), free of other things built and of the large ship's berth in a bay. */
-async function waterRefusal(c: Pick<CommandCtx, "space" | "world">, room: RoomFields, rect: Rect): Promise<string | null> {
+/** `txn`: the room's lock is held there; the occupied cells are read inside it (refusal `locked`). */
+async function waterRefusal(c: Pick<CommandCtx, "space" | "world">, room: RoomFields, rect: Rect, txn: string | null = null): Promise<string | null> {
 	const height = room.ground.length, width = room.ground[0]?.length ?? 0;
 	if (rect.x < 0 || rect.y < 0 || rect.x + rect.w > width || rect.y + rect.h > height) return "Dort ist der Raum zu Ende.";
 	const wet = (p: { x: number; y: number }) => room.ground[p.y]?.[p.x] !== undefined && !walkable(c.world, room.ground, p.x, p.y);
 	if (!cells(rect).every(wet)) return "Ein Steg reicht ins Wasser: er liegt ganz auf dem Wasser, mit einem Ende am Ufer.";
 	if (!cells(rect).some((p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => walkable(c.world, room.ground, p.x + dx!, p.y + dy!)))) return "Ein Steg beginnt am Ufer.";
-	const blocked = await blockedIn(c.space, c.world, room.roomId);
+	const blocked = await blockedIn(c.space, c.world, room.roomId, txn);
 	if (cells(rect).some((p) => blocked.has(cellKey(p)))) return "Dort liegt schon ein Steg oder wird gebaut.";
 	const island = c.world.rooms.find((r) => r.roomId === room.roomId)?.island;
 	const bay = island && baysOf(c.world.allRooms ?? c.world.rooms).get(island)?.roomId === room.roomId && room.spawn ? berth(room.ground, room.spawn) : null;
@@ -174,26 +163,27 @@ async function waterRefusal(c: Pick<CommandCtx, "space" | "world">, room: RoomFi
  *  now: two cells out from the shore, the one end at the land; the nearest such place within two cells, the ones that
  *  stick out (touch the land at one cell only) first. Its plot moves with it. False when there is no place. */
 async function jettyToWater(space: SpaceLike, w: WorldDef, txn: string, type: "Building" | "Site", b: { buildId: string; room: string } & Rect): Promise<boolean> {
+	if (!(await holdRoom(space, txn, b.room))) return false; // the room's lock first; held: the next sweep
 	const roomE = (await space.readAll({ type: "Room", fields: { roomId: b.room } }, { txn }))[0];
 	if (!roomE) return false;
 	const room = fieldsOf<RoomFields>(roomE), g = room.ground;
 	const land = (x: number, y: number) => walkable(w, g, x, y);
 	if (!cells(b).some((p) => land(p.x, p.y))) return false; // on the water already
 	const long = Math.max(b.w, b.h), short = Math.min(b.w, b.h), tries: Rect[] = [];
-	for (const s of [{ w: long, h: short }, { w: short, h: long }]) for (let y = b.y - 2 - s.h; y <= b.y + b.h + 2; y++) for (let x = b.x - 2 - s.w; x <= b.x + b.w + 2; x++) {
+	for (const s of [{ w: long, h: short }, { w: short, h: long }]) for (let y = b.y - MOVE_WINDOW - s.h; y <= b.y + b.h + MOVE_WINDOW; y++) for (let x = b.x - MOVE_WINDOW - s.w; x <= b.x + b.w + MOVE_WINDOW; x++) {
 		const r = { x, y, ...s };
-		if (cells(r).every((p) => distTo(p, b) > 3)) continue;
+		if (cells(r).every((p) => distTo(p, b) > MOVE_BUILDING)) continue;
 		tries.push(r);
 	}
 	const touch = (r: Rect) => cells(r).filter((p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => land(p.x + dx!, p.y + dy!))).length;
 	const far = (r: Rect) => Math.min(...cells(r).map((p) => distTo(p, b)));
 	tries.sort((p, q) => touch(p) - touch(q) || far(p) - far(q));
 	for (const r of tries) {
-		if (await waterRefusal({ space, world: w }, room, r)) continue;
+		if (await waterRefusal({ space, world: w }, room, r, txn)) continue;
 		const e = await space.takeIfExists({ type, fields: { buildId: b.buildId } }, NO_WAIT, { txn });
 		if (!e) return false;
 		await freeCells(space, txn, b.room, b.buildId);
-		for (const p of cells(r)) await space.write({ type: "Plot", fields: { room: b.room, x: p.x, y: p.y, of: b.buildId } as never }, txn, FOREVER, { unique: ["room", "x", "y"] });
+		await writeFootprint(space, txn, footprint(b.room, b.buildId, r), true);
 		await space.write({ type, fields: { ...e.fields, x: r.x, y: r.y, w: r.w, h: r.h } as never }, txn, FOREVER);
 		return true;
 	}
@@ -216,12 +206,15 @@ function jettyTries(c: CommandCtx, plan: Pick<PlanDef, "w" | "h">, at?: { x: num
 /** Whether a cell beside the rect is water. */
 export const touchesWater = (w: WorldDef, room: RoomFields, r: Rect) => cells({ x: r.x - 1, y: r.y - 1, w: r.w + 2, h: r.h + 2 }).some((p) => room.ground[p.y]?.[p.x] !== undefined && !walkable(w, room.ground, p.x, p.y));
 
-/** A burning fire that covers the room and has light left for `points` (its LightUse taken in the transaction); null with
- *  the reason. */
-export async function lightFor(c: CommandCtx, points: number): Promise<{ beaconId: string; use: LightUseFields; fresh: boolean } | string> {
-	const now = await worldNowOf(c.space, c.txn);
-	// a settler leaves part of the light free for the people who come (world settlers.reserve)
-	const share = c.account?.settler ? 1 - (c.world.settlers?.reserve ?? 0.25) : 1;
+/** Another command holds the fire's light use right now. */
+const BUSY_LIGHT = "Gerade baut jemand anderes im Licht dieses Feuers; bitte gleich noch einmal.";
+/** How much of a fire's light the actor may use: a settler leaves part of it free for the people who come (world
+ *  settlers.reserve). */
+const shareOf = (c: CommandCtx) => (c.account?.settler ? 1 - (c.world.settlers?.reserve ?? 0.25) : 1);
+/** A burning fire that covers the room and has light left for `points`, as the space stands (nothing taken: the light
+ *  use is taken after the room's lock, by useLight); the reason otherwise. */
+export async function lightFor(c: CommandCtx, points: number): Promise<{ beaconId: string } | string> {
+	const now = await worldNowOf(c.space, c.txn), share = shareOf(c);
 	// a lighthouse widens its fire to the rooms around it (fire.ts coversOf): its light is shared there too
 	const cover = await coversOf(c.space, c.world, c.txn);
 	const fires = c.world.beacons.filter((b) => cover.get(b.beaconId)?.includes(c.actor.room)).sort((a, b) => Number(b.room === c.actor.room) - Number(a.room === c.actor.room));
@@ -230,11 +223,8 @@ export async function lightFor(c: CommandCtx, points: number): Promise<{ beaconI
 	for (const b of fires) {
 		if (!isLit(await flameOf(c.space, b.beaconId), now)) continue;
 		lit ??= b;
-		const e = await c.space.takeIfExists({ type: "LightUse", fields: { beaconId: b.beaconId } }, NO_WAIT, { txn: c.txn });
-		if (!e && (await c.space.count({ type: "LightUse", fields: { beaconId: b.beaconId } }))) throw new CommandError("Gerade baut jemand anderes im Licht dieses Feuers; bitte gleich noch einmal.");
-		const use = e ? fieldsOf<LightUseFields>(e) : { beaconId: b.beaconId, used: 0 };
-		if (use.used + points <= (await lightOf(c, b.beaconId)) * share) return { beaconId: b.beaconId, use, fresh: !e };
-		if (e) await c.space.write({ type: "LightUse", fields: use as never }, c.txn, FOREVER); // unchanged, back
+		const e = await peek(c.space, { type: "LightUse", fields: { beaconId: b.beaconId } });
+		if ((e ? fieldsOf<LightUseFields>(e).used : 0) + points <= (await lightOf(c, b.beaconId)) * share) return { beaconId: b.beaconId };
 	}
 	return lit ? `Das Licht des Feuers reicht für keinen weiteren Bau.${await moreLight(c, lit.beaconId)}` : "Das Feuer, das hier Licht gibt, ist aus; gebaut wird nur im Licht.";
 }
@@ -259,15 +249,20 @@ async function moreLight(c: CommandCtx, beaconId: string): Promise<string> {
 	out.push(" Verfällt ein Bau oder wird er abgerissen, wird sein Licht wieder frei.");
 	return out.join("");
 }
-/** Writes the fire's light use back (`fresh`: its first: with the unique check, so two first sites cannot both write one). */
-export async function useLight(c: CommandCtx, beaconId: string, use: LightUseFields, delta: number, fresh: boolean): Promise<void> {
-	try { await c.space.write({ type: "LightUse", fields: { beaconId, used: Math.max(0, use.used + delta) } as never }, c.txn, FOREVER, fresh ? { unique: ["beaconId"] } : {}); }
-	catch (e) { if (/unique entry already exists/.test((e as Error).message)) throw new CommandError("Gerade baut jemand anderes im Licht dieses Feuers; bitte gleich noch einmal."); throw e; }
+/** Takes `points` of the fire's light for what is placed, after the room's lock (room-lock.ts: the light use after the
+ *  room's lock, as every command and job that gives light back holds them): waits for another holder up to
+ *  COMMAND_LOCK_WAIT_MS, then refused; refused too when the light no longer suffices (another took it since lightFor).
+ *  The first use of a fire is written with the unique check, so two first sites cannot both write one. */
+export async function useLight(c: CommandCtx, beaconId: string, points: number): Promise<void> {
+	const e = await takeExisting(c.space, { type: "LightUse", fields: { beaconId } }, COMMAND_LOCK_WAIT_MS, { txn: c.txn }).catch((x) => { throw x instanceof StillHeld ? new CommandError(BUSY_LIGHT) : x; });
+	const used = e ? fieldsOf<LightUseFields>(e).used : 0;
+	if (used + points > (await lightOf(c, beaconId)) * shareOf(c)) throw new CommandError(`Das Licht des Feuers reicht für keinen weiteren Bau.${await moreLight(c, beaconId)}`);
+	try { await c.space.write({ type: "LightUse", fields: { beaconId, used: Math.max(0, used + points) } as never }, c.txn, FOREVER, e ? {} : { unique: ["beaconId"] }); }
+	catch (x) { if (/unique entry already exists/.test((x as Error).message)) throw new CommandError(BUSY_LIGHT); throw x; }
 }
 
 /** How far from a site one still delivers and works on it: two cells, so a crowd fits (a hut of 2×2 has 12 cells beside
  *  it, 32 within two; one figure per cell). Chest, repair and demolition stay beside the building. */
-export const SITE_REACH = 2;
 
 /** The entry of `type` (a site, a bed) within `reach` of the actor whose cells (Plot `of`) carry `idKey`, taken in the
  *  transaction; `named` picks among several. One another command holds right now is not read (it is taken in that
@@ -281,8 +276,10 @@ export async function takeNear<F extends Rect>(c: CommandCtx, type: string, idKe
 		if (!e) throw new CommandError("Das ist gerade nicht greifbar; bitte noch einmal.");
 		return { f: fieldsOf<F>(e) };
 	}
-	const plots = (await c.space.readAll({ type: "Plot", fields: { room: c.actor.room } })).map((e) => fieldsOf<PlotFields>(e));
-	const held = new Set(plots.filter((p) => distTo(c.actor, { x: p.x, y: p.y, w: 1, h: 1 }) <= reach && !all.some((f) => String(f[idKey]) === p.of)).map((p) => p.of));
+	// what is held by another transaction now: its footprint is there (only a holder of the room's lock takes that), the
+	// object is not to be read
+	const prints = await footprintsIn(c.space, c.actor.room);
+	const held = new Set(prints.filter((p) => distTo(c.actor, p) <= reach && !all.some((f) => String(f[idKey]) === p.of)).map((p) => p.of));
 	for (const id of held) {
 		const e = await c.space.takeIfExists({ type, fields: { [idKey]: id } }, 5_000, { txn: c.txn });
 		if (!e) continue; // cells of something else, or it is gone meanwhile
@@ -387,12 +384,13 @@ export const bau: Command = {
 		const exits = plan.atExit ? await exitsHere(c) : [];
 		for (const r of tries) { const no = plan.water ? await waterRefusal(c, room, r) : (await refusal(c, room, r, !!plan.green, !!plan.green)) ?? (plan.shore && !touchesWater(c.world, room, r) ? "Das muss ans Wasser grenzen." : plan.atExit && !exits.some((x) => distTo(x.f, r) <= EXIT_REACH) ? "Das gehört neben einen Ausgang." : null); if (!no) { rect = r; break; } why ||= no; }
 		if (!rect) throw new CommandError(`Hier passt ${plan.dative?.startsWith("einem ") ? "kein" : "keine"} ${plan.name} hin: ${why}`);
+		// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+		await holdRoomOrRefuse(c, room.roomId);
+		const again = plan.water ? await waterRefusal(c, room, rect, c.txn) : await refusal(c, room, rect, !!plan.green, !!plan.green, undefined, true);
+		if (again) throw new CommandError(`Hier passt ${plan.dative?.startsWith("einem ") ? "kein" : "keine"} ${plan.name} hin: ${again}`);
 		const buildId = randomBytes(6).toString("hex"), now = await worldNowOf(c.space, c.txn);
-		for (const p of cells(rect)) {
-			try { await c.space.write({ type: "Plot", fields: { room: room.roomId, x: p.x, y: p.y, of: buildId } as never }, c.txn, FOREVER, { unique: ["room", "x", "y"] }); }
-			catch (e) { if (/unique entry already exists/.test((e as Error).message)) throw new CommandError("Dort hat gerade jemand anderes abgesteckt."); throw e; }
-		}
-		await useLight(c, light.beaconId, light.use, plan.points, light.fresh);
+		await writeFootprint(c.space, c.txn, footprint(room.roomId, buildId, rect));
+		await useLight(c, light.beaconId, plan.points);
 		const s: SiteFields = { buildId, plan: plan.key, name: plan.name, room: room.roomId, ...rect, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId,
 			needs: plan.needs.map((n) => ({ proto: n.proto, name: c.world.prototypes.find((x) => x.key === n.proto)?.name ?? n.proto, count: n.count, have: 0 })), work: 0, workNeed: plan.work, human: 0, other: 0, beaconId: light.beaconId, points: plan.points, by: {},
 			untilWorldMs: (await decayNowOf(c.space, c.txn)) + def.siteWorldMs, at: now };
@@ -563,7 +561,7 @@ const lager: Command = {
 	help: "lager [log] – was im Lagerhaus neben dir liegt und was du heute noch nehmen darfst; log: wer zuletzt ein- und ausgelagert hat",
 	async func(c, arg) {
 		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e));
-		const b = near.find((x) => planOf(c.world, x.plan)?.store && distTo(c.actor, x) <= 1);
+		const b = near.find((x) => planOf(c.world, x.plan)?.store && distTo(c.actor, x) <= BESIDE);
 		if (!b) throw new NotUnderstood("Geh direkt neben ein Lagerhaus.");
 		const right = await storeRight(c, b);
 		if (/^(?:log|protokoll|buch)$/i.test(arg.trim())) {
@@ -616,7 +614,7 @@ async function chestNamed(c: CommandCtx, target: string): Promise<OwnChest> {
 	const generic = !t || /^(?:truhe|kiste|chest)$/.test(t);
 	if (generic) {
 		// inside one's hut: its chest
-		const beside = mine.find((x) => x.region === null && (x.b.room === c.actor.room ? distTo(c.actor, x.b) <= 1 : c.actor.room === interiorOf(x.b.buildId)));
+		const beside = mine.find((x) => x.region === null && (x.b.room === c.actor.room ? distTo(c.actor, x.b) <= BESIDE : c.actor.room === interiorOf(x.b.buildId)));
 		if (beside) return beside;
 		if (mine.length === 1) return mine[0]!;
 		throw new CommandError(`In welche Truhe? ${mine.map((x, i) => `${i + 1} ${chestLabel(c, x.b)}`).join(", ")}. Sag zum Beispiel „verstaue 3 muscheln in 2“.`);
@@ -629,7 +627,7 @@ async function chestNamed(c: CommandCtx, target: string): Promise<OwnChest> {
 	const fits = mine.filter((x) => words.length && words.every((w) => names(x).includes(w)));
 	if (fits.length === 1) return fits[0]!;
 	if (fits.length > 1) {
-		const beside = fits.find((x) => x.region === null && x.b.room === c.actor.room && distTo(c.actor, x.b) <= 1);
+		const beside = fits.find((x) => x.region === null && x.b.room === c.actor.room && distTo(c.actor, x.b) <= BESIDE);
 		if (beside) return beside;
 		throw new CommandError(`Das passt auf mehrere Truhen: ${fits.map((x) => `${mine.indexOf(x) + 1} ${chestLabel(c, x.b)}`).join(", ")}. Sag die Nummer, etwa „verstaue 3 muscheln in ${mine.indexOf(fits[0]!) + 1}“.`);
 	}
@@ -677,7 +675,7 @@ const verstaue: Command = {
 		const kp = c.world.wild?.keepers?.find((k) => k.proto === hits[0]!.f.proto);
 		if (kp) throw new CommandError(`${kp.name} kommt nicht in die Truhe; neben deinem Bau lässt „einstallen ${kp.key}“ ${kp.acc} dort wachen.`);
 		// beside a warehouse and no chest named: into the store, as before
-		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= 1);
+		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= BESIDE);
 		const ownBeside = near.some((b) => b.accountId === c.account?.accountId && planOf(c.world, b.plan)?.chest && !planOf(c.world, b.plan)?.store);
 		const storeBeside = near.find((b) => planOf(c.world, b.plan)?.store);
 		const proto = hits[0]!.f.proto, all = (await inventory(c)).filter((i) => i.f.proto === proto), each = weight(c, proto);
@@ -709,7 +707,7 @@ const verstaue: Command = {
 		const fit = Math.min(n ?? all.length, all.length, each ? Math.floor(room / each + 1e-9) : all.length), k = Math.min(fit, MOVES_PER_COMMAND);
 		const where = `die Truhe deiner ${chestLabel(c, chest.b)}`;
 		if (k <= 0) throw new CommandError(`Die Truhe deiner ${chestLabel(c, chest.b)} ist voll (${cap}).`);
-		const beside = chest.region === null && chest.b.room === c.actor.room && distTo(c.actor, chest.b) <= 1;
+		const beside = chest.region === null && chest.b.room === c.actor.room && distTo(c.actor, chest.b) <= BESIDE;
 		let moved = 0;
 		if (chest.region === null) {
 			for (const it of all.slice(0, k)) if (await moveItem(c.space, c.txn, it.f.itemId, c.actor.charId, chest.b.buildId)) moved++;
@@ -801,8 +799,10 @@ const abriss: Command = {
 	key: "abriss", aliases: ["reisse", "reiße", "demolish"],
 	help: "abriss – deinen Bau oder deine Baustelle neben dir abreißen (reisse … ab): die Fläche wird frei, ein Teil des Materials kommt zurück; eine Ruine neben dir räumt jeder ab",
 	async func(c, arg) {
+		// the room's lock before the site, ruin or building it takes (room-lock.ts): its cells come free
+		await holdRoomOrRefuse(c, c.actor.room);
 		const name = arg.replace(/\s+ab$/i, "").replace(/^(?:die|den|das|meine?n?)\s+/i, "").replace(/^baustelle$/i, "");
-		const site = (await c.space.readAll({ type: "Site", fields: { room: c.actor.room } })).map((e) => fieldsOf<SiteFields>(e)).find((s) => distTo(c.actor, s) <= 1 && s.accountId === c.account?.accountId);
+		const site = (await c.space.readAll({ type: "Site", fields: { room: c.actor.room } })).map((e) => fieldsOf<SiteFields>(e)).find((s) => distTo(c.actor, s) <= BESIDE && s.accountId === c.account?.accountId);
 		if (site && (!name || /baustelle/i.test(arg) || planOf(c.world, name)?.key === site.plan)) {
 			if (!(await c.space.takeIfExists({ type: "Site", fields: { buildId: site.buildId } }, 5_000, { txn: c.txn }))) throw new CommandError("Die Baustelle ist gerade nicht greifbar; bitte noch einmal.");
 			const back = await giveBack(c, site.needs.map((n) => ({ proto: n.proto, count: n.have })));
@@ -814,8 +814,8 @@ const abriss: Command = {
 		}
 		// a ruin beside one: anyone may clear it (its light went back already); what lay in its chest stays the owner's estate
 		const ruinName = name.replace(/^ruine?\s*(?:(?:der|des|einer|eines|von|of the|of)\s+)?/i, "");
-		const ownNear = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const b = fieldsOf<BuildingFields>(e); return b.accountId === c.account?.accountId && distTo(c.actor, b) <= 1; });
-		const ruins = (await c.space.readAll({ type: "Ruin", fields: { room: c.actor.room } })).map((e) => fieldsOf<RuinFields>(e)).filter((r) => distTo(c.actor, r) <= 1 && (!ruinName || planOf(c.world, ruinName)?.key === r.plan || r.name.toLowerCase() === ruinName.toLowerCase()));
+		const ownNear = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const b = fieldsOf<BuildingFields>(e); return b.accountId === c.account?.accountId && distTo(c.actor, b) <= BESIDE; });
+		const ruins = (await c.space.readAll({ type: "Ruin", fields: { room: c.actor.room } })).map((e) => fieldsOf<RuinFields>(e)).filter((r) => distTo(c.actor, r) <= BESIDE && (!ruinName || planOf(c.world, ruinName)?.key === r.plan || r.name.toLowerCase() === ruinName.toLowerCase()));
 		const ruin = /^ruine?\b/i.test(name) || !ownNear ? (ruins.find((r) => r.accountId === c.account?.accountId) ?? ruins[0]) : undefined;
 		if (ruin) {
 			if (!c.account || c.account.guest) throw new CommandError("Ruinen räumen nur registrierte Spieler.");
@@ -896,7 +896,7 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 		const s = fieldsOf<SiteFields>(e);
 		if (s.untilWorldMs > now && s.plan !== oldRoad) continue;
 		await inTxn(async (txn) => {
-			if (!(await space.takeIfExists({ type: "Site", fields: { buildId: s.buildId } }, NO_WAIT, { txn }))) return false;
+			if (!(await holdRoom(space, txn, s.room)) || !(await space.takeIfExists({ type: "Site", fields: { buildId: s.buildId } }, NO_WAIT, { txn }))) return false;
 			await closeOrders(space, txn, s, now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000));
 			await freeCells(space, txn, s.room, s.buildId);
 			await releaseLight(space, txn, s.beaconId, s.points ?? 1);
@@ -907,7 +907,7 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 		const b = fieldsOf<BuildingFields>(e);
 		if (b.plan === oldRoad) {
 			await inTxn(async (txn) => {
-				if (!(await space.takeIfExists({ type: "Building", fields: { buildId: b.buildId } }, NO_WAIT, { txn }))) return false;
+				if (!(await holdRoom(space, txn, b.room)) || !(await space.takeIfExists({ type: "Building", fields: { buildId: b.buildId } }, NO_WAIT, { txn }))) return false;
 				logGone(b, "a road of the old kind");
 				await freeCells(space, txn, b.room, b.buildId);
 				await releaseLight(space, txn, b.beaconId, b.points ?? 1);
@@ -970,7 +970,7 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 		const r = fieldsOf<RuinFields>(e);
 		if (r.untilWorldMs > now) continue;
 		await inTxn(async (txn) => {
-			if (!(await space.takeIfExists({ type: "Ruin", fields: { buildId: r.buildId } }, NO_WAIT, { txn }))) return false;
+			if (!(await holdRoom(space, txn, r.room)) || !(await space.takeIfExists({ type: "Ruin", fields: { buildId: r.buildId } }, NO_WAIT, { txn }))) return false;
 			await freeCells(space, txn, r.room, r.buildId);
 			return true;
 		});
@@ -1019,7 +1019,8 @@ export async function stopLoads(space: SpaceLike, txn: string, buildId: string, 
 	}
 	return n;
 }
-/** Takes the cells of a site or building. */
+/** Takes the footprint of an object (a site, building, ruin, bed, field, tree, scenery), in a transaction that holds
+ *  its room's lock (room-lock.ts). */
 export async function freeCells(space: SpaceLike, txn: string, room: string, of: string): Promise<void> {
-	for (const p of await space.readAll({ type: "Plot", fields: { room, of } })) await space.takeIfExists({ id: p.id }, NO_WAIT, { txn });
+	await takeFootprint(space, txn, room, of);
 }

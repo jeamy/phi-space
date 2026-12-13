@@ -7,7 +7,7 @@
 import * as core from "./core.ts";
 import * as claims from "./claims.ts";
 import { PROTOCOL_VERSION, MergeTypeNotExclusive, type Call, type ErrorCode, type Reply } from "./service.ts";
-import { AUTH_PROTOCOL, signedBytes, type Challenge, type Signer } from "./auth.ts";
+import { AUTH_PROTOCOL, signedBytes, type Challenge, type Signer, signatureOf } from "./auth.ts";
 import type { EntryDraft, Json, Lease, Template } from "./core.ts";
 import type { ClaimView, RequestRef } from "./claims.ts";
 import type { BatchOp, BatchResult, OpOptions, Req, SpaceLike, Taken, ChainOptions, ChainPage } from "./client.ts";
@@ -241,7 +241,7 @@ export class RemoteSpace implements SpaceLike {
 	async rotateKey(challenge: import("./rotation.ts").RotationChallenge, replacement: Signer, prepared?: { request?: { generation: string; requestId: string }; beforeSend?: (request: { generation: string; requestId: string }) => Promise<void> }): Promise<{ state: string; commandId: string }> {
 		if (!this.o.signer) throw new UnsupportedOperation("rotation needs the old signer");
 		const bytes = (await import("./rotation.ts")).rotationBytes(challenge);
-		const args = { challenge: challenge as unknown as Json, oldSignature: Buffer.from(await this.o.signer.sign(bytes)).toString("base64"), newSignature: Buffer.from(await replacement.sign(bytes)).toString("base64") };
+		const args = { challenge: challenge as unknown as Json, oldSignature: await signatureOf(this.o.signer, bytes), newSignature: await signatureOf(replacement, bytes) };
 		const request = prepared?.request ?? { generation: ((await this.send({ method: "rotationGeneration" as Call["method"] })) as { generation: string }).generation, requestId: this.o.newRequestId() };
 		await prepared?.beforeSend?.(request);
 		return await this.send({ method: "rotateKey" as Call["method"], args, request }, () => new OutcomeUnknown(request, "the rotation answer was lost")) as unknown as { state: string; commandId: string };
@@ -269,7 +269,7 @@ export class RemoteSpace implements SpaceLike {
 		if (ch.gateHostId !== this.o.expectedGateHostId) throw new RemoteError("AuthorityMismatch", `the challenge comes from host ${ch.gateHostId}, not from ${this.o.expectedGateHostId}`);
 		if (ch.observedPeerId !== this.o.ownPeerId) throw new RemoteError("AuthorityMismatch", `the host saw peer ${ch.observedPeerId} on this connection, not ${this.o.ownPeerId}: a challenge for another peer is not signed`);
 		const { expiresAt: _expires, ...challenge } = ch;
-		return { challenge, signature: Buffer.from(await signer.sign(signedBytes(challenge))).toString("base64") };
+		return { challenge, signature: await signatureOf(signer, signedBytes(challenge)) };
 	}
 
 	/**

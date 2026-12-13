@@ -25,6 +25,7 @@ use crate::regions::region_of_room;
 use crate::source::random_int;
 use crate::space::{fields, tmpl, Result};
 use crate::world::way_to;
+use crate::rules::{beside, reach_point, feed_fire, npc_wander_x, npc_wander_y, on_ring};
 
 fn nt(n: f64) -> String { phi_json::number_text(n) }
 fn plural(n: f64, one: &str, many: &str) -> String { format!("{} {}", nt(n), if n == 1.0 { one } else { many }) }
@@ -44,6 +45,13 @@ fn ground_of(w: &Json, room: &str) -> Vec<String> { j::by(j::a(w, "rooms"), "roo
 pub fn tile(ground: &[String], x: f64, y: f64) -> String {
 	if x < 0.0 || y < 0.0 { return "~".into(); }
 	ground.get(y as usize).and_then(|row| row.encode_utf16().nth(x as usize)).map_or_else(|| "~".into(), |u| String::from_utf16_lossy(&[u]))
+}
+/// `wanderBounds`: the farthest cell an idle NPC wanders to, the room's inner edge by its ground (22 × 14 for a room of
+/// 24 × 16 at scale 1, 46 × 30 at scale 2; a room without ground counts as 24 × 16).
+pub fn wander_bounds(ground: &[String]) -> (f64, f64) {
+	let w = ground.first().map_or(24, |r| r.encode_utf16().count());
+	let h = if ground.is_empty() { 16 } else { ground.len() };
+	(w as f64 - 2.0, h as f64 - 2.0)
 }
 pub fn homes_of(def: &Json, fallback: &str) -> Vec<String> { j::ao(def, "home").map_or_else(|| vec![fallback.to_owned()], |h| j::strs(h).into_iter().map(str::to_owned).collect()) }
 
@@ -185,7 +193,7 @@ async fn by_train(n: &Npc, l: &Look, room: &str) -> Result<bool> {
 	let station = |r: String| { let plan = j::at(&d, "plan").clone(); async move { Ok::<_, crate::space::Error>(n.space.read_all(&tmpl("Building", obj! { "plan" => plan, "room" => r }), None).await?.first().map(|e| fields(e).clone())) } };
 	let Some(here) = station(l.room().to_owned()).await? else { return Ok(false) };
 	if station(room.to_owned()).await?.is_none() { return Ok(false); }
-	if step_beside(n, l, &Rect::of(&here), 1.0).await? { return Ok(true); }
+	if step_beside(n, l, &Rect::of(&here), beside()).await? { return Ok(true); }
 	tried_once_more(n, l.room());
 	n.act(&format!("zug {}", room_name(&w, room))).await?;
 	Ok(true)
@@ -207,12 +215,12 @@ pub async fn step_beside(n: &Npc, l: &Look, r: &Rect, reach: f64) -> Result<bool
 	let w = n.w();
 	let ground = ground_of(&w, l.room());
 	let mut busy: Vec<String> = n.space.read_all(&tmpl("Character", obj! { "room" => l.room() }), None).await?.iter().map(|e| format!("{},{}", nt(j::n(fields(e), "x")), nt(j::n(fields(e), "y")))).collect();
-	busy.extend(n.space.read_all(&tmpl("Plot", obj! { "room" => l.room() }), None).await?.iter().map(|e| format!("{},{}", nt(j::n(fields(e), "x")), nt(j::n(fields(e), "y")))));
+	busy.extend(crate::occupancy::claimed_in(&n.space, l.room(), None).await?.into_keys());
 	let mut y = r.y - 1.0;
 	while y <= r.y + r.h {
 		let mut x = r.x - 1.0;
 		while x <= r.x + r.w {
-			if dist_to((x, y), r) == 1.0 && !busy.contains(&format!("{},{}", nt(x), nt(y))) && ",.:".contains(tile(&ground, x, y).as_str()) {
+			if on_ring(dist_to((x, y), r)) && !busy.contains(&format!("{},{}", nt(x), nt(y))) && ",.:".contains(tile(&ground, x, y).as_str()) {
 				n.act(&format!("move {} {}", nt(x), nt(y))).await?;
 				return Ok(true);
 			}
@@ -230,7 +238,7 @@ pub async fn gather(n: &Npc, l: &Look, protos: &[String]) -> Result<bool> {
 	let mut there: Vec<&Json> = l.ground.iter().filter(|i| protos.iter().any(|p| p == j::s(i, "proto"))).collect();
 	there.sort_by(|a, b| d(a).total_cmp(&d(b)));
 	let Some(t) = there.first() else { return Ok(false) };
-	if d(t) <= 1.0 { n.act(&format!("get {}", j::s(t, "name"))).await?; } else { n.act(&format!("move {} {}", nt(j::n(t, "x")), nt(j::n(t, "y")))).await?; }
+	if d(t) <= reach_point() { n.act(&format!("get {}", j::s(t, "name"))).await?; } else { n.act(&format!("move {} {}", nt(j::n(t, "x")), nt(j::n(t, "y")))).await?; }
 	Ok(true)
 }
 
@@ -514,11 +522,10 @@ impl Sammler {
 }
 
 /// `nextTo`: walks to a free cell next to `at` (a fire).
-pub async fn next_to(n: &Npc, l: &Look, at: (f64, f64)) -> Result<()> {
+pub async fn next_to(n: &Npc, l: &Look, at: crate::grid::Area) -> Result<()> {
 	let ground = ground_of(&n.w(), l.room());
 	let busy: Vec<String> = n.space.read_all(&tmpl("Character", obj! { "room" => l.room() }), None).await?.iter().map(|e| format!("{},{}", nt(j::n(fields(e), "x")), nt(j::n(fields(e), "y")))).collect();
-	for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-		let (x, y) = (at.0 + dx, at.1 + dy);
+	for (x, y) in at.beside(true) {
 		if busy.contains(&format!("{},{}", nt(x), nt(y))) || !",.:".contains(tile(&ground, x, y).as_str()) { continue; }
 		n.act(&format!("move {} {}", nt(x), nt(y))).await?;
 		return Ok(());
@@ -543,13 +550,13 @@ impl Huter {
 		let weak = f.as_ref().is_none_or(|f| j::n(f, "until") - now < piece * 3.0);
 		let broom = j::s(&beacon, "room").to_owned();
 		let homes = homes_of(&def, &broom);
-		let bxy = (j::n(&beacon, "x"), j::n(&beacon, "y"));
+		let ba = crate::grid::Area::of(&beacon);
 		let mut acted = self.talk.run(n, &l).await?;
 		if !acted && weak && !fuel.is_empty() {
 			if travel(n, &l, &broom).await? {
 				let me = l.xy();
-				if (me.0 - bxy.0).abs().max((me.1 - bxy.1).abs()) <= 1.0 { n.act(&format!("put {} in {}", j::s(fuel[0], "name"), first_alias(&beacon))).await?; }
-				else { next_to(n, &l, bxy).await?; }
+				if ba.dist(me.0, me.1) <= feed_fire() { n.act(&format!("put {} in {}", j::s(fuel[0], "name"), first_alias(&beacon))).await?; }
+				else { next_to(n, &l, ba).await?; }
 			}
 			acted = true;
 		}
@@ -691,8 +698,9 @@ impl Plauderer {
 			else if rand(3.0) == 0.0 {
 				let ground = ground_of(&w, l.room());
 				let (mx, my) = l.xy();
-				let x = 22f64.min(1f64.max(mx + random_int(-4.0, 5.0)));
-				let y = 14f64.min(1f64.max(my + random_int(-3.0, 4.0)));
+				let (max_x, max_y) = wander_bounds(&ground);
+				let x = max_x.min(1f64.max(mx + random_int(-npc_wander_x(), npc_wander_x() + 1.0)));
+				let y = max_y.min(1f64.max(my + random_int(-npc_wander_y(), npc_wander_y() + 1.0)));
 				if ",.".contains(tile(&ground, x, y).as_str()) { n.act(&format!("move {} {}", nt(x), nt(y))).await?; }
 			}
 		}
@@ -722,7 +730,16 @@ async fn gossip(n: &Npc) -> Result<Option<String>> {
 
 #[cfg(test)]
 mod tests {
-	use super::say_parts;
+	use super::{say_parts, wander_bounds};
+
+	#[test]
+	fn an_idle_npc_wanders_within_its_room() {
+		let room = |w: usize, h: usize| vec![".".repeat(w); h];
+		assert_eq!(wander_bounds(&room(24, 16)), (22.0, 14.0));
+		assert_eq!(wander_bounds(&room(48, 32)), (46.0, 30.0));
+		assert_eq!(wander_bounds(&[]), (22.0, 14.0));
+		assert_eq!(wander_bounds(&["äö".repeat(12)]), (22.0, -1.0), "counted as the page counts, in UTF-16 units");
+	}
 
 	#[test]
 	fn a_long_text_goes_in_several_says() {

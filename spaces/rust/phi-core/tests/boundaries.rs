@@ -758,3 +758,27 @@ fn an_erasure_expires_the_snapshots_made_before_it() {
 	let next = again.get("next").and_then(Json::as_str).expect("a snapshot").to_owned();
 	assert!(d.step(&snap(1003.0, "Task", 500.0, Some(&next))).is_ok(), "made under the new epoch");
 }
+
+#[test]
+fn transient_writes_at_the_commit_budget() {
+	// a transient write counts as a write: this commit's budget without a transaction, the completion reserved for one
+	let announce = |pad: usize, txn: Option<&str>| {
+		let mut l = obj! { "op" => "announce", "now" => 1000.0, "entry" => obj! { "type" => "Note", "fields" => obj! { "pad" => "x".repeat(pad) } }, "as" => "a" };
+		if let Some(t) = txn {
+			l.as_object_mut().unwrap().insert("txn", t.into());
+		}
+		l
+	};
+	edge("maxCommitBytes of a transient write", 0, 2000, |pad| vec![init(obj! { "maxCommitBytes" => 2000.0 }), announce(pad, None)]);
+	let txn = "t0a0b0c0d-1";
+	edge("the reservation of transient writes", 0, 1500, |pad| {
+		vec![
+			init(obj! { "maxCommitBytes" => 3000.0 }),
+			obj! { "op" => "createTxn", "now" => 1000.0, "lease" => 60_000.0, "as" => "a" },
+			announce(300, Some(txn)),
+			announce(pad, Some(txn)),
+			obj! { "op" => "commitTxn", "now" => 1000.0, "id" => txn, "as" => "a" },
+			obj! { "op" => "changes", "now" => 1000.0, "afterRev" => 0.0 },
+		]
+	});
+}

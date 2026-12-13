@@ -16,13 +16,18 @@ import { join, resolve } from "node:path";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import type { ClientFrame, ServerFrame } from "../server/gateway.ts";
+import { PROTOCOL } from "../shared/frames.ts";
 import { startServer as startInProcess } from "../server/index.ts";
 import type { Accounts } from "../server/accounts.ts";
 import { connectSpace } from "../server/space.ts";
 import { FOREVER, type SpaceLike } from "phi-spaces";
+import type { FootprintFields } from "../shared/model.ts";
 import { readClock } from "../server/engine/clock.ts";
 import { loadWorld } from "../server/engine/world.ts";
 import { worldNow } from "../server/engine/worldtime.ts";
+import { occupancyId, storeOccupancyReport, type OccupancyEntry } from "../shared/footprints.ts";
+import { lockReport } from "../server/engine/room-lock.ts";
+import { roadReport } from "../server/engine/commands/road.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let seq = 0;
@@ -88,6 +93,56 @@ const freePort = () => new Promise<number>((ok, fail) => {
 });
 const stop = (c: ChildProcess, sig: NodeJS.Signals = "SIGTERM") => new Promise<void>((r) => { if (c.exitCode !== null || c.signalCode !== null) return r(); c.once("exit", () => r()); c.kill(sig); });
 
+/** The occupancy check every stack makes when it closes (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 3,
+ *  "Occupancy"; shared/footprints.ts): with the workers stopped, the objects' footprints give the occupancy of their
+ *  Footprint entries in every room, every room and island has its one lock, and every road its RoadCells (road.ts roadReport). Not after a worker was killed (its open
+ *  transaction holds its objects taken, their Footprint entries stay readable, until the lease runs out). A difference is written to stderr and fails the test file (the exit code), so it does not
+ *  hide a failure the test itself threw. */
+async function checkOccupancy(space: SpaceLike, what: string, byHand: ByHand): Promise<void> {
+	const entries = (await space.readAll({})) as unknown as OccupancyEntry[];
+	const plotted = new Set<string>(), objects = new Set<string>();
+	for (const e of entries) { const id = occupancyId(e); if (id !== null) (e.type === "Footprint" ? plotted : objects).add(id); }
+	// a fixture's object without a Footprint entry, or a Footprint entry (written or left by taking the object) without
+	// its object: only those are the fixture's; an object the game keeps a footprint for is checked even when the test
+	// touched it
+	const skip = (id: string) => (byHand.objects.has(id) && !plotted.has(id)) || (byHand.loose.has(id) && !objects.has(id));
+	const report = [...storeOccupancyReport(entries, { skip }), ...lockReport(entries, (room) => byHand.rooms.has(room)), ...roadReport(entries)];
+	if (!report.length) return;
+	process.exitCode = 1;
+	console.error(`[occupancy] ${what}: objects, Footprint entries and locks differ (${report.length})\n  ${report.slice(0, 20).join("\n  ")}`);
+}
+
+/** What a test wrote or took itself: `objects` written, `loose` Footprint entries written and objects taken. */
+type ByHand = { objects: Set<string>; loose: Set<string>; rooms: Set<string> };
+const byHandOf = (): ByHand => ({ objects: new Set(), loose: new Set(), rooms: new Set() });
+
+/** The test's own connection, noting in `byHand` the objects it writes or takes itself (a fixture that places a
+ *  building without its Footprint entry, a site taken without it): such differences are the fixture's, not the game's,
+ *  and the occupancy check leaves them out (checkOccupancy). What the game does through the workers is checked. A
+ *  `Plot` written by a test throws: the game reads Footprint entries only, so a plot would be an obstacle that is not. */
+function noting(space: SpaceLike, byHand: ByHand): SpaceLike {
+	const id = (e: unknown) => (e && typeof e === "object" && "fields" in e ? occupancyId(e as OccupancyEntry) : null);
+	const note = (e: unknown) => {
+		const k = id(e);
+		if (e && typeof e === "object" && (e as OccupancyEntry).type === "Plot") throw new Error("a test wrote a Plot entry: the occupancy is in Footprint entries now (shared/footprints.ts)");
+		if (k !== null) ((e as OccupancyEntry).type === "Footprint" ? byHand.loose : byHand.objects).add(k);
+		// a room, or a room's lock, written by hand (a fixture's room without the loader): its locks are the fixture's
+		const f = e && typeof e === "object" && "fields" in e ? (e as OccupancyEntry).fields : null;
+		if (f && typeof f.roomId === "string" && ((e as OccupancyEntry).type === "Room" || (e as OccupancyEntry).types?.includes("Room"))) byHand.rooms.add(f.roomId);
+		if (f && typeof f.room === "string" && ((e as OccupancyEntry).type === "RoomLock")) byHand.rooms.add(f.room);
+	};
+	const taken = (r: unknown) => { for (const e of Array.isArray(r) ? r : [r]) { const k = id(e); if (k !== null) byHand.loose.add(k); } return r; };
+	return new Proxy(space, {
+		get(target, key, receiver) {
+			const v = Reflect.get(target, key, receiver);
+			if (typeof v !== "function") return v;
+			if (key === "write") return (e: unknown, ...rest: unknown[]) => { note(e); return v.call(target, e, ...rest); };
+			if (typeof key === "string" && key.startsWith("take")) return async (...args: unknown[]) => { taken(args[0]); return taken(await v.apply(target, args)); };
+			return v.bind(target);
+		},
+	});
+}
+
 export type Stack = {
 	world: string; accounts: string; space: SpaceLike;
 	/** The world workers started so far (the first one by startStack). */
@@ -113,8 +168,10 @@ export async function startStack(o: { dataDir?: string; worldEnv?: Record<string
 	let spaceProc = await startSpace();
 	const conn = connectSpace(world);
 	const procs: ChildProcess[] = [], models: ChildProcess[] = [];
+	let killed = false;
+	const byHand = byHandOf();
 	const stack: Stack = {
-		world, accounts, space: conn.space, worlds: [],
+		world, accounts, space: noting(conn.space, byHand), worlds: [],
 		async restartSpace() {
 			await stop(spaceProc, "SIGKILL");
 			await rm(`${base}-world.sock`, { force: true }); await rm(`${base}-accounts.sock`, { force: true });
@@ -144,8 +201,11 @@ export async function startStack(o: { dataDir?: string; worldEnv?: Record<string
 			procs.push(c);
 			return { child: c, url: `http://127.0.0.1:${port}`, port };
 		},
-		kill: (c, sig) => stop(c, sig),
-		async close() { await Promise.all(procs.map((c) => stop(c))); conn.close(); await stop(spaceProc); await rm(`${base}-world.sock`, { force: true }); await rm(`${base}-accounts.sock`, { force: true }); },
+		kill: (c, sig) => { if (sig === "SIGKILL" && procs.includes(c)) killed = true; return stop(c, sig); },
+		async close() {
+			await Promise.all(procs.map((c) => stop(c)));
+			if (!killed && spaceProc.exitCode === null && spaceProc.signalCode === null) await checkOccupancy(conn.space, world, byHand).catch((e) => { process.exitCode = 1; console.error(`[occupancy] ${world}: not read: ${(e as Error).message}`); });
+			conn.close(); await stop(spaceProc); await rm(`${base}-world.sock`, { force: true }); await rm(`${base}-accounts.sock`, { force: true }); },
 	};
 	// a world that does not start must not leave the space behind: its child would keep this test file alive for good
 	try { for (let i = 0; i < (o.worlds ?? 1); i++) await stack.worldProcess(); } catch (e) { await stack.close(); throw e; }
@@ -160,18 +220,20 @@ export async function startRegions(o: { worldEnv?: Record<string, string>; worke
 	const ids = (w.regions ?? []).map((g) => g.regionId);
 	const addr = (id: string) => `unix:${base}-${id}.sock`;
 	const list = ids.map((id) => `${id}=${addr(id)}`).join(",");
-	const procs: ChildProcess[] = [], models = new Map<string, ChildProcess>();
+	const procs: ChildProcess[] = [], spaces: ChildProcess[] = [], models = new Map<string, ChildProcess>();
 	const env = (id: string) => ({ SPACES_MMO_SPACE: addr(id), SPACES_MMO_REGION: id, SPACES_MMO_REGIONS: list, ...o.worldEnv });
 	const workers = async () => { for (const id of ids) procs.push(await run("server/world-host.ts", env(id), (l) => l.startsWith("[world] ready"))); };
 	try {
-		procs.push(await run("server/space-host.ts", { SPACES_MMO_SPACES: "accounts", SPACES_MMO_ACCOUNTS_LISTEN: accounts, SPACES_MMO_MEM: "1" }, (l) => l.startsWith("[space] ready")));
+		spaces.push(await run("server/space-host.ts", { SPACES_MMO_SPACES: "accounts", SPACES_MMO_ACCOUNTS_LISTEN: accounts, SPACES_MMO_MEM: "1" }, (l) => l.startsWith("[space] ready")));
 		const store: Record<string, string> = o.dataDir ? { SPACES_MMO_DATA: o.dataDir, SPACES_MMO_MEM: "" } : { SPACES_MMO_MEM: "1" };
-		for (const id of ids) procs.push(await run("server/space-host.ts", { SPACES_MMO_SPACES: "world", SPACES_MMO_LISTEN: addr(id), SPACES_MMO_REGION: id, ...store }, (l) => l.startsWith("[space] ready")));
+		for (const id of ids) spaces.push(await run("server/space-host.ts", { SPACES_MMO_SPACES: "world", SPACES_MMO_LISTEN: addr(id), SPACES_MMO_REGION: id, ...store }, (l) => l.startsWith("[space] ready")));
 		if (o.workers !== false) await workers();
-	} catch (e) { await Promise.all(procs.map((c) => stop(c))); throw e; }
+		procs.unshift(...spaces);
+	} catch (e) { await Promise.all([...spaces, ...procs].map((c) => stop(c))); throw e; }
 	const conns = new Map(ids.map((id) => [id, connectSpace(addr(id))]));
+	const byHand = byHandOf(), spaceOf = new Map(ids.map((id) => [id, noting(conns.get(id)!.space, byHand)]));
 	return {
-		ids, accounts, list, space: (id: string) => conns.get(id)!.space,
+		ids, accounts, list, space: (id: string) => spaceOf.get(id)!,
 		/** The world workers, one per region (started already unless `workers: false`). */
 		workers,
 		/** One world worker of the region `id` with `extra` over its environment (rejects when it ends before ready). */
@@ -182,7 +244,12 @@ export async function startRegions(o: { worldEnv?: Record<string, string>; worke
 			if (all.SPACES_MMO_LLM === "1" && !models.has(id)) models.set(id, await withAgentStore(`${base}-${id}-model`, (store) => run("server/model-host.ts", { ...store, ...all }, (l) => l.startsWith("[model] ready"))).then((c) => (procs.push(c), c)));
 			const c = await run("server/npc-host.ts", all, (l) => l.startsWith("[npc] ready")); procs.push(c); return c;
 		},
-		async close() { for (const c of conns.values()) c.close(); await Promise.all(procs.reverse().map((c) => stop(c))); for (const id of [...ids, "accounts"]) await rm(`${base}-${id}.sock`, { force: true }); },
+		async close() {
+			// the workers first, then each region's occupancy (checkOccupancy), then the spaces
+			await Promise.all(procs.filter((c) => !spaces.includes(c)).map((c) => stop(c)));
+			for (const id of ids) await checkOccupancy(conns.get(id)!.space, id, byHand).catch((e) => { process.exitCode = 1; console.error(`[occupancy] ${id}: not read: ${(e as Error).message}`); });
+			for (const c of conns.values()) c.close(); await Promise.all(procs.reverse().map((c) => stop(c))); for (const id of [...ids, "accounts"]) await rm(`${base}-${id}.sock`, { force: true });
+		},
 	};
 }
 
@@ -232,7 +299,7 @@ export class Player {
 	/** Opens the game socket (the frames of an earlier one are dropped); resolves with the hello frame. */
 	async play(): Promise<Extract<ServerFrame, { t: "hello" }>> {
 		this.frames = [];
-		const ws = new WebSocket(this.base.replace(/^http/, "ws") + "/ws", { headers: { cookie: this.cookie } } as never);
+		const ws = new WebSocket(this.base.replace(/^http/, "ws") + `/ws?v=${PROTOCOL}`, { headers: { cookie: this.cookie } } as never);
 		this.ws = ws;
 		ws.onmessage = (e) => this.frames.push(JSON.parse(String(e.data)));
 		await new Promise<void>((ok, fail) => { ws.onopen = () => ok(); ws.onerror = () => fail(new Error("websocket did not open")); });
@@ -273,7 +340,44 @@ export async function eventually<T>(check: () => Promise<T | null | undefined | 
 	}
 }
 
+/** A character that has just come online, where it stands once the world ran its `arrive` (engine/commands/default.ts):
+ *  the gateway sends that intent when the character's session begins, and it moves the character aside when someone
+ *  stands on its cell (two new characters may pick the same one, an NPC may be passing). A test that reads the
+ *  character's place right after `play()` may read it before that move, and then puts things beside a cell the
+ *  character is about to leave. So this waits for its Spot (claimed by `arrive`) and for the character on it. */
+export async function arrived(space: SpaceLike, charId: string, ms = 30_000): Promise<Awaited<ReturnType<SpaceLike["readAll"]>>[number]> {
+	return eventually(async () => {
+		const spot = (await space.readAll({ type: "Spot", fields: { charId } }))[0]?.fields;
+		const c = (await space.readAll({ type: "Character", fields: { charId } }))[0];
+		return spot && c && c.fields.room === spot.room && c.fields.x === spot.x && c.fields.y === spot.y ? c : null;
+	}, ms, `${charId} arrived`);
+}
+
 /** A fire that burns for `realMs` of real time (the world's rate turns that into the world time it burns until). */
+/** The cells objects stand on in a room, as "x,y" (their Footprint entries; shared/footprints.ts). `of`: only those of
+ *  objects whose ID passes. */
+export async function heldCells(space: SpaceLike, room: string, of: (id: string) => boolean = () => true): Promise<Set<string>> {
+	const out = new Set<string>();
+	for (const e of await space.readAll({ type: "Footprint", fields: { room } })) {
+		const f = e.fields as unknown as FootprintFields;
+		if (of(f.of)) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) out.add(`${x},${y}`);
+	}
+	return out;
+}
+/** The cells of one object, as sorted "x,y" (its Footprint entry; none: empty). */
+export async function cellsOfObject(space: SpaceLike, of: string): Promise<string[]> {
+	const out: string[] = [];
+	for (const e of await space.readAll({ type: "Footprint", fields: { of } })) {
+		const f = e.fields as unknown as FootprintFields;
+		for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) out.push(`${x},${y}`);
+	}
+	return out.sort();
+}
+/** A fixture's object on cells (or an obstacle of its own: `of` names nothing): its Footprint entry. */
+export async function placeFootprint(space: SpaceLike, room: string, of: string, r: { x: number; y: number; w?: number; h?: number }): Promise<void> {
+	await space.write({ type: "Footprint", fields: { room, of, x: r.x, y: r.y, w: r.w ?? 1, h: r.h ?? 1 } satisfies FootprintFields as never }, null, FOREVER, { unique: ["room", "of"] });
+}
+
 export async function lightFire(space: SpaceLike, realMs: number, beaconId = "feuer-bucht"): Promise<void> {
 	const clock = await readClock(space), now = worldNow(clock);
 	await space.write({ type: "Flame", fields: { beaconId, until: now + realMs * clock.rate, litAt: now } as never }, null, FOREVER);

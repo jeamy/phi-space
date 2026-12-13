@@ -11,7 +11,7 @@
 import type net from "node:net";
 import type { Connection, Identity, IdentityAdapter } from "./service.ts";
 import { DEFAULT_PRIVILEGED, type AuthState, type KeyDirectory } from "./auth.ts";
-import { serveSpace, type SpaceServer } from "./socket.ts";
+import { bareIp, serveSpace, type SpaceServer } from "./socket.ts";
 import type { SpaceService } from "./service.ts";
 
 /** What the directory knows about one peer of the overlay. */
@@ -35,7 +35,7 @@ export type NetbirdDirectoryOptions = {
 	fetch?: typeof fetch;
 };
 
-const bare = (ip: string): string => ip.replace(/^::ffff:/i, "");
+const bare = bareIp;
 
 /** Layer A against the NetBird management API: `GET /api/peers`, cached as a whole. */
 export class NetbirdDirectory implements PeerDirectory {

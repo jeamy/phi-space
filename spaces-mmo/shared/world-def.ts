@@ -29,6 +29,12 @@ export type WorldDef = {
 	decor?: Record<string, DecorDef>;
 	/** Raised when the definition changes: a world worker loads a newer version (rooms, exits, prototypes, help). */
 	version: number;
+	/** Cells per scale-1 cell edge (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 2); absent: 1. A binary runs
+	 *  the scales of `SUPPORTED_SCALES` (shared/grid-format.ts) only, and sets its rule values to this one
+	 *  (shared/rules.ts useGridScale). */
+	gridScale?: number;
+	/** The scale the generator was designed at, resampled to `gridScale` (section 2); absent: designed natively. */
+	derivedFrom?: number;
 	/** The hour of day 0 a new world's clock starts at (default 8; docs/weltzeit.en.md). */
 	startHour?: number;
 	/** A daily `evening` event at this world hour (docs/weltzeit.en.md): the schedule is made with the world. */
@@ -134,7 +140,16 @@ export type WorldDef = {
 		 *  (the setting `keepSetting` when set); `repair` mends it; `points` it adds to its island's stock. */
 		route?: { epoch: number; stone: string; stonePer: number; woodProto: string; wood: number; workPer: number; minWork: number; voteWorldMs: number; siteWorldMs: number; keepWorldMs: number; keepSetting?: string; repair: Array<{ proto: string; count: number }>; points: number } };
 	/** The large ship (engine/liner.ts, engine/commands/fishing.ts): one ship sails a loop over the bays of all islands, lies `stayWorldMs` in each and takes `unitWorldMs` per map cell between two; ferries stay on demand. */
-	liner?: { fare: number; stayWorldMs: number; unitWorldMs: number };
+	liner?: { fare: number; stayWorldMs: number; unitWorldMs: number;
+		/** working the passage (anheuern): the tasks a crew member owes a passage, and what splicing takes */
+		crew?: { tasks: number; rope: string };
+		/** the lookout's draws: a find by weight, or nothing (null) */
+		lookout?: Array<{ proto: string | null; weight: number }>;
+		/** the galley: what it sells for how many coins, and the cooking of a thing into another for a price */
+		galley?: { sells: Array<{ proto: string; price: number }>; cook: { from: string; to: string; price: number } };
+		/** the board aboard (`tafel`, docs/schiff-plan-2026-12-07.en.md step 3b): each loop of the ship `orders` orders of the
+		 *  harbour masters, drawn in turn from `wants` (so many of a thing for so many coins) and the islands of the loop */
+		board?: { orders: number; wants: Array<{ proto: string; count: number; pay: number }> } };
 	/** The island railway (engine/commands/cart.ts): between the buildings of `plan` on an island, for `fare` coins. */
 	rail?: { plan: string; fare: number; /** The timetable: the train stands at every station for the first half of each period (engine/rail.ts trainIn). */ everyWorldMs?: number; /** Freight: things at most per load (for one fare), and how long they wait at the station in world time. */ freight?: { capacity: number; keepWorldMs: number } };
 	festival?: FestivalDef;

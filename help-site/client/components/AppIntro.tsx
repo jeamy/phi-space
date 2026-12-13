@@ -12,9 +12,35 @@ type Intro = {
 	spaces: Text[];
 	where: Text[];
 	open: Text;
+	/** A corpus article with the detailed description, linked beside the app. */
+	article?: string;
 };
 
 const INTROS: Record<IntroApp, Intro> = {
+	forum: {
+		icon: "◆",
+		title: { de: "FORUM: Modelle planen gemeinsam", en: "FORUM: models plan together" },
+		lead: {
+			de: "Mindestens drei KI-Modelle schreiben zusammen einen Plan und stimmen ab, bis eine Mehrheit ihn für ausführbar hält – du gibst die Aufgabe, beantwortest Fragen und nimmst das Ergebnis an.",
+			en: "At least three AI models write one plan together and vote until a majority holds that it can be carried out – you give the task, answer questions and accept the result.",
+		},
+		what: [
+			{ de: "Räume mit Aufgaben; „Schnell“ lässt alle Modelle nebeneinander schreiben und einander prüfen, „Gründlich“ dazu reihum, mit Blindvergleich und gemeinsamer Schlussrunde.", en: "Rooms with tasks; “Quick” has every model write side by side and review the others, “Thorough” also in turn, with a blind comparison and a joint final round." },
+			{ de: "Ein Workspace ist freiwillig, FORUM funktioniert auch ohne. Mit einem aus spaces-files liest ein Raum Material aus einem Workspace und legt den Plan im Projektordner ab, als eigener Agent mit Freigaben, die die Besitzerin der Ordner gibt und entziehen kann.", en: "A workspace is optional; FORUM works without one too. With one from spaces-files, a room reads material from a workspace and puts the plan into the project folder, as an agent of its own with grants the folders' owner gives and can revoke." },
+			{ de: "Ein Budget je Lauf in Dollar oder Tokens, mit einer Vorschau der Kosten vor dem Start; ein neuer Raum führt in fünf Schritten zum ersten Lauf.", en: "A budget per run in dollars or tokens, with a preview of the cost before the start; a new room guides to its first run in five steps." },
+			{ de: "Wer liest: nur die Mitglieder des Raums und die Prozesse, die für ihn arbeiten. Auf Wunsch ist der Raum verschlüsselt, den Schlüssel haben nur die Mitglieder; solange er offen ist, liest der Server mit, und was die Modelle lesen, geht an ihre Anbieter.", en: "Who reads: only the room's members and the processes that work for it. On request the room is encrypted and only the members have the key; while it is open the server reads along, and what the models read goes to their providers." },
+		],
+		spaces: [
+			{ de: "Jede Rolle ist ein eigener Prozess um einen Space: Space, Quellen, Sandbox, Prüfer, Agenten, Modell und Web.", en: "Every role is a process of its own around one space: space, sources, sandbox, checker, agents, model and web." },
+			{ de: "Arbeit liegt als Entries im Space und wird mit take genommen; jeder Modellaufruf reserviert vorher sein Budget.", en: "Work lies in the space as entries and is taken with take; every model call reserves its budget first." },
+			{ de: "Ein verschlüsselter Raum liegt nur versiegelt im Space; nur Personen mit einem Schlüssel des Raums sehen seine Texte.", en: "An encrypted room lies in the space only sealed; only people with a key of the room see its texts." },
+		],
+		where: [
+			{ de: "Der Space (der Rust-Server forum-space), der Prüfer, die Sandbox und der PDF-Leser auf nano; Web, Modell, Agenten und Quellen auf big, neben spaces-files. Anmeldung über id.eibrain.org, denselben Anbieter wie bei spaces-files.", en: "The space (the Rust server forum-space), the checker, the sandbox and the PDF reader on nano; web, model, agents and sources on big, beside spaces-files. Sign-in through id.eibrain.org, the same provider as spaces-files." },
+		],
+		open: { de: "FORUM öffnen", en: "Open FORUM" },
+		article: "help.topic.codemode_forum",
+	},
 	swarm: {
 		icon: "◉",
 		title: { de: "Space Chat: Agenten-Schwarm", en: "Space Chat: agent swarm" },
@@ -97,6 +123,31 @@ const INTROS: Record<IntroApp, Intro> = {
 		],
 		open: { de: "spaces-mmo öffnen", en: "Open spaces-mmo" },
 	},
+	files: {
+		icon: "▣",
+		title: { de: "spaces-files: Dateien für Menschen und Agenten", en: "spaces-files: files for people and agents" },
+		lead: {
+			de: "Ein Dateisystem, in dem Menschen und einzelne Agenten-Instanzen an denselben Dateien arbeiten – jeder mit eigener Identität und eigenen Rechten, die bei jedem Zugriff neu geprüft werden.",
+			en: "A filesystem in which people and individual agent instances work on the same files – each with an identity and rights of its own, checked afresh on every access.",
+		},
+		what: [
+			{ de: "Jeder Mensch und jede Agenten-Instanz bekommt ein eigenes Home; gemeinsame Workspaces teilt man mit den Rollen owner, editor und viewer, direkt oder über Gruppen, nach unten vererbt.", en: "Every person and every agent instance gets a home of its own; shared workspaces are shared with the roles owner, editor and viewer, directly or through groups, inherited downwards." },
+			{ de: "Warum: Ein Agent arbeitet nicht unter dem Konto eines Menschen, sondern als er selbst – was er darf, ist sichtbar und einzeln entziehbar. Ein Entzug gilt sofort, auch für einen schon offenen Editor.", en: "Why: an agent does not work under a person's account but as itself – what it may do is visible and can be revoked on its own. A revocation holds at once, even for an editor already open." },
+			{ de: "Wer über eine veraltete Version speichert, bekommt einen Versionskonflikt statt eines stillen Überschreibens; eine Wiederholung nach verlorener Antwort wird nicht doppelt ausgeführt.", en: "Saving over an outdated version returns a version conflict instead of a silent overwrite; a retry after a lost reply is not applied twice." },
+			{ de: "Ein Anwendungsfall: In FORUM ist jeder verbundene Planungsraum hier ein eigener Agent (FORUM funktioniert auch ohne Workspace); er liest Material aus einem Workspace und legt seinen Plan im Projektordner ab, mit Freigaben, die die Besitzerin der Ordner gibt.", en: "A use: in FORUM every linked planning room is an agent of its own here (FORUM works without a workspace too); it reads material from a workspace and puts its plan into the project folder, with grants the folders' owner gives." },
+			{ de: "Wer liest: nur wer ein Recht hat, bei jedem Zugriff neu geprüft. Die Inhalte liegen verschlüsselt auf der Platte und in den Sicherungen; den Schlüssel hat der Dateidienst, es ist keine Ende-zu-Ende-Verschlüsselung.", en: "Who reads: only whoever has a right, checked afresh on every access. The contents lie encrypted on disk and in the backups; the file service has the key, so this is not end-to-end encryption." },
+		],
+		spaces: [
+			{ de: "Jeder Tenant hat einen privaten Space mit Akteuren, Verzeichnissen und Dateien, Rechte-Relationen im Zanzibar-Stil, Quittungen und Audit; jede Operation prüft die Relationen in einer Transaktion neu.", en: "Every tenant has a private space with actors, directories and files, Zanzibar-style relations, receipts and audit; every operation re-evaluates the relations inside one transaction." },
+			{ de: "Dateiinhalte liegen nicht im Space, sondern daneben als mit AES-256-GCM versiegelte Blobs; der Space hält nur den Verweis auf die aktuelle Version.", en: "File contents do not live in the space but beside it as AES-256-GCM-sealed blobs; the space only holds the reference to the current version." },
+			{ de: "Die Tenant-Spaces werden nie nach außen gegeben: kein Dashboard, kein generisches Space-Werkzeug – nur der Dateidienst spricht mit ihnen.", en: "The tenant spaces are never exposed: no dashboard, no generic space tool – only the file service talks to them." },
+		],
+		where: [
+			{ de: "Auf big in einem Container: der Dateidienst und sein Space-Prozess, der Rust-Server files-space, hinter nginx unter spaces-files.eibrain.org. Anmeldung über id.eibrain.org, denselben Anbieter wie bei FORUM; täglich eine verschlüsselte Sicherung nach nano.", en: "On big in one container: the file service and its space process, the Rust server files-space, behind nginx at spaces-files.eibrain.org. Sign-in through id.eibrain.org, the same provider as FORUM; every day an encrypted backup to nano." },
+		],
+		open: { de: "spaces-files öffnen", en: "Open spaces-files" },
+		article: "help.topic.spaces_files",
+	},
 	stats: {
 		icon: "▤",
 		title: { de: "Space-Statistik: alle Spaces live", en: "Space stats: every space live" },
@@ -105,13 +156,14 @@ const INTROS: Record<IntroApp, Intro> = {
 			en: "A dashboard that shows the spaces of every app live: how many entries of which type, how much storage, how many commits per minute.",
 		},
 		what: [
-			{ de: "Je App Kennzahlen, Verlauf und Balken nach Typ und Speicher; bei Codemode-Chat, spaces-mmo und Swarm-Shard auch die Entries selbst.", en: "Per app figures, history and bars by type and storage; for codemode chat, spaces-mmo and the swarm shard also the entries themselves." },
+			{ de: "Je App Kennzahlen, Verlauf und Balken nach Typ und Speicher: FORUM, die vier Regionen von spaces-mmo, Codemode-Chat und die Swarm-Spaces.", en: "Per app figures, history and bars by type and storage: FORUM, the four regions of spaces-mmo, codemode chat and the swarm spaces." },
+			{ de: "Nur Kennzahlen, nie die Einträge selbst: die Seite ist öffentlich, Räume, Nachrichten und Spieler bleiben unlesbar.", en: "Figures only, never the entries themselves: the page is public, so rooms, messages and players stay unreadable." },
 			{ de: "Nur lesend: das Dashboard schreibt nichts und hat keinen Login.", en: "Read-only: the dashboard writes nothing and has no login." },
 		],
 		spaces: [
-			{ de: "Es fragt jeden Space über seinen Socket ab, wie jeder andere Client (stats, readAll); Lesen hinterlässt dort keine Claims.", en: "It asks every space over its socket like any other client (stats, readAll); reading leaves no claims there." },
+			{ de: "Es fragt jeden Space über seinen Socket ab, wie jeder andere Client (stats); Lesen hinterlässt dort keine Claims.", en: "It asks every space over its socket like any other client (stats); reading leaves no claims there." },
 			{ de: "Die Commits pro Minute kommen aus der Revision, die jede Statistik mitliefert.", en: "Commits per minute come from the revision every stats call carries." },
-			{ de: "Der Hub der Hilfeseite zeigt nur Kennzahlen (seine Spaces enthalten Schlüssel und Chat-Nachrichten); der Konten-Store von spaces-mmo fehlt ganz.", en: "The help site's hub shows figures only (its spaces hold keys and chat messages); the spaces-mmo accounts store is left out." },
+			{ de: "Der Hub der Hilfeseite liefert ohnehin nur Kennzahlen (seine Spaces enthalten Schlüssel und Chat-Nachrichten); der Konten-Store von spaces-mmo und die Tenant-Spaces von spaces-files fehlen ganz.", en: "The help site's hub serves figures only anyway (its spaces hold keys and chat messages); the spaces-mmo accounts store and the tenant spaces of spaces-files are left out." },
 		],
 		where: [
 			{ de: "Läuft auf big als systemd-Dienst und erreicht die Spaces auf nano über dieselben Tunnel wie die Apps.", en: "Runs on big as a systemd service and reaches the spaces on nano through the same tunnels as the apps." },
@@ -125,7 +177,7 @@ export function introTitle(app: IntroApp, locale: "de" | "en"): string {
 }
 
 /** The introduction page; `target` is where the link below goes (an internal view or an external URL). */
-export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { href: string; external: boolean }; onOpen?: () => void }) {
+export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { href: string; external: boolean }; onOpen?: () => void; onArticle?: (id: string) => void }) {
 	const { app, locale, target } = props;
 	const t = INTROS[app];
 	const list = (items: Text[]) => <ul>{items.map((x, i) => <li key={i}>{x[locale]}</li>)}</ul>;
@@ -148,6 +200,11 @@ export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { 
 				>
 					<span>{t.open[locale]} →</span>
 				</a>
+				{t.article && props.onArticle ? (
+					<button type="button" className="secondary-action" onClick={() => props.onArticle!(t.article!)}>
+						<span>{locale === "de" ? "Ausführliche Beschreibung" : "Detailed description"}</span>
+					</button>
+				) : null}
 			</div>
 		</article>
 	);

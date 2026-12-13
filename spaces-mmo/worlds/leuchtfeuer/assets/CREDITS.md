@@ -101,6 +101,9 @@ the script `items-src/honey.py` (same license as this project).
 What the cabbage makes (sauerkraut, cabbage soup and cabbage rolls: `items/sauerkraut.png`, `items/kohlsuppe.png`,
 `items/kohlroulade.png`) were drawn the same way, by the script `items-src/cabbage.py` (same license as this project).
 
+What the galley of the large ship sells (ship's biscuit and fish soup: `items/zwieback.png`, `items/fischsuppe.png`) were
+drawn the same way, by the script `items-src/galley.py` (same license as this project).
+
 What the trees give and need (a log, an axe, the seeds of birch, willow, apple, pear and oak, apples, pears, their juice
 and compote: `items/scheit.png`, `items/axt.png`, `items/samen-birke.png`, `items/weidensteckling.png`,
 `items/apfelkern.png`, `items/birnenkern.png`, `items/eichel.png`, `items/apfel.png`, `items/birne.png`,

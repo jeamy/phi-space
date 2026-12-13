@@ -1,7 +1,7 @@
 # The federation of test/testbed/local-federation: Node with the sources, and the Rust server. Built from the package
 # (spaces/, its .dockerignore), for this machine.
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1.99-bookworm
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1.99-trixie
 
 FROM ${RUST_IMAGE} AS rust-builder
 WORKDIR /opt/phi-spaces/rust

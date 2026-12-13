@@ -71,6 +71,7 @@ impl ClockGuard {
 }
 
 /// `EVENT_LEASE_MS`.
+use crate::model::MAX_WAITING_INTENTS as INTENT_WINDOW_MAX;
 const EVENT_LEASE_MS: f64 = 5.0 * 60_000.0;
 /// `MIN_TICK_REAL_MS`.
 const MIN_TICK_REAL_MS: f64 = 100.0;
@@ -87,7 +88,7 @@ pub fn ms_until_world(clock: &Json, due: f64, real_now: f64) -> f64 {
 }
 
 /// What the world worker's schedules run with.
-pub struct Jobs { pub space: Space, pub w: Json, pub msg_lease_ms: f64 }
+pub struct Jobs { pub space: Space, pub w: Json, pub msg_lease_ms: f64, /** what growth decides on first (the copy) */ pub view: Space }
 
 /// `runSchedules` with `SCHEDULE_HANDLERS` and `tickHandler(runs)`: serves every due date; the real milliseconds until
 /// the next one (at most `max_wait_ms`).
@@ -128,7 +129,7 @@ pub async fn run_schedules(jobs: &Jobs, guard: &mut ClockGuard, txn_ms: f64, max
 			if kind == "tick" {
 				let job = key_text(j::at(j::at(&s, "payload"), "job"));
 				let t0 = std::time::Instant::now();
-				if let Err(err) = run_job(space, &jobs.w, &job, jobs.msg_lease_ms).await { eprintln!("[world] schedule {}: {err}", j::s(&s, "scheduleId")); }
+				if let Err(err) = run_job(space, &jobs.w, &job, jobs.msg_lease_ms, &jobs.view).await { eprintln!("[world] schedule {}: {err}", j::s(&s, "scheduleId")); }
 				if t0.elapsed() > Duration::from_secs(10) { eprintln!("[world] job {job} took {} s", t0.elapsed().as_secs()); }
 			}
 			Ok(Some(20.0))
@@ -310,6 +311,7 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 	let mut others: Vec<(String, Space)> = Vec::new();
 	if !region.is_empty() { for (id, address) in region_addresses(&full, "")? { if id != region { others.push((id, connect(&address)?)); } } }
 	refuse_other_world(&space, &full, &region).await?;
+	crate::grid_format::check_grid_format(&space, &w).await?;
 	let loaded = load_into_space(&space, &w, LoadOptions { replace: false, txn_ms: None, elsewhere: (!region.is_empty()).then(|| others.iter().map(|(_, s)| s.clone()).collect()) }).await?;
 	let proc = announce(space.clone(), "world", halt.clone());
 	if loaded.loaded { println!("[world] loaded {} version {}{}", j::s(&w, "id"), phi_json::number_text(j::n(&w, "version")), if loaded.spawned.is_empty() { String::new() } else { format!(", placed {}", loaded.spawned.join(", ")) }); }
@@ -325,6 +327,8 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 		let (m, halt) = (m.clone(), halt.clone());
 		tokio::task::spawn_local(async move { m.follow(halt, 20_000.0).await });
 	}
+	// growth decides on the copy first, without a lock (commands/growth.rs)
+	let view = mirror.as_ref().map_or_else(|| space.clone(), |m| space.with_mirror(m.clone()));
 	let worker = Rc::new(Worker { space: space.clone(), w: Rc::new(w.clone()), msg_lease_ms, txn_ms, mirror, elsewhere: others.clone(), batch: batching, spatial: Default::default() });
 	ready();
 
@@ -341,16 +345,31 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 				let r: Result<()> = async {
 					let free = lanes.saturating_sub(busy.borrow().len());
 					if free == 0 { tokio::select! { _ = done.notified() => {}, _ = halt.wait_for(|h| *h) => {} } return Ok(()); }
-					let pending = space.read_limit(&obj! { "type" => "Intent" }, (free * 4).max(8), None).await?;
-					if pending.is_empty() && busy.borrow().is_empty() { await_work(space.remote(), &obj! { "type" => "Intent" }, 20_000.0, Some(halt.clone())).await?; return Ok(()); }
-					let now = real_now();
-					let mut chars: Vec<(String, f64, String)> = Vec::new();
-					for p in &pending {
-						let id = key_text(j::at(fields(p), "charId"));
-						if busy.borrow().contains(&id) || chars.iter().any(|(c, _, _)| *c == id) || held.borrow().get(&id).copied().unwrap_or(0.0) > now { continue; }
-						chars.push((id, j::n(fields(p), "at"), key_text(j::at(fields(p), "line"))));
-						if chars.len() >= free { break; }
+					// a growth run's turn (model.rs growth_turn): no new command until it is over, read from the copy of the
+					// world (no call to the space) or, without one, from the space
+					let turn = crate::model::growth_turn();
+					if match &worker.mirror { Some(m) => m.count(&turn) > 0.0, None => space.count(&turn, None).await? > 0.0 } {
+						tokio::select! { _ = done.notified() => {}, _ = tokio::time::sleep(Duration::from_millis(20)) => {} }
+						return Ok(());
 					}
+					// the oldest intents, a few per free lane; when they belong to fewer characters than there are free lanes (one
+					// character's many waiting commands, or those of characters already served), a wider window, up to what every
+					// lane's character may have waiting (the gateway's MAX_WAITING): one character's queue never hides the others
+					let mut limit = (free * 4).max(8);
+					let (pending, chars) = loop {
+						let pending = space.read_limit(&obj! { "type" => "Intent" }, limit, None).await?;
+						let now = real_now();
+						let mut chars: Vec<(String, f64, String)> = Vec::new();
+						for p in &pending {
+							let id = key_text(j::at(fields(p), "charId"));
+							if busy.borrow().contains(&id) || chars.iter().any(|(c, _, _)| *c == id) || held.borrow().get(&id).copied().unwrap_or(0.0) > now { continue; }
+							chars.push((id, j::n(fields(p), "at"), key_text(j::at(fields(p), "line"))));
+							if chars.len() >= free { break; }
+						}
+						if chars.len() >= free || pending.len() < limit || limit >= INTENT_WINDOW_MAX * (lanes + 1) { break (pending, chars); }
+						limit = (limit * 4).min(INTENT_WINDOW_MAX * (lanes + 1));
+					};
+					if pending.is_empty() && busy.borrow().is_empty() { await_work(space.remote(), &obj! { "type" => "Intent" }, 20_000.0, Some(halt.clone())).await?; return Ok(()); }
 					for (id, typed, line) in &chars {
 						busy.borrow_mut().insert(id.clone());
 						let (worker, busy, held, done, id, typed, line) = (worker.clone(), busy.clone(), held.clone(), done.clone(), id.clone(), *typed, line.clone());
@@ -371,7 +390,7 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 	}
 	// the world's dates: whichever worker takes a due one serves it, once
 	{
-		let jobs = Jobs { space: space.clone(), w: w.clone(), msg_lease_ms };
+		let jobs = Jobs { space: space.clone(), w: w.clone(), msg_lease_ms, view: view.clone() };
 		let mut halt = halt.clone();
 		tasks.push(tokio::task::spawn_local(async move {
 			let mut guard = ClockGuard::new(env_ms("SPACES_MMO_CLOCK_TOLERANCE_MS", 5.0 * 60_000.0));

@@ -1,4 +1,5 @@
 // Signed authority transitions and outside-snapshot installation. A missing register or missing fencing proof blocks recovery.
+import { signatureOf } from "./auth.ts";
 import { randomUUID } from "node:crypto";
 import { canonicalJson } from "./canonical.ts";
 import type { Json } from "./core.ts";
@@ -41,7 +42,7 @@ export class RecoveryCoordinator {
 			transition = { ...o, newAuthorityId: `a-${randomUUID()}` };
 			await this.register.compareAndSet(key, current.version, { authorityId: transition.newAuthorityId, hostId: transition.targetHostId, supervisorKey: transition.supervisorKey, state: "transitioning", lineage: { ...lineage, [o.expectedAuthorityId]: transition } } as unknown as AuthorityRecord & Record<string, Json>);
 		}
-		return { transition, algorithm: this.signer.algorithm, signature: Buffer.from(await this.signer.sign(signed(transition))).toString("base64") };
+		return { transition, algorithm: this.signer.algorithm, signature: await signatureOf(this.signer, signed(transition)) };
 	}
 }
 /** The member's installation store is outside space snapshots. The recovery public key is provisioned locally. */

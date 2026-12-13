@@ -8,6 +8,7 @@
 //
 // An objection is text in a fixed form, one a line (parseReview), like the messages of the discussion.
 import type { SpaceLike } from "phi-spaces";
+import { clip, tableKey as key } from "./util.ts";
 
 export const REVIEW_LIMITS = { objections: 6, text: 600 };
 export type PlanOutline = { session: string; blockId: string; table: string; runId: string; model: string; author: string; sections: Array<{ title: string; intent: string }>; ts: number };
@@ -20,7 +21,6 @@ export type OutlinePick = { session: string; blockId: string; table: string; run
 export type Origin = { table: string; version: number; sectionId: string; title: string };
 export type PlanObjection = { origin?: Origin; session: string; blockId: string; table: string; runId: string; objId: string; sectionId: string; defect: string; fix: string; quote?: string; author: string; model: string; round: number; state: "open" | "resolved" | "confirmed" | "declined" | "withdrawn" | "note"; revisedIn?: number; reopened?: number; ts: number };
 
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** A review as a model wrote it: its objections, each `objection on "<section title>": <defect> | fix: <what would
  *  resolve it> | quote: "<words of the plan>"`. One that names no section of the document, or no fix, is none. What
@@ -45,7 +45,6 @@ export function parseReview(text: string, sections: Array<{ sectionId: string; t
 /** The outline a model picked: the name at the table of the one who proposed it (`PICK M2`). */
 export const parsePick = (text: string): string | null => /\bPICK\s*:?\s*(M\d+)\b/i.exec(text)?.[1]?.toUpperCase() ?? null;
 
-const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 export async function outlinesOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, runId: string, txn: string | null = null): Promise<PlanOutline[]> {
 	return (await space.readAll({ type: "PlanOutline", fields: { ...key(d), runId } }, { limit: 20, txn })).map((e) => e.fields as unknown as PlanOutline).sort((a, b) => a.ts - b.ts);
 }

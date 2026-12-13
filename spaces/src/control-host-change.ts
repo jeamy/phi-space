@@ -3,6 +3,7 @@
 // no new authority. The recovery admin signs the change; the independent register records it in the authority
 // record only after it holds the promoted host as active primary of the control Space and the old host without an
 // active permit; every host follows only a recorded change carrying the signature it pins.
+import { signatureOf } from "./auth.ts";
 import type { Algorithm, Signer } from "./auth.ts";
 import { canonicalJson } from "./canonical.ts";
 import type { Json } from "./core.ts";
@@ -21,7 +22,7 @@ const bytes = (c: ControlHostChange) => Buffer.from("phi-spaces/control-host-cha
 const id = (v: unknown) => typeof v === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(v);
 
 export async function signControlHostChange(change: ControlHostChange, signer: Signer): Promise<SignedControlHostChange> {
-	return { change, algorithm: signer.algorithm, signature: Buffer.from(await signer.sign(bytes(change))).toString("base64") };
+	return { change, algorithm: signer.algorithm, signature: await signatureOf(signer, bytes(change)) };
 }
 export function verifyControlHostChange(signed: SignedControlHostChange, pinned: { algorithm: Algorithm; publicKey: string }): ControlHostChange {
 	const c = signed?.change;

@@ -44,6 +44,13 @@ input, select, textarea { background: var(--surface); border: 1px solid var(--li
 textarea { width: 100%; font-family: var(--font-mono); font-size: 12.5px; resize: vertical; }
 main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; padding: 14px 16px; align-items: start; }
 @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+main.signin { display: block; max-width: 34rem; margin: 10vh auto 0; }
+main.signin p { line-height: 1.5; }
+main.signin .btn { display: inline-block; text-decoration: none; padding: 9px 18px; }
+details.me { position: relative; }
+details.me summary { cursor: pointer; list-style: none; }
+details.me[open] > form { position: absolute; right: 0; z-index: 5; }
+details.me > form { top: calc(100% + 6px); display: grid; gap: 6px; padding: 10px; min-width: 15rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
 .panel h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
@@ -69,6 +76,7 @@ h1 { margin: 2px 0 4px; font-size: 22px; color: var(--text-strong); }
 .theme-picker__select { border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 600 10px/1 var(--font-mono); height: 34px; border-radius: 6px; padding: 0 10px; cursor: pointer; }
 .toplink { color: var(--text); text-decoration: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 12px; font-size: 13px; background: var(--surface); }
 .toplink:hover { border-color: var(--accent); }
+.toplink--primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .fieldlabel { display: flex; align-items: center; gap: 6px; margin: 8px 0 3px; color: var(--muted); font-size: 12px; }
 input.wide { width: 100%; }
 /* admin panel: model choice grouped by provider */
@@ -84,6 +92,14 @@ input.wide { width: 100%; }
 .admin__model:has(input:checked) { background: #a9cdfb; color: #0b0f14; }
 .admin__model:has(input:checked) .muted { color: #2b3a4a; }
 .muted { color: var(--muted); }
+.small { font-size: 12px; }
+.hint { color: var(--muted); line-height: 1.45; }
+.error { color: var(--danger, #c0392b); }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.roomlist, .people { list-style: none; margin: 0 0 8px; padding: 0; }
+.roomlist li, .people li { padding: 3px 0; }
+.roomlist li.on a { font-weight: 600; }
+.rooms code { word-break: break-all; }
 /* the forum's page: the run panel on the left, the room in the middle */
 .models { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; padding: 6px 10px; }
 .models legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
@@ -154,6 +170,19 @@ input.wide { width: 100%; }
 .doc__origin { margin: 0 0 6px; font-size: 12px; }
 .doc__objection { margin: 4px 0; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 13px; }
 .doc__objection .chip { margin-right: 4px; font-size: 11px; }
+/* a person writing a section (panes.tsx SectionEditor), and the newer text it was told of */
+.doc__editor { display: grid; gap: 6px; margin: 6px 0; padding: 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.doc__editor textarea { min-height: 8em; }
+.doc__stale { margin: 4px 0; padding: 6px 8px; border: 1px dashed var(--line-strong); border-radius: 6px; font-size: 13px; }
+.doc__stale .diff { max-height: 40vh; overflow: auto; }
+/* the pictures a section names */
+.doc__pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.doc__pics figure { margin: 0; max-width: 160px; }
+.doc__pics img { width: 100%; height: auto; max-height: 160px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); }
+.doc__scripts { display: grid; gap: 6px; margin: 6px 0; min-width: 0; }
+.doc__scripts summary { cursor: pointer; overflow-wrap: anywhere; }
+.doc__scripts code { font-family: var(--font-mono); font-size: .92em; }
+.doc__pics figcaption { font-size: 12px; overflow-wrap: anywhere; }
 .doc__settled { font-size: 12px; margin: 2px 0 6px; }
 .diff { margin: 6px 0; padding: 8px 10px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .diff__same { color: var(--muted); }
@@ -170,6 +199,9 @@ input.wide { width: 100%; }
 .compare ul, .ballots ul { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; }
 .compare li, .ballots li { margin: 3px 0; }
 .compare .chip, .ballots .chip { font-size: 11px; margin-right: 4px; }
+.whynot { border-left: 3px solid var(--danger); padding: 4px 0 4px 10px; margin: 6px 0; }
+.whynot ul { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; }
+.whynot li { margin: 3px 0; }
 /* help pages (taken over from codemode-chat) */
 .help__brand { margin-left: 8px; color: var(--muted); font-weight: 500; }
 a.brand { text-decoration: none; color: inherit; }
@@ -202,6 +234,7 @@ a.brand { text-decoration: none; color: inherit; }
 .article__body th, .article__body td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 .article__body th { background: var(--raised); color: var(--text-strong); font-weight: 600; }
 .article__body td:first-child { white-space: nowrap; }
+@media (max-width: 760px) { .article__body td:first-child { white-space: normal; } }
 .article__body blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
 @media (max-width: 760px) {
   .help__search { order: 10; flex: 1 1 100%; width: auto; }
@@ -213,3 +246,18 @@ a.brand { text-decoration: none; color: inherit; }
   .article h1 { font-size: 22px; }
 }
 .panel .row select { max-width: 100%; min-width: 0; }
+
+/* the "?" beside a control and its popup (client/HelpTip.tsx, as in codemode-chat) */
+.tip { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--muted); background: var(--surface); font: 700 11px/1 var(--font-sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.tip:hover, .tip.is-open { color: var(--accent-ink); background: var(--accent-fill); border-color: var(--accent-fill); }
+.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip__pop { position: fixed; z-index: 30; width: min(300px, calc(100vw - 24px)); padding: 10px 12px; background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 12px 34px rgba(0, 0, 0, .4); font-size: 13px; line-height: 1.5; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.tip__title { display: block; color: var(--text-strong); margin-bottom: 4px; }
+.tip__pop p { margin: 0 0 6px; }
+.tip__pop a { color: var(--accent); font-size: 12px; }
+@media (pointer: coarse) { .tip { width: 26px; height: 26px; font-size: 13px; } }
+.panel h2 .tip { vertical-align: middle; margin-left: 4px; }
+/* a diagram in the help: drawn on white, so it sits on a light card in both modes */
+.article figure { margin: 18px 0; padding: 14px; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; }
+.article figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.article figcaption { margin-top: 10px; color: #324e5c; font-size: 13px; line-height: 1.5; }

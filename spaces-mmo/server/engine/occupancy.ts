@@ -4,9 +4,11 @@
 // no lock on its room and steps in one room run side by side. Only online characters (a live Session) block a cell;
 // the Spot of one that went offline is taken over by whoever steps there, and the world worker sweeps the rest.
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
-import { fieldsOf, type SessionFields, type SpotFields } from "../model.ts";
+import { fieldsOf, type FootprintFields, type SessionFields, type SpotFields } from "../model.ts";
 import { peek } from "../space.ts";
 import { walkable, type WorldDef } from "./world.ts";
+import { areaCells, distToArea, nearestOpen, type Area } from "../../shared/grid.ts";
+import { PASSAGE } from "../../shared/rules.ts";
 
 type Cell = { x: number; y: number };
 export const cellKey = (c: Cell) => `${c.x},${c.y}`;
@@ -27,11 +29,11 @@ export async function occupiedIn(space: SpaceLike, room: string, except?: string
 	return out;
 }
 
-/** A passage: an exit's cell or one next to it (where one arrives and from where one leaves). Nobody holds such a cell:
+/** A passage: an exit's cell (one of its area) or one next to it (where one arrives and from where one leaves). Nobody holds such a cell:
  *  several stand on it and walk through each other, so a crowd at a door does not close the way (arrow keys walk only
  *  cell by cell, they cannot go round). */
-export function isPassage(exits: ReadonlyArray<{ x: number; y: number }>, cell: { x: number; y: number }): boolean {
-	return exits.some((e) => Math.max(Math.abs(e.x - cell.x), Math.abs(e.y - cell.y)) <= 1);
+export function isPassage(exits: ReadonlyArray<Area>, cell: { x: number; y: number }): boolean {
+	return exits.some((e) => distToArea(cell, e) <= PASSAGE);
 }
 
 /** Leaves the character's cell without taking another (it stands on a passage now). */
@@ -39,28 +41,52 @@ export async function releaseSpot(space: SpaceLike, txn: string, charId: string)
 	await space.takeIfExists({ type: "Spot", fields: { charId } }, NO_WAIT, { txn });
 }
 
-/** Cells nobody walks onto: persisted fires and the cells claimed by sites and buildings. */
-export async function blockedIn(space: SpaceLike, _w: WorldDef, room: string): Promise<Set<string>> {
-	const out = new Set((await space.readAll({ type: "Beacon", fields: { room } })).map((e) => cellKey(e.fields as unknown as Cell)));
-	for (const e of await space.readAll({ type: "Plot", fields: { room } })) out.add(cellKey(e.fields as unknown as Cell));
+/** The Footprint entry of an object (model.ts FootprintFields). */
+export const footprint = (room: string, of: string, r: { x: number; y: number; w?: number; h?: number }): FootprintFields => ({ room, of, x: r.x, y: r.y, w: r.w ?? 1, h: r.h ?? 1 });
+/** The cells of a footprint, row by row. */
+export function footprintCells(f: { x: number; y: number; w: number; h: number }): Cell[] {
+	const out: Cell[] = [];
+	for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) out.push({ x, y });
+	return out;
+}
+/** Writes an object's footprint, in a transaction that holds its room's lock (room-lock.ts; `unique` on room and `of`:
+ *  an object has one). `moved`: its old one was taken in this transaction (a footprint taken there still holds its
+ *  place for `unique` until the commit), so it is written without; the stack and walk checks hold one per object. */
+export async function writeFootprint(space: SpaceLike, txn: string, f: FootprintFields, moved = false): Promise<void> {
+	await space.write({ type: "Footprint", fields: f as never }, txn, FOREVER, moved ? {} : { unique: ["room", "of"] });
+}
+/** Takes an object's footprint, in a transaction that holds its room's lock; null: it has none. */
+export async function takeFootprint(space: SpaceLike, txn: string, room: string, of: string): Promise<FootprintFields | null> {
+	const e = await space.takeIfExists({ type: "Footprint", fields: { room, of } }, NO_WAIT, { txn });
+	return e ? fieldsOf<FootprintFields>(e) : null;
+}
+/** The footprints of a room. `txn`: as the space holds them now, read inside a transaction that holds the room's lock;
+ *  without, from the process's copy. */
+export async function footprintsIn(space: SpaceLike, room: string, txn: string | null = null): Promise<FootprintFields[]> {
+	return (await space.readAll({ type: "Footprint", fields: { room } }, txn ? { txn } : {})).map((e) => fieldsOf<FootprintFields>(e));
+}
+/** Every cell of a room an object stands on, with the object's ID (the first footprint keeps a cell). */
+export async function claimedIn(space: SpaceLike, room: string, txn: string | null = null): Promise<Map<string, string>> {
+	const out = new Map<string, string>();
+	for (const f of await footprintsIn(space, room, txn)) for (const c of footprintCells(f)) if (!out.has(cellKey(c))) out.set(cellKey(c), f.of);
+	return out;
+}
+
+/** Cells nobody walks onto: persisted fires (their areas) and the cells objects stand on. `txn`: the footprints as the space holds
+ *  them now, read inside a transaction that holds the room's lock (room-lock.ts; the fires stay read from the copy: a
+ *  read in the transaction would keep their own changes waiting). */
+export async function blockedIn(space: SpaceLike, _w: WorldDef, room: string, txn: string | null = null): Promise<Set<string>> {
+	const out = new Set((await space.readAll({ type: "Beacon", fields: { room } })).flatMap((e) => areaCells(e.fields as unknown as Area).map(cellKey)));
+	for (const k of (await claimedIn(space, room, txn)).keys()) out.add(k);
 	return out;
 }
 
 /** The nearest walkable cell to `at` (itself first) that is not in `avoid`, searching outwards; null when there is
  *  none within `radius`. */
-export function freeCellNear(w: WorldDef, ground: string[], at: Cell, avoid: ReadonlySet<string> | ReadonlyMap<string, unknown>, radius = 8): Cell | null {
-	const seen = new Set<string>([cellKey(at)]);
-	let ring: Cell[] = [at];
-	for (let r = 0; r <= radius && ring.length; r++) {
-		for (const c of ring) if (walkable(w, ground, c.x, c.y) && !avoid.has(cellKey(c))) return c;
-		const next: Cell[] = [];
-		for (const c of ring) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-			const n = { x: c.x + dx, y: c.y + dy };
-			if (!seen.has(cellKey(n)) && n.y >= 0 && n.y < ground.length && n.x >= 0 && n.x < (ground[0]?.length ?? 0)) { seen.add(cellKey(n)); next.push(n); }
-		}
-		ring = next;
-	}
-	return null;
+export function freeCellNear(w: WorldDef, ground: string[], at: Cell, avoid: ReadonlySet<string> | ReadonlyMap<string, unknown>, radius: number): Cell | null {
+	// it ends after a few rings as a rule, so it looks only at the cells it reaches, not at the whole room's grid: those
+	// marked by their index (shared/grid.ts), each checked as it comes
+	return nearestOpen({ w: ground[0]?.length ?? 0, h: ground.length }, at, radius, (c) => walkable(w, ground, c.x, c.y) && !avoid.has(cellKey(c)));
 }
 
 const UNIQUE = ["room", "x", "y"];

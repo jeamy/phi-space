@@ -3,7 +3,8 @@
 import { PALETTES } from "./lib/palettes.ts";
 import type { Lang, Mode } from "./lib/theme.ts";
 
-export function ThemeControls({ lang, setLang, mode, changeMode, palette, changePalette }: { lang: Lang; setLang: (l: Lang) => void; mode: Mode; changeMode: (m: Mode) => void; palette: string; changePalette: (p: string) => void }) {
+/** `noPalette`: language and mode only (the forum's bar; its palette is in the settings). */
+export function ThemeControls({ lang, setLang, mode, changeMode, palette, changePalette, noPalette }: { lang: Lang; setLang: (l: Lang) => void; mode: Mode; changeMode: (m: Mode) => void; palette: string; changePalette: (p: string) => void; noPalette?: boolean }) {
 	return (
 		<div className="theme-controls">
 			<div className="locale-switch" role="group" aria-label="Language">
@@ -14,11 +15,11 @@ export function ThemeControls({ lang, setLang, mode, changeMode, palette, change
 				<button type="button" className={mode === "dark" ? "is-active" : ""} onClick={() => changeMode("dark")} title="Dark Mode">☾</button>
 				<button type="button" className={mode === "light" ? "is-active" : ""} onClick={() => changeMode("light")} title="Light Mode">☀</button>
 			</div>
-			<div className="theme-picker">
+			{noPalette ? null : <div className="theme-picker">
 				<select className="theme-picker__select" value={palette} onChange={(e) => changePalette(e.target.value)} aria-label="Color Palette">
 					{PALETTES.map((p) => <option key={p.id} value={p.id}>{p.label[lang]}</option>)}
 				</select>
-			</div>
+			</div>}
 		</div>
 	);
 }

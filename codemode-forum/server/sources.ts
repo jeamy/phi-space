@@ -12,17 +12,48 @@ export const SOURCE_LIMITS = { docs: 10, docsBytes: 800_000, fileBytes: 200_000,
 
 /** A source pack of a block, as its PlanSource entry says: `docs` (uploaded documents) or `repo` (a repository of the
  *  operator's list, by its name there, at `commit`). */
-export type PlanSource = { session: string; blockId: string; sourceId: "docs" | "repo"; kind: "docs" | "repo"; name: string;
+export type PlanSource = { session: string; blockId: string; sourceId: SourceId; kind: SourceId; name: string;
+	/** A copy of a room's workspace folders (files.ts): its ID (the parts and index pages carry it) and the tenant. */
+	copy?: string; tenant?: string; texts?: number;
 	/** A remote repository: the address it was fetched from (remote.ts); a local one has none. */
-	url?: string; commit?: string; ref?: string; files: number; bytes: number; indexHash: string; ts: number };
-/** A file of a pack: its path and size in bytes. */
-export type IndexEntry = [path: string, size: number];
+	url?: string;
+	/** A person's repository on GitHub (github-host.ts): whose connection fetched it, and whether GitHub calls it private. */
+	via?: string; private?: boolean; commit?: string; ref?: string; files: number; bytes: number; indexHash: string; ts: number };
+/** The kinds of source: uploaded documents, a git repository, a copy of the room's workspace folders, the room's other
+ *  documents as they were when the task was created. */
+export type SourceId = "docs" | "repo" | "files" | "room";
+/** A file of a pack: its path and size in bytes; a file of a workspace that was not copied (files.ts) also its kind
+ *  and version: it is listed, but has no text to read. */
+export type IndexEntry = [path: string, size: number, kind?: string, version?: number];
+/** Whether a file of a pack has text to read: every file without a kind, and a PDF whose text was taken out (its kind
+ *  then says "pdf, text of N pages"). */
+/** A text in parts of at most `size` UTF-16 units, as the space keeps it (an entry stays under 64 KiB whatever the
+ *  letters): never cut between the two halves of a character outside the BMP (an emoji, a mathematical letter), which
+ *  would come back as two replacement characters. An empty text has no parts. */
+export function textParts(text: string, size = 12_000): string[] {
+	const out: string[] = [];
+	for (let at = 0; at < text.length; ) {
+		let end = Math.min(at + size, text.length);
+		if (end < text.length && end - at > 1) { const c = text.charCodeAt(end - 1); if (c >= 0xd800 && c <= 0xdbff) end--; }
+		out.push(text.slice(at, end));
+		at = end;
+	}
+	return out;
+}
+export const readable = (e: IndexEntry) => !e[2] || e[2].startsWith("pdf, text");
 /** A pack as the calls see it: what files there are, and how one is read. */
 export type Pack = { index: IndexEntry[]; read: (path: string) => Promise<Buffer>;
+	/** What people wrote about files that have no text to read (FileNote, files.ts), by path. */
+	notes?: Map<string, string>;
 	/** Lines that contain `query` (fixed text, any case): [path, line number, line]; without it the files are read. */
 	grep?: (query: string, glob?: string) => Promise<Array<[string, number, string]>> };
 /** One reading call. */
-export type SourceCall = { op: "list"; dir?: string } | { op: "read"; path: string; from?: number; lines?: number } | { op: "search"; query: string; glob?: string };
+export type SourceCall = { op: "list"; dir?: string } | { op: "read"; path: string; from?: number; lines?: number } | { op: "search"; query: string; glob?: string }
+	/** A web search (research.ts), answered by the sources process when research is on for the room; `by`: who asked. */
+	| { op: "web"; query: string; by?: string; /** who started the run */ client?: { ip: string; admin: boolean } }
+	/** A script's `read` (scripts.ts): a piece of a file's whole text from character `offset`, as JSON { text, size,
+	 *  next } (next: the offset of the next piece, or null). Never asked by a model's reading line. */
+	| { op: "text"; path: string; offset?: number };
 
 /** Files no reader gets, whatever the pack holds: keys and local settings. */
 const DENY = [/(^|\/)\.env[^/]*$/i, /\.(pem|key|p12|pfx|keystore)$/i, /(^|\/)auth\.json$/i, /(^|\/)id_(rsa|dsa|ecdsa|ed25519)[^/]*$/i, /(^|\/)\.npmrc$/i, /(^|\/)\.netrc$/i];
@@ -59,14 +90,14 @@ export function listDir(pack: Pack, dir = ""): string {
 	const at = safePath(dir.trim().replace(/^\/+/, ""));
 	if (at === null) return `No such directory: ${dir}`;
 	const prefix = at ? `${at}/` : "", dirs = new Map<string, number>(), files: IndexEntry[] = [];
-	for (const [path, size] of pack.index) {
+	for (const [path, size, kind] of pack.index) {
 		if (!path.startsWith(prefix)) continue;
 		const rest = path.slice(prefix.length), cut = rest.indexOf("/");
-		if (cut < 0) files.push([rest, size]); else dirs.set(rest.slice(0, cut), (dirs.get(rest.slice(0, cut)) ?? 0) + 1);
+		if (cut < 0) files.push([rest, size, kind]); else dirs.set(rest.slice(0, cut), (dirs.get(rest.slice(0, cut)) ?? 0) + 1);
 	}
 	if (!dirs.size && !files.length) return `No such directory: ${at || "/"}`;
-	const byName = ([a]: [string, number], [b]: [string, number]) => (a < b ? -1 : a > b ? 1 : 0); // the same order on every host
-	const rows = [...[...dirs].sort(byName).map(([d, n]) => `${d}/  (${n} files)`), ...files.sort(byName).map(([f, n]) => `${f}  (${n} bytes)`)];
+	const byName = ([a]: [string, ...unknown[]], [b]: [string, ...unknown[]]) => (a < b ? -1 : a > b ? 1 : 0); // the same order on every host
+	const rows = [...[...dirs].sort(byName).map(([d, n]) => `${d}/  (${n} files)`), ...files.sort(byName).map((e) => `${e[0]}  (${e[1]} bytes${e[2] ? `, ${e[2]}${readable(e) ? "" : ", not readable here"}` : ""}${pack.notes?.get(prefix + e[0]) ? `; the person's note: ${pack.notes.get(prefix + e[0])}` : ""})`)];
 	const more = rows.length - SOURCE_LIMITS.list;
 	return [`${at || "/"}: ${dirs.size} directories, ${files.length} files`, ...rows.slice(0, SOURCE_LIMITS.list), ...(more > 0 ? [`… and ${more} more`] : [])].join("\n");
 }
@@ -74,7 +105,9 @@ export function listDir(pack: Pack, dir = ""): string {
 /** `read`: lines of a file, from line `from` (1 is the first), at most 400 lines or 16 kB. */
 export async function readLines(pack: Pack, raw: string, from = 1, lines: number = SOURCE_LIMITS.readLines): Promise<string> {
 	const path = findPath(pack, raw);
-	if (!path) return `No such file in the source: ${raw.trim().slice(0, 200)} (list a directory to see what is there)`;
+	const entry = path ? pack.index.find(([p]) => p === path) : undefined;
+	if (!path || !entry) return `No such file in the source: ${raw.trim().slice(0, 200)} (list a directory to see what is there)`;
+	if (!readable(entry)) return `${path} is a file of kind ${entry[2]} with ${entry[1]} bytes; only its name, kind and size are known here${pack.notes?.get(path) ? `. The person's note on it: ${pack.notes.get(path)}` : ""}`;
 	const buf = await pack.read(path);
 	if (buf.subarray(0, 8000).includes(0)) return `${path} is not a text file`;
 	const all = buf.toString("utf8").replace(/\r\n/g, "\n").split("\n");
@@ -87,31 +120,56 @@ export async function readLines(pack: Pack, raw: string, from = 1, lines: number
 	return `${path} (lines ${first}-${first + out.length - 1} of ${all.length})\n${out.join("\n")}`;
 }
 
+/** The characters of a file a script reads at most, and in one piece. */
+export const TEXT_LIMITS = { chars: 200_000, piece: 16_000 };
+/** `text`: a piece of a file's text for a script; what is wrong (no such file, no text, too large) is thrown. */
+export async function textPiece(pack: Pack, raw: string, offset = 0): Promise<string> {
+	const path = safePath(raw);
+	const entry = path ? pack.index.find(([p]) => p === path) : undefined;
+	if (!path || !entry) throw new Error(`No such file in the source: ${raw.trim().slice(0, 200)}`);
+	if (!readable(entry)) throw new Error(`${path} is a file of kind ${entry[2]}; it has no text to read`);
+	const buf = await pack.read(path);
+	if (buf.subarray(0, 8000).includes(0)) throw new Error(`${path} is not a text file`);
+	const all = buf.toString("utf8");
+	if (all.length > TEXT_LIMITS.chars) throw new Error(`${path} has ${all.length} characters, more than a script reads (${TEXT_LIMITS.chars})`);
+	const at = Math.max(0, Math.floor(offset) || 0), end = Math.min(all.length, at + TEXT_LIMITS.piece);
+	return JSON.stringify({ text: all.slice(at, end), size: all.length, next: end < all.length ? end : null });
+}
+
 /** `search`: the lines that contain `query` (fixed text, any case), in the files `glob` names (all without it). */
 export async function search(pack: Pack, rawQuery: string, rawGlob?: string): Promise<string> {
 	const query = rawQuery.trim().slice(0, SOURCE_LIMITS.query), g = safeGlob(rawGlob?.trim());
 	if (query.length < 2) return "A search needs at least two characters";
 	if (rawGlob?.trim() && !g) return `Not a file pattern: ${rawGlob.trim().slice(0, 120)} (letters, digits, . _ - / and *)`;
-	const allowed = new Set(pack.index.map(([p]) => p)), match = g ? glob(g.includes("/") ? g : `**${g}`) : null;
-	let hits: Array<[string, number, string]>;
+	const allowed = new Set(pack.index.filter(readable).map(([p]) => p)), match = g ? glob(g.includes("/") ? g : `**${g}`) : null;
+	let hits: Array<[string, number, string, number?]>;
 	if (pack.grep) hits = (await pack.grep(query, g)).filter(([p]) => allowed.has(p) && (!match || match.test(p)));
 	else {
 		hits = [];
 		const needle = query.toLowerCase();
-		for (const [path] of pack.index) {
-			if (match && !match.test(path)) continue;
-			const text = (await pack.read(path)).toString("utf8");
-			text.split("\n").forEach((line, i) => { if (line.toLowerCase().includes(needle)) hits.push([path, i + 1, line]); });
+		for (const e of pack.index) {
+			const path = e[0];
+			if (!readable(e) || (match && !match.test(path))) continue;
+			const text = (await pack.read(path)).toString("utf8"), pdf = e[2]?.startsWith("pdf, text");
+			// a PDF's text has a mark before each page (pdf-extract.ts): a hit there names its page
+			let page = 0;
+			text.split("\n").forEach((line, i) => {
+				const mark = pdf ? /^--- page (\d+) ---$/.exec(line) : null;
+				if (mark) { page = Number(mark[1]); return; }
+				if (line.toLowerCase().includes(needle)) hits.push(pdf ? [path, i + 1, line, page] : [path, i + 1, line]);
+			});
 			if (hits.length > SOURCE_LIMITS.hits) break;
 		}
 	}
 	if (!hits.length) return `No line contains "${query}"${g ? ` in ${g}` : ""}`;
-	const shown = hits.slice(0, SOURCE_LIMITS.hits).map(([p, n, l]) => `${p}:${n}: ${l.trim().slice(0, SOURCE_LIMITS.hitChars)}`);
+	const shown = hits.slice(0, SOURCE_LIMITS.hits).map(([p, n, l, page]) => `${p}:${n}${page ? ` (page ${page})` : ""}: ${l.trim().slice(0, SOURCE_LIMITS.hitChars)}`);
 	return [`"${query}"${g ? ` in ${g}` : ""}: ${hits.length > SOURCE_LIMITS.hits ? `the first ${SOURCE_LIMITS.hits} lines` : `${hits.length} lines`}`, ...shown].join("\n");
 }
 
 /** One call on a pack, answered as text. What a caller got wrong (no such file, no pattern) is part of the answer. */
 export function answer(pack: Pack, call: SourceCall): Promise<string> | string {
+	if (call.op === "web") throw new Error("a web search is no call on a pack");
+	if (call.op === "text") return textPiece(pack, call.path, call.offset);
 	return call.op === "list" ? listDir(pack, call.dir) : call.op === "read" ? readLines(pack, call.path, call.from, call.lines) : search(pack, call.query, call.glob);
 }
 

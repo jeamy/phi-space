@@ -20,7 +20,7 @@ export async function creditDeed(c: CommandCtx, kind: DeedKind): Promise<void> {
 
 /** An account's deeds by kind, summed over the given spaces (one per region). */
 export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): Promise<Record<DeedKind, number>> {
-	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0 };
+	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0, schiff: 0 };
 	for (const space of spaces) {
 		const rows = await space.readAll({ type: "Deed", fields: { accountId } }).catch(() => []);
 		for (const e of rows) { const d = fieldsOf<DeedFields>(e); if (d.kind in out) out[d.kind] += Number(d.points) || 0; }
@@ -30,5 +30,5 @@ export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): P
 
 /** "3× am Gemeinschaftsbeet, 1× ausgebessert" (empty without any). */
 export function deedText(d: Record<DeedKind, number>): string {
-	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : ""].filter(Boolean).join(", ");
+	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : "", d.schiff ? `${d.schiff}× an Bord des großen Schiffs gearbeitet` : ""].filter(Boolean).join(", ");
 }

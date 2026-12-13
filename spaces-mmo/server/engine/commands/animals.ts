@@ -23,6 +23,7 @@ import { needEpoch } from "./epoch.ts";
 import { randomInt } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
 import { consume, move } from "./trade.ts";
+import { BESIDE } from "../../../shared/rules.ts";
 
 // from two days on in days ("satt noch 5 Tage")
 const hours = (ms: number) => { const h = Math.round(ms / 3600_000); return h >= 48 ? `${Math.round(h / 24)} Tage` : h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; };
@@ -70,8 +71,8 @@ export async function settleHerd(space: SpaceLike, txn: string, w: WorldDef, b: 
  *  cells) and its herd brought up to now. */
 async function houseHere(c: CommandCtx, d: AnimalsDef, prefer?: (b: BuildingFields) => boolean): Promise<House> {
 	// beside several houses (a coop and a hive): the one the command is for first, else the nearest
-	const fit = prefer && (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const f = fieldsOf<BuildingFields>(e); return !!d.houses[f.plan] && distTo(c.actor, f) <= 1 && atCell(c, f) && prefer(f); });
-	const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => !!d.houses[b.plan] && (!fit || prefer!(b)));
+	const fit = prefer && (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const f = fieldsOf<BuildingFields>(e); return !!d.houses[f.plan] && distTo(c.actor, f) <= BESIDE && atCell(c, f) && prefer(f); });
+	const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => !!d.houses[b.plan] && (!fit || prefer!(b)));
 	if (!("f" in r)) throw new NotUnderstood(`Geh direkt neben einen Stall (${houseNames(c, d)}).`);
 	const { born, ...h } = await settleHerd(c.space, c.txn, c.world, r.f, await worldNowOf(c.space, c.txn));
 	// a young one by its name, the same in the plural (Küken, Ferkel)
@@ -168,7 +169,7 @@ const fuettere: Command = {
 		const kn = keeperNamed(c, arg);
 		if (kn) return feedKeeper(c, kn.kp, kn.rest);
 		// no coop or pen beside, but a dog or cat on guard: it is the one to feed
-		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= 1 && atCell(c, b));
+		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= BESIDE && atCell(c, b));
 		if (!near.some((b) => d.houses[b.plan]) && near.some((b) => b.keeper)) return feedKeeper(c, null, arg);
 		const m = FEED_LINE.exec(arg.trim().replace(/^(?:die|den)\s+(?:tiere|hühner|huehner|schafe|ziegen)(?:\s+mit)?\s*/i, "").replace(/^mit\s+/i, ""))!;
 		const { b, k, n, max, now } = await houseHere(c, d, (h) => !!h.herd);
@@ -228,7 +229,7 @@ function keeperNamed(c: CommandCtx, arg: string): { kp: KeeperDef; rest: string 
 const keeperOf = (c: CommandCtx, b: BuildingFields) => keepers(c).find((k) => k.key === b.keeper?.kind);
 
 async function keepAt(c: CommandCtx, it: ItemFields, kp: KeeperDef): Promise<void> {
-	const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => mine(c, b) && !b.keeper);
+	const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => mine(c, b) && !b.keeper);
 	if (!("f" in r)) throw new NotUnderstood(`Geh direkt neben einen Bau von dir, an dem noch niemand wacht; dort bleibt ${kp.acc}.`);
 	const b = r.f, now = await worldNowOf(c.space, c.txn);
 	const e = await c.space.takeIfExists({ type: "Item", fields: { itemId: it.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn });
@@ -240,7 +241,7 @@ async function keepAt(c: CommandCtx, it: ItemFields, kp: KeeperDef): Promise<voi
 }
 
 async function keeperOut(c: CommandCtx, kp: KeeperDef): Promise<void> {
-	const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => mine(c, b) && b.keeper?.kind === kp.key);
+	const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => mine(c, b) && b.keeper?.kind === kp.key);
 	if (!("f" in r)) throw new CommandError(`Neben dir wacht ${kp.none} von dir.`);
 	const b = r.f;
 	const one = (await c.space.readAll({ type: "Item", fields: { location: b.buildId, proto: kp.proto } }))[0];
@@ -254,7 +255,7 @@ async function keeperOut(c: CommandCtx, kp: KeeperDef): Promise<void> {
 
 async function feedKeeper(c: CommandCtx, kp: KeeperDef | null, arg: string): Promise<void> {
 	const d = animalsOf(c);
-	const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => !!b.keeper && (!kp || b.keeper.kind === kp.key));
+	const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => !!b.keeper && (!kp || b.keeper.kind === kp.key));
 	if (!("f" in r)) throw new NotUnderstood(kp ? `Neben dir wacht ${kp.none}.` : "Neben dir ist kein Tier zu füttern.");
 	const b = r.f, k = keeperOf(c, b), now = await worldNowOf(c.space, c.txn);
 	if (!k || !b.keeper) throw new CommandError("Neben dir ist kein Tier zu füttern.");
@@ -304,7 +305,7 @@ export async function collect(c: CommandCtx, arg = ""): Promise<void> {
 	const t = arg.trim(), cell = /^(\d+)\s+(\d+)$/.exec(t), kinds = cell ? [] : yieldKinds(c, t);
 	const named = (h: BuildingFields) => cell ? Number(cell[1]) >= h.x && Number(cell[1]) < h.x + h.w && Number(cell[2]) >= h.y && Number(cell[2]) < h.y + h.h : !kinds.length || kinds.includes(h.herd?.kind ?? "");
 	if (cell || kinds.length) {
-		const there = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).some((h) => !!d.houses[h.plan] && distTo(c.actor, h) <= 1 && atCell(c, h) && mine(c, h) && !!h.herd && named(h));
+		const there = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).some((h) => !!d.houses[h.plan] && distTo(c.actor, h) <= BESIDE && atCell(c, h) && mine(c, h) && !!h.herd && named(h));
 		if (!there) throw new CommandError(cell ? "Dort steht neben dir kein Stall von dir mit Tieren." : `Neben dir ist kein Stall von dir, dessen Tiere ${t} geben.`);
 	}
 	const { b, k, n, now } = await houseHere(c, d, (h) => mine(c, h) && !!h.herd && named(h));
@@ -350,7 +351,7 @@ const schlachte: Command = {
 		const shopPlan = bt.shop?.plan;
 		// (outside beside it, or inside at its block: interior.ts)
 		const nearShop = !!shopPlan && (await nearBuildings(c, "cook")).some((b) => b.plan === shopPlan);
-		const nearHouse = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const f = fieldsOf<BuildingFields>(e); return !!d.houses[f.plan] && distTo(c.actor, f) <= 1 && atCell(c, f); });
+		const nearHouse = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).some((e) => { const f = fieldsOf<BuildingFields>(e); return !!d.houses[f.plan] && distTo(c.actor, f) <= BESIDE && atCell(c, f); });
 		if (nearShop && !nearHouse) {
 			const kinds = d.kinds.filter((x) => x.slaughter?.length);
 			const named = (x: AnimalKindDef) => { const p = c.world.prototypes.find((y) => y.key === x.proto); return [x.key, x.name, x.plural, ...(p?.aliases ?? [])].some((a) => a.toLowerCase() === said); };

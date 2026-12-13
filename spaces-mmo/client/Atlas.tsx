@@ -5,10 +5,10 @@
 // button folds it away (remembered per browser; on a phone it starts folded). It shows the world, it never changes it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView } from "../shared/frames.ts";
-import { alongWay, seaWays, shipState, type Timetable } from "../shared/liner.ts";
+import type { Timetable } from "../shared/liner.ts";
+import { chartOf, ROOM_H as H, ROOM_W as W, shipOn } from "./voyage.ts";
 import { tr } from "./i18n/index.ts";
 
-const W = 24, H = 16;
 const COLORS: Record<string, string> = { "~": "#1b3a52", ".": "#cdb57e", ",": "#4d7a3c", ":": "#8b8f95" };
 const SEA = "#12283a";
 
@@ -46,11 +46,12 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 	// the ship moves on the map: redrawn every few seconds
 	const [shipTick, setShipTick] = useState(0);
 	useEffect(() => { if (!ship || !open) return; const id = setInterval(() => setShipTick((n) => n + 1), 3000); return () => clearInterval(id); }, [!!ship, open]);
-	const box = useMemo(() => {
-		const xs = atlas.rooms.map((r) => r.x), ys = atlas.rooms.map((r) => r.y);
-		return { x0: Math.min(...xs), y0: Math.min(...ys), cols: Math.max(...xs) - Math.min(...xs) + 1, rows: Math.max(...ys) - Math.min(...ys) + 1 };
-	}, [atlas]);
+	// the chart and the ship's way over its water, leg by leg (voyage.ts: the view from the rail uses the same)
+	const box = useMemo(() => chartOf(atlas, ship?.t ?? null), [atlas, ship?.t]);
 	const at = (r: { x: number; y: number }) => ({ px: (r.x - box.x0) * W, py: (r.y - box.y0) * H });
+	/** A room's game cells in preview cells, the one conversion (a preview cell is `sample` × `sample` game cells; an older
+	 *  frame has none: 1). */
+	const img = (r: { sample?: number }, v: number) => v / (r.sample ?? 1);
 	// the ground, drawn once into an offscreen canvas
 	const ground = useMemo(() => {
 		if (typeof document === "undefined") return null;
@@ -64,16 +65,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 		}
 		return c;
 	}, [atlas, box]);
-	// the ship's way over the water, leg by leg (a pixel per cell, as the ground): not over the islands
-	const ways = useMemo(() => {
-		if (!ship) return null;
-		const wet = new Uint8Array(box.cols * W * box.rows * H).fill(1);
-		for (const r of atlas.rooms) {
-			const { px, py } = at(r);
-			r.ground.forEach((row, y) => [...row].forEach((t, x) => { if (px + x < box.cols * W && py + y < box.rows * H) wet[(py + y) * box.cols * W + px + x] = t === "~" ? 1 : 0; }));
-		}
-		return seaWays(ship.t, box.cols * W, box.rows * H, (x, y) => wet[y * box.cols * W + x] === 1, (st) => ({ x: (st.x - box.x0 + 0.5) * W, y: (st.y - box.y0 + 0.5) * H }));
-	}, [atlas, box, ship?.t]);
+	const ways = ship ? box.ways : null;
 
 	useEffect(() => {
 		const c = canvas.current, src = ground;
@@ -102,13 +94,15 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			for (const way of ways ?? []) way.forEach((p, i) => { const q = c(p); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); });
 			g.stroke(); g.restore();
 			// lying in a bay it waits at the start of its next leg, sailing it is that far along its way
-			const st = shipState(ship.t, ship.now()), on = alongWay(ways![st.from]!, st.lies !== null ? 0 : st.f), q = c(on), bow = c(on.ahead);
-			const ang = Math.atan2(bow.y - q.y, bow.x - q.x);
-			g.save(); g.translate(q.x, q.y); g.rotate(st.lies !== null ? 0 : ang);
+			const on = shipOn(box, ship.t, ship.now());
+			if (on) {
+			const q = c(on);
+			g.save(); g.translate(q.x, q.y); g.rotate(on.lies !== null ? 0 : on.heading);
 			g.fillStyle = "#2a2f38"; g.strokeStyle = "#ece6d6"; g.lineWidth = 3;
 			g.beginPath(); g.moveTo(16, 0); g.lineTo(6, -8); g.lineTo(-14, -8); g.lineTo(-14, 8); g.lineTo(6, 8); g.closePath(); g.fill(); g.stroke();
 			g.fillStyle = "#ece6d6"; g.fillRect(-6, -4, 8, 8);
 			g.restore();
+			}
 		}
 		for (const r of atlas.rooms) {
 			const { px, py } = at(r);
@@ -116,9 +110,11 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			if (fog) { g.fillStyle = `rgba(205,210,220,${0.16 * fog})`; g.fillRect(px * s, py * s, W * s, H * s); }
 			const lit = state?.lit.includes(r.roomId);
 			for (const f of r.fires) {
-				g.beginPath(); g.arc((px + f.x + 0.5) * s, (py + f.y + 0.5) * s, lit ? 7 : 4, 0, Math.PI * 2);
+				// at the middle of its area (two by two cells at scale 2)
+				const fx = (px + img(r, f.x + (f.w ?? 1) / 2)) * s, fy = (py + img(r, f.y + (f.h ?? 1) / 2)) * s;
+				g.beginPath(); g.arc(fx, fy, lit ? 7 : 4, 0, Math.PI * 2);
 				g.fillStyle = lit ? DOTS[1][0] : DOTS[2][0]; g.fill();
-				if (lit) { g.beginPath(); g.arc((px + f.x + 0.5) * s, (py + f.y + 0.5) * s, 14, 0, Math.PI * 2); g.fillStyle = "rgba(255,176,46,0.25)"; g.fill(); }
+				if (lit) { g.beginPath(); g.arc(fx, fy, 14, 0, Math.PI * 2); g.fillStyle = "rgba(255,176,46,0.25)"; g.fill(); }
 			}
 			// a market: a red dot in the room's lower right corner (the people's dots are lower left, the island's name over the top), ringed so it holds on any ground
 			if (r.market) { g.beginPath(); g.arc((px + W - 3) * s, (py + H - 3) * s, 5.5, 0, Math.PI * 2); g.fillStyle = DOTS[5][0]; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#fff7e0"; g.stroke(); }
@@ -127,7 +123,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			dots.forEach((color, i) => { g.beginPath(); g.arc((px + 3 + i * 2.6) * s, (py + H - 3) * s, 3.2, 0, Math.PI * 2); g.fillStyle = color; g.fill(); });
 			if (r.roomId === state?.here) {
 				g.strokeStyle = "#ffffff"; g.lineWidth = page ? 6 : 3; g.strokeRect(px * s + 1.5, py * s + 1.5, W * s - 3, H * s - 3);
-				here = { x: (px + (me?.x ?? W / 2)) * s, y: (py + (me?.y ?? H / 2)) * s };
+				here = { x: (px + (me ? img(r, me.x) : W / 2)) * s, y: (py + (me ? img(r, me.y) : H / 2)) * s };
 			}
 		}
 		// what the player owns: a small square each, on its cell, without a frame (many side by side stay apart)
@@ -136,7 +132,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			if (!r) continue;
 			const { px, py } = at(r);
 			g.fillStyle = MINE[m.kind].color;
-			g.fillRect((px + m.x) * s - 5, (py + m.y) * s - 5, 10, 10);
+			g.fillRect((px + img(r, m.x)) * s - 5, (py + img(r, m.y)) * s - 5, 10, 10);
 		}
 		// the picked target: outlined, and a dashed line to it from where the player stands (beaming goes this way)
 		const target = picked ? byId.get(picked) : null;

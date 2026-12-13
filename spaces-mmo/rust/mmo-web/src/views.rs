@@ -25,8 +25,12 @@ pub fn char_view(c: &Json, model_chars: &HashSet<String>) -> Json {
 		let mut b = obj_of(obj! { "island" => j::at(a, "island").clone(), "arriveWorldMs" => j::at(a, "arriveWorldMs").clone() });
 		put_some(&mut b, "to", a.get("to"));
 		if j::truthy(j::at(a, "from")) { b.insert("from", j::at(a, "from").clone()); }
+		// signed on as crew: the tasks it still owes (docs/schiff-plan-2026-12-07.en.md step 3)
+		if j::truthy(j::at(a, "crew")) { b.insert("crew", j::at(a, "crew").clone()); }
 		o.insert("aboard", Json::Object(b));
 	}
+	// an order taken from the board aboard (step 3b)
+	if j::truthy(j::at(c, "shipOrder")) { o.insert("shipOrder", j::at(c, "shipOrder").clone()); }
 	if model_chars.contains(id) { o.insert("ai", Json::Bool(true)); }
 	if id.starts_with("npc-siedler-") { o.insert("settler", Json::Bool(true)); }
 	if j::truthy(j::at(c, "guest")) { o.insert("guest", Json::Bool(true)); }
@@ -52,7 +56,9 @@ pub fn item_view(f: &Json, proto_icon: &dyn Fn(&str) -> Option<String>, w: &Json
 }
 
 pub fn exit_view(f: &Json, w: &Json) -> Json {
-	obj! { "id" => j::at(f, "exitId").clone(), "kind" => "exit", "name" => j::at(f, "name").clone(), "to" => where_to(w, f), "toRoom" => j::at(f, "destination").clone(), "location" => j::at(f, "location").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone() }
+	let mut v = obj! { "id" => j::at(f, "exitId").clone(), "kind" => "exit", "name" => j::at(f, "name").clone(), "to" => where_to(w, f), "toRoom" => j::at(f, "destination").clone(), "location" => j::at(f, "location").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone() };
+	with_area(&mut v, f);
+	v
 }
 
 /// The names in the list of who plays ("Gerade spielen 3: Anna (Graue Bucht), Bo (Fischerdorf)").
@@ -287,8 +293,54 @@ pub fn todos_for<'a>(char_id: &str, objs: impl Iterator<Item = &'a Json>, herd_o
 	Json::Array(out.into_iter().map(|(_, t)| t).collect())
 }
 
+/// The area of an exit or a fire where it covers more than one cell (at scale 2; one cell has none): `w` and `h` after the
+/// other fields (gateway.ts areaOf).
+pub fn with_area(v: &mut Json, f: &Json) {
+	if j::opt(f, "w").is_some() || j::opt(f, "h").is_some() {
+		let (w, h) = (j::opt(f, "w").cloned().unwrap_or(Json::from(1.0)), j::opt(f, "h").cloned().unwrap_or(Json::from(1.0)));
+		j::set(v, "w", w);
+		j::set(v, "h", h);
+	}
+}
+
+/// The ground of a room as the atlas shows it: one preview cell per `sample` × `sample` cells, clipped at the room's edge,
+/// each the tile most of its cells have, a tie to the tile met first in reading order (shared/grid.ts previewGround).
+pub fn preview_ground(ground: &Json, sample: f64) -> Json {
+	if sample <= 1.0 { return ground.clone(); }
+	let n = sample as usize;
+	let rows: Vec<Vec<char>> = ground.as_array().map_or(&[][..], Vec::as_slice).iter().map(|r| r.as_str().unwrap_or("").chars().collect()).collect();
+	let (h, w) = (rows.len(), rows.iter().map(Vec::len).max().unwrap_or(0));
+	let mut out = Vec::new();
+	for y0 in (0..h).step_by(n) {
+		let mut line = String::new();
+		for x0 in (0..w).step_by(n) {
+			let mut count: Vec<(char, usize)> = Vec::new();
+			for row in &rows[y0..h.min(y0 + n)] {
+				for &t in row.iter().take(w.min(x0 + n)).skip(x0) {
+					match count.iter_mut().find(|(c, _)| *c == t) { Some(e) => e.1 += 1, None => count.push((t, 1)) }
+				}
+			}
+			let mut best: Option<(char, usize)> = None;
+			for &(t, k) in &count { if best.is_none_or(|(_, m)| k > m) { best = Some((t, k)); } }
+			if let Some((t, _)) = best { line.push(t); }
+		}
+		out.push(Json::from(line));
+	}
+	Json::Array(out)
+}
+
 #[cfg(test)]
 mod tests {
+	#[test]
+	fn the_atlas_preview_takes_the_most_of_each_block_and_the_first_met_on_a_tie() {
+		let g = |rows: &[&str]| Json::Array(rows.iter().map(|r| Json::from(*r)).collect());
+		// the same vectors as tests/area.test.ts
+		assert_eq!(super::preview_ground(&g(&["ab", "ba"]), 2.0), g(&["a"]));
+		assert_eq!(super::preview_ground(&g(&["ba", "ab"]), 2.0), g(&["b"]));
+		assert_eq!(super::preview_ground(&g(&["aab", "abb", "ccc"]), 2.0), g(&["ab", "cc"]));
+		assert_eq!(super::preview_ground(&g(&["~~.", "~.."]), 1.0), g(&["~~.", "~.."]));
+	}
+
 	use super::*;
 
 	/// The thirst goes by the patience as in the engine (tests/todos.test.ts); a sponsor is told when the bed gets dry.
@@ -334,3 +386,4 @@ mod tests {
 		assert!(told(&b("huette", "Hütte", decay + H), None).is_empty(), "without a clock nothing that goes by the time");
 	}
 }
+

@@ -12,11 +12,12 @@ import type { ObjView, ServerFrame } from "../server/gateway.ts";
 import { worldNowOf } from "../server/engine/clock.ts";
 import { buildSweep } from "../server/engine/commands/build.ts";
 import { gardenTick } from "../server/engine/commands/garden.ts";
+import { writeRoomLock } from "../server/engine/room-lock.ts";
 import { saveSettings } from "../server/settings.ts";
 import { initialClock, WORLD_DAY_MS } from "../server/engine/worldtime.ts";
 import { todosFor } from "../server/todos.ts";
 import type { BedFields, WorldClockFields } from "../server/model.ts";
-import { eventually, Player, startServer, startStack } from "./stack.ts";
+import { eventually, heldCells, Player, startServer, startStack } from "./stack.ts";
 
 const w = await loadWorld();
 const g = w.garden!;
@@ -56,7 +57,7 @@ test("inside a greenhouse: its three beds, planted by the owner and its guest, h
 		const beds = await bedsIn(s, inside);
 		assert.deepEqual(beds.map((b) => [b.bedId, b.kind ?? "", b.w * b.h]).sort(), [["bed-gh-0", "", 4], ["bed-gh-1", "zier", 4], ["bed-gh-2", "gemein", 9]]);
 		for (const b of beds) assert.deepEqual([b.of, b.owner, b.beaconId, b.points, b.untilWorldMs], ["gh", me, "", 0, FOREVER]);
-		assert.equal((await s.readAll({ type: "Plot", fields: { room: inside } })).length, 4 + 4 + 9 + 2);
+		assert.equal((await heldCells(s, inside)).size, 4 + 4 + 9 + 2);
 		assert.equal((await s.readAll({ type: "BedCommons" })).length, 0, "the community bed inside takes no fire's place");
 		assert.match(await does(host, "beet", "Gemeinschaftsbeet"), /Zierbeet von Gärtnerin/);
 
@@ -109,7 +110,7 @@ test("inside a greenhouse: its three beds, planted by the owner and its guest, h
 		await buildSweep(s, w);
 		assert.equal((await s.readAll({ type: "Room", fields: { roomId: inside } })).length, 0);
 		assert.equal((await bedsIn(s, inside)).length, 0);
-		assert.equal((await s.readAll({ type: "Plot", fields: { room: inside } })).length, 0);
+		assert.equal((await heldCells(s, inside)).size, 0);
 		assert.equal((await charOf(s, me)).room, c.room);
 		await host.leave(); await guest.leave();
 	} finally { await srv.close(); }
@@ -130,6 +131,8 @@ test("a greenhouse's bed grows through the winter and does not decay; one outsid
 		await s.write({ type: "Bed", fields: bed({ bedId: "inside", room: "in-gh", of: "gh", beaconId: "", points: 0, wateredWorldMs: 22 * DAY, untilWorldMs: 0 }) as never }, null, FOREVER);
 		await s.write({ type: "Bed", fields: bed({ bedId: "outside", wateredWorldMs: 22 * DAY }) as never }, null, FOREVER);
 		await s.write({ type: "Bed", fields: bed({ bedId: "left", x: 20, untilWorldMs: 0, plants: [], dueWorldMs: FOREVER }) as never }, null, FOREVER);
+		// the room's lock, as the loader writes it with a room: a bed lapses only under it (room-lock.ts)
+		await writeRoomLock(s, null, "r");
 		await gardenTick(s, w);
 		const of = async (id: string) => (await s.readAll({ type: "Bed", fields: { bedId: id } }))[0]?.fields as unknown as BedFields | undefined;
 		assert.equal((await of("inside"))!.plants[0]!.stage, 2, "under glass it ripens in winter");

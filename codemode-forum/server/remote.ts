@@ -62,8 +62,11 @@ const guards = (url: string, env: Env) => [
 	"-c", "http.followRedirects=false", "-c", "credential.helper=", "-c", "core.askPass=", "-c", "core.hooksPath=/dev/null",
 	"-c", "gc.auto=0", "-c", "fetch.fsckObjects=true", "-c", "fetch.recurseSubmodules=false",
 ];
-/** Its environment: the machine's and the user's git configuration are not read, nothing is asked on a terminal. */
-const gitEnv = (env: Env) => ({
+/** Its environment: the machine's and the user's git configuration are not read, nothing is asked on a terminal.
+ *  `token`: a person's GitHub token (github-host.ts), handed to git as a header through the environment, so it is in no
+ *  argument (`/proc/<pid>/cmdline`), no configuration file of the repository and no address. */
+const gitEnv = (env: Env, token?: string) => ({
+	...(token ? { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}` } : {}),
 	PATH: env.PATH, HOME: env.HOME, LANG: "C", GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_ASKPASS: "/bin/false", GIT_LFS_SKIP_SMUDGE: "1",
 	...Object.fromEntries(["https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "GIT_SSL_CAINFO"].flatMap((k) => (env[k] ? [[k, env[k]]] : []))),
 }) as unknown as NodeJS.ProcessEnv;
@@ -90,7 +93,7 @@ export async function hasCommit(dir: string, commit: string, env: Env = process.
 /** Fetches one commit of a remote repository (`ref`: a branch, a tag, a commit id or HEAD), shallow, into the cache;
  *  returns the cache's repository and the commit. `url` comes from remoteUrl. Throws with the reason when the fetch is
  *  refused, fails, takes too long or brings too much; a repository that was new is removed again then. */
-export async function fetchRemote(url: string, ref: string, o: { cache?: string; limits?: { bytes: number; ms: number }; env?: Env } = {}): Promise<{ dir: string; commit: string }> {
+export async function fetchRemote(url: string, ref: string, o: { cache?: string; limits?: { bytes: number; ms: number }; env?: Env; token?: string } = {}): Promise<{ dir: string; commit: string }> {
 	const env = o.env ?? process.env, limits = o.limits ?? remoteLimits(env), dir = remoteDir(url, o.cache ?? gitCache(env));
 	if (!/^[\w][\w./-]{0,99}$/.test(ref) || ref.includes("..")) throw new Error(`Not a branch, tag or commit: ${ref.slice(0, 100)}`);
 	const fresh = !existsSync(dir);
@@ -106,7 +109,7 @@ export async function fetchRemote(url: string, ref: string, o: { cache?: string;
 	try {
 		await new Promise<void>((ok, fail) => {
 			// a process group of its own: the kill takes git's helper for https with it
-			const child = spawn("git", [...guards(url, env), "-C", dir, "fetch", "--quiet", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", url, `+${ref}:${tmp}`], { env: gitEnv(env), detached: true, stdio: ["ignore", "ignore", "pipe"] });
+			const child = spawn("git", [...guards(url, env), "-C", dir, "fetch", "--quiet", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", url, `+${ref}:${tmp}`], { env: gitEnv(env, o.token), detached: true, stdio: ["ignore", "ignore", "pipe"] });
 			let err = "", why = "";
 			child.stderr.on("data", (d: Buffer) => { if (err.length < 4000) err += d.toString("utf8"); });
 			const kill = (reason: string) => { why ||= reason; try { process.kill(-child.pid!, "SIGKILL"); } catch { child.kill("SIGKILL"); } };

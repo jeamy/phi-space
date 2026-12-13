@@ -25,6 +25,7 @@ import { ARTICLE, distTo, planOf, putBack, takeNear } from "./build.ts";
 import { settlementIn } from "./settlement.ts";
 import { consume, move, refuseLoaded } from "./trade.ts";
 import { randomBytes, timeNow } from "../source.ts";
+import { BESIDE } from "../../../shared/rules.ts";
 
 const coinsWord = (n: number) => `${n} Münze${n === 1 ? "" : "n"}`;
 const protoName = (w: WorldDef, proto: string) => w.prototypes.find((p) => p.key === proto)?.name ?? proto;
@@ -40,7 +41,7 @@ async function salesTax(c: CommandCtx): Promise<{ tax: number; store: string } |
 	const store = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } }, c.txn ? { txn: c.txn } : {})).map((e) => fieldsOf<BuildingFields>(e)).find((b) => planOf(c.world, b.plan)?.store);
 	return store ? { tax, store: store.buildId } : null;
 }
-const take = async (c: CommandCtx, plan: string) => { const r = await takeNear<BuildingFields>(c, "Building", "buildId", 1, (b) => b.plan === plan); return "f" in r ? r.f : null; };
+const take = async (c: CommandCtx, plan: string) => { const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => b.plan === plan); return "f" in r ? r.f : null; };
 
 const laden: Command = {
 	key: "laden", aliases: ["kaufhaus", "shop"],
@@ -180,7 +181,7 @@ const tilge: Command = {
 		if (!e) throw new CommandError("Du hast keinen Kredit.");
 		const l = fieldsOf<LoanFields>(e), purse = (await inventory(c)).filter((i) => i.f.proto === c.world.currency);
 		const house = await peek(c.space, { type: "Building", fields: { buildId: l.buildId } }, { txn: c.txn });
-		if (house && (fieldsOf<BuildingFields>(house).room !== c.actor.room || distTo(c.actor, fieldsOf<BuildingFields>(house)) > 1)) throw new CommandError("Getilgt wird am Kontor, bei dem du geliehen hast.");
+		if (house && (fieldsOf<BuildingFields>(house).room !== c.actor.room || distTo(c.actor, fieldsOf<BuildingFields>(house)) > BESIDE)) throw new CommandError("Getilgt wird am Kontor, bei dem du geliehen hast.");
 		// the house is gone: nobody is owed the coins (the loan's end would give the pledge back as well, loanTick), so
 		// they stay with the debtor; destroyed, they would be lost
 		if (!house) {

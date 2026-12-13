@@ -4,7 +4,10 @@ At least three AI models develop one plan together and write it as one document.
 document, and vote until a majority agrees that the plan can be carried out. The plan for this application, with its
 phases, is `docs/gemeinsame-planung-plan-2026-11-22.en.md`.
 
-**Status: phases 1 to 11 of that plan.** The first runs with real models (phase 0, and phase 12 as far as it got) and what they changed are in
+[Safety notes](#safety-notes) lists the risks that remain, the [changelog](#changelog) what changed and which changes
+concern security.
+
+**Status: phases 1 to 12 of that plan.** The first runs with real models (phase 0, and phase 12 as far as it got) and what they changed are in
 `docs/live-runs-2026-11-23.en.md`; `tests/live/run.ts` makes one such run against a running stack (it costs tokens),
 `tests/live/collect.ts` and `tests/live/report.ts` make the results page of the runs from the space. The application has its processes, its space, the run mechanics, the admin
 login and the model limits (phase 1), the plan task with its document kept in sections and versions (phase 2),
@@ -32,9 +35,37 @@ A run with `way: "both"` (the page's default) sets up both tables at the same ti
 The application is a directory of its own. Its base is copied from `codemode-chat/` (the comments at the top of each
 file say so) and it imports nothing from there; it depends on the library as `"phi-spaces": "file:../spaces"`.
 
+## The page
+
+FORUM is the page a person uses (`client/forum/`, plan `../docs/forum-seite-plan-2026-11-26.en.md`, phase 2). Its
+places:
+
+- **Rooms** (`/`): the rooms of the signed-in person with their role, the number of tasks and a state: still empty,
+  resting, working, **waiting for you** (a run is stuck or a question to the person is open, also after the run has
+  ended) or plan accepted (`ForumHub.summary`, in `GET /api/rooms`); creating a room; the person's ID for invitations.
+  The bar counts the rooms that wait, and so does the browser tab's title.
+- **A room** (`/r/<room>`): three panes, **Files** (the task's material), **Table** (the brief, a new task, the run and
+  its talk with the person's answers) and **Plan** (the comparison, the document, its versions, accepting and
+  objecting). Above 1100 px side by side; from 760 px Table and Plan with Files as a drawer; below 760 px one pane at a
+  time with a bar of the three at the bottom, the Table's tab counting the open questions. The pane stays in the
+  address (`#files`, `#table`, `#plan`), so a link leads to it.
+- **Settings** (`/settings`): the name at the table, the ID, signing out, language, light or dark, the colours, and
+  for each room one owns the people in it (inviting by ID, removing) and its defaults for a run (models, way, rounds,
+  agents a model, budget, the answer time). For an administrator also the providers of every model process (adding a
+  key, signing in, a test call, removing), the allowed models and the limits (`client/forum/AdminPlace.tsx`).
+- **Help** (`/help`) and, for administrators, the **expert view** (`/expert`): the earlier page with everything at
+  once, also models, providers, repository sources and the system's processes (until the administration moves to the
+  page in a later phase).
+
+Every control of the page is a wrapper of `client/forum/controls.tsx` (field, text area, choice, tick, action) with
+a visible or screen-reader label and a help tip beside it (`client/lib/tips.ts`); `tests/page.test.ts` holds the page
+to that, to no width above 360 px in `client/styles/page.css`, and to its routes, manifest and icon. The panes the page
+shares with the expert view are in `client/panes.tsx`, the room's state in `client/lib/use-room.ts`. Screenshots in
+`docs/screenshots/`, taken by `tests/screenshots.ts` (fake models, the local Keycloak, headless Chromium).
+
 ## What you see
 
-Open a room (the name after `#` in the URL) and create a **plan task**: the brief (up to 8000 characters), the language
+This section describes the expert view (`/expert`, `client/App.tsx`). Open a room (the name after `#` in the URL) and create a **plan task**: the brief (up to 8000 characters), the language
 of the document, optionally an outline to keep and criteria of your own. Each task is a block of the room. Choose three
 to five models, a budget, and start the run on it. Each model gets a name for this run, M1, M2, …, drawn anew every
 time; the models learn each other only by these names. The page shows who is at the table, how far the run is, what it
@@ -53,7 +84,7 @@ Beside the document (`client/App.tsx`, `client/lib/diff.ts`):
 - **the comparison** after a run with both tables: the result and why, each table's rounds, use and approvals, and
   every model's blind comparison with its reasons;
 - **the standings** over all runs with both tables: how often each way of working was the base of the result;
-- **help** (`/help`, `client/help/articles.ts`): eight articles in German and English.
+- **help** (`/help`, `client/help/articles.ts`): fifteen articles in German and English.
 
 ## The result and its export
 
@@ -89,6 +120,30 @@ sections and 96 kB). A new version writes only the sections that changed. Two `u
   second is told the newer text and works with that. A model whose section was revised while it wrote writes again;
 - a version has one number. Writers of different sections do not exclude each other: the second takes the next number.
 
+A task is a **plan** or a **document** (`kind: "document"` with a `name`: requirements, an architecture, a
+comparison), held against three general criteria (`DOCUMENT_CRITERIA`) and the person's, its prompts speaking of a
+document and without the phase rule. A task may read the room's other documents (`room`: their block IDs): each as it
+stands when the task is created (the accepted version, else the newest draft, said so), copied into the task as a
+source of kind `room`, read with the `room:` calls. A member writes a section on the page (`POST
+/api/rooms/<room>/section`): a revision with the person as author under the same rule, a stale base answered 409 with
+the newer text. A section that names a picture of the task in backticks shows it beside itself.
+
+**The project folder** (`server/files.ts` `save`, phase 7). `POST /api/rooms/<room>/save/<block>` with an ID drawn by
+the page writes the document's export to `<project folder>/<name>.md` through the room's agent: the bytes fixed once
+under the save ID, the operation ID written back before the write, against the file version the block's last save
+returned (`PlanSave`), so a retry and a sources process killed on either side of the write give one file version. A
+file changed or removed in the workspace is not overwritten: 409 with its text beside the room's. `save/register`
+writes the register as `sources.md`; the room's default `saveOnAccept` saves every accepted version by itself. The way back: `POST /api/rooms/<room>/load/<block>`
+reads the saved file again; a newer version becomes a new version of the document, cut at its `## ` headings and
+matched to the sections by title, the appendix left out, the person as author (`hub.load`, `parseSaved`). A PDF of the
+linked folders is a download (`GET /api/rooms/<room>/download?path=`).
+
+**The register of sources** (`server/register.ts`): every source a task reads is a `SourceRef` of the room, proposed
+when the task is created (one entry per source however many tasks read it); a member adds a link by hand and accepts or
+declines with the reason (`GET`/`POST /api/rooms/<room>/register`); the sections that cite a source are worked out from
+the documents as they stand (a path in backticks, a quoted line, a link's address). A table vote on sources and the
+checker's report on claims resting on sources not accepted follow with research (phase 9).
+
 `GET /api/rooms/<room>/plan/<block>` returns a version with its texts (`?version=n`, else the newest) and the list of
 versions; `GET /api/rooms/<room>/plan/<block>.md` the newest version as Markdown. Text from a model is untrusted: the
 page escapes its HTML and keeps only http(s) and mailto links (`client/lib/safe-markdown.ts`).
@@ -108,7 +163,7 @@ every model can produce: `question to M2: …`, `question: …` (to the table), 
   `PlanDecision`. Every later prompt has the decisions as binding.
 - **The person** can write to the table at any time (the page, or `POST /api/rooms/<room>/message`), also as an answer
   in a thread. What the person said stands in every later prompt, before the decisions, and outranks them. A question
-  to the person holds the run until it is answered or `FORUM_PERSON_WAIT_S` (default 120 s) has passed; what is not
+  to the person holds the run until it is answered or `FORUM_PERSON_WAIT_S` (default 300 s; a room's owner may set up to `FORUM_PERSON_WAIT_MAX_S`, 3600 s) has passed; what is not
   answered by then the writer treats as an assumption to make and to name.
 - **Limits.** A message has at most 2000 characters, a model keeps at most 12 messages a round, a thread at most 8;
   a model has one vote a proposal and none on its own.
@@ -256,6 +311,23 @@ A task may bring sources (`server/sources.ts`), fixed when it is created:
 - **a local git repository** at a branch, tag or commit: one of those the operator lists in `FORUM_REPOS`
   (`name=/abs/path,…`). Only an admin learns their names and may name one. The task keeps the commit; a later commit
   changes nothing for it.
+- **material from the room's workspace** in spaces-files (`server/files.ts`): once the room's owner has linked it to
+  a folder that is only read and a project folder, a task may take a copy of both, as they are then. The sources
+  process is the only process that talks to spaces-files (its agent socket, `FORUM_FILES_SOCKET`, with
+  `FORUM_FILES_TENANT` and `FORUM_FILES_HOST`); each room acts there as an agent of its own, `room-<room>`, and sees
+  only what an owner granted it. The copy holds every file with its path, size, kind (by content, not by name) and
+  version, the text files up to 200 kB as text under `reference/` and `project/`; at most 400 files, 4 MB of text and
+  eight levels (`FORUM_FILES_MAX_*`), refused with the number beyond. A revocation stops the next copy; a copy taken
+  stays with its task. A PDF's text is taken out by the sandbox (below) with a mark at every page, so `search` names
+  the page; a scanned, encrypted or broken PDF and one over 300 pages (`FORUM_PDF_MAX_PAGES`) are named as such. A
+  file without text is listed with its kind and the note a person wrote about it (`FileNote`). A person uploads into
+  the project folder's `material/` through the same agent (`upload` in `FilesRequest`, with an operation ID that
+  makes a retry one file).
+- **pictures of the task** (`server/images.ts`): photos the browser reduced to a JPEG of at most 1568 px and 400 kB,
+  with nothing of the camera in it (the server refuses Exif, XMP and comments). The first model at the table that
+  takes pictures describes each before the first round (`ImageNote`, which a person can correct); every prompt names
+  the descriptions, and the pictures go only to models that take them. A run with pictures and no such model is
+  refused.
 
 A repository is never copied or unpacked. Every read goes to the objects of the commit (`git ls-tree`,
 `git cat-file`, `git grep`), so only tracked files exist for a reader, no path leads out of the tree, and a symbolic
@@ -285,6 +357,35 @@ no longer has the commit in its cache fetches it again by its id, while the host
 not hand out a commit by its id then leaves the source unreadable; the task says so). The page offers the field to an
 admin when a sources process allows a host.
 
+**A person's GitHub connection** (`server/github.ts`, `server/github-host.ts`; plan
+`docs/forum-github-plan-2026-12-02.en.md`, phase 1): with a GitHub App set up for the sources process
+(`FORUM_GITHUB_CLIENT_ID`, `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG`; all three or none), a signed-in person
+connects their GitHub account under **Settings → GitHub** (`/github/connect`, back at `/github/callback`) and chooses on
+GitHub which repositories the App reaches (Contents: Read and write since phase 4; with read-only, every push is refused with a message that names the permission). The code crosses the space sealed to the sources
+process, which alone exchanges it and keeps the person's tokens in one file of `FORUM_GITHUB_DIR` (mode 600; in Docker
+the volume `forum-github`), refreshes them, lists the repositories reached and, on **Disconnect**, revokes the grant at
+GitHub and forgets everything. The space holds only the GitHub login a person is connected as. In the task form
+(**More → Load my GitHub repositories**) the person names one of them as the task's source (`repo: { github:
+"owner/name", ref, shareWithRoom: true }`, phase 2; any signed-in person, unlike a remote address, which stays an admin's): the sources
+process asks GitHub with the person's token whether they reach it, then fetches it like a remote repository, the token
+in git's environment as a header, into a cache of that person alone (`<FORUM_GIT_CACHE>/people/<person>/<connection>`). The source
+records whose connection it came by (`via`); a repository gone from that cache is fetched again with it, while it
+still reaches it. Adding a private source confirms sharing it with current and future room members. Disconnecting
+clears its RAM and disk caches immediately. Material already copied into results remains in the room. **Writing to a branch** (phase 4; `hub.githubPush`, `POST /api/rooms/<room>/github/<block>` with
+`repo`, `branch`, `folder`, `id` and `preview`, followed by the returned `digest` and `publish: true` for a public target): a member with a connection of their own writes the files a save writes
+(the document, and for an accepted version the scripts it cites) and the code files the document holds (each fenced
+block whose first line names a file, `` ```c file=src/ruler.c ``, at that path from the repository's root; the writers
+are told so in `checks.ts` `CONVENTIONS`, `github.ts` `codeFilesIn` takes them out, the later block of a path wins)
+as one commit onto a branch `forum/…` of a repository their connection reaches. The sources process does it through GitHub's Git Data API with that person's token (tree,
+commit without an author, then a new ref or `PATCH` with `force: false`): never the default branch, never under
+protected configuration paths, never forced, at most 200 files and 10 MB. The preview binds the file bytes, repository
+identity and visibility, GitHub connection and starting commit. It marks existing destination files where GitHub
+returns them. A public target has a separate confirmation label. The export can trigger existing repository CI.
+Room-encrypted payload parts and receipts follow the room's sealing rules. FORUM persists the intended commit
+before updating the ref. A retry of the same confirmed push ID can recover the receipt without rebuilding the
+document, and a branch whose tree is unchanged gets no additional commit. `tests/github.test.ts` against the fake GitHub of `tests/github-fake.ts` (its git over http and Git
+Data API too).
+
 ## Processes and the one space
 
 Every role is its own process, and the processes talk only through one phi-space. A process that dies lets its
@@ -294,17 +395,20 @@ transactions lapse, and its work comes back for another process of the same role
 |---|---|---|
 | space | `server/space-host.ts` | owns the space (phi-spaces' own SQLite store) and serves it on `FORUM_LISTEN` (default `unix:/tmp/codemode-forum-space.sock`) |
 | sources | `server/source-host.ts`, `server/sources.ts` | the only process that sees repositories (`FORUM_REPOS`). Answers the reading calls (`SourceRequest`, `SourceResult`), opens a repository pack when a task is created, publishes the repositories' names (`SourceInfo`) |
+| sandbox | `server/sandbox-host.ts`, `server/pdf-extract.ts`, `server/pdf-worker.ts` | takes a PDF's text out (`PdfRequest`, `PdfResult`) and announces itself (`SandboxInfo`); it reaches the Space and opens no PDF itself: each is read by a child with pdfjs-dist under Node's permission model, bounded in heap and time, in user namespaces of its own (no network, the Space's socket covered), or in Docker by the pdf worker, a container without a network that shares only its socket's volume with the sandbox. Without either it reads nothing |
 | checker | `server/check-host.ts`, `server/checks.ts` | runs the mechanical checks on a version (`CheckRequest`, `CheckResult`) and writes the result (`PlanCheck`); asks the sources process about quoted lines |
 | agents | `server/agent-host.ts`, `server/run.ts` | takes the agent slots of runs and works off their work items, each in its own transaction |
 | model | `server/model-host.ts`, `server/llm.ts`, `server/calls.ts` | the only process that calls models. Takes an `LlmCall`, builds the prompt from the space (the task, the document), writes the `LlmResult` and a `Spend` entry in the same transaction; publishes the models (`ModelInfo`), follows the admin's choices (`ForumAdmin`) |
 | web | `server/index.ts`, `server/hub.ts` | Next.js page, REST API, WebSocket. Follows the space's change stream and pushes a fresh snapshot when a room changes; creates tasks, serves the document, starts and stops runs |
 
-There is no judge and no sandbox: nothing here runs code from an entry.
+There is no judge, and nothing here runs code from an entry; the sandbox only reads PDFs (scripts are phase 10 of docs/forum-seite-plan-2026-11-26.en.md).
 
 Entries in the space so far: `ForumRoom`, `RoomLock`, `PlanTask`, `PlanSource`, `SourceFile`, `SourceIndex`, `SourceInfo`, `SourceRequest`, `SourceResult`, `ReadStep`,
 `PlanMessage`, `PlanDecision`, `PlanOutline`, `OutlinePick`, `PlanObjection`, `PlanBallot`, `PlanAccept`, `PlanDoc`, `PlanSection`, `PlanCheck`, `CheckRequest`, `CheckResult`, `ForumRun` (the run and its
 lock, one per room), `AgentSlot`, `WorkItem`, `ItemStart`, `RollCall`, `ForumRunDone`, `ForumLine`, `LlmCall`, `LlmResult`, `Spend`, `ModelInfo`,
-`ForumAdmin`, `AdminSession`, `QuotaLock`, `QuotaUse`, `Process`.
+`ForumAdmin`, `AdminSession`, `QuotaLock`, `QuotaUse`, `Process`, `RoomLink`, `FilesRequest`, `FilesResult`, `FileNote`,
+`UploadPart`, `UploadDone`, `PreviewPart`, `TaskImage`, `ImagePart`, `ImageNote`, `PdfRequest`, `PdfPart`, `PdfResult`,
+`SandboxInfo`.
 
 ## Runs
 
@@ -327,8 +431,15 @@ lock, one per room), `AgentSlot`, `WorkItem`, `ItemStart`, `RollCall`, `ForumRun
 
 ## Models
 
-Off by default. `FORUM_LLM=1` plus credentials (environment keys or `~/.pi/agent/auth.json`) turns them on; model
-calls cost tokens. No model may take part until an admin chooses some in the panel on the left, or `FORUM_MODELS`
+Off by default. `FORUM_LLM=1` plus credentials turns them on; model calls cost tokens. The model process keeps its
+credentials in `FORUM_AUTH_FILE` (default `.local/auth/credentials.json`, mode 600; in Docker the volume `forum-auth`),
+filled once from `~/.pi/agent/auth.json` (`FORUM_AUTH_SEED` names another file, empty for none) while it does not
+exist; environment keys go on working. An administrator adds a key or signs in on the page: the model process asks
+through the space what the provider's flow asks, the page seals each answer to that login's public key
+(`server/seal.ts`), and nothing typed is kept in the space (`server/providers.ts` the web side,
+`server/provider-host.ts` the model side, every login, removal and test in `AdminAudit`). A login calls no model, so
+it works with `FORUM_LLM=0`; the test call needs it. The limits the page sets (`ForumSetting`, `server/settings.ts`)
+are held to the environment's values as ceilings. No model may take part until an admin chooses some in the panel on the left, or `FORUM_MODELS`
 names parts of model ids. The admin password is `FORUM_ADMIN_PASSWORD`.
 
 Guards: `FORUM_MODEL_PARALLEL` calls at once per model process (default 2); `FORUM_LLM_PER_MIN` calls per minute
@@ -364,7 +475,10 @@ publishes the page on 4110 and the space on 4190, both on loopback. The reposito
 read-only into the sources container only, whose file system is read-only as well: `FORUM_REPOS_DIR` is the directory
 on this machine, `FORUM_DOCKER_REPOS` names the repositories as the container sees them
 (`FORUM_REPOS_DIR=/home/me/src FORUM_DOCKER_REPOS=phi-space=/repos/phi-space`). The scripts read
-`codemode-forum/.env` when there is one.
+`codemode-forum/.env` when there is one. A role sees only the forum's settings named in `x-forum-env` of the compose
+file, not the whole `.env`: `FORUM_OIDC_CLIENT_SECRET` and `FORUM_ADMIN_PASSWORD` reach only web, and only the model
+container gets the whole `.env` (the model credentials have no fixed names), with those two emptied. A new `FORUM_*`
+setting a role reads goes into `x-forum-env`.
 
 **The Rust space server** (`rust/forum-space`, a workspace of its own on the core's `phi-space-host`, like
 `codemode-space` of codemode-chat): the same environment, the same ready line, the same store file as
@@ -380,9 +494,21 @@ npm --prefix codemode-forum run docker:image:rust && npm --prefix codemode-forum
 `FORUM_SPACE_SERVER` names the binary (relative to `codemode-forum/`); one that is not there ends the start, it never
 falls back. `docker/docker-compose.rust.yml` lays the binary over the space container. big and nano run only the Rust
 implementation (R-D12), so the scripts for a server are `docker:nano:rust:up` (space and checker) and `docker:big:up`
-(web, agents, model, sources; `FORUM_DOCKER_SPACE` names nano's space); `docker:nano:up` refuses. **The forum has not
-been deployed to a server**: those scripts have never run there, and a deployment needs the decisions a server needs
-(the address the space is published on, the reverse proxy, the tunnel between the hosts).
+(web, agents, model, sources, link); `docker:nano:up` refuses. Since 2026-11-27 the forum runs
+on them (phase 3 of docs/forum-seite-plan-2026-11-26.en.md, models off): the space and checker on nano on
+127.0.0.1:4180, reached from big through the user unit `forum-nano-tunnel` (`docker/forum-nano-tunnel.service`); web,
+agents, model and sources on big on the forum's own bridge network (`docker/docker-compose.big.yml`, the page on
+127.0.0.1:4100). Rootless Docker keeps that network from big's loopback, so the container `link` (`docker/link.sh`,
+image `phi-spaces-forum:link`) forwards the two ports the roles need there, the space's tunnel and FILES' agent port,
+over one SSH connection to big itself. Its key, in `FORUM_LINK_KEYS` with the host's `known_hosts`, may only forward to
+these ports (`restrict,port-forwarding,permitopen="127.0.0.1:4180",permitopen="127.0.0.1:4210",command="/bin/false"`
+in `authorized_keys`); `FORUM_LINK_TARGET` is the host's sshd as `user@IPv4:port`. web believes x-forwarded-for from
+the network's gateway (`FORUM_PROXY_PEERS`). Until 2026-12-01 these roles shared the host network. The page sits
+behind the nginx site `https://codeforum.eibrain.org` (`docker/nginx-codeforum.conf`); the sign-in at
+`https://id.eibrain.org`, Keycloak in the compose project `phi-idp` on big (`idp/server.sh`, `idp/nginx-id.conf`,
+idp/README.md "On big"). The daily backup is `deploy/forum-backup.sh` with its systemd units on both hosts (the
+space's store on nano, Keycloak's dump on big, each host holding both in `~/phi-backup/forum`). An update is
+`git pull --ff-only` and the host's script; the help's operations article has the same in short.
 
 ## Tests
 
@@ -427,12 +553,498 @@ password, a host that is not allowed, which is never contacted), a redirect that
 not there, a task whose repository is fetched once into a bare, shallow cache and read like a local one, a sources
 process that lost its cache and fetches the task's commit again (and does not once the host is off the list), and a
 repository that is too large and a server that is too slow, of which nothing stays. `tests/space-server.test.ts`
-covers the switch to the Rust space server. `tests/help.test.ts` holds the help articles to both languages, the
-same anchors in each, and links that lead somewhere.
+covers the switch to the Rust space server. `tests/page.test.ts` holds the FORUM page to its controls with label and
+tip, its widths and its routes; `tests/auth.test.ts`, `tests/forum.test.ts` and `tests/talk.test.ts` also check the
+rooms' states in the list. `tests/help.test.ts` holds the help articles to both languages, the
+same anchors in each, and links that lead somewhere. `tests/providers.test.ts` covers the logins from the page with the
+made-up provider of `tests/providers.ts` (`FORUM_PROVIDER_MODULE`, only with `FORUM_TEST=1`): a key login with every
+kind of prompt whose key is nowhere in the space's files, a wrong key scrubbed from the message, the test call, a
+removal, the audit, a sign-in whose refreshed token survives a restart, a model process killed during a login and a
+cancelled one, and the ceilings; `tests/auth.test.ts` refuses providers, limits and a room's defaults to those who may
+not set them. `tests/files.test.ts` runs the join with spaces-files against a real one
+(`spaces-files/tests/support/agent-host-fixture.ts` as a process): the link and its refusals, a copy of the granted
+folders and nothing beside them, a run that reads it, a revocation, a sources process killed during a copy, and each
+limit of the walk at its edge. `tests/workspace-files.test.ts` (the same spaces-files) covers uploads (sent again, a
+sources process killed after the write, a taken name, a lying name, a revoked editor), every kind of PDF with and
+without a sandbox, previews, file notes, and the isolation of the reader (a probe that reaches no file, no Space socket
+and no network; the pdf worker over its socket). `tests/images.test.ts` covers the pictures of a task: the JPEG checks,
+the description by a model that takes pictures, a corrected one, a run refused without such a model.
+The room as a project (phase 7): `tests/kinds.test.ts` holds a document task to its own criteria and words and a task
+that reads another's accepted version, which a later version does not move; `tests/people.test.ts` a person's section
+and a model's on the same base (whoever comes second is told the newer text); `tests/save.test.ts` saving into the
+project folder against a real spaces-files (a retry and a sources process killed before and after the write each give
+one file version, a changed or removed file is not overwritten and both texts come back, a revoked editor is told,
+save on acceptance); `tests/register.test.ts` the register of sources (`server/register.ts`: proposed once per source,
+a link by hand, accepted or declined with the reason, the citing sections worked out from the documents) and
+`sources.md`.
+`tests/loadback.test.ts` the way back (phase 8): a saved file loaded as a new version, matched by heading, without its
+appendix, nothing for an unchanged file, a file too large refused, a run going on from the loaded text, and a PDF
+downloaded.
+`tests/research.test.ts` research (phase 9; `server/research.ts`, `server/search.ts` a copy of codemode-chat's): a web
+search refused while the administrator or the room has it off and when FORUM_SEARCH_PER_DAY is used up; a run at table
+B that searches, with the results marked as data, the cited result in the register with who found it and the query, an
+address named from memory marked so, the table keeping one link and declining the other on the round's tally, the
+report on what the accepted version cites that is not accepted (in the room and in the appendix), and a canary server
+named in the results that never gets a request. The fake search is `tests/search-fake.ts` (FORUM_TEST_SEARCH_MODULE).
+The room's link offers **Ask for consent** while the sources process names spaces-files' page (`FORUM_FILES_PAGE`):
+it opens spaces-files' `/link` with the room's agent, its host and the two folders, where their owner grants them
+without a tenant administrator (phase 11; the evidence is spaces-files' `tests/consent.test.ts`).
+
+On the servers the sources process reaches spaces-files over TLS instead of its socket (`FORUM_FILES_NET`,
+`server/files-net.ts`; phase 12): one proven connection for every room's agent, the host key and the certificate it
+trusts in the volume `forum-files-key`, enrolled once with `server/files-net.ts enroll <token>`; `tests/files-net.test.ts`.
+
+`tests/scripts.test.ts` scripts (phase 10; `server/scripts.ts`, `server/script-runner.ts`, `server/script-vm.ts`,
+`server/isolate.ts`): a program runs in pi-codemode's QuickJS VM in a child isolated like a PDF's reader (user
+namespaces here; in Docker the pdf worker's container without a network, reached over its socket) and gives its value;
+a loop is cut at FORUM_SCRIPT_MS and its child ends; no network, module, tool or process; `read` reaches its own task's
+files through the sources process and no other task's; the day's bound refuses; a killed sandbox gives its request
+back; a model's run (an answer RUN with a js block) comes back as data in its next prompt, is kept as a ScriptRun and
+cited as `script:<id>`; a member runs one on the page (`/api/rooms/<room>/scripts`, a viewer only reads); the scripts an
+accepted version cites are saved to `scripts/` beside it; and no import path leads from web, agents, model, sources or
+checker to the VM, which refuses to load anywhere but the sandbox and the pdf worker.
+
+In the container each job of the pdf worker runs as a user of its own without rights (`server/job-users.ts`): it can
+write nowhere and has at most 32 processes and threads. After a job the worker ends every process of its user before the
+user is given to another job, and ends itself when it cannot. For this it is the container's root with the capabilities
+SETUID, SETGID and KILL alone; it checks its container at the start and does not run otherwise. In a rootless Docker the
+container's root is the account Docker runs as, so the worker itself parses nothing a job sends but a PDF reader's one
+answer, in a fixed form. What comes from a script's VM is bounded while it is read (`server/lines.ts`). `npm --prefix
+codemode-forum run test:wall` checks all of this in the container itself (`tests/wall/`, needs Docker and the image).
+
+Python is off by default, and no deployment starts its worker: scripts are JavaScript only. The worker
+(`server/python-worker.ts`, the image `docker:image:python`) runs one program at a time in a container of its own.
+`FORUM_PYTHON` (`off`, `admins` or `members`) is read by the sandbox process alone. It announces Python after a test job
+succeeded, and the other roles go by that (`server/scripts.ts`). `tests/python-flow.test.ts` tests the way to the worker
+with a stand-in, and `npm --prefix codemode-forum run test:wall:python` the worker in its container and one run of models
+through it ([plan](../docs/forum-python-plan-2026-11-30.en.md), sections 14 and 15).
+
+### A person's own model access
+
+With a sign-in, the credentials above serve administrators only. Everyone else brings API keys of their own
+(`/settings#access`, `docs/forum-byo-keys-plan-2026-11-29.en.md`):
+
+- **Keys:** the model process keeps one file per person beside its own (`people/`, `FORUM_OWN_AUTH_DIR`), never the
+  Space (`server/own-access.ts`). Neither side ever falls back to the other's (`server/payer.ts`).
+- **Providers:** anthropic, openai, google, mistral, openrouter, groq, xai and deepseek, with API keys only. One is
+  withheld while a variable its SDK reads by itself is set in the model process.
+- **Calls** have a queue and limits of their own: `FORUM_OWN_PARALLEL`, `FORUM_OWN_PER_MIN`, `FORUM_OWN_PER_DAY`.
+- **Runs** have agents and places of their own (`server/places.ts`): one run of a person at a time, `FORUM_OWN_RUNS`
+  together (the same value for web and agents). The next start ends those over `FORUM_OWN_RUN_HOURS`.
+- **Storage** (`server/storage.ts`, `tests/storage.test.ts`): the rooms of one owner who is no administrator hold
+  `FORUM_OWN_STORE_MIB` (64) together. Once the whole space holds `FORUM_OWN_SPACE_MIB` (11/16 of its entries' limit, 176 of 256 MiB), these rooms take
+  nothing more. The same values for web and model. It is measured in the space, not booked.
+- **Other limits:** no web search on a person's own access, and at most 20 rooms.
+- **Accounts:** `FORUM_REGISTER=1` shows "Create account". The provider must allow registration (`idp/README.md`).
+
+`tests/own-access.test.ts` and `tests/storage.test.ts` cover this.
+
+## Sign-in
+
+`FORUM_LOGIN=oidc` puts the forum behind an OpenID provider (`server/auth.ts`, `server/oidc.ts`, a copy of spaces-files'
+kept equal by `checks/shared-copies.test.mjs`; `docs/forum-seite-plan-2026-11-26.en.md`, section 5). The code flow with
+PKCE, state and nonce; the ID token is verified here, and a person is the pair (issuer, subject) and nothing else from
+it (`ForumUser`, with a name the person sets in the header). A session is a `UserSession` entry (the hash of the
+handle, leased for one hour of idleness, twelve hours at most) and the cookie `__Host-forum` (Secure, HttpOnly,
+SameSite=Strict). Then:
+
+- every `/api/` call and the WebSocket need a session (`GET /api/me` says who, with the CSRF token); a call that changes
+  something also needs our origin (`FORUM_PUBLIC_ORIGIN`) and the token as `x-forum-csrf`;
+- what a person writes to the table carries their name, never one from the request;
+- a run's budget of the day is counted per person (`FORUM_TOKENS_PER_IP_DAY` per person instead of per address);
+- administrators are named by identity (`FORUM_ADMINS`); the admin password is taken only as `x-admin-token`;
+- signing out ends the session and goes on to the provider's end-session address.
+
+Locally: `idp/` at the repository root runs Keycloak (`idp/README.md`); the realm `phi` has the client
+`codemode-forum` for `http://localhost:4100`. A room belongs to the person who made it
+(`server/rooms.ts`, the entry `RoomAccess`, kept for good): the owner invites others by their ID (the menu under their
+name shows it) as members, who write in the room (tasks, runs, the table, accepting and objecting), or as viewers, who
+read along. A room in which a person has no role does not exist for them (404 on the API, the WebSocket refused), an
+administrator included; a script with `x-admin-token` passes as the owner. `GET /api/rooms` lists the person's rooms,
+`POST /api/rooms {room}` makes one, `/api/rooms/<room>/access` names the people (GET for anyone in the room, POST
+`{userId, role}` with `role` `member`, `viewer` or null for the owner).
 
 ## Safety notes
 
+MCP run starts book the client’s UTC daily budget together with the run. A pending room wait checks access again before returning content. FORUM retries failed FILES revocations after disconnect and after a restart.
+
 Text from the sources is data: it is marked as such in every prompt, and the reading calls can change nothing. A
-repository as a source needs the admin login, because its excerpts leave the machine. Identities are unauthenticated: anyone who reaches the page can start a run in any room, within the visitor limits.
+repository as a source needs the admin login, because its excerpts leave the machine. Without `FORUM_LOGIN` identities are unauthenticated: anyone who reaches the page can start a run in any room, within the visitor limits.
 The space socket has no TLS and treats every connection as a process of the forum; never publish it on a public
 interface. Do not expose the page publicly without a reverse proxy in front.
+
+### Known risks
+
+These remain in the current version. Anyone who runs FORUM or uses it for confidential work should know them.
+
+**Who can read what**
+
+- **An open encrypted room can be read by the servers.** While it is open or a run works in it, the processes that work
+  with its contents hold its key in memory. Any process that reaches the Space could get it. A process can keep the key
+  for a few seconds after the room closes (`FORUM_GRANT_CACHE_MS`, 15 s).
+- **Not everything in an encrypted room is encrypted:** room names, people, times and figures about runs stay readable.
+  So do older backups from before a room was encrypted, and possibly remains in the store's file until it is compacted.
+- **The room password cannot be recovered.** If every member has lost theirs, the room is lost.
+- **Model providers receive the text they work on**, also from encrypted rooms. Web searches go to the search service.
+- **Chats are not encrypted.** What you write in the chat and what its model reads, from rooms and from FILES, lies in
+  FORUM's store for seven days after the chat's last message, readable by the server's operator.
+- **API keys are stored on the server**, each person's in a file of its own, which the server's operator can read. Use a
+  separate key with a spending limit at the provider, and delete it there when you no longer need it.
+
+**What models write**
+
+- **A source can try to steer a model.** Text from files and the web is marked as data in every prompt, but this does
+  not stop every attempt. Read a result before you use it.
+- **The chat's model acts with your rights.** Text it reads (a room, a file in FILES) can try to steer it into writing
+  messages, sections or files you did not ask for. Only a run and removing a file wait for your click; look at the tool
+  steps under each answer.
+- **A script's result proves nothing.** It is what the program returned, and a program can return anything. Read a saved
+  script before you run it elsewhere: there it runs without the sandbox.
+
+**The sandbox for PDFs and scripts**
+
+- **It shares the server's kernel.** Its container has no network and no access to the Space, and each job runs as its
+  own user without rights. A flaw in the PDF reader or the script VM, together with one in the kernel, could still get
+  out. Node's `--permission` is an extra layer, not protection against hostile code.
+- **Its worker runs as the container's root**, with three capabilities, so that it can start each job as another user
+  and end it. In a rootless Docker that root is the account Docker runs as. No job runs as root.
+- **Without Docker** (development, tests), jobs run in user namespaces under the developer's own account, without a user
+  of their own for each job. Do not open PDFs or run scripts from people you do not trust there.
+
+**Open registration**
+
+- **The limits do not stop someone with several accounts.** A few accounts can fill the storage meant for people's rooms,
+  or take every place for runs on people's own keys.
+- **The store's request records have one limit for everyone** (`FORUM_MAX_CLAIM_MIB`). Once it is reached, the store
+  refuses new requests, also from administrators, until older records expire.
+- **Rooms and tasks cannot be deleted yet.**
+
+Where registration is open, watch the storage and keep backups. More on these limits: `docs/forum-byo-keys-plan-2026-11-29.en.md`,
+section 2.3, and `docs/forum-verschluesselung-plan-2026-11-29.en.md`.
+
+### Reporting a security problem
+
+Please do not describe a security problem in a public issue before it is fixed.
+
+- **A problem in FORUM or phi-spaces itself:** [report it privately on GitHub](https://github.com/jeamy/phi-space/security/advisories/new)
+  (you need a GitHub account). Only the maintainers and people they add can see the report.
+- **A problem with one installation,** such as its settings or your account: contact its operator privately.
+
+Say which version or commit is affected and what can happen. Leave out other people's data, and never include passwords
+or API keys.
+
+## Changelog
+
+The newest changes come first. FORUM has no version numbers: an entry has a date and, where it helps, the commit.
+**Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
+who was affected and what operators have to do. It is published only once the fix runs on our own servers.
+
+### 2026-12-06
+
+- **Pictures on request:** a task can give its pictures to the models on request instead of all on every call
+  (`pictures: "view"` on the page's new-task form, in `forum_task_create`, and by default from the 25th picture). The
+  models then get an index (id, name, size, description) and answer with a first line `VIEW` and up to twelve ids;
+  what a piece of work asked for is attached to its later calls until it is done, at most 24 pictures in three steps,
+  counted apart from reading. Such a task holds up to 200 pictures, a task that chose `inline` 24. With more than 24 on
+  request the pictures are not described first (`describe: "none"`, or set it yourself). The mode is fixed when a run
+  starts; runs started before keep giving every picture. `forum_task_images` lists which pictures each model asked for
+  (`views`, with a cursor of its own) and leaves the pictures out on later pages. In an encrypted room which pictures
+  were asked for is sealed. Checking a task's pictures reads eight at a time (it failed above about 30), the checker
+  recognizes all 200 picture names in backticks (was 20), and the per-minute request and upload limits allow sending a
+  full 200-picture batch in one go (`FORUM_REQ_PER_MIN` 300, MCP 300, 240 pictures a minute per room).
+- **Rooms over MCP:** an AI client can create a room (`forum_room_create`; creating a room you own again returns it,
+  at most 20 rooms a person as on the page) and set its defaults (`forum_room_settings`, the owner only, with the
+  page's checks: research, the person's wait, saving an accepted version, models, way, rounds, budgets; the fields
+  given replace those values, the others stay). `forum_room` shows the room's defaults and its linked folders, and
+  `forum_task_create` takes a fixed `outline` (the headings in order). Linking a room to the files stays on the page.
+
+### 2026-12-05
+
+- **Pictures outside the space:** a task's pictures are kept as files (`FORUM_BLOB_DIR`, `server/blobs.ts`; in Docker the
+  volume `forum-blobs` of the web and model containers on big), the space keeps only their entries with the SHA-256.
+  In an encrypted room a picture's file is sealed with the room's key; a room encrypted later has its pictures' files
+  sealed with its entries and the plain ones removed. Every read checks the hash, so a damaged or swapped file shows
+  as a missing picture. A picture's file counts for its owner's storage as before, and all pictures together hold at
+  most `FORUM_BLOB_MAX_MIB` (4096). Files no entry names are removed after `FORUM_BLOB_GRACE_H` (72) hours. Pictures
+  added before stay in the space and are read from there. *Operators:* recreate web and model with the new compose
+  file (the volume is new); the daily backup on big now also packs the pictures (`forum-blobs-….tar.gz`) and sends
+  them to nano, the restore is in `deploy/forum-backup.sh`. Readable on the disk of an encrypted room: how many
+  pictures a task has and their sizes (help: "What stays readable").
+
+- **More room for everyone:** the space's entries hold 256 MiB together instead of the core's 64 (`FORUM_MAX_SPACE_MIB`,
+  set by both space servers; the document derives from claims, entries and 256 MiB besides unless `FORUM_MAX_DOC_MIB`
+  names it, and a document too small for them is refused at the start). Rooms of persons who are not administrators
+  share 11/16 of it (176 MiB) instead of 44 MiB, each owner's rooms hold 64 MiB together (`FORUM_OWN_STORE_MIB`, was 8),
+  and a task holds up to 24 pictures (was 12). *Operators:* the web and model processes read `FORUM_MAX_SPACE_MIB` as
+  the space does, so set it the same on both hosts or leave both at the default; a `FORUM_MAX_DOC_MIB` of 1280 left in
+  an `.env` is now too small and stops the space. Measured with the Rust space at 240 MiB of entries: 273 MiB of memory
+  after a restart, ready after one second.
+
+- **Long texts with emoji stay whole:** a source text longer than 12,000 characters was kept in parts cut at a fixed
+  length; an emoji or another character outside the basic plane that fell on a cut came back as two replacement
+  characters, for the models and for every reader of the copy. Texts are now cut between characters (workspace copies,
+  uploaded documents, the room's other documents). Copies taken before keep their parts.
+
+- **AI clients prepare a task completely:** a connected client creates a task with the room's linked workspace as its
+  source (`workspace` on `forum_task_create`: the copy of the folders as they are then, refused while the room is not
+  linked) and with criteria of its own (`criteria`), and adds pictures for the models to a task (new tool
+  `forum_image_add`: a JPEG without metadata as base64, the limits of the page: 400 kB, 1568 pixels, 12 a task; sent
+  again under the same ID it is one picture). `forum_room` names for each task the sources it took, with their number
+  of files, and the number of its pictures, so a client checks what arrived. Two new reading tools show the details:
+  `forum_task_sources` lists every file of a task's workspace copy with its size and, for a file copied as text, the
+  SHA-256 of the copied text; `forum_task_images` lists a task's pictures with the SHA-256 of their bytes and every
+  description written of them, the model's first one beside a person's correction, page by page however many there
+  are. `forum_room` and `forum_wait` name when the run started (`startedAt`), so a client whose start reply was lost
+  tells its run from an older one. A copy of which a part is missing is refused, by these tools and by the models'
+  reading alike, instead of being read as if whole. A viewer's client and a read-only connection add nothing. The chat's
+  model does not get the picture tool.
+
+### 2026-12-04
+
+- **The chat's width:** the chat panel, in FORUM and in FILES, gets wider or narrower by dragging its right edge with
+  the mouse, or with the arrow keys once the edge is selected (Shift for larger steps). The browser remembers the width.
+- **The chat and FILES:** where the operator links them (`FORUM_FILES_URL`, `FORUM_EMBED_ORIGINS`; in FILES
+  `FILES_CHAT_URL`), "Connect FILES" in the chat opens FILES in a window of its own: the person signs in there and
+  chooses the folders and whether the model may write. The model then lists, reads and writes files there as that
+  connection ("FORUM chat" under FILES' Connections); it only proposes removing a file, which happens on the person's
+  click. The same chat appears on the left of FILES' page. What the model reads from FILES goes to its provider and
+  lies in FORUM's chat entries for seven days, counted against the person's storage.
+- **Chat with a model:** a panel on the left of every page (the tab "Chat" at the bottom left, folded with «) talks
+  with a model of the person's own access (an administrator may also choose the installation's); with several models
+  a choice at the bottom picks one. The model reads rooms, follows runs, answers the tables' questions, writes
+  messages and sections, objects and accepts versions, with the person's role and as "<person> via <model>"; a run it
+  proposes starts only on the person's click. Encrypted rooms are not read or written by the chat. Every call is paid
+  by the person's own key and booked as any other. Help: "Chat with a model".
+- **AI clients take part:** a connected client (Claude or another MCP client) sees the open questions of the tables
+  to the person in every room and answers them, follows a room (it waits for a run to start or end, the document to
+  change or a new question), writes messages to the table, writes or adds sections of the document against the
+  revision it read (a section changed meanwhile is not overwritten, the client gets the new state), raises objections
+  and accepts a version. What it writes stands under the person's name with "via" and the client's name. A viewer's
+  client still only reads. New tools `forum_questions`, `forum_wait`, `forum_say`, `forum_section_write`,
+  `forum_objection`, `forum_accept`; `forum_result` names each section's id, revision and author.
+- **Other MCP clients** (where the operator allows them: `FORUM_MCP_OPEN=cimd` or `dcr`): besides Claude and Claude
+  Code, clients such as ChatGPT, Cursor or VS Code connect with the same address, sign-in and consent. A client that
+  registers itself is named so on the consent page; its runs count against one daily cap per person and the host it
+  returns to. The daily cap has no highest value unless the operator sets `FORUM_MCP_MAX_CAP_USD`; without one the
+  consent page and Settings, Connections say plainly that the person's number is the only limit.
+- **Fixed:** after "Allow", a browser that came back to the consent page (its history, a second click) showed
+  "Connection refused" although the connection had been made; it now says "Connected".
+- **Connecting an AI client, step by step:** Settings, Connections has "How to connect a client" with FORUM's address
+  and the Claude Code command to copy, the steps for Claude in the browser and the apps and for Claude Code, and what
+  the consent asks (with this installation's highest daily cap). The help article "Connect an AI client" has the same
+  steps and more messages under "When something does not work".
+
+### 2026-12-03
+
+- **AI clients over MCP** (where the operator switches it on: `FORUM_MCP=1` with `FORUM_MCP_SECRET`, only with the
+  sign-in). Claude or Claude Code connects to `/api/mcp` and acts as the person who signs in, with that person's role
+  in each room: it lists rooms, reads tasks, results and discussions, creates tasks, answers the tables' questions, and
+  starts and stops runs. Runs through a client are paid by the person's own model access, up to a cap in dollars per
+  day the person sets when connecting (at most `FORUM_MCP_MAX_CAP_USD`, default 20). Encrypted rooms are readable only
+  while open. The connections are listed under Settings, Connections, where "Disconnect" ends one. Help: "Connect an
+  AI client".
+- **Fixed:** a section with two code blocks in a row lost both closing fences when it was saved. The checkers then
+  objected to the unclosed blocks in every round, the writers' fixes were lost again, and such a plan never got its
+  approvals however far the budget was raised. Sections keep their fences now. A section saved earlier stays broken
+  until the models write it again: start a further run in the room.
+
+### 2026-12-02
+
+- **The room says what the models do.** While a run goes on, the status line says "Die KIs arbeiten" with the phase
+  and the budget used so far (tokens, and dollars at list prices). The questions to you from both tables are listed
+  under it; a click goes to the question, and after an answer the page comes back to the list while another one is
+  open. The run never waits to be started again after answers.
+- **A run that ran out of budget says so.** A run at both tables that ended without a document showed "start a run"
+  as if none had run; it now says that the budget was used up and how to go on.
+- **A run's budget is 1,000,000 tokens by default**, and the form says beside it what that costs at the models chosen
+  (their list prices, as in the forecast),
+  and that is also the most a member's run may ask for unless the operator sets `FORUM_RUN_BUDGET_TOKENS`
+  (was 300,000).
+- **GitHub on the settings.** Where the operator has set up a GitHub App (`FORUM_GITHUB_CLIENT_ID`,
+  `FORUM_GITHUB_CLIENT_SECRET`, `FORUM_GITHUB_APP_SLUG` for the sources container; the tokens in the new volume
+  `forum-github`), a signed-in person connects their GitHub account under **Settings → GitHub**, chooses on GitHub which
+  repositories FORUM may read, sees them listed and disconnects again. In the task form, **More → Load my GitHub
+  repositories** offers them as a task's source.
+- **Results onto a GitHub branch.** In a room's **Plan** pane, **To GitHub** writes the document, the code files it
+  holds (where a task asks for code, the models write each file whole in a block such as `` ```c file=src/ruler.c ``,
+  written at that path from the repository's root) and, for an accepted version, the scripts it cites as one commit
+  onto a branch `forum/<name>` of the person's repository, with their own connection; never the main branch, never
+  forced, never under `.github/` or other CI, hook and credential paths. The commit needs a preview first and writes
+  exactly what it showed: if the document, the repository or its branch changed since, FORUM asks for a new preview.
+  The preview marks files that would be replaced; a public repository needs its own confirmation ("Publish publicly
+  and commit"). A retry never makes a second commit. Operators: the GitHub App needs **Contents: Read and write**, and
+  every installation approves the new permission on GitHub; until then a push is refused with that message. A push can
+  start the repository's own CI (`on: push`).
+- **A private GitHub repository as a source needs a tick.** Choosing a private repository for a task, the person ticks
+  that they share it with all current and future members of the room; without it the task is not created. The form,
+  the settings and the help say that the source is read through that person's connection: disconnecting stops the
+  models reading it for everyone in the room until the same GitHub account connects again.
+- **Connecting GitHub is bound tighter.** The connection uses PKCE and is bound to the FORUM session that began it; a
+  temporary error at GitHub no longer ends a connection.
+- **Settings → Persons** lists, for administrators, everyone who signed in here: name, first sign-in, newest session,
+  rooms, own model access and GitHub account; no addresses or keys.
+
+### 2026-12-01
+
+**Security**
+
+- **Section text can no longer run script in a reader's browser** (`aa45e13`).
+  - *What could happen:* a picture whose description itself held a link came out of the page's Markdown renderer as an
+    image with an attribute of its own, such as `onerror`. Anyone who could write in a room, or a model steered by a
+    source, could have run script in the session of every person who opened the section, administrators included. No
+    click was needed. A `javascript:` link could also get past the check of link targets, and sections showed pictures
+    from any https host, which told that host who read the room. Reproduced with the renderer, not in a browser. Whether
+    it was ever used has not been investigated.
+  - *Affected:* every installation until this change.
+  - *Now:* links and pictures are built from the raw text with every attribute escaped once. A link target with a
+    control character or a blank is no link, and sections show no pictures from other hosts. The page also tells the
+    browser not to show it inside another site's frame.
+  - *Operators:* update the image and recreate `web`.
+- **A role sees only its own settings** (`a185e25`).
+  - *What could happen:* every container got the whole `.env`, with the model credentials, the OIDC client secret and the
+    admin password. Code that had broken into one role, such as the sources process, which fetches from other hosts, could have read
+    them.
+  - *Affected:* the Docker setup, every installation until this change.
+  - *Now:* each role gets only the forum's settings named in `x-forum-env` of `docker/docker-compose.yml`. The OIDC client
+    secret and the admin password reach only `web`. The model container still gets the `.env`, because the provider
+    keys have no fixed names, but without those two.
+  - *Operators:* update `docker/docker-compose.yml` and recreate every role. A `FORUM_*` setting of your own that a role
+    needs and that is missing from `x-forum-env` no longer reaches it: add it there.
+- **On our server, the roles no longer share the host's network** (`2a6fe27`).
+  - *What could happen:* `web`, `agents`, `model` and `sources` ran on big's host network. Code that had broken into one
+    of them could have reached every service listening on that host's loopback, among them the sockets of other
+    applications' Spaces, which take every connection as one of their own processes.
+  - *Affected:* our installation on big, from 2026-11-27 until this change. The compose files for other setups never
+    used the host network.
+  - *Now:* the four roles run on the forum's own network, which rootless Docker keeps from the host's loopback. A small
+    container `link` forwards the two ports they need there, over SSH with a key that may forward to these two only.
+  - *Operators* who used `docker-compose.hostnet.yml`: it is gone. Use `docker-compose.big.yml` (`npm run docker:big:up`)
+    and set `FORUM_LINK_TARGET` and `FORUM_LINK_KEYS` (see [Commands](#commands)).
+- **Text from people and models can no longer hold up the web process** (`a185e25`).
+  - *What could happen:* some text patterns took time that grew with the square or the cube of a run of blanks. One
+    section edit with 64,000 blanks held the web process for every room for seconds, and loading a saved file back with
+    a few thousand blanks held it for minutes. Votes and comparisons in models' answers had the same flaw in the agents
+    process. Anyone signed in could have done this. Measured, not seen on a server.
+  - *Now:* these patterns take linear time and give the same results.
+  - *Operators:* update `web` and `agents`.
+- **A full table of addresses no longer locks out new visitors** (`a185e25`). Once 4096 addresses were counted, every
+  new address was refused. IPv6 addresses now count by their /64, and a full table forgets its older half.
+  *Operators:* update `web`.
+- **An oversized answer of a model is booked once** (`a185e25`). Before, an answer too large for the store was paid
+  for, refused, and asked for again. *Operators:* update `model`.
+
+**Changed**
+
+- Adding a section after one was removed no longer fails: section ids are not reused (`a185e25`).
+- Only a block's newest result and the table's newest acceptance are kept. After many runs, the export could show an
+  older result (`a185e25`).
+
+### 2026-11-30
+
+**Security**
+
+- **A locked room no longer holds up the others** (`c411958`).
+  - *What could happen:* while a request from a locked encrypted room was waiting, scripts in all other rooms waited too,
+    until that request ran out. The same wait was used for reading sources and for requests about files. Anyone who can
+    have an encrypted room could have caused this, also by accident. It showed nobody any contents. Scripts were
+    confirmed in a test. Whether it ever happened on a server has not been investigated.
+  - *Affected:* installations with encrypted rooms, from `adcd2fc` (2026-11-29) until this change.
+  - *Now:* such a request stays where it is for a process that has the room's key, and the others are answered.
+  - *Operators:* update the image and recreate `sandbox` and `sources`.
+- **Jobs in the sandbox are kept apart** (`99d2c6d`).
+  - *What could happen:* all jobs in the `pdf` container ran as the same user. Code that had broken out of the PDF reader
+    or the script VM could have read another job running at the same time, including a PDF from an encrypted room, or
+    taken over the connection for later jobs. A test program running as that user confirmed this. Nobody tried to break
+    out of the PDF reader or the VM itself. Whether the weakness was ever used has not been investigated.
+  - *Affected:* installations with the `pdf` container, from `f14c2ae` (2026-11-27) until this change; scripts since
+    `d0d791a` (2026-11-28).
+  - *Now:* each job runs as a user of its own, without rights, with nowhere to write and a limit on its processes. When
+    it ends, so does everything it started. The worker refuses to start if its container does not guarantee this.
+  - *Operators:* update the image **and** `docker/docker-compose.yml`, then recreate `pdf` and `sandbox`. The container
+    needs new settings (its user, capabilities, `tmpfs` and `sysctls`), so an updated image with the old compose file
+    does not start. Existing volumes can stay. Check it with `npm run test:wall` (needs Docker, the image, and
+    Node 22 and the installed packages on the host; `WALL_QUICK=1` goes without the packages).
+- **No key grant is left after an encrypted room closes** (`ef76aa7`).
+  - *What could happen:* if a grant was being renewed while the room was closing, it could be written afterwards. Server
+    processes could then have used the room's key for up to two more minutes, plus the few seconds they keep it. The
+    regular check could also close a room that had just been opened again. Tests reproduced both.
+  - *Affected:* encrypted rooms, from `adcd2fc` (2026-11-29) until this change.
+  - *Operators:* update and restart `web`. Members then have to unlock encrypted rooms again.
+- **Data from a script's VM is limited while it is read** (`99d2c6d`). Before, code that had broken out of the VM could
+  have filled the sandbox process's memory. *Operators:* update `sandbox`.
+- **Results of saved scripts always stay comments** (`99d2c6d`). Before, a result with unusual line breaks could end up
+  as code in the saved `.js` file, and would have run if someone ran that file. *Operators:* update `web`. *Everyone:*
+  files saved before are not changed. Read them before you run them, or save them again.
+- **Registration is open on our server.** Everyone brings their own API keys (see 2026-11-29). Read the
+  [known risks](#known-risks) before you open registration on your own installation.
+- **Storage is limited** for each person, and for the rooms of everyone who is not an administrator (`27dd72d`).
+
+**Changed**
+
+- Linking a room to FILES: the form links to FILES and says what is created there. On the consent page, people can create
+  a missing project folder with their own rights. The page also warns when an agent would not reach a folder, because it
+  may not read the whole workspace. It proposes that right unticked.
+  *Operators:* update `spaces-files` as well as `web` and `sources`.
+- The help explains how FORUM and FILES belong together: accounts, workspaces, the rights a room needs, and every step.
+  Guides, page texts and the help of FILES say the same. Some had left out that an agent also needs the right to the
+  whole workspace, or that signing in to FORUM is not an account in FILES.
+  They also say that FORUM works without a workspace, and what is missing then.
+- Checks in Python, which stay off (`FORUM_PYTHON=off`) until the operators turn them on. When it is on, the page
+  lets you choose the programming language and says why Python cannot be used. Each run shows its language. Cited
+  Python runs are saved as `scripts/<id>.py`, and the help explains Python in German and English.
+  *Operators:* the `sandbox` service has new `FORUM_PYTHON*` variables and the new volume `forum-python`. Build the image
+  before you recreate `sandbox`, or the volume gets the wrong owner.
+- The `pdf` worker starts again after its container was stopped, restarted or recreated (`5f1a241`). Since `99d2c6d` it failed if
+  its predecessor had left its socket in the volume, so PDFs could not be read and scripts could not run.
+  *Operators:* update the image and recreate `pdf`. If it keeps restarting with `EADDRINUSE`, the update fixes it.
+- If a model asks to run a script in a language other than JavaScript, the script is not run and the model is told why.
+  Before, it ran as JavaScript and failed (`99d2c6d`).
+- Looking up entries leaves no request records in the store, such as at sign-in or for the list of rooms (`e69d7bc`).
+- Runs on a person's own keys have their own agents and places (`e98f1b7`).
+- "Ask for consent" and "Invite people" look like the other buttons (`72df07e`).
+
+### 2026-11-29
+
+**Security**
+
+- **Only administrators can use the installation's model access** (`8fb264e`). Before, every signed-in person's runs used
+  the operator's access, within the daily limits. Everyone else uses their own API keys (`70ec324`), which are never
+  stored in the Space. *Operators:* check who is listed in `FORUM_ADMINS`.
+- **Encrypted rooms** (`e2d0f20`, `adcd2fc`, `c8725bc`): an owner can encrypt a room, also one that has contents. The
+  known risks say what stays readable.
+
+**Added**
+
+- A guided path for new rooms, and a status line that shows the next step.
+- The ways of working "Schnell" (fast) and "Gründlich" (thorough), a budget in dollars, a cost preview and a check of the
+  models before a run.
+- One button to take over a result, and the plan as a Markdown file.
+
+### 2026-11-28
+
+**Added**
+
+- Scripts in the sandbox (`d0d791a`), web research (`96c375a`), saving to the workspace and loading back from it
+  (`3fe622b`, `76489d0`).
+- Workspace links that need no administrator (`60378f0`): people give their consent themselves in spaces-files.
+
+### 2026-11-27
+
+**Added**
+
+- The FORUM page (`948e1a7`), workspaces from spaces-files (`62e6e7d`), pictures and PDFs (`f14c2ae`).
+- Models and providers set up on the page. The model process keeps their credentials in a file of its own (`139fcda`).
+- FORUM on our servers, with sign-in through Keycloak.
+
+### 2026-11-26
+
+**Security**
+
+- **Sign-in through an OpenID provider** (`aa29494`), and **rooms that belong to people** (`7d68662`): only people with a
+  role in a room can see it. *Operators:* both need `FORUM_LOGIN=oidc`. Without it, anyone who reaches the page can use
+  any room.
+
+### 2026-11-22 and 2026-11-23
+
+The first version: at least three models write a plan together, at table A, at table B or at both. It has ballots, a
+checker, read-only sources, remote repositories, export, help in German and English, and a Space server in Rust.

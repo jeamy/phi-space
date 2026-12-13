@@ -13,10 +13,10 @@
 > namespaces; an empty new namespace does not mean the previous data was deleted.
 
 phi-spaces is a space library in TypeScript and Rust with a storage of its own (SQLite, owned by one process, or memory).
-The library is the package in `spaces/`; the applications built on it (`spaces-mmo/`, `codemode-chat/`, `help-site/`)
-sit beside it. The Rust port (`spaces/rust/`) reads and writes the same store files and speaks the same wire protocol;
-on its `phi-space-host` library each application has its own space server (`mmo-space`, `codemode-space`,
-`help-space`, in the application's `rust/` workspace), which serves its spaces in production.
+The library is the package in `spaces/`; the applications built on it (`codemode-forum/`, `spaces-files/`,
+`spaces-mmo/`, `codemode-chat/`, `help-site/`) sit beside it. The Rust port (`spaces/rust/`) reads and writes the same
+store files and speaks the same wire protocol; on its `phi-space-host` library each application has its own space server (`forum-space`, `files-space`, `mmo-space`,
+`codemode-space`, `help-space`, in the application's `rust/` workspace), which serves its spaces in production.
 It needs no agent framework; the optional `spaces/agent/` package gives
 [`@earendil-works/pi-durable`](https://github.com/earendil-works/pi/tree/main/packages/durable) agents the space
 tools. Stores written by older versions through pi-durable are discarded, not taken over. It is a
@@ -39,8 +39,9 @@ This README was checked against the checkout on 2026-10-30; those documents carr
 
 ## What it looks like
 
-Four applications run on phi-spaces. The short text below describes phi-spaces and pi-durable and how they work
-together in the public test installations (screenshots of 3 November 2026, spaces-mmo of 13 November 2026).
+Six applications run on phi-spaces. The short text below describes phi-spaces and pi-durable and how they work
+together in the public test installations, and the applications themselves (screenshots of 3 November 2026, spaces-mmo
+of 13 November 2026, FORUM of 29 November 2026).
 
 ### Short text
 
@@ -73,8 +74,24 @@ together in the public test installations (screenshots of 3 November 2026, space
 
    ![spaces-mmo: the Graue Bucht in 3D](docs/img/spaces-mmo-3d.jpg)
 
-7. spaces-stats shows the spaces of these installations live: entries, types, commits per minute, memory. Experimental
-   software, use at your own risk; test data can disappear, and the power-loss tests so far cover only a VM, not real
+7. FORUM (https://codeforum.eibrain.org, sign-in required): three to five AI models write one plan or document
+   together. They discuss it, revise it section by section and vote on it; people object, write sections themselves
+   and accept the result. Those who are not administrators use their own API keys. FORUM also works without a
+   workspace; linked to one in FILES, it can read material there and save results. Details:
+   [codemode-forum/README.md](codemode-forum/README.md), with its [known risks](codemode-forum/README.md#known-risks);
+   [forumsky](https://github.com/jeamy/forumsky) is an app that came out of one such plan.
+
+   ![FORUM: files on the left, the three models and their run in the middle, the plans of both tables on the right](docs/img/forum-sternhimmel-tables.jpg)
+
+8. FILES (`spaces-files/`, https://spaces-files.eibrain.org, sign-in and an account in FILES required): a filesystem
+   for people and agents with rights modelled on Google's Zanzibar. Roles on folders and files (owner, editor, viewer)
+   go to people, groups or agents and are inherited from the folder above, except by restricted folders. Every
+   operation is checked afresh, so a revoked right no longer counts for the next one. Saving over a newer version is
+   reported as a conflict. The rights are in a private space per tenant; the file contents are stored encrypted beside
+   it. Details: [spaces-files/README.md](spaces-files/README.md); how the two work together:
+   [spaces-files and FORUM](docs/spaces-files-and-forum-2026-11-29.en.md).
+9. spaces-stats shows live figures of most of these installations' spaces: entries, types, commits per minute, memory.
+   The spaces of FILES and the accounts space of spaces-mmo are left out. Experimental software, use at your own risk; test data can disappear, and the power-loss tests so far cover only a VM, not real
    hardware. https://spaces-stats.eibrain.org
 
    ![Live dashboard](docs/img/dashboard.jpg)
@@ -235,6 +252,8 @@ The package's files below are in `spaces/`; the applications are beside it at th
 | `src/federated-space.ts`, `src/router.ts` | policy-based federation routing and journaled coordination |
 | `src/entry-replication.ts`, `src/primary-sync.ts`, `src/replica-control.ts` | merge replication, synchronous commit replication and fenced transitions; acceptance limits apply |
 | `src/run-controller.ts`, `src/workers.ts`, `src/space-lifecycle.ts` | run, worker and Space administration |
+| `codemode-forum/` | FORUM: several AI models and people write one plan or document together, with discussion and votes |
+| `spaces-files/` | FILES: a filesystem for people and agents with Zanzibar-style rights, file versions and encrypted contents |
 | `help-site/` | bilingual help, Social Swarm, Space-Chat stages and authenticated Web Admin |
 | `codemode-chat/` | agents and people solve coding tasks together around one space; every role is its own process |
 | `spaces-mmo/` | online role-playing engine on spaces, first world Leuchtfeuer |
@@ -414,6 +433,8 @@ The files are in `spaces/`; the commands run from the repository root.
 | `examples/golomb.ts` | local cooperative DFS with transactional tasks and isolated runs; persistent completed tasks resume; `--checkpoint` writes completion receipts, not partial DFS cursors | – (host code) |
 | `examples/codemode-evolve.ts` | random code candidates are judged in a sandbox over generations; `agent/examples/codemode-evolve-live.ts` lets a model write them | – (seeded generators); live: real model |
 | `agent/examples/dark-energy-research.ts` | 7-stage research pipeline (crawl → classify → summarize → analyse → present → optional `--query` chat); host-side monitor writes `SystemStatus`; `--resume --dir` continues a run | real model, network |
+| [`codemode-forum/`](codemode-forum/README.md) | FORUM: several AI models and people write one plan or document together | `npm --prefix codemode-forum run dev` → port 4100; model calls only with `FORUM_LLM=1` and credentials (they cost tokens) |
+| [`spaces-files/`](spaces-files/README.md) | FILES: a filesystem for people and agents with Zanzibar-style rights | `npm run spaces-files` → https://localhost:4200; first a certificate, a sign-in service and a tenant ([first local run](spaces-files/README.md)) |
 | [`help-site/`](help-site/README.md) | PHI-SPACES / HELP: bilingual help, batched Social Swarm feed, 6-stage Space-Chat workbench and AdminSpaces | `npm run help` → http://localhost:3500 (default; configurable) |
 | [`codemode-chat/`](codemode-chat/README.md) | agents and people write code together; a sandbox judges every contribution | `npm --prefix codemode-chat run dev` → port 3700 |
 | [`spaces-mmo/`](spaces-mmo/docs/README.en.md) | role-playing world on spaces | `npm --prefix spaces-mmo run build`, then `npm --prefix spaces-mmo start` → port 3900 |

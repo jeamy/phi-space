@@ -84,6 +84,9 @@ pub fn liner_of(w: &Json) -> Option<Timetable> {
 
 /// `SHIP_LENGTH` (shared/liner.ts): the large ship's cells.
 pub const SHIP_LENGTH: f64 = 4.0;
+/// `DECK` (shared/liner.ts): the deck of the large ship as the room of what its passengers say and show; a Msg with this
+/// room reaches every page whose figure is aboard, from whichever region.
+pub const DECK: &str = "@deck";
 
 /// `berth`: where the ship lies in a bay: the strip of SHIP_LENGTH water cells along x or y nearest the spawn whose
 /// cells around are water too (or beyond the room's edge); its first cell and whether it lies along x.

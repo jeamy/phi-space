@@ -91,9 +91,9 @@ fn compare(step: &str, ts: &Json, rust: &[String]) {
 /// A region of a walk with regions: its Rust space, the copy of it, its part of the world.
 struct Region { id: String, space: Space, mirror: Option<Rc<mmo_engine::mirror::Mirror>>, w: Json }
 
-/// One comparison: the two spaces, the TypeScript driver, the Rust engine's space and clock. With regions a pair of
+/// One comparison (`by_hand`: the objects written, the plots written or objects taken, and the rooms written by `write`/`take`): the two spaces, the TypeScript driver, the Rust engine's space and clock. With regions a pair of
 /// spaces per region; `space`, `w` and the copy are the current region's (`region`).
-pub struct Walk { ts: Driver, _servers: Vec<Kill>, pub space: Space, pub clock: Rc<Cell<f64>>, pub w: Json, rt: tokio::runtime::Runtime, local: tokio::task::LocalSet, intents: usize, mirror: Option<Rc<mmo_engine::mirror::Mirror>>, regions: Vec<Region>, full: Json }
+pub struct Walk { ts: Driver, _servers: Vec<Kill>, pub space: Space, pub clock: Rc<Cell<f64>>, pub w: Json, rt: tokio::runtime::Runtime, local: tokio::task::LocalSet, intents: usize, mirror: Option<Rc<mmo_engine::mirror::Mirror>>, regions: Vec<Region>, full: Json, by_hand: (std::collections::HashSet<String>, std::collections::HashSet<String>, std::collections::HashSet<String>) }
 
 impl Walk {
 	pub fn new(name: &str, seed: u32, start: f64) -> Self { Self::start(name, seed, start, &[]) }
@@ -138,7 +138,7 @@ impl Walk {
 		let first = &list[0];
 		let (space, w, mirror) = (first.space.clone(), first.w.clone(), first.mirror.clone());
 		let regions = if regions.is_empty() { Vec::new() } else { list };
-		Self { ts, _servers: servers, space, clock, w, rt, local, intents: 0, mirror, regions, full }
+		Self { ts, _servers: servers, space, clock, w, rt, local, intents: 0, mirror, regions, full, by_hand: Default::default() }
 	}
 	/// With regions: every later step goes to region `id` on both sides.
 	pub fn region(&mut self, id: &str) {
@@ -178,6 +178,21 @@ impl Walk {
 		let ts = self.ts.call(obj! { "op" => "dump" });
 		let rust = self.run(dump(&self.space));
 		compare(step, &ts, &rust);
+		// the objects' footprints give the occupancy of their Footprint entries (src/footprints.rs, the stack's check in
+		// tests/stack.ts): both spaces hold the same entries, so this holds the Rust query on every state a walk reaches
+		let all = self.run(self.space.read_all(&obj! {}, None)).expect("readAll");
+		// what the walk wrote or took by hand (`write`, `take`) is left out as tests/stack.ts does: only a fixture's object
+		// without a Footprint entry, or a Footprint entry without its object
+		let (mut plotted, mut objects) = (std::collections::HashSet::new(), std::collections::HashSet::new());
+		for e in &all { if let Some(id) = mmo_engine::footprints::occupancy_id(e) { if mmo_engine::j::s(e, "type") == "Footprint" { plotted.insert(id); } else { objects.insert(id); } } }
+		let (written, loose) = (&self.by_hand.0, &self.by_hand.1);
+		let mut report = mmo_engine::footprints::store_occupancy_report(&all, false, &|id| (written.contains(id) && !plotted.contains(id)) || (loose.contains(id) && !objects.contains(id)), false);
+		// one lock per room and island (room_lock.rs), but for rooms the walk wrote by hand
+		let rooms = &self.by_hand.2;
+		report.extend(mmo_engine::room_lock::lock_report(&all, &|r| rooms.contains(r)));
+		// every road its RoadCells entries (road.rs road_report)
+		report.extend(mmo_engine::commands::road::road_report(&all));
+		assert!(report.is_empty(), "{step}: objects, Footprint entries and locks differ\n  {}", report.iter().take(20).cloned().collect::<Vec<_>>().join("\n  "));
 	}
 	pub fn load(&mut self, replace: bool) {
 		let t = self.ts.call(obj! { "op" => "load", "world" => "leuchtfeuer", "replace" => replace });
@@ -192,7 +207,8 @@ impl Walk {
 		let (account_id, char_id) = (format!("a-walk{n}"), format!("c-walk{n}"));
 		let name = if guest { format!("Strandläufer-{}", 1000 + n) } else { format!("Wanderer{n}") };
 		let account = obj! { "accountId" => account_id.as_str(), "name" => name.as_str(), "guest" => guest, "admin" => false, "createdAt" => START, "touchedAt" => START };
-		let ch = obj! { "charId" => char_id.as_str(), "accountId" => account_id.as_str(), "name" => name.as_str(), "room" => room, "x" => at.0, "y" => at.1, "skin" => (n % 4) as f64, "guest" => guest };
+		let s = self.scale();
+		let ch = obj! { "charId" => char_id.as_str(), "accountId" => account_id.as_str(), "name" => name.as_str(), "room" => room, "x" => at.0 * s, "y" => at.1 * s, "skin" => (n % 4) as f64, "guest" => guest };
 		let session = online.then(|| format!("s-walk{n}"));
 		let t = self.ts.call(obj! { "op" => "player", "account" => account.clone(), "char" => ch.clone(), "session" => session.clone().map_or(Json::Null, Json::from) });
 		assert_eq!(t.get("ok"), Some(&Json::Bool(true)), "player: {}", t.to_json_text());
@@ -207,8 +223,23 @@ impl Walk {
 		});
 		char_id
 	}
-	/// An entry written alike on both sides (FOREVER).
-	pub fn write(&mut self, entry: Json) {
+	/// The grid scale of the world this walk loaded (SPACES_MMO_GRID_SCALE): the walks are written in cells of scale 1,
+	/// and `write`, `player` and `cmd` take them to the world's cells as the grid migration does (plan section 6, case 3).
+	pub fn scale(&self) -> f64 { mmo_engine::rules::grid_scale() }
+	/// An entry written by a walk in cells of scale 1, taken to the world's cells and written alike on both sides.
+	pub fn write(&mut self, mut entry: Json) {
+		let s = self.scale();
+		if s != 1.0 { scale_entry(&mut entry, s); }
+		self.write_raw(entry);
+	}
+	/// An entry already in the world's cells (read from the space, or made from the loaded world), written alike on both sides (FOREVER).
+	pub fn write_raw(&mut self, entry: Json) {
+		// the game reads Footprint entries only: a plot would be an obstacle that is not (tests/stack.ts throws the same)
+		assert!(mmo_engine::j::s(&entry, "type") != "Plot", "a walk wrote a Plot entry: the occupancy is in Footprint entries now");
+		if let Some(id) = mmo_engine::footprints::occupancy_id(&entry) { if mmo_engine::j::s(&entry, "type") == "Footprint" { self.by_hand.1.insert(id); } else { self.by_hand.0.insert(id); } }
+		let f = mmo_engine::j::at(&entry, "fields");
+		if mmo_engine::j::s(&entry, "type") == "Room" { if let Some(r) = mmo_engine::j::so(f, "roomId") { self.by_hand.2.insert(r.to_owned()); } }
+		if mmo_engine::j::s(&entry, "type") == "RoomLock" { if let Some(r) = mmo_engine::j::so(f, "room") { self.by_hand.2.insert(r.to_owned()); } }
 		let t = self.ts.call(obj! { "op" => "write", "entry" => entry.clone() });
 		assert_eq!(t.get("ok"), Some(&Json::Bool(true)), "write: {}", t.to_json_text());
 		self.run(self.space.write(&entry, None, FOREVER)).expect("the write");
@@ -216,7 +247,9 @@ impl Walk {
 	/// One entry taken away alike on both sides (whether there was one).
 	pub fn take(&mut self, template: Json) -> bool {
 		let t = self.ts.call(obj! { "op" => "take", "template" => template.clone() });
-		let r = self.run(self.space.take_if_exists(&template, mmo_engine::space::NO_WAIT, None)).expect("the take").is_some();
+		let r = self.run(self.space.take_if_exists(&template, mmo_engine::space::NO_WAIT, None)).expect("the take");
+		for e in r.iter().chain(std::iter::once(&template)) { if let Some(id) = mmo_engine::footprints::occupancy_id(e) { self.by_hand.1.insert(id); } }
+		let r = r.is_some();
 		assert_eq!(t.get("result"), Some(&Json::Bool(r)), "take: {}", t.to_json_text());
 		r
 	}
@@ -259,6 +292,8 @@ impl Walk {
 	pub fn cmd(&mut self, char_id: &str, line: &str, step: Option<Json>) -> String { self.cmd_as(char_id, line, step, None, None) }
 	/// `cmd` with what the model process sets: the sentence it translated, the player's language.
 	pub fn cmd_as(&mut self, char_id: &str, line: &str, step: Option<Json>, asked: Option<&str>, lang: Option<&str>) -> String {
+		let scaled = scale_line(line, self.scale());
+		let line = scaled.as_str();
 		self.intents += 1;
 		let intent_id = format!("i-{}", self.intents);
 		let t = self.ts.call(obj! { "op" => "cmd", "charId" => char_id, "intentId" => intent_id.as_str(), "line" => line, "step" => step.clone().unwrap_or(Json::Null), "asked" => asked.map_or(Json::Null, Json::from), "lang" => lang.map_or(Json::Null, Json::from) });
@@ -284,12 +319,80 @@ impl Walk {
 	}
 	pub fn tick(&mut self, job: &str) {
 		let t = self.ts.call(obj! { "op" => "tick", "world" => "leuchtfeuer", "job" => job });
-		let r = self.run(run_job(&self.space, &self.w, job, 600_000.0));
+		let r = self.run(run_job(&self.space, &self.w, job, 600_000.0, &self.space));
 		assert_eq!(t.get("ok") == Some(&Json::Bool(true)), r.is_ok(), "{job}: TypeScript {}, Rust {:?}", t.to_json_text(), r.err());
 	}
 }
 
 pub fn j_set(v: &mut Json, k: &str, x: Json) { if let Json::Object(o) = v { o.insert(k, x); } }
+
+/// The fields of an entry that hold cells, by type (shared/grid-format.ts GRID_CLASSES, the types the walks write):
+/// an area's `x,y,w,h` and a point's `x,y` × `s`; a fire or an exit, a cell at scale 1, gets `w = h = s`; a road's
+/// cells doubled with the cell between two neighbours inserted (scripts/migrate-grid.ts `scaleRouteCells`, without
+/// the bridge to a fire); a thing not lying anywhere keeps `-1`. Room and RoomGrowth are the world's own.
+pub fn scale_entry(entry: &mut Json, s: f64) {
+	let ty = mmo_engine::j::s(entry, "type").to_owned();
+	if let Some(f) = field(entry, "fields") { scale_fields(f, &ty, s); }
+}
+fn field<'a>(o: &'a mut Json, k: &str) -> Option<&'a mut Json> { o.as_object_mut()?.get_mut(k) }
+fn point(o: &mut Json, s: f64) { for k in ["x", "y"] { if let Some(Json::Number(v)) = field(o, k) { if *v >= 0.0 { *v *= s; } } } }
+fn area(o: &mut Json, s: f64) { for k in ["x", "y", "w", "h"] { if let Some(Json::Number(v)) = field(o, k) { *v *= s; } } }
+fn scale_fields(f: &mut Json, ty: &str, s: f64) {
+	match ty {
+		"Site" | "Building" | "Ruin" | "Scenery" | "Field" | "Tree" | "Zone" | "MillLoad" | "SiteOrder" | "Footprint" => area(f, s),
+		"Bed" => { area(f, s); if let Some(a) = field(f, "plants").and_then(Json::as_array_mut) { for x in a { point(x, s); } } }
+		"Motion" => { if let Some(z) = field(f, "zone") { area(z, s); } }
+		"Beacon" | "Exit" => {
+			point(f, s);
+			for k in ["w", "h"] { let w = f.get(k).and_then(Json::as_f64).unwrap_or(1.0); j_set(f, k, Json::from(w * s)); }
+			if let Some(a) = field(f, "arrive") { point(a, s); }
+		}
+		"Character" | "Spot" | "Item" | "Animal" | "Cart" => { point(f, s); if let Some(p) = field(f, "aboard").and_then(|a| field(a, "spot")) { point(p, s); } }
+		"Handover" => { if let Some(c) = field(f, "character") { scale_fields(c, "Character", s); } }
+		"Route" | "Road" | "RoadCells" => { if let Some(c) = field(f, "cells") { let cells = scale_cells(c.as_array_mut().map(|a| a.as_slice()).unwrap_or(&[]), s); *c = Json::Array(cells); } }
+		_ => {}
+	}
+}
+fn scale_cells(cells: &[Json], s: f64) -> Vec<Json> {
+	let n = |c: &Json, k: &str| c.get(k).and_then(Json::as_f64).unwrap();
+	let mut out = Vec::new();
+	for (i, c) in cells.iter().enumerate() {
+		if let Some(p) = i.checked_sub(1).map(|i| &cells[i]) {
+			if p.get("room") == c.get("room") {
+				let (dx, dy) = (n(c, "x") - n(p, "x"), n(c, "y") - n(p, "y"));
+				let mut m = c.clone();
+				j_set(&mut m, "x", Json::from(n(p, "x") * s + dx * (s - 1.0)));
+				j_set(&mut m, "y", Json::from(n(p, "y") * s + dy * (s - 1.0)));
+				out.push(m);
+			}
+		}
+		let mut m = c.clone();
+		j_set(&mut m, "x", Json::from(n(c, "x") * s));
+		j_set(&mut m, "y", Json::from(n(c, "y") * s));
+		out.push(m);
+	}
+	out
+}
+/// The verbs whose last two numbers are a cell (the walks' lines; `step` and `schritt` take a direction, not a cell).
+const CELL_VERBS: &[&str] = &["move ", "bau ", "baue ", "baum ansehen ", "baustelle ", "beet ", "einsammeln ", "flur anlegen ", "flur ansehen ", "fälle ", "pflanze ", "räume ", "rücke ", "umgraben ", "verschiebe ", "versetze "];
+/// A walk's command line in cells of scale 1 at the world's scale: a menu's `@x,y` and the cell at the end of a line of
+/// `CELL_VERBS` × `s`.
+pub fn scale_line(line: &str, s: f64) -> String {
+	if s == 1.0 { return line.to_owned(); }
+	// a menu's cell, " @x,y", in any line
+	let at = |w: &str| -> Option<String> { let (x, y) = w.strip_prefix('@')?.split_once(',')?; Some(format!("@{},{}", (x.parse::<i64>().ok()? as f64 * s) as i64, (y.parse::<i64>().ok()? as f64 * s) as i64)) };
+	let line = line.split(' ').map(|w| at(w).unwrap_or_else(|| w.to_owned())).collect::<Vec<_>>().join(" ");
+	let line = line.as_str();
+	if !CELL_VERBS.iter().any(|v| line.starts_with(v)) { return line.to_owned(); }
+	let words: Vec<&str> = line.split(' ').collect();
+	let k = words.len();
+	if k < 3 { return line.to_owned(); }
+	let (Ok(x), Ok(y)) = (words[k - 2].parse::<i64>(), words[k - 1].parse::<i64>()) else { return line.to_owned() };
+	let mut w: Vec<String> = words[..k - 2].iter().map(|s| s.to_string()).collect();
+	w.push(format!("{}", (x as f64 * s) as i64));
+	w.push(format!("{}", (y as f64 * s) as i64));
+	w.join(" ")
+}
 
 /// A small generator of its own for the walk's choices (not the engine's source).
 pub struct Dice(pub u64);

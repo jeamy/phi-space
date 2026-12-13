@@ -9,6 +9,9 @@ import { timeScale } from "./time.ts";
 import { ensureSchedule } from "./schedule.ts";
 import { worldSchedules } from "./worldevents.ts";
 import { DEFAULT_START_HOUR, initialClock, worldNow } from "./worldtime.ts";
+import { ensureIslandLock, ensureRoomLock, holdRoom } from "./room-lock.ts";
+import { cellKey, claimedIn, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
+import { SUPPORTED_OCCUPANCY, type GridFormatFields } from "../../shared/grid-format.ts";
 import { actorToken, fieldsOf, WORLD_LOCK, type AccountFields, type BeaconFields, type CharacterFields, type ExitFields, type FogFields, type RoomFields, type RoomGrowthFields, type WorldClockFields, type WorldLoadedFields } from "../model.ts";
 import { grownDecor, grownGround, grownPoint } from "./room-growth.ts";
 import { readExisting, StillHeld, peek } from "../space.ts";
@@ -75,12 +78,34 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 	// off half way is done again in full by the next start)
 	const replace = await underLock(space, txnMs, async (txn) => {
 		const marker = await peek(space, { type: "WorldLoaded", fields: { worldId: w.id } }, { txn });
+		// an empty store takes this binary's grid format (shared/grid-format.ts; the start check refused any other)
+		if (!marker && !(await peek(space, { type: "GridFormat" }, { txn }))) {
+			const format: GridFormatFields = { worldId: w.id, gridScale: w.gridScale ?? 1, ...(w.derivedFrom !== undefined ? { derivedFrom: w.derivedFrom } : {}), occupancy: SUPPORTED_OCCUPANCY, state: "complete" };
+			await space.write({ type: "GridFormat", fields: format as never }, txn, FOREVER);
+		}
 		return !!o.replace || (marker ? fieldsOf<WorldLoadedFields>(marker).version : 0) < w.version;
 	});
 	for (let i = 0; i < w.rooms.length; i += ROOMS_PER_TXN) await underLock(space, txnMs, async (txn) => {
 		for (const r of w.rooms.slice(i, i + ROOMS_PER_TXN)) {
 			const grown = await peek(space, { type: "RoomGrowth", fields: { roomId: r.roomId } }, { txn }), g = grown ? fieldsOf<RoomGrowthFields>(grown) : { east: 0, south: 0 }, decor = grownDecor(r.decor, g); // what a room grew stays
 			await upsert(txn, replace, "Room", { roomId: r.roomId }, draftOf("Room", w.typeclasses, { roomId: r.roomId, name: r.name, desc: r.desc, ground: grownGround(r.ground, g, w.growth?.tile ?? ","), ...(decor ? { decor } : {}), spawn: grownPoint(r.spawn, g), ...(r.map ? { map: r.map } : {}), ...(r.island ? { island: r.island } : {}) } satisfies RoomFields));
+			// the room's lock (room-lock.ts), with the room; and its island's, once
+			await ensureRoomLock(space, txn, r.roomId);
+			if (r.island) await ensureIslandLock(space, txn, r.island);
+		}
+	});
+	// a room the game made before the locks were there (a dug room, an inside) gets its lock too. The room is taken first,
+	// so one being dropped (its lock taken in the dropper's transaction, interior.ts dropInterior) is left alone: taken
+	// already, it is passed over; not yet, the dropper finds it held and leaves it, with the one lock written here; a lock
+	// the dropper holds already is there (ensureRoomLock)
+	const locked = new Set((await space.readAll({ type: "RoomLock" })).map((e) => String(e.fields.room)));
+	const lockless = (await space.readAll({ type: "Room" })).map((e) => String(e.fields.roomId)).filter((r) => !locked.has(r));
+	for (let i = 0; i < lockless.length; i += ROOMS_PER_TXN) await underLock(space, txnMs, async (txn) => {
+		for (const roomId of lockless.slice(i, i + ROOMS_PER_TXN)) {
+			const room = await space.takeIfExists({ type: "Room", fields: { roomId } }, NO_WAIT, { txn });
+			if (!room) continue;
+			await space.write({ type: room.type, types: room.types.slice(1), fields: room.fields as never }, txn, FOREVER);
+			await ensureRoomLock(space, txn, roomId);
 		}
 	});
 	for (let i = 0; i < w.exits.length; i += ROOMS_PER_TXN * 4) await underLock(space, txnMs, async (txn) => {
@@ -146,15 +171,21 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			if (old) await space.take({ type: "Beacon", id: old.id }, NO_WAIT, { txn });
 			await space.write({ type: "Beacon", fields: { ...await at(txn, b.room, b), lit: old ? !!old.fields.lit : false } satisfies BeaconFields as never }, txn, FOREVER);
 		}
-		// the scenery: once, and never again what was cleared or on land someone built on meanwhile
+		// the scenery: once, and never again what was cleared or on land someone built on meanwhile. What stands on cells
+		// of its own is placed under its room's lock (room-lock.ts: a sweep of another worker may change the room), checked
+		// against the footprints as the space holds them; a lock held past LOCK_WAIT_MS leaves it to the next start
+		const held = new Map<string, boolean>();
 		for (const base of w.scenery ?? []) {
 			const s = await at(txn, base.room, base);
 			if (await space.readIfExists({ type: "Scenery", fields: { sceneryId: s.sceneryId } }, 2_000, { txn }) || await space.readIfExists({ type: "SceneryGone", fields: { sceneryId: s.sceneryId } }, 2_000, { txn })) continue;
-			const cells = Array.from({ length: s.w * s.h }, (_, i) => ({ x: s.x + (i % s.w), y: s.y + Math.floor(i / s.w) }));
-			const plots = s.through ? [] : await space.readAll({ type: "Plot", fields: { room: s.room } }, { txn });
-			if (plots.some((p) => cells.some((c) => c.x === p.fields.x && c.y === p.fields.y))) continue;
+			if (!s.through) {
+				if (!held.has(s.room)) held.set(s.room, await holdRoom(space, txn, s.room));
+				if (!held.get(s.room)) continue;
+				const claimed = await claimedIn(space, s.room, txn);
+				if (footprintCells(s).some((c) => claimed.has(cellKey(c)))) continue;
+			}
 			await space.write({ type: "Scenery", fields: { ...s, left: s.work } as never }, txn, FOREVER);
-			if (!s.through) for (const c of cells) await space.write({ type: "Plot", fields: { room: s.room, ...c, of: s.sceneryId } as never }, txn, FOREVER, { unique: ["room", "x", "y"] });
+			if (!s.through) await writeFootprint(space, txn, footprint(s.room, s.sceneryId, s));
 		}
 		for (const room of new Set(w.beacons.flatMap((b) => b.covers))) {
 			if (!(await space.readIfExists({ type: "Fog", fields: { room } }, 2_000, { txn }))) await space.write({ type: "Fog", fields: { room, level: w.fog.start } satisfies FogFields as never }, txn, FOREVER);

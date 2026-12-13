@@ -110,3 +110,40 @@ test("regions: a trader on his way stays a while where people are and answers wh
 		assert.ok(!lines.some((t) => t.includes("→ say")), lines.join("\n"));
 	} finally { await srv.close(); await r.close(); }
 });
+
+test("regions: passengers who boarded the large ship in bays of two regions stand on one deck, see one another and hear what is said there", { timeout: 300_000 }, async () => {
+	const { resolvePrototype, spawn } = await import("../server/engine/prototypes.ts");
+	const { loadWorld } = await import("../server/engine/world.ts");
+	const { linerOf } = await import("../server/engine/liner.ts");
+	const { regionOfRoom } = await import("../server/engine/regions.ts");
+	const w = await loadWorld(), t = linerOf(w)!, n = t.stops.length;
+	const r = await startRegions();
+	const srv = await startWeb({ port: 0, space: "unix:/nowhere", accounts: r.accounts, regions: r.list });
+	try {
+		const four: Array<Awaited<ReturnType<typeof guest>>> = [];
+		for (let k = 0; k < 4; k++) four.push(await guest(srv.url));
+		const stopOf = (g: (typeof four)[number]) => t.stops.findIndex((s) => s.room === g.h.room.roomId);
+		// the first to board, and the next guest the ship reaches on its loop after it (another region's bay)
+		const a = four.find((g) => stopOf(g) >= 0)!, i = stopOf(a);
+		const b = [...four].filter((g) => g !== a && stopOf(g) >= 0).sort((x, y) => ((stopOf(x) - i + n) % n) - ((stopOf(y) - i + n) % n))[0]!, j = stopOf(b);
+		const regionOf = (room: string) => regionOfRoom(w, room)!;
+		assert.notEqual(regionOf(a.h.room.roomId), regionOf(b.h.room.roomId), "two regions");
+		const startOf = (k: number) => { let m = 0; for (let q = 0; q < k; q++) m += t.stayMs + t.legMs[q]!; return m; };
+		const base = t.cycleMs * 10;
+		// the clock of every region at once (each region keeps its own WorldClock entry)
+		const at = async (m: number) => { for (const id of r.ids) { const s = r.space(id), e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); } };
+		const give = async (g: (typeof four)[number], proto: string, k: number) => { const s = r.space(regionOf(g.h.room.roomId)); const p = (await resolvePrototype(s, proto))!; for (let q = 0; q < k; q++) await spawn(s, null, w, p, { location: g.h.me.charId, x: -1, y: -1 }); };
+		const boards = async (g: (typeof four)[number], island: string) => { const from = g.p.frames.length; g.p.send(`einschiffen ${island}`); await g.p.until((f) => f.t === "msg" && /Das Schiff legt ab/.test(f.m.text), 20_000, from); };
+		const beyond = t.stops[(j + 1) % n]!.island;
+		await give(a, w.currency, w.liner!.fare); await give(b, w.currency, w.liner!.fare);
+		await at(base + startOf(i) + 60_000);
+		await boards(a, beyond);
+		await at(base + startOf(j) + 60_000);
+		const fromA = a.p.frames.length;
+		await boards(b, beyond);
+		await a.p.until((f) => f.t === "char" && f.c.charId === b.h.me.charId && !!f.c.aboard, 20_000, fromA);
+		const heard = a.p.frames.length;
+		b.p.send("say Moin aus der anderen Region");
+		await a.p.until((f) => f.t === "msg" && /Moin aus der anderen Region/.test(f.m.text), 20_000, heard);
+	} finally { await srv.close(); await r.close(); }
+});

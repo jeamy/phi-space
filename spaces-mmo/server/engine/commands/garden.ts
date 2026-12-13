@@ -17,6 +17,8 @@
 //   change), never by rewriting beds when the fog moves.
 // - A plant that reaches its next stage dry (no water for `thirstWorldMs`) wilts; a ripe plant wilts after its time.
 // - Harvesting takes the bed in the command's transaction: ten at one bed, and every ripe plant goes to exactly one.
+import { holdRoom, holdRoomOrRefuse } from "../room-lock.ts";
+import { footprint, writeFootprint } from "../occupancy.ts";
 import { needRank } from "./settlement.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { fieldsOf, type BedFields, type BedPlant, type BuildingFields, type ItemFields, type SeedRestFields, type Variety, type VarietyFields } from "../../model.ts";
@@ -31,9 +33,10 @@ import { harvestField, sowOnField } from "./field.ts";
 import { harvestTree, meansTree, plantTree } from "./trees.ts";
 import { furnishingFor } from "./interior.ts";
 import { collect, meansYield } from "./animals.ts";
-import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, SITE_REACH, takeNear, useLight, type Rect } from "./build.ts";
+import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { random, randomBytes, randomInt } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
+import { SITE_REACH, bedCapacity, flowerNeighbour, gridScale } from "../../../shared/rules.ts";
 
 const STAGES = ["Saat", "Keim", "reif", "welk"] as const;
 export const garden = (c: CommandCtx): GardenDef => {
@@ -145,17 +148,18 @@ async function dig(c: CommandCtx, arg: string): Promise<void> {
 	let rect: Rect | null = null, why = "";
 	for (const r of tries) { const no = await refusal(c, room, r, true, true); if (!no) { rect = r; break; } why ||= no; }
 	if (!rect) throw new CommandError(`Hier passt kein Beet hin: ${why}`);
+	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+	await holdRoomOrRefuse(c, room.roomId);
+	const again = await refusal(c, room, rect, true, true, undefined, true);
+	if (again) throw new CommandError(`Hier passt kein Beet hin: ${again}`);
 	const bedId = `bed-${randomBytes(6).toString("hex")}`, now = await worldNowOf(c.space, c.txn);
-	for (const p of cells(rect)) {
-		try { await c.space.write({ type: "Plot", fields: { room: room.roomId, x: p.x, y: p.y, of: bedId } as never }, c.txn, FOREVER, { unique: ["room", "x", "y"] }); }
-		catch (e) { if (/unique entry already exists/.test((e as Error).message)) throw new CommandError("Dort hat gerade jemand anderes umgegraben."); throw e; }
-	}
+	await writeFootprint(c.space, c.txn, footprint(room.roomId, bedId, rect));
 	if (kind === "gemein") {
 		// one per fire: `unique` on the fire, so two digging at once do not both get one
 		try { await c.space.write({ type: "BedCommons", fields: { beaconId: light.beaconId, bedId } as never }, c.txn, FOREVER, { unique: ["beaconId"] }); }
 		catch (e) { if (/unique entry already exists/.test((e as Error).message)) throw new CommandError("Im Licht dieses Feuers hat gerade jemand ein Gemeinschaftsbeet angelegt."); throw e; }
 	}
-	await useLight(c, light.beaconId, light.use, size.points, light.fresh);
+	await useLight(c, light.beaconId, size.points);
 	const b: BedFields = { ...(kind ? { kind } : {}), bedId, room: room.roomId, ...rect, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points: size.points,
 		sponsors: [], plants: [], wateredWorldMs: now, weedy: false, dueWorldMs: FOREVER, untilWorldMs: (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs, at: now };
 	await writeBed(c, b);
@@ -178,6 +182,8 @@ const beet: Command = {
 		const [word = "", ...rest] = arg.trim().split(/\s+/);
 		if (/^(?:anlegen|neu|new|umgraben|\d+)$/i.test(word) || KIND_WORD.test(word)) return dig(c, /^\d+$/.test(word) || KIND_WORD.test(word) ? arg : rest.join(" "));
 		if (/^(?:aufgeben|abreissen|abreißen|weg|remove)$/i.test(word)) {
+			// the room's lock before the bed (room-lock.ts): its cells may come free
+			await holdRoomOrRefuse(c, c.actor.room);
 			// „beet aufgeben ja x y“ (the map's menu): the one of one's beds on that cell, not just the nearest
 			const [cx, cy] = [Number(rest[1]), Number(rest[2])], at = Number.isInteger(cx) && Number.isInteger(cy) && rest.length >= 3;
 			// the operator (an admin) gives up anyone's bed beside it, a forsaken one in the way; its owner is told
@@ -226,11 +232,17 @@ const pflanze: Command = {
 			throw e;
 		});
 		if (b.kind === "zier" && sort.kind !== "zier") throw new CommandError(`Ins Zierbeet kommen nur Blumen; ${sort.name} gehört in ein Gartenbeet.`);
-		const free = cells(b).filter((p) => !b.plants.some((q) => q.x === p.x && q.y === p.y));
+		// a bed holds bedCapacity plants (at a finer grid fewer than its cells), in any of its free cells
+		const left = bedCapacity(b) - b.plants.length;
+		// at a finer grid the corner of each block of gridScale × gridScale cells (a cell of scale 1) first, so that the
+		// plants spread over the bed as at scale 1 and are not lined up in its first row; at scale 1 every cell is a corner
+		const gs = gridScale(), corner = (p: { x: number; y: number }) => (p.x - b.x) % gs === 0 && (p.y - b.y) % gs === 0;
+		const open = left > 0 ? cells(b).filter((p) => !b.plants.some((q) => q.x === p.x && q.y === p.y)) : [];
+		const free = [...open.filter(corner), ...open.filter((p) => !corner(p))];
 		const first = m[2] !== undefined ? free.findIndex((p) => p.x === Number(m[2]) && p.y === Number(m[3])) : 0;
 		if (first < 0 || !free.length) throw new CommandError(free.length ? "Diese Zelle gehört nicht zum Beet oder ist schon bepflanzt." : "Das Beet ist voll; ernte erst oder jäte das Welke aus.");
 		// the named cell first, then the next free ones
-		const targets = [...free.slice(first), ...free.slice(0, first)].slice(0, want);
+		const targets = [...free.slice(first), ...free.slice(0, first)].slice(0, Math.min(want, left));
 		const same = hits.filter((i) => i.f.proto === hit.f.proto && (i.f.variety ?? "") === (hit.f.variety ?? ""));
 		const label = want > 1 ? `${want} ${pluralOf(hit.f.name, c.world)}` : hit.f.name;
 		if (same.length < want) throw new CommandError(`Du trägst nur ${same.length}× ${hit.f.name}.`);
@@ -294,7 +306,7 @@ export function crossings(g: GardenDef, b: BedFields, ripe: BedPlant[], rnd: () 
 	const out = new Map<BedPlant, BedPlant>();
 	for (const p of ripe) {
 		if (sortOf(g, p.sort)?.kind !== "zier") continue;
-		const beside = b.plants.filter((q) => q !== p && q.stage < 3 && sortOf(g, q.sort)?.kind === "zier" && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1 && strain(q) !== strain(p));
+		const beside = b.plants.filter((q) => q !== p && q.stage < 3 && sortOf(g, q.sort)?.kind === "zier" && flowerNeighbour(Math.abs(q.x - p.x) + Math.abs(q.y - p.y)) && strain(q) !== strain(p));
 		if (beside.length && rnd() < g.crossChance) out.set(p, beside[Math.floor(rnd() * beside.length) % beside.length]!);
 	}
 	return out;
@@ -526,10 +538,14 @@ export async function gardenTick(space: SpaceLike, w: WorldDef): Promise<number>
 		if (b.dueWorldMs > now && lasts(b)) continue;
 		const txn = (await space.createTransaction(10_000)).id;
 		try {
+			// a bed that goes back to grass frees its cells: the room's lock first (room-lock.ts), held: the next tick
+			const lapses = !lasts(b);
+			if (lapses && !(await holdRoom(space, txn, b.room))) { await space.abort(txn); continue; }
 			const t = await space.takeIfExists({ type: "Bed", fields: { bedId: b.bedId } }, NO_WAIT, { txn });
 			if (!t) { await space.abort(txn); continue; }
 			const bed = fieldsOf<BedFields>(t);
 			if (bed.dueWorldMs > now && lasts(bed)) { await space.abort(txn); continue; } // the read was older: done already
+			if (!lasts(bed) && !lapses) { await space.abort(txn); continue; } // it lapsed since the read: the next tick, with the lock
 			if (!lasts(bed)) await freeBed(space, txn, bed);
 			else {
 				advance(g, bed, now, await fogOf(space, bed.room), random, patient, bed.of || houses.some((h) => h.room === bed.room && Math.max(h.x - (bed.x + bed.w - 1), bed.x - (h.x + h.w - 1), h.y - (bed.y + bed.h - 1), bed.y - (h.y + h.h - 1)) <= glass!.reach) ? null : winter);

@@ -113,7 +113,7 @@ pub async fn epoch_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<Vec<(S
 			if was == epoch { return Ok(false); }
 			let e = tmpl("Epoch", obj! { "island" => island.as_str(), "epoch" => epoch, "points" => t.points, "at" => now });
 			let wr = if old.is_some() { space.write(&e, Some(&txn), FOREVER).await } else { space.write_unique(&e, Some(&txn), FOREVER, &["island"]).await };
-			match wr { Err(err) if err.to_string().contains("unique entry already exists") => return Ok(false), Err(err) => return Err(err), Ok(_) => {} }
+			match wr { Err(err) if err.is_unique_refusal() => return Ok(false), Err(err) => return Err(err), Ok(_) => {} }
 			let n = phi_json::number_text(epoch);
 			let text = if epoch > was {
 				let u = unlocks(w, epoch);

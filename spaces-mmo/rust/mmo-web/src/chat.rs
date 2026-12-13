@@ -9,7 +9,7 @@ use std::time::Duration;
 use mmo_engine::j;
 use mmo_engine::js;
 use mmo_engine::source::{hex, random_bytes, time_now};
-use mmo_engine::space::{fields, tmpl, Space, NO_WAIT};
+use mmo_engine::space::{fields, tmpl, Space, FOREVER, NO_WAIT};
 use phi_json::{obj, Json, Object};
 use phi_spaces_client::cut_text;
 
@@ -30,7 +30,6 @@ const KEEP: usize = 50;
 const GROUP_MAX: usize = 20;
 const OWN_MAX: f64 = 10.0;
 const REPORT_MS: f64 = 30.0 * 24.0 * 3_600_000.0;
-const FOREVER: f64 = -1.0;
 const NOT_PLAIN: &str = "Chat-Nachrichten gehen nur verschlüsselt, aus dem Chat der Seite (Reiter „Chats“); dort richtest du ihn mit einem Chat-Passwort ein.";
 const UNREACHABLE: &str = "Der Chat ist gerade nicht erreichbar; bitte gleich noch einmal.";
 const BAD_MSG: &str = "Ungültige Nachricht.";
@@ -227,7 +226,7 @@ impl Chat {
 				let gid = new_id();
 				let g = obj! { "groupId" => gid.as_str(), "name" => name, "key" => js::lower(name), "owner" => me.account_id.as_str(), "at" => time_now() };
 				if let Err(e) = self.space.write_unique(&tmpl("ChatGroup", g), None, FOREVER, &["key"]).await {
-					if e.to_string().contains("unique entry already exists") { return refuse(format!("Eine Gruppe „{name}“ gibt es schon.")); }
+					if e.is_unique_refusal() { return refuse(format!("Eine Gruppe „{name}“ gibt es schon.")); }
 					return Err(e.into());
 				}
 				self.space.write(&tmpl("ChatMember", obj! { "groupId" => gid.as_str(), "accountId" => me.account_id.as_str(), "at" => time_now() }), None, FOREVER).await?;
@@ -572,9 +571,7 @@ impl Chat {
 }
 
 /// JavaScript's `String(x)` for the values entries hold.
-fn js_string(v: &Json) -> String {
-	match v { Json::String(s) => s.clone(), Json::Null => "null".into(), Json::Number(n) => js::number_text(*n), Json::Bool(b) => b.to_string(), o => o.to_json_text() }
-}
+use crate::js_string;
 fn txt_of(v: &Json) -> Json { v.clone() }
 
 fn describe(s: &Json) -> String {

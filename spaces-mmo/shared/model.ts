@@ -21,7 +21,9 @@ export type CharacterFields = { charId: string; accountId: string; name: string;
 	/** Why the last step was not taken (engine/commands/default.ts: told once per reason); gone with the next move. */
 	refused?: string;
 	/** On board of the large ship, on its way to `island` (its bay `to`, landing at `spot`) until the world time `arriveWorldMs`: hidden from the rooms, no walking (engine/commands/passage.ts). */
-	aboard?: { to: string; island: string; spot: { x: number; y: number }; arriveWorldMs: number; /** the bay it was boarded in (older entries: none) */ from?: string } };
+	aboard?: { to: string; island: string; spot: { x: number; y: number }; arriveWorldMs: number; /** the bay it was boarded in (older entries: none) */ from?: string; /** signed on as crew (anheuern): the tasks it still owes this passage */ crew?: { owed: number } };
+	/** an order taken from the board aboard the large ship (`tafel`): so many of a thing to the island's harbour master, for so many coins */
+	shipOrder?: ShipOrder };
 /** A passenger of the large ship, scanned by the tick that sends the landing when the time has come. */
 export type PassageFields = { charId: string; to: string; arriveWorldMs: number };
 
@@ -44,7 +46,8 @@ export type Variety = { id: string; name: string; color: string; breeder: string
 /** A name given to a variety, `unique` on `nameKey` within its region's space. */
 export type VarietyFields = { varietyId: string; name: string; nameKey: string; sort: string; color: string; breeder: string; breederName: string; at: number };
 /** A way out of a room, on a cell of it; stepping on the cell or `go <name>` leads to `destination`, arriving at `arrive`. */
-export type ExitFields = { exitId: string; name: string; aliases: string[]; desc: string; location: string; destination: string; x: number; y: number; arrive: { x: number; y: number }; arriveGrowthRevision?: number; locks: string; fogMax?: number };
+/** `w`×`h`: the exit's footprint from `x`,`y` (plan section 2.2: an area, s×s at scale s; absent: 1×1, a point of scale 1). */
+export type ExitFields = { exitId: string; name: string; aliases: string[]; desc: string; location: string; destination: string; x: number; y: number; w?: number; h?: number; arrive: { x: number; y: number }; arriveGrowthRevision?: number; locks: string; fogMax?: number };
 /** A label on an object (Tags cannot be array fields: templates match whole values). */
 export type TagFields = { target: string; key: string; category: string };
 /** A template to spawn items from; `parent` names the prototype whose fields it extends. */
@@ -55,7 +58,8 @@ export type PrototypeFields = { key: string; parent: string | null; typeclass: s
 	 *  icon, so whatever wants the other takes it (a log from a tree is driftwood to every recipe and site). */ stands?: string; /** It turns after `afterMs` of the second clock (the decay clock: real days by default): into `into` (a young animal grows up), or into nothing (fresh meat spoils). */ turns?: { afterMs: number; into?: string } };
 /** A beacon: where a fire can burn. It is also the lock every change of its fire takes (feeding, the fire tick), so
  *  two players feeding at once cannot light two flames. `lit` is what the fire tick last saw. */
-export type BeaconFields = { beaconId: string; name: string; aliases: string[]; room: string; x: number; y: number; covers: string[]; lit: boolean };
+/** `w`×`h`: the fire's footprint from `x`,`y`, as an exit's. */
+export type BeaconFields = { beaconId: string; name: string; aliases: string[]; room: string; x: number; y: number; w?: number; h?: number; covers: string[]; lit: boolean };
 /** A fire: it burns while the world time is before `until` (world milliseconds, docs/weltzeit.en.md); it stays as an entry
  *  when it has gone out, and the clock decides. `litAt`: since when it burns, in world time. */
 export type FlameFields = { beaconId: string; until: number; litAt: number };
@@ -78,6 +82,10 @@ export type RouteFields = { routeId: string; pair: string; island: string; rooms
 	cells: Array<{ room: string; x: number; y: number }>; state: "vote" | "build" | "built"; planner: string; plannerName: string; accountId: string;
 	voters: string[]; yes: string[]; no: string[]; /** the figures that voted (a vote is cast once; the page hides it from them) */ votedBy?: string[]; voteUntil: number; needs: Array<{ proto: string; name: string; count: number; have: number }>;
 	work: number; workNeed: number; by: Record<string, number>; untilWorldMs: number; at: number; points: number };
+/** A road's cells in one of its rooms, as builders read them (engine/commands/road.ts roadCellsIn): written when the road
+ *  is planned and taken when it goes, only by a holder of its island's and both rooms' locks. A delivery, a vote or a
+ *  mend rewrites the Route and its Road parts, never this, so the cells stay visible meanwhile. */
+export type RoadCellsFields = { routeId: string; room: string; cells: Array<{ x: number; y: number }> };
 /** A road's part in one room, what a page draws (written with its Route): its cells in order from the door or to it,
  *  how many are paved, its state and what it lacks. */
 export type RoadFields = { roadId: string; routeId: string; room: string; to: string; name: string; cells: Array<{ x: number; y: number }>; paved: number; state: RouteFields["state"]; missing: string; votes: string; votedBy?: string[]; /** while it is voted on: the accounts that may vote (the page offers the vote to them only) */ voters?: string[]; /** a finished road's term on the second clock (the page offers mending near its end) */ untilWorldMs?: number };
@@ -116,7 +124,12 @@ export type ParkCareFields = { room: string; accountId: string; charName: string
 /** A service to the community (engine/deeds.ts), one per account and kind in the region where it was done: `points` how
  *  often. "beet": planted, watered, weeded or harvested the community bed; "bau": repaired someone else's building;
  *  "tiere": fed someone else's animals. They count for the reputation beside the beacons and the parks. */
-export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere"; charName: string; points: number; lastAt: number };
+export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff"; charName: string; points: number; lastAt: number };
+/** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
+ *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
+export type ShipDebtFields = { charId: string; coins: number };
+/** An order of a harbour master, taken from the board aboard the large ship (docs/schiff-plan-2026-12-07.en.md step 3b). */
+export type ShipOrder = { island: string; proto: string; /** the thing's name, for the page */ name: string; count: number; pay: number };
 /** A line of a warehouse's log: who laid in or took what (`kind`), counted for the quota by world time. */
 /** What a site pays for (docs/siedeln.en.md, engine/commands/siteorder.ts): `proto` "" is work; the coins lie at `orderId`. */
 export type SiteOrderFields = { orderId: string; buildId: string; siteName: string; room: string; x: number; y: number; w: number; h: number; ownerName: string; proto: string; name: string; left: number; pay: number; at: number };
@@ -174,6 +187,10 @@ export type RoomFields = { roomId: string; name: string; desc: string; ground: s
 export type SessionFields = { sessionId: string; charId: string; accountId: string };
 /** One command line, written by the web process (or later an NPC), taken by a world worker. */
 /** `step`: a numbered step of a page (its connection and number), acknowledged on the character. */
+/** The most intents one character may have waiting: the gateway takes no more (a command that fails stays waiting for
+ *  its lease, so a flood of them would grow without end), and the world worker's window reaches past that many of each
+ *  character it skips (code audit 2026-11-30, finding 12). mmo-engine model.rs MAX_WAITING_INTENTS. */
+export const MAX_WAITING_INTENTS = 32;
 export type IntentFields = { intentId: string; charId: string; line: string; at: number; /** the player reads English */ lang?: "en"; asked?: string; step?: { conn: string; seq: number } };
 /** A sentence no rule understood, for the model process to turn into a command (an Intent with `asked`). */
 /** A line for the model to read; `why`: why the command itself refused it, said when the model cannot read it either. */
@@ -212,6 +229,12 @@ export type SpotFields = { room: string; x: number; y: number; charId: string; n
 /** World space: the lock a world worker takes while it loads the world definition, so two loading at once cannot
  *  both spawn the placed items. */
 export const WORLD_LOCK = { type: "Lock", fields: { name: "world" } } as const;
+/** World space: a growth run's turn before new commands (engine/commands/growth.ts, the owner's decision 2026-11-27):
+ *  written, outside a transaction, before the run takes WORLD_LOCK for a room with a step and taken when the room is
+ *  done; while one is visible the world workers start no command, so the commands that read WORLD_LOCK run out and the
+ *  run gets it. Its lease (GROWTH_TURN_MS) ends a turn whose run died. */
+export const GROWTH_TURN = { type: "GrowthTurn" } as const;
+export type GrowthTurnFields = { roomId: string };
 /** World space: the lock under which an npc process claims a role (so two processes never play one) and under which
  *  an NPC is woken (so no more than SPACES_MMO_NPC_MAX are awake). */
 export const NPC_LOCK = { type: "Lock", fields: { name: "npc" } } as const;
@@ -257,10 +280,11 @@ export type BedPlant = { x: number; y: number; sort: string; stage: 0 | 1 | 2 | 
  *  `fenced`: a fence keeps the hares out (engine/commands/wild.ts). */
 export type BedFields = { kind?: "zier" | "gemein"; fenced?: boolean; /** The building whose inside it lies in (interior.ts): laid with it, goes with it. */ of?: string; bedId: string; room: string; x: number; y: number; w: number; h: number; owner: string; ownerName: string; accountId: string; beaconId: string; points: number;
 	sponsors: Array<{ charId: string; name: string }>; plants: BedPlant[]; wateredWorldMs: number; weedy: boolean; dueWorldMs: number; untilWorldMs: number; at: number };
-/** A tree (docs/siedeln.en.md "Bäume", engine/commands/trees.ts): one cell (a Plot entry like a bed's) in the light of a
+/** A tree (docs/siedeln.en.md "Bäume", engine/commands/trees.ts): a footprint of `gridScale` × `gridScale` cells (one cell at
+ *  scale 1; `w` and `h` both equal the world's gridScale, which the planting and the grid migration hold) in the light of a
  *  fire. `stage`: seedling, young, grown; `dueWorldMs`: when it grows on, or when its crop is ripe (FOREVER: nothing comes);
  *  `ripe`: its crop hangs ready to be picked. */
-export type TreeFields = { treeId: string; sort: string; room: string; x: number; y: number; w: 1; h: 1; owner: string; ownerName: string; accountId: string; beaconId: string; points: number;
+export type TreeFields = { treeId: string; sort: string; room: string; x: number; y: number; w: number; h: number; owner: string; ownerName: string; accountId: string; beaconId: string; points: number;
 	stage: 0 | 1 | 2; dueWorldMs: number; ripe?: true; at: number };
 /** A field (docs/siedeln.en.md "Äcker und Getreide", engine/commands/field.ts): one entry over its cells (Plot entries like a
  *  building's), one crop at a time. `stage`: fallow, being sown (seed and work delivered so far), growing, ripe, late
@@ -287,12 +311,18 @@ export type RuinFields = { buildId: string; plan: string; name: string; room: st
 /** What lay in a chest of a building that fell into ruin: its things wait (location `estateId`) for their owner until
  *  `untilWorldMs`, then they are gone. */
 export type EstateFields = { estateId: string; accountId: string; ownerName: string; room: string; name: string; untilWorldMs: number };
-/** One cell a site or building stands on, written with the space's `unique` check on room and cell: two never share one. */
 /** A piece of the world's scenery (worlds/<id>/scenery.ts): `left` the work it still takes. */
 export type SceneryFields = { sceneryId: string; room: string; x: number; y: number; w: number; h: number; model: string; name: string; fixed?: boolean; through?: boolean; work: number; left: number; yields: Array<{ proto: string; count: number }>;
 	/** A furnishing of a building's inside (docs/innenraeume.en.md): the building, what it is for, what it says of itself. */
 	of?: string; plan?: string; owner?: string; use?: "cook" | "chest" | "sleep" | "water"; desc?: string };
+/** One cell an object stood on in the legacy occupancy format (one entry per cell, `unique` on room and cell). Only
+ *  the migration to footprints reads it (scripts/migrate-footprints.ts); a store that still holds one is refused. */
 export type PlotFields = { room: string; x: number; y: number; of: string };
+/** The cells an object stands on (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 3, "Occupancy"): one entry per
+ *  object, `of` its ID, the rectangle from `x`,`y` (top left) `w` wide and `h` high, `unique` on room and `of`. Written
+ *  and taken only by a holder of the room's lock (engine/room-lock.ts), never by what only changes the object (a
+ *  delivery, a watering, a tick), so it stays readable while another transaction holds the object. */
+export type FootprintFields = { room: string; of: string; x: number; y: number; w: number; h: number };
 /** How much of a fire's light the sites and buildings that use it take (engine/build.ts, "Lichtpunkte"). */
 export type LightUseFields = { beaconId: string; used: number };
 /** A character's work at a site makes it tired until `untilWorldMs` (the sweep removes it). */

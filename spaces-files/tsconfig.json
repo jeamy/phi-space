@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "incremental": true
+  },
+  "include": ["server/**/*.ts", "client/**/*.ts", "web/**/*.ts", "tests/**/*.ts", "testbed/**/*.ts"],
+  "exclude": ["node_modules"]
+}

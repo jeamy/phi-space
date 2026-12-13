@@ -114,6 +114,16 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 	let tile = j::so(j::at(w, "growth"), "tile").unwrap_or(",").to_owned();
 	let replace: bool = under_lock!(space, txn_ms, |txn| {
 		let marker = space.peek(&tmpl("WorldLoaded", obj! { "worldId" => wid }), Some(txn)).await?;
+		// an empty store takes the world definition's grid format (grid_format.rs; the start check refused any other)
+		if marker.is_none() && space.peek(&obj! { "type" => "GridFormat" }, Some(txn)).await?.is_none() {
+			let mut f = Object::new();
+			f.insert("worldId", Json::from(wid));
+			f.insert("gridScale", Json::from(j::opt(w, "gridScale").and_then(Json::as_f64).unwrap_or(1.0)));
+			if let Some(d) = j::opt(w, "derivedFrom").filter(|d| !d.is_null()) { f.insert("derivedFrom", d.clone()); }
+			f.insert("occupancy", Json::from(crate::grid_format::SUPPORTED_OCCUPANCY));
+			f.insert("state", Json::from("complete"));
+			space.write(&obj! { "type" => "GridFormat", "fields" => Json::Object(f) }, Some(txn), FOREVER).await?;
+		}
 		o.replace || marker.map_or(0.0, |m| j::n(fields(&m), "version")) < version
 	});
 	let rooms = j::a(w, "rooms");
@@ -134,6 +144,23 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 				if j::b(r, "map") { f.insert("map", j::at(r, "map").clone()); }
 				if j::b(r, "island") { f.insert("island", j::at(r, "island").clone()); }
 				upsert(space, txn, replace, "Room", obj! { "roomId" => rid }, draft_of("Room", tcs, Json::Object(f))?).await?;
+				// the room's lock (room_lock.rs), with the room; and its island's, once
+				crate::room_lock::ensure_room_lock(space, txn, rid).await?;
+				if j::b(r, "island") { crate::room_lock::ensure_island_lock(space, txn, j::s(r, "island")).await?; }
+			}
+		});
+	}
+	// a room the game made before the locks were there (a dug room, an inside) gets its lock too, the room taken first
+	// (loader.ts: one being dropped is left alone; a lock its dropper holds already is there, ensure_room_lock)
+	let locked: std::collections::BTreeSet<String> = space.read_all(&tmpl("RoomLock", obj! {}), None).await?.iter().map(|e| j::s(fields(e), "room").to_owned()).collect();
+	let lockless: Vec<String> = space.read_all(&tmpl("Room", obj! {}), None).await?.iter().map(|e| j::s(fields(e), "roomId").to_owned()).filter(|r| !locked.contains(r)).collect();
+	for chunk in lockless.chunks(ROOMS_PER_TXN) {
+		under_lock!(space, txn_ms, |txn| {
+			for room_id in chunk {
+				let Some(room) = space.take_if_exists(&tmpl("Room", obj! { "roomId" => room_id.as_str() }), NO_WAIT, Some(txn)).await? else { continue };
+				let types: Vec<Json> = j::a(&room, "types").iter().skip(1).cloned().collect();
+				space.write(&obj! { "type" => j::at(&room, "type").clone(), "types" => Json::Array(types), "fields" => fields(&room).clone() }, Some(txn), FOREVER).await?;
+				crate::room_lock::ensure_room_lock(space, txn, room_id).await?;
 			}
 		});
 	}
@@ -224,24 +251,27 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 			f.insert("lit", Json::Bool(old.as_ref().is_some_and(|o| j::b(fields(o), "lit"))));
 			space.write(&obj! { "type" => "Beacon", "fields" => Json::Object(f) }, Some(txn), FOREVER).await?;
 		}
+		// what stands on cells of its own is placed under its room's lock (loader.ts), checked against the footprints as the
+		// space holds them; a lock held past LOCK_WAIT_MS leaves it to the next start
+		let mut held: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
 		for base in j::a(w, "scenery") {
 			let sc = at_point(space, txn, j::s(base, "room"), base).await?;
 			let sid = j::at(&sc, "sceneryId").clone();
 			if space.read_if_exists(&tmpl("Scenery", obj! { "sceneryId" => sid.clone() }), 2_000.0, Some(txn)).await?.is_some()
 				|| space.read_if_exists(&tmpl("SceneryGone", obj! { "sceneryId" => sid.clone() }), 2_000.0, Some(txn)).await?.is_some() { continue; }
-			let (x, y, sw, sh) = (j::n(&sc, "x"), j::n(&sc, "y"), j::n(&sc, "w"), j::n(&sc, "h"));
-			let cells: Vec<(f64, f64)> = (0..(sw * sh) as usize).map(|i| (x + (i as f64 % sw), y + (i as f64 / sw).floor())).collect();
 			let through = j::b(&sc, "through");
-			let plots = if through { vec![] } else { space.read_all(&tmpl("Plot", obj! { "room" => j::at(&sc, "room").clone() }), Some(txn)).await? };
-			if plots.iter().any(|p| cells.iter().any(|(cx, cy)| j::at(fields(p), "x").as_f64() == Some(*cx) && j::at(fields(p), "y").as_f64() == Some(*cy))) { continue; }
+			let sroom = j::s(&sc, "room").to_owned();
+			if !through {
+				if !held.contains_key(&sroom) { let got = crate::room_lock::hold_room(space, txn, &sroom, crate::room_lock::LOCK_WAIT_MS).await?; held.insert(sroom.clone(), got); }
+				if !held[&sroom] { continue; }
+				let claimed = crate::occupancy::claimed_in(space, &sroom, Some(txn)).await?;
+				if crate::occupancy::footprint_cells(&sc).iter().any(|(cx, cy)| claimed.contains_key(&crate::occupancy::cell_key(*cx, *cy))) { continue; }
+			}
+			let print = crate::occupancy::footprint(&sroom, &crate::fire::key_text(&sid), &sc);
 			let mut f = j::object(&sc);
 			f.insert("left", j::at(&sc, "work").clone());
 			space.write(&obj! { "type" => "Scenery", "fields" => Json::Object(f) }, Some(txn), FOREVER).await?;
-			if !through {
-				for (cx, cy) in &cells {
-					space.write_unique(&obj! { "type" => "Plot", "fields" => obj! { "room" => j::at(&sc, "room").clone(), "x" => *cx, "y" => *cy, "of" => sid.clone() } }, Some(txn), FOREVER, &["room", "x", "y"]).await?;
-				}
-			}
+			if !through { crate::occupancy::write_footprint(space, txn, print, false).await?; }
 		}
 		let mut fog_rooms: Vec<&str> = Vec::new();
 		for b in j::a(w, "beacons") { for c in j::a(b, "covers") { if let Some(c) = c.as_str() { if !fog_rooms.contains(&c) { fog_rooms.push(c); } } } }

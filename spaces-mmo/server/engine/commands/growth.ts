@@ -1,16 +1,20 @@
 // Full rooms gain land at an edge or at a safe seam before the coast. Geometry and positions commit together.
-import { FOREVER, NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
-import { fieldsOf, WORLD_LOCK, type ExitFields, type RoomFields, type RoomGrowthFields, type RoomGrowthStep } from "../../model.ts";
+import { holdIsland, holdRoomVersion, lockVersion, roomLock } from "../room-lock.ts";
+import { FOREVER, NO_WAIT, type SpaceLike, type Taken, type Template } from "phi-spaces";
+import { fieldsOf, GROWTH_TURN, WORLD_LOCK, type ExitFields, type FootprintFields, type RoomFields, type RoomGrowthFields, type RoomGrowthStep } from "../../model.ts";
 import { msgOptions } from "../context.ts";
 import { PATH } from "./build.ts";
-import { isPassage } from "../occupancy.ts";
+import { footprintCells, isPassage } from "../occupancy.ts";
 import { grownPoint, insertStrip } from "../room-growth.ts";
 import { walkable, type WorldDef } from "../world.ts";
 import { timeNow } from "../source.ts";
+import { areaCells, components, gridOf, type Area } from "../../../shared/grid.ts";
 import { isInterior } from "./interior.ts";
 export { grownGround, grownDecor } from "../room-growth.ts";
 
-const POSITIONED = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Plot", "Zone", "Motion", "Animal", "Tree"];
+const POSITIONED = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Footprint", "Zone", "Motion", "Animal", "Tree"];
+/** The cells of the footprints among `entries` (model.ts FootprintFields). */
+const claimed = (entries: Taken[]) => entries.filter((e) => is(e, "Footprint")).flatMap((e) => footprintCells(e.fields as unknown as FootprintFields).map((c) => `${c.x},${c.y}`));
 const is = (e: Taken, type: string) => e.types.includes(type);
 type Rect = { x: number; y: number; w?: number; h?: number };
 const crosses = (r: Rect, s: RoomGrowthStep) => r[s.axis] < s.at && r[s.axis] + (s.axis === "x" ? r.w ?? 1 : r.h ?? 1) > s.at;
@@ -43,39 +47,40 @@ export function freeSide(w: WorldDef, room: RoomFields, exits: Array<{ x: number
 	return s ? s.axis === "x" ? "east" : "south" : null;
 }
 
-function reachable(w: WorldDef, ground: string[], blocked: Set<string>, start: { x: number; y: number }): Set<string> {
-	const seen = new Set<string>(), queue = [start];
-	for (let i = 0; i < queue.length; i++) {
-		const p = queue[i]!, key = `${p.x},${p.y}`;
-		if (seen.has(key) || blocked.has(key) || !walkable(w, ground, p.x, p.y)) continue;
-		seen.add(key);
-		for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) queue.push({ x: p.x + dx!, y: p.y + dy! });
-	}
-	return seen;
-}
-
-/** All previously reachable free cells stay reachable, and the new building land connects to that component. */
-function connected(w: WorldDef, room: RoomFields, s: RoomGrowthStep, entries: Taken[]): boolean {
-	const obstacles = entries.filter((e) => is(e, "Plot") || is(e, "Beacon")).map((e) => e.fields as unknown as Rect);
-	const blocked = new Set(obstacles.map((p) => `${p.x},${p.y}`));
-	const free = (p: { x: number; y: number }) => walkable(w, room.ground, p.x, p.y) && !blocked.has(`${p.x},${p.y}`);
-	let start = room.spawn;
-	if (!start || !free(start)) {
-		start = undefined;
-		for (let y = 0; y < room.ground.length && !start; y++) for (let x = 0; x < room.ground[y]!.length; x++) if (free({ x, y })) { start = { x, y }; break; }
-	}
-	if (!start) return false;
-	const g = { east: 0, south: 0, steps: [s] }, ground = insertStrip(room.ground, s);
-	const after = reachable(w, ground, new Set(obstacles.map((p) => { const q = grownPoint(p, g); return `${q.x},${q.y}`; })), grownPoint(start, g));
-	for (const key of reachable(w, room.ground, blocked, start)) {
-		const [x, y] = key.split(",").map(Number), q = grownPoint({ x: x!, y: y! }, g);
-		if (!after.has(`${q.x},${q.y}`)) return false;
-	}
-	for (let i = 0; i < s.fill.length; i++) if (s.fill[i] === w.growth!.tile || s.fill[i] === PATH) for (let j = 0; j < s.size; j++) {
-		const p = s.axis === "x" ? { x: s.at + j, y: i } : { x: i, y: s.at + j };
-		if (!after.has(`${p.x},${p.y}`)) return false;
-	}
-	return true;
+/** The seams of one room, checked against its free cells (not walkable land, a plot or a fire is not free): a seam is safe
+ *  when every row of the new strip that is building land (grass or path) joins the part of the room its start cell
+ *  (the spawn, else the first free cell) lies in. One labelling of the room's parts serves every seam; a seam then looks
+ *  only at the cells on both sides of it (plan section 3, growth step 1).
+ *
+ *  Why that is all: a strip row takes grass or path where either neighbour has it, else the left neighbour's land, so
+ *  where both cells beside a seam were free the strip between them is walkable, and every way that crossed the seam still
+ *  crosses it. What was reachable stays reachable; only the new land has to join it. tests/growth-seams.test.ts holds
+ *  this against the two searches over the grown room it replaced. */
+export function seamCheck(w: WorldDef, room: RoomFields, entries: Taken[]): (s: RoomGrowthStep) => boolean {
+	const ground = room.ground, width = ground[0]?.length ?? 0, height = ground.length;
+	const blocked = new Set([...entries.filter((e) => is(e, "Beacon")).flatMap((e) => areaCells(e.fields as unknown as Area).map((c) => `${c.x},${c.y}`)), ...claimed(entries)]);
+	const grid = gridOf(width, height, (x, y) => walkable(w, ground, x, y) && !blocked.has(`${x},${y}`));
+	let start = room.spawn && walkable(w, ground, room.spawn.x, room.spawn.y) && !blocked.has(`${room.spawn.x},${room.spawn.y}`) ? room.spawn : undefined;
+	if (!start) { const first = grid.open.indexOf(1); if (first >= 0) start = { x: first % width, y: Math.floor(first / width) }; }
+	if (!start) return () => false;
+	const label = components(grid), home = label[start.y * width + start.x]!;
+	return (s) => {
+		const length = s.axis === "x" ? width : height;
+		const at = (along: number, i: number) => along < 0 || along >= length ? -1 : s.axis === "x" ? label[i * width + along]! : label[along * width + i]!;
+		// the strip's walkable rows in runs; each run joins the parts on both sides of the seam beside it
+		const parent = new Map<number, number>(), find = (l: number): number => { let r = l; while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!; return r; };
+		const runs: Array<{ labels: number[]; land: boolean }> = [];
+		let run: { labels: number[]; land: boolean } | null = null;
+		for (let i = 0; i < s.fill.length; i++) {
+			const tile = s.fill[i]!;
+			if (!w.tiles[tile]?.walk) { run = null; continue; }
+			if (!run) { run = { labels: [], land: false }; runs.push(run); }
+			if (tile === w.growth!.tile || tile === PATH) run.land = true;
+			for (const l of [at(s.at - 1, i), at(s.at, i)]) if (l >= 0) run.labels.push(l);
+		}
+		for (const r of runs) for (const l of r.labels.slice(1)) { const a = find(r.labels[0]!), b = find(l); if (a !== b) parent.set(b, a); }
+		return runs.every((r) => !r.land || r.labels.some((l) => find(l) === find(home)));
+	};
 }
 
 /** Changes only absolute coordinates. Bed plants, room overview slots and carried items keep their local coordinates. */
@@ -90,49 +95,116 @@ function moved(e: Taken, room: string, before: RoomGrowthFields, step: RoomGrowt
 	return f as Taken["fields"];
 }
 
-/** A busy world defers growth; a room and every displaced position change in one transaction under the world lock. */
-export async function growthTick(space: SpaceLike, w: WorldDef, leaseMs: number): Promise<number> {
+/** The rectangles a seam may not cross: what has a rectangle in the room, and a Motion's zone. */
+const rectanglesOf = (roomId: string, entries: Taken[]): Rect[] => entries.filter((x) => x.fields.room === roomId).flatMap((x) => is(x, "Motion") && x.fields.zone ? [x.fields.zone as unknown as Rect] : typeof x.fields.w === "number" && typeof x.fields.h === "number" ? [x.fields as unknown as Rect] : []);
+
+/** What growth decides for a room from its entries (the room's positioned entries and its exits): the step, or null
+ *  (too little land taken, no candidate, none that crosses no rectangle and keeps the room joined). */
+export function growthStep(w: WorldDef, room: RoomFields, entries: Taken[]): RoomGrowthStep | null {
+	const d = w.growth!, exits = entries.filter((x) => is(x, "Exit") && x.fields.location === room.roomId).map(fieldsOf<ExitFields>);
+	const land = new Set<string>();
+	room.ground.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (walkable(w, room.ground, x, y) && row[x] !== PATH && !isPassage(exits, { x, y })) land.add(`${x},${y}`); });
+	const occupied = new Set(claimed(entries).filter((key) => land.has(key)));
+	if (!land.size || occupied.size < land.size * d.fullShare) return null;
+	const rectangles = rectanglesOf(room.roomId, entries);
+	const safe = seamCheck(w, room, entries);
+	return [...candidates(w, room, exits)].find((s) => !rectangles.some((r) => crosses(r, s)) && safe(s)) ?? null;
+}
+
+/** Everything growthStep reads of a room, as one text (plan section 3, growth step 2): the room's lock version (every
+ *  holder counts it up), the Room entry (rewritten whenever its ground or spawn changes), and, as values, what is
+ *  written without the lock and what a test may write by hand: every rectangle, the footprints, the fires and the
+ *  exits. Equal texts give the same decision, so a room that grew no step keeps its text and costs a comparison. */
+export function growthKey(roomEntry: Taken, version: number, entries: Taken[]): string {
+	const roomId = String(roomEntry.fields.roomId), parts: string[] = [];
+	for (const e of entries) {
+		const f = e.fields;
+		if (is(e, "Beacon")) parts.push(`b${f.x},${f.y}`);
+		else if (is(e, "Exit")) parts.push(`e${f.x},${f.y}`);
+		if (f.room === roomId && is(e, "Motion") && f.zone) { const z = f.zone as unknown as Rect; parts.push(`z${z.x},${z.y},${z.w},${z.h}`); }
+		else if (f.room === roomId && typeof f.w === "number" && typeof f.h === "number") parts.push(`${is(e, "Footprint") ? "f" : "r"}${f.x},${f.y},${f.w},${f.h}`);
+	}
+	return `${version} ${roomEntry.id} ${parts.sort().join(" ")}`;
+}
+
+/** What growth reads before it takes a lock: the process's copy of the world (server/space.ts Mirror; `fresh` waits
+ *  until it holds what the space has committed), or the space outside a transaction. */
+export type GrowthView = { readAll(tmpl: Template): Taken[] | Promise<Taken[]>; fresh?(): Promise<void> };
+/** Per space, the key (growthKey) of each room whose last decision was no step. */
+const noStep = new WeakMap<object, Map<string, string>>();
+
+/** How long a growth run waits for the world lock, its turn visible, before it leaves the rest to the next run. */
+export const GROWTH_LOCK_WAIT_MS = 2_000;
+/** The lease of a growth run's turn (GROWTH_TURN): the wait for the lock and the room's change, with room to spare. */
+export const GROWTH_TURN_MS = 5_000;
+
+/** A world busy for longer than GROWTH_LOCK_WAIT_MS with its turn visible defers growth; a room and every displaced position change in one transaction under the world lock.
+ *  A room is decided first on `view`, without a lock (plan section 3, growth step 3): one held by another transaction
+ *  (its lock not visible), one whose decision is kept (growthKey) and one with no step are passed over without taking
+ *  anything. Only a room with a step takes the locks; there its lock's version must still be the one the view showed
+ *  (else it changed since: left to the next run), and the decision is made again on what the transaction reads. */
+export async function growthTick(space: SpaceLike, w: WorldDef, leaseMs: number, view: GrowthView = space): Promise<number> {
 	const d = w.growth;
 	if (!d) return 0;
 	if (!Number.isInteger(d.strip) || d.strip < 1) throw new RangeError("growth.strip must be a positive integer");
+	let kept = noStep.get(space);
+	if (!kept) noStep.set(space, (kept = new Map()));
+	await view.fresh?.();
 	let grew = 0;
-	for (const entry of await space.readAll({ type: "Room" })) {
+	for (const entry of await view.readAll({ type: "Room" })) {
 		if (isInterior(String(entry.fields.roomId))) continue; // a building's inside keeps its walls
-		const txn = (await space.createTransaction(30_000)).id;
+		const roomId = String(entry.fields.roomId);
+		const lock = (await view.readAll(roomLock(roomId)))[0];
+		if (!lock) continue; // held right now
+		const seen = (await Promise.all([...POSITIONED.map((type) => view.readAll({ type, fields: { room: roomId } })), view.readAll({ type: "Exit", fields: { location: roomId } })])).flat();
+		const key = growthKey(entry, lockVersion(lock.fields), seen);
+		if (kept.get(roomId) === key) continue;
+		if (!growthStep(w, fieldsOf<RoomFields>(entry), seen)) { kept.set(roomId, key); continue; }
+		kept.delete(roomId);
+		// the turn first: under steady load the commands that read WORLD_LOCK overlap without a gap, and a take, even one
+		// that waits, was refused in most runs (docs/raster-inventur-2026-11-24.en.md 6.1, runs C and D); with the turn
+		// visible no new command starts, the open ones run out and the take below gets the lock
+		const turn = await space.write({ type: GROWTH_TURN.type, fields: { roomId } }, null, GROWTH_TURN_MS);
 		try {
-			if (!(await space.takeIfExists(WORLD_LOCK, NO_WAIT, { txn }))) { await space.abort(txn); break; }
-			const e = await space.takeIfExists({ id: entry.id }, NO_WAIT, { txn });
-			if (!e) { await space.abort(txn); continue; }
-			const room = fieldsOf<RoomFields>(e);
-			const groups = await Promise.all([
-				...POSITIONED.map((type) => space.readAll({ type, fields: { room: room.roomId } }, { txn })),
-				space.readAll({ type: "Item", fields: { location: room.roomId } }, { txn }),
-				space.readAll({ type: "Exit" }, { txn }),
-			]);
-			const entries = groups.flat(), exits = entries.filter((x) => is(x, "Exit") && x.fields.location === room.roomId).map(fieldsOf<ExitFields>);
-			const land = new Set<string>();
-			room.ground.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (walkable(w, room.ground, x, y) && row[x] !== PATH && !isPassage(exits, { x, y })) land.add(`${x},${y}`); });
-			const occupied = new Set(entries.filter((x) => is(x, "Plot")).map((x) => `${x.fields.x},${x.fields.y}`).filter((key) => land.has(key)));
-			if (!land.size || occupied.size < land.size * d.fullShare) { await space.abort(txn); continue; }
-			const rectangles = entries.filter((x) => x.fields.room === room.roomId).flatMap((x) => is(x, "Motion") && x.fields.zone ? [x.fields.zone as unknown as Rect] : typeof x.fields.w === "number" && typeof x.fields.h === "number" ? [x.fields as unknown as Rect] : []);
-			const step = [...candidates(w, room, exits)].find((s) => !rectangles.some((r) => crosses(r, s)) && connected(w, room, s, entries));
-			if (!step) { await space.abort(txn); continue; }
-			const was = await space.takeIfExists({ type: "RoomGrowth", fields: { roomId: room.roomId } }, NO_WAIT, { txn });
-			const before: RoomGrowthFields = was ? fieldsOf<RoomGrowthFields>(was) : { roomId: room.roomId, east: 0, south: 0 };
-			const after: RoomGrowthFields = { ...before, east: before.east + (step.axis === "x" ? step.size : 0), south: before.south + (step.axis === "y" ? step.size : 0), steps: [...before.steps ?? [], step], baseWidth: before.baseWidth ?? room.ground[0]!.length - before.east, baseHeight: before.baseHeight ?? room.ground.length - before.south };
-			const changes = entries.map((x) => ({ e: x, fields: moved(x, room.roomId, before, step) })).filter((x) => JSON.stringify(x.fields) !== JSON.stringify(x.e.fields));
-			let busy = false;
-			for (const change of changes) if (!(await space.takeIfExists({ id: change.e.id }, NO_WAIT, { txn }))) { busy = true; break; }
-			if (busy) { await space.abort(txn); continue; }
-			for (const { e: old, fields } of changes) await space.write({ type: old.type, types: old.types.slice(1), fields }, txn, FOREVER, (is(old, "Plot") || is(old, "Spot")) ? { unique: ["room", "x", "y"] } : {});
-			await space.write({ type: "RoomGrowth", fields: after as never }, txn, FOREVER);
-			const g = { east: 0, south: 0, steps: [step] };
-			await space.write({ type: e.type, types: e.types.slice(1), fields: { ...e.fields, ground: insertStrip(room.ground, step), ...(room.decor ? { decor: insertStrip(room.decor, step, true) } : {}), ...(room.spawn ? { spawn: grownPoint(room.spawn, g) } : {}) } as never }, txn, FOREVER);
-			await space.write({ type: "Msg", fields: { room: room.roomId, to: "*", kind: "world", text: `${room.name} wächst: Im ${step.axis === "x" ? "Osten" : "Süden"} ist neues Land frei.`, from: "", at: timeNow() } as never }, txn, leaseMs, await msgOptions(space, { to: "*", kind: "world" }));
-			await space.write({ type: WORLD_LOCK.type, fields: { ...WORLD_LOCK.fields } }, txn, FOREVER);
-			await space.commit(txn);
-			grew++;
-		} catch (err) { await space.abort(txn).catch(() => {}); throw err; }
+			const txn = (await space.createTransaction(30_000)).id;
+			try {
+				if (!(await space.takeIfExists(WORLD_LOCK, GROWTH_LOCK_WAIT_MS, { txn }))) { await space.abort(txn); break; }
+				// the island's lock after WORLD_LOCK, then the room's (room-lock.ts): a job that holds only the room's lock (a
+				// jetty moved, a sweep) and no WORLD_LOCK would otherwise write a footprint where the room is shifting
+				const island = entry.fields.island;
+				if (typeof island === "string" && !(await holdIsland(space, txn, island, [], NO_WAIT))) { await space.abort(txn); continue; }
+				if ((await holdRoomVersion(space, txn, roomId, NO_WAIT)) !== lockVersion(lock.fields)) { await space.abort(txn); continue; }
+				const e = await space.takeIfExists({ id: entry.id }, NO_WAIT, { txn });
+				if (!e) { await space.abort(txn); continue; }
+				const room = fieldsOf<RoomFields>(e);
+				const groups = await Promise.all([
+					...POSITIONED.map((type) => space.readAll({ type, fields: { room: room.roomId } }, { txn })),
+					space.readAll({ type: "Item", fields: { location: room.roomId } }, { txn }),
+					space.readAll({ type: "Exit" }, { txn }),
+				]);
+				const entries = groups.flat();
+				const step = growthStep(w, room, entries);
+				if (!step) { await space.abort(txn); continue; }
+				const was = await space.takeIfExists({ type: "RoomGrowth", fields: { roomId: room.roomId } }, NO_WAIT, { txn });
+				const before: RoomGrowthFields = was ? fieldsOf<RoomGrowthFields>(was) : { roomId: room.roomId, east: 0, south: 0 };
+				const after: RoomGrowthFields = { ...before, east: before.east + (step.axis === "x" ? step.size : 0), south: before.south + (step.axis === "y" ? step.size : 0), steps: [...before.steps ?? [], step], baseWidth: before.baseWidth ?? room.ground[0]!.length - before.east, baseHeight: before.baseHeight ?? room.ground.length - before.south };
+				const changes = entries.map((x) => ({ e: x, fields: moved(x, room.roomId, before, step) })).filter((x) => JSON.stringify(x.fields) !== JSON.stringify(x.e.fields));
+				let busy = false;
+				for (const change of changes) if (!(await space.takeIfExists({ id: change.e.id }, NO_WAIT, { txn }))) { busy = true; break; }
+				if (busy) { await space.abort(txn); continue; }
+				for (const { e: old, fields } of changes) await space.write({ type: old.type, types: old.types.slice(1), fields }, txn, FOREVER, is(old, "Spot") ? { unique: ["room", "x", "y"] } : {});
+				await space.write({ type: "RoomGrowth", fields: after as never }, txn, FOREVER);
+				const g = { east: 0, south: 0, steps: [step] };
+				await space.write({ type: e.type, types: e.types.slice(1), fields: { ...e.fields, ground: insertStrip(room.ground, step), ...(room.decor ? { decor: insertStrip(room.decor, step, true) } : {}), ...(room.spawn ? { spawn: grownPoint(room.spawn, g) } : {}) } as never }, txn, FOREVER);
+				await space.write({ type: "Msg", fields: { room: room.roomId, to: "*", kind: "world", text: `${room.name} wächst: Im ${step.axis === "x" ? "Osten" : "Süden"} ist neues Land frei.`, from: "", at: timeNow() } as never }, txn, leaseMs, await msgOptions(space, { to: "*", kind: "world" }));
+				await space.write({ type: WORLD_LOCK.type, fields: { ...WORLD_LOCK.fields } }, txn, FOREVER);
+				await space.commit(txn);
+				grew++;
+			} catch (err) { await space.abort(txn).catch(() => {}); throw err; }
+		} finally { await space.takeIfExists({ id: turn.id }, NO_WAIT).catch(() => {}); } // else it lapses with its lease
 	}
 	return grew;
 }
+
+/** Forgets the decisions growth kept for `space` (tests: the same runs without what was kept). */
+export const forgetGrowth = (space: SpaceLike): void => { noStep.delete(space); };

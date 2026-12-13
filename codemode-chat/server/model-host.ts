@@ -24,6 +24,7 @@ import { announce, awaitWork, connectSpace, keepAlive, readExisting } from "./sp
 import { openDurableContributions } from "./durable-agent.ts";
 import { admitAgentAttempt } from "./run.ts";
 import { packModels } from "./room.ts";
+import { awaitGridFormat } from "./grid-format.ts";
 
 /** What the model process can be asked for; a test module may stand in for the real models. */
 export type ModelApi = { models: () => Promise<string[]>; contribute: typeof llmContribution; critique: typeof llmCritique; propose: typeof llmPropose; vote: typeof llmVote; judge: typeof llmJudge; research: typeof llmResearch; verify: typeof llmVerifier; criteria: typeof llmCriteria; reviewCriteria: typeof llmReviewCriteria };
@@ -93,6 +94,8 @@ export async function spentToday(space: SpaceLike, ip: string): Promise<number> 
 export async function startModelHost(o: { space?: string; parallel?: number } = {}) {
 	const conn = connectSpace(o.space);
 	const space = conn.space;
+	// a Space of another grid scale is refused before any work (grid-format.ts)
+	try { await awaitGridFormat(space); } catch (e) { conn.close(); throw e; }
 	const presence = announce(space, "model");
 	const fakes = await loadFakes();
 	const log = (session: string) => async (e: Record<string, unknown>) => { await space.write({ type: "FakeCall", fields: { session, seq: Date.now() + Math.random(), ...e } as never }, null, 600_000); };
@@ -221,8 +224,9 @@ export async function startModelHost(o: { space?: string; parallel?: number } = 
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const host = await startModelHost();
-	console.log(`[model] answering from ${process.env.CODEMODE_SPACE || "unix:/tmp/codemode-space.sock"}`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 4000).unref(); await host.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[model] answering from ${process.env.CODEMODE_SPACE || "unix:/tmp/codemode-space.sock"}`);
 }

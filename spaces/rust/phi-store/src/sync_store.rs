@@ -149,7 +149,7 @@ pub fn bootstrap_primary_sync(store: &mut SyncStoreFile, journal: &mut SyncJourn
 			chunks.last_mut().expect("one chunk").push(w);
 			size += n;
 		}
-		if now.fract() != 0.0 || !(0.0..=9_007_199_254_740_991.0).contains(&now) { return blocked("invalid validation timestamp"); }
+		if !phi_json::non_negative_safe(now) { return blocked("invalid validation timestamp"); }
 		journal.seal_bootstrap(&chunks, &digest, now)?;
 	} else if first.as_ref().is_none_or(|f| num(f, "version") != 3.0) {
 		return blocked("this journal did not start with a bootstrap");
@@ -234,7 +234,7 @@ pub fn apply_config_transition(store: &mut SyncStoreFile, journal: &mut SyncJour
 	let head = journal.head()?;
 	let value = obj! { "configHash" => hash(&config_of(next)?), "revision" => num(&head, "revision") + 1.0, "batchHash" => hash(&Json::Array(vec![])), "previousHash" => text(&head, "hash") };
 	let mark = own::marker_write(text(next, "spaceId"), &value);
-	if now.fract() != 0.0 || !(0.0..=9_007_199_254_740_991.0).contains(&now) { return blocked("invalid validation timestamp"); }
+	if !phi_json::non_negative_safe(now) { return blocked("invalid validation timestamp"); }
 	assert()?;
 	let sealed = journal.seal_transition(next, reason, &mark, now)?;
 	let rest = (|| -> Result<()> {

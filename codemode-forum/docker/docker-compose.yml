@@ -1,15 +1,15 @@
 # Docker Compose for PHI-SPACES / CODEMODE FORUM: one container per role, all from the one `production` image, talking
 # only through the space over TCP. Taken over from codemode-chat/docker/docker-compose.yml.
 #
-#   profile nano:  space (SQLite in a volume) and the checker          — the host that keeps the state
+#   profile nano:  space (SQLite in a volume), the checker, the sandbox and the pdf worker — the host that keeps the state
 #   profile big:   web, agents, the model process and the sources      — the host that does most of the work
 #   both at once:  the pair on one machine (the local test bed, `npm run docker:local:up`): the same TCP connections
 #                  as between two hosts, host names "nano" and "big" in the system bar
 #   profile test:  the test suite
 #
 # big and nano run only the Rust space server (R-D12): docker-compose.rust.yml lays rust/forum-space over the space
-# container (`docker:rust:up` locally, `docker:nano:rust:up` on nano). The forum has not been deployed to a server yet
-# (docs/gemeinsame-planung-plan-2026-11-22.en.md). The space socket has no TLS and treats every connection as a process of the forum: never publish it on a public
+# container (`docker:rust:up` locally, `docker:nano:rust:up` on nano). On the servers since 2026-11-27
+# (docs/forum-seite-plan-2026-11-26.en.md, section 13; on big with docker-compose.big.yml). The space socket has no TLS and treats every connection as a process of the forum: never publish it on a public
 # interface.
 # Ports: 4100 (web), 4180 (space); the local test bed publishes them as 4110 and 4190.
 #
@@ -20,6 +20,137 @@
 # container besides the model one that opens connections to the outside.
 
 name: phi-spaces-forum
+
+# The settings of the forum every role may see: names only, so a variable passes from the .env (--env-file) when it is
+# set there and stays unset otherwise. Nothing else of the .env reaches a role: the secrets go only where they are
+# needed (FORUM_OIDC_CLIENT_SECRET and FORUM_ADMIN_PASSWORD to web, the model credentials to model).
+x-forum-env: &forum-env
+  CODEMODE_SEARCH_PER_DAY:
+  FORUM_ADMINS:
+  FORUM_AGENT_LEASE_MS:
+  FORUM_AGENT_SLOTS:
+  FORUM_AUTH_FILE:
+  FORUM_AUTH_SEED:
+  FORUM_BACKUP_KEEP:
+  FORUM_BIND:
+  FORUM_CHECK_FRESH_S:
+  FORUM_CHECK_LEASE_MS:
+  FORUM_CHECK_WAIT_S:
+  FORUM_CLAIM_RESULT_S:
+  FORUM_FILES_CA:
+  FORUM_FILES_HOST:
+  FORUM_FILES_KEY:
+  FORUM_FILES_MAX_DEPTH:
+  FORUM_FILES_MAX_FILES:
+  FORUM_FILES_MAX_READ_MB:
+  FORUM_FILES_MAX_TEXT_KB:
+  FORUM_FILES_NET:
+  FORUM_FILES_PAGE:
+  FORUM_FILES_SERVERNAME:
+  FORUM_FILES_SERVICE_ID:
+  FORUM_FILES_SOCKET:
+  FORUM_FILES_TENANT:
+  FORUM_FILES_WAIT_S:
+  FORUM_GIT_CACHE:
+  FORUM_GIT_HOSTS:
+  FORUM_GIT_MAX_MB:
+  FORUM_GIT_TIMEOUT_S:
+  FORUM_GITHUB_APP_SLUG:
+  FORUM_GITHUB_CLIENT_ID:
+  FORUM_GITHUB_DIR:
+  FORUM_GITHUB_WAIT_S:
+  FORUM_GRANT_CACHE_MS:
+  FORUM_HOST_NAME:
+  FORUM_IDLE_WAIT_MS:
+  FORUM_LISTEN:
+  FORUM_LLM:
+  FORUM_LLM_MODULE:
+  FORUM_LLM_PER_DAY:
+  FORUM_LLM_PER_MIN:
+  FORUM_LOGIN:
+  FORUM_LOGIN_LEASE_MS:
+  FORUM_MAX_CLAIM_MIB:
+  FORUM_MAX_DOC_MIB:
+  FORUM_MAX_LOG_KIB:
+  FORUM_MAX_SPACE_MIB:
+  FORUM_BLOB_DIR:
+  FORUM_BLOB_MAX_MIB:
+  FORUM_BLOB_GRACE_H:
+  FORUM_BLOB_SWEEP_MS:
+  FORUM_MCP:
+  FORUM_MCP_CLIENTS:
+  FORUM_MCP_MAX_CAP_USD:
+  FORUM_MCP_OPEN:
+  FORUM_FILES_URL:
+  FORUM_EMBED_ORIGINS:
+  FORUM_MEM:
+  FORUM_MODEL_PARALLEL:
+  FORUM_MODELS:
+  FORUM_MODEL_WAIT_S:
+  FORUM_OIDC_CA:
+  FORUM_OIDC_CLIENT_ID:
+  FORUM_OIDC_ISSUER:
+  FORUM_OWN_AUTH_DIR:
+  FORUM_OWN_PARALLEL:
+  FORUM_OWN_PER_DAY:
+  FORUM_OWN_PER_MIN:
+  FORUM_OWN_RUN_HOURS:
+  FORUM_OWN_RUNS:
+  FORUM_OWN_SPACE_MIB:
+  FORUM_OWN_STORE_MIB:
+  FORUM_PDF_MAX_PAGES:
+  FORUM_PDF_MAX_TEXT_KB:
+  FORUM_PDF_MEMORY_MB:
+  FORUM_PDF_TIMEOUT_S:
+  FORUM_PDF_WAIT_S:
+  FORUM_PDF_WORKER:
+  FORUM_PERSON_WAIT_MAX_S:
+  FORUM_PERSON_WAIT_S:
+  FORUM_PROVIDER_MODULE:
+  FORUM_PROXY_PEERS:
+  FORUM_PUBLIC_ORIGIN:
+  FORUM_PYTHON:
+  FORUM_PYTHON_MS:
+  FORUM_PYTHON_PER_DAY:
+  FORUM_PYTHON_PER_PERSON_DAY:
+  FORUM_PYTHON_PROBE_MS:
+  FORUM_PYTHON_RUN_MS:
+  FORUM_PYTHON_START_MS:
+  FORUM_PYTHON_WAITING:
+  FORUM_PYTHON_WAIT_S:
+  FORUM_PYTHON_WORKER:
+  FORUM_REGISTER:
+  FORUM_REPLY_WAIT_S:
+  FORUM_REPOS:
+  FORUM_REQ_PER_MIN:
+  FORUM_ROLES:
+  FORUM_ROOM_OPEN_S:
+  FORUM_ROOM_SWEEP_MS:
+  FORUM_RUN_BUDGET_TOKENS:
+  FORUM_RUN_BUDGET_USD:
+  FORUM_SANDBOX_LEASE_MS:
+  FORUM_SCRIPT_MEMORY_MB:
+  FORUM_SCRIPT_MS:
+  FORUM_SCRIPT_PARALLEL:
+  FORUM_SCRIPT_PER_ITEM:
+  FORUM_SCRIPT_RESULT_BYTES:
+  FORUM_SCRIPTS_PER_DAY:
+  FORUM_SCRIPT_WAIT_S:
+  FORUM_SEARCH_PER_DAY:
+  FORUM_SOURCE_LEASE_MS:
+  FORUM_SOURCE_PARALLEL:
+  FORUM_SOURCE_WAIT_S:
+  FORUM_SPACE:
+  FORUM_SPACE_CALL_TIMEOUT:
+  FORUM_SPACE_CONNECT_TIMEOUT:
+  FORUM_SPACE_SERVER:
+  FORUM_SQLITE:
+  FORUM_TLS_CERT:
+  FORUM_TLS_KEY:
+  FORUM_TOKENS_PER_IP_DAY:
+  FORUM_TTL_HOURS:
+  FORUM_TURN_WAIT_S:
+  FORUM_USD_PER_IP_DAY:
 
 x-role: &role
   # every role container is built from the same image (built once, the others reuse it)
@@ -37,9 +168,6 @@ x-role: &role
     - no-new-privileges:true
   tmpfs:
     - /tmp
-  env_file:
-    - path: ../.env
-      required: false
   networks:
     - forum
 
@@ -57,13 +185,15 @@ services:
     profiles: [nano]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/space-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_LISTEN: tcp:0.0.0.0:4180
       FORUM_SQLITE: /data/forum-space.sqlite
       FORUM_MEM: ""
       FORUM_SPACE_SERVER: ""
       FORUM_MAX_CLAIM_MIB: "${FORUM_MAX_CLAIM_MIB:-1024}"
-      FORUM_MAX_DOC_MIB: "${FORUM_MAX_DOC_MIB:-1280}"
+      FORUM_MAX_DOC_MIB: "${FORUM_MAX_DOC_MIB:-}"
+      FORUM_MAX_SPACE_MIB: "${FORUM_MAX_SPACE_MIB:-256}"
       FORUM_HOST_NAME: "${NANO_HOST_NAME:-nano}"
     cpus: "${NANO_CPUS:-0}"
     ports:
@@ -83,6 +213,7 @@ services:
     profiles: [nano]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/check-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: tcp:space:4180
       FORUM_HOST_NAME: "${NANO_HOST_NAME:-nano}"
@@ -91,18 +222,147 @@ services:
       space:
         condition: service_healthy
 
+  # the sandbox: takes a PDF's text out for the sources process and runs scripts (server/sandbox-host.ts). It reaches
+  # the Space, so it opens no PDF and runs no script's VM itself: each goes over the socket in forum-pdf to the pdf
+  # worker beside it, which has no network
+  sandbox:
+    <<: *role
+    profiles: [nano]
+    command: ["node", "--no-warnings", "--experimental-strip-types", "server/sandbox-host.ts"]
+    # it needs nothing of the .env
+    env_file: !reset []
+    environment:
+      NODE_ENV: production
+      FORUM_SPACE: tcp:space:4180
+      FORUM_HOST_NAME: "${NANO_HOST_NAME:-nano}"
+      FORUM_PDF_WORKER: /run/pdf/pdf.sock
+      FORUM_PDF_TIMEOUT_S: "${FORUM_PDF_TIMEOUT_S:-30}"
+      # scripts (server/scripts.ts): their VMs run in the pdf worker too; the limits are kept here
+      FORUM_SCRIPT_MS: "${FORUM_SCRIPT_MS:-2000}"
+      FORUM_SCRIPT_MEMORY_MB: "${FORUM_SCRIPT_MEMORY_MB:-32}"
+      FORUM_SCRIPT_RESULT_BYTES: "${FORUM_SCRIPT_RESULT_BYTES:-16384}"
+      FORUM_SCRIPTS_PER_DAY: "${FORUM_SCRIPTS_PER_DAY:-500}"
+      # Python (server/scripts.ts): who may run it is set here alone, the other roles go by what the sandbox announces.
+      # Without the python container (its own profile) nothing is announced, and Python stays off
+      FORUM_PYTHON: "${FORUM_PYTHON:-off}"
+      FORUM_PYTHON_WORKER: /run/python/python.sock
+      FORUM_PYTHON_PER_DAY: "${FORUM_PYTHON_PER_DAY:-200}"
+      FORUM_PYTHON_PER_PERSON_DAY: "${FORUM_PYTHON_PER_PERSON_DAY:-40}"
+    cpus: "${NANO_CPUS:-0}"
+    read_only: true
+    volumes:
+      - forum-pdf:/run/pdf
+      - forum-python:/run/python
+    depends_on:
+      space:
+        condition: service_healthy
+
+  # the pdf worker (server/pdf-worker.ts): the one container that opens a PDF or runs a script's VM. No network, no
+  # Space, no .env, nothing but its socket's directory; it refuses to start where it sees a network interface besides
+  # loopback
+  pdf:
+    image: phi-spaces-forum:prod
+    profiles: [nano]
+    init: true
+    restart: unless-stopped
+    # each job runs as a user of its own without any rights, and everything of it is ended before that user is used
+    # again (server/job-users.ts): for this the worker is the container's root with these three capabilities and no
+    # others. A job can write nowhere. The worker checks all of it at its start and does not run otherwise.
+    user: "0:0"
+    network_mode: none
+    ipc: private
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=0700
+      - /dev/shm:size=1m,mode=0700
+    sysctls:
+      kernel.shmmni: "0"
+      kernel.msgmni: "0"
+      kernel.sem: "0 0 0 0"
+      fs.mqueue.queues_max: "0"
+    # (32 for each job, server/job-users.ts)
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: "${NANO_CPUS:-0}"
+    command: ["node", "--no-warnings", "--experimental-strip-types", "server/pdf-worker.ts"]
+    environment:
+      NODE_ENV: production
+      FORUM_PDF_WORKER: /run/pdf/pdf.sock
+      FORUM_PDF_TIMEOUT_S: "${FORUM_PDF_TIMEOUT_S:-30}"
+      FORUM_PDF_MEMORY_MB: "${FORUM_PDF_MEMORY_MB:-256}"
+      FORUM_SCRIPT_MEMORY_MB: "${FORUM_SCRIPT_MEMORY_MB:-32}"
+    volumes:
+      - forum-pdf:/run/pdf
+
+  # the Python worker (server/python-worker.ts; docs/forum-python-plan-2026-11-30.en.md): it has a profile of
+  # its own, which only its test starts (tests/wall/python.ts); the sandbox uses it when FORUM_PYTHON says so. The settings are the pdf worker's (the reasons are there); its image
+  # holds nothing of the forum but the worker. A program gets out of Pyodide, so this container is the wall: it always
+  # has a limit for its memory and its CPU, and runs one program at a time.
+  python:
+    image: phi-spaces-forum:python
+    profiles: [python]
+    init: true
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    ipc: private
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=0700
+      - /dev/shm:size=1m,mode=0700
+    sysctls:
+      kernel.shmmni: "0"
+      kernel.msgmni: "0"
+      kernel.sem: "0 0 0 0"
+      fs.mqueue.queues_max: "0"
+    pids_limit: 96
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: "1"
+    environment:
+      FORUM_PYTHON_WORKER: /run/python/python.sock
+      FORUM_PYTHON_START_MS: "${FORUM_PYTHON_START_MS:-15000}"
+      FORUM_PYTHON_MS: "${FORUM_PYTHON_MS:-5000}"
+      FORUM_PYTHON_RUN_MS: "${FORUM_PYTHON_RUN_MS:-60000}"
+    volumes:
+      - forum-python:/run/python
+
   # ---- big: web, agents, the model process, the sources ----
   web:
     <<: *big
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/index.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
       FORUM_BIND: 0.0.0.0
       PORT: "4100"
       FORUM_ADMIN_PASSWORD: "${FORUM_ADMIN_PASSWORD:-}"
+      FORUM_OIDC_CLIENT_SECRET:
+      FORUM_MCP_SECRET:
+      FORUM_MAX_SPACE_MIB: "${FORUM_MAX_SPACE_MIB:-256}"
+      # the tasks' pictures outside the space (server/blobs.ts), shared with the model process
+      FORUM_BLOB_DIR: /blobs
+    volumes:
+      - forum-blobs:/blobs
     ports:
       # loopback by default, for a reverse proxy in front
       - "${HOST_BIND:-127.0.0.1}:${PORT:-4100}:4100"
@@ -118,6 +378,7 @@ services:
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/agent-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
@@ -126,19 +387,37 @@ services:
     <<: *big
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/model-host.ts"]
+    # the one role with the whole .env: the model credentials have no fixed names (pi-ai). The secrets of the web
+    # process and of the sources process are emptied here
+    env_file:
+      - path: ../.env
+        required: false
     environment:
+      FORUM_ADMIN_PASSWORD: ""
+      FORUM_OIDC_CLIENT_SECRET: ""
+      FORUM_MCP_SECRET: ""
+      FORUM_GITHUB_CLIENT_SECRET: ""
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
+      FORUM_MAX_SPACE_MIB: "${FORUM_MAX_SPACE_MIB:-256}"
+      # the credentials of the page's logins, in a volume of their own (server/llm.ts); filled once from the pi CLI login
+      # below while the file does not exist
+      FORUM_AUTH_FILE: /auth/credentials.json
+      # the tasks' pictures, which the calls attach (server/blobs.ts); written by the web process
+      FORUM_BLOB_DIR: /blobs
     volumes:
       # the only process with model credentials: the host's pi CLI login (or API keys in .env); PI_AUTH_DIR= skips it
       - "${PI_AUTH_DIR:-${HOME}/.pi/agent}:/home/node/.pi/agent:ro"
+      - forum-auth:/auth
+      - forum-blobs:/blobs
 
   sources:
     <<: *big
     profiles: [big]
     command: ["node", "--no-warnings", "--experimental-strip-types", "server/source-host.ts"]
     environment:
+      <<: *forum-env
       NODE_ENV: production
       FORUM_SPACE: "${FORUM_DOCKER_SPACE:-tcp:space:4180}"
       FORUM_HOST_NAME: "${BIG_HOST_NAME:-big}"
@@ -146,15 +425,34 @@ services:
       FORUM_REPOS: "${FORUM_DOCKER_REPOS:-}"
       # remote repositories (server/remote.ts): the hosts they may be fetched from (none: off), fetched into /cache
       FORUM_GIT_HOSTS: "${FORUM_GIT_HOSTS:-}"
+      # spaces-files: its agent socket as this container sees it (server/files.ts), or, on the servers, its listener for
+      # agent hosts over TLS (server/files-net.ts; phase 12 of docs/forum-seite-plan-2026-11-26.en.md): the host key
+      # and the certificate it trusts in the volume forum-files-key; enroll once with
+      # `docker compose … exec sources node --no-warnings --experimental-strip-types server/files-net.ts enroll <token>`.
+      # Both empty: no workspaces
+      FORUM_FILES_SOCKET: "${FORUM_DOCKER_FILES_SOCKET:-}"
+      FORUM_FILES_NET: "${FORUM_FILES_NET:-}"
+      FORUM_FILES_KEY: /keys/host.key
+      FORUM_FILES_CA: /keys/files-ca.pem
+      FORUM_FILES_SERVERNAME: "${FORUM_FILES_SERVERNAME:-}"
+      FORUM_FILES_TENANT: "${FORUM_FILES_TENANT:-}"
+      FORUM_FILES_HOST: "${FORUM_FILES_HOST:-}"
+      FORUM_FILES_PAGE: "${FORUM_FILES_PAGE:-}"
       FORUM_GIT_MAX_MB: "${FORUM_GIT_MAX_MB:-200}"
       FORUM_GIT_TIMEOUT_S: "${FORUM_GIT_TIMEOUT_S:-60}"
       FORUM_GIT_CACHE: /cache
+      # persons' private repositories (server/github-host.ts): the GitHub App, its secret here alone (unset: off), and
+      # the persons' tokens in a volume of their own
+      FORUM_GITHUB_CLIENT_SECRET:
+      FORUM_GITHUB_DIR: /github
     # the only container that sees repositories, and it cannot write them: its file system is read-only but for the
     # cache of fetched remote repositories (bare, never checked out) and /tmp
     read_only: true
     volumes:
       - "${FORUM_REPOS_DIR:-./no-repos}:/repos:ro"
       - forum-git-cache:/cache
+      - forum-files-key:/keys
+      - forum-github:/github
 
   # ---- tests in Docker ----
   codemode-forum-test:
@@ -183,3 +481,10 @@ networks:
 volumes:
   forum-space-data: {}
   forum-git-cache: {}
+  forum-auth: {}
+  forum-pdf: {}
+  forum-python: {}
+  forum-files-key: {}
+  forum-github: {}
+  # the tasks' pictures (web and model, both on big; FORUM_BLOB_DIR)
+  forum-blobs: {}

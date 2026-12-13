@@ -3,10 +3,10 @@
 // stump, a charcoal kiln). Same style as there: primitives merged into one coloured geometry per kind, shared. A thing
 // without a model here keeps the one it had (a hut, the scaffold), so a new plan or scenery piece is drawn from the start.
 // Everything here is visual only (docs/architektur.en.md, "3D-Ansicht").
-import { BARK, cached, hut, merge, rand, STONE, STONE_DARK, THATCH, WOOD, WOOD_DARK, type Geo, type Part, type T, type V3 } from "./props3d.ts";
+import { BARK, cached, GLOW, hut, LAMP, merge, rand, STONE, STONE_DARK, THATCH, WOOD, WOOD_DARK, type Geo, type Part, type T, type V3 } from "./props3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 
-const SLATE = 0x5a5f70, BRICK = 0xa5503a, COPPER = 0xb87333, PLASTER = 0xd9cfb5, LAMP = 0xf2c46a, GLOW = 0xff8a2a, IRON = 0x3a3d44, SACK = 0xd8c9a0;
+const SLATE = 0x5a5f70, BRICK = 0xa5503a, COPPER = 0xb87333, PLASTER = 0xd9cfb5, IRON = 0x3a3d44, SACK = 0xd8c9a0;
 
 const b = (t: T, w: number, h: number, d: number, c: number, x: number, y: number, z: number, r?: V3): Part => ({ g: new t.BoxGeometry(w, h, d), c, p: [x, y, z], ...(r ? { r } : {}) });
 /** A cylinder (or a cone frustum) standing on `y`: `r0` at its foot, `r1` at its top. */
@@ -436,7 +436,7 @@ function station(t: T, w: number, d: number): Geo {
 			{ g: new t.BoxGeometry(hw, wh, hd), c: BRICK, p: [0, 0.12 + wh / 2, hz] },
 			{ g: new t.BoxGeometry(hw + 0.04, 0.05, hd + 0.04), c: STONE_DARK, p: [0, 0.12 + wh * 0.62, hz] },
 			{ g: new t.BoxGeometry(0.34, 0.52, 0.04), c: 0x3a2a18, p: [0, 0.12 + 0.26, hz + hd / 2 + 0.015] },
-			...[-1, 1].map((sx) => ({ g: new t.BoxGeometry(0.26, 0.24, 0.04), c: 0xf2c46a, p: [sx * hw * 0.3, 0.12 + 0.46, hz + hd / 2 + 0.015] as V3 })),
+			...[-1, 1].map((sx) => ({ g: new t.BoxGeometry(0.26, 0.24, 0.04), c: LAMP, p: [sx * hw * 0.3, 0.12 + 0.46, hz + hd / 2 + 0.015] as V3 })),
 			// the clock over the door
 			{ g: new t.CylinderGeometry(0.11, 0.11, 0.04, 12), c: 0xf4f0e2, p: [0, top - 0.12, hz + hd / 2 + 0.03], r: [Math.PI / 2, 0, 0] },
 			{ g: new t.BoxGeometry(0.015, 0.08, 0.01), c: 0x222222, p: [0, top - 0.09, hz + hd / 2 + 0.055] },

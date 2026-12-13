@@ -7,6 +7,7 @@ import tls from "node:tls";
 import { createHash } from "node:crypto";
 import { closeSync, openSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { privateFile } from "./keys.ts";
+import { bareIp } from "./socket.ts";
 import { atomicJsonFile } from "./json-file.ts";
 import type { RegisterTlsClient, RegisterTlsIdentity } from "./tls-register.ts";
 import type { FenceProof, FencingAdapter } from "./replica-control.ts";
@@ -172,7 +173,7 @@ export async function serveFencing(adapter: FencingAdapter, o: RegisterTlsIdenti
 		});
 	});
 	server.on("tlsClientError", () => {});
-	if (o.allowAddresses) { const allow = new Set(o.allowAddresses); server.prependListener("connection", s => { if (!allow.has(String(s.remoteAddress).replace(/^::ffff:/, ""))) s.destroy(); }); }
+	if (o.allowAddresses) { const allow = new Set(o.allowAddresses); server.prependListener("connection", s => { if (!allow.has(bareIp(String(s.remoteAddress)))) s.destroy(); }); }
 	await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(o.port, o.host, () => { server.removeListener("error", reject); resolve(); }); });
 	return { address: () => server.address(), close: async () => { for (const s of open) s.destroy(); await new Promise<void>((res, rej) => server.close(e => e ? rej(e) : res())); } };
 }

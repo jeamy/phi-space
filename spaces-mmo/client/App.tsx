@@ -9,6 +9,8 @@ import { AdminPanel } from "./AdminPanel.tsx";
 import { useTheme } from "./lib/theme.ts";
 import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, ServerFrame, TradeView } from "../shared/frames.ts";
 import { Atlas } from "./Atlas.tsx";
+import { VoyageView3D } from "./VoyageView3D.tsx";
+import { abeam, chartOf, shipOn } from "./voyage.ts";
 import { HelpPanel } from "./HelpPanel.tsx";
 import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
@@ -20,11 +22,12 @@ import { byArrival, loadArrivals, noteArrivals, saveArrivals, type Arrivals } fr
 import { travelText, TRAVEL_GIVE_UP_MS, TRAVEL_NOTE_MS } from "./travel.ts";
 import { ROW_OUT_MS } from "./rowing3d.ts";
 import { sailPlan, type SailMode } from "./sailing3d.ts";
-import type { ChatState } from "../shared/frames.ts";
+import { PROTOCOL, type ChatState } from "../shared/frames.ts";
 import { addMsg, fromLog, keyOf, openTalk, readTalk, type Talks } from "./chat.ts";
 import { ChatOverview, TalkView } from "./ChatPanel.tsx";
 import { forgetDeviceKeys, useChat } from "./useChat.ts";
-import { MAX_AHEAD, nextStep, screenToGrid, WALK_MS, Walker } from "./walk.ts";
+import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from "./walk.ts";
+import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
 import { cellAbout, cellEntries, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
 import { hintsFor, type Hint } from "./hints.ts";
 import { canFullscreen, enterFullscreen, homeSteps, isShort, isTouch, useKeyboardInset, useLandscapeFullscreen, usePageHeld } from "./useShell.ts";
@@ -36,6 +39,7 @@ import { language, setLanguage, watchPage } from "./i18n/index.ts";
 import { formatWorldTime, seasonIndex, SEASONS, shownDecayMs, shownWorldMs, type WorldTimeView } from "../shared/worldtime.ts";
 import { berth, lane, nextStop, SHIP_LENGTH, shipPlace } from "../shared/liner.ts";
 import { railLinks, trackCells, trainIn } from "../shared/rail.ts";
+import { blocksSteps } from "../shared/footprints.ts";
 import { chestOrder, fmtLoad } from "../shared/load-format.ts";
 
 /** How long a "gone" waits for the "char" that follows it when a character is only being moved (see the handler). */
@@ -43,6 +47,7 @@ const GONE_GRACE_MS = 2500;
 import { MapRenderer, type MapMode } from "./MapRenderer.tsx";
 import { TouchPad } from "./TouchPad.tsx";
 import { readMapMode, resetStartView } from "./viewPreferences.ts";
+import { REACH_POINT, FEED_FIRE, PASSAGE, SITE_REACH, STEP_LENGTH, TARGET_RINGS, useGridScale } from "../shared/rules.ts";
 
 /** A thing picked up shows in the pack at once; without word from the server for this long it lies there again. */
 const PICKUP_MS = 3_000;
@@ -441,9 +446,10 @@ function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild
 	const send = (line: string) => (part === "mine" && !line.startsWith("look ") ? sendLine(line, true, false) : sendLine(line));
 	const all = [...objs.values()].filter((o) => o.kind === "item");
 	const carried = all.filter((o) => o.location === me);
-	const close = (o: ObjView) => !!self && o.location === room && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= 1;
+	const close = (o: ObjView) => !!self && o.location === room && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= REACH_POINT;
 	const near = all.filter(close);
-	const fire = [...objs.values()].find((o) => o.kind === "beacon" && close(o));
+	// a fire is fed from beside its area (server: default.ts put)
+	const fire = [...objs.values()].find((o) => o.kind === "beacon" && !!self && o.location === room && distToArea(self, o) <= FEED_FIRE);
 	const fuel = fuelIn(objs, me);
 	// the burn time left counts down while a fire is near
 	const [, tick] = useState(0);
@@ -592,7 +598,7 @@ function SiteOrders({ objs, self, room, me, send, walk }: { objs: Map<string, Ob
 	return (
 		<div className="things orders">
 			{shown.map((s) => {
-				const near = !!self && Math.max(Math.max(s.x - self.x, 0, self.x - (s.x + (s.w ?? 1) - 1)), Math.max(s.y - self.y, 0, self.y - (s.y + (s.h ?? 1) - 1))) <= 2;
+				const near = !!self && Math.max(Math.max(s.x - self.x, 0, self.x - (s.x + (s.w ?? 1) - 1)), Math.max(s.y - self.y, 0, self.y - (s.y + (s.h ?? 1) - 1))) <= SITE_REACH;
 				const mine = s.ownerId === me, orders = s.orders ?? [];
 				const open = (s.missing ?? "").split(",").map((p) => /^(\d+)\s+(.+)$/.exec(p.trim())).filter((m) => !!m).map((m) => ({ n: m![1]!, name: m![2]! })).filter((m) => !orders.some((o) => o.name === m.name));
 				return (
@@ -703,7 +709,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const tapFrom = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
 	const [atlasPage, setAtlasPage] = useState(false);
 	const [helpArticle, setHelpArticle] = useState<string | null>(null);
-	const [pad, setPadState] = useState<"off" | "left" | "right">(() => { try { const v = localStorage.getItem("mmo.pad"); return v === "off" || v === "left" || v === "right" ? v : isTouch() ? "right" : "off"; } catch { return "right"; } });
+	const [pad, setPadState] = useState<"off" | "left" | "right">(() => { try { const v = localStorage.getItem("mmo.pad"); return v === "off" || v === "left" || v === "right" ? v : "off"; } catch { return "off"; } });
 	const setPad = (v: "off" | "left" | "right") => { setPadState(v); try { localStorage.setItem("mmo.pad", v); } catch { /* private window */ } };
 	const [toast, setToast] = useState<{ key: string; from: string } | null>(null);
 	useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t); }, [toast]);
@@ -808,12 +814,16 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		let dead = false, retry = 0, timer: ReturnType<typeof setTimeout> | undefined, greeted = false;
 		const goneTimers = new Map<string, ReturnType<typeof setTimeout>>();
 		const connect = () => {
-			const s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+			const s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + `/ws?v=${PROTOCOL}`);
 			ws.current = s;
 			s.onopen = () => setLive(true);
 			s.onmessage = (e) => {
 				const f = JSON.parse(String(e.data)) as ServerFrame;
+				// the gateway speaks another protocol than this page (a newer build): load anew, and do not connect again before
+				if (f.t === "reload") { dead = true; setStale(true); setTimeout(() => location.reload(), 1500); return; }
 				if (f.t === "hello") {
+					// the rules counted in cells follow the world's grid (shared/rules.ts); a hello of an older gateway has none
+					useGridScale(f.gridScale ?? 1);
 					// the server runs a newer build than this page: reload, so the page understands what it is sent
 					if (pageBuild && f.build && f.build !== pageBuild) { setStale(true); setTimeout(() => location.reload(), 1500); return; }
 					stopWalk.current(); endTravel(); retry = 0; setHello(f); setWind(f.wind); setWorldTime(f.worldTime ? { v: f.worldTime, at: Date.now() } : null);
@@ -922,13 +932,22 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		// walkable and nobody standing there (the server checks again and answers either way); at a door (an exit's cell or
 		// one next to it) others do not block: one walks through them, as the server lets one (engine/occupancy.ts)
 		const exits = [...objs.values()].filter((o) => o.kind === "exit" && o.location === hello.room.roomId);
-		const passage = (c: { x: number; y: number }) => exits.some((e) => Math.max(Math.abs(e.x - c.x), Math.abs(e.y - c.y)) <= 1);
-		const taken = new Set([...[...chars.values()].filter((c) => c.charId !== meRef.current && !passage(c)), ...[...objs.values()].filter((o) => o.kind === "beacon" && o.location === hello.room.roomId)].map((c) => `${c.x},${c.y}`));
+		const passage = (c: { x: number; y: number }) => exits.some((e) => distToArea(c, e) <= PASSAGE);
+		const grid = walkGrid(hello.world.tiles, hello.room.ground), take = (x: number, y: number) => { const i = indexOf(grid, { x, y }); if (i >= 0) grid.open[i] = 0; };
+		for (const c of chars.values()) if (c.charId !== meRef.current && !passage(c)) take(c.x, c.y);
+		// a fire covers its area (at scale 2 two by two cells; server: occupancy.ts blockedIn)
+		for (const o of objs.values()) if (o.kind === "beacon" && o.location === hello.room.roomId) for (const c of areaCells(o)) take(c.x, c.y);
 		// sites and buildings cover their cells: nobody walks into them (server: occupancy.ts blockedIn)
-		for (const o of objs.values()) if ((o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree" || (o.kind === "scenery" && !o.through)) && !(from && (o.kind === "bed" || o.kind === "field") && from.x >= o.x && from.y >= o.y && from.x < o.x + (o.w ?? 1) && from.y < o.y + (o.h ?? 1)) && o.location === hello.room.roomId) for (let dy = 0; dy < (o.h ?? 1); dy++) for (let dx = 0; dx < (o.w ?? 1); dx++) taken.add(`${o.x + dx},${o.y + dy}`);
-		return (x: number, y: number) => !!hello.world.tiles[hello.room.ground[y]?.[x] ?? ""]?.walk && !taken.has(`${x},${y}`);
+		for (const o of objs.values()) if (blocksSteps(o) && !(from && (o.kind === "bed" || o.kind === "field") && from.x >= o.x && from.y >= o.y && from.x < o.x + (o.w ?? 1) && from.y < o.y + (o.h ?? 1)) && o.location === hello.room.roomId) for (let dy = 0; dy < (o.h ?? 1); dy++) for (let dx = 0; dx < (o.w ?? 1); dx++) take(o.x + dx, o.y + dy);
+		// a cell the server just refused a step onto (walk.ts refusedCells): something stands there the page does not know
+		// of; the way goes round it instead of against it
+		for (const c of walker.current.refusedCells(Date.now())) take(c.x, c.y);
+		// the room as one grid (shared/grid.ts): a search looks each cell up by its index
+		return (x: number, y: number) => { const i = indexOf(grid, { x, y }); return i >= 0 && grid.open[i] === 1; };
 	}, []);
-	const step = useCallback((d: [number, number] | { x: number; y: number }) => {
+	// a move of up to STEP_LENGTH cells on one axis (two at scale 2), as far as its cells are free; `extend`: a held key's
+	// single step, taken as far as STEP_LENGTH allows
+	const step = useCallback((d: [number, number] | { x: number; y: number }, extend = false) => {
 		const from = walker.current.shown;
 		if (!from || !seen.current.hello) return;
 		const s = ws.current;
@@ -942,7 +961,14 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			const horizontal = Math.abs(d.x - from.x) >= Math.abs(d.y - from.y);
 			moves = (horizontal ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]] as Array<[number, number]>).filter(([a, b]) => a || b) as Array<[number, number]>;
 		}
-		const go = moves.find(([a, b]) => free(from.x + a, from.y + b));
+		// each cell of the move must be free; it ends before the first that is not
+		const reach = ([a, b]: [number, number]): [number, number] | null => {
+			const n = extend ? STEP_LENGTH : Math.min(STEP_LENGTH, Math.abs(a) + Math.abs(b)), u = [Math.sign(a), Math.sign(b)] as const;
+			let k = 0;
+			while (k < n && free(from.x + u[0] * (k + 1), from.y + u[1] * (k + 1))) k++;
+			return k ? [u[0] * k, u[1] * k] : null;
+		};
+		const go = moves.map(reach).find((m) => m !== null);
 		if (!go) return;
 		const st = walker.current.step(go[0], go[1], Date.now());
 		if (!st) return;
@@ -950,8 +976,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		showOwn(walker.current.shown);
 	}, [showOwn, freeCells]);
 
-	// a tap on a touch screen walks the whole way: steps like a held key's, so the figure is seen walking and a new tap or the
-	// cross ends it at once. (`move` would set it down at the end in one go.) The way is searched anew at every step.
+	// a click or a tap walks the whole way: steps like a held key's, so the figure is seen walking and a new click or tap, an
+	// arrow key or the cross ends it at once. (`move` would set it down at the end in one go.) The way is searched anew at every step.
 	const [walkGoal, setWalkGoal] = useState<{ x: number; y: number } | null>(null);
 	const walkTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 	stopWalk.current = () => { if (walkTimer.current) clearInterval(walkTimer.current); walkTimer.current = null; setWalkGoal(null); };
@@ -959,19 +985,25 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		stopWalk.current();
 		const start = walker.current.shown;
 		if (!start) return;
-		// on something that stands there one cannot stand: the nearest cell a way leads to, the one beside it
-		const free = freeCells(), cells: Array<{ x: number; y: number }> = [goal];
-		for (let r = 1; r <= 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) cells.push({ x: goal.x + dx, y: goal.y + dy });
+		// on something that stands there one cannot stand: the nearest cell a way leads to, the one beside it (one search
+		// from the figure answers all of them, walk.ts chooseTarget)
+		const ground = seen.current.hello?.room.ground ?? [];
 		const here = (c: { x: number; y: number }) => c.x === start.x && c.y === start.y;
-		const end = free(goal.x, goal.y) ? goal : cells.find((c) => (free(c.x, c.y) || here(c)) && (here(c) || nextStep(free, start, c)));
-		const way = () => { const from = walker.current.shown; return from && end ? nextStep(freeCells(), from, end) : null; };
+		const end = chooseTarget(freeCells(), start, goal, Math.max(0, ...ground.map((row) => row.length)), ground.length, TARGET_RINGS) ?? undefined;
+		// the way as moves of up to STEP_LENGTH cells that keep their direction while it stays on a shortest way
+		const w = Math.max(0, ...ground.map((row) => row.length)), h = ground.length;
+		let last: [number, number] | null = null;
+		const way = () => { const from = walker.current.shown; return from && end ? nextMove(freeCells(), from, end, w, h, STEP_LENGTH, last) : null; };
 		if (end && here(end)) return;
 		if (!way()) { if (!here(goal)) append({ kind: "error", text: "Dorthin führt kein Weg.", from: "", at: Date.now() }); return; }
 		setWalkGoal(end!);
 		const tick = () => {
+			// the goal itself refused (something stands on it the page did not know of): the walk ends beside it
+			if (end && walker.current.refusedCells(Date.now()).some((c) => c.x === end.x && c.y === end.y)) return stopWalk.current();
 			const go = way();
 			if (!go) return stopWalk.current();
 			if (walker.current.ahead >= MAX_AHEAD) return; // the answers come first
+			last = go;
 			step(go);
 		};
 		tick();
@@ -993,9 +1025,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const onTurn = useCallback((a: number) => { viewAngle.current = a; }, []);
 	const onGrid = useCallback((d: [number, number]): [number, number] => (modeRef.current === "3d" && viewAngle.current !== null ? screenToGrid(d, viewAngle.current) : d), []);
 	const hold = useCallback((d: [number, number]) => {
+		stopWalk.current(); // a key (or the pad) takes over from a clicked or tapped way
 		held.current = [...held.current.filter(([a, b]) => a !== d[0] || b !== d[1]), d];
-		step(onGrid(d));
-		holdTimer.current ??= setInterval(() => { const last = held.current.at(-1); if (last) step(onGrid(last)); }, WALK_MS);
+		step(onGrid(d), true);
+		holdTimer.current ??= setInterval(() => { const last = held.current.at(-1); if (last) step(onGrid(last), true); }, WALK_MS);
 	}, [step, onGrid]);
 	const release = useCallback((d?: [number, number]) => {
 		held.current = d ? held.current.filter(([a, b]) => a !== d[0] || b !== d[1]) : [];
@@ -1029,10 +1062,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		const self = chars.get(me);
 		if (!self || !hello) return;
 		const d = (o: ObjView) => Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y));
-		const near = [...objs.values()].filter((o) => o.location === hello.room.roomId && d(o) <= 1);
+		const near = [...objs.values()].filter((o) => o.location === hello.room.roomId && d(o) <= REACH_POINT);
 		const item = near.filter((o) => o.kind === "item").sort((a, b) => d(a) - d(b))[0];
 		if (item) return pickUp(item);
-		const fire = near.find((o) => o.kind === "beacon");
+		const fire = [...objs.values()].find((o) => o.kind === "beacon" && o.location === hello.room.roomId && distToArea(self, o) <= FEED_FIRE);
 		const fuel = fuelIn(objs, me);
 		if (fire && fuel) return send(`put ${fuel.name} in ${fire.name}`);
 		append({ kind: "error", text: "Hier liegt nichts zum Aufheben.", from: "", at: Date.now() });
@@ -1044,19 +1077,20 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		send(`versetze ${o.id} ${o.x + m.dx} ${o.y + m.dy}`);
 	}, [objs, send]);
 
-	// a double click (or double tap) on a thing on the map: walk there (the first click already does) and pick it up as
-	// Space does, once the figure stands next to it
+	// a click on the map walks the whole way there, as a tap does on a phone (walkTo: step by step, a new click changes the
+	// goal, an arrow key ends it); a double click on a thing lying there walks to it and picks it up as Space does, once
+	// the figure stands next to it
 	const fetching = useRef<{ id: string; until: number } | null>(null);
 	const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
 	const onCell = useCallback((x: number, y: number) => {
 		const now = Date.now(), prev = lastTap.current;
 		lastTap.current = { x, y, at: now };
-		step({ x, y });
+		walkTo({ x, y });
 		if (!prev || prev.x !== x || prev.y !== y || now - prev.at > DOUBLE_MS || !hello) return;
 		lastTap.current = null;
 		const item = [...objs.values()].find((o) => o.kind === "item" && o.location === hello.room.roomId && o.x === x && o.y === y);
 		if (item) fetching.current = { id: item.id, until: now + FETCH_MS };
-	}, [step, objs, hello]);
+	}, [walkTo, objs, hello]);
 	// the large ship lies in this bay by the timetable (the world time the page shows): a thing on the water, for the eye
 	const liner = hello?.world.liner, stopAt = liner && hello ? liner.stops.findIndex((x) => x.room === hello.room.roomId) : -1, bay = stopAt >= 0;
 	const berthAt = useMemo(() => (bay && hello?.room.spawn ? berth(hello.room.ground, hello.room.spawn) : null), [bay, hello?.room]);
@@ -1074,6 +1108,17 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const said = useMemo(() => log.filter((l): l is MsgView => l.kind === "say" && !!l.from).slice(-8).map((l) => ({ from: l.from, text: l.text, at: l.at })), [log]);
 	const mapChars = useMemo(() => (aboard ? new Map([...chars].filter(([id]) => id !== me)) : chars), [chars, me, aboard]);
 	useEffect(() => { if (!aboard) return; const id = setInterval(() => setShipTick((n) => n + 1), 5000); return () => clearInterval(id); }, [aboard]);
+	// aboard: the chart of the voyage (voyage.ts) for the view from the rail and the island beside the ship, and what one
+	// can do there with what one carries (docs/schiff-plan-2026-12-07.en.md step 1)
+	const voyageChart = useMemo(() => (aboard && atlas && liner ? chartOf(atlas, liner) : null), [!!aboard, atlas, liner]);
+	const besideShip = (() => {
+		if (!voyageChart || !atlas || !liner || !worldTime) return null;
+		const on = shipOn(voyageChart, liner, shownWorldMs(worldTime.v, worldTime.at, Date.now()));
+		return on ? abeam(atlas, voyageChart, on) : null;
+	})();
+	const aboardCarries = aboard ? [...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name) : [];
+	const aboardFood = aboardCarries.find((n) => hello?.world.uses.foods?.[n] !== undefined) ?? null;
+	const aboardNet = aboardCarries.includes("Netz");
 	// the island railway's tracks through this room (engine/rail.ts): from the stations of the region and this room's exits,
 	// first in the map so everything stands on them; they block nothing
 	const railPlan = hello?.world.rail?.plan, stations = atlasState?.stops.stations.join(",") ?? "";
@@ -1085,7 +1130,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		const station = here.find((o) => o.kind === "building" && o.plan === railPlan);
 		if (!exits.length || (!station && exits.length < 2)) return null;
 		const blocked = new Set<string>();
-		for (const o of here) if (["building", "site", "ruin", "bed", "field", "tree"].includes(o.kind) || (o.kind === "scenery" && !o.through)) for (let y = o.y; y < o.y + (o.h ?? 1); y++) for (let x = o.x; x < o.x + (o.w ?? 1); x++) blocked.add(`${x},${y}`);
+		for (const o of here) if (blocksSteps(o)) for (let y = o.y; y < o.y + (o.h ?? 1); y++) for (let x = o.x; x < o.x + (o.w ?? 1); x++) blocked.add(`${x},${y}`);
 		const runs = trackCells(hello.room.ground, station ? { x: station.x, y: station.y, w: station.w ?? 1, h: station.h ?? 1 } : null, exits, blocked);
 		return runs.length ? ({ id: "track", kind: "track", name: "Gleis", location: room, x: -1, y: -1, through: true, runs, fromStation: !!station } as ObjView) : null; // off the grid: no menu, no "Was ist das?" lands on it
 	}, [hello, atlas, railPlan, stations, objs]);
@@ -1134,8 +1179,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		const item = [...objs.values()].find((o) => o.kind === "item" && o.location === room && o.x === at.x && o.y === at.y);
 		if (item) { fetching.current = { id: item.id, until: Date.now() + FETCH_MS }; walkTo(at); return; }
 		// a fire out of reach: to it, "Hier möglich" then offers to feed it
-		const fire = [...objs.values()].find((o) => o.kind === "beacon" && o.location === room && o.x === at.x && o.y === at.y), own = chars.get(me);
-		if (fire && own && Math.max(Math.abs(fire.x - own.x), Math.abs(fire.y - own.y)) > 1) { walkTo(at); return; }
+		const fire = [...objs.values()].find((o) => o.kind === "beacon" && o.location === room && inArea(o, at)), own = chars.get(me);
+		if (fire && own && distToArea(own, fire) > FEED_FIRE) { walkTo(at); return; }
 		if (hit) { stopWalk.current(); setMenu({ x: at.x, y: at.y, left: lastPress.current.x, top: lastPress.current.y }); return; }
 		walkTo({ x, y });
 	}, [hello, chars, objs, shownObjs, me, onCell, walkTo]);
@@ -1144,7 +1189,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		if (!f || !self || !hello) return;
 		const o = objs.get(f.id);
 		if (!o || o.location !== hello.room.roomId || Date.now() > f.until) { fetching.current = null; return; }
-		if (Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= 1) { fetching.current = null; stopWalk.current(); pickUp(o); }
+		if (Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= REACH_POINT) { fetching.current = null; stopWalk.current(); pickUp(o); }
 	}, [chars, objs, me, hello, pickUp]);
 
 	// an arrow key in the command line goes back to the map and walks: up and down always, left and right while the line is
@@ -1277,16 +1322,36 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{editing && <div className="aboard edit-bar" role="status"><span>{shifting ? `${movingObj?.name ?? ""}: Pfeiltasten verschieben · Leertaste ablegen · Esc abbrechen` : "Bearbeiten: ein Objekt anklicken (Bau, Baustelle, Ruine, Beet, Acker, Baum)"}</span>
 			<button className="aboard-leave" onClick={() => { setShifting(null); setEditing(false); }}>Bearbeiten beenden</button></div>}
 		{aboard && worldTime && <div className="aboard" role="status"><span>{tr("An Bord des Großen Schiffs")} → {tr(aboard.island)} · {tr(`Ankunft in etwa ${Math.max(1, Math.ceil((aboard.arriveWorldMs - shownWorldMs(worldTime.v, worldTime.at, Date.now())) / 60_000))} Weltminuten`)}</span>
+			{besideShip && <span className="aboard-beside">{tr(besideShip.side)}: {tr(besideShip.island)}</span>}
+			{/* a crew member sees the tasks it still owes (step 3) */}
+			{aboard.crew && aboard.crew.owed > 0 && <span className="aboard-beside">{tr(`Heuer: noch ${aboard.crew.owed === 1 ? "eine Aufgabe" : `${aboard.crew.owed} Aufgaben`}`)}</span>}
+			{/* the order taken from the board (step 3b) */}
+			{self?.shipOrder && <span className="aboard-beside">{tr("Auftrag")}: {self.shipOrder.count} × {tr(self.shipOrder.name)} → {tr(self.shipOrder.island)} · {tr(`${self.shipOrder.pay} Münzen`)}</span>}
+			{/* what one can do aboard with what one carries: eat, fish over the rail, sleep in a bunk */}
+			{aboardFood && <button className="aboard-leave" onClick={() => send(`iss ${aboardFood}`)}>{tr("Essen")}: {tr(aboardFood)}</button>}
+			{aboardNet && <button className="aboard-leave" onClick={() => send("wirf netz")}>{tr("Netz über die Reling")}</button>}
+			{/* the tasks aboard and the galley (step 3) */}
+			<button className="aboard-leave" onClick={() => send("ausguck")}>{tr("Ausguck")}</button>
+			<button className="aboard-leave" onClick={() => send("schrubbe")}>{tr("Deck schrubben")}</button>
+			<button className="aboard-leave" onClick={() => send("kombüse")}>{tr("Kombüse")}</button>
+			<button className="aboard-leave" onClick={() => send("tafel")}>{tr("Tafel")}</button>
+			<button className="aboard-leave" onClick={() => send("schlafe")}>{tr("In die Koje")}</button>
 			{/* a passenger need not sail to the end: the next stop on the way, with when the ship lies there */}
 			{(() => { const now = shownWorldMs(worldTime.v, worldTime.at, Date.now()), next = liner && aboard.to ? nextStop(liner, now, aboard.from, aboard.to) : null;
 				return next && <button className="aboard-leave" onClick={() => send("ausschiffen nächster")}>{next.inMs > 0 ? `${tr("Beim nächsten Halt aussteigen")}: ${tr(next.stop.island)} · ${tr(`in etwa ${Math.max(1, Math.ceil(next.inMs / 60_000))} Weltminuten`)}` : `${tr("Hier aussteigen")}: ${tr(next.stop.island)}`}</button>; })()}
 		</div>}
-		<MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}
+		{/* aboard: the view from the rail in 3D, the world map with the ship on its route in 2D, instead of the bay boarded in */}
+		{aboard && atlas && liner ? (mapMode === "3d"
+			? <VoyageView3D atlas={atlas} atlasState={atlasState} tiles={hello.world.tiles} liner={liner} worldTime={worldTime} me={me} deck={[...chars.values()].filter((c) => c.charId === me || !!c.aboard)}
+				onDeck={(what) => send(what === "cook" ? "kombüse" : "tafel")}
+				onFail={(why) => { setMapMode("2d"); append({ kind: "error", text: `${why} Die 2D-Karte bleibt aktiv.`, from: "", at: Date.now() }); }} />
+			: <div className="map voyage-chart"><Atlas atlas={atlas} state={atlasState} page ship={worldTime ? { t: liner, now: () => shownWorldMs(worldTime.v, worldTime.at, Date.now()) } : null} /></div>
+		) : <MapRenderer key={`${(mapRoom ?? hello.room).ground[0]?.length}x${(mapRoom ?? hello.room).ground.length}`} mode={mapMode} viewReset={startView} world={hello.world} room={mapRoom ?? hello.room} chars={mapCharsShown} objs={mapObjsShown} rowing={rowView} me={me} fog={fog} atlas={atlas} atlasState={atlasState} said={said} worldTime={worldTime} onTurn={onTurn}
 			fill goal={movingObj ? { x: movingObj.x, y: movingObj.y } : walkGoal} insetBottom={isShort() ? 0 : detent === "peek" ? detentPx("peek", window.innerHeight) : Math.min(sheetPx ?? detentPx("half", window.innerHeight), window.innerHeight * 0.7)}
 			controls={pad !== "off" ? <TouchPad hold={(d) => { input.current?.blur(); stopWalk.current(); setMenu(null); hold(d); }} release={release} action={action} noAction /> : undefined}
 			onCell={(x, y) => { input.current?.blur(); setMenu(null); if (editing) { pickToMove(x, y); return; } if (hereOpen) setHereOpen(false); if (detent !== "peek") setDetent("peek"); else onTap(x, y); }}
 			onMenu={(x, y, left, top) => { input.current?.blur(); stopWalk.current(); setMenu({ x, y, left, top }); }}
-			onFail={(why) => { setMapMode(mapMode === "3d" ? "2d" : "text"); append({ kind: "error", text: `${why} ${mapMode === "3d" ? "Die 2D-Karte bleibt aktiv." : "Das Spiel läuft als Text weiter."}`, from: "", at: Date.now() }); }} />
+			onFail={(why) => { setMapMode(mapMode === "3d" ? "2d" : "text"); append({ kind: "error", text: `${why} ${mapMode === "3d" ? "Die 2D-Karte bleibt aktiv." : "Das Spiel läuft als Text weiter."}`, from: "", at: Date.now() }); }} />}
 		</>
 	) : <div className="map"><p className="muted">Verbinde …</p></div>;
 	// the search for seeds rests a while in the room it was made (server: garden.ts): the page does not offer it then

@@ -15,7 +15,7 @@ export type Trip = (typeof TRIPS)[number];
 export type Todo = { id: string; text: string; room: string; x: number; y: number; rank: 0 | 1 | 2 };
 
 /** What a client sees of a character. */
-export type CharView = { charId: string; name: string; x: number; y: number; skin: number; /** the chosen look of the figure in 3D (engine/appearance.ts) */ look?: Appearance; /** on board of the large ship, on its way to this island (only its own page shows it: others do not see it) */ aboard?: { island: string; arriveWorldMs: number; /** the room of the destination and of the bay it was boarded in: the page shows the next stop to leave at (engine/liner.ts nextStop) */ to?: string; from?: string }; ai?: true; /** a settler (npc/settlers.ts): a script plays it, always marked */ settler?: true; /** a guest's figure (not registered) */ guest?: true };
+export type CharView = { charId: string; name: string; x: number; y: number; skin: number; /** the chosen look of the figure in 3D (engine/appearance.ts) */ look?: Appearance; /** on board of the large ship, on its way to this island (only its own page shows it: others do not see it) */ aboard?: { island: string; arriveWorldMs: number; /** the room of the destination and of the bay it was boarded in: the page shows the next stop to leave at (engine/liner.ts nextStop) */ to?: string; from?: string; /** signed on as crew: the tasks it still owes */ crew?: { owed: number } }; /** an order taken from the board aboard (`tafel`): so many of a thing to an island for so many coins */ shipOrder?: { island: string; proto: string; name: string; count: number; pay: number }; ai?: true; /** a settler (npc/settlers.ts): a script plays it, always marked */ settler?: true; /** a guest's figure (not registered) */ guest?: true };
 /** What a client sees of a thing or an exit: on the map when `location` is its room, in its pack when it is its charId. */
 /** `icon`: the URL of a thing's picture (from its prototype); the map draws the glyph without one. */
 /** A building plan as the page offers it (key for `bau <key> <x> <y>`, what it needs as text). */
@@ -45,7 +45,13 @@ export type MsgView = Pick<MsgFields, "kind" | "text" | "from" | "at" | "help"> 
  *  room), its own taken order. */
 /** The overview of the world (top left in the page): every room placed on it, with its ground, its fires and the
  *  ways to other places (ferries are the links between rooms that are not side by side). Sent once per connection. */
-export type AtlasView = { rooms: Array<{ roomId: string; name: string; island: string; x: number; y: number; ground: string[]; fires: Array<{ x: number; y: number }>; /** a market board stands here */ market?: true }>; links: Array<[string, string]> };
+export type AtlasView = { rooms: Array<{ roomId: string; name: string; island: string; x: number; y: number;
+	/** The room's size in game cells and the game cells per preview cell (the grid scale; an older frame has neither: 1). */
+	w?: number; h?: number; sample?: number;
+	/** The preview: one tile per `sample` × `sample` cells (shared/grid.ts previewGround). */
+	ground: string[];
+	/** The fires in game cells, with their area where it is more than one cell. */
+	fires: Array<{ x: number; y: number; w?: number; h?: number }>; /** a market board stands here */ market?: true }>; links: Array<[string, string]> };
 /** What changes on the overview: where the player is, the fog of each room, the rooms whose fire burns, and how many
  *  people and NPCs are online in each room. */
 /** What a player owns, for the marks on the overview. */
@@ -67,9 +73,18 @@ export type TradeView = {
 	/** Until when (world time) the figure rests from work (WorkRest: arbeite, breche, wirf netz, …), null: it does not (the page then offers that work). */
 	workRestUntilWorldMs: number | null;
 };
+/** The version of the frames the page and the gateways speak: 2 since the grid switch (a scale in `hello`, numbered
+ *  steps of up to STEP_LENGTH cells). The page names it when it connects (`/ws?v=2`); a gateway refuses a page that names
+ *  another or none (a tab from before the switch) with `reload`, and a page without a version also with a hello of the
+ *  new build only, which such a page answers by loading anew (server/gateway.ts attach). */
+export const PROTOCOL = 2;
+/** The protocol a socket's address names (`/ws?v=2`), null for none. */
+export const protocolOf = (url: string): number | null => { const v = URL.parse(url, "http://localhost")?.searchParams.get("v"); return v && /^[1-9][0-9]{0,5}$/.test(v) ? Number(v) : null; };
 /** Frames to the browser. */
 export type ServerFrame =
-	| { t: "hello"; wind: string; build: string | null; world: Pick<WorldDef, "id" | "title" | "tileSize" | "tiles" | "skins" | "decor"> & { fuels: string[]; icons: string[]; plans: PlanView[]; uses: ItemUses; /** The large ship's period and the rooms it lies in (engine/liner.ts). */ liner?: Timetable & { /** What the ride costs and where it goes: the island and the bay room of each. */ fare: number; routes: Array<{ island: string; room: string }>; /** The island of the room the page opens in (a sailing boat goes to the others). */ island: string }; /** The island railway: the plan of its stations (engine/rail.ts draws the tracks between them) and its timetable. */ rail?: { plan: string; everyWorldMs?: number } }; me: { charId: string; accountId?: string; name: string; guest: boolean; admin: boolean }; room: RoomFields; chars: CharView[]; objs: ObjView[]; log: MsgView[]; fog: number; now: number; worldTime: WorldTimeView | null }
+	/** The page speaks another protocol than the gateway: it loads anew (the socket is closed after this). */
+	| { t: "reload"; protocol: number; build: string | null }
+	| { t: "hello"; wind: string; build: string | null; /** the world's grid scale (shared/rules.ts) and the protocol of the frames (PROTOCOL) */ gridScale: number; protocol: number; world: Pick<WorldDef, "id" | "title" | "tileSize" | "tiles" | "skins" | "decor"> & { fuels: string[]; icons: string[]; plans: PlanView[]; uses: ItemUses; /** The large ship's period and the rooms it lies in (engine/liner.ts). */ liner?: Timetable & { /** What the ride costs and where it goes: the island and the bay room of each. */ fare: number; routes: Array<{ island: string; room: string }>; /** The island of the room the page opens in (a sailing boat goes to the others). */ island: string }; /** The island railway: the plan of its stations (engine/rail.ts draws the tracks between them) and its timetable. */ rail?: { plan: string; everyWorldMs?: number } }; me: { charId: string; accountId?: string; name: string; guest: boolean; admin: boolean }; room: RoomFields; chars: CharView[]; objs: ObjView[]; log: MsgView[]; fog: number; now: number; worldTime: WorldTimeView | null }
 	| { t: "fog"; level: number }
 	| { t: "wind"; wind: string }
 	/** The world clock changed (or the regular reminder): the browser interpolates from it; it decides nothing by it. */
@@ -88,7 +103,7 @@ export type ServerFrame =
 /** Frames from the browser. */
 /** Frames from the browser: a typed command, or a numbered step of the own character (the page walks ahead of the
  *  server and matches the answers by number, client/walk.ts). */
-export type ClientFrame = { t: "cmd"; line: string; /** the language the page shows, German when left out */ lang?: "en" } | { t: "step"; seq: number; dx: number; dy: number } | ChatClientFrame;
+export type ClientFrame = { t: "cmd"; line: string; /** the language the page shows, German when left out */ lang?: "en" } | { t: "step"; seq: number; /** one axis only, at most STEP_LENGTH cells (shared/rules.ts) */ dx: number; dy: number } | ChatClientFrame;
 
 /** A sealed chat message (client/chatcrypto.ts Box). */
 export type Box = { iv: string; ct: string; pub: string };

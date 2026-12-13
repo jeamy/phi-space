@@ -13,10 +13,10 @@ import { sceneryText, type CropDef, type SortDef, type WorldDef } from "./engine
 import { loadOf } from "./engine/pack.ts";
 import { NOTICE_MS, whereTo } from "./engine/context.ts";
 import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView } from "./engine/worldtime.ts";
-import { baysOf, linerOf, type Timetable } from "./engine/liner.ts";
+import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
-import { asFields, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
+import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
 import { bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
 import { fieldView } from "./engine/commands/field.ts";
@@ -31,6 +31,9 @@ import type { Appearance } from "./engine/appearance.ts";
 /** At most this many kept messages to a player come with its page's first hello. */
 const NOTICES_SHOWN = 200;
 import type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, ServerFrame, ClientFrame } from "../shared/frames.ts";
+import { PROTOCOL } from "../shared/frames.ts";
+import { gridScale, STEP_LENGTH } from "../shared/rules.ts";
+import { previewGround } from "../shared/grid.ts";
 export type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, ServerFrame, ClientFrame } from "../shared/frames.ts";
 /** What things are good for in world `w`, sent with the page (the pack's buttons, client/hints.ts). */
 export function usesOf(w: WorldDef): ItemUses {
@@ -85,15 +88,17 @@ function spend(b: Bucket, burst: number, refillMs: number): boolean {
 	return true;
 }
 
-type Client = { ws: WsConnection; me: Me; lang?: "en"; room: string | null; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
+type Client = { ws: WsConnection; me: Me; lang?: "en"; room: string | null; /** its figure is aboard the large ship: the page shows the deck (DECK) */ aboard?: boolean; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
 	/** The client's commands, one after another (a step counts the ones waiting before it). */ chain: Promise<void> };
 /** At most this often the overview's state goes out after a change (people walk, fires burn down, fog moves). */
 const ATLAS_MS = 1_000;
 
 /** The characters a model plays (docs/modell-npcs.en.md: marked as AI wherever they appear). */
-const charView = (c: CharacterFields, modelChars: ReadonlySet<string>): CharView => ({ charId: c.charId, name: c.name, x: c.x, y: c.y, skin: c.skin, ...(c.look ? { look: c.look } : {}), ...(c.aboard ? { aboard: { island: c.aboard.island, arriveWorldMs: c.aboard.arriveWorldMs, to: c.aboard.to, ...(c.aboard.from ? { from: c.aboard.from } : {}) } } : {}), ...(modelChars.has(c.charId) ? { ai: true as const } : {}), ...(c.charId.startsWith("npc-siedler-") ? { settler: true as const } : {}), ...(c.guest ? { guest: true as const } : {}) });
+const charView = (c: CharacterFields, modelChars: ReadonlySet<string>): CharView => ({ charId: c.charId, name: c.name, x: c.x, y: c.y, skin: c.skin, ...(c.look ? { look: c.look } : {}), ...(c.aboard ? { aboard: { island: c.aboard.island, arriveWorldMs: c.aboard.arriveWorldMs, to: c.aboard.to, ...(c.aboard.from ? { from: c.aboard.from } : {}), ...(c.aboard.crew ? { crew: c.aboard.crew } : {}) } } : {}), ...(c.shipOrder ? { shipOrder: c.shipOrder } : {}), ...(modelChars.has(c.charId) ? { ai: true as const } : {}), ...(c.charId.startsWith("npc-siedler-") ? { settler: true as const } : {}), ...(c.guest ? { guest: true as const } : {}) });
 const itemView = (f: ItemFields, protoIcons: ReadonlyMap<string, string>, w: WorldDef): ObjView => ({ id: f.itemId, kind: "item", name: f.name, location: f.location, x: f.x, y: f.y, glyph: f.glyph, ...(f.icon ? { icon: `/assets/${w.id}/${f.icon}` } : protoIcons.has(f.proto) ? { icon: protoIcons.get(f.proto)! } : {}), ...(w.pack ? { load: loadOf(w, f.proto) } : {}), ...(w.pack?.bags?.[f.proto] ? { bag: w.pack.bags[f.proto] } : {}), ...(f.variety && !f.variety.name ? { cross: { id: f.variety.id, from: w.garden?.sorts.find((s) => s.seed === f.proto || s.yields.proto === f.proto)?.name ?? "", breeder: f.variety.breeder } } : {}) });
-const exitView = (f: ExitFields, w: WorldDef): ObjView => ({ id: f.exitId, kind: "exit", name: f.name, to: whereTo(w, f), toRoom: f.destination, location: f.location, x: f.x, y: f.y });
+/** The area of an exit or a fire where it covers more than one cell (at scale 2; one cell has none, shared/grid.ts Area). */
+const areaOf = (f: { w?: number; h?: number }) => (f.w !== undefined || f.h !== undefined ? { w: f.w ?? 1, h: f.h ?? 1 } : {});
+const exitView = (f: ExitFields, w: WorldDef): ObjView => ({ id: f.exitId, kind: "exit", name: f.name, to: whereTo(w, f), toRoom: f.destination, location: f.location, x: f.x, y: f.y, ...areaOf(f) });
 const msgView = (m: MsgFields, viewer: string, modelNames: ReadonlySet<string>, viewerName = "", players: ReadonlySet<string> = new Set()): MsgView => ({ kind: m.kind, text: m.actor ? render(m.text, { viewer, actor: m.actor, actorName: m.from }) : m.text, from: m.from, at: m.at, ...(modelNames.has(m.from) ? { ai: true as const } : {}), ...(forViewer(m, viewer, viewerName) ? { toMe: true as const } : {}),
 	// said to the viewer alone, or what its own figure did as the room is told ("$you() stellst 3 Brot her": „Du stellst …“;
 	// "jeamy erntet auf dem Acker …", told as an emote like most deeds); what it says (talk, channels) stays with the room's talk
@@ -121,6 +126,8 @@ export class Gateway {
 	readonly #clients = new Set<Client>();
 	// the world as the change stream showed it
 	readonly #chars = new Map<string, CharacterFields>(); // by charId
+	/** The figures on the deck of the large ship as the passengers' pages were last told (aboard and online). */
+	readonly #deck = new Set<string>();
 	readonly #charOf = new Map<string, string>(); // space entry id -> charId
 	readonly #charEntry = new Map<string, string>(); // charId -> its current space entry id (no scan per move)
 	readonly #sessions = new Map<string, string>(); // session entry id -> charId
@@ -209,8 +216,17 @@ export class Gateway {
 		return { accountId: c.me.accountId, name: ch?.name ?? c.me.name, guest: c.me.guest };
 	}
 
-	/** A browser of `me` plays now. */
-	async attach(ws: WsConnection, me: Me): Promise<void> {
+	/** A browser of `me` plays now, if its page speaks this gateway's `protocol` (from the socket's address, shared/frames.ts
+	 *  protocolOf). A page that names another one loads anew; one that names none comes from before the protocol had a
+	 *  number and knows no `reload`: it is sent a hello with nothing but a build other than its own, which such a page
+	 *  answers by loading anew, and nothing else of it (its steps and coordinates are of another grid) reaches the world. */
+	async attach(ws: WsConnection, me: Me, protocol: number | null): Promise<void> {
+		if (protocol !== PROTOCOL) {
+			ws.send({ t: "reload", protocol: PROTOCOL, build: this.build } satisfies ServerFrame);
+			if (protocol === null) ws.send({ t: "hello", build: this.build ?? `protocol-${PROTOCOL}` });
+			ws.close();
+			return;
+		}
 		// the account's other pages share its buckets; beyond MAX_PAGES the oldest page is closed
 		const mine = [...this.#clients].filter((x) => x.me.accountId === me.accountId);
 		for (const old of mine.slice(0, Math.max(0, mine.length - MAX_PAGES + 1))) old.ws.close();
@@ -307,7 +323,8 @@ export class Gateway {
 		try { f = JSON.parse(text); } catch { return; }
 		if (f?.t === "step") {
 			const { seq, dx, dy } = f;
-			if (!Number.isSafeInteger(seq) || ![dx, dy].every((d) => d === -1 || d === 0 || d === 1) || Math.abs(dx) + Math.abs(dy) !== 1) return;
+			// one axis, one cell up to STEP_LENGTH (two at scale 2; the engine checks it again for every way in)
+			if (!Number.isSafeInteger(seq) || !Number.isSafeInteger(dx) || !Number.isSafeInteger(dy) || (dx !== 0 && dy !== 0) || Math.abs(dx) + Math.abs(dy) < 1 || Math.abs(dx) + Math.abs(dy) > STEP_LENGTH) return;
 			// a flood of steps (a stuck key, a script) is dropped beyond the burst; the page's pace never reaches the limit
 			if (!spend(c.limits.steps, STEP_BURST, STEP_REFILL_MS)) return;
 			c.chain = c.chain.then(() => this.#intent(c, `step ${dx} ${dy}`, { conn: c.ws.id, seq }));
@@ -351,8 +368,15 @@ export class Gateway {
 
 	async #intent(c: Client, line: string, step?: { conn: string; seq: number }): Promise<void> {
 		const intent: IntentFields = { intentId: randomBytes(8).toString("hex"), charId: c.me.charId, line, at: Date.now(), ...(c.lang ? { lang: c.lang } : {}), ...(step ? { step } : {}) };
-		try { await this.#regions.get(await this.#regionOf(c.me.charId))!.write({ type: "Intent", fields: asFields(intent) }, null, INTENT_LEASE_MS); }
-		catch { c.ws.send({ t: "msg", m: { kind: "error", text: "Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.", from: "", at: Date.now() } } satisfies ServerFrame); }
+		try {
+			const region = this.#regions.get(await this.#regionOf(c.me.charId))!;
+			// at most MAX_WAITING_INTENTS waiting: a client that sends faster than its commands run (or fail) is told so
+			if (await region.count({ type: "Intent", fields: { charId: c.me.charId } }) >= MAX_WAITING_INTENTS) {
+				c.ws.send({ t: "msg", m: { kind: "error", text: "Deine Befehle stauen sich; einen Moment bitte.", from: "", at: Date.now() } } satisfies ServerFrame);
+				return;
+			}
+			await region.write({ type: "Intent", fields: asFields(intent) }, null, INTENT_LEASE_MS);
+		} catch { c.ws.send({ t: "msg", m: { kind: "error", text: "Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.", from: "", at: Date.now() } } satisfies ServerFrame); }
 	}
 
 	/** The building plans for the page's cell menu, with what each needs as text. */
@@ -373,13 +397,16 @@ export class Gateway {
 			return;
 		}
 		c.awaitsHello = false;
-		c.room = self.room;
-		const chars = [...this.#chars.values()].filter((ch) => ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars));
+		c.room = self.room; c.aboard = !!self.aboard;
+		// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded in
+		// (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
+		const chars = [...this.#chars.values()].filter((ch) => self.aboard ? ch.charId === self.charId || (!!this.#online.get(ch.charId) && !!ch.aboard) : ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars));
 		const objs = [...this.#objs.values()].filter((o) => o.location === self.room || o.location === self.charId || this.#inOwnChest(o.location, self.charId, self.room)).map((o) => this.#view(o));
 		// the word for this player of the last 14 days that it was told already comes with the room's lines (the page's
 		// first hello fills its log with them; what is new comes right after as a message of its own, #tell)
 		const kept = [...this.#notices.values()].filter((n) => n.charId === self.charId && n.told).map(({ noticeId: _n, charId: _c, told: _t, ...m }) => m as MsgFields);
-		const lines = kept.length ? [...(this.#recent.get(self.room) ?? []), ...kept.sort((a, b) => a.at - b.at).slice(-NOTICES_SHOWN)].sort((a, b) => a.at - b.at) : this.#recent.get(self.room) ?? [];
+		const here = self.aboard ? DECK : self.room;
+		const lines = kept.length ? [...(this.#recent.get(here) ?? []), ...kept.sort((a, b) => a.at - b.at).slice(-NOTICES_SHOWN)].sort((a, b) => a.at - b.at) : this.#recent.get(here) ?? [];
 		const log = lines.map((m) => msgView(m, self.charId, this.#modelNames, self.name, this.#playerNames()));
 		queueMicrotask(() => {
 			c.ws.send({ t: "trade", trade: this.#trade(c) } satisfies ServerFrame);
@@ -387,7 +414,7 @@ export class Gateway {
 			if (!c.atlas) { c.atlas = true; c.ws.send({ t: "atlas", atlas: this.#atlas() } satisfies ServerFrame); }
 			c.ws.send({ t: "atlasState", state: this.#atlasState(c) } satisfies ServerFrame);
 		});
-		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...(this.w.wild ? [`/assets/${this.w.id}/${this.w.wild.hare.icon}`] : [])])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
+		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...(this.w.wild ? [`/assets/${this.w.id}/${this.w.wild.hare.icon}`] : [])])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
 	}
 
 	/** Tells a player the word waiting for it (model.ts NoticeFields), if one of its pages is in the world, and marks it
@@ -466,7 +493,8 @@ export class Gateway {
 					for (const c of this.#clients) if (c.room !== null && (trade || seeking.has(c.me.charId))) c.ws.send({ t: "trade", trade: this.#trade(c) } satisfies ServerFrame);
 					if (chars.size || fogs.size || objs.size) this.#atlasChanged();
 					for (const room of fogs) for (const c of this.#clients) if (c.room === room) c.ws.send({ t: "fog", level: this.#fog.get(room) ?? 0 } satisfies ServerFrame);
-					for (const m of msgs) for (const c of this.#clients) if (m.to.startsWith("#") || (m.to === "*" ? c.room === m.room : c.me.charId === m.to)) c.ws.send({ t: "msg", m: msgView(m, c.me.charId, this.#modelNames, this.#chars.get(c.me.charId)?.name, m.kind === "who" ? this.#playerNames() : undefined) } satisfies ServerFrame);
+					// what is said on the deck reaches the passengers' pages, what is said in a room that room's (a passenger's page hears its deck)
+					for (const m of msgs) for (const c of this.#clients) if (m.to.startsWith("#") || (m.to === "*" ? (c.aboard ? m.room === DECK : c.room === m.room) : c.me.charId === m.to)) c.ws.send({ t: "msg", m: msgView(m, c.me.charId, this.#modelNames, this.#chars.get(c.me.charId)?.name, m.kind === "who" ? this.#playerNames() : undefined) } satisfies ServerFrame);
 				}
 				rev = ch.next;
 				this.#advance(region, rev);
@@ -485,6 +513,7 @@ export class Gateway {
 	#reset(region: string): void {
 		if (this.#regions.size === 1) {
 			this.#clock = null;
+			this.#deck.clear();
 			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds]) m.clear();
 			return;
 		}
@@ -554,7 +583,7 @@ export class Gateway {
 		}
 		else if (type === "Beacon") {
 			const b = fields as unknown as BeaconFields;
-			const o: ObjView = { id: b.beaconId, kind: "beacon", name: b.name, location: b.room, x: b.x, y: b.y };
+			const o: ObjView = { id: b.beaconId, kind: "beacon", name: b.name, location: b.room, x: b.x, y: b.y, ...areaOf(b) };
 			this.#setObj(id, o);
 		}
 		else if (type === "Cart") {
@@ -585,7 +614,7 @@ export class Gateway {
 		}
 		else if (type === "Tree") {
 			const f = fields as unknown as TreeFields, v = treeView(this.w, f);
-			this.#setObj(id, { id: f.treeId, kind: "tree", name: v.name, location: f.room, x: f.x, y: f.y, w: 1, h: 1, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, model: v.model, color: v.color, treeStage: v.stage, ...(v.ripe ? { ripe: true } : {}), ...(v.cut ? { cut: true } : {}) });
+			this.#setObj(id, { id: f.treeId, kind: "tree", name: v.name, location: f.room, x: f.x, y: f.y, w: f.w ?? 1, h: f.h ?? 1, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, model: v.model, color: v.color, treeStage: v.stage, ...(v.ripe ? { ripe: true } : {}), ...(v.cut ? { cut: true } : {}) });
 		}
 		else if (type === "Animal") {
 			const a = fields as unknown as AnimalFields;
@@ -668,9 +697,17 @@ export class Gateway {
 	#announce(charId: string, roomBefore: string | null): void {
 		const c = this.#chars.get(charId);
 		const visible = !!c && !!this.#online.get(charId);
+		// on the deck of the large ship now, and before: the passengers' pages see it come aboard, move and leave
+		const onDeck = visible && !!c!.aboard, wasOnDeck = this.#deck.has(charId);
+		if (onDeck) this.#deck.add(charId); else this.#deck.delete(charId);
 		for (const cl of this.#clients) {
-			// its own room changed (a client not greeted yet gets its hello from attach)
-			if (cl.me.charId === charId && c && (cl.awaitsHello || (cl.room !== null && cl.room !== c.room))) { this.#hello(cl); continue; }
+			// its own room changed, or it went aboard or ashore (a client not greeted yet gets its hello from attach)
+			if (cl.me.charId === charId && c && (cl.awaitsHello || (cl.room !== null && (cl.room !== c.room || !!cl.aboard !== !!c.aboard)))) { this.#hello(cl); continue; }
+			if (cl.aboard) {
+				if (onDeck) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
+				else if (wasOnDeck) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);
+				continue;
+			}
 			// a passenger of the large ship is gone from the room for the others
 			if (visible && cl.room === c!.room && (!c!.aboard || cl.me.charId === charId)) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
 			else if (cl.room !== null && (cl.room === roomBefore || cl.room === c?.room)) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);
@@ -700,7 +737,9 @@ export class Gateway {
 
 	/** The overview: the rooms with a place on it (rooms builders dug have none) and the ways between them. */
 	#atlas(): AtlasView {
-		const rooms = [...this.#rooms.values()].filter((r) => r.map).map((r) => ({ roomId: r.roomId, name: r.name, island: r.island ?? "", x: r.map!.x, y: r.map!.y, ground: r.ground, fires: [...this.#objs.values()].filter((o) => o.kind === "beacon" && o.location === r.roomId).map(({ x, y }) => ({ x, y })), ...(this.w.market.rooms.includes(r.roomId) ? { market: true as const } : {}) }));
+		// the ground as a preview, one cell per gridScale × gridScale cells; the room's size and the fires stay in game cells
+		const sample = gridScale();
+		const rooms = [...this.#rooms.values()].filter((r) => r.map).map((r) => ({ roomId: r.roomId, name: r.name, island: r.island ?? "", x: r.map!.x, y: r.map!.y, w: Math.max(0, ...r.ground.map((row) => [...row].length)), h: r.ground.length, sample, ground: previewGround(r.ground, sample), fires: [...this.#objs.values()].filter((o) => o.kind === "beacon" && o.location === r.roomId).map((o) => ({ x: o.x, y: o.y, ...areaOf(o) })), ...(this.w.market.rooms.includes(r.roomId) ? { market: true as const } : {}) }));
 		const placed = new Set(rooms.map((r) => r.roomId)), links = new Map<string, [string, string]>();
 		for (const e of this.w.exits) if (placed.has(e.room) && placed.has(e.destination)) links.set([e.room, e.destination].sort().join(" "), [e.room, e.destination].sort() as [string, string]);
 		return { rooms, links: [...links.values()] };

@@ -11,6 +11,8 @@
 // since the model's last ballot; otherwise it is kept as a note. That keeps the target from moving for ever.
 import type { SpaceLike } from "phi-spaces";
 import { parseReview, type PlanObjection } from "./review.ts";
+import { verdictOf } from "./keyword.ts";
+import { newestOf, tableKey as key } from "./util.ts";
 
 export type Rated = { n: number; met: boolean; text: string;
 	/** For a "met": whether its words are in the plan. */
@@ -41,7 +43,7 @@ export function quoted(plan: string, quote: string): boolean {
  *  it names no vote. */
 export function parseBallot(text: string, sections: Array<{ sectionId: string; title: string }>): { vote: "approve" | "reject"; criteria: Rated[]; confirm: Confirm[]; objections: ReturnType<typeof parseReview>["objections"]; messages: string } {
 	const body = text.replace(/\r\n/g, "\n");
-	const vote = /^\W*BALLOT\s*:?\s*\**\s*(APPROVE|REJECT)/im.exec(body)?.[1]?.toLowerCase() as "approve" | "reject" | undefined;
+	const vote = verdictOf(body, "BALLOT", ["APPROVE", "REJECT"])?.toLowerCase() as "approve" | "reject" | undefined;
 	if (!vote) throw new Error("the ballot names no vote: its first line is BALLOT: APPROVE or BALLOT: REJECT");
 	const criteria: Rated[] = [], confirm: Confirm[] = [];
 	for (const raw of body.split("\n")) {
@@ -95,12 +97,11 @@ export const stalled = (history: RoundMark[]): boolean => {
 	return !!a && !!b && b.standing.length > 0 && a.standing.join() === b.standing.join() && b.approvals <= a.approvals;
 };
 
-const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 export async function ballotsOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, txn: string | null = null): Promise<PlanBallot[]> {
 	return (await space.readAll({ type: "PlanBallot", fields: key(d) }, { limit: 500, txn })).map((e) => e.fields as unknown as PlanBallot).sort((a, b) => a.ts - b.ts);
 }
 export async function acceptOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, txn: string | null = null): Promise<PlanAccept | null> {
-	return ((await space.readAll({ type: "PlanAccept", fields: key(d) }, { limit: 5, txn })).map((e) => e.fields as unknown as PlanAccept).sort((a, b) => b.ts - a.ts)[0]) ?? null;
+	return newestOf<PlanAccept>(space, { type: "PlanAccept", fields: key(d) }, 5, txn);
 }
 /** An objection that still stands for the one who raised it: open, or declined by a reviser and not withdrawn. */
 export const stands = (o: PlanObjection) => o.state === "open" || o.state === "declined";

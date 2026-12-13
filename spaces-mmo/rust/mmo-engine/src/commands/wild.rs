@@ -17,6 +17,7 @@ use crate::source::{hex, random, random_bytes, time_now};
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 use crate::world::walkable;
 use crate::worldtime::calendar;
+use crate::rules;
 
 fn txt(v: &Json) -> String { key_text(v) }
 fn night(world_ms: f64) -> bool { let h = calendar(world_ms).1; h >= 20.0 || h < 6.0 }
@@ -309,7 +310,7 @@ pub async fn wild_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64, f
 			let ts = targets(space, w, k, &room, &s).await?;
 			let i = (random() * ts.len() as f64).floor() as usize % ts.len().max(1);
 			let Some((id, r, name)) = ts.get(i).cloned() else { continue };
-			let covered: Vec<String> = space.read_all(&tmpl("Plot", obj! { "room" => room.as_str() }), None).await?.iter().map(|e| format!("{},{}", txt(j::at(fields(e), "x")), txt(j::at(fields(e), "y")))).collect();
+			let covered: Vec<String> = crate::occupancy::claimed_in(space, &room, None).await?.into_keys().collect();
 			let Some((x, y)) = beside(w, &room, r, &covered) else { continue };
 			let mut a = obj! { "animalId" => format!("{key}-{}", hex(&random_bytes(5))), "kind" => key.as_str(), "name" => j::at(k, "name").clone(), "room" => room.as_str(), "x" => x, "y" => y };
 			j::set(&mut a, if key == "hase" { "bedId" } else { "target" }, id);
@@ -378,7 +379,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let wd = wild(c)?;
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	let at = c.at;
-	let near = |xs: Vec<Json>| -> Vec<Json> { xs.into_iter().filter(|x| dist_to(me, Rect::of(x)) <= 1.0 && at.is_none_or(|p| dist_to(p, Rect::of(x)) == 0.0)).collect() };
+	let near = |xs: Vec<Json>| -> Vec<Json> { xs.into_iter().filter(|x| dist_to(me, Rect::of(x)) <= rules::beside() && at.is_none_or(|p| dist_to(p, Rect::of(x)) == 0.0)).collect() };
 	let read = |ty: &'static str| { let t = tmpl(ty, obj! { "room" => c.room() }); let space = c.space.clone(); async move { Ok::<_, Error>(space.read_all(&t, None).await?.iter().map(|e| fields(e).clone()).collect::<Vec<Json>>()) } };
 	let name = txt(j::at(&c.actor, "name"));
 	if near(read("Bed").await?).iter().any(|b| may_tend(c, b)) {
@@ -397,7 +398,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let mine_field = |f: &Json| acc.as_ref() == Some(j::at(f, "accountId")) || j::b(f, "open");
 	if let Some(fence) = j::ao(&wd, "fieldFence") {
 		if near(read("Field").await?).iter().any(mine_field) {
-			let Ok(f) = take_near(c, "Field", "fieldId", 1.0, &mine_field).await? else { return refuse("Der Acker ist gerade nicht greifbar; bitte noch einmal.") };
+			let Ok(f) = take_near(c, "Field", "fieldId", rules::beside(), &mine_field).await? else { return refuse("Der Acker ist gerade nicht greifbar; bitte noch einmal.") };
 			if j::b(&f, "fenced") { return refuse(format!("Um die {} steht schon ein Zaun.", field_name(&f))); }
 			pay_fence(c, fence, j::ao(&wd, "fieldFenceAlt")).await?;
 			let mut nf = f.clone();
@@ -410,7 +411,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let mine_coop = |b: &Json| acc.as_ref() == Some(j::at(b, "accountId")) && houses.contains(j::at(b, "plan"));
 	if let Some(fence) = j::ao(&wd, "coopFence") {
 		if near(read("Building").await?).iter().any(mine_coop) {
-			let Ok(b) = take_near(c, "Building", "buildId", 1.0, &mine_coop).await? else { return refuse("Der Stall ist gerade nicht greifbar; bitte noch einmal.") };
+			let Ok(b) = take_near(c, "Building", "buildId", rules::beside(), &mine_coop).await? else { return refuse("Der Stall ist gerade nicht greifbar; bitte noch einmal.") };
 			if j::b(&b, "fenced") { return refuse("Um den Stall steht schon ein Zaun."); }
 			pay_fence(c, fence, j::ao(&wd, "coopFenceAlt")).await?;
 			let mut nb = b.clone();

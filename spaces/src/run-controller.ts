@@ -41,6 +41,19 @@ export type RunExporter = (run: RunSpec, space: (spaceId: string) => SpaceLike) 
 
 const MAX_RUNS = 1024, MAX_MEMBERS = 64, MAX_CONFIG_BYTES = 16 * 1024, MAX_COMMANDS = 256, MAX_ISSUED = 128;
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/;
+/** Room for one more command in a run's history, which keeps command IDs so that a retry acts once. A full history
+ *  forgets its oldest applied command (the smallest revision, the first in key order on a tie): before, a run that
+ *  had taken MAX_COMMANDS commands could no longer be paused or stopped (code audit 2026-11-30, finding 8). Only a
+ *  history full of commands not applied yet has no room. phi-host run_controller.rs room_for_command, the same. */
+function roomForCommand(r: { revision: number; commands: Record<string, { revision: number }> }): boolean {
+	const ids = Object.keys(r.commands);
+	if (ids.length < MAX_COMMANDS) return true;
+	let drop: string | undefined;
+	for (const id of ids) { const c = r.commands[id]!; if (c.revision <= r.revision && (drop === undefined || c.revision < r.commands[drop]!.revision)) drop = id; }
+	if (drop === undefined) return false;
+	delete r.commands[drop];
+	return true;
+}
 const hashOf = digestJson;
 /** A Member's refusal of a command (its class kept on the wire): final, unlike a lost line. The fence of a data restore is not
  *  one, it leads to a reconciliation. */
@@ -121,7 +134,7 @@ export class RunController {
 			if (r.pending && !supersede) throw new RunBusy(`run ${runId} is still applying ${r.pending.kind} at revision ${r.pending.revision}`);
 			const from = { pause: ["running"], resume: ["paused"], stop: ["preparing", "running", "paused"] }[kind];
 			if (!from.includes(r.state)) throw new core.RunGateConflict(`cannot ${kind} run ${runId} while it is ${r.state}`);
-			if (Object.keys(r.commands).length >= MAX_COMMANDS) throw new core.ResourceExhausted("run command history is full");
+			if (!roomForCommand(r)) throw new core.ResourceExhausted("run command history is full");
 			r.pending = issue(r, { commandId, kind, revision: (r.pending?.revision ?? r.revision) + 1, acks: {}, errors: {}, ...(identity ? { identity } : {}) });
 			r.commands[commandId] = { hash, kind, revision: r.pending.revision };
 		});
@@ -148,7 +161,7 @@ export class RunController {
 				r = runs[runId]!;
 			} else if (manifest && canonicalJson([manifest.kind, manifest.members]) !== canonicalJson([r.spec.kind, r.spec.members])) throw new core.RunGateConflict("the manifest differs from the journal; review the journal first");
 			if (r.recovery?.id === recoveryId) { r.commands[commandId] = { hash, kind: "reconcile", revision: r.revision }; return; }
-			if (Object.keys(r.commands).length >= MAX_COMMANDS) throw new core.ResourceExhausted("run command history is full");
+			if (!roomForCommand(r)) throw new core.ResourceExhausted("run command history is full");
 			const abandoned = r.pending ? { commandId: r.pending.commandId, kind: r.pending.kind, revision: r.pending.revision } : r.recovery?.abandoned;
 			delete r.pending;
 			r.recovery = { id: recoveryId, commandId, stage: "gathering", views: {}, errors: {}, ...(identity ? { identity } : {}), ...(abandoned ? { abandoned } : {}) };
@@ -175,7 +188,7 @@ export class RunController {
 			const views = r.spec.members.map(m => q.views[m]!);
 			if (o.decision === "resume" && (r.state === "stopped" || views.some(v => v.stopped))) throw new core.RunGateConflict("a stopped run is never resumed");
 			if (o.decision !== "stop" && views.some(v => !v.present || v.gate!.state === "preparing")) throw new core.RunGateConflict("Members without a prepared gate allow only stop");
-			if (Object.keys(r.commands).length >= MAX_COMMANDS) throw new core.ResourceExhausted("run command history is full");
+			if (!roomForCommand(r)) throw new core.ResourceExhausted("run command history is full");
 			const revision = Math.max(r.revision, q.abandoned?.revision ?? 0, ...views.map(v => v.maxRevision)) + 1;
 			r.pending = issue(r, { commandId, kind: o.decision === "stop" ? "stop" : "pause", revision, acks: {}, errors: {}, recoveryId: q.id, expect: Object.fromEntries(views.filter(v => v.present).map(v => [v.spaceId!, { revision: v.gate!.revision, state: v.gate!.state }])), ...(o.decision === "resume" ? { then: "resume" as const } : {}), ...(identity ? { identity } : {}) });
 			q.stage = "deciding"; q.decision = { commandId, decision: o.decision, viewHash: o.expectedViewHash, auto: false };

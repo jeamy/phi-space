@@ -7,6 +7,7 @@
 // the figure and nothing else: no sliding ground, no rebuilt scene.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView, CharView, ObjView } from "../shared/frames.ts";
+import { AREA_KINDS } from "../shared/footprints.ts";
 import { animateFigure, makeFigure, type Figure } from "./figure3d.ts";
 import { lighthouseLamp, lighthouseTick, type LighthouseLamp } from "./lighthouse3d.ts";
 import { ease, ROW_IN_MS, ROW_OUT_MS, rowboat, rowOars, rowPath, seatRower } from "./rowing3d.ts";
@@ -18,7 +19,7 @@ import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
 import { buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
-import { shadowSizeAt, closeBlur, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
+import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
 import { POST } from "./post3d.ts";
 import { AO, aoHider, createAoBaker, installAo, tuneAo } from "./ao3d.ts";
 import { MOVING_LAYER, splitShadows } from "./shadow3d.ts";
@@ -33,6 +34,13 @@ import { calendar, shownWorldMs, WORLD_HOUR_MS } from "../shared/worldtime.ts";
 import { fishItem, fishModel, type FishKind } from "./fish3d.ts";
 import { blockUnder, fishFor, fishSchool, islandBlock, nameCard, swimFish, type Fish, type SeaEdge } from "./block3d.ts";
 import { loadDecorLooks, loadTileLooks, type TileLook } from "./tiles3d.ts";
+import { cellEdge, toCell, toWorld } from "./cell3d.ts";
+import { gridScale } from "../shared/rules.ts";
+import { indexOf, walkGrid } from "../shared/grid.ts";
+import { roadBeds } from "./road-beds.ts";
+import { plantSpot } from "./bed-spots.ts";
+import { isTouch } from "./useShell.ts";
+import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
@@ -54,7 +62,9 @@ type Scene3D = {
 	/** the resolution as it follows the frame rate (sharpness) */
 	sharp: Sharpness;
 	/** a running measurement: per frame its time, its draw calls, and the JavaScript in it (moving things, drawing) */
-	measurement: { at: number; times: number[]; calls: number[]; moves: number[]; draws: number[]; remaining: number } | null;
+	measurement: { at: number; times: number[]; calls: number[]; moves: number[]; draws: number[]; remaining: number; full0: number | null } | null;
+	/** a room change under way (since when the new room is built) and how long the last one took to its first frame */
+	roomChange?: { since: number; built: boolean } | null; roomMs?: number | null;
 	/** a running measurement by parts (PARTS): which part is left out, since when, and the frames so far */
 	parts: { step: number; at: number; times: number[]; draws: number[]; lines: string[]; base: number } | null;
 	detailAt: number;
@@ -117,6 +127,8 @@ type Scene3D = {
 	dist: number;
 	level: number;
 	size: { w: number; h: number };
+	/** the marked end of a walk (MapRendererProps goal): a cell's square on its ground */
+	goalMark?: import("three").Mesh | null;
 	frame: number;
 	resize: ResizeObserver;
 };
@@ -150,7 +162,7 @@ export function MapView3D(props: MapRendererProps) {
 	useEffect(() => onFpsStart(() => {
 		const s = state.current;
 		if (!s || s.measurement) return;
-		s.measurement = { at: performance.now(), times: [], calls: [], moves: [], draws: [], remaining: 32 };
+		s.measurement = { at: performance.now(), times: [], calls: [], moves: [], draws: [], remaining: 32, full0: null };
 		sayFps({ running: true, remaining: 32 });
 	}), []);
 
@@ -193,7 +205,7 @@ export function MapView3D(props: MapRendererProps) {
 
 				const s: Scene3D = { t, renderer, post, measurement: null, parts: null, detailAt: -Infinity, ao: createAoBaker(t, renderer), aoHide: () => {}, aoDue: false, aoAt: -Infinity, shadows: splitShadows(t, renderer, sun), shadowAt: -Infinity, sharp: sharpness(), scene, camera, fog, sun, hemi, air, light: 1, lightFor: "", lightAt: 0, fish: [], school: null, host: host.current, canvas: renderer.domElement, room: props.room, world: props.world, ground: null, island: null, islandFor: "", islandMid: { x: 0, z: 0, reach: 0 }, named: true, bubbles: new Map(), plants: null, plantLooks: new Map(), plantsFor: "-", objsFor: null, chars: new Map(), objs: new Map(), angle: stored("mmo.3d.angle", START_VIEW.angle), zoom: clampZoom(stored("mmo.3d.zoom", START_VIEW.zoom)), tilt: clampTilt(stored("mmo.3d.tilt", START_VIEW.tilt)), raised: new Map(), panX: 0, panZ: 0, dist: 30, level: 0, size: { w: 0, h: 0 }, frame: 0, resize: null as unknown as ResizeObserver };
 				// figures and the island's other rooms stay out of the room's heights
-				s.aoHide = aoHider(scene, () => [s.island, ...[...s.chars.values()].map((e) => e.obj)]);
+				s.aoHide = aoHider(scene, () => [s.island, s.goalMark ?? null, ...[...s.chars.values()].map((e) => e.obj)]);
 				s.resize = new ResizeObserver(() => resize(s));
 				s.resize.observe(host.current);
 				pointer(s, latest, view);
@@ -209,17 +221,19 @@ export function MapView3D(props: MapRendererProps) {
 						s.frame = requestAnimationFrame(frame); return;
 					}
 					// the resolution holds still while the parts are measured: they are compared with one another
-					if (!s.parts && sharpen(s.sharp, elapsed, now)) setRatio(s);
+					// with a fixed ratio (?ratio=, measuring mode) the resolution never follows the frames
+					if (!s.parts && FIXED_RATIO === null && sharpen(s.sharp, elapsed, now)) setRatio(s);
 					s.renderer.info.reset();
 					const began = s.measurement || s.parts ? performance.now() : 0;
 					const rowing = rowTick(s, now, latest.current), moved = step(s, dt, now / 1000, latest.current.me) || rowing;
 					bubbleTick(s);
+					if (s.named) liftNames(s, latest.current.me);
 					// on the island level the fish are too small to see: neither moved nor drawn
 					if (s.school) { s.school.group.visible = s.zoom > 0.3; if (s.school.group.visible) { swimFish(s.fish, now / 1000); s.school.draw(); } }
 					if (now - s.lightAt > 500) { s.lightAt = now; daylight(s, latest.current.worldTime ?? null); }
 					if (now - s.detailAt >= 150) { updateModelDetails(t, s.scene, s.camera, s.zoom); s.detailAt = now; }
 					// the occlusion anew when the room's things or plants changed, at most once a second
-					if (s.aoDue && s.ground && now - s.aoAt >= 1000) { s.aoDue = false; s.aoAt = now; const { w, h } = dims(s.room); s.ao.bake(s.scene, { x0: -w / 2, z0: -h / 2, w, d: h }, s.aoHide); }
+					if (s.aoDue && s.ground && now - s.aoAt >= 1000) { s.aoDue = false; s.aoAt = now; const { W, H } = extent(s.room); s.ao.bake(s.scene, { x0: -W / 2, z0: -H / 2, w: W, d: H }, s.aoHide); }
 					// the shadow map only when a caster moved; what stands still is drawn into it once a second (a model's
 					// level of detail, a thing moving slowly), at once when the sun moved (daylight) or the things changed
 					// (sync), and between those only the figures are drawn anew, over the kept still part (shadow3d.ts)
@@ -229,12 +243,14 @@ export function MapView3D(props: MapRendererProps) {
 					const drawing = s.measurement || s.parts ? performance.now() : 0;
 					s.post.render(closeBlur(s.zoom), shadows);
 					if (s.parts) measureParts(s, elapsed, now, performance.now() - drawing);
+					// a room change ends with the first frame drawn of the new room
+					if (s.roomChange?.built) { s.roomMs = performance.now() - s.roomChange.since; s.roomChange = null; }
 					if (s.measurement) {
 						const m = s.measurement, seconds = Math.max(0, 32 - Math.floor((now - m.at) / 1000));
 						if (seconds !== m.remaining) { m.remaining = seconds; sayFps({ running: true, remaining: seconds }); }
-						if (now - m.at >= 2000) { m.times.push(elapsed); m.calls.push(renderer.info.render.calls); m.moves.push(drawing - began); m.draws.push(performance.now() - drawing); }
+						if (now - m.at >= 2000) { m.full0 ??= s.shadows.fullDraws(); m.times.push(elapsed); m.calls.push(renderer.info.render.calls); m.moves.push(drawing - began); m.draws.push(performance.now() - drawing); }
 						if (now - m.at >= 32000) {
-							const sum = frameSummary(m.times, m.calls, renderer.info.render.triangles, renderer.info.memory.geometries);
+							const sum = frameSummary(m.times, m.calls, renderer.info.render.triangles, renderer.info.memory.geometries), fulls = s.shadows.fullDraws() - (m.full0 ?? 0);
 							const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), size = renderer.getDrawingBufferSize(new t.Vector2());
 							// what tells a slow graphics card from slow JavaScript: the time inside the frame's own code against the frame's
 							// whole time (the rest is the card and the browser), the work handed over, and how far the resolution gave way
@@ -242,8 +258,11 @@ export function MapView3D(props: MapRendererProps) {
 								`${sum.fps.toFixed(1)} FPS · Frame ${sum.p50Ms.toFixed(0)} ms (95 %: ${sum.p95Ms.toFixed(0)} ms)`,
 								`JavaScript: bewegen ${mean(m.moves).toFixed(1)} ms, zeichnen ${mean(m.draws).toFixed(1)} ms`,
 								`${Math.round(sum.drawCalls)} Draw-Calls · ${Math.round(sum.triangles / 1000)} Tsd. Dreiecke · Zoom ${s.zoom.toFixed(2)}`,
-								`Bild ${size.x}×${size.y} px · Schärfe ${Math.round(s.sharp.scale * 100)} % · Gerät ${fullRatio().toFixed(2)}×`,
+								`Bild ${size.x}×${size.y} px · Schärfe ${Math.round(s.sharp.scale * 100)} % · Gerät ${deviceRatio().toFixed(2)}×${FIXED_RATIO !== null ? ` · Pixelrate fest ${FIXED_RATIO}×` : ""}`,
+								`Frame 99 %: ${sum.p99Ms.toFixed(0)} ms · Schatten ganz gezeichnet: ${fulls} (${(fulls / 30).toFixed(1)}/s)${s.roomMs != null ? ` · letzter Raumwechsel ${Math.round(s.roomMs)} ms` : ""}`,
 							] });
+							// the same as one line for the protocol (docs/messprotokoll-fall5.en.md), on the console of a remote debugger
+							console.info(`[fps] ${JSON.stringify({ room: s.room.roomId, zoom: +s.zoom.toFixed(2), fps: +sum.fps.toFixed(1), p50Ms: +sum.p50Ms.toFixed(1), p95Ms: +sum.p95Ms.toFixed(1), p99Ms: +sum.p99Ms.toFixed(1), drawCalls: Math.round(sum.drawCalls), triangles: sum.triangles, fullShadows: fulls, pixels: `${size.x}x${size.y}`, sharpness: s.sharp.scale, fixedRatio: FIXED_RATIO, roomMs: s.roomMs ?? null })}`);
 							s.measurement = null;
 						}
 					}
@@ -269,7 +288,7 @@ export function MapView3D(props: MapRendererProps) {
 		const s = state.current;
 		if (!ready || !s) return;
 		let dead = false;
-		if (s.room.roomId !== props.room.roomId) { s.panX = 0; s.panZ = 0; }
+		if (s.room.roomId !== props.room.roomId) { s.panX = 0; s.panZ = 0; s.roomChange = { since: performance.now(), built: false }; }
 		s.room = props.room; s.world = props.world;
 		for (const m of [s.chars, s.objs]) for (const id of [...m.keys()]) remove(s, m, id);
 		// the old ground and its plants go at once: until the new ground stands, sync puts nothing on the old one
@@ -292,6 +311,7 @@ export function MapView3D(props: MapRendererProps) {
 			sync(s, latest.current.chars, latest.current.objs, latest.current.me, true);
 			s.aoDue = true;
 			resize(s);
+			if (s.roomChange) s.roomChange.built = true;
 		})();
 		return () => { dead = true; };
 	}, [ready, props.room, props.world]);
@@ -306,6 +326,18 @@ export function MapView3D(props: MapRendererProps) {
 		s.rowKey = key; s.rowWant = { kind, from: r.from, since: performance.now(), boat: r.boat ?? "row", mode: r.mode ?? "arbeit" };
 	}, [ready, props.rowing]);
 	useEffect(() => { if (state.current) applyFog(state.current, props.fog); }, [props.fog, ready]);
+	// the marked end of a walk (App: walkGoal), as in 2D: the cell a tap chose, shown before the figure gets there
+	useEffect(() => {
+		const s = state.current;
+		if (!s || !ready) return;
+		if (!s.goalMark) {
+			const mark = new s.t.Mesh(new s.t.PlaneGeometry(1, 1), new s.t.MeshBasicMaterial({ color: 0xaed83c, transparent: true, opacity: 0.45, depthWrite: false }));
+			mark.rotation.x = -Math.PI / 2; mark.renderOrder = 4; mark.userData.unshaded = true; s.goalMark = mark; s.scene.add(mark);
+		}
+		const g = props.goal;
+		s.goalMark.visible = !!g && !!s.ground;
+		if (g) { s.goalMark.position.copy(at(s, g.x, g.y, 0.03)); s.goalMark.scale.setScalar(cellEdge() * 0.85); }
+	}, [props.goal, ready, props.room]);
 	// what was said: a bubble over the speaker for a few seconds, shown up close (zoom ≥ 1.6)
 	useEffect(() => { if (state.current && ready) speak(state.current, props.said ?? []); }, [props.said, props.chars, ready]);
 	// the island round the room: rebuilt when the room, the map, the fog or the people on it change
@@ -360,6 +392,8 @@ export function MapView3D(props: MapRendererProps) {
 }
 
 const dims = (room: MapRendererProps["room"]) => ({ w: room.ground[0]?.length ?? 0, h: room.ground.length });
+/** The room's extent in world units (cell3d.ts): its cells times a cell's edge `e`. */
+const extent = (room: MapRendererProps["room"]) => { const { w, h } = dims(room), e = cellEdge(); return { W: w * e, H: h * e, e }; };
 
 /** The ground (terraces3d.ts): the land as rounded terraces, one mesh per kind with the tile art on top and over its
  *  rounded edge, earth on its wall; the water as one surface under the whole room, so the rounded corners at the coast
@@ -393,24 +427,25 @@ function buildTerrain(s: Scene3D, looks: Map<string, TileLook>): import("three")
 		top ??= waterMaterial(t, room.ground, (key) => kind(key).water);
 		return [side, side, top, side, side, side];
 	};
+	const { W, H, e } = extent(room);
 	if (main) {
-		const height = kind(main).height, box = new t.BoxGeometry(w - 0.004, height, h - 0.004);
-		// the top face's uvs in cells, so the tile art repeats once a cell
+		const height = kind(main).height, box = new t.BoxGeometry(W - 0.004, height, H - 0.004);
+		// the top face's uvs in world units, so the tile art repeats once a world unit
 		const uv = box.getAttribute("uv") as import("three").BufferAttribute;
-		for (let i = 8; i < 12; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+		for (let i = 8; i < 12; i++) uv.setXY(i, uv.getX(i) * W, uv.getY(i) * H);
 		const sea = new t.Mesh(box, waterMaterials(main)); sea.position.y = height / 2; sea.userData.pick = true; sea.userData.water = true; group.add(sea);
 	}
 	let geometry: import("three").BoxGeometry | null = null;
 	for (const [key, cells] of wet) {
 		if (key === main) continue;
 		const mesh = new t.InstancedMesh(geometry ??= new t.BoxGeometry(1, 1, 1), waterMaterials(key), cells.length), matrix = new t.Matrix4();
-		cells.forEach((c, i) => { const height = surface(room, world, c.x, c.y); matrix.compose(new t.Vector3(c.x - w / 2 + 0.5, height / 2, c.y - h / 2 + 0.5), new t.Quaternion(), new t.Vector3(1, Math.max(0.04, height), 1)); mesh.setMatrixAt(i, matrix); });
+		cells.forEach((c, i) => { const height = surface(room, world, c.x, c.y); matrix.compose(new t.Vector3(toWorld(c.x, w, e), height / 2, toWorld(c.y, h, e)), new t.Quaternion(), new t.Vector3(e, Math.max(0.04, height), e)); mesh.setMatrixAt(i, matrix); });
 		mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.userData.pick = true; mesh.userData.water = true; group.add(mesh);
 	}
 	// the room as a diorama block: strata and sea under the tiles, its shadow on the void (block3d.ts)
 	const block = blockUnder(t, room.ground, world.tiles);
 	block.userData.block = true;
-	s.fish = fishFor(block.userData.seaEdges as SeaEdge[], w, h, stableHash(room.roomId));
+	s.fish = fishFor(block.userData.seaEdges as SeaEdge[], W, H, stableHash(room.roomId));
 	s.school = s.fish.length ? fishSchool(t, s.fish) : null;
 	if (s.school) { block.add(s.school.group); swimFish(s.fish, 0); s.school.draw(); }
 	// under the ground and the water nothing takes the room's occlusion: its heights lie over all of it (ao3d.ts)
@@ -427,12 +462,15 @@ function buildTerrain(s: Scene3D, looks: Map<string, TileLook>): import("three")
 const WILD_SORTS = ["flower", "flower", "rose", "mist"] as const;
 /** The small plants of the ground, and a flower's colour where the world names none (plantGeometry's own). */
 const SMALL_PLANTS = new Set<string>(["flower", "herb", "grass", "fern"]), FLOWER_COLOUR = 0xf4f0e6;
+/** The decor that stands upright with a crown, and how near to one (world units) no plant of the page's own grows. */
+const UPRIGHT = new Set<string>(["tree", "conifer", "bush", "berrybush"]), CLEARANCE = 0.75;
 const BLOOM = [0xe8443a, 0xf08a24, 0xf2d23a, 0xf4f0e6, 0xe86aa8, 0xb04ad0, 0x5a6ee8, 0x4ab0e8, 0xd8344a, 0xffb0c8, 0x9a3ad0, 0xffe680];
 
 function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): import("three").Group {
-	const { t, room, world } = s, { w, h } = dims(room), plants = s.plantLooks;
+	const { t, room, world } = s, { w, h } = dims(room), plants = s.plantLooks, e = cellEdge(), g = gridScale();
 	const group = new t.Group(); group.userData.owned = true;
 	const materials = new Map<string, import("three").SpriteMaterial>();
+	const wx = (x: number) => toWorld(x, w, e), wz = (y: number) => toWorld(y, h, e);
 	// trees and bushes as models (props3d.ts), one instanced mesh per shape; turn and size come from the cell
 	// A mesh covers a patch of cells, not the room: the close level of detail is set per mesh by its distance and a
 	// budget of triangles (modelDetail3d.ts), so only the plants near the camera get their fine leaves. Trees and bushes
@@ -442,7 +480,8 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
 		const key = room.decor?.[y]?.[x] ?? " ", d = world.decor?.[key];
 		if (!d?.model || covered.has(`${x},${y}`)) continue;
-		const look = placeLook(`${room.roomId}:${x}:${y}`), flower = d.model === "flower", patch = SMALL_PLANTS.has(d.model) ? 8 : 4;
+		// the patches cover the same ground at every scale (cells of scale 1)
+		const look = placeLook(`${room.roomId}:${x}:${y}`), flower = d.model === "flower", patch = (SMALL_PLANTS.has(d.model) ? 8 : 4) * g;
 		const at = `${d.model}:${look.variant}:${flower ? "" : d.tint ?? ""}:${Math.floor(x / patch)},${Math.floor(y / patch)}`;
 		const list = models.get(at) ?? []; list.push({ x, y, turn: look.turn, size: look.size, ...(flower ? { colour: d.tint ?? FLOWER_COLOUR } : {}) }); models.set(at, list);
 	}
@@ -452,18 +491,29 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 	const add = (key: string, c: { x: number; y: number; turn: number; size: number; dx: number; dz: number; colour?: number }) => { const l = extra.get(key) ?? []; l.push(c); extra.set(key, l); };
 	// the soft shadows under trees, bushes and palms: one instanced mesh for the room
 	const shadows: Array<{ x: number; y: number; z: number; size: number }> = [];
-	const shadow = (c: { x: number; y: number }, size: number) => shadows.push({ x: c.x - w / 2 + 0.5, y: surface(room, world, c.x, c.y) + 0.012, z: c.y - h / 2 + 0.5, size });
+	const shadow = (c: { x: number; y: number }, size: number) => shadows.push({ x: wx(c.x), y: surface(room, world, c.x, c.y) + 0.012, z: wz(c.y), size });
+	// the plants the page adds stay out of an upright plant's crown: no cell nearer to one than CLEARANCE (at scale 1 every
+	// other cell is farther, so nothing changes there)
+	const crowned = new Set<string>(), reach = Math.ceil(CLEARANCE / e);
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+		const d = world.decor?.[room.decor?.[y]?.[x] ?? " "];
+		if (!d?.model || !(UPRIGHT.has(d.model) || TREE_SORT_MODELS.has(d.model))) continue;
+		for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if ((dx || dy) && Math.hypot(dx, dy) * e < CLEARANCE) crowned.add(`${x + dx},${y + dy}`);
+	}
+	// a quarter as likely per cell at scale 2 (a cell is a quarter of the ground), the thresholds whole: 28 in 100 and 7
+	// in 100 at scale 1, 28 in 400 and 7 in 400 at scale 2
+	const odds = 100 * g * g;
 	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
 		const ground = room.ground[y]?.[x], decor = room.decor?.[y]?.[x] ?? " ";
-		if ((decor !== " " && world.decor?.[decor]) || covered.has(`${x},${y}`)) continue;
+		if ((decor !== " " && world.decor?.[decor]) || covered.has(`${x},${y}`) || crowned.has(`${x},${y}`)) continue;
 		const roll = stableHash(`${room.roomId}:${x}:${y}:bloom`);
-		if (ground === "," && roll % 100 < 28) {
+		if (ground === "," && roll % odds < 28) {
 			for (let k = 0; k < 1 + ((roll >>> 8) % 2); k++) {
 				const r = stableHash(`${room.roomId}:${x}:${y}:${k}`), sort = WILD_SORTS[(r >>> 4) % WILD_SORTS.length]!, colour = BLOOM[(r >>> 9) % BLOOM.length]!;
 				// one mesh per sort and shape: the blossom's colour is the instance's (props3d.ts, TINTED)
 				add(`${sort}:${(r >>> 14) % PLANT_VARIANTS}`, { x, y, turn: ((r >>> 17) % 628) / 100, size: 0.75 + ((r >>> 21) % 40) / 100, dx: (((r >>> 24) % 60) - 30) / 100, dz: (((r >>> 3) % 60) - 30) / 100, colour });
 			}
-		} else if (ground === "." && !free.has(`${x},${y}`) && roll % 100 < 7) {
+		} else if (ground === "." && !free.has(`${x},${y}`) && roll % odds < 7) {
 			add(`palm:${(roll >>> 8) % PLANT_VARIANTS}`, { x, y, turn: ((roll >>> 11) % 628) / 100, size: 0.85 + ((roll >>> 20) % 30) / 100, dx: 0, dz: 0 });
 		}
 	}
@@ -473,7 +523,7 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 		const mesh = new t.InstancedMesh(geo, propMaterial(t), cells.length);
 		const matrix = new t.Matrix4(), q = new t.Quaternion(), up = new t.Vector3(0, 1, 0), colour = new t.Color();
 		cells.forEach((c, i) => {
-			matrix.compose(new t.Vector3(c.x - w / 2 + 0.5 + c.dx, surface(room, world, c.x, c.y), c.y - h / 2 + 0.5 + c.dz), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
+			matrix.compose(new t.Vector3(wx(c.x) + c.dx * e, surface(room, world, c.x, c.y), wz(c.y) + c.dz * e), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
 			if (c.colour !== undefined) mesh.setColorAt(i, colour.setHex(c.colour));
 		});
 		mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
@@ -484,7 +534,7 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 		const mesh = new t.InstancedMesh(plantGeometry(t, model, Number(variant) % PLANT_VARIANTS, model === "flower" ? TINTED : tint ? Number(tint) : undefined), propMaterial(t), cells.length);
 		const matrix = new t.Matrix4(), q = new t.Quaternion(), up = new t.Vector3(0, 1, 0), colour = new t.Color();
 		cells.forEach((c, i) => {
-			matrix.compose(new t.Vector3(c.x - w / 2 + 0.5, surface(room, world, c.x, c.y), c.y - h / 2 + 0.5), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
+			matrix.compose(new t.Vector3(wx(c.x), surface(room, world, c.x, c.y), wz(c.y)), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
 			if (c.colour !== undefined) mesh.setColorAt(i, colour.setHex(c.colour));
 		});
 		mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
@@ -500,7 +550,7 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 		const sprite = new t.Sprite(material), size = d.upright ? 1 : 0.6;
 		sprite.center.set(0.5, 0);
 		sprite.scale.set((d.w / world.tileSize) * size, (d.h / world.tileSize) * size, 1);
-		sprite.position.set(x - w / 2 + 0.5, surface(room, world, x, y), y - h / 2 + 0.5);
+		sprite.position.set(wx(x), surface(room, world, x, y), wz(y));
 		group.add(sprite);
 	}
 	return group;
@@ -523,18 +573,20 @@ function rowTick(s: Scene3D, now: number, props: MapRendererProps): boolean {
 				.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
 			const water = (key: string) => tile3d(key, !!s.world.tiles[key]?.walk).water;
 			// a sail ends in a bay, which may have no jetty near the figure: then it lands on the shore before it
-			const near = jetty && c && (!sail || want.kind === "out" || Math.hypot(jetty.x - c.x, jetty.y - c.y) <= 4) ? jetty : undefined;
+			const near = jetty && c && (!sail || want.kind === "out" || Math.hypot(jetty.x - c.x, jetty.y - c.y) * cellEdge() <= 4) ? jetty : undefined;
 			const path = (near && rowPath(s.room.ground, water, near)) || (sail && c ? shorePath(s.room.ground, water, c) : null);
 			if (c && path) {
-				const { w, h } = dims(s.room), key = s.room.ground[Math.floor(path.moor.y)]?.[Math.floor(path.moor.x)] ?? "";
+				const { w, h } = dims(s.room), e = cellEdge(), key = s.room.ground[Math.floor(path.moor.y)]?.[Math.floor(path.moor.x)] ?? "";
 				const sea = tile3d(key, !!s.world.tiles[key]?.walk).height;
-				const v = (p: { x: number; y: number }) => new s.t.Vector3(p.x - w / 2, sea, p.y - h / 2);
+				// the paths are in cells (rowing3d.ts, sailing3d.ts), points on the grid's lines and between them
+				const v = (p: { x: number; y: number }) => new s.t.Vector3((p.x - w / 2) * e, sea, (p.y - h / 2) * e);
 				const fig = makeFigure(s.t, { id: me, skin: c.skin, own: true, ai: false, ...(c.look ? { style: c.look } : {}) });
 				if (sail) {
 					// out past the jetty's way to the open sea; in from the sea to the jetty or the shore (sailPlan: how long, how far)
 					const plan = sailPlan(want.mode, want.kind);
 					const len = Math.hypot(path.out.x - path.moor.x, path.out.y - path.moor.y) || 1, dir = { x: (path.out.x - path.moor.x) / len, y: (path.out.y - path.moor.y) / len };
-					const far = (k: number) => v({ x: path.moor.x + dir.x * k, y: path.moor.y + dir.y * k });
+					// plan.far in world units
+					const far = (k: number) => v({ x: path.moor.x + (dir.x * k) / e, y: path.moor.y + (dir.y * k) / e });
 					const [from, to] = want.kind === "out" ? [v(path.moor), far(plan.far)] : [far(plan.far), v(path.moor)];
 					const boat = sailboat(s.t);
 					seatSailor(fig); boat.group.add(fig.group);
@@ -706,7 +758,7 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 		let e = s.objs.get(id);
 		// a site that became a building (or got further) is drawn anew
 		if (e && (e.kind !== obj.kind || e.progress !== obj.progress || e.sig !== bedSig(obj))) { remove(s, s.objs, id); e = undefined; }
-		if (!e) { e = obj.kind === "track" ? track(s, obj) : obj.kind === "road" ? road(s, obj) : object(s.t, obj, me); plinth(s, obj, e.obj); prepareModelDetails(s.t, e.obj); e.target.copy(placeOf(s, obj)); e.obj.position.copy(e.target); shade(e.obj, true); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.objs.set(id, e); }
+		if (!e) { e = obj.kind === "track" ? track(s, obj) : obj.kind === "road" ? road(s, obj) : object(s.t, worldSized(obj), me); plinth(s, obj, e.obj); prepareModelDetails(s.t, e.obj); e.target.copy(placeOf(s, obj)); e.obj.position.copy(e.target); shade(e.obj, true); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.objs.set(id, e); }
 		e.target.copy(placeOf(s, obj));
 		if (e.flame) { const lit = (obj.until ?? 0) > Date.now(); e.flame.light.userData.lit = lit; }
 	}
@@ -732,7 +784,7 @@ function plinth(s: Scene3D, obj: ObjView, group: O3): void {
 	if (!AREA.has(obj.kind)) return;
 	const { top, bottom } = areaGround(s, obj), drop = top - bottom;
 	if (drop < 0.01) return;
-	const w = obj.w ?? 1, d = obj.h ?? 1;
+	const w = (obj.w ?? 1) * cellEdge(), d = (obj.h ?? 1) * cellEdge();
 	// its top a hair over the highest ground: level with it, the two fought for the same pixels and the grass flickered
 	// through the earth
 	const lift = 0.006;
@@ -742,8 +794,8 @@ function plinth(s: Scene3D, obj: ObjView, group: O3): void {
 
 function placeOf(s: Scene3D, obj: ObjView): import("three").Vector3 {
 	if (obj.kind === "track" || obj.kind === "road") return new s.t.Vector3(); // its pieces stand where they lie
-	const v = at(s, obj.x, obj.y, 0);
-	v.x += ((obj.w ?? 1) - 1) / 2; v.z += ((obj.h ?? 1) - 1) / 2;
+	const v = at(s, obj.x, obj.y, 0), e = cellEdge();
+	v.x += (((obj.w ?? 1) - 1) / 2) * e; v.z += (((obj.h ?? 1) - 1) / 2) * e;
 	return v;
 }
 
@@ -752,16 +804,17 @@ function placeOf(s: Scene3D, obj: ObjView): import("three").Vector3 {
 function track(s: Scene3D, obj: ObjView): Entry {
 	const t = s.t, group = new t.Group(); group.userData.owned = true;
 	// all sleepers are one mesh and all rails another: a mesh a piece was over a hundred draw calls for a line of 20 cells
-	const sleepers: Part[] = [], rails: Part[] = [];
+	const sleepers: Part[] = [], rails: Part[] = [], e = cellEdge(), g = gridScale();
 	for (const run of obj.runs ?? []) run.forEach((c, i) => {
 		const here = at(s, c.x, c.y, 0), { d1, d2 } = stepsAt(run, i);
-		// the piece's points are in cell units (x right, y down = world x, z)
-		if (i > 0 || !obj.fromStation) for (const k of sleeperSpots(d1, d2)) sleepers.push({ g: new t.BoxGeometry(0.1, 0.03, 0.42), c: 0x4a3522, p: [here.x + k.x, here.y + 0.02, here.z + k.y], r: [0, Math.atan2(k.ax, k.ay), 0] });
+		// the piece's points are in cell units (x right, y down = world x, z), times a cell's edge; the gauge and the
+		// sleepers' spacing stay in world units (at scale 2 one sleeper of a straight cell's two, two of a bend's three)
+		if (i > 0 || !obj.fromStation) for (const [n, k] of sleeperSpots(d1, d2).entries()) if (n % g === 0) sleepers.push({ g: new t.BoxGeometry(0.1, 0.03, 0.42), c: 0x4a3522, p: [here.x + k.x * e, here.y + 0.02, here.z + k.y * e], r: [0, Math.atan2(k.ax, k.ay), 0] });
 		for (const side of [0.12, -0.12]) {
-			const pts = railPoints(d1, d2, side);
+			const pts = railPoints(d1, d2, side / e);
 			for (let n = 0; n + 1 < pts.length; n++) {
-				const a = pts[n]!, b = pts[n + 1]!, len = Math.hypot(b.x - a.x, b.y - a.y);
-				rails.push({ g: new t.BoxGeometry(len + 0.02, 0.04, 0.04), c: 0x9aa0a8, p: [here.x + (a.x + b.x) / 2, here.y + 0.05, here.z + (a.y + b.y) / 2], r: [0, -Math.atan2(b.y - a.y, b.x - a.x), 0] });
+				const a = pts[n]!, b = pts[n + 1]!, len = Math.hypot(b.x - a.x, b.y - a.y) * e;
+				rails.push({ g: new t.BoxGeometry(len + 0.02, 0.04, 0.04), c: 0x9aa0a8, p: [here.x + ((a.x + b.x) / 2) * e, here.y + 0.05, here.z + ((a.y + b.y) / 2) * e], r: [0, -Math.atan2(b.y - a.y, b.x - a.x), 0] });
 			}
 		}
 	});
@@ -775,14 +828,21 @@ function track(s: Scene3D, obj: ObjView): Entry {
 function road(s: Scene3D, obj: ObjView): Entry {
 	const t = s.t, group = new t.Group(); group.userData.owned = true;
 	// every bed, slab and peg of the road is one mesh: a paved cell alone would be ten draw calls
-	const parts: Part[] = [], marks: Part[] = [], paved = obj.paved ?? 0;
-	(obj.runs?.[0] ?? []).forEach((c, i) => {
+	const parts: Part[] = [], marks: Part[] = [], paved = obj.paved ?? 0, e = cellEdge();
+	const cells = obj.runs?.[0] ?? [], walk = walkGrid(s.world.tiles, s.room.ground);
+	// the slabs on whole cells of scale 1 (road-beds.ts): at scale 2 the road's line of cells is half the path it follows
+	for (const b of roadBeds(cells, paved, (x, y) => walk.open[indexOf(walk, { x, y })] === 1)) {
+		if (!b.paved) continue;
+		const here = at(s, b.x, b.y, 0), i = b.x + b.y;
+		parts.push({ g: new t.BoxGeometry(e, 0.03, e), c: 0x6f675a, p: [here.x, here.y + 0.015, here.z], m: "none" });
+		for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) parts.push({ g: new t.BoxGeometry(0.28 * e, 0.025, 0.28 * e), c: (i + j + k) % 2 ? 0x9c9383 : 0x8f8676, p: [here.x + (-0.32 + j * 0.32) * e, here.y + 0.04, here.z + (-0.32 + k * 0.32) * e], m: "none" });
+	}
+	cells.forEach((c, i) => {
 		const here = at(s, c.x, c.y, 0);
-		if (i < paved) {
-			parts.push({ g: new t.BoxGeometry(1, 0.03, 1), c: 0x6f675a, p: [here.x, here.y + 0.015, here.z], m: "none" });
-			for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) parts.push({ g: new t.BoxGeometry(0.28, 0.025, 0.28), c: (i + j + k) % 2 ? 0x9c9383 : 0x8f8676, p: [here.x - 0.32 + j * 0.32, here.y + 0.04, here.z - 0.32 + k * 0.32], m: "none" });
-		} else if (obj.roadState === "build") {
-			for (const [dx, dz] of [[-0.35, -0.35], [0.35, 0.35]] as const) parts.push({ g: new t.BoxGeometry(0.05, 0.22, 0.05), c: 0x6b4a2e, p: [here.x + dx, here.y + 0.11, here.z + dz] });
+		// a peg and a mark keep their size
+		if (i < paved) return;
+		if (obj.roadState === "build") {
+			for (const [dx, dz] of [[-0.35, -0.35], [0.35, 0.35]] as const) parts.push({ g: new t.BoxGeometry(0.05, 0.22, 0.05), c: 0x6b4a2e, p: [here.x + dx * e, here.y + 0.11, here.z + dz * e] });
 		} else marks.push({ g: new t.CylinderGeometry(0.07, 0.07, 0.02, 8), c: 0xf0d060, p: [here.x, here.y + 0.02, here.z] });
 	});
 	if (marks.length) group.add(solidMesh(t, marks, "road-mark", 0.8, 0, 0x403010));
@@ -790,6 +850,14 @@ function road(s: Scene3D, obj: ObjView): Entry {
 	return { obj: group, target: new t.Vector3(), kind: "road", sig: bedSig(obj) };
 }
 
+/** An object's view with its area in world units (cell3d.ts): the models are made of world units, so at scale 2 an
+ *  area of 4 × 2 cells is the model of 2 × 1 at scale 1. A thing without an area keeps a cell of scale 1. */
+function worldSized(o: ObjView): ObjView {
+	const e = cellEdge();
+	return e === 1 ? o : { ...o, ...(o.w !== undefined ? { w: o.w * e } : {}), ...(o.h !== undefined ? { h: o.h * e } : {}) };
+}
+
+/** A thing's model; `obj` as worldSized gives it (its area in world units). */
 function object(t: T, obj: ObjView, me: string): Entry {
 	const group = new t.Group(); group.userData.owned = true;
 	const e: Entry = { obj: group, target: new t.Vector3(), kind: obj.kind, ...(obj.progress !== undefined ? { progress: obj.progress } : {}), ...(obj.kind === "bed" || obj.kind === "field" || obj.kind === "building" || obj.kind === "tree" ? { sig: bedSig(obj) } : {}) };
@@ -846,8 +914,11 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		// the soil, the seeds, the stalks and the weeds are one mesh, the flower heads (a little smoother) another
 		const parts: Part[] = [{ g: new t.BoxGeometry(w * 0.92, 0.08, d * 0.92), c: 0x6b4a2e, p: [0, 0.04, 0] }], heads: Part[] = [], stem = 0x4f8a3a;
 		if (obj.fenced) group.add(propMesh(t, fenceGeometry(t, w, d))); // hares keep out (wild.ts)
+		// each plant in the middle of its cell of the bed (p.x, p.y cells from the bed's corner), alone in a block of a cell
+		// of scale 1 in that block's middle (bed-spots.ts); `obj` is world-sized, its area in cells is w, d over the edge
+		const edge = cellEdge(), cellsOf = { w: Math.round(w / edge), h: Math.round(d / edge) };
 		for (const p of obj.plants ?? []) {
-			const px = p.x - (w - 1) / 2, pz = p.y - (d - 1) / 2;
+			const spot = plantSpot(p, obj.plants ?? [], cellsOf), px = spot.x * edge - w / 2, pz = spot.y * edge - d / 2;
 			if (p.model) { const crop = propMesh(t, cropGeometry(t, p.model, p.stage, Number.parseInt(p.color.slice(1), 16))); crop.position.set(px, 0.08, pz); crop.rotation.y = placeLook(`${obj.id}:${p.x}:${p.y}`).turn; group.add(crop); continue; }
 			if (p.stage === 0) { parts.push({ g: new t.SphereGeometry(0.04, 6, 4), c: 0x2e1e10, p: [px, 0.1, pz] }); continue; }
 			const tall = p.stage === 1 ? 0.2 : p.stage === 2 ? 0.38 : 0.15;
@@ -963,6 +1034,29 @@ function object(t: T, obj: ObjView, me: string): Entry {
 	return e;
 }
 
+/** How high the middle of a figure's body stands over its cell (world units). */
+const FIGURE_MIDDLE = 0.6;
+const nameAt = { v: null as import("three").Vector3 | null };
+/** The figures' names lifted on the screen until none covers another (touch.ts liftLabels): a name is drawn the same size
+ *  at every distance, so four figures side by side would carry four names in one place. */
+function liftNames(s: Scene3D, me: string): void {
+	const v = (nameAt.v ??= new s.t.Vector3()), boxes: LabelBox[] = [], labels = new Map<string, import("three").Sprite>();
+	const w = s.size.w || 1, h = s.size.h || 1;
+	for (const [id, e] of s.chars) {
+		const label = e.obj.children.find((o) => o.userData.label) as import("three").Sprite | undefined;
+		if (!label || !label.visible || !e.obj.visible) continue;
+		v.copy(e.obj.position); v.y += label.position.y; v.project(s.camera);
+		if (v.z > 1) continue;
+		const [, rowPx] = label.userData.px as [number, number], textPx = (label.userData.textPx as number | undefined) ?? 120;
+		// the text's own height is about half the sprite's (its canvas leaves room round it)
+		const tall = rowPx * 0.55, cx = ((v.x + 1) / 2) * w, cy = ((1 - v.y) / 2) * h;
+		boxes.push({ id, x: cx - textPx / 2, y: cy - tall / 2, w: textPx, h: tall, first: id === me });
+		labels.set(id, label);
+	}
+	const lifts = boxes.length > 1 ? liftLabels(boxes) : new Map<string, number>();
+	for (const [id, label] of labels) label.center.y = 0.5 - (lifts.get(id) ?? 0) / (label.userData.px as [number, number])[1];
+}
+
 /** A thing's picture as a texture, loaded once per URL and kept sharp (pixel art). */
 const iconTextures = new Map<string, import("three").Texture>();
 function iconTexture(t: T, url: string): import("three").Texture {
@@ -980,10 +1074,12 @@ function label(t: T, text: string, color: string): import("three").Sprite {
 	const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d")!;
 	canvas.width = 256; canvas.height = 48; ctx.font = "600 22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 	ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(text.slice(0, 24), 128, 24); ctx.fillStyle = color; ctx.fillText(text.slice(0, 24), 128, 24);
+	// how wide the name is on the screen (the canvas's 256 px are drawn 180 px wide): liftNames keeps them apart
+	const textPx = (Math.min(256, ctx.measureText(text.slice(0, 24)).width + 10) * 180) / 256;
 	const texture = new t.CanvasTexture(canvas); texture.colorSpace = t.SRGBColorSpace;
 	// the same size on the screen at every zoom (v2): close up a name no longer covers the figure
 	const sprite = new t.Sprite(new t.SpriteMaterial({ map: texture, transparent: true, depthTest: false, sizeAttenuation: false }));
-	sprite.position.y = 1.4; sprite.userData.px = [180, 34]; sprite.renderOrder = 10; sprite.userData.label = true; return sprite;
+	sprite.position.y = 1.4; sprite.userData.px = [180, 34]; sprite.userData.textPx = textPx; sprite.renderOrder = 10; sprite.userData.label = true; return sprite;
 }
 
 /** The visual height of a cell: the tile's own height. (terrain3d's small per-cell variation is left out here: even a
@@ -993,7 +1089,7 @@ function surface(room: MapRendererProps["room"], world: MapRendererProps["world"
 	return tile3d(key, !!world.tiles[key]?.walk).height;
 }
 
-const AREA = new Set(["building", "site", "ruin", "bed", "field", "tree"]);
+const AREA = AREA_KINDS;
 /** The highest and the lowest ground under a field, bed or building: it stands on the highest (else the higher terrace
  *  next to it would cover it), with a plinth of earth down to the lowest. */
 function areaGround(s: Scene3D, o: ObjView): { top: number; bottom: number } {
@@ -1005,10 +1101,10 @@ function areaGround(s: Scene3D, o: ObjView): { top: number; bottom: number } {
 /** The world position of a cell, standing on its ground (or on the field, bed or building over it). */
 function at(s: Scene3D, x: number, y: number, above: number): import("three").Vector3 {
 	const { w, h } = dims(s.room);
-	return new s.t.Vector3(x - w / 2 + 0.5, (s.raised.get(`${x},${y}`) ?? surface(s.room, s.world, x, y)) + above, y - h / 2 + 0.5);
+	return new s.t.Vector3(toWorld(x, w), (s.raised.get(`${x},${y}`) ?? surface(s.room, s.world, x, y)) + above, toWorld(y, h));
 }
 
-/** The cells between two blocks on the island level. */
+/** The world units between two blocks on the island level. */
 const ISLAND_GAP = 5;
 /** The other rooms of the island this one lies on, as blocks round it at their places on the world map (AtlasView x, y:
  *  one step per room), each with a lid of flat tile colours greyed by its fog, and a name card with how many are there.
@@ -1017,7 +1113,7 @@ function buildIsland(s: Scene3D, atlas: AtlasView, state: AtlasState): import("t
 	const { t, room, world } = s, group = new t.Group(); group.userData.owned = true;
 	const here = atlas.rooms.find((r) => r.roomId === room.roomId);
 	if (!here) return group;
-	const { w, h } = dims(room), cards = new t.Group(); cards.userData.cards = true;
+	const { W: w, H: h } = extent(room), cards = new t.Group(); cards.userData.cards = true;
 	const mids: Array<{ x: number; z: number }> = [];
 	for (const r of atlas.rooms) {
 		if (r.island !== here.island) continue;
@@ -1084,7 +1180,7 @@ function islandCards(s: Scene3D, atlas: AtlasView, state: AtlasState, group = s.
 	const here = atlas.rooms.find((r) => r.roomId === s.room.roomId);
 	if (!cards || !here) return;
 	for (const c of [...cards.children]) { cards.remove(c); dispose(c); }
-	const { w, h } = dims(s.room);
+	const { W: w, H: h } = extent(s.room);
 	for (const r of atlas.rooms) {
 		if (r.island !== here.island) continue;
 		const [humans = 0, npcs = 0] = state.people[r.roomId] ?? [];
@@ -1117,13 +1213,16 @@ function shade(root: O3, receive: boolean): void {
 }
 /** Fits the shadow map to the room: an orthographic box round the block, the light where the clock puts it (daylight). */
 function lightRoom(s: Scene3D): void {
-	const { w, h } = dims(s.room), r = Math.hypot(w, h) / 2 + 2, cam = s.sun.shadow.camera;
+	const { W, H } = extent(s.room), r = Math.hypot(W, H) / 2 + 2, cam = s.sun.shadow.camera;
 	cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.near = 0.5; cam.far = r * 4; cam.updateProjectionMatrix();
 	s.lightFor = ""; s.lightAt = 0;
 }
 /** How bright the picture is under the tone curve, the sun's and the moon's light, and the sky's light on everything. */
 /** The pixel ratio at full sharpness: the screen's, at most 2. */
-const fullRatio = () => Math.min(2, window.devicePixelRatio || 1);
+const deviceRatio = () => Math.min(2, window.devicePixelRatio || 1);
+/** The measuring mode (closeup3d.ts fixedRatio): the page's `?ratio=` fixes the pixel ratio and holds sharpen() off. */
+const FIXED_RATIO = typeof location === "undefined" ? null : fixedRatio(location.search);
+const fullRatio = () => FIXED_RATIO ?? deviceRatio();
 function setRatio(s: Scene3D): void {
 	s.renderer.setPixelRatio(Math.max(Math.min(SHARP.floor, fullRatio()), fullRatio() * s.sharp.scale));
 	s.size = { w: 0, h: 0 }; resize(s);
@@ -1190,6 +1289,10 @@ function measureParts(s: Scene3D, elapsed: number, now: number, drawMs: number):
 const SHADOW_EVERY_MS = 1000;
 /** `nightLift`: how much the exposure rises in the dark (an eye used to the night), so the land stays readable by moonlight. */
 const LIGHT = { exposure: 0.55, sun: 5, moon: 2.4, sky: 0.45, nightLift: 0.6 };
+/** On a phone or tablet (a coarse pointer) the night is much lighter: a small screen, often outdoors or dimmed, showed
+ *  little more than the lamps at the desktop's night. The moon and the light from all round stronger, the eye more used
+ *  to the dark; the day stays as it is (everything below is weighed by the night, 1 − daylight). */
+const TOUCH_NIGHT = { moon: 1.6, hemi: 2, nightLift: 2.2 };
 /** Day and night from the world's clock (v3): the sun crosses the sky from east to west and the moon follows it, the
  *  shadows turn with them, the sky and its light on everything follow (atmosphere3d.ts), the light is warm near the
  *  horizon, and the lamplit faces of the models glow in the dark (props3d.ts, setNight). Visual only; without a clock it
@@ -1202,16 +1305,16 @@ function daylight(s: Scene3D, clock: { v: import("../shared/worldtime.ts").World
 	if (key === s.lightFor) return;
 	s.lightFor = key;
 	const tone = (daylightTone ??= new s.t.Color());
-	const from = shadowLightAt(hour), d = daylightAt(hour), r = Math.hypot(dims(s.room).w, dims(s.room).h) / 2 + 2;
+	const from = shadowLightAt(hour), d = daylightAt(hour), r = Math.hypot(extent(s.room).W, extent(s.room).H) / 2 + 2;
 	s.sun.position.set(from.dir[0] * r * 1.6, from.dir[1] * r * 1.6, from.dir[2] * r * 1.6); s.sun.target.position.set(0, 0, 0);
 	// under fog the sun is a pale disc: less of its light comes straight, more from all round (the sky's own haze)
-	const clear = 1 - s.level * 0.22;
+	const clear = 1 - s.level * 0.22, touch = isTouch();
 	if (from.body === "sun") { s.sun.intensity = LIGHT.sun * from.strength * clear; s.sun.color.setHex(NOON).lerp(tone.setHex(DUSK), from.warm); }
-	else { s.sun.intensity = LIGHT.moon * from.strength * clear; s.sun.color.setHex(MOON); }
+	else { s.sun.intensity = LIGHT.moon * (touch ? TOUCH_NIGHT.moon : 1) * from.strength * clear; s.sun.color.setHex(MOON); }
 	s.light = d;
-	s.hemi.intensity = 0.12 + 0.9 * (1 - d);
+	s.hemi.intensity = 0.12 + 0.9 * (touch ? TOUCH_NIGHT.hemi : 1) * (1 - d);
 	s.hemi.color.setHex(0x6a7cae).lerp(tone.setHex(0xd9edff), d);
-	s.scene.environmentIntensity = LIGHT.sky; s.renderer.toneMappingExposure = LIGHT.exposure * (1 + LIGHT.nightLift * (1 - d));
+	s.scene.environmentIntensity = LIGHT.sky; s.renderer.toneMappingExposure = LIGHT.exposure * (1 + (touch ? TOUCH_NIGHT.nightLift : LIGHT.nightLift) * (1 - d));
 	s.air.update(hour, s.level); s.post.daylight(d);
 	s.shadowAt = -Infinity;
 	setNight(Math.min(1, (1 - d) * 1.3));
@@ -1222,7 +1325,7 @@ function daylight(s: Scene3D, clock: { v: import("../shared/worldtime.ts").World
  *  The far plane follows the distance, so the room stays in view at the island's end of the slider. */
 function positionCamera(s: Scene3D): void {
 	if (s.catalogue) return;
-	const { w, h } = dims(s.room), aspect = s.camera.aspect || 1, elevation = cameraElevation(s.zoom, s.tilt);
+	const { W: w, H: h } = extent(s.room), aspect = s.camera.aspect || 1, elevation = cameraElevation(s.zoom, s.tilt);
 	// from the approach outwards the view turns from the room to the middle of the island, and may be dragged over all of it
 	const toIsland = s.island && s.islandMid.reach > 0 ? clamp((0.6 - s.zoom) / 0.3, 0, 1) : 0, reach = s.islandMid.reach * toIsland;
 	s.panX = clamp(s.panX, -w / 2 - reach, w / 2 + reach); s.panZ = clamp(s.panZ, -h / 2 - reach, h / 2 + reach);
@@ -1325,13 +1428,24 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 			// a point on a wall lies on the line between two cells: a hair into the face it hit is the cell it belongs to
 			const p = first.point.clone(), n = first.face?.normal;
 			if (n) p.addScaledVector(n, -0.01);
-			const x = Math.floor(p.x + w / 2), y = Math.floor(p.z + h / 2);
+			const x = toCell(p.x, w), y = toCell(p.z, h);
 			if (x >= 0 && y >= 0 && x < w && y < h) return { x, y };
 		}
 		if (!ground(e.clientX, e.clientY)) return null;
-		const x = Math.floor(hit.x + w / 2), y = Math.floor(hit.z + h / 2);
+		const x = toCell(hit.x, w), y = toCell(hit.z, h);
 		return x >= 0 && y >= 0 && x < w && y < h ? { x, y } : null;
 	};
+	/** A finger names a figure, a thing or an exit within TOUCH_PX of it on the screen (touch.ts), a figure by its feet or
+	 *  the middle of its body; a mouse names the cell. */
+	const picked = (e: PointerEvent, at: { x: number; y: number } | null) => {
+		if (e.pointerType !== "touch") return at;
+		const l = latest.current, r = s.canvas.getBoundingClientRect();
+		return touchPick(at, { x: e.clientX, y: e.clientY }, touchTargets(l.chars, l.objs, s.room.roomId, l.me), (x, y, body) => {
+			const p = at3(x, y, body ? FIGURE_MIDDLE : 0).project(s.camera);
+			return p.z > 1 ? null : { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+		});
+	};
+	const at3 = (x: number, y: number, above: number) => at(s, x, y, above);
 	/** The cell of the figure whose speech bubble is under the pointer (a tap there opens that figure's menu: accept an
 	 *  offer it made, look at it, chat), or none. */
 	// sprites live on layer 1 (fitSprites): a ray of its own sees them
@@ -1386,7 +1500,7 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		// the wheel held down turns the view (no tap, no menu)
 		if (e.button === 1) { e.preventDefault(); down = { x: e.clientX, y: e.clientY, at: null, long: false, turn: true, timer: setTimeout(() => {}, 0) }; return; }
 		// a speech bubble stands over its speaker (also over the sea): a tap on it is a tap on the speaker's menu
-		const talk = bubbleAt(e.clientX, e.clientY), at = talk ?? cell(e); down = { x: e.clientX, y: e.clientY, at, talk: !!talk, long: false, turn: false, timer: setTimeout(() => { if (down?.at) { down.long = true; latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); } }, LONG_PRESS_MS) };
+		const talk = bubbleAt(e.clientX, e.clientY), at = talk ?? picked(e, cell(e)); down = { x: e.clientX, y: e.clientY, at, talk: !!talk, long: false, turn: false, timer: setTimeout(() => { if (down?.at) { down.long = true; latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); } }, LONG_PRESS_MS) };
 	};
 	// dragging moves the view over the ground as in 2D, the ground stays under the pointer; with the wheel held down or
 	// with Shift it turns the view

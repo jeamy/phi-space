@@ -1,0 +1,79 @@
+# Override for the `big` host (docker compose -f docker-compose.yml -f docker-compose.big.yml --profile big ...): the
+# roles web, agents, model and sources stay on the forum's own bridge network. Rootless Docker on big keeps that network
+# from the host's loopback (--disable-host-loopback), so a role taken over reaches none of the other applications'
+# sockets there. What the roles need of the loopback, the `link` container forwards (docker/link.sh): the space on nano
+# through the host's SSH tunnel (the user unit forum-nano-tunnel, 127.0.0.1:4180) and FILES' agent port (127.0.0.1:4210).
+# Its key may forward to those two ports only:
+#   restrict,port-forwarding,permitopen="127.0.0.1:4180",permitopen="127.0.0.1:4210",command="/bin/false" ssh-ed25519 …
+# in the authorized_keys of the account Docker runs as. FORUM_LINK_KEYS names the directory with `id_ed25519` and
+# `known_hosts`, FORUM_LINK_TARGET the host's sshd as user@host:port (an IPv4 address: the network has no IPv6).
+# The page is published on the loopback (127.0.0.1:4100) for nginx; its connections arrive from the network's gateway,
+# whose x-forwarded-for web believes (FORUM_PROXY_PEERS).
+# Until 2026-12-01 these roles ran on the host network (docker-compose.hostnet.yml, code audit 2026-11-30, finding 4).
+
+x-link-space: &link-space "tcp:link:4180"
+
+services:
+  link:
+    build:
+      context: ../..
+      dockerfile: codemode-forum/docker/Dockerfile
+      target: link
+    image: phi-spaces-forum:link
+    profiles: [big]
+    init: true
+    restart: unless-stopped
+    environment:
+      FORUM_LINK_TARGET: "${FORUM_LINK_TARGET:?FORUM_LINK_TARGET (user@host:port of the host's sshd) is required}"
+      FORUM_LINK_PORTS: "4180 4210"
+    volumes:
+      - "${FORUM_LINK_KEYS:?FORUM_LINK_KEYS (the directory with id_ed25519 and known_hosts) is required}:/keys:ro"
+    read_only: true
+    tmpfs:
+      - /root
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - forum
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/4180"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  web:
+    depends_on:
+      link:
+        condition: service_started
+    environment:
+      FORUM_SPACE: *link-space
+      FORUM_PROXY_PEERS: "172.31.41.1"
+  agents:
+    depends_on:
+      link:
+        condition: service_started
+    environment:
+      FORUM_SPACE: *link-space
+  model:
+    depends_on:
+      link:
+        condition: service_started
+    environment:
+      FORUM_SPACE: *link-space
+  sources:
+    depends_on:
+      link:
+        condition: service_started
+    environment:
+      FORUM_SPACE: *link-space
+      FORUM_FILES_NET: "${FORUM_FILES_NET:+link:4210}"
+
+networks:
+  forum:
+    ipam:
+      config:
+        - subnet: 172.31.41.0/24
+          gateway: 172.31.41.1

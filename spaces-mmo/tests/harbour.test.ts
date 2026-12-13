@@ -8,12 +8,13 @@ import { loadWorld } from "../server/engine/world.ts";
 import type { CharacterFields, FireChainFields, SatedFields, WorkRestFields } from "../server/model.ts";
 import { workRestMs } from "../server/settings.ts";
 import type { ServerFrame } from "../server/gateway.ts";
-import { eventually, lightFire, Player, startServer } from "./stack.ts";
+import { cellsOfObject, eventually, lightFire, placeFootprint, Player, startServer, arrived } from "./stack.ts";
 import { worldNowOf } from "../server/engine/clock.ts";
 import { loanTick, shopPrice } from "../server/engine/commands/shop.ts";
 import { buildSweep } from "../server/engine/commands/build.ts";
 import { chainsOf, chainTick, coversOf, flameOf, fogTick, isLit, roomsAround } from "../server/engine/fire.ts";
 import { showTick } from "../server/engine/commands/festival.ts";
+import { boardAt } from "../server/engine/commands/passage.ts";
 import { alongWay, baysOf, berth, linerOf, nextStop, seaWays, SHIP_LENGTH, lane, shipComes, shipPlace, shipState, timetable } from "../server/engine/liner.ts";
 
 const w = await loadWorld();
@@ -34,7 +35,7 @@ test("eating lasts by the food and shortens the rest; a net at a jetty catches; 
 		const p = new Player(srv.url);
 		assert.equal((await p.post("/api/register", { name: "Ole", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId;
-		const c = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = (await arrived(s, me))!.fields as unknown as CharacterFields;
 		assert.match(await does(p, "wirf netz", "neben"), /direkt neben einem Steg/);
 		await s.write({ type: "Building", fields: { buildId: "st", plan: "steg", name: "Steg", room: c.room, x: c.x + 1, y: c.y, w: 1, h: 1, owner: "o", ownerName: "O", accountId: "o", beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
 		assert.match(await does(p, "wirf netz", "Netz"), /brauchst du ein Netz/);
@@ -71,7 +72,7 @@ test("a jetty goes only to the water; a lighthouse adds its light and covers the
 		const p = new Player(srv.url);
 		assert.equal((await p.post("/api/register", { name: "Ole", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId;
-		const c = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = (await arrived(s, me))!.fields as unknown as CharacterFields;
 		assert.match(await does(p, "bau steg 2 12", /Wasser|passt keine?|steckt/), /Wasser/);
 		await s.write({ type: "LightUse", fields: { beaconId: "feuer-bucht", used: 20 } as never }, null, FOREVER, { unique: ["beaconId"] });
 		assert.match(await does(p, "bau regentonne", "Licht"), /Licht des Feuers reicht/);
@@ -102,7 +103,7 @@ test("a jetty is built on the water from the shore, clear of the ship's berth, a
 		const p = new Player(srv.url);
 		assert.equal((await p.post("/api/register", { name: "Pia", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId;
-		const c = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = (await arrived(s, me))!.fields as unknown as CharacterFields;
 		const room = w.rooms.find((r) => r.roomId === c.room)!, g = room.ground, wet = (x: number, y: number) => g[y]?.[x] === "~", land = (x: number, y: number) => g[y]?.[x] !== undefined && g[y]![x] !== "~";
 		const b = berth(g, room.spawn)!, ship = { x: b.x - 1, y: b.y - 1, w: (b.along === "x" ? SHIP_LENGTH : 1) + 2, h: (b.along === "y" ? SHIP_LENGTH : 1) + 2 };
 		const inShip = (x: number, y: number) => x >= ship.x && x < ship.x + ship.w && y >= ship.y && y < ship.y + ship.h;
@@ -126,13 +127,18 @@ test("a jetty is built on the water from the shore, clear of the ship's berth, a
 		const old = { x: pier!.x - 2, y: pier!.y, w: 2, h: 1 };
 		if (land(old.x, old.y) && land(old.x + 1, old.y)) {
 			for (const e of await s.readAll({ type: "Site" })) await s.takeIfExists({ id: e.id }, 0);
-			for (const e of await s.readAll({ type: "Plot", fields: { room: c.room } })) if (e.fields.of !== "old-jetty" && wet(Number(e.fields.x), Number(e.fields.y))) await s.takeIfExists({ id: e.id }, 0);
-			for (const x of [old.x, old.x + 1]) await s.write({ type: "Plot", fields: { room: c.room, x, y: old.y, of: "old-jetty" } as never }, null, FOREVER);
+			for (const e of await s.readAll({ type: "Footprint", fields: { room: c.room } })) {
+				const f = e.fields as { of: string; x: number; y: number; w: number; h: number };
+				let onWater = false;
+				for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) onWater ||= wet(x, y);
+				if (f.of !== "old-jetty" && onWater) await s.takeIfExists({ id: e.id }, 0);
+			}
+			await placeFootprint(s, c.room, "old-jetty", old);
 			await s.write({ type: "Building", fields: { buildId: "old-jetty", plan: "steg", name: "Steg", room: c.room, ...old, owner: "o", ownerName: "O", accountId: "o", beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
 			await buildSweep(s, w);
 			const moved = (await s.readAll({ type: "Building", fields: { buildId: "old-jetty" } }))[0]!.fields as unknown as { x: number; y: number; w: number; h: number };
 			for (let y = moved.y; y < moved.y + moved.h; y++) for (let x = moved.x; x < moved.x + moved.w; x++) assert.ok(wet(x, y), `moved: ${x} ${y} is water`);
-			const plots = (await s.readAll({ type: "Plot", fields: { of: "old-jetty" } })).map((e) => `${e.fields.x},${e.fields.y}`).sort();
+			const plots = await cellsOfObject(s, "old-jetty");
 			assert.equal(plots.length, 2);
 			assert.ok(plots.every((k) => { const [x, y] = k.split(",").map(Number); return wet(x!, y!); }), plots.join(" "));
 		} else assert.fail("the test wants two cells of beach before the pier");
@@ -198,7 +204,7 @@ test("a shop prices by its shelf, pays from its till and mints nothing; a loan f
 		const p = new Player(srv.url);
 		assert.equal((await p.post("/api/register", { name: "Ole", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId;
-		const c = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = (await arrived(s, me))!.fields as unknown as CharacterFields;
 		const coins = (at: string) => s.count({ type: "Item", fields: { location: at, proto: w.currency } });
 		await s.write({ type: "Building", fields: house("shop", "kaufhaus", "Kaufhaus", c.room, c.x + 1, c.y, "o") as never }, null, FOREVER);
 		await give(s, me, "fisch", 2);
@@ -228,7 +234,7 @@ test("a shop prices by its shelf, pays from its till and mints nothing; a loan f
 		const q = new Player(srv.url);
 		assert.equal((await q.post("/api/register", { name: "Wirtin", password: "geheim-123" })).status, 200);
 		const owner = (await q.play()).me.charId;
-		const oc = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: owner } }))[0], 10_000, owner))!.fields as unknown as CharacterFields;
+		const oc = (await arrived(s, owner))!.fields as unknown as CharacterFields;
 		const acc = String((await s.readAll({ type: "Character", fields: { charId: owner } }))[0]!.fields.accountId);
 		for (const e of await s.readAll({ type: "Building", fields: { buildId: "shop" } })) await s.takeIfExists({ id: e.id }, 0);
 		await s.write({ type: "Building", fields: house("shop", "kaufhaus", "Kaufhaus", c.room, c.x + 1, c.y, acc) as never }, null, FOREVER);
@@ -339,7 +345,7 @@ test("a regatta starts at a jetty, a boat stays with its owner and the sailing b
 		assert.equal((await b.post("/api/register", { name: "Ute", password: "geheim-123" })).status, 200);
 		const [ma, mb] = [(await a.play()).me.charId, (await b.play()).me.charId];
 		const char = async (id: string) => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: id } }))[0], 10_000, id))!.fields as unknown as CharacterFields & { accountId: string };
-		const [ca, cb] = [await char(ma), await char(mb)];
+		const [ca, cb] = [(await arrived(s, ma)).fields as unknown as CharacterFields & { accountId: string }, (await arrived(s, mb)).fields as unknown as CharacterFields & { accountId: string }];
 		const accounts = (await s.readAll({ type: "Account" })).map((e) => e.fields as { accountId: string; name: string });
 		const id = (n: string) => accounts.find((x) => x.name === n)!.accountId;
 		const put = (bid: string, plan: string, x: number, y: number, acc: string) => s.write({ type: "Building", fields: house(bid, plan, plan, ca.room, x, y, acc) as never }, null, FOREVER);
@@ -449,6 +455,216 @@ test("a passenger of the large ship sails with it to the island and lands there:
 		const landed = await eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed");
 		assert.equal(landed!.room, target.room);
 		assert.equal(await s.count({ type: "Passage", fields: { charId: me } }), 0);
+	} finally { await srv.close(); }
+});
+
+test("aboard the large ship a passenger eats, fishes over the rail and sleeps in a bunk, told to itself alone; the landing wakes it rested", { timeout: 180_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url), q = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Passagier", password: "geheim-123" })).status, 200);
+		assert.equal((await q.post("/api/register", { name: "Zuschauer", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		await q.play();
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = await read(), here = t.stops.findIndex((x) => x.room === c.room), n = t.stops.length;
+		const target = t.stops[(here + 2) % n]!, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const base = t.cycleMs * 10;
+		await at(base + startOf(here) + 60_000); // it lies here
+		await give(s, me, w.currency, w.liner!.fare);
+		await give(s, me, "bratwurst");
+		await give(s, me, w.fishing!.net);
+		await does(p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		const heard = q.frames.length;
+		// eating: sated as on land
+		assert.match(await does(p, "iss bratwurst", /Bratwurst/), /^Du isst Bratwurst\.$/);
+		assert.equal(await s.count({ type: "Sated", fields: { charId: me } }), 1);
+		// fishing over the rail, without a jetty, with the rest after it
+		assert.match(await does(p, "wirf netz", /aus dem Wasser/), /über die Reling/);
+		assert.equal(await s.count({ type: "WorkRest", fields: { charId: me } }), 1);
+		assert.match(await does(p, "wirf netz", /müde/), /noch müde/);
+		// a bunk: any command wakes, as in a house
+		assert.match(await does(p, "schlafe", /Koje/), /schläfst ein/);
+		assert.equal(await s.count({ type: "Sleep", fields: { charId: me } }), 1);
+		assert.match(await does(p, "look", /wachst auf/), /Schlaf/);
+		assert.equal(await s.count({ type: "Sleep", fields: { charId: me } }), 0);
+		// asleep at the landing: the landing wakes it, rested by the long sleep, and lands it
+		await does(p, "schlafe", /Koje/);
+		const aboard = (await read()).aboard!;
+		await at(aboard.arriveWorldMs + 1000);
+		assert.match(await does(p, "ausschiffen", /wachst auf/), /Ausgeruht/);
+		const landed = await eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed");
+		assert.equal(landed!.room, target.room);
+		assert.equal(await s.count({ type: "Rested", fields: { charId: me } }), 1);
+		// the other player in the bay heard nothing of what the passenger did aboard
+		assert.ok(!q.frames.slice(heard).some((f) => f.t === "msg" && /Bratwurst|Reling|Koje/.test(f.m.text)), "told to the passenger alone");
+	} finally { await srv.close(); }
+});
+
+test("the deck of the large ship: passengers see one another and hear what is said there; the bay hears none of it, and they none of the bay", { timeout: 180_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const join = async (name: string) => { const p = new Player(srv.url); assert.equal((await p.post("/api/register", { name, password: "geheim-123" })).status, 200); return { p, me: (await p.play()).me.charId }; };
+		const a = await join("Deckgast"), b = await join("Mitfahrerin"), c = await join("Strandgast");
+		const room = String((await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: a.me } }))[0], 10_000, a.me))!.fields.room);
+		const here = t.stops.findIndex((x) => x.room === room), target = t.stops[(here + 2) % t.stops.length]!, startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		await at(t.cycleMs * 10 + startOf(here) + 60_000); // it lies here
+		for (const x of [a, b]) await give(s, x.me, w.currency, w.liner!.fare);
+		await does(a.p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		// the first passenger's page shows the deck: itself, and not the one still on the shore
+		const seen = (p: Player, id: string, from = 0) => p.frames.slice(from).some((f) => (f.t === "char" && f.c.charId === id) || (f.t === "hello" && f.chars.some((ch) => ch.charId === id)));
+		const fromA = a.p.frames.length;
+		await does(b.p, `einschiffen ${target.island}`, /Das Schiff legt ab/);
+		// the second comes aboard: the first sees it on deck, and the second's page shows the first
+		await a.p.until((f) => f.t === "char" && f.c.charId === b.me && !!f.c.aboard, 10_000, fromA);
+		const hello = [...b.p.frames].reverse().find((f) => f.t === "hello") as Extract<ServerFrame, { t: "hello" }>;
+		assert.ok(hello.chars.some((ch) => ch.charId === a.me), "the deck the second passenger's page shows has the first on it");
+		assert.ok(!hello.chars.some((ch) => ch.charId === c.me), "and not the one on the shore");
+		// what is said on deck: the passengers hear it, the bay not; what is said in the bay: the passengers not
+		const heardB = b.p.frames.length, heardC = c.p.frames.length;
+		a.p.send("say Ahoi an Deck");
+		await b.p.until((f) => f.t === "msg" && /Deckgast: Ahoi an Deck/.test(f.m.text), 10_000, heardB);
+		c.p.send("say Moin in der Bucht");
+		await c.p.until((f) => f.t === "msg" && /Moin in der Bucht/.test(f.m.text), 10_000, heardC);
+		await new Promise((r) => setTimeout(r, 1500));
+		assert.ok(!c.p.frames.slice(heardC).some((f) => f.t === "msg" && /Ahoi an Deck/.test(f.m.text)), "the bay does not hear the deck");
+		assert.ok(!b.p.frames.slice(heardB).some((f) => f.t === "msg" && /Moin in der Bucht/.test(f.m.text)), "the deck does not hear the bay");
+		assert.ok(!seen(c.p, a.me, 0) || c.p.frames.some((f) => f.t === "gone" && f.charId === a.me), "the shore does not see the passengers");
+		// the first lands: it is gone from the deck of the second
+		const left = b.p.frames.length;
+		await at((await eventually(async () => ((await s.readAll({ type: "Character", fields: { charId: a.me } }))[0]?.fields as unknown as CharacterFields | undefined)?.aboard, 10_000, "aboard"))!.arriveWorldMs + 1000);
+		await does(a.p, "ausschiffen", /kommst in .* an/);
+		await b.p.until((f) => f.t === "gone" && f.charId === a.me, 10_000, left);
+	} finally { await srv.close(); }
+});
+
+test("working the passage: anheuern without the fare, the tasks aboard and the galley; landing with a task owed costs the fare, or a debt that the next einschiffen pays", { timeout: 240_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Matrose", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const c = await read(), at0 = t.stops.findIndex((x) => x.room === c.room), n = t.stops.length;
+		const startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const coins = async () => s.count({ type: "Item", fields: { location: me, proto: w.currency } });
+		const landAt = async () => { const a = (await read()).aboard!; await at(a.arriveWorldMs + 1000); await does(p, "ausschiffen", /kommst in .* an/); return eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed"); };
+		let base = t.cycleMs * 10;
+		// 1. signed on, the tasks done: no fare
+		await at(base + startOf(at0) + 60_000);
+		assert.match(await does(p, `anheuern ${t.stops[(at0 + 1) % n]!.island}`, /angeheuert/), /eine Aufgabe an Bord/);
+		assert.equal((await read()).aboard!.crew?.owed, 1);
+		assert.match(await does(p, "schrubbe", /Heuer|glänzen/), /.+/);
+		await eventually(async () => (await read()).aboard?.crew?.owed === 0, 10_000, "the task counted");
+		assert.equal(await s.count({ type: "Deed", fields: { kind: "schiff" } }), 1, "a deed for the reputation");
+		// the galley: the list, buying with too few coins, buying, cooking a fish
+		assert.match(await does(p, "kombüse", /Smutje hat/), /Zwieback \(1 Münze\), Fischsuppe \(2 Münzen\)/);
+		assert.match(await does(p, "kombüse zwieback", /kostet/), /1 Münze/);
+		await give(s, me, w.currency, 2); await give(s, me, "fisch");
+		assert.match(await does(p, "kombüse zwieback", /kaufst/), /Zwieback/);
+		assert.match(await does(p, "kombüse koche", /kocht/), /Fischsuppe/);
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: "fischsuppe" } }), 1);
+		assert.equal(await coins(), 0);
+		// splicing needs a rope
+		assert.match(await does(p, "spleiße", /brauchst/), /Tangseil/);
+		await landAt();
+		assert.equal(await coins(), 0, "the passage cost nothing");
+		// 2. signed on, nothing done, no coins: a debt; anheuern refused while it stands; einschiffen pays it with the fare
+		const now = (await read()).room, i2 = t.stops.findIndex((x) => x.room === now);
+		base += t.cycleMs;
+		await at(base + startOf(i2) + 60_000);
+		await does(p, `anheuern ${t.stops[(i2 + 1) % n]!.island}`, /angeheuert/);
+		await landAt();
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), /schuldest der Reederei 3 Münzen/);
+		assert.equal((await s.readAll({ type: "ShipDebt", fields: { charId: me } }))[0]?.fields.coins, 3);
+		const roomi3 = (await read()).room, i3 = t.stops.findIndex((x) => x.room === roomi3);
+		base += t.cycleMs;
+		await at(base + startOf(i3) + 60_000);
+		assert.match(await does(p, `anheuern ${t.stops[(i3 + 1) % n]!.island}`, /schuldest/), /erst wieder/);
+		await give(s, me, w.currency, w.liner!.fare);
+		assert.match(await does(p, `einschiffen ${t.stops[(i3 + 1) % n]!.island}`, /kostet|legt ab/), /dazu deine Schuld bei der Reederei: 6 Münzen/);
+		await give(s, me, w.currency, 3);
+		await does(p, `einschiffen ${t.stops[(i3 + 1) % n]!.island}`, /Das Schiff legt ab/);
+		assert.equal(await s.count({ type: "ShipDebt", fields: { charId: me } }), 0, "the debt is paid");
+		assert.equal(await coins(), 0);
+		// 3. signed on, nothing done, with coins: the fare is taken at the landing
+		await landAt();
+		const roomi4 = (await read()).room, i4 = t.stops.findIndex((x) => x.room === roomi4);
+		base += t.cycleMs;
+		await at(base + startOf(i4) + 60_000);
+		await give(s, me, w.currency, 4);
+		await does(p, `anheuern ${t.stops[(i4 + 1) % n]!.island}`, /angeheuert/);
+		await landAt();
+		assert.equal(await coins(), 1, "the fare taken after all");
+	} finally { await srv.close(); }
+});
+
+test("the board aboard: orders of the harbour masters by the loop, one at a time, delivered at the landing or in the island's bay, the pay and a deed; given back", { timeout: 240_000 }, async () => {
+	const t = linerOf(w)!, srv = await startServer();
+	try {
+		const s = srv.stack.space;
+		const p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Ladegast", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		const read = async () => (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, me))!.fields as unknown as CharacterFields;
+		const n = t.stops.length;
+		const startOf = (i: number) => { let m = 0; for (let k = 0; k < i; k++) m += t.stayMs + t.legMs[k]!; return m; };
+		const at = async (m: number) => { const e = (await s.readAll({ type: "WorldClock" }))[0]!; await s.takeIfExists({ id: e.id }, 0); await s.write({ type: "WorldClock", fields: { ...e.fields, worldAnchorMs: m, realAnchorMs: Date.now() } as never }, null, FOREVER); };
+		const coins = async () => s.count({ type: "Item", fields: { location: me, proto: w.currency } });
+		const landAt = async () => { const a = (await read()).aboard!; await at(a.arriveWorldMs + 1000); await does(p, "ausschiffen", /kommst in .* an/); return eventually(async () => { const x = await read(); return x.aboard ? undefined : x; }, 10_000, "landed"); };
+		// a loop from `k` on whose board has an order for the island after stop `i`: its time in the bay of `i`, the order's number
+		const loopFor = (i: number, k: number) => { for (;; k++) { const m = k * t.cycleMs + startOf(i) + 60_000, j = boardAt(w, t, m).findIndex((o) => o.island === t.stops[(i + 1) % n]!.island); if (j >= 0) return { m, j, o: boardAt(w, t, m)[j]! }; } };
+		const room0 = (await read()).room, i0 = t.stops.findIndex((x) => x.room === room0);
+		// 1. aboard: the board, a number not on it, an order taken, a second refused
+		const l1 = loopFor(i0, 10);
+		await at(l1.m);
+		await give(s, me, w.currency, w.liner!.fare);
+		await does(p, `einschiffen ${l1.o.island}`, /Das Schiff legt ab/);
+		const list = await does(p, "tafel", /Aufträge der Hafenmeister/);
+		for (const o of boardAt(w, t, l1.m)) assert.ok(list.includes(`${o.island} sucht ${o.count} ×`), list);
+		assert.match(await does(p, "tafel 9", /An der Tafel hängen/), /sucht/);
+		assert.match(await does(p, `tafel ${l1.j + 1}`, /nimmst den Auftrag/), new RegExp(`${l1.o.count} × .* nach ${l1.o.island} für ${l1.o.pay} Münzen`));
+		assert.deepEqual((await read()).shipOrder, l1.o);
+		await p.until((f) => f.t === "char" && f.c.charId === me && f.c.shipOrder?.island === l1.o.island, 10_000);
+		assert.match(await does(p, "tafel 1", /schon einen Auftrag/), /tafel ab/);
+		// 2. landing without all of it: the order stays; on land in the bay `tafel` delivers once it is all there
+		await give(s, me, l1.o.proto, l1.o.count - 1);
+		await landAt();
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), /fehlen dir noch 1 ×/);
+		assert.deepEqual((await read()).shipOrder, l1.o);
+		assert.match(await does(p, "tafel", /fehlen dir noch/), /wartet darauf/);
+		await give(s, me, l1.o.proto);
+		assert.match(await does(p, "tafel", /Hafenmeister von/), new RegExp(`zahlt dir ${l1.o.pay} Münzen`));
+		assert.equal((await read()).shipOrder, undefined);
+		assert.equal(await coins(), l1.o.pay);
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: l1.o.proto } }), 0);
+		assert.equal(await s.count({ type: "Deed", fields: { kind: "schiff" } }), 1, "a deed for the reputation");
+		assert.match(await does(p, "tafel", /hängt an Bord/), /Tafel/);
+		// 3. the next order delivered with the landing itself, its pay in the bag before the fare of a crew member is asked
+		const room1 = (await read()).room, i1 = t.stops.findIndex((x) => x.room === room1), l2 = loopFor(i1, Math.floor(l1.m / t.cycleMs) + 1);
+		await at(l2.m);
+		await does(p, `anheuern ${l2.o.island}`, /angeheuert/);
+		await does(p, `tafel ${l2.j + 1}`, /nimmst den Auftrag/);
+		await give(s, me, l2.o.proto, l2.o.count);
+		const before = await coins();
+		await landAt();
+		await eventually(async () => (await coins()) === before + l2.o.pay - w.liner!.fare || undefined, 10_000, "delivered and the fare taken");
+		assert.match(p.frames.filter((f) => f.t === "msg").map((f) => (f as Extract<ServerFrame, { t: "msg" }>).m.text).join(" | "), new RegExp(`Hafenmeister von ${l2.o.island} nimmt`));
+		assert.equal(await s.count({ type: "ShipDebt", fields: { charId: me } }), 0);
+		// 4. given back
+		const room2 = (await read()).room, i2 = t.stops.findIndex((x) => x.room === room2), l3 = loopFor(i2, Math.floor(l2.m / t.cycleMs) + 1);
+		await at(l3.m);
+		await does(p, `anheuern ${l3.o.island}`, /angeheuert/);
+		await does(p, "tafel 1", /nimmst den Auftrag/);
+		assert.match(await does(p, "tafel ab", /gibst den Auftrag zurück/), /Münzen/);
+		assert.equal((await read()).shipOrder, undefined);
+		assert.match(await does(p, "tafel ab", /keinen Auftrag/), /Tafel/);
 	} finally { await srv.close(); }
 });
 

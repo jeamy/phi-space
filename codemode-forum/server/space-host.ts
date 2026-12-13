@@ -14,6 +14,7 @@ import { openOwnMemoryHost } from "phi-spaces/store/host";
 import { openSqliteHost } from "phi-spaces/store/sqlite";
 import { PhiSpaces, serveSpace, SpaceService, StaticIdentity, startService } from "phi-spaces";
 import { announce, DEFAULT_SPACE, parseTarget } from "./space.ts";
+import { spaceBytes } from "./storage.ts";
 
 const MiB = 1024 * 1024;
 
@@ -26,13 +27,36 @@ export function persistentSpaceLimits(env: Readonly<Record<string, string | unde
 		return value * MiB;
 	};
 	const maxClaimBytes = bytes("FORUM_MAX_CLAIM_MIB", 1024);
-	const maxDocBytes = bytes("FORUM_MAX_DOC_MIB", 1280);
-	if (maxDocBytes <= maxClaimBytes) throw new Error("FORUM_MAX_DOC_MIB must exceed FORUM_MAX_CLAIM_MIB");
-	return { maxClaimBytes, maxDocBytes };
+	const maxSpaceBytes = spaceBytes(env);
+	// the whole document holds the claims, the entries and the rest (outbox, transactions, waiters): room for all three
+	const maxDocBytes = bytes("FORUM_MAX_DOC_MIB", (maxClaimBytes + maxSpaceBytes) / MiB + DOC_RESERVE_MIB);
+	if (maxDocBytes < maxClaimBytes + maxSpaceBytes + DOC_MARGIN_MIB * MiB) throw new Error(`FORUM_MAX_DOC_MIB must be at least FORUM_MAX_CLAIM_MIB + FORUM_MAX_SPACE_MIB + ${DOC_MARGIN_MIB}`);
+	return { maxClaimBytes, maxSpaceBytes, maxDocBytes, ...retentionLimits(env) };
+}
+
+/** What the document keeps beyond claims and entries by default, and at least. */
+const DOC_RESERVE_MIB = 256, DOC_MARGIN_MIB = 64, CORE_CLAIM_MIB = 32, CORE_DOC_MIB = 128;
+
+/** In memory (`FORUM_MEM=1`) the core's claim and document limits stay unless `FORUM_MAX_SPACE_MIB` outgrows the document. */
+export function memorySpaceLimits(env: Readonly<Record<string, string | undefined>> = process.env): { maxSpaceBytes?: number; maxDocBytes?: number } {
+	if (!env.FORUM_MAX_SPACE_MIB?.trim()) return {};
+	const maxSpaceBytes = spaceBytes(env), need = (CORE_CLAIM_MIB + DOC_MARGIN_MIB) * MiB + maxSpaceBytes;
+	return { maxSpaceBytes, ...(need > CORE_DOC_MIB * MiB ? { maxDocBytes: need } : {}) };
+}
+
+
+/** Tests only (unset in production, the core's defaults: 4 MiB, 24 h): how many KiB of changes the space keeps
+ *  (FORUM_MAX_LOG_KIB) and how long a decided call's answer (FORUM_CLAIM_RESULT_S). An encrypted room's plain text
+ *  written before it was encrypted stays in both until they pass (compact-store.ts). */
+export function retentionLimits(env: Readonly<Record<string, string | undefined>> = process.env): { maxLogBytes?: number; claimResultMs?: number } {
+	const n = (name: string) => { const raw = env[name]?.trim(); if (!raw) return undefined; const v = Number(raw); if (!Number.isSafeInteger(v) || v < 1) throw new Error(`${name} must be a positive integer`); return v; };
+	const log = n("FORUM_MAX_LOG_KIB"), claim = n("FORUM_CLAIM_RESULT_S");
+	return { ...(log ? { maxLogBytes: log * 1024 } : {}), ...(claim ? { claimResultMs: claim * 1000 } : {}) };
 }
 
 export async function startSpaceHost(o: { listen?: string; dbPath?: string | null } = {}) {
-	const capacity = o.dbPath ? persistentSpaceLimits() : {};
+	// in memory (tests, FORUM_MEM) the entries' limit still applies, so a test can set it low; a larger one raises the document too
+	const capacity = o.dbPath ? persistentSpaceLimits() : { ...retentionLimits(), ...memorySpaceLimits() };
 	// the store of the space (no agent tools: every process reaches the space over the socket)
 	const harness = o.dbPath ? await (async () => { await mkdir(dirname(o.dbPath!), { recursive: true }); return openSqliteHost(o.dbPath!); })() : openOwnMemoryHost();
 	const stopService = await startService(harness, ctx, { watchDebounceMs: 50 });
@@ -58,9 +82,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 	const mem = process.env.FORUM_MEM === "1";
 	const dbPath = process.env.FORUM_SQLITE || join(ROOT, ".local", "forum-space.sqlite");
 	const host = await startSpaceHost({ listen: process.env.FORUM_LISTEN || DEFAULT_SPACE, dbPath: mem ? null : dbPath });
-	// the starter and the tests wait for this line
-	console.log(`[space] ready on ${host.listen} (db ${mem ? "memory" : dbPath})`);
 	const shutdown = async () => { setTimeout(() => process.exit(0), 3000).unref(); await host.close(); process.exit(0); };
 	process.on("SIGINT", () => void shutdown());
 	process.on("SIGTERM", () => void shutdown());
+	// the starter and the tests wait for this line; it comes after the handlers, since whoever reads it may signal at once
+	console.log(`[space] ready on ${host.listen} (db ${mem ? "memory" : dbPath})`);
 }

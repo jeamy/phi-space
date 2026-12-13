@@ -7,11 +7,11 @@
 //!
 //! One Route entry holds the whole road, a Road entry per room what the page draws (written with it, `road_save`). The
 //! terms run on the decay clock; `road_tick` resolves votes and lets roads lapse.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use phi_json::{number_text as nt, obj, Json};
 
-use super::build::{days, human, no_article, plural, rested, tire, SITE_REACH};
+use super::build::{days, human, no_article, plural, rested, tire, site_reach};
 use super::epoch::{epoch_name, epoch_of, island_of};
 use super::settlement::{huts_in, need_rank, settlement_in};
 use crate::clock::decay_now_of;
@@ -40,8 +40,8 @@ fn at_of(ground: &[String], x: f64, y: f64) -> &str { ground.get(y as usize).map
 
 /// `middleOf`: the cells a road arrives at in a room: beside its fire, else the cobble cell nearest the room's centre,
 /// else the walkable cell nearest it.
-fn middle_of(w: &Json, ground: &[String], fire: Option<Cell>) -> Vec<Cell> {
-	if let Some(f) = fire { return STEPS.iter().map(|(dx, dy)| (f.0 + dx, f.1 + dy)).filter(|p| walkable(w, ground, p.0, p.1)).collect(); }
+fn middle_of(w: &Json, ground: &[String], fire: Option<crate::grid::Area>) -> Vec<Cell> {
+	if let Some(f) = fire { return f.beside(false).into_iter().filter(|p| walkable(w, ground, p.0, p.1)).collect(); }
 	let (h, wd) = (ground.len(), ground.first().map_or(0, |r| js::len16(r)));
 	let mid = ((wd as f64 - 1.0) / 2.0, (h as f64 - 1.0) / 2.0);
 	let (mut best, mut best_d, mut best_cobble): (Option<Cell>, f64, bool) = (None, f64::INFINITY, false);
@@ -59,30 +59,38 @@ fn middle_of(w: &Json, ground: &[String], fire: Option<Cell>) -> Vec<Cell> {
 
 /// `trace`: the cheapest way over walkable, unblocked cells from `from` to one of `to` (cobbles cost less), both ends
 /// included.
-fn trace(w: &Json, ground: &[String], from: Cell, to: &[Cell], blocked: &HashSet<String>) -> Option<Vec<Cell>> {
-	let (h, wd) = (ground.len() as f64, ground.first().map_or(0, |r| js::len16(r)) as f64);
-	let goal: HashSet<String> = to.iter().map(|p| cell_key(p.0, p.1)).collect();
-	let mut dist: HashMap<String, f64> = HashMap::from([(cell_key(from.0, from.1), 0.0)]);
-	let mut before: HashMap<String, (String, Cell)> = HashMap::new();
-	let mut open: Vec<(Cell, f64)> = vec![(from, 0.0)];
+pub fn trace(w: &Json, ground: &[String], from: Cell, to: &[Cell], blocked: &HashSet<String>) -> Option<Vec<Cell>> {
+	// on the room's grid (grid.rs): the same order of the open list as with cells keyed by strings
+	let g = crate::grid::Grid::walk(w, ground).closing(blocked);
+	let start = g.index_of(from)?;
+	let n = g.w * g.h;
+	let mut goal = vec![false; n];
+	for p in to { if let Some(i) = g.index_of(*p) { goal[i] = true; } }
+	let mut dist = vec![f64::INFINITY; n];
+	let mut before = vec![usize::MAX; n];
+	dist[start] = 0.0;
+	let mut open: Vec<(usize, f64)> = vec![(start, 0.0)];
+	let cell = |i: usize| ((i % g.w) as f64, (i / g.w) as f64);
 	while !open.is_empty() {
 		// Array.prototype.sort is stable: equal distances keep the order they were pushed in
 		open.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-		let (c, d) = open.remove(0);
-		let k = cell_key(c.0, c.1);
-		if d > dist.get(&k).copied().unwrap_or(f64::INFINITY) { continue; }
-		if goal.contains(&k) {
-			let mut out = vec![c];
+		let (k, d) = open.remove(0);
+		if d > dist[k] { continue; }
+		if goal[k] {
+			let mut out = vec![cell(k)];
 			let mut at = k;
-			while let Some((prev, cell)) = before.get(&at) { out.insert(0, *cell); at = prev.clone(); }
+			while before[at] != usize::MAX { at = before[at]; out.push(cell(at)); }
+			out.reverse();
 			return Some(out);
 		}
+		let (cx, cy) = ((k % g.w) as isize, (k / g.w) as isize);
 		for (dx, dy) in STEPS {
-			let n = (c.0 + dx, c.1 + dy);
-			let nk = cell_key(n.0, n.1);
-			if n.0 < 0.0 || n.1 < 0.0 || n.0 >= wd || n.1 >= h || !walkable(w, ground, n.0, n.1) || blocked.contains(&nk) { continue; }
-			let nd = d + if at_of(ground, n.0, n.1) == ":" { 1.0 } else { 3.0 };
-			if nd < dist.get(&nk).copied().unwrap_or(f64::INFINITY) { dist.insert(nk.clone(), nd); before.insert(nk, (k.clone(), c)); open.push((n, nd)); }
+			let (x, y) = (cx + dx as isize, cy + dy as isize);
+			if x < 0 || y < 0 || x as usize >= g.w || y as usize >= g.h { continue; }
+			let nk = y as usize * g.w + x as usize;
+			if !g.open[nk] { continue; }
+			let nd = d + if at_of(ground, x as f64, y as f64) == ":" { 1.0 } else { 3.0 };
+			if nd < dist[nk] { dist[nk] = nd; before[nk] = k; open.push((nk, nd)); }
 		}
 	}
 	None
@@ -144,12 +152,49 @@ async fn road_save_as(space: &Space, txn: &str, r: &Json, fresh: bool) -> Result
 		space.write(&tmpl("Road", part), Some(txn), FOREVER).await?;
 		before += n;
 	}
+	// a road just planned: its cells as builders read them (its caller holds the island's and both rooms' locks)
+	if fresh { for e in road_cells_entries(r) { space.write_unique(&e, Some(txn), FOREVER, &["routeId", "room"]).await?; } }
 	Ok(())
 }
-/// `roadGone`: the road and its parts taken away.
+/// `roadCellsEntries`: the road's cells in each of its rooms as builders read them (`RoadCells`): written with a road
+/// just planned and taken when it goes, by a holder of the island's and both rooms' locks; a delivery, a vote or a mend
+/// rewrites the Route and its Road parts, never these.
+pub fn road_cells_entries(r: &Json) -> Vec<Json> {
+	let (r0, r1) = rooms_of(r);
+	let rooms = if r0 == r1 { vec![r0] } else { vec![r0, r1] };
+	rooms.iter().map(|room| {
+		let cells: Vec<Json> = j::a(r, "cells").iter().filter(|c| j::s(c, "room") == room.as_str()).map(|c| obj! { "x" => j::at(c, "x").clone(), "y" => j::at(c, "y").clone() }).collect();
+		tmpl("RoadCells", obj! { "routeId" => j::at(r, "routeId").clone(), "room" => room.as_str(), "cells" => Json::Array(cells) })
+	}).collect()
+}
+/// `roadReport`: what differs between the roads and their cells (the walks' check): per road and room one RoadCells
+/// entry with the Route's cells of that room, the Road part's the same where there is one; RoadCells of no road.
+pub fn road_report(entries: &[Json]) -> Vec<String> {
+	let is = |e: &Json, t: &str| j::s(e, "type") == t || j::a(e, "types").iter().any(|x| x.as_str() == Some(t));
+	let cells_of = |list: &Json| -> Vec<(f64, f64)> { list.as_array().map_or(vec![], |a| a.iter().map(|c| (j::n(c, "x"), j::n(c, "y"))).collect()) };
+	let kept: Vec<&Json> = entries.iter().filter(|e| is(e, "RoadCells")).map(fields).collect();
+	let parts: Vec<&Json> = entries.iter().filter(|e| is(e, "Road")).map(fields).collect();
+	let (mut out, mut seen) = (Vec::new(), HashSet::new());
+	for r in entries.iter().filter(|e| is(e, "Route")).map(fields) {
+		let id = j::s(r, "routeId");
+		let (r0, r1) = rooms_of(r);
+		for room in if r0 == r1 { vec![r0] } else { vec![r0, r1] } {
+			seen.insert(format!("{id} {room}"));
+			let want: Vec<(f64, f64)> = j::a(r, "cells").iter().filter(|c| j::s(c, "room") == room).map(|c| (j::n(c, "x"), j::n(c, "y"))).collect();
+			let mine: Vec<&&Json> = kept.iter().filter(|k| j::s(k, "routeId") == id && j::s(k, "room") == room).collect();
+			if mine.len() != 1 { out.push(format!("{id} {room}: {} RoadCells entries", mine.len())); }
+			else if cells_of(j::at(mine[0], "cells")) != want { out.push(format!("{id} {room}: RoadCells differ from the Route's cells")); }
+			if let Some(p) = parts.iter().find(|p| j::s(p, "routeId") == id && j::s(p, "room") == room) { if cells_of(j::at(p, "cells")) != want { out.push(format!("{id} {room}: the Road part differs from the Route's cells")); } }
+		}
+	}
+	for k in kept { let key = format!("{} {}", j::s(k, "routeId"), j::s(k, "room")); if !seen.contains(&key) { out.push(format!("{key}: RoadCells of no road")); } }
+	out
+}
+/// `roadGone`: the road, its parts and its cells taken away (its caller holds the island's and both rooms' locks).
 async fn road_gone(space: &Space, txn: &str, route_id: &Json) -> Result<()> {
 	space.take_if_exists(&tmpl("Route", obj! { "routeId" => route_id.clone() }), NO_WAIT, Some(txn)).await?;
 	for e in space.read_all(&tmpl("Road", obj! { "routeId" => route_id.clone() }), Some(txn)).await? { space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, Some(txn)).await?; }
+	for e in space.read_all(&tmpl("RoadCells", obj! { "routeId" => route_id.clone() }), Some(txn)).await? { space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, Some(txn)).await?; }
 	Ok(())
 }
 
@@ -157,7 +202,8 @@ async fn routes_of(space: &Space, txn: Option<&str>) -> Result<Vec<Json>> { Ok(s
 /// `roadCellsIn`: the cells of roads in a room.
 pub async fn road_cells_in(space: &Space, room: &str, txn: Option<&str>) -> Result<HashSet<String>> {
 	let mut out = HashSet::new();
-	for e in space.read_all(&tmpl("Road", obj! { "room" => room }), txn).await? { for c in j::a(fields(&e), "cells") { out.insert(cell_key(j::n(c, "x"), j::n(c, "y"))); } }
+	// RoadCells, not the Road parts: a delivery holds those taken while it runs
+	for e in space.read_all(&tmpl("RoadCells", obj! { "room" => room }), txn).await? { for c in j::a(fields(&e), "cells") { out.insert(cell_key(j::n(c, "x"), j::n(c, "y"))); } }
 	Ok(out)
 }
 /// `routeLinks`: the two rooms of each finished road.
@@ -229,7 +275,7 @@ async fn decide(space: &Space, w: &Json, txn: &str, r: &mut Json, now: f64, earl
 pub async fn route_near(c: &Ctx) -> Result<Option<Json>> {
 	let (ax, ay) = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	let parts: Vec<Json> = c.space.read_all(&tmpl("Road", obj! { "room" => c.room() }), c.txn()).await?.iter().map(|e| fields(e).clone()).collect();
-	let Some(near) = parts.iter().find(|p| j::s(p, "state") == "build" && j::a(p, "cells").iter().any(|q| (j::n(q, "x") - ax).abs().max((j::n(q, "y") - ay).abs()) <= SITE_REACH)) else { return Ok(None) };
+	let Some(near) = parts.iter().find(|p| j::s(p, "state") == "build" && j::a(p, "cells").iter().any(|q| (j::n(q, "x") - ax).abs().max((j::n(q, "y") - ay).abs()) <= site_reach())) else { return Ok(None) };
 	Ok(c.space.take_if_exists(&tmpl("Route", obj! { "routeId" => j::at(near, "routeId").clone() }), NO_WAIT, c.txn()).await?.map(|e| fields(&e).clone()))
 }
 
@@ -330,7 +376,7 @@ async fn neighbours(c: &Ctx) -> Result<Vec<(Json, String, String)>> {
 	Ok(out)
 }
 
-fn fire_of(w: &Json, room: &str) -> Option<Cell> { j::by(j::a(w, "beacons"), "room", room).map(|b| (j::n(b, "x"), j::n(b, "y"))) }
+fn fire_of(w: &Json, room: &str) -> Option<crate::grid::Area> { j::by(j::a(w, "beacons"), "room", room).map(crate::grid::Area::of) }
 fn proto_name(w: &Json, key: &str) -> String { j::by(j::a(w, "prototypes"), "key", key).map_or_else(|| key.to_owned(), |p| txt(j::at(p, "name"))) }
 fn strip_to(word: &str) -> String { js::re(r"^(?:nach|zu|zum|zur|to)\s+", "").replace(js::trim(word), "") }
 
@@ -363,12 +409,18 @@ async fn plan(c: &mut Ctx, word: &str) -> Result<()> {
 	let blocked_a = blocked_in(&c.space, &here_id).await?;
 	let blocked_b = blocked_in(&c.space, &there_id).await?;
 	let start_a = middle_of(c.w(), &ga, fire_of(c.w(), &here_id)).into_iter().find(|p| !blocked_a.contains(&cell_key(p.0, p.1)));
-	let leg_a = start_a.and_then(|s| trace(c.w(), &ga, s, &[(j::n(&exit, "x"), j::n(&exit, "y"))], &blocked_a));
+	let leg_a = start_a.and_then(|s| trace(c.w(), &ga, s, &crate::grid::Area::of(&exit).cells(), &blocked_a));
 	let arrive = j::at(&exit, "arrive");
 	let ends_b: Vec<Cell> = middle_of(c.w(), &gb, fire_of(c.w(), &there_id)).into_iter().filter(|p| !blocked_b.contains(&cell_key(p.0, p.1))).collect();
 	let leg_b = trace(c.w(), &gb, (j::n(arrive, "x"), j::n(arrive, "y")), &ends_b, &blocked_b);
 	let (Some(leg_a), Some(leg_b)) = (leg_a, leg_b) else { return refuse(format!("Zwischen hier und {to_name} ist kein freier Weg für eine Straße; etwas ist zugebaut.")) };
 	let cells: Vec<Json> = leg_a.iter().map(|p| obj! { "room" => here_id.as_str(), "x" => p.0, "y" => p.1 }).chain(leg_b.iter().map(|p| obj! { "room" => there_id.as_str(), "x" => p.0, "y" => p.1 })).collect();
+	// the trace was found without the locks; with the island's and both rooms' (room_lock.rs) its cells are checked again
+	// against what stands there now
+	crate::room_lock::hold_island_or_refuse(&c.space, &c.txn, &island, &[&here_id, &there_id]).await?;
+	let now_a = crate::occupancy::blocked_in_txn(&c.space, &here_id, c.txn()).await?;
+	let now_b = crate::occupancy::blocked_in_txn(&c.space, &there_id, c.txn()).await?;
+	if leg_a.iter().any(|p| now_a.contains(&cell_key(p.0, p.1))) || leg_b.iter().any(|p| now_b.contains(&cell_key(p.0, p.1))) { return refuse(format!("Zwischen hier und {to_name} ist kein freier Weg für eine Straße; etwas ist zugebaut.")); }
 	let n_cells = cells.len() as f64;
 	let stone = proto_name(c.w(), j::s(&def, "stone"));
 	let wood = proto_name(c.w(), j::s(&def, "woodProto"));
@@ -396,7 +448,7 @@ async fn plan(c: &mut Ctx, word: &str) -> Result<()> {
 	let txn = c.txn().unwrap_or("").to_owned();
 	// the only road between its two rooms: two planning the same at once, the second write fails
 	if let Err(e) = road_save_as(&c.space, &txn, &r, true).await {
-		return if e.to_string().contains("unique entry already exists") { refuse(format!("Eine Straße nach {to_name} plant gerade jemand anderes.")) } else { Err(e) };
+		return if e.is_unique_refusal() { refuse(format!("Eine Straße nach {to_name} plant gerade jemand anderes.")) } else { Err(e) };
 	}
 	let cost = format!("{} Felder; es braucht {}", nt(n_cells), missing_of(&r).join(", "));
 	let (n0, n1) = names_of(&r);
@@ -417,6 +469,9 @@ async fn vote(c: &mut Ctx, yes: bool, word: &str) -> Result<()> {
 	let w = strip_to(&js::trim(word).to_lowercase());
 	let pick: Vec<&Json> = if w.is_empty() { all.iter().collect() } else { all.iter().filter(|r| j::a(r, "names").iter().any(|n| txt(n).to_lowercase().starts_with(&w))).collect() };
 	if pick.len() != 1 { return not_understood(format!("Über welche Straße? {}.", all.iter().map(|r| format!("„straße {} {}“", if yes { "ja" } else { "nein" }, other_name(r, &room))).collect::<Vec<_>>().join(", "))); }
+	// a last vote may end the road (its cells come free): the island's lock and its rooms' before the road (room_lock.rs)
+	let rooms: Vec<&str> = j::a(pick[0], "rooms").iter().filter_map(Json::as_str).collect();
+	crate::room_lock::hold_island_or_refuse(&c.space, &c.txn, j::s(pick[0], "island"), &rooms).await?;
 	let Some(e) = c.space.take_if_exists(&tmpl("Route", obj! { "routeId" => j::at(pick[0], "routeId").clone() }), NO_WAIT, c.txn()).await? else { return refuse("Die Abstimmung ist gerade vorbei; „straße“ zeigt, wie es steht.") };
 	let mut r = fields(&e).clone();
 	let me = c.account.as_ref().map_or_else(String::new, |a| txt(j::at(a, "accountId")));
@@ -444,7 +499,7 @@ async fn mend(c: &mut Ctx) -> Result<()> {
 	let def = def_of(c.w()).cloned().unwrap_or(Json::Null);
 	let (ax, ay) = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	let parts: Vec<Json> = c.space.read_all(&tmpl("Road", obj! { "room" => c.room() }), c.txn()).await?.iter().map(|e| fields(e).clone()).collect();
-	let Some(near) = parts.iter().find(|p| j::s(p, "state") == "built" && j::a(p, "cells").iter().any(|q| (j::n(q, "x") - ax).abs().max((j::n(q, "y") - ay).abs()) <= SITE_REACH)) else { return refuse("Neben dir ist keine fertige Straße.") };
+	let Some(near) = parts.iter().find(|p| j::s(p, "state") == "built" && j::a(p, "cells").iter().any(|q| (j::n(q, "x") - ax).abs().max((j::n(q, "y") - ay).abs()) <= site_reach())) else { return refuse("Neben dir ist keine fertige Straße.") };
 	let Some(e) = c.space.take_if_exists(&tmpl("Route", obj! { "routeId" => j::at(near, "routeId").clone() }), NO_WAIT, c.txn()).await? else { return refuse("Die Straße ist gerade nicht greifbar; bitte noch einmal.") };
 	let mut r = fields(&e).clone();
 	let pack = inventory(c).await?;
@@ -510,6 +565,9 @@ pub async fn road_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<()> {
 		if !due { continue; }
 		let txn = space.create_transaction(10_000.0).await?;
 		let r: Result<bool> = async {
+			// a decision or a lapse may free its cells: the island's lock and its rooms' first (room_lock.rs), held: the next run
+			let rooms: Vec<&str> = j::a(&old, "rooms").iter().filter_map(Json::as_str).collect();
+			if !crate::room_lock::hold_island(space, &txn, j::s(&old, "island"), &rooms, crate::room_lock::LOCK_WAIT_MS).await? { return Ok(false); }
 			let Some(e) = space.take_if_exists(&tmpl("Route", obj! { "routeId" => j::at(&old, "routeId").clone() }), NO_WAIT, Some(&txn)).await? else { return Ok(false) };
 			let mut r = fields(&e).clone();
 			let say = Say::Tick(lease_ms);

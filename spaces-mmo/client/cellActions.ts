@@ -1,6 +1,8 @@
 // What can be done on a cell of the map: one function for the mouse's menu and the action sheet of a touch screen. Every
 // entry is a text command; `run` is for what stays on the page. Pure, so it is tested without a browser.
 import type { CharView, ItemUses, ObjView, PlanView, Todo } from "../shared/frames.ts";
+import { BESIDE, FEED_FIRE, REACH_POINT, SITE_REACH, MENU_NEAR, bedCapacity } from "../shared/rules.ts";
+import { distToArea } from "../shared/grid.ts";
 
 export type CellEntry = { label: string; line: string; run?: () => void; /** asked before the line is sent (what cannot be undone) */ confirm?: string };
 export type CellInput = {
@@ -59,7 +61,7 @@ const rank = (line: string) => { const i = URGENT.findIndex((r) => r.test(line))
 export function hereEntries(input: Omit<CellInput, "at" | "onPlans">): CellEntry[] {
 	const { self } = input, seen = new Map<string, CellEntry>();
 	if (!self) return [];
-	for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+	for (let dy = -SITE_REACH; dy <= SITE_REACH; dy++) for (let dx = -SITE_REACH; dx <= SITE_REACH; dx++) {
 		for (let e of cellEntries({ ...input, at: { x: self.x + dx, y: self.y + dy }, onPlans: () => {}, onTake: undefined })) {
 			// a tree's seed is offered on every free cell around: here once, the server finds the cell beside one
 			const tree = /^pflanze (\S+) -?\d+ -?\d+$/.exec(e.line);
@@ -123,7 +125,8 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	}
 	const beside = [...objs.values()].filter((b) => b.location === room && self.x >= b.x - 1 && self.y >= b.y - 1 && self.x <= b.x + (b.w ?? 1) && self.y <= b.y + (b.h ?? 1));
 	const built = beside.filter((b) => b.kind === "building");
-	if ((o.fuels.includes(name) || o.fuels.includes(as)) && beside.some((b) => b.kind === "beacon")) { const fire = beside.find((b) => b.kind === "beacon")!; add({ label: `${name} nachlegen`, line: `put ${name} in ${fire.name}` }); }
+	const fire = [...objs.values()].find((b) => b.kind === "beacon" && b.location === room && distToArea(self, b) <= FEED_FIRE);
+	if ((o.fuels.includes(name) || o.fuels.includes(as)) && fire) { add({ label: `${name} nachlegen`, line: `put ${name} in ${fire.name}` }); }
 	for (const b of built) {
 		// for a day, at this building (the same line as its own menu's entry, which then stands for both)
 		if (b.herd && uses.feed[b.herd]?.includes(name)) add({ label: `${name} verfüttern (${HERD_NAME[b.herd] ?? "Tiere"})`, line: `füttere ${name} @${b.x},${b.y}` });
@@ -195,7 +198,7 @@ export function cellEntries(input: CellInput): CellEntry[] {
 /** A span in hours as the server tells it (animals.ts hours): days from two days on, minutes under an hour. */
 function spanHours(ms: number): string { const h = Math.round(ms / 3600_000); return h >= 48 ? `${Math.round(h / 24)} Tage` : h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; }
 function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account }: CellInput): CellEntry[] {
-	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= 1;
+	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= REACH_POINT;
 	const entries: CellEntry[] = [];
 	/** The recipes made at a building of `plan`: what one carries enough for, and the whole list (server: trade.ts "craft hier"). */
 	const made = (plan: string | undefined) => {
@@ -245,6 +248,11 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (o.location === room && covers(o, at)) {
 				entries.push({ label: "Fahrplan", line: "fahrplan" });
 				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Mitfahren nach ${r.island} · ${o.fare ?? 1} ${o.fare === 1 ? "Münze" : "Münzen"}`, line: `einschiffen ${r.island}` });
+				// working the passage instead of paying it (passage.ts, docs/schiff-plan-2026-12-07.en.md step 3)
+				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Anheuern nach ${r.island} · eine Aufgabe an Bord`, line: `anheuern ${r.island}` });
+				// an order of the board for this island (the one the ship does not go to from here): delivered to its harbour master (step 3b)
+				const order = self?.shipOrder;
+				if (order && !(o.routes ?? []).some((r) => r.island === order.island)) entries.push({ label: `Auftrag abliefern: ${order.count} × ${order.name}`, line: "tafel" });
 			}
 			continue;
 		}
@@ -252,7 +260,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// of what one carries and work beside it; a finished one is mended
 		if (o.kind === "road") {
 			if (o.location !== room || !(o.runs?.[0] ?? []).some((c) => c.x === at.x && c.y === at.y)) continue;
-			const to = o.name.replace(/^Straße nach /, ""), near = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= 2;
+			const to = o.name.replace(/^Straße nach /, ""), near = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= MENU_NEAR;
 			entries.push({ label: "Straßen ansehen", line: "straße" });
 			if (o.roadState === "vote" && !guest && !(o.votedIds ?? []).includes(me) && !!account && !!o.voterIds?.includes(account)) entries.push({ label: `Für die Straße nach ${to} stimmen`, line: `straße ja ${to}` }, { label: `Gegen die Straße nach ${to} stimmen`, line: `straße nein ${to}` });
 			if (o.roadState === "build" && near) {
@@ -264,7 +272,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			continue;
 		}
 		// a door to another room of this island without a road: plan one (server: road.ts; it says when the island is too young)
-		if (o.kind === "exit" && travel && !guest && o.location === room && o.x === at.x && o.y === at.y && o.toRoom) {
+		if (o.kind === "exit" && travel && !guest && o.location === room && covers(o, at) && o.toRoom) {
 			const isl = (id: string) => travel.rooms.find((r) => r.roomId === id)?.island;
 			const has = [...objs.values()].some((r) => r.kind === "road" && r.location === room && r.roadTo === o.toRoom);
 			if (!has && isl(o.toRoom) && isl(o.toRoom) === isl(room) && travel.roadEpoch && (travel.epochs?.[isl(room)!] ?? 1) >= travel.roadEpoch) entries.push({ label: `Straße nach ${o.to ?? o.name} planen`, line: `straße plane ${o.to ?? o.name}` });
@@ -272,7 +280,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// a cart: its owner loads and unloads it beside it, or takes it back (server: cart.ts)
 		if (o.kind === "cart") {
 			if (o.location === room && o.x === at.x && o.y === at.y && o.ownerId === me && !guest) {
-				const near = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= 1;
+				const near = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= REACH_POINT;
 				entries.push({ label: "Karren ansehen", line: "karren" });
 				if (near) {
 					for (const n of [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && i.name !== "Karren").map((i) => i.name))].slice(0, 6)) entries.push({ label: `${n} auf den Karren laden`, line: `karren lade ${n}` });
@@ -292,7 +300,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// a furnishing inside a building (server: interior.ts): the hearth cooks the building's recipes, the chest is the
 		// owner's chest, the bed is for sleep; each from beside it
 		if (o.kind === "scenery" && o.use && o.location === room && covers(o, at)) {
-			const beside = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= 1;
+			const beside = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= BESIDE;
 			// one's own chest beside one: „Truhe ansehen“ opens it (its description would be a second line of the same name)
 			if (beside && o.use === "chest" && o.ownerId === me) chestEntries(room.slice(3));
 			else entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` });
@@ -301,19 +309,19 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (beside && o.use === "water") entries.push({ label: "Wasser schöpfen", line: "schöpfe" });
 			continue;
 		}
-		if (o.kind === "scenery" && o.location === room && !o.through && !o.fixed && covers(o, at) && self && Math.max(Math.max(o.x - self.x, 0, self.x - (o.x + (o.w ?? 1) - 1)), Math.max(o.y - self.y, 0, self.y - (o.y + (o.h ?? 1) - 1))) <= 2) entries.push({ label: `${o.name} abräumen (noch ${o.left ?? 1})`, line: `räume ${o.x} ${o.y}` });
+		if (o.kind === "scenery" && o.location === room && !o.through && !o.fixed && covers(o, at) && self && Math.max(Math.max(o.x - self.x, 0, self.x - (o.x + (o.w ?? 1) - 1)), Math.max(o.y - self.y, 0, self.y - (o.y + (o.h ?? 1) - 1))) <= SITE_REACH) entries.push({ label: `${o.name} abräumen (noch ${o.left ?? 1})`, line: `räume ${o.x} ${o.y}` });
 		if (o.kind === "tree" && o.location === room && o.x === at.x && o.y === at.y) {
 			// a planted tree (server: trees.ts): looked at by anyone; picked, cut and felled by its owner from two cells away
 			const dist = self ? Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) : Infinity, mine = o.ownerId === me;
 			entries.push({ label: `${o.name} von ${o.owner ?? ""} ansehen`, line: `baum ansehen ${o.x} ${o.y}` });
-			if (dist <= 2 && mine && o.ripe) entries.push({ label: o.cut ? "Ruten schneiden" : "Ernten", line: "ernte baum" });
-			if (dist <= 2 && (mine || admin) && o.treeStage === 2) entries.push({ label: `${o.name} fällen (mit der Axt)`, line: `fälle ${o.x} ${o.y}`, confirm: `${o.name} fällen? Er gibt Scheite; ein Obstbaum und eine Eiche sind danach fort.` });
+			if (dist <= SITE_REACH && mine && o.ripe) entries.push({ label: o.cut ? "Ruten schneiden" : "Ernten", line: "ernte baum" });
+			if (dist <= SITE_REACH && (mine || admin) && o.treeStage === 2) entries.push({ label: `${o.name} fällen (mit der Axt)`, line: `fälle ${o.x} ${o.y}`, confirm: `${o.name} fällen? Er gibt Scheite; ein Obstbaum und eine Eiche sind danach fort.` });
 			continue;
 		}
 		if ((o.kind !== "site" && o.kind !== "building" && o.kind !== "ruin" && o.kind !== "bed" && o.kind !== "field") || o.location !== room || at.x < o.x || at.y < o.y || at.x >= o.x + (o.w ?? 1) || at.y >= o.y + (o.h ?? 1)) continue;
 		const dist = self ? Math.max(Math.max(o.x - self.x, 0, self.x - (o.x + (o.w ?? 1) - 1)), Math.max(o.y - self.y, 0, self.y - (o.y + (o.h ?? 1) - 1))) : Infinity;
 		// a site is worked on from two cells away (server: build.ts SITE_REACH), a building only from beside it
-		const beside = dist <= 1, nearSite = dist <= 2;
+		const beside = dist <= BESIDE, nearSite = dist <= SITE_REACH;
 		if (o.kind === "bed") {
 			// a bed is tended from two cells away too, by its owner and its sponsors, a community bed by everyone; planting
 			// there needs an account (server: garden.ts)
@@ -326,7 +334,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: "jäte" });
 				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: "ernte" });
 				if (beside && !o.fenced) entries.push({ label: "Zaun setzen (2 Treibholz, 1 Tangseil oder 2 Bohlen)", line: "zäune" });
-				if (mine && (o.plants ?? []).length < (o.w ?? 1) * (o.h ?? 1)) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: `pflanze ${n}` });
+				if (mine && (o.plants ?? []).length < bedCapacity({ w: o.w ?? 1, h: o.h ?? 1 })) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: `pflanze ${n}` });
 			}
 			// one's own bed (a community bed: who dug it) goes back to grass from beside it (server: garden.ts "beet aufgeben")
 			if (beside && (o.ownerId === me || admin)) entries.push({ label: o.ownerId === me ? "Beet aufgeben (wird wieder Gras)" : "Beet auflösen (als Betreiber)", line: `beet aufgeben ja ${o.x} ${o.y}`, confirm: "Das Beet aufgeben? Was darin wächst, geht verloren, die Fläche wird wieder Gras." });
@@ -471,9 +479,10 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 	}
 	for (const o of objs.values()) {
-		if (o.location !== room || o.x !== at.x || o.y !== at.y || o.kind === "zone" || o.kind === "scenery" || o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree") continue;
+		// a fire and an exit answer on every cell of their area (two by two at scale 2)
+		if (o.location !== room || !(o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y) || o.kind === "zone" || o.kind === "scenery" || o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree") continue;
 		if (o.kind === "item") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (reach) entries.push({ label: `${o.name} aufheben`, line: `get ${o.name}` }); }
-		if (o.kind === "beacon") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (reach && fuel) entries.push({ label: "Treibholz nachlegen", line: `put ${fuel.name} in ${o.name}` }); }
+		if (o.kind === "beacon") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (self && distToArea(self, o) <= FEED_FIRE && fuel) entries.push({ label: "Treibholz nachlegen", line: `put ${fuel.name} in ${o.name}` }); }
 		if (o.kind === "exit") entries.push({ label: `Nach ${o.to ?? o.name} gehen`, line: `go ${o.name}` });
 		// a hare, deer, fox or mouse from the fog: anyone scares it off from three cells (server: wild.ts)
 		if (o.kind === "animal") entries.push({ label: `${o.animal === "hase" || !o.animal ? `${o.name}n` : o.name} verscheuchen`, line: `scheuche ${o.animal ?? "hase"}` });
@@ -502,8 +511,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 /** What a tap on `at` opens: the cell when something stands or lies there, or the own figure; null for free ground and exits,
  *  which are walked to. Only that cell counts: the cells beside a fire or a site must stay reachable. */
 export function tapTarget(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string, me: string): { x: number; y: number } | null {
-	const here = [...chars.values()].some((f) => f.x === at.x && f.y === at.y) || [...objs.values()].some((o) => o.location === room && !o.through && (AREA.has(o.kind) ? covers(o, at) : o.kind !== "exit" && o.x === at.x && o.y === at.y));
-	if ([...objs.values()].some((o) => o.kind === "exit" && o.location === room && o.x === at.x && o.y === at.y)) return null;
+	const here = [...chars.values()].some((f) => f.x === at.x && f.y === at.y) || [...objs.values()].some((o) => o.location === room && !o.through && (AREA.has(o.kind) || o.kind === "beacon" ? covers(o, at) : o.kind !== "exit" && o.x === at.x && o.y === at.y));
+	if ([...objs.values()].some((o) => o.kind === "exit" && o.location === room && covers(o, at))) return null;
 	return here ? at : null;
 }
 
@@ -519,6 +528,6 @@ export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharV
 	if (area) return { title: area.owner ? `${area.name} von ${area.owner}` : area.name, article: (area.plan && HELP_OF_PLAN[area.plan]) || HELP_OF_KIND[area.kind] };
 	const figure = [...chars.values()].find((c) => c.x === at.x && c.y === at.y);
 	if (figure) return { title: figure.name };
-	const o = [...objs.values()].find((o) => o.location === room && o.x === at.x && o.y === at.y);
+	const o = [...objs.values()].find((o) => o.location === room && (o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y));
 	return o ? { title: o.name, article: HELP_OF_KIND[o.kind] } : {};
 }

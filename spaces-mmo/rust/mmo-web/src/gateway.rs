@@ -11,9 +11,11 @@ use mmo_engine::commands::wild::wild_kinds;
 use mmo_engine::context::NOTICE_MS;
 use mmo_engine::fire::key_text as txt;
 use mmo_engine::j;
+use mmo_engine::liner::DECK;
 use mmo_engine::js;
 use mmo_engine::liner::{bays_of, liner_of};
 use mmo_engine::regions::region_of_room;
+use mmo_engine::rules::{grid_scale, step_length};
 use mmo_engine::settings::setting;
 use mmo_engine::source::{hex, random_bytes, time_now};
 use mmo_engine::space::{fields, tmpl, Space};
@@ -58,6 +60,8 @@ pub struct Client {
 	me: Me,
 	lang: RefCell<Option<String>>,
 	room: RefCell<Option<String>>,
+	/// its figure is aboard the large ship: the page shows the deck (DECK)
+	aboard: Cell<bool>,
 	lease: RefCell<Option<String>>,
 	lease_region: RefCell<Option<String>>,
 	awaits_hello: Cell<bool>,
@@ -74,7 +78,10 @@ struct State {
 	rooms: OMap<Json>, winds: HashMap<String, f64>,
 	objs: OMap<Json>, obj_of: HashMap<String, String>, obj_entry: HashMap<String, String>,
 	objs_by_loc: HashMap<String, OMap<()>>, atlas_objs: OMap<()>,
-	recent: HashMap<String, Vec<Json>>, flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
+	recent: HashMap<String, Vec<Json>>,
+	/// the figures on the deck of the large ship as the passengers' pages were last told (aboard and online)
+	deck: HashSet<String>,
+	flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
 	clock: Option<Json>,
 	offers: OMap<Json>, orders: OMap<Json>, listings: OMap<Json>, wanted: OMap<Json>, notices: OMap<Json>, notices_by_char: HashMap<String, OMap<()>>, seed_rests: OMap<Json>, work_rests: OMap<Json>, epochs: OMap<Json>, site_orders: OMap<Json>, mill_loads: OMap<Json>, herds: HashMap<String, Json>,
 	applied: HashMap<String, f64>, char_region: HashMap<String, String>,
@@ -114,7 +121,14 @@ pub struct Gateway {
 fn now() -> f64 { time_now() }
 fn error_msg(text: &str) -> Json { obj! { "t" => "msg", "m" => obj! { "kind" => "error", "text" => text, "from" => "", "at" => now() } } }
 fn is_safe_int(v: &Json) -> bool { v.as_f64().is_some_and(phi_json::safe_integer) }
-fn unit(v: &Json) -> Option<f64> { v.as_f64().filter(|d| *d == -1.0 || *d == 0.0 || *d == 1.0) }
+/// The version of the frames the page and the gateway speak (shared/frames.ts PROTOCOL): 2 since the grid switch.
+pub const PROTOCOL: u32 = 2;
+/// The protocol a socket's query names (`v=2`), None for none (shared/frames.ts protocolOf).
+pub fn protocol_of(query: Option<&str>) -> Option<u32> {
+	let v = query?.split('&').filter_map(|kv| kv.split_once('=').or(Some((kv, "")))).find(|(k, _)| *k == "v")?.1;
+	let ok = !v.is_empty() && v.len() <= 6 && v.bytes().all(|b| b.is_ascii_digit()) && !v.starts_with('0');
+	if ok { v.parse().ok() } else { None }
+}
 fn strip_controls(s: &str) -> String { s.chars().map(|c| if (c as u32) < 0x20 || c as u32 == 0x7f { ' ' } else { c }).collect() }
 
 fn is_atlas_kind(kind: &str) -> bool { matches!(kind, "site" | "building" | "bed" | "field" | "ruin" | "road" | "beacon") }
@@ -236,12 +250,22 @@ impl Gateway {
 		j::a(j::at(&self.w, "wind"), "names").get(level as usize).cloned().filter(|x| !x.is_null()).unwrap_or_else(|| Json::from(""))
 	}
 
-	/// A browser of `me` plays now.
-	pub async fn attach(&self, ws: Rc<WsConn>, me: Me, mut messages: mpsc::UnboundedReceiver<String>, waiting: Rc<Cell<(usize, usize)>>) {
+	/// A browser of `me` plays now, if its page speaks this gateway's `protocol` (from the socket's query, protocol_of). A
+	/// page that names another one loads anew; one that names none comes from before the protocol had a number and knows
+	/// no `reload`: it is sent a hello with nothing but a build other than its own, which such a page answers by loading
+	/// anew, and nothing else of it reaches the world (gateway.ts attach).
+	pub async fn attach(&self, ws: Rc<WsConn>, me: Me, protocol: Option<u32>, mut messages: mpsc::UnboundedReceiver<String>, waiting: Rc<Cell<(usize, usize)>>) {
+		if protocol != Some(PROTOCOL) {
+			let build = self.build.clone().map_or(Json::Null, Json::from);
+			ws.send(&obj! { "t" => "reload", "protocol" => PROTOCOL as f64, "build" => build });
+			if protocol.is_none() { ws.send(&obj! { "t" => "hello", "build" => self.build.clone().unwrap_or_else(|| format!("protocol-{PROTOCOL}")) }); }
+			ws.close();
+			return;
+		}
 		let mine: Vec<Rc<Client>> = self.clients.borrow().iter().filter(|x| x.me.account_id == me.account_id).cloned().collect();
 		for old in mine.iter().take((mine.len() + 1).saturating_sub(MAX_PAGES)) { old.ws.close(); }
 		let limits = match mine.last() { Some(m) => m.limits.clone(), None => Rc::new(RefCell::new(Limits { steps: Bucket { left: STEP_BURST, at: now() }, cmds: Bucket { left: self.cmd_burst.get(), at: now() } })) };
-		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), lang: RefCell::new(None), room: RefCell::new(None), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
+		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), lang: RefCell::new(None), room: RefCell::new(None), aboard: Cell::new(false), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
 		self.clients.borrow_mut().push(c.clone());
 		{
 			let (g, c2) = (Rc::downgrade(&self.rc()), Rc::downgrade(&c));
@@ -369,9 +393,12 @@ impl Gateway {
 		let Ok(f) = phi_json::parse(text) else { return };
 		let t = j::s(&f, "t");
 		if t == "step" {
-			let (seq, dx, dy) = (j::at(&f, "seq"), unit(j::at(&f, "dx")), unit(j::at(&f, "dy")));
-			let (Some(dx), Some(dy)) = (dx, dy) else { return };
-			if !is_safe_int(seq) || dx.abs() + dy.abs() != 1.0 { return; }
+			let (seq, dx, dy) = (j::at(&f, "seq"), j::at(&f, "dx"), j::at(&f, "dy"));
+			// one axis, one cell up to STEP_LENGTH (two at scale 2; the engine checks it again for every way in)
+			if !is_safe_int(seq) || !is_safe_int(dx) || !is_safe_int(dy) { return; }
+			let (dx, dy) = (dx.as_f64().unwrap_or(0.0), dy.as_f64().unwrap_or(0.0));
+			let n = dx.abs() + dy.abs();
+			if (dx != 0.0 && dy != 0.0) || n < 1.0 || n > step_length() { return; }
 			if !spend(&mut c.limits.borrow_mut().steps, STEP_BURST, STEP_REFILL_MS) { return; }
 			self.intent(c, &format!("step {} {}", js::number_text(dx), js::number_text(dy)), Some(obj! { "conn" => c.ws.id.as_str(), "seq" => seq.clone() })).await;
 			(self.on_activity)(&c.me.account_id);
@@ -420,6 +447,12 @@ impl Gateway {
 		if let Some(s) = step { f.insert("step", s); }
 		let region = self.region_of(&c.me.char_id).await;
 		let space = self.regions.get(&region).cloned().expect("the region's space");
+		// at most MAX_WAITING_INTENTS waiting: a client that sends faster than its commands run (or fail) is told so
+		match space.count(&tmpl("Intent", obj! { "charId" => c.me.char_id.as_str() }), None).await {
+			Ok(n) if n >= mmo_engine::model::MAX_WAITING_INTENTS as f64 => { c.ws.send(&error_msg("Deine Befehle stauen sich; einen Moment bitte.")); return; }
+			Ok(_) => {}
+			Err(_) => { c.ws.send(&error_msg("Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.")); return; }
+		}
 		if space.remote().write(&tmpl("Intent", Json::Object(f)), None, INTENT_LEASE_MS, &Opts::default()).await.is_err() { c.ws.send(&error_msg("Die Welt ist gerade nicht erreichbar; bitte gleich noch einmal.")); }
 	}
 
@@ -440,10 +473,15 @@ impl Gateway {
 		let my_room = j::s(&me, "room").to_owned();
 		let my_id = j::s(&me, "charId").to_owned();
 		*c.room.borrow_mut() = Some(my_room.clone());
+		let my_aboard = j::truthy(j::at(&me, "aboard"));
+		c.aboard.set(my_aboard);
 		let players = self.player_names();
 		let (chars, objs, log) = {
 			let st = self.st.borrow();
-			let chars: Vec<Json> = st.chars.values().filter(|ch| j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (st.online.get(j::s(ch, "charId")).copied().unwrap_or(0.0) > 0.0 && !j::truthy(j::at(ch, "aboard"))))).map(|ch| char_view(ch, &self.model_chars)).collect();
+			// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded
+			// in (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
+			let online = |ch: &Json| st.online.get(j::s(ch, "charId")).copied().unwrap_or(0.0) > 0.0;
+			let chars: Vec<Json> = st.chars.values().filter(|ch| if my_aboard { j::s(ch, "charId") == my_id || (online(ch) && j::truthy(j::at(ch, "aboard"))) } else { j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (online(ch) && !j::truthy(j::at(ch, "aboard")))) }).map(|ch| char_view(ch, &self.model_chars)).collect();
 			let mut seen_oids: HashSet<&str> = HashSet::new();
 			let mut oids: Vec<&str> = Vec::new();
 			let mut push_loc = |loc: &str| {
@@ -459,7 +497,7 @@ impl Gateway {
 			oids.sort_by_key(|id| st.objs.index_of(id).unwrap_or(usize::MAX));
 			let objs: Vec<Json> = oids.into_iter().filter_map(|id| st.objs.get(id)).map(|o| self.view(&st, o)).collect();
 			let mut kept: Vec<Json> = st.notices_by_char.get(&my_id).into_iter().flat_map(|m| m.keys()).filter_map(|id| st.notices.get(id)).filter(|n| j::truthy(j::at(n, "told"))).map(|n| { let mut o = j::object(n); o.remove("noticeId"); o.remove("charId"); o.remove("told"); Json::Object(o) }).collect();
-			let recent = st.recent.get(&my_room).cloned().unwrap_or_default();
+			let recent = st.recent.get(if my_aboard { DECK } else { my_room.as_str() }).cloned().unwrap_or_default();
 			let lines = if kept.is_empty() { recent } else {
 				kept.sort_by(|a, b| j::n(a, "at").total_cmp(&j::n(b, "at")));
 				let skip = kept.len().saturating_sub(NOTICES_SHOWN);
@@ -477,7 +515,7 @@ impl Gateway {
 		}
 		let fog = self.st.borrow().fog.get(&my_room).copied().unwrap_or(0.0);
 		let hello = obj! {
-			"t" => "hello", "wind" => self.wind_in(&my_room), "build" => self.build.clone().map_or(Json::Null, Json::from), "world" => Json::Object(world),
+			"t" => "hello", "wind" => self.wind_in(&my_room), "build" => self.build.clone().map_or(Json::Null, Json::from), "gridScale" => grid_scale(), "protocol" => PROTOCOL as f64, "world" => Json::Object(world),
 			"me" => obj! { "charId" => my_id.as_str(), "accountId" => c.me.account_id.as_str(), "name" => j::at(&me, "name").clone(), "guest" => c.me.guest, "admin" => c.me.admin },
 			"room" => room, "chars" => Json::Array(chars), "objs" => Json::Array(objs), "log" => Json::Array(log), "fog" => fog, "now" => now(), "worldTime" => self.world_time()
 		};
@@ -638,7 +676,8 @@ impl Gateway {
 			let to = j::s(m, "to");
 			let who = (j::s(m, "kind") == "who").then(|| self.player_names());
 			for c in &clients {
-				if to.starts_with('#') || (if to == "*" { c.room.borrow().as_deref() == Some(j::s(m, "room")) && !j::at(m, "room").is_null() } else { c.me.char_id == to }) {
+				// what is said on the deck reaches the passengers' pages, what is said in a room that room's
+				if to.starts_with('#') || (if to == "*" { if c.aboard.get() { j::s(m, "room") == DECK } else { c.room.borrow().as_deref() == Some(j::s(m, "room")) && !j::at(m, "room").is_null() } } else { c.me.char_id == to }) {
 					let name = self.st.borrow().chars.get(&c.me.char_id).map_or_else(String::new, |x| j::s(x, "name").to_owned());
 					c.ws.send(&obj! { "t" => "msg", "m" => msg_view(m, &c.me.char_id, &self.model_names, &name, who.as_ref()) });
 				}
@@ -651,7 +690,7 @@ impl Gateway {
 		if self.regions.size() == 1 {
 			let mut st = self.st.borrow_mut();
 			st.clock = None;
-			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
+			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.deck.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
 			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear();
 			// also what the stream's site orders and winds showed: an order or a wind that went while the stream was
 			// away would stay for good
@@ -750,7 +789,11 @@ impl Gateway {
 				st.sessions.insert(id.to_owned(), cid.clone());
 				*st.online.entry(cid).or_insert(0.0) += 1.0;
 			}
-			"Beacon" => self.set_obj(id, obj! { "id" => j::at(f, "beaconId").clone(), "kind" => "beacon", "name" => j::at(f, "name").clone(), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone() }),
+			"Beacon" => {
+				let mut v = obj! { "id" => j::at(f, "beaconId").clone(), "kind" => "beacon", "name" => j::at(f, "name").clone(), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone() };
+				with_area(&mut v, f);
+				self.set_obj(id, v)
+			}
 			"Cart" => {
 				let name = format!("Karren von {}", txt(&self.shown_name(j::s(f, "charId"), j::at(f, "ownerName"))));
 				self.set_obj(id, obj! { "id" => j::at(f, "cartId").clone(), "kind" => "cart", "name" => name, "ownerId" => j::at(f, "charId").clone(), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "glyph" => obj! { "shape" => "square", "color" => "#8a6a44" }, "icon" => "items/karren.png" });
@@ -797,7 +840,7 @@ impl Gateway {
 			"Tree" => {
 				let s = j::by(j::a(j::at(&w, "trees"), "sorts"), "key", j::s(f, "sort"));
 				let pick = |k: &str, or: &str| s.map(|s| j::at(s, k)).filter(|v| j::truthy(v)).cloned().unwrap_or_else(|| if or.is_empty() { j::at(f, "sort").clone() } else { Json::from(or) });
-				let mut o = obj_of(obj! { "id" => j::at(f, "treeId").clone(), "kind" => "tree", "name" => pick("name", ""), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => 1.0, "h" => 1.0 });
+				let mut o = obj_of(obj! { "id" => j::at(f, "treeId").clone(), "kind" => "tree", "name" => pick("name", ""), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => j::no(f, "w").unwrap_or(1.0), "h" => j::no(f, "h").unwrap_or(1.0) });
 				o.insert("owner", self.shown_name(j::s(f, "owner"), j::at(f, "ownerName")));
 				o.insert("ownerId", j::at(f, "owner").clone());
 				o.insert("model", pick("model", "tree"));
@@ -972,13 +1015,24 @@ impl Gateway {
 	/// After a batch: tells the clients of the character's room (and of the room it left) where it is now.
 	fn announce(&self, char_id: &str, room_before: Option<&str>) {
 		let (c, visible) = { let st = self.st.borrow(); let c = st.chars.get(char_id).cloned(); let v = c.is_some() && st.online.get(char_id).copied().unwrap_or(0.0) > 0.0; (c, v) };
+		// on the deck of the large ship now, and before: the passengers' pages see it come aboard, move and leave
+		let on_deck = visible && c.as_ref().is_some_and(|c| j::truthy(j::at(c, "aboard")));
+		let was_on_deck = { let mut st = self.st.borrow_mut(); let was = st.deck.contains(char_id); if on_deck { st.deck.insert(char_id.to_owned()); } else { st.deck.remove(char_id); } was };
 		let view = c.as_ref().filter(|_| visible).map(|c| char_view(c, &self.model_chars));
 		let view_text = view.as_ref().map(|v| obj! { "t" => "char", "c" => v.clone() }.to_json_text());
 		let gone_text = obj! { "t" => "gone", "charId" => char_id }.to_json_text();
 		let clients: Vec<Rc<Client>> = self.clients.borrow().clone();
 		for cl in clients {
 			let room = cl.room();
-			if let Some(c) = &c { if cl.me.char_id == char_id && (cl.awaits_hello.get() || room.as_ref().is_some_and(|r| r != j::s(c, "room"))) { self.hello(&cl); continue; } }
+			// its own room changed, or it went aboard or ashore
+			if let Some(c) = &c { if cl.me.char_id == char_id && (cl.awaits_hello.get() || room.as_ref().is_some_and(|r| r != j::s(c, "room") || cl.aboard.get() != j::truthy(j::at(c, "aboard")))) { self.hello(&cl); continue; } }
+			if cl.aboard.get() {
+				if let (true, Some(c), Some(v), Some(vt)) = (on_deck, &c, &view, &view_text) {
+					let ack = j::at(c, "ack");
+					if cl.me.char_id == char_id && j::s(ack, "conn") == cl.ws.id && !ack.is_null() { cl.ws.send(&obj! { "t" => "char", "c" => v.clone(), "ack" => j::at(ack, "seq").clone() }); } else { cl.ws.send_text(vt); }
+				} else if was_on_deck { cl.ws.send_text(&gone_text); }
+				continue;
+			}
 			if let (true, Some(c), Some(v), Some(vt)) = (visible, &c, &view, &view_text) {
 				if room.as_deref() == Some(j::s(c, "room")) && (!j::truthy(j::at(c, "aboard")) || cl.me.char_id == char_id) {
 					let ack = j::at(c, "ack");
@@ -1056,8 +1110,13 @@ impl Gateway {
 		let market = j::a(j::at(w, "market"), "rooms");
 		let rooms: Vec<Json> = st.rooms.values().filter(|r| j::truthy(j::at(r, "map"))).map(|r| {
 			let rid = j::s(r, "roomId");
-			let mut o = obj_of(obj! { "roomId" => rid, "name" => j::at(r, "name").clone(), "island" => j::so(r, "island").unwrap_or(""), "x" => j::at(j::at(r, "map"), "x").clone(), "y" => j::at(j::at(r, "map"), "y").clone(), "ground" => j::at(r, "ground").clone(),
-				"fires" => Json::Array(st.atlas_objs.keys().filter_map(|id| st.objs.get(id)).filter(|o| j::s(o, "kind") == "beacon" && j::s(o, "location") == rid).map(|o| obj! { "x" => j::at(o, "x").clone(), "y" => j::at(o, "y").clone() }).collect()) });
+			// the ground as a preview, one cell per gridScale × gridScale cells; the room's size and the fires stay in game cells
+			let ground = j::at(r, "ground");
+			let rows = ground.as_array().map_or(&[][..], Vec::as_slice);
+			let (gw, gh) = (rows.iter().map(|row| row.as_str().unwrap_or("").chars().count()).max().unwrap_or(0), rows.len());
+			let mut o = obj_of(obj! { "roomId" => rid, "name" => j::at(r, "name").clone(), "island" => j::so(r, "island").unwrap_or(""), "x" => j::at(j::at(r, "map"), "x").clone(), "y" => j::at(j::at(r, "map"), "y").clone(),
+				"w" => gw as f64, "h" => gh as f64, "sample" => grid_scale(), "ground" => preview_ground(ground, grid_scale()),
+				"fires" => Json::Array(st.atlas_objs.keys().filter_map(|id| st.objs.get(id)).filter(|o| j::s(o, "kind") == "beacon" && j::s(o, "location") == rid).map(|o| { let mut f = obj! { "x" => j::at(o, "x").clone(), "y" => j::at(o, "y").clone() }; with_area(&mut f, o); f }).collect()) });
 			if market.iter().any(|m| m.as_str() == Some(rid)) { o.insert("market", Json::Bool(true)); }
 			Json::Object(o)
 		}).collect();
@@ -1204,5 +1263,17 @@ impl Gateway {
 			}
 			if sees(before) { cl.ws.send_text(&gone_text); }
 		}
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::protocol_of;
+
+	#[test]
+	fn the_protocol_a_query_names() {
+		assert_eq!(protocol_of(Some("v=2")), Some(2));
+		assert_eq!(protocol_of(Some("x=1&v=1")), Some(1));
+		for none in [None, Some(""), Some("v"), Some("v="), Some("v=02"), Some("v=x"), Some("v=1234567"), Some("w=2")] { assert_eq!(protocol_of(none), None, "{none:?}"); }
 	}
 }

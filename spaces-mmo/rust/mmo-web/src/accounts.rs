@@ -11,15 +11,15 @@ use mmo_engine::model::actor_token;
 use mmo_engine::occupancy::{cell_key, free_cell_near, occupied_in};
 use mmo_engine::room_growth::{pin_terrain, spatial_world};
 use mmo_engine::source::{hex, random_bytes, random_int, time_now};
-use mmo_engine::space::{fields, tmpl, Error, Space};
+use mmo_engine::space::{fields, tmpl, Error, Space, FOREVER};
 use mmo_engine::world::walkable;
 use phi_json::{obj, Json};
 use sha2::{Digest, Sha256};
 
 use crate::regions::RegionSpaces;
 use crate::{env_ms, WebError, WebResult};
+use mmo_engine::rules::{free_cell_radius, spawn_scatter_x, spawn_scatter_y};
 
-const FOREVER: f64 = -1.0;
 const NO_WAIT: f64 = 0.0;
 const HELD_WAIT_MS: f64 = 2_000.0;
 
@@ -364,14 +364,14 @@ impl Accounts {
 		let Some(room) = j::by(j::a(&live, "rooms"), "roomId", start).cloned() else { return Err(WebError::Other(format!("no room {start}"))) };
 		let rid = j::s(&room, "roomId");
 		let mut avoid: Vec<String> = occupied_in(world, rid, None).await?.into_iter().map(|(k, _)| k).collect();
-		avoid.extend(j::a(&live, "exits").iter().filter(|e| j::s(e, "room") == rid).map(|e| cell_key(j::n(e, "x"), j::n(e, "y"))));
-		avoid.extend(j::a(&live, "beacons").iter().filter(|b| j::s(b, "room") == rid).map(|b| cell_key(j::n(b, "x"), j::n(b, "y"))));
+		avoid.extend(j::a(&live, "exits").iter().filter(|e| j::s(e, "room") == rid).flat_map(|e| mmo_engine::grid::Area::of(e).cells()).map(|(x, y)| cell_key(x, y)));
+		avoid.extend(j::a(&live, "beacons").iter().filter(|b| j::s(b, "room") == rid).flat_map(|b| mmo_engine::grid::Area::of(b).cells()).map(|(x, y)| cell_key(x, y)));
 		let ground: Vec<String> = j::a(&room, "ground").iter().filter_map(Json::as_str).map(str::to_owned).collect();
 		let spawn = j::at(&room, "spawn");
 		let s = (j::n(spawn, "x"), j::n(spawn, "y"));
-		let near = (s.0 + random_int(-3.0, 4.0), s.1 + random_int(-2.0, 3.0));
+		let near = (s.0 + random_int(-spawn_scatter_x(), spawn_scatter_x() + 1.0), s.1 + random_int(-spawn_scatter_y(), spawn_scatter_y() + 1.0));
 		let from = if walkable(&self.w, &ground, near.0, near.1) { near } else { s };
-		let at = free_cell_near(&self.w, &ground, from, &|k| avoid.iter().any(|a| a == k), 8).unwrap_or(s);
+		let at = free_cell_near(&self.w, &ground, from, &|k| avoid.iter().any(|a| a == k), free_cell_radius() as usize).unwrap_or(s);
 		Ok(obj! { "charId" => id("c"), "accountId" => j::at(account, "accountId").clone(), "name" => j::at(account, "name").clone(), "room" => rid, "x" => at.0, "y" => at.1, "skin" => random_int(0.0, j::a(&self.w, "skins").len() as f64), "guest" => j::at(account, "guest").clone() })
 	}
 

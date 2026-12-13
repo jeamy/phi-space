@@ -3,6 +3,7 @@
 // locally (`WorkerSupervisor`). The last accepted list is persisted, so local workers keep running while the
 // coordinator is unreachable (v3 5.2). Workers are in-process loops of registered code: they coordinate work, they
 // do not add CPU parallelism. Status travels back as `metrics.workers` of the host's Capability heartbeat.
+import { signatureOf } from "./auth.ts";
 import type { Context } from "./context.ts";
 import { defineDoc } from "./store/documents.ts";
 import type { Algorithm, Signer } from "./auth.ts";
@@ -58,7 +59,7 @@ export class WorkerAssignments {
 		const d = await this.o.host.snapshot(WorkerJournal, this.o.ctx);
 		const incarnation = this.o.identity ? (await this.o.identity()).incarnation : null;
 		const value: WorkerList = { authorityId: this.o.authorityId, incarnation, hostId, generation: d?.generation ?? 0, assignments: Object.values(d?.assignments ?? {}).filter(a => a.hostId === hostId).sort((x, y) => (x.assignmentId < y.assignmentId ? -1 : x.assignmentId > y.assignmentId ? 1 : 0)) };
-		return { value, issuer: this.o.peerId, algorithm: this.o.signer.algorithm, signature: Buffer.from(await this.o.signer.sign(bytes(value))).toString("base64") };
+		return { value, issuer: this.o.peerId, algorithm: this.o.signer.algorithm, signature: await signatureOf(this.o.signer, bytes(value)) };
 	}
 	async list(): Promise<{ generation: number; assignments: WorkerSpec[] }> {
 		const d = await this.o.host.snapshot(WorkerJournal, this.o.ctx);

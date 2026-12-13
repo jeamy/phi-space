@@ -10,6 +10,7 @@
 // its work and messages together. What a person writes is a message too, and outranks a decision.
 import { randomBytes } from "node:crypto";
 import type { SpaceLike } from "phi-spaces";
+import { clip, tableKey as key } from "./util.ts";
 
 export const TALK_LIMITS = { text: 2000, perModelRound: 12, thread: 8, kickoff: 4, shownBytes: 12_000, understanding: 800 };
 export type MessageKind = "understanding" | "question" | "answer" | "proposal" | "vote" | "objection" | "note";
@@ -32,7 +33,19 @@ export const takeoverOf = (text: string): { from: string; into: string } | null 
 /** The table a person's messages are kept under: they belong to the block, and every table reads them. */
 export const PERSON_TABLE = "*";
 export const newMsgId = () => randomBytes(2).toString("hex");
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+/** A message line's parts as the pattern `^(question|…)\b\s*(?:to\s+(…))?\s*(?:(?:on|to)?\s*#(hex4))?\s*:\s*(.*)$` (i) gives
+ *  them, in linear time: that pattern's runs of optional blanks made it backtrack cubically on a long run of blanks
+ *  (code audit 3.4). The head is what stands before the first colon (none of its parts holds one), its blanks made one. */
+const HEAD = /^(question|proposal|note|objection|answer|agree|disagree)\b ?(?:to (M\d+|all|person|the person))? ?(?:(?:on|to)? ?#([0-9a-f]{4}))? ?$/i;
+export function messageLine(line: string): [string, string, string | undefined, string | undefined, string] | null {
+	const colon = line.indexOf(":");
+	if (colon < 0) return null;
+	const rest = line.slice(colon + 1).replace(/^\s+/, "");
+	if (/[\r\u2028\u2029]/.test(rest)) return null; // `.` of the pattern stops at these
+	const h = HEAD.exec(line.slice(0, colon).replace(/\s+/g, " "));
+	return h ? [line, h[1]!, h[2], h[3], rest] : null;
+}
 
 /** The message lines of a model's answer: `question to M2: …`, `question to person: …`, `question: …` (to all),
  *  `proposal: …`, `note: …`, `objection: …`, `answer #id: …`, `agree #id: …`, `disagree #id: …`. A line that is none of
@@ -41,7 +54,7 @@ export function parseMessages(text: string): Said[] {
 	const out: Said[] = [];
 	for (const raw of text.replace(/\r\n/g, "\n").split("\n")) {
 		const line = raw.trim().replace(/^[-*]\s+/, "");
-		const m = /^(question|proposal|note|objection|answer|agree|disagree)\b\s*(?:to\s+(M\d+|all|person|the person))?\s*(?:(?:on|to)?\s*#([0-9a-f]{4}))?\s*:\s*(.*)$/i.exec(line);
+		const m = messageLine(line);
 		if (!m) { if (out.length && line) out.at(-1)!.text += `\n${line}`; continue; }
 		const word = m[1]!.toLowerCase(), to = m[2] ? (/person/i.test(m[2]) ? "person" : m[2].toLowerCase() === "all" ? "all" : m[2].toUpperCase()) : undefined;
 		const kind = word === "agree" || word === "disagree" ? "vote" : (word as Said["kind"]);
@@ -60,7 +73,6 @@ export function parseKickoff(text: string): { understanding: string; messages: S
 	return { understanding, messages: cut ? parseMessages(body.slice(cut.index + cut[0].length)).filter((m) => m.kind === "question" || m.kind === "proposal" || m.kind === "note").slice(0, TALK_LIMITS.kickoff) : [] };
 }
 
-const key = (d: { session: string; blockId: string; table: string }) => ({ session: d.session, blockId: d.blockId, table: d.table });
 /** The messages of a table's discussion, oldest first. */
 export async function messagesOf(space: SpaceLike, d: { session: string; blockId: string; table: string }, txn: string | null = null): Promise<PlanMessage[]> {
 	// what the person says is said to every table of the block (PERSON_TABLE)

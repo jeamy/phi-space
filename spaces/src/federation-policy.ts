@@ -1,3 +1,4 @@
+import {signatureOf} from './auth.ts';
 import {ProfileTransitions} from './profile-transition-doc.ts';
 // Authoritative policy persistence and supervisor signature; pure routing is separate.
 import type {Context} from './context.ts';
@@ -73,7 +74,7 @@ export class FederationPolicyAuthority {
             issuer : this.o.peerId,
             algorithm : this.o.signer.algorithm,
             signature :
-                Buffer.from(await this.o.signer.sign(policyBytes(policy))).toString('base64')
+                await signatureOf(this.o.signer, policyBytes(policy))
         };
     }
 }

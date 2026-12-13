@@ -7,7 +7,8 @@
 //   AgentSlot    one per agent: an agents process takes it under a long transaction and works as that agent until the
 //                run is over (a process that dies lets the transaction lapse, and another takes the slot).
 //   WorkItem     work of the run. So far: `rollcall`, one per model, in which the model says that it is there (the
-//                opening every run has); `kickoff`, one per model at the table, in which it says how it understands
+//                opening every run has); `describe`, on a task with pictures that are not described yet, one per
+//                picture, by the first model at the table that takes pictures (images.ts ImageNote); `kickoff`, one per model at the table, in which it says how it understands
 //                the brief and may ask and propose (talk.ts); `reply`, one per model that owes the table an answer or
 //                a vote; `person`, which waits for the person's answers until its deadline; `outline`, in which one model proposes the document's sections; `draft`, one
 //                per section, in which that model writes it. The kinds of the joint work follow with their phases.
@@ -45,10 +46,14 @@
 import { randomBytes } from "node:crypto";
 import { NO_WAIT, UniqueConflict, type SpaceLike } from "phi-spaces";
 import type { Usage } from "./llm.ts";
-import { otherTable } from "./calls.ts";
+import { otherTable, mayView, parseViews, viewedOf } from "./calls.ts";
 import { mayRead, parseOutline, parseReads, parseSection, READING, readSteps, ROLLCALL_CHARS, sourcesOf, type CallKind, type LlmCall, type LlmResultEntry, type ReadStep } from "./calls.ts";
+import { researchOn, webResultsOf } from "./research.ts";
+import { askScript, parseRun, pruneScriptRuns, pythonProblem, resultText, scriptIdOf, scriptLimits, scriptsOn, type ScriptRun } from "./scripts.ts";
+import { citedLinks, linksToVote, parseSourceVotes, proposeRefs, refsOf, tableDecides, unacceptedIn, unacceptedLine, type SourceVote } from "./register.ts";
 import { askSources } from "./source-host.ts";
-import { askChecker } from "./check-host.ts";
+import type { SourceId } from "./sources.ts";
+import { askChecker, sourceFiles } from "./check-host.ts";
 import type { PlanCheck } from "./checks.ts";
 import { ballotsOf, counts, parseBallot, quoted, SETTLED_FROM_ROUND, stalled, stands, tally, type PlanAccept, type PlanBallot, type RoundMark } from "./ballots.ts";
 import { criteriaOf } from "./plantask.ts";
@@ -57,10 +62,15 @@ import { newMsgId, type PlanMessage } from "./talk.ts";
 import { baseOf, comparesOf, other, parseCompare, pointsFor, sides, type PlanCompare, type PlanResult, type PlanStrategyStat, type TableId } from "./compare.ts";
 import { deal, objectionsOf, outlinesOf, parsePick, parseReview, pickedOutline, type OutlinePick, type PlanObjection, type PlanOutline } from "./review.ts";
 import { FATAL_LLM, MIN_MODELS, modelWaitMs, personWaitMs, replyWaitMs, turnWaitMs } from "./limits.ts";
+/** How long this run's table waits for the person: the room's setting, cut to the ceiling of now, else the environment's. */
+const waitFor = (r: { params: { personWaitMs?: number } }) => r.params.personWaitMs === undefined ? personWaitMs() : Math.min(r.params.personWaitMs, personWaitMs());
 import { decide, decisionsOf, keep, messagesOf, owed, parseKickoff, parseMessages, takeoverOf, type Said } from "./talk.ts";
 import { DocRefused, headOf, writeVersion, type PlanDoc } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 import { keepAlive, readExisting, StillHeld, takeAll, takeExisting } from "./space.ts";
+import { RoomLocked } from "./sealed-space.ts";
+import { cleanNote, imagesOf, notesOf, VIEWING, type ImageNote } from "./images.ts";
+import { callType, seeingModels, slotType } from "./payer.ts";
 
 export const rid = () => randomBytes(4).toString("hex");
 /** The entry type of a run: a table of a run with both tables (its id ends in the table) is a TableRun. */
@@ -69,12 +79,12 @@ export const runType = (runId: string) => (runId.includes("-") ? "TableRun" : "F
 export const TABLE_SHARE = 0.45;
 
 /** What the page shows of a run. `aliases`: the name each model has at the table (M1, M2, …), drawn per run. */
-export type RunInfo = { active: boolean; runId: string; blockId: string;
+export type RunInfo = { startedAt?: number; active: boolean; runId: string; blockId: string;
 	/** The table the run works at: A, where one model writes, or B, where the models write at the same time and
 	 *  review each other. At B: the review round the run is in, of how many, and the objections so far. */
 	table: "A" | "B"; round?: number; rounds?: number; objections?: { raised: number; open: number }; models: string[]; perModel: number; aliases: Record<string, string>;
 	/** Where the run is: the roll call, the outline, the drafts of the sections, or through with them. */
-	phase: "rollcall" | "kickoff" | "discuss" | "outline" | "pick" | "draft" | "check" | "turn" | "review" | "revise" | "stalled" | "accepted" | "done" | "tables" | "compare" | "final";
+	phase: "rollcall" | "describe" | "kickoff" | "discuss" | "outline" | "pick" | "draft" | "check" | "turn" | "review" | "revise" | "stalled" | "accepted" | "done" | "tables" | "compare" | "final";
 	/** A run with both tables: how each table stands, the versions compared, the base and why (how many models prefer
 	 *  which document), the final round, and the result. */
 	both?: boolean; tables?: Partial<Record<TableId, TableInfo>>; compare?: Record<TableId, number>;
@@ -95,18 +105,33 @@ export type RunInfo = { active: boolean; runId: string; blockId: string;
 	items: { open: number; done: number }; usage: { tokens: number; costUsd: number };
 	/** Limits of the run's model calls; whichever is reached first ends it. */
 	budget: { tokens?: number; usd?: number }; note?: string;
+	/** On a document earlier runs already voted on: how many rounds of ballots they held. They count towards the round
+	 *  from which a new objection against an unchanged section no longer blocks (ballots.ts SETTLED_FROM_ROUND). */
+	roundsBefore?: number;
+	/** The ballots now are the closing ones: no revision follows them (after the last round's revisions at table B, or a
+	 *  run that only votes). */
+	closing?: boolean;
 	/** Why the run ended, when it was not stopped and did not finish its work: the budget, or fewer than three models
 	 *  answered the roll call. */
-	ended?: "budget" | "models" | "checks" | "rounds" | "stalled" | "other" };
+	ended?: "budget" | "models" | "pictures" | "checks" | "rounds" | "stalled" | "other" };
 /** What the page shows of one table of a run with both. */
-export type TableInfo = Pick<RunInfo, "phase" | "round" | "rounds" | "accepted" | "ended" | "usage" | "doc" | "ballots" | "objections" | "turn" | "present" | "note" | "check" | "items"> & { active: boolean };
-const TABLE_KEYS = ["phase", "round", "rounds", "accepted", "ended", "usage", "doc", "ballots", "objections", "turn", "present", "note", "check", "items"] as const;
+export type TableInfo = Pick<RunInfo, "phase" | "round" | "rounds" | "accepted" | "ended" | "usage" | "doc" | "ballots" | "objections" | "turn" | "present" | "note" | "check" | "items" | "roundsBefore" | "closing"> & { active: boolean };
+const TABLE_KEYS = ["phase", "round", "rounds", "accepted", "ended", "usage", "doc", "ballots", "objections", "turn", "present", "note", "check", "items", "roundsBefore", "closing"] as const;
 export const tableInfo = (i: RunInfo, active: boolean): TableInfo => ({ active, ...Object.fromEntries(TABLE_KEYS.filter((k) => i[k] !== undefined).map((k) => [k, i[k]])) } as TableInfo);
 /** What a run was started with. `way`: how its table works (else table A takes turns, table B writes in parallel).
  *  `both`: a run with both tables. `parent`: the run a table belongs to; `final`: its joint final round. */
-export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: string; final?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
+export type RunParams = { way?: "turns" | "parallel"; both?: boolean; parent?: string; final?: boolean;
+	/** The run only votes: one round of ballots on the written document as it is, no revisions. */
+	vote?: boolean; runId: string; blockId: string; table: "A" | "B"; rounds: number; startedAt: number; models: string[]; perModel: number; aliases: Record<string, string>; lang: "de" | "en"; budget: { tokens?: number; usd?: number };
 	/** Who started it: a visitor's usage counts against the day's allowance of their address; an admin's does not. */
-	client?: { ip: string; admin: boolean } };
+	client?: { ip: string; admin: boolean };
+	/** How the models get the task's pictures and whether they are described first, fixed when the run starts
+	 *  (images.ts pictureMode, describeMode); missing: inline and described, as every run before VIEW. */
+	pictures?: "inline" | "view"; describe?: "all" | "none";
+	/** The room's owner whose storage the run adds to (storage.ts); none: no limit. */
+	store?: string;
+	/** How long the table waits for the person in this run (the room's setting; else FORUM_PERSON_WAIT_S). */
+	personWaitMs?: number };
 export type RunEntry = { session: string; runId: string; params: RunParams; info: RunInfo;
 	/** Work items written and not done yet (a waiting item that goes back stays counted), and how many of them the
 	 *  phase still waits for before the next one begins. */
@@ -125,10 +150,12 @@ export type RunEntry = { session: string; runId: string; params: RunParams; info
 	/** The budget held by model calls in flight, per item (released when the item books its call), and the calls
 	 *  booked so far (their average is what the next call is expected to cost). */
 	reserved?: Record<string, { tokens: number; usd: number }>; booked?: number; ts: number };
-export type WorkKind = "rollcall" | "kickoff" | "reply" | "person" | "outline" | "pick" | "draft" | "check" | "turn" | "review" | "revise" | "compare";
+export type WorkKind = "rollcall" | "describe" | "kickoff" | "reply" | "person" | "outline" | "pick" | "draft" | "check" | "turn" | "review" | "revise" | "compare";
 /** `onlyModel`: only an agent of that model may take it, until its `deadline` has passed: then any agent takes it to
  *  close it. `table`, `sectionId`: the document and section it works on. `threads`: what a reply is owed to. */
 export type WorkItem = { session: string; runId: string; itemId: string; kind: WorkKind; ts: number; onlyModel?: string; notBefore?: number; tries?: number; table?: string; sectionId?: string; threads?: string[]; deadline?: number;
+	/** describe: the picture. */
+	imageId?: string;
 	/** revise: the objections it is to take up, and the models that raised them, whose agents do not take it. */
 	objections?: string[]; notModels?: string[] };
 export type Slot = { session: string; runId: string; agent: number; model: string };
@@ -141,7 +168,7 @@ export const ITEM_LEASE_MS = Math.max(1000, Number(process.env.FORUM_AGENT_LEASE
 /** Failed tries of an item before it is given up (it then counts as done, with nothing handed in). */
 const MAX_TRIES = 3;
 /** A failure that trying again will not mend. */
-const FINAL = /is not allowed|has no |the run's budget is used up|stopped \d+ times while|is gone$|came too late/i;
+const FINAL = /is not allowed|has no |the run's budget is used up|kept for the ballots|stopped \d+ times while|is gone$|came too late/i;
 /** Checks of a document in one run: the one after the drafts, and one after each of two rounds of revisions. */
 export const CHECK_ROUNDS = 3;
 /** Review rounds a run at table B may have at most. */
@@ -208,13 +235,26 @@ const FIRST_CALL_TOKENS = 4000;
 /** What the next call is expected to cost: the run's average per booked call. */
 const estimate = (r: RunEntry) => (r.booked ? { tokens: Math.ceil(r.info.usage.tokens / r.booked), usd: r.info.usage.costUsd / r.booked } : { tokens: FIRST_CALL_TOKENS, usd: 0 });
 
+/** The kinds of work that revise a written document. Their calls leave a reserve of the budget for one more round of
+ *  ballots, so a run does not spend its last tokens on revisions nobody votes on. */
+const REVISING: ReadonlySet<WorkKind> = new Set<WorkKind>(["revise", "reply", "turn"]);
+/** A ballot reads the whole document and is dearer than the run's average call: the reserve counts it this much. */
+const BALLOT_WEIGHT = 1.5;
+/** What one round of ballots of the models at the table is expected to cost. */
+export const ballotReserve = (r: Pick<RunEntry, "booked" | "info">) => {
+	const n = r.info.present?.length ?? 0, e = estimate(r as RunEntry);
+	return { tokens: Math.ceil(n * e.tokens * BALLOT_WEIGHT), usd: n * e.usd * BALLOT_WEIGHT };
+};
+
 /** Admits a model call of an item against the run's budget, under the run's lock and committed before the call: the
  *  call may go when what was booked plus what the calls in flight hold stays below the budget, and then holds its
  *  estimate itself. Otherwise it waits (Wait) for those calls to book; once the booked usage alone reaches the budget
  *  the run is over (ModelFailed). An item that comes back after a crash finds its own reservation and goes. So the
- *  run ends at most one call's estimate (plus the estimates' error) beyond its budget. */
+ *  run ends at most one call's estimate (plus the estimates' error) beyond its budget. A revising call also leaves the
+ *  reserve for a round of ballots: when nothing is in flight and its call would reach into it, the item is given up
+ *  (its objections stay open) and the run goes on to the ballots. */
 async function admit(d: AgentDeps, it: WorkItem): Promise<void> {
-	let verdict = "go" as "go" | "wait" | "over";
+	let verdict = "go" as "go" | "wait" | "over" | "kept";
 	await inTxn(d.space, d.open, (t) => updateRun(d.space, t, d.ttl, it.session, it.runId, (r) => {
 		const b = r.info.budget;
 		if (r.reserved?.[it.itemId]) return;
@@ -222,10 +262,15 @@ async function admit(d: AgentDeps, it: WorkItem): Promise<void> {
 		const held = Object.values(r.reserved ?? {});
 		const tokens = r.info.usage.tokens + held.reduce((n, x) => n + x.tokens, 0), usd = r.info.usage.costUsd + held.reduce((n, x) => n + x.usd, 0);
 		if ((b.tokens !== undefined && tokens >= b.tokens) || (b.usd !== undefined && usd >= b.usd)) { verdict = "wait"; return; }
+		if (REVISING.has(it.kind)) {
+			const keep = ballotReserve(r), e = estimate(r);
+			if ((b.tokens !== undefined && tokens + e.tokens + keep.tokens > b.tokens) || (b.usd !== undefined && usd + e.usd + keep.usd > b.usd)) { verdict = held.length ? "wait" : "kept"; return; }
+		}
 		r.reserved = { ...r.reserved, [it.itemId]: estimate(r) };
 	}));
 	if (verdict === "wait") throw new Wait();
 	if (verdict === "over") throw new ModelFailed("the run's budget is used up");
+	if (verdict === "kept") throw new ModelFailed("the budget left is kept for the ballots");
 }
 
 /** The closing line of a run (how it ended, how far it got). */
@@ -238,7 +283,7 @@ async function closingLine(space: SpaceLike, r: RunEntry, how: "finished" | "sto
 		return `Run ${how}${r.info.ended === "budget" ? " (budget used up)" : ""}: ${one("A")}, ${one("B")}${base}${fin}${r.info.result ? `; result: table ${r.info.result.table}, version ${r.info.result.version}` : "; no result"} (${cost})`;
 	}
 	const present = await space.count({ type: "RollCall", fields: { session: r.session, runId: r.runId } });
-	const why = r.info.ended === "budget" ? " (budget used up)" : r.info.ended === "models" ? ` (fewer than ${MIN_MODELS} models answered)` : r.info.ended === "checks" ? " (the document does not pass the checks: no ballots on it)" : r.info.ended === "rounds" ? ` (no majority within ${r.params.rounds} round${r.params.rounds === 1 ? "" : "s"})` : r.info.ended === "stalled" ? " (the table is stuck and the person did not answer)" : r.info.ended === "other" ? " (the other table agreed first)" : "";
+	const why = r.info.ended === "budget" ? " (budget used up)" : r.info.ended === "models" ? ` (fewer than ${MIN_MODELS} models answered)` : r.info.ended === "pictures" ? " (the task has pictures and no model that answered the roll call takes them)" : r.info.ended === "checks" ? " (the document does not pass the checks: no ballots on it)" : r.info.ended === "rounds" ? ` (no majority within ${r.params.rounds} round${r.params.rounds === 1 ? "" : "s"})` : r.info.ended === "stalled" ? " (the table is stuck and the person did not answer)" : r.info.ended === "other" ? " (the other table agreed first)" : "";
 	const cost = `${r.info.usage.tokens} tokens${r.info.usage.costUsd ? `, $${r.info.usage.costUsd.toFixed(4)}` : ""}`;
 	const doc = r.info.doc, writer = r.params.aliases[r.info.writer ?? ""];
 	const talk = r.info.talk ? `; ${r.info.talk.messages} messages, ${r.info.talk.decisions} decision${r.info.talk.decisions === 1 ? "" : "s"}` : "";
@@ -252,7 +297,7 @@ async function closingLine(space: SpaceLike, r: RunEntry, how: "finished" | "sto
 /** A run's left-over items and slots go, in `txn`. */
 async function sweep(space: SpaceLike, txn: string, session: string, runId: string): Promise<void> {
 	for (let n = 0; n < 2000 && (await space.take({ type: "WorkItem", fields: { session, runId } }, NO_WAIT, { txn })); n++);
-	for (let n = 0; n < 200 && (await space.take({ type: "AgentSlot", fields: { session, runId } }, NO_WAIT, { txn })); n++);
+	for (const type of ["AgentSlot", "OwnSlot"]) for (let n = 0; n < 200 && (await space.take({ type, fields: { session, runId } }, NO_WAIT, { txn })); n++);
 }
 /** What a table used is the run's, and how it stands is kept with the run. */
 function roll(p: RunEntry, child: RunEntry): void {
@@ -276,12 +321,15 @@ async function closeRun(space: SpaceLike, txn: string, ttl: number, r: RunEntry,
 		const stat: PlanStrategyStat = { ...key, models: r.params.models, base: r.info.base.table, how: r.info.base.how, ...(r.info.base.prefer ? { prefer: r.info.base.prefer } : {}), result: r.info.result, ts: Date.now(),
 			tables: Object.fromEntries((["A", "B"] as const).filter((x) => t[x]).map((x) => [x, { rounds: t[x]!.round ?? 0, tokens: t[x]!.usage.tokens, costUsd: t[x]!.usage.costUsd, accepted: !!t[x]!.accepted, approvals: t[x]!.accepted?.approvals ?? t[x]!.ballots?.approve ?? 0, ...(t[x]!.ended ? { ended: t[x]!.ended } : {}) }])),
 			...(f ? { final: { points: f.points, agreed: f.agreed ?? 0, accepted: !!f.accepted } } : {}) };
+		// only the newest result counts (`chosenOf`, `resultOf`), and reads see a block's first ones only: older ones go
+		await takeAll(space, { type: "PlanResult", fields: { session, blockId: r.params.blockId } }, { txn });
 		await space.write({ type: "PlanResult", fields: result as never }, txn, ttl);
 		await space.write({ type: "PlanStrategyStat", fields: stat as never }, txn, ttl);
 	}
 	await takeAll(space, { type: "ForumRunDone", fields: { session } }, { txn });
-	await space.write({ type: "ForumRunDone", fields: { session, runId, info: { ...r.info, active: false, items: { ...r.info.items, open: 0 } }, how, ts: Date.now() } as never }, txn, ttl);
-	await systemLine(space, txn, ttl, session, line);
+	await space.write({ type: "ForumRunDone", fields: { session, runId, info: { ...r.info, startedAt: r.params.startedAt, active: false, items: { ...r.info.items, open: 0 } }, how, ts: Date.now() } as never }, txn, ttl);
+	// a stop must work in an encrypted room that is closed too: only its closing line, which would be sealed, is left out
+	await systemLine(space, txn, ttl, session, line).catch((e) => { if (how !== "stopped" || !(e instanceof RoomLocked)) throw e; });
 }
 
 /** Ends a run in `txn`: its entry goes (taken: only one ender succeeds), its left-over items and slots go, a
@@ -338,6 +386,10 @@ async function tableEnded(space: SpaceLike, txn: string, ttl: number, child: Run
 		const table = pick?.table ?? have[0];
 		if (table) { p.info.base = { table, how: pick ? pick.how : "only", version: docs[table]! }; p.info.result = { table, version: docs[table]! }; p.info.table = table; }
 		if (overBudget(p)) p.info.ended ??= "budget";
+		// no result: the tables' own reason is the run's (each table has its share of the budget, so the run's whole
+		// budget is rarely used up when both have used theirs; the page then says why)
+		const why = [t.A?.ended, t.B?.ended].filter((x) => x && x !== "other");
+		if (!table && why.length) p.info.ended ??= why.includes("budget") ? "budget" : why[0];
 		p.info.phase = "done";
 		return closeRun(space, txn, ttl, p, "finished");
 	}
@@ -347,7 +399,7 @@ async function tableEnded(space: SpaceLike, txn: string, ttl: number, child: Run
 	p.info.phase = "compare"; p.pending = p.phaseLeft = items.length;
 	p.info.items = { open: items.length, done: p.info.items.done };
 	await space.write({ type: "ForumRun", fields: { ...p, ts: Date.now() } as never }, txn, ttl);
-	for (const [agent, model] of models.entries()) await space.write({ type: "AgentSlot", fields: { session, runId, agent, model } }, txn, ttl);
+	for (const [agent, model] of models.entries()) await space.write({ type: slotType(p.params), fields: { session, runId, agent, model } }, txn, ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, ttl);
 	await systemLine(space, txn, ttl, session, `Both tables are through: ${models.length} models compare the two documents blind (table A version ${docs.A}, table B version ${docs.B})`);
 }
@@ -383,7 +435,7 @@ async function afterCompare(d: AgentDeps, txn: string, p: RunEntry): Promise<voi
 	const owners = Object.fromEntries(head.sections.map((x) => [x.sectionId, present.includes(x.model) ? x.model : present[0]!]));
 	await space.write({ type: "TableRun", fields: { ...key, params, info, pending: items.length, phaseLeft: items.length, owners, ts: Date.now() } as never }, txn, d.ttl);
 	let agent = 0;
-	for (const model of present) for (let i = 0; i < p.params.perModel; i++) await space.write({ type: "AgentSlot", fields: { ...key, agent: agent++, model } }, txn, d.ttl);
+	for (const model of present) for (let i = 0; i < p.params.perModel; i++) await space.write({ type: slotType(p.params), fields: { ...key, agent: agent++, model } }, txn, d.ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, d.ttl);
 	p.info.final = { points: points.length };
 	p.info.phase = "final"; p.waiting = 1;
@@ -410,15 +462,18 @@ export async function callModel(space: SpaceLike, txn: string, call: LlmCall, un
 	const tmpl = { type: "LlmResult", fields: { callId: call.callId } };
 	let r = await space.take(tmpl, NO_WAIT, { txn });
 	if (!r) {
-		try { await space.write({ type: "LlmCall", fields: call as never }, null, modelWaitMs() + 60_000, { unique: ["callId"] }); }
+		try { await space.write({ type: callType(call), fields: call as never }, null, modelWaitMs() + 60_000, { unique: ["callId"] }); }
 		catch (e) { if (!(e instanceof UniqueConflict)) throw e; } // asked before, the answer is still coming
 		const end = Math.min(until, Date.now() + modelWaitMs());
 		while (!r && Date.now() < end) r = await space.take(tmpl, Math.min(20_000, Math.max(1, end - Date.now())), { txn });
 		// given up: a call no model process has taken yet is withdrawn, so nobody pays for an answer nobody fetches
-		if (!r) await space.take({ type: "LlmCall", fields: { callId: call.callId } }, NO_WAIT).catch(() => null);
+		if (!r) await space.take({ type: callType(call), fields: { callId: call.callId } }, NO_WAIT).catch(() => null);
 	}
 	return (r?.fields as unknown as LlmResultEntry | undefined) ?? { callId: call.callId, session: call.session, ok: false, error: Date.now() >= until ? "the reply came too late" : "the model process did not answer in time", ts: Date.now() };
 }
+
+/** How long an agent of a run in a closed encrypted room waits before it looks again. */
+const LOCKED_PAUSE_MS = 2_000;
 
 export type AgentDeps = { space: SpaceLike; ttl: number; open: Set<string>; stopping: () => boolean };
 
@@ -426,15 +481,22 @@ export type AgentDeps = { space: SpaceLike; ttl: number; open: Set<string>; stop
 export async function agentLoop(d: AgentDeps, slot: Slot): Promise<void> {
 	const { space } = d;
 	while (!d.stopping()) {
-		let run: RunEntry | null;
-		try { run = await readRun(space, slot.session, slot.runId); }
-		catch (e) { if (e instanceof StillHeld) { await pause(300); continue; } throw e; } // held for long: not gone
-		if (!run) return;
-		// a run with both tables that waits for a table has nothing for an agent of its own: the slot is used up
-		if (run.waiting && !run.pending) return;
-		if (await workOnce(d, slot, run.info.present ?? [])) continue;
-		if (await maybeEnd(d, slot)) return;
-		await pause(300);
+		try {
+			let run: RunEntry | null;
+			try { run = await readRun(space, slot.session, slot.runId); }
+			catch (e) { if (e instanceof StillHeld) { await pause(300); continue; } throw e; } // held for long: not gone
+			if (!run) return;
+			// a run with both tables that waits for a table has nothing for an agent of its own: the slot is used up
+			if (run.waiting && !run.pending) return;
+			if (await workOnce(d, slot, run.info.present ?? [])) continue;
+			if (await maybeEnd(d, slot)) return;
+			await pause(300);
+		} catch (e) {
+			// an encrypted room that is closed (sealed-space.ts): the run waits, its items stay as they were, until a
+			// member opens the room again
+			if (e instanceof RoomLocked) { await pause(LOCKED_PAUSE_MS); continue; }
+			throw e;
+		}
 	}
 }
 
@@ -467,12 +529,13 @@ async function workOnce(d: AgentDeps, slot: Slot, present: string[]): Promise<bo
 			if (did === null) continue;
 			return did !== "waiting";
 		} catch (e) {
+			if (e instanceof RoomLocked) throw e; // the room closed: the item is back as it was, not a failed try
 			if (e instanceof StillHeld) return true; // the run stayed held: the item is back, try again
 			// the run is gone (stopped, ended): the item it came back with goes too, it would only wait for its TTL
 			// (the answer of its call too, which came back with the aborted transaction, and a call nobody took yet)
 			if (e instanceof RunGone) {
 				await space.take({ id }, NO_WAIT).catch(() => null);
-				for (const type of ["LlmResult", "LlmCall"]) await takeAll(space, { type, fields: { session: it.session, itemId: it.itemId } }).catch(() => null);
+				for (const type of ["LlmResult", "LlmCall", "OwnCall"]) await takeAll(space, { type, fields: { session: it.session, itemId: it.itemId } }).catch(() => null);
 				return false;
 			}
 			if (d.stopping()) return false;
@@ -504,7 +567,7 @@ async function failed(d: AgentDeps, it: WorkItem, txn: string, why: string, usag
 		book(r, usage, it.itemId);
 		if (FATAL_LLM.test(why)) r.info.ended ??= "budget";
 		const who = r.params.aliases[it.onlyModel ?? ""] ?? "a model", reason = why.slice(0, 120);
-		r.info.note = it.kind === "rollcall" ? `${who} did not answer the roll call (${reason})` : it.kind === "kickoff" ? `${who} said nothing at the kickoff (${reason})` : it.kind === "reply" ? `${who} did not reply to the table (${reason}); the run goes on without its reply` : it.kind === "outline" ? `${who} wrote no outline (${reason}); the run ends without a document` : it.kind === "check" ? `the document could not be checked (${reason})` : it.kind === "turn" ? `${who} did not take its turn (${reason}); the turn passes on` : it.kind === "compare" ? `${who} did not compare the documents (${reason})` : `${who} did not write a section (${reason}); it keeps what it is to say`;
+		r.info.note = it.kind === "rollcall" ? `${who} did not answer the roll call (${reason})` : it.kind === "describe" ? `${who} did not describe a picture (${reason}); the table knows it by its name only` : it.kind === "kickoff" ? `${who} said nothing at the kickoff (${reason})` : it.kind === "reply" ? `${who} did not reply to the table (${reason}); the run goes on without its reply` : it.kind === "outline" ? `${who} wrote no outline (${reason}); the run ends without a document` : it.kind === "check" ? `the document could not be checked (${reason})` : it.kind === "turn" ? `${who} did not take its turn (${reason}); the turn passes on` : it.kind === "compare" ? `${who} did not compare the documents (${reason})` : `${who} did not write a section (${reason}); it keeps what it is to say`;
 		await finish(d, txn, r, it);
 	});
 }
@@ -519,7 +582,7 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
 	if (deaths >= MAX_DEATHS) throw new ModelFailed(`the agents process stopped ${deaths} times while working on this item`);
 	const start = await d.space.write({ type: "ItemStart", fields: k }, null, modelWaitMs() + 120_000);
 	let res: LlmResultEntry;
-	try { res = await callModel(d.space, txn, { callId: `${it.itemId}-t${it.tries ?? 0}-c${n}`, session: it.session, runId: it.runId, itemId: it.itemId, kind, agent: slot.agent, model: slot.model, lang: run.params.lang, ...(run.params.client ? { client: run.params.client } : {}), ts: Date.now(), ...more }, until); }
+	try { res = await callModel(d.space, txn, { callId: `${it.itemId}-t${it.tries ?? 0}-c${n}`, session: it.session, runId: it.runId, itemId: it.itemId, kind, agent: slot.agent, model: slot.model, lang: run.params.lang, ...(run.params.client ? { client: run.params.client } : {}), ...(run.params.store ? { store: run.params.store } : {}), ts: Date.now(), ...more }, until); }
 	finally { await d.space.cancel(start.id).catch(() => {}); }
 	if (!res.ok || !res.value) throw new ModelFailed(res.error ?? "the model call failed", res.usage);
 	paid.set(it, res.usage ?? (res.value.usage as Usage | undefined));
@@ -532,19 +595,81 @@ async function ask(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: Run
  *  last kept step: nothing is read or booked twice. Without sources it is one call. */
 async function work(d: AgentDeps, txn: string, it: WorkItem, slot: Slot, run: RunEntry, kind: CallKind, more: Partial<LlmCall>, until = Infinity): Promise<{ text: string; usage?: Usage }> {
 	const { space } = d, sources = await sourcesOf(space, it.session, run.params.blockId);
+	// a model may also search the web when research is on for the room (research.ts)
+	const scripting = await scriptsOn(space);
+	// pictures on request (VIEW, calls.ts): in such a run a model that takes pictures may ask for them in steps, as it reads
+	const index = run.params.pictures === "view" && ["kickoff", "outline", "draft", "revise", "review", "turn"].includes(kind) ? await imagesOf(space, it.session, run.params.blockId) : [];
+	const viewing = index.length > 0 && (await seeingModels(space, run.params.client)).has(slot.model);
+	const reading = sources.length > 0 || scripting || viewing || (await researchOn(space, it.session, run.params.client));
 	for (;;) {
-		const steps = sources.length ? await readSteps(space, it.session, it.itemId) : [];
+		const steps = reading ? await readSteps(space, it.session, it.itemId) : [];
 		// the steps before were booked as they were kept: the budget may be gone by now
 		if (steps.length) { const now = await readRun(space, it.session, it.runId); if (!now) throw new RunGone(); if (now.info.ended || overBudget(now)) throw new ModelFailed("the run's budget is used up"); }
 		const v = await ask(d, txn, it, slot, run, steps.length, kind, more, until) as { text: string; usage?: Usage };
-		const reads = sources.length ? parseReads(String(v.text), sources.map((x) => x.sourceId)) : null;
+		// a script (scripts.ts): run in the sandbox, kept as a ScriptRun with its step, its result shown as data
+		const asked = scripting ? parseRun(String(v.text)) : null;
+		// (asked anew for each program: what the prompt offered is no permission)
+		const python = asked && asked.language !== "js" ? !(await pythonProblem(space, run.params.client)) : false;
+		if (asked && asked.language !== "js" && !(asked.language === "python" && python)) {
+			// a program in a language that may not be used: not run, and the model is told (a step like a reading, no run used up)
+			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run ${asked.name}`], text: `> run ${asked.name}\nNot run: ${python ? "the sandbox runs JavaScript, in a \`\`\`js block, and Python, in a \`\`\`python block. Write the program in one of them" : "the sandbox runs JavaScript only, in a \`\`\`js block. Write the program in JavaScript"} or hand in your work.`, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
+			paid.set(it, undefined);
+			continue;
+		}
+		if (asked) {
+			const { code } = asked, language = asked.language!;
+			if (!mayRead(steps)) throw new ModelFailed("the model asked to run a script when it had to hand in its work", v.usage);
+			const by = `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, left = scriptLimits().perItem - steps.filter((x) => x.script).length;
+			const requestId = `${it.itemId}-x${steps.length}-${rid()}`, scriptId = scriptIdOf(requestId);
+			const result = left > 0 ? await askScript(space, { session: it.session, blockId: run.params.blockId, code, by, requestId, language, ...(run.params.client ? { client: run.params.client } : {}) }) : null;
+			const text = `> run script:${scriptId}\n\`\`\`${language}\n${code.slice(0, 4000)}\n\`\`\`\n${result ? resultText(result) : "Not run: this work has no runs left. Hand in your work."}`;
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: [`run script:${scriptId}`], text: text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text, ...(result ? { script: scriptId } : {}), ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				if (result) { const { requestId: _r, session: _s, ts: _t, ...kept } = result; await space.write({ type: "ScriptRun", fields: { session: it.session, blockId: run.params.blockId, scriptId, code, language, result: kept, by, runId: it.runId, ts: Date.now() } satisfies ScriptRun as never }, t, d.ttl); }
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
+			if (result) await pruneScriptRuns(space, it.session).catch(() => 0);
+			paid.set(it, undefined);
+			continue;
+		}
+		const view = viewing ? parseViews(String(v.text), index) : null;
+		if (view) {
+			if (!mayView(steps)) throw new ModelFailed("the model asked for pictures when it had to hand in its work", v.usage);
+			const had = new Set(viewedOf(steps)), fresh = view.ids.filter((id) => !had.has(id)).slice(0, VIEWING.perItem - had.size);
+			const names = new Map(index.map((x) => [x.imageId, x.name]));
+			const text = [
+				fresh.length ? `> view ${fresh.join(", ")}\nAttached from your next message on: ${fresh.map((id) => `${id} (${names.get(id)})`).join(", ")}.` : "> view\nNo new picture: name pictures by their ids in the index.",
+				...(view.unknown.length ? [`Not in the index: ${view.unknown.join("; ")}`] : []),
+			].join("\n");
+			const by = run.params.aliases[slot.model] ?? slot.model;
+			const step: ReadStep = { session: it.session, runId: it.runId, itemId: it.itemId, blockId: run.params.blockId, step: steps.length, slot: `${it.itemId}:${steps.length}`, requests: fresh.map((id) => `view ${id}`), views: fresh, by, text, ...(v.usage ? { usage: v.usage } : {}), ts: Date.now() };
+			await inTxn(space, d.open, async (t) => {
+				try { await space.write({ type: "ReadStep", fields: step as never }, t, d.ttl, { unique: ["slot"] }); }
+				catch (e) { if (e instanceof UniqueConflict) return; throw e; } // kept before (and booked with it)
+				await updateRun(space, t, d.ttl, it.session, it.runId, (r) => book(r, v.usage, it.itemId, true));
+			});
+			paid.set(it, undefined);
+			continue;
+		}
+		const reads = reading ? parseReads(String(v.text), sources.map((x) => x.sourceId)) : null;
 		if (!reads) return v;
 		if (!mayRead(steps)) throw new ModelFailed("the model asked to read when it had to hand in its work", v.usage);
 		const texts: string[] = [];
 		for (const r of reads) {
 			let text: string;
-			try { text = (await askSources(space, { requestId: `${it.itemId}-s${steps.length}-${texts.length}-${rid()}`, session: it.session, blockId: run.params.blockId, op: "call", sourceId: r.sourceId as "docs" | "repo", call: r.call, ts: Date.now() })).text ?? ""; }
-			catch (e) { throw new ModelFailed(`the sources did not answer: ${(e as Error).message}`, v.usage); }
+			// a call on a source the task does not have is answered here; a search is asked by its model
+			if (r.call.op !== "web" && !sources.some((x) => x.sourceId === r.sourceId)) { texts.push(`> ${r.line}\nThe task has no such source.`); continue; }
+			const call = r.call.op === "web" ? { ...r.call, by: `${run.params.aliases[slot.model] ?? slot.model} (${slot.model})`, ...(run.params.client ? { client: run.params.client } : {}) } : r.call;
+			try { text = (await askSources(space, { requestId: `${it.itemId}-s${steps.length}-${texts.length}-${rid()}`, session: it.session, blockId: run.params.blockId, op: "call", sourceId: r.sourceId as SourceId, call, ts: Date.now() })).text ?? ""; }
+			catch (e) { if (e instanceof RoomLocked) throw e; throw new ModelFailed(`the sources did not answer: ${(e as Error).message}`, v.usage); }
 			texts.push(`> ${r.line}\n${text.length > READING.resultBytes ? text.slice(0, READING.resultBytes) + "\n…" : text}`);
 		}
 		if (!reads.length) texts.push("(none of your lines was a reading call: use list, read or search)");
@@ -576,9 +701,21 @@ async function writing(d: AgentDeps, r: RunEntry): Promise<WorkItem[]> {
 	const open = head.sections.filter((x) => x.rev === 1);
 	r.owners ??= ownersFor(r, head.sections.map((x) => x.sectionId));
 	r.info.doc = { table, version: head.version, sections: head.sections.length, written: head.sections.length - open.length };
+	// the rounds of ballots earlier runs held on this document count on: a new run does not start the target moving again
+	const earlier = new Set((await ballotsOf(d.space, docOf(r))).filter((x) => x.runId !== r.runId).map((x) => `${x.runId}:${x.round}`)).size;
+	if (earlier) r.info.roundsBefore = earlier;
 	// every section is written: the document is checked (again)
 	r.info.phase = open.length ? "draft" : "check";
 	return open.length ? draftsFor(r, open.map((x) => x.sectionId)) : [newItem(r, "check", { table })];
+}
+
+/** What follows the roll call (and the descriptions of the pictures), in the run's update: a block without a document
+ *  begins with the kickoff, every model at the table says how it understands the brief; a block that has one goes on
+ *  writing it. */
+async function opening(d: AgentDeps, r: RunEntry): Promise<WorkItem[]> {
+	if (await headOf(d.space, docOf(r))) return writing(d, r);
+	r.info.phase = "kickoff";
+	return (r.info.present ?? []).map((model) => newItem(r, "kickoff", { onlyModel: model, table: r.params.table }));
 }
 
 /** The proposals with a majority become decisions, in the run's update. A decided proposal to take over a section of
@@ -672,7 +809,22 @@ async function afterCheck(d: AgentDeps, txn: string, r: RunEntry): Promise<WorkI
 	// a version that fails the checks gets no ballots
 	if (r.info.check && !r.info.check.ok) { r.info.ended = "checks"; return []; }
 	if (!parallel(r) && r.info.turn) return passOn(d, txn, r);
-	if ((r.info.round ?? 0) >= r.params.rounds) { r.info.ended = "rounds"; return []; }
+	// a run that only votes: one round of ballots on the document as it is, the closing one
+	if (r.params.vote) {
+		if (r.info.round) { r.info.ended = "rounds"; return []; }
+		r.info.round = 1; r.checks = 0; r.info.closing = true; r.info.phase = "review";
+		return (r.info.present ?? []).map((model) => newItem(r, "review", { onlyModel: model, table: r.params.table }));
+	}
+	if ((r.info.round ?? 0) >= r.params.rounds) {
+		// table B ends its last round with revisions: the table votes once more on what they made of the document, and
+		// nothing is revised after these closing ballots (table A's rounds end with ballots in any case)
+		const head = parallel(r) && r.info.round && !r.info.closing ? await headOf(d.space, docOf(r)) : null;
+		if (head && r.balloted !== undefined && head.version !== r.balloted) {
+			r.info.round = (r.info.round ?? 0) + 1; r.checks = 0; r.info.closing = true; r.info.phase = "review";
+			return (r.info.present ?? []).map((model) => newItem(r, "review", { onlyModel: model, table: r.params.table }));
+		}
+		r.info.ended = "rounds"; return [];
+	}
 	// a run with both tables: the other table agreed first, so this one finished the round it was in and begins no other
 	// (its first round it has in any case: a document nobody voted on is not compared)
 	if (r.params.parent && !r.params.final && r.info.round) {
@@ -707,7 +859,15 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 	const t = tally({ present, ballots, owing: [...owing.keys()], changed, first: !before, barred });
 	r.info.ballots = { round, approve: t.approvals.length, of: present.length };
 	r.balloted = head.version;
+	// the table's word on the sources it voted on in this round: once all ballots are in, so no vote goes unseen
+	const votes = (await d.space.readAll({ type: "SourceVote", fields: { session: r.session, runId: r.runId, round } }, { limit: 500, txn })).map((e) => e.fields as unknown as SourceVote);
+	for (const address of [...new Set(votes.map((v) => v.address))]) {
+		const decided = await tableDecides(d.space, txn, d.ttl, r.session, address, votes.filter((v) => v.address === address), present, r.params.aliases);
+		if (decided) await systemLine(d.space, txn, d.ttl, r.session, decided.state === "accepted" ? `The table kept the source "${decided.title}" (${decided.decidedBy})` : `The table declined the source "${decided.title}": ${decided.reason}`);
+	}
 	if (t.accepted) return accept(d, txn, r, head.version, round, t.approvals);
+	// the closing ballots: no majority, and nothing is revised after them
+	if (r.info.closing) { r.info.ended = "rounds"; r.info.phase = "done"; return []; }
 	r.history = [...(r.history ?? []), { round, standing: all.filter(stands).map((o) => o.objId).sort(), approvals: t.approvals.length }];
 	// a majority that waits only for replies (a proposal or a question of this round, often one handed in with a later
 	// ballot, which those who voted before could not have answered): the replies come first, nothing is revised, and
@@ -731,10 +891,15 @@ async function afterReview(d: AgentDeps, txn: string, r: RunEntry): Promise<Work
 async function accept(d: AgentDeps, txn: string, r: RunEntry, version: number, round: number, approvals: string[]): Promise<WorkItem[]> {
 	const doc = docOf(r), of = (r.info.present ?? []).length;
 	const entry: PlanAccept = { ...doc, version, by: "majority", approvals, of, round, ts: Date.now() };
+	await takeAll(d.space, { type: "PlanAccept", fields: { session: doc.session, blockId: doc.blockId, table: doc.table } }, { txn });
 	await d.space.write({ type: "PlanAccept", fields: entry as never }, txn, d.ttl);
 	r.info.accepted = { version, round, approvals: approvals.length, of };
 	r.info.phase = "accepted";
 	await systemLine(d.space, txn, d.ttl, r.session, `The table accepted version ${version} in round ${round}: ${approvals.map((m) => r.params.aliases[m]).sort().join(", ")} approve (${approvals.length} of ${of})`);
+	// the report on sources (register.ts): what the accepted version cites that the room has not accepted
+	const head = (await headOf(d.space, doc, version))!;
+	const not = unacceptedIn(await refsOf(d.space, r.session, txn), r.params.blockId, await sourceFiles(d.space, r.session, r.params.blockId), (await fullDoc(d.space, head)).sections);
+	if (not.length) await systemLine(d.space, txn, d.ttl, r.session, unacceptedLine(version, not));
 	return [];
 }
 
@@ -774,9 +939,9 @@ async function stuck(d: AgentDeps, txn: string, r: RunEntry, all: PlanObjection[
 		text: `The table is stuck after round ${round}: ${t.approvals.length} of ${present.length} approve version ${head.version} (${t.why ?? "no majority"}).${standing.length ? ` Still standing:\n${standing.map((o) => `- ${aliases[o.model] ?? "the person"} on "${head.sections.find((x) => x.sectionId === o.sectionId)?.title ?? "?"}": ${o.defect}${o.state === "declined" ? " (the reviser found it wrong)" : ""}`).join("\n")}` : ""}\nHow shall the table go on?`, ts: Date.now() };
 	question.thread = question.msgId;
 	await d.space.write({ type: "PlanMessage", fields: question as never }, txn, d.ttl);
-	if (personWaitMs() <= 0) { r.info.ended = "stalled"; r.info.phase = "done"; return []; }
+	if (waitFor(r) <= 0) { r.info.ended = "stalled"; r.info.phase = "done"; return []; }
 	r.info.phase = "stalled";
-	return [newItem(r, "person", { table: r.params.table, deadline: Date.now() + personWaitMs() })];
+	return [newItem(r, "person", { table: r.params.table, deadline: Date.now() + waitFor(r) })];
 }
 
 /** The table was stuck and asked the person: with their answer it goes on (the open objections to their revisions, or
@@ -803,18 +968,24 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 			if (present.length < MIN_MODELS) r.info.ended = "models";
 			else {
 				r.info.present = present; r.info.writer = present[0]!;
-				// a block without a document begins with the kickoff: every model at the table says how it understands the
-				// brief; a block that has one goes on writing it
-				if (await headOf(d.space, docOf(r))) items.push(...(await writing(d, r)));
-				else { r.info.phase = "kickoff"; items.push(...present.map((model) => newItem(r, "kickoff", { onlyModel: model, table }))); }
+				// pictures nobody described yet are described first, once, by a model at the table that takes them
+				// (not when the run gives them on request without descriptions: their names and the sources describe them)
+				const pictures = r.params.describe === "none" ? [] : await imagesOf(d.space, r.session, r.params.blockId, txn), notes = pictures.length ? await notesOf(d.space, r.session, r.params.blockId, txn) : new Map();
+				const open = pictures.filter((x) => !notes.has(x.imageId));
+				if (open.length) {
+					const sees = await seeingModels(d.space, r.params.client), by = present.find((m) => sees.has(m));
+					if (!by) r.info.ended = "pictures";
+					else { r.info.phase = "describe"; items.push(...open.map((x) => newItem(r, "describe", { onlyModel: by, table, imageId: x.imageId }))); }
+				} else items.push(...(await opening(d, r)));
 			}
-		} else if (it.kind === "kickoff") {
+		} else if (it.kind === "describe") items.push(...(await opening(d, r)));
+		else if (it.kind === "kickoff") {
 			// what the table owes itself now: answers to the questions, a vote of every other model on each proposal, and
 			// the person's answers, each with its deadline
 			const messages = (await messagesOf(d.space, docOf(r), txn)).filter((m) => m.runId === r.runId);
 			const o = owed(messages, r.info.present ?? [], r.params.aliases), now = Date.now();
 			for (const [model, threads] of o.byModel) items.push(newItem(r, "reply", { onlyModel: model, table, threads, deadline: now + replyWaitMs() }));
-			if (o.person.length && personWaitMs() > 0) items.push(newItem(r, "person", { table, deadline: now + personWaitMs() }));
+			if (o.person.length && waitFor(r) > 0) items.push(newItem(r, "person", { table, deadline: now + waitFor(r) }));
 			if (items.length) r.info.phase = "discuss"; else items.push(...(await afterTalk(d, txn, r)));
 		} else if ((it.kind === "reply" || it.kind === "person") && r.info.phase === "discuss") items.push(...(await afterTalk(d, txn, r)));
 		else if (it.kind === "person") items.push(...(await afterStall(d, txn, r)));
@@ -848,6 +1019,17 @@ async function finish(d: AgentDeps, txn: string, r: RunEntry, it: WorkItem, spaw
 	}
 }
 
+/** Whether a round is one from which a new objection against an unchanged section no longer blocks: the rounds of
+ *  ballots earlier runs held on the document count on (ballots.ts SETTLED_FROM_ROUND). */
+export const settledAt = (run: { info: Pick<RunInfo, "roundsBefore"> }, round: number) => (run.info.roundsBefore ?? 0) + round >= SETTLED_FROM_ROUND;
+
+/** The sections of `head` that did not change since the model's last ballot on this document (in any run). */
+async function unchangedSince(space: SpaceLike, doc: { session: string; blockId: string; table: string }, head: PlanDoc, model: string, txn: string): Promise<Set<string>> {
+	const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === model).sort((a, b) => a.ts - b.ts).at(-1);
+	const before = last ? await headOf(space, doc, last.version) : null;
+	return new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+}
+
 /** Does an item in `txn`. A run that ended (budget, too few models) only drains its items. */
 async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Promise<void> {
 	const { space } = d;
@@ -863,6 +1045,13 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 		usage = v.usage;
 		const answer: RollCall = { session: it.session, runId: it.runId, model: slot.model, alias: run.params.aliases[slot.model] ?? "?", agent: slot.agent, text: String(v.text).trim().slice(0, ROLLCALL_CHARS), ...(usage ? { usage } : {}), ts: Date.now() };
 		await space.write({ type: "RollCall", fields: answer as never }, txn, d.ttl);
+	} else if (it.kind === "describe") {
+		const v = await ask(d, txn, it, slot, run, 0, "describe", { imageId: it.imageId ?? "" }) as { text: string; usage?: Usage };
+		usage = v.usage;
+		const text = usable(() => { const t = cleanNote(v.text); if (!t) throw new Error("the description is empty"); return t; });
+		// a person's description written meanwhile counts: the model's is not written over it
+		const note: ImageNote = { session: it.session, blockId: run.params.blockId, imageId: it.imageId ?? "", text, by: run.params.aliases[slot.model] ?? "a model", model: slot.model, ts: Date.now() };
+		if (!(await notesOf(space, it.session, run.params.blockId, txn)).has(note.imageId)) await space.write({ type: "ImageNote", fields: note as never }, txn, d.ttl);
 	} else if (it.kind === "kickoff") {
 		const v = await work(d, txn, it, slot, run, "kickoff", { table: doc.table });
 		usage = v.usage;
@@ -921,12 +1110,12 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 			if (e) await space.write({ type: "PlanObjection", fields: { ...o, state, ...(state === "open" ? { reopened: (o.reopened ?? 0) + 1 } : {}) } as never }, txn, d.ttl);
 			o.state = state;
 		}
-		// new objections block, except from the third round on against a section that did not change since its last ballot
-		const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === slot.model && x.runId === it.runId).at(-1), before = last ? await headOf(space, doc, last.version) : null;
-		const unchanged = new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+		// new objections block, except from the third round on (earlier runs' rounds on this document count) against a
+		// section that did not change since its last ballot on this document, in this run or an earlier one
+		const unchanged = await unchangedSince(space, doc, head, slot.model, txn), settled = settledAt(run, round);
 		let blocking = 0;
 		for (const [n, o] of b.objections.entries()) {
-			const state = round >= SETTLED_FROM_ROUND && unchanged.has(o.sectionId) ? "note" : "open";
+			const state = settled && unchanged.has(o.sectionId) ? "note" : "open";
 			if (state === "open") blocking++;
 			const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state, ts: Date.now() + n };
 			await space.write({ type: "PlanObjection", fields: objection as never }, txn, d.ttl);
@@ -938,6 +1127,16 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 		await space.write({ type: "PlanBallot", fields: ballot as never }, txn, d.ttl, { unique: ["slot"] });
 		// what it says to the table beside its ballot: questions, proposals, notes
 		await keep(space, txn, d.ttl, doc, { ...who, runId: it.runId, round, aliases: run.params.aliases }, await withTakeovers(space, run, head, parseMessages(b.messages).filter((m) => m.kind === "question" || m.kind === "proposal" || m.kind === "note")));
+		// its word on the sources the version cites that nobody decided yet (register.ts); the round's tally decides them
+		const said = parseSourceVotes(String(v.text));
+		if (said.length) {
+			const sections = (await fullDoc(space, head)).sections, results = await webResultsOf(space, it.session, run.params.blockId);
+			const asked = new Set(linksToVote(await refsOf(space, it.session), run.params.blockId, sections, results).map((x) => x.address));
+			// what the version cites is in the register before the table decides on it
+			await proposeRefs(space, d.ttl, it.session, "a model", citedLinks(await refsOf(space, it.session), [{ blockId: run.params.blockId, sections }], results));
+			for (const sv of said.filter((x) => asked.has(x.address)))
+				await space.write({ type: "SourceVote", fields: { session: it.session, blockId: run.params.blockId, runId: it.runId, round, address: sv.address, model: slot.model, keep: sv.keep, ...(sv.why ? { why: sv.why } : {}), ts: Date.now() } satisfies SourceVote as never }, txn, d.ttl);
+		}
 	} else if (it.kind === "compare") {
 		const versions = run.info.compare, at = (t: TableId) => headOf(space, { ...doc, table: t }, versions?.[t]);
 		const [a, b] = [await at("A"), await at("B")];
@@ -956,11 +1155,10 @@ async function execute(d: AgentDeps, slot: Slot, it: WorkItem, txn: string): Pro
 			const v = await work(d, txn, it, slot, run, "turn", { table: doc.table }, it.deadline);
 			usage = v.usage;
 			const said = parseReview(String(v.text), head.sections);
-			const last = (await ballotsOf(space, doc, txn)).filter((x) => x.model === slot.model && x.runId === it.runId).at(-1), before = last ? await headOf(space, doc, last.version) : null;
-			const unchanged = new Set(before ? head.sections.filter((x) => before.sections.find((y) => y.sectionId === x.sectionId)?.rev === x.rev).map((x) => x.sectionId) : []);
+			const unchanged = await unchangedSince(space, doc, head, slot.model, txn), settled = settledAt(run, round);
 			const open = (await objectionsOf(space, doc, txn)).filter((o) => o.state === "open");
 			for (const [n, o] of said.objections.entries()) {
-				const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state: round >= SETTLED_FROM_ROUND && unchanged.has(o.sectionId) ? "note" : "open", ts: Date.now() + n };
+				const objection: PlanObjection = { ...doc, runId: it.runId, objId: `o${rid()}`, ...o, ...who, round, state: settled && unchanged.has(o.sectionId) ? "note" : "open", ts: Date.now() + n };
 				await space.write({ type: "PlanObjection", fields: objection as never }, txn, d.ttl);
 				if (objection.state === "open") open.push(objection);
 			}
@@ -1067,7 +1265,7 @@ export async function startSpaceRun(space: SpaceLike, txn: string, ttl: number, 
 	const info: RunInfo = { active: true, runId: p.runId, blockId: p.blockId, table: p.table, ...(p.table === "B" || p.rounds ? { rounds: p.rounds } : {}), models: p.models, perModel: p.perModel, aliases: p.aliases, phase: "rollcall", items: { open: items.length, done: 0 }, usage: { tokens: 0, costUsd: 0 }, budget: p.budget };
 	await space.write({ type: runType(p.runId), fields: { ...key, params: p, info, pending: items.length, phaseLeft: items.length, ts: Date.now() } as never }, txn, ttl, p.parent ? {} : { unique: ["session"] });
 	let agent = 0;
-	for (const model of p.models) for (let i = 0; i < p.perModel; i++) await space.write({ type: "AgentSlot", fields: { ...key, agent: agent++, model } }, txn, ttl);
+	for (const model of p.models) for (let i = 0; i < p.perModel; i++) await space.write({ type: slotType(p), fields: { ...key, agent: agent++, model } }, txn, ttl);
 	for (const x of items) await space.write(itemEntry(x), txn, ttl);
 	return info;
 }

@@ -12,6 +12,7 @@ use crate::js;
 use crate::room_growth::rows;
 use crate::source::{hex, random_bytes, time_now};
 use crate::space::{fields, not_understood, refuse, tmpl, Result, Space, FOREVER, NO_WAIT};
+use crate::rules::beside;
 
 /// `hallIn`.
 pub async fn hall_in(space: &Space, w: &Json, room: &str, txn: Option<&str>) -> Result<bool> {
@@ -80,7 +81,7 @@ pub async fn holds_goods(space: &Space, w: &Json, b: &Json) -> Result<bool> {
 /// `condemned`: the one building beside the actor that a vote may take down.
 async fn condemned(c: &Ctx, room: &str, hall: &str) -> Result<Json> {
 	let at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	let beside: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "room" => room }), c.txn()).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(at, Rect::of(b)) <= 1.0).collect();
+	let beside: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "room" => room }), c.txn()).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(at, Rect::of(b)) <= beside()).collect();
 	if beside.is_empty() { return refuse("Stell dich neben den Bau, über dessen Abriss abgestimmt werden soll."); }
 	if beside.len() > 1 { return refuse(format!("Hier stehen mehrere Bauten nebeneinander ({}); stell dich so, dass nur einer neben dir steht.", beside.iter().map(|b| key_text(j::at(b, "name"))).collect::<Vec<_>>().join(", "))); }
 	let b = &beside[0];
@@ -108,7 +109,7 @@ pub async fn antrag(c: &mut Ctx, arg: &str) -> Result<()> {
 	let down = js::re(r"^(?:abriss|abreißen|abreissen|demolish)$", "").test(&word);
 	if (zone.is_some() || down) && halls.is_empty() { return refuse(format!("{} ein Rathaus; hier steht keines.", if zone.is_some() { "Zonen setzt" } else { "Einen Abriss beschließt" })); }
 	let at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	if zone.is_none() && !down && !halls.iter().any(|b| dist_to(at, Rect::of(b)) <= 1.0) { return refuse(format!("Anträge stellt man direkt neben {}.", plan_of(c.w(), &plan).and_then(|p| j::so(p, "dative")).unwrap_or("einem Rathaus"))); }
+	if zone.is_none() && !down && !halls.iter().any(|b| dist_to(at, Rect::of(b)) <= beside()) { return refuse(format!("Anträge stellt man direkt neben {}.", plan_of(c.w(), &plan).and_then(|p| j::so(p, "dative")).unwrap_or("einem Rathaus"))); }
 	let s = of_settler(c, "Anträge stellen").await?;
 	let taxed = js::caps(&js::re(r"^steuer\s+(\d+)$", "i"), &text).map(|m| js::to_number(m[1].as_deref().unwrap_or("")));
 	if taxed.is_some_and(|t| t > j::n(&d, "maxTax")) { return refuse(format!("Mehr als {} Münzen je Stück trägt kein Lager.", key_text(j::at(&d, "maxTax")))); }
@@ -132,7 +133,7 @@ pub async fn antrag(c: &mut Ctx, arg: &str) -> Result<()> {
 	if let Some(t) = target { m.insert("target", t); }
 	let m = Json::Object(m);
 	match c.space.write_unique(&tmpl("Motion", m.clone()), c.txn(), FOREVER, &["room"]).await {
-		Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Hier läuft schon ein Antrag; erst wenn er entschieden ist, kommt der nächste."),
+		Err(e) if e.is_unique_refusal() => return refuse("Hier läuft schon ein Antrag; erst wenn er entschieden ist, kommt der nächste."),
 		Err(e) => return Err(e),
 		Ok(_) => {}
 	}
@@ -206,7 +207,9 @@ pub async fn motion_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<f64> 
 				let mut after = String::new();
 				if let (true, Some(t)) = (carried, j::opt(&m, "target")) {
 					let bid = j::at(t, "buildId").clone();
-					match space.take_if_exists(&tmpl("Building", obj! { "buildId" => bid.clone() }), NO_WAIT, Some(&txn)).await?.map(|e| fields(&e).clone()) {
+					// the room's lock before the building (room_lock.rs); held by a builder now: as if the building were in use
+					let standing = if crate::room_lock::hold_room(space, &txn, j::s(&m, "room"), crate::room_lock::LOCK_WAIT_MS).await? { space.take_if_exists(&tmpl("Building", obj! { "buildId" => bid.clone() }), NO_WAIT, Some(&txn)).await? } else { None };
+					match standing.map(|e| fields(&e).clone()) {
 						None => after = if space.count(&tmpl("Building", obj! { "buildId" => bid }), None).await? > 0.0 { " Der Bau war gerade in Arbeit und bleibt stehen.".into() } else { " Der Bau steht nicht mehr.".into() },
 						Some(b) if holds_goods(space, w, &b).await? => { space.write(&tmpl("Building", b), Some(&txn), FOREVER).await?; after = " Im Lager liegt inzwischen wieder etwas; es bleibt stehen.".into(); }
 						Some(b) => { demolish_by_vote(space, &txn, w, &b, now).await?; log_gone(&b, "voted down at the town hall"); after = format!(" Die Fläche ist frei; was blieb, holt {} hier mit „nachlass“ ab.", key_text(j::at(&b, "ownerName"))); }

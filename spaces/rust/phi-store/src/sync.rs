@@ -52,7 +52,7 @@ fn name(v: Option<&Json>) -> bool {
 fn reason_like(id: &str) -> bool { phi_json::ID_128.accepts(id) }
 /// `Number.isSafeInteger(v) && v >= 0`.
 fn integer(v: Option<&Json>) -> Option<f64> {
-	v.and_then(Json::as_f64).filter(|x| x.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(x))
+	v.and_then(Json::as_f64).filter(|x| phi_json::non_negative_safe(*x))
 }
 pub(crate) use phi_json::num_or_nan as num;
 pub(crate) use phi_json::text_or_empty as text;
@@ -134,7 +134,7 @@ impl SyncJournal {
 	pub fn open(path: &Path, genesis: &Json, o: JournalOptions) -> Result<SyncJournal> {
 		let genesis = config_of(genesis)?;
 		let (mi, mh) = (o.max_intent_bytes.unwrap_or(256.0 * 1024.0), o.max_history_bytes.unwrap_or(64.0 * 1024.0 * 1024.0));
-		let bounded = |x: f64| x.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&x);
+		let bounded = phi_json::non_negative_safe;
 		if !bounded(mi) || mi < 32768.0 || mi > 1048576.0 || !bounded(mh) || mh < mi || mh > 1073741824.0 { return blocked("invalid journal bounds"); }
 		if let Some(dir) = path.parent() {
 			use std::os::unix::fs::DirBuilderExt;

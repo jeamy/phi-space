@@ -3,7 +3,7 @@
 //! garden.rs); crop rotation tires the soil; `field_tick` (in the garden job) moves a field on when its date comes.
 use phi_json::{obj, Json};
 
-use super::build::{besides, cells, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, SITE_REACH};
+use super::build::{besides, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, site_reach};
 use super::epoch::need_epoch;
 use super::food::sated_factor;
 use super::garden::grow_factor;
@@ -50,9 +50,9 @@ pub fn harvest_of(crop: &Json, cells: f64, factor: f64) -> Json { Json::Array(j:
 /// `shareOf`: the share of work point `i` of `need`; the shares add up to `total`, the points with something first.
 pub fn share_of(total: f64, need: f64, i: f64) -> f64 { (total / need).floor() + if i < total % need { 1.0 } else { 0.0 } }
 
-/// `fieldNear`: the field within SITE_REACH, taken in the transaction; None when there is none near.
+/// `fieldNear`: the field within site_reach(), taken in the transaction; None when there is none near.
 async fn field_near(c: &Ctx) -> Result<Option<Json>> {
-	match take_near(c, "Field", "fieldId", SITE_REACH, &|_| true).await? {
+	match take_near(c, "Field", "fieldId", site_reach(), &|_| true).await? {
 		Ok(f) => Ok(Some(f)),
 		Err(true) => not_understood("Geh näher an den Acker heran (höchstens zwei Schritte entfernt)."),
 		Err(false) => Ok(None),
@@ -145,16 +145,13 @@ async fn stake(c: &mut Ctx, at: &str) -> Result<()> {
 	let (mut rect, mut why) = (None, String::new());
 	for r in tries { match refusal(c, &room, r, false, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
 	let Some(rect) = rect else { return refuse(format!("Hier passt kein Acker hin ({}×{}): {why}", nt(fw), nt(fh))) };
+	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
+	if let Some(again) = super::build::refusal_locked(c, &room, rect, false, true, None, true).await? { return refuse(format!("Hier passt kein Acker hin ({}×{}): {again}", nt(fw), nt(fh))); }
 	let field_id = format!("field-{}", hex(&random_bytes(6)));
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let room_id = j::s(&room, "roomId").to_owned();
-	for p in cells(rect) {
-		match c.space.write_unique(&tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => p.0, "y" => p.1, "of" => field_id.as_str() }), c.txn(), FOREVER, &["room", "x", "y"]).await {
-			Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Dort hat gerade jemand anderes umgebrochen."),
-			Err(e) => return Err(e),
-			Ok(_) => {}
-		}
-	}
+	crate::occupancy::write_footprint(&c.space, &c.txn, crate::occupancy::footprint(&room_id, &field_id, &rect.json()), false).await?;
 	use_light(c, &light, points).await?;
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(&d, "keepWorldMs");
 	let f = obj! { "fieldId" => field_id.as_str(), "room" => room_id.as_str(), "x" => rect.x, "y" => rect.y, "w" => rect.w, "h" => rect.h, "owner" => c.char_id(), "ownerName" => j::at(&c.actor, "name").clone(), "accountId" => j::at(&account, "accountId").clone(), "beaconId" => light.beacon_id.as_str(), "points" => points,
@@ -192,6 +189,8 @@ async fn flur(c: &mut Ctx, arg: &str) -> Result<()> {
 		return msg(c, "*", "info", &if open { format!("{me} öffnet den Acker: säen und ernten darf jetzt jeder, und jeder behält seinen Anteil.") } else { format!("{me} schließt den Acker wieder für Fremde.") }, MsgOpts::default()).await;
 	}
 	if re(r"^(?:aufgeben|weg|remove)$").test(&word) {
+		let here = j::s(&c.actor, "room").to_owned();
+		crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, &here).await?; // the room's lock before the field (room_lock.rs)
 		let f = field_here(c).await?;
 		if !mine(c, &f) { return refuse(format!("Das ist der {}; aufgeben kann ihn nur, wer ihn angelegt hat.", field_name(&f))); }
 		// what grows on it is lost: asked first, „flur aufgeben ja“ does it
@@ -395,8 +394,12 @@ pub async fn field_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<f64> {
 		if j::n(f0, "dueWorldMs") > now && j::n(f0, "untilWorldMs") > kept { continue; }
 		let txn = space.create_transaction(10_000.0).await?;
 		let r: Result<bool> = async {
+			// a field that goes back to grass frees its cells: the room's lock first (room_lock.rs), held: the next round
+			let lapses = j::n(f0, "untilWorldMs") <= kept;
+			if lapses && !crate::room_lock::hold_room(space, &txn, j::s(f0, "room"), crate::room_lock::LOCK_WAIT_MS).await? { return Ok(false); }
 			let Some(t) = space.take_if_exists(&tmpl("Field", obj! { "fieldId" => j::at(f0, "fieldId").clone() }), NO_WAIT, Some(&txn)).await? else { return Ok(false) };
 			let f = fields(&t).clone();
+			if j::n(&f, "untilWorldMs") <= kept && !lapses { return Ok(false); }
 			let crop = crop_of(d, j::at(&f, "crop")).map_or_else(|| "Die Frucht".to_owned(), |x| txt(j::at(x, "name")));
 			let room = j::s(&f, "room").to_owned();
 			let with = |pairs: Vec<(&str, Json)>| { let mut g = f.clone(); for (k, v) in pairs { j::set(&mut g, k, v); } g };

@@ -35,7 +35,7 @@ services:
     build:
       context: .
       args:
-        NODE_IMAGE: ${TESTBED_NODE_IMAGE:-node:22-bookworm-slim}
+        NODE_IMAGE: ${TESTBED_NODE_IMAGE:-node:22-trixie-slim}
     hostname: runner
     networks: [testnet]
     mem_limit: ${TESTBED_RUNNER_MEM:-2g}

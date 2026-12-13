@@ -1,4 +1,5 @@
 // AP 2.2: supervisor-issued leases and double-signed, principal-bound delegation.
+import { signatureOf } from "./auth.ts";
 import type {Context} from "./context.ts";
 import { diskMapOf, type StoreTx } from "./store/types.ts";
 import { defineDocFamily } from "./store/documents.ts";
@@ -175,8 +176,7 @@ export class RouterLeaseAuthority {
             lease,
             issuer : this.o.peerId,
             algorithm : this.o.signer.algorithm,
-            signature : Buffer.from(await this.o.signer.sign(bytes("router-lease", lease)))
-                            .toString("base64")
+            signature : await signatureOf(this.o.signer, bytes("router-lease", lease))
         };
     }
     async notice(policyVersion: number): Promise<SignedEpochNotice> {
@@ -198,8 +198,7 @@ export class RouterLeaseAuthority {
             notice,
             issuer : this.o.peerId,
             algorithm : this.o.signer.algorithm,
-            signature : Buffer.from(await this.o.signer.sign(bytes("epoch-notice", notice)))
-                            .toString("base64")
+            signature : await signatureOf(this.o.signer, bytes("epoch-notice", notice))
         };
     }
 }
@@ -208,7 +207,7 @@ export async function signDelegation(signer: Signer, d: Delegation): Promise<Sig
         delegation : d,
         keyId : signer.keyId,
         algorithm : signer.algorithm,
-        signature : Buffer.from(await signer.sign(bytes("delegation", d))).toString("base64")
+        signature : await signatureOf(signer, bytes("delegation", d))
     };
 }
 export function delegationForCall(o: {

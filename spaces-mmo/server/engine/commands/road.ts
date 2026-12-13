@@ -8,8 +8,9 @@
 //
 // One Route entry holds the whole road, a Road entry per room what the page draws (written together with it, roadSave).
 // The terms run on the decay clock; roadTick resolves votes and lets roads lapse.
+import { holdIsland, holdIslandOrRefuse } from "../room-lock.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
-import { fieldsOf, type AccountFields, type CharacterFields, type ExitFields, type RoadFields, type RoomFields, type RouteFields } from "../../model.ts";
+import { fieldsOf, type AccountFields, type CharacterFields, type ExitFields, type RoadCellsFields, type RoadFields, type RoomFields, type RouteFields } from "../../model.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, msg, msgOptions, NotUnderstood, roomOf, toPlayer, type CommandCtx } from "../context.ts";
 import { decayNowOf } from "../clock.ts";
@@ -19,7 +20,9 @@ import { randomBytes, timeNow } from "../source.ts";
 import { setting } from "../../settings.ts";
 import { epochName, epochOf, islandOf } from "./epoch.ts";
 import { hutsIn, needRank, settlementIn } from "./settlement.ts";
-import { ARTICLE, days, human, plural, rested, SITE_REACH, tire } from "./build.ts";
+import { ARTICLE, days, human, plural, rested, tire } from "./build.ts";
+import { SITE_REACH } from "../../../shared/rules.ts";
+import { areaCells, besideArea, closing, indexOf, walkGrid, type Area } from "../../../shared/grid.ts";
 
 type Cell = { x: number; y: number };
 type RouteDef = NonNullable<NonNullable<WorldDef["cart"]>["route"]>;
@@ -33,9 +36,9 @@ const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 /** The middle of a room a road runs to: beside its fire, else the cobble cell nearest the room's centre, else the walkable
  *  cell nearest it. The cells that count as arrived. */
-function middleOf(w: WorldDef, room: RoomFields, fire: Cell | undefined): Cell[] {
+function middleOf(w: WorldDef, room: RoomFields, fire: Area | undefined): Cell[] {
 	const g = room.ground, h = g.length, wd = g[0]?.length ?? 0;
-	if (fire) return STEPS.map(([dx, dy]) => ({ x: fire.x + dx, y: fire.y + dy })).filter((p) => walkable(w, g, p.x, p.y));
+	if (fire) return besideArea(fire).filter((p) => walkable(w, g, p.x, p.y));
 	const mid = { x: (wd - 1) / 2, y: (h - 1) / 2 };
 	let best: Cell | null = null, bestD = Infinity, bestCobble = false;
 	for (let y = 0; y < h; y++) for (let x = 0; x < wd; x++) {
@@ -48,23 +51,31 @@ function middleOf(w: WorldDef, room: RoomFields, fire: Cell | undefined): Cell[]
 
 /** The cheapest way over walkable, unblocked cells from `from` to one of `to` (cobbles cost less: the road follows the
  *  paths), both ends included; null when there is none. */
-function trace(w: WorldDef, ground: string[], from: Cell, to: Cell[], blocked: ReadonlySet<string>): Cell[] | null {
-	const h = ground.length, wd = ground[0]?.length ?? 0, goal = new Set(to.map(cellKey));
-	const dist = new Map<string, number>([[cellKey(from), 0]]), before = new Map<string, string>(), open: Array<{ c: Cell; d: number }> = [{ c: from, d: 0 }];
+export function trace(w: WorldDef, ground: string[], from: Cell, to: Cell[], blocked: ReadonlySet<string>): Cell[] | null {
+	// on the room's grid (shared/grid.ts): the same order of the open list as with cells keyed by strings
+	const g = closing(walkGrid(w.tiles, ground), blocked), start = indexOf(g, from);
+	if (start < 0) return null;
+	const goal = new Uint8Array(g.w * g.h);
+	for (const c of to) { const i = indexOf(g, c); if (i >= 0) goal[i] = 1; }
+	const dist = new Float64Array(g.w * g.h).fill(Infinity), before = new Int32Array(g.w * g.h).fill(-1), open: Array<{ k: number; d: number }> = [{ k: start, d: 0 }];
+	dist[start] = 0;
 	while (open.length) {
 		open.sort((a, b) => a.d - b.d);
-		const { c, d } = open.shift()!, k = cellKey(c);
-		if (d > (dist.get(k) ?? Infinity)) continue;
-		if (goal.has(k)) {
-			const out: Cell[] = [c];
-			for (let at = k; before.has(at); ) { at = before.get(at)!; const [x, y] = at.split(",").map(Number); out.unshift({ x: x!, y: y! }); }
-			return out;
+		const { k, d } = open.shift()!;
+		if (d > dist[k]!) continue;
+		if (goal[k]) {
+			const out: Cell[] = [];
+			for (let at = k; at >= 0; at = before[at]!) out.push({ x: at % g.w, y: Math.floor(at / g.w) });
+			return out.reverse();
 		}
+		const cx = k % g.w, cy = (k - cx) / g.w;
 		for (const [dx, dy] of STEPS) {
-			const n = { x: c.x + dx, y: c.y + dy }, nk = cellKey(n);
-			if (n.x < 0 || n.y < 0 || n.x >= wd || n.y >= h || !walkable(w, ground, n.x, n.y) || blocked.has(nk)) continue;
-			const nd = d + (ground[n.y]![n.x] === ":" ? 1 : 3);
-			if (nd < (dist.get(nk) ?? Infinity)) { dist.set(nk, nd); before.set(nk, k); open.push({ c: n, d: nd }); }
+			const x = cx + dx, y = cy + dy;
+			if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+			const nk = y * g.w + x;
+			if (!g.open[nk]) continue;
+			const nd = d + (ground[y]![x] === ":" ? 1 : 3);
+			if (nd < dist[nk]!) { dist[nk] = nd; before[nk] = k; open.push({ k: nk, d: nd }); }
 		}
 	}
 	return null;
@@ -93,31 +104,70 @@ const votesOf = (r: RouteFields) => `${r.yes.length} ja, ${r.no.length} nein von
 const pavedOf = (r: RouteFields) => (r.state === "built" ? r.cells.length : r.state === "vote" ? 0 : Math.floor((r.cells.length * Math.min(r.work, r.workNeed)) / Math.max(1, r.workNeed)));
 const nameOfRoute = (r: RouteFields, from: string) => `Straße nach ${r.names[r.rooms[0] === from ? 1 : 0]}`;
 
-/** Writes the road back with its two parts (the old ones taken in the transaction). `fresh`: a road just planned, the
- *  only one between its two rooms (two planning the same at once: the second write fails, "unique entry already exists"). */
-async function roadSave(space: SpaceLike, txn: string, r: RouteFields, fresh = false): Promise<void> {
-	await space.write({ type: "Route", fields: r as never }, txn, FOREVER, fresh ? { unique: ["pair"] } : {});
-	for (const e of await space.readAll({ type: "Road", fields: { routeId: r.routeId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
+/** The entries a road is written as: its Route and its part in each of its two rooms (what a page draws). */
+export function roadEntries(r: RouteFields): Array<{ type: string; fields: unknown }> {
+	const out: Array<{ type: string; fields: unknown }> = [{ type: "Route", fields: r }];
 	const paved = pavedOf(r), missing = missingOf(r).join(", "), votes = votesOf(r);
 	let before = 0;
 	for (const room of r.rooms) {
 		const cells = r.cells.filter((c) => c.room === room).map((c) => ({ x: c.x, y: c.y }));
 		const part: RoadFields = { roadId: `${r.routeId}:${room}`, routeId: r.routeId, room, to: r.rooms[0] === room ? r.rooms[1] : r.rooms[0], name: nameOfRoute(r, room), cells, paved: Math.max(0, Math.min(cells.length, paved - before)), state: r.state, missing, votes, ...(r.state === "vote" && r.votedBy?.length ? { votedBy: r.votedBy } : {}), ...(r.state === "vote" ? { voters: r.voters } : {}), ...(r.state === "built" ? { untilWorldMs: r.untilWorldMs } : {}) };
-		await space.write({ type: "Road", fields: part as never }, txn, FOREVER);
+		out.push({ type: "Road", fields: part });
 		before += cells.length;
 	}
+	return out;
 }
-/** Takes the road and its parts away. */
+/** The road's cells in each of its rooms as builders read them (RoadCellsFields): written with a road just planned and
+ *  taken when it goes, by a holder of the island's and both rooms' locks (room-lock.ts); a delivery, a vote or a mend
+ *  rewrites the Route and its Road parts, never these. */
+export function roadCellsEntries(r: RouteFields): Array<{ type: string; fields: RoadCellsFields }> {
+	return [...new Set(r.rooms)].map((room) => ({ type: "RoadCells", fields: { routeId: r.routeId, room, cells: r.cells.filter((c) => c.room === room).map((c) => ({ x: c.x, y: c.y })) } }));
+}
+/** Writes the road back with its two parts (the old ones taken in the transaction). `fresh`: a road just planned, the
+ *  only one between its two rooms (two planning the same at once: the second write fails, "unique entry already exists"),
+ *  with its cells (only then: its cells never change, and its caller holds the rooms' locks). */
+async function roadSave(space: SpaceLike, txn: string, r: RouteFields, fresh = false): Promise<void> {
+	const [route, ...parts] = roadEntries(r);
+	await space.write(route as never, txn, FOREVER, fresh ? { unique: ["pair"] } : {});
+	for (const e of await space.readAll({ type: "Road", fields: { routeId: r.routeId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
+	for (const part of parts) await space.write(part as never, txn, FOREVER);
+	if (fresh) for (const e of roadCellsEntries(r)) await space.write(e as never, txn, FOREVER, { unique: ["routeId", "room"] });
+}
+/** Takes the road, its parts and its cells away (its caller holds the island's and both rooms' locks). */
 async function roadGone(space: SpaceLike, txn: string, routeId: string): Promise<void> {
 	await space.takeIfExists({ type: "Route", fields: { routeId } }, NO_WAIT, { txn });
 	for (const e of await space.readAll({ type: "Road", fields: { routeId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
+	for (const e of await space.readAll({ type: "RoadCells", fields: { routeId } }, { txn })) await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
+}
+
+type Entry = { type: string; types?: readonly string[]; fields: Record<string, unknown> };
+/** What differs between the roads and their cells (the stack's and the walks' check, the migration's): per road and room
+ *  one RoadCells entry with the Route's cells of that room, the Road part's the same where there is one; RoadCells of no
+ *  road. */
+export function roadReport(entries: readonly Entry[]): string[] {
+	const is = (e: Entry, t: string) => e.type === t || !!e.types?.includes(t);
+	const out: string[] = [], seen = new Set<string>();
+	const cellsOf = (list: unknown) => JSON.stringify((list as Array<{ x: number; y: number }>).map((c) => [c.x, c.y]));
+	const kept = entries.filter((e) => is(e, "RoadCells")).map((e) => e.fields as unknown as RoadCellsFields);
+	const parts = entries.filter((e) => is(e, "Road")).map((e) => e.fields as unknown as RoadFields);
+	for (const r of entries.filter((e) => is(e, "Route")).map((e) => e.fields as unknown as RouteFields)) for (const room of new Set(r.rooms)) {
+		seen.add(`${r.routeId} ${room}`);
+		const want = cellsOf(r.cells.filter((c) => c.room === room)), mine = kept.filter((k) => k.routeId === r.routeId && k.room === room);
+		if (mine.length !== 1) out.push(`${r.routeId} ${room}: ${mine.length} RoadCells entries`);
+		else if (cellsOf(mine[0]!.cells) !== want) out.push(`${r.routeId} ${room}: RoadCells differ from the Route's cells`);
+		const part = parts.find((p) => p.routeId === r.routeId && p.room === room);
+		if (part && cellsOf(part.cells) !== want) out.push(`${r.routeId} ${room}: the Road part differs from the Route's cells`);
+	}
+	for (const k of kept) if (!seen.has(`${k.routeId} ${k.room}`)) out.push(`${k.routeId} ${k.room}: RoadCells of no road`);
+	return out;
 }
 
 const routesOf = async (space: SpaceLike, txn: string | null = null) => (await space.readAll({ type: "Route" }, txn ? { txn } : {})).map((e) => fieldsOf<RouteFields>(e));
 /** The cells of roads in a room (nothing is built there; build.ts refusal). */
 export async function roadCellsIn(space: SpaceLike, room: string, txn: string | null = null): Promise<Set<string>> {
 	const out = new Set<string>();
-	for (const e of await space.readAll({ type: "Road", fields: { room } }, txn ? { txn } : {})) for (const c of fieldsOf<RoadFields>(e).cells) out.add(cellKey(c));
+	// RoadCells, not the Road parts: a delivery holds those taken while it runs (RoadCellsFields)
+	for (const e of await space.readAll({ type: "RoadCells", fields: { room } }, txn ? { txn } : {})) for (const c of fieldsOf<RoadCellsFields>(e).cells) out.add(cellKey(c));
 	return out;
 }
 /** Room to rooms the finished roads join, both ways (the cart's search, the overview's). */
@@ -246,10 +296,15 @@ async function plan(c: CommandCtx, word: string): Promise<void> {
 	const fire = (room: string) => c.world.beacons.find((b) => b.room === room);
 	const blockedA = await blockedIn(c.space, c.world, here.roomId), blockedB = await blockedIn(c.space, c.world, there.roomId);
 	const startA = middleOf(c.world, here, fire(here.roomId)).find((p) => !blockedA.has(cellKey(p)));
-	const legA = startA ? trace(c.world, here.ground, startA, [{ x: to.exit.x, y: to.exit.y }], blockedA) : null;
+	const legA = startA ? trace(c.world, here.ground, startA, areaCells(to.exit), blockedA) : null;
 	const legB = trace(c.world, there.ground, to.exit.arrive, middleOf(c.world, there, fire(there.roomId)).filter((p) => !blockedB.has(cellKey(p))), blockedB);
 	if (!legA || !legB) throw new CommandError(`Zwischen hier und ${to.name} ist kein freier Weg für eine Straße; etwas ist zugebaut.`);
 	const cells = [...legA.map((p) => ({ room: here.roomId, ...p })), ...legB.map((p) => ({ room: there.roomId, ...p }))];
+	// the trace was found without the locks; with the island's and both rooms' (room-lock.ts) its cells are checked again
+	// against what stands there now
+	await holdIslandOrRefuse(c, island, [here.roomId, there.roomId]);
+	const nowA = await blockedIn(c.space, c.world, here.roomId, c.txn), nowB = await blockedIn(c.space, c.world, there.roomId, c.txn);
+	if (cells.some((p) => (p.room === here.roomId ? nowA : nowB).has(cellKey(p)))) throw new CommandError(`Zwischen hier und ${to.name} ist kein freier Weg für eine Straße; etwas ist zugebaut.`);
 	const stone = c.world.prototypes.find((p) => p.key === def.stone)?.name ?? def.stone, wood = c.world.prototypes.find((p) => p.key === def.woodProto)?.name ?? def.woodProto;
 	const voters = await votersOf(c.space, c.world, [here.roomId, there.roomId], c.txn), now = await decayNowOf(c.space, c.txn);
 	const me = c.account.accountId, others = voters.filter((v) => v !== me);
@@ -275,6 +330,8 @@ async function vote(c: CommandCtx, yes: boolean, word: string): Promise<void> {
 	const w = word.trim().toLowerCase().replace(/^(?:nach|zu|zum|zur|to)\s+/, "");
 	const pick = w ? all.filter((r) => r.names.some((n) => n.toLowerCase().startsWith(w))) : all;
 	if (pick.length !== 1) throw new NotUnderstood(`Über welche Straße? ${all.map((r) => `„straße ${yes ? "ja" : "nein"} ${r.names[r.rooms[0] === c.actor.room ? 1 : 0]}“`).join(", ")}.`);
+	// a last vote may end the road (its cells come free): the island's lock and its rooms' before the road (room-lock.ts)
+	await holdIslandOrRefuse(c, pick[0]!.island, pick[0]!.rooms);
 	const e = await c.space.takeIfExists({ type: "Route", fields: { routeId: pick[0]!.routeId } }, NO_WAIT, { txn: c.txn });
 	if (!e) throw new CommandError("Die Abstimmung ist gerade vorbei; „straße“ zeigt, wie es steht.");
 	const r = fieldsOf<RouteFields>(e), me = c.account?.accountId ?? "";
@@ -343,6 +400,8 @@ export async function roadTick(space: SpaceLike, w: WorldDef, leaseMs: number): 
 		if (!due) continue;
 		const txn = (await space.createTransaction(10_000)).id;
 		try {
+			// a decision or a lapse may free its cells: the island's lock and its rooms' first (room-lock.ts), held: the next run
+			if (!(await holdIsland(space, txn, old.island, old.rooms))) { await space.abort(txn); continue; }
 			const e = await space.takeIfExists({ type: "Route", fields: { routeId: old.routeId } }, NO_WAIT, { txn });
 			if (!e) { await space.abort(txn); continue; }
 			const r = fieldsOf<RouteFields>(e);

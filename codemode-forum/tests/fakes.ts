@@ -2,9 +2,11 @@
 // test runs in a room of its own, and the room's name up to the first "-" names the scenario. They talk to the test
 // only through the space: what they saw goes into FakeCall entries (`log`), and a model that must hang until the test
 // says so waits for a FakeGate entry.
+import { createHash } from "node:crypto";
 import type { SpaceLike } from "phi-spaces";
 import type { LlmCall } from "../server/calls.ts";
 import { callSignal, type TextAnswer, type TextCall } from "../server/llm.ts";
+import { FOUND, MEMORY } from "./search-fake.ts";
 
 type Log = (e: Record<string, unknown>) => Promise<void>;
 type Team = { text: (c: TextCall, call: LlmCall) => Promise<TextAnswer> };
@@ -12,6 +14,9 @@ type Team = { text: (c: TextCall, call: LlmCall) => Promise<TextAnswer> };
 export const MODELS = ["fake/alpha", "fake/beta", "fake/gamma", "fake/delta"];
 /** The models of the stack (a test may name its own: FORUM_FAKE_MODELS), else all of the fake ones. */
 export async function models(): Promise<string[]> { const own = (process.env.FORUM_FAKE_MODELS ?? "").split(",").filter(Boolean); return own.length ? own : MODELS; }
+
+/** The fake models that take pictures (FORUM_FAKE_IMAGE_MODELS names others; "none": no model takes them). */
+export async function imageModels(): Promise<string[]> { const own = process.env.FORUM_FAKE_IMAGE_MODELS; return own === "none" ? [] : own ? own.split(",").filter(Boolean) : ["fake/alpha"]; }
 
 export const use = (total: number, costUsd: number) => ({ input: total - 20, output: 20, cacheRead: 0, cacheWrite: 0, total, costUsd });
 /** Waits until the test writes the room's FakeGate; like a real call it ends when its run is stopped (callSignal). */
@@ -60,7 +65,7 @@ const compare = (c: TextCall, prefer: "X" | "Y" = "X") => {
 	const n = (c.user.match(/^\d+ X: <why>/gm) ?? []).length;
 	return { text: [`PREFER: ${prefer}`, "CRITERIA", ...Array.from({ length: n }, (_, i) => `${i + 1} ${prefer}: It is the clearer one.`), "BETTER", 'better Y: It names the phase and how it is verified. | from: "Steps" | into: "Steps"', 'better X: It says what is left out. | from: "Goal" | into: "Goal"', 'better X: no such section | from: "Nowhere" | into: "Goal"'].join("\n"), model: c.model, usage: use(700, 0.07) };
 };
-const answer = (c: TextCall, call: LlmCall) => (call.kind === "rollcall" ? here(c) : call.kind === "compare" ? compare(c) : call.kind === "turn" ? turn(c) : call.kind === "kickoff" ? kickoff(c) : call.kind === "reply" ? reply(c) : call.kind === "outline" ? outline(c) : call.kind === "pick" ? pick(c) : call.kind === "review" ? review(c) : call.kind === "revise" ? revised(c) : draft(c));
+const answer = (c: TextCall, call: LlmCall) => (call.kind === "ping" ? { text: "OK", model: c.model, usage: use(10, 0.001) } : call.kind === "rollcall" ? here(c) : call.kind === "compare" ? compare(c) : call.kind === "turn" ? turn(c) : call.kind === "kickoff" ? kickoff(c) : call.kind === "reply" ? reply(c) : call.kind === "outline" ? outline(c) : call.kind === "pick" ? pick(c) : call.kind === "review" ? review(c) : call.kind === "revise" ? revised(c) : draft(c));
 /** Table B: the outline each model proposes, and the one all of them prefer (alpha's). */
 const OUTLINES: Record<string, string[]> = { "fake/alpha": OUTLINE, "fake/beta": ["Aim", "Way", "Dangers"], "fake/gamma": ["First", "Second", "Third"] };
 const proposal = (c: TextCall) => ({ text: (OUTLINES[c.model] ?? OUTLINE).map((h) => `## ${h}\nWhat ${h.toLowerCase()} must say.`).join("\n\n"), model: c.model, usage: use(400, 0.04) });
@@ -119,6 +124,14 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 	mute: (_s, _space, log) => ({ text: async (c, call) => {
 		await log({ model: c.model, kind: call.kind });
 		if (c.model === "fake/beta") throw Object.assign(new Error("empty answer"), { usage: use(50, 0.005) });
+		return answer(c, call);
+	} }),
+	// the check of the models (tests/checks-models.test.ts): each model fails its own way, as providers say it
+	lights: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind });
+		if (c.model === "fake/beta") throw new Error("You exceeded your current quota, please check your plan and billing details.");
+		if (c.model === "fake/gamma") throw new Error("429 Too Many Requests: Rate limit reached for requests");
+		if (c.model === "fake/delta") throw new Error("Unsupported parameter: 'reasoning_effort' is not supported with this model.");
 		return answer(c, call);
 	} }),
 	// dear answers: 3000 tokens each
@@ -201,6 +214,38 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (call.kind === "draft" && !read) return { text: "```\nREAD\nread docs:requirements.md 2 1\n```", model: c.model, usage: use(200, 0.02) };
 		return answer(c, call);
 	} }),
+	// a task with a copy of the room's workspace (files.test.ts): the outline lists it, reads a text, asks for a picture
+	// it cannot read and searches
+	workspace: (_s, _space, log) => ({ text: async (c, call) => {
+		const read = c.user.includes("What you read so far");
+		await log({ model: c.model, kind: call.kind, callId: call.callId, read, prompt: c.user });
+		if (call.kind === "outline" && !read) return { text: "READ\nlist project/\nread project/needs.md\nread project/photo.jpg\nsearch Messier", model: c.model, usage: use(200, 0.02) };
+		return answer(c, call);
+	} }),
+	// a task with pictures (images.test.ts): a model that takes them describes each before the kickoff; every call logs
+	// how many pictures came with it and the descriptions its prompt shows
+	pictures: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, mimeTypes: (c.images ?? []).map((x) => x.mimeType), prompt: c.user });
+		if (call.kind === "describe") return { text: `A sketch of the evening sky with Orion low in the south, described by ${c.model}.`, model: c.model, usage: use(300, 0.03) };
+		return answer(c, call);
+	} }),
+	// pictures on request (view.test.ts): every call logs which pictures came with it (their SHA-256, in order); the model
+	// that takes pictures asks for three of the index on its kickoff (every model at the table has one), then answers
+	viewing: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, hashes: (c.images ?? []).map((x) => createHash("sha256").update(Buffer.from(x.data, "base64")).digest("hex")), prompt: c.user });
+		const ids = [...c.user.matchAll(/^- ([A-Za-z0-9_-]{8,40}): /gm)].map((m) => m[1]!);
+		if (call.kind === "kickoff" && c.user.includes("a first line VIEW") && !c.user.includes("Attached to this message")) return { text: `VIEW\n${ids[4]}\n${ids[1]}\nnot-a-picture\n${ids[4]}\n${ids[7]}`, model: c.model, usage: use(200, 0.02) };
+		return answer(c, call);
+	} }),
+	// the same, and a model that asks for twelve new pictures on every kickoff call until it may ask no more
+	viewhog: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, images: c.images?.length ?? 0, prompt: c.user });
+		const ids = [...c.user.matchAll(/^- ([A-Za-z0-9_-]{8,40}): /gm)].map((m) => m[1]!);
+		const attached = /Attached to this message, in this order: (.*)\./.exec(c.user)?.[1];
+		const had = attached ? attached.split(", ").length : 0;
+		if (call.kind === "kickoff" && c.user.includes("a first line VIEW")) return { text: `VIEW\n${ids.slice(had, had + 12).join("\n")}`, model: c.model, usage: use(200, 0.02) };
+		return answer(c, call);
+	} }),
 	// the same, and an answer that follows a reading is held at the gate
 	readhold: (s, space, log) => ({ text: async (c, call) => {
 		const read = c.user.includes("What you read so far");
@@ -208,6 +253,38 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if ((call.kind === "outline" || call.kind === "draft") && !read) return { text: "READ\nread README.md", model: c.model, usage: use(200, 0.02) };
 		if (read) await gate(space, s);
 		return answer(c, call);
+	} }),
+	// research (research.test.ts): the outline asks the web once; the Goal cites the result it found and an address it
+	// knows from nowhere; every model keeps the found one and questions the other at the ballot
+	research: (_s, _space, log) => ({ text: async (c, call) => {
+		const read = c.user.includes("What you read so far");
+		await log({ model: c.model, kind: call.kind, callId: call.callId, read, prompt: c.user });
+		if (call.kind === "outline" && !read && c.user.includes("web <words")) return { text: "READ\nweb bright star catalogue", model: c.model, usage: use(200, 0.02) };
+		if (call.kind === "draft" && sectionOf(c) === "Goal") { const d = draft(c); return { ...d, text: `${d.text} The stars come from ${FOUND}, the dates from ${MEMORY}.` }; }
+		if (call.kind === "review" && c.user.includes("Sources this version cites")) { const r = review(c); return { ...r, text: `${r.text}\nSOURCES\nsource ${FOUND} keep\nsource ${MEMORY} question: nobody has opened it` }; }
+		return answer(c, call);
+	} }),
+	// scripts (scripts.test.ts): the Goal's writer counts the bright stars of the uploaded catalogue with a script, then
+	// writes the count and cites the run; its first program is in Python, which is not run
+	script: (_s, _space, log) => ({ text: async (c, call) => {
+		const ran = /> run script:(s[0-9a-f]{8})/.exec(c.user)?.[1], got = /It returned \(in \d+ ms\): (\d+)/.exec(c.user)?.[1];
+		await log({ model: c.model, kind: call.kind, callId: call.callId, ran: ran ?? "", prompt: c.user });
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && c.user.includes("a first line RUN") && !c.user.includes("> run python")) return { text: "RUN\n```python\nprint(4)\n```", model: c.model, usage: use(200, 0.02) };
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && c.user.includes("a first line RUN") && !ran) return { text: 'RUN\n```js\nconst rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);\nconsole.log(rows.length + " rows");\nreturn rows.filter((r) => Number(r.split(",")[1]) < 6).length;\n```', model: c.model, usage: use(200, 0.02) };
+		if (call.kind === "draft" && sectionOf(c) === "Goal" && ran) { const d = draft(c); return { ...d, text: `${d.text} ${got} stars are brighter than magnitude 6 (script:${ran}).` }; }
+		return answer(c, call);
+	} }),
+	// Python (python-flow.test.ts): the Goal's writer asks for Ruby, then counts the bright stars in Python and again in
+	// JavaScript, and cites both runs; where Python is refused, it goes on with JavaScript
+	python: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId, prompt: c.user });
+		if (call.kind !== "draft" || sectionOf(c) !== "Goal" || !c.user.includes("a first line RUN")) return answer(c, call);
+		const run = (lang: string, code: string) => ({ text: `RUN\n\`\`\`${lang}\n${code}\n\`\`\``, model: c.model, usage: use(200, 0.02) });
+		if (c.user.includes("may also be Python") && !c.user.includes("> run ruby")) return run("ruby", "puts 4");
+		if (!c.user.includes("> run python") && !c.user.includes("```python\nrows")) return run("python", 'rows = (await read("docs:stars.csv")).strip().split("\\n")[1:]\nlen([r for r in rows if float(r.split(",")[1]) < 6])');
+		if (!c.user.includes("```js\nconst rows")) return run("js", 'const rows = (await read("docs:stars.csv")).trim().split("\\n").slice(1);\nreturn rows.filter((r) => Number(r.split(",")[1]) < 6).length;');
+		const d = draft(c);
+		return { ...d, text: `${d.text} 4 stars are brighter than magnitude 6 (${[...c.user.matchAll(/> run (script:s[0-9a-f]{8})/g)].map((m) => m[1]).join(", ")}).` };
 	} }),
 	// a writer that reads as long as it may: the outline is handed in only when the prompt says it must be
 	greedy: (_s, _space, log) => ({ text: async (c, call) => {
@@ -224,9 +301,62 @@ const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) =>
 		if (call.kind === "draft" && sectionOf(c) === "Risks") return { text: Array.from({ length: 400 }, (_, i) => `Risk ${i}: ${"x".repeat(90)}`).join("\n\n"), model: c.model, usage: use(1000, 0.1) };
 		return answer(c, call);
 	} }),
+	// the first draft of "Steps" is longer than one result entry holds: a failed call, paid and booked once
+	huge: (s, space, log) => ({ text: async (c, call) => {
+		const n = call.kind === "draft" && sectionOf(c) === "Steps" ? await space.count({ type: "FakeCall", fields: { session: s, kind: "huge" } }) : 1;
+		await log({ model: c.model, kind: n === 0 ? "huge" : call.kind });
+		if (n === 0) return { text: "Step. ".repeat(12_000), model: c.model, usage: use(1000, 0.1) };
+		return answer(c, call);
+	} }),
 };
 
+/** A person's chat (chat.test.ts): the person's message says what the model does. "list": the rooms; "read R T": a
+ *  task's document; "write R T S B text": a section against revision B; "start R T": a run proposed; "loop": tools
+ *  until it may use no more; "bad": a request that cannot be read; "hold": an answer after 6 s; "fw", "fread W P", "fremove W P": FILES' tools; else a greeting. After a tool's result it answers
+ *  with the result's start. */
+const chatTeam = (log: Log): Team => ({ text: async (c, call) => {
+	await log({ model: c.model, kind: call.kind, prompt: c.user });
+	const said = (c.user.split("## The person\n").pop() ?? "").split("\n\n")[0]!.trim();
+	const last = c.user.slice(c.user.lastIndexOf("\n## ") + 4);
+	const tool = (name: string, args: Record<string, unknown>) => ({ text: `TOOL ${name}\n${JSON.stringify(args)}`, model: c.model, usage: use(100, 0.01) });
+	const say = (text: string) => ({ text, model: c.model, usage: use(100, 0.01) });
+	if (c.user.includes("You cannot use any more tools")) return say("Enough tools.");
+	const [verb, ...w] = said.split(/\s+/);
+	if (last.startsWith("Result of ") || last.startsWith("Run proposed")) {
+		if (verb === "loop") return tool("forum_rooms", {});
+		return say(`Done: ${last.slice(last.indexOf("\n") + 1).slice(0, 300)}`);
+	}
+	if (verb === "list" || verb === "loop") return tool("forum_rooms", {});
+	if (verb === "read") return tool("forum_result", { room: w[0], task: w[1] });
+	if (verb === "write") return tool("forum_section_write", { room: w[0], task: w[1], sectionId: w[2], base: Number(w[3]), text: w.slice(4).join(" ") });
+	if (verb === "start") return tool("forum_run_start", { room: w[0], task: w[1], budgetUsd: 0.5 });
+	if (verb === "fw") return tool("files_workspaces", {});
+	if (verb === "fread") return tool("files_read", { workspace: w[0], path: w[1] });
+	if (verb === "fremove") return tool("files_remove", { workspace: w[0], path: w[1], ...(w[2] ? { expectedVersion: Number(w[2]) } : {}) });
+	if (verb === "hold") { await new Promise((r) => setTimeout(r, 6_000)); return say("Late."); }
+	if (verb === "bad") return { text: "TOOL forum_rooms\n{nope", model: c.model, usage: use(100, 0.01) };
+	return say(`Hello from ${c.model}.`);
+} });
+
 export function llmFor(session: string, o: { space: SpaceLike; log: Log }): Partial<Team> {
+	if (session.startsWith("chat:")) return chatTeam(o.log);
 	const make = scenarios[session.split("-")[0] ?? ""];
 	return make ? make(session, o.space, o.log) : {};
+}
+
+/** A JPEG as the page's canvas makes one, by its segments (nothing here decodes it): JFIF, a frame of the given size,
+ *  a scan of `fill` bytes. `exif`, `comment`: what a camera's file carries and the reduced copy must not. */
+export function jpeg(width: number, height: number, o: { exif?: boolean; comment?: boolean; fill?: number } = {}): Buffer {
+	const seg = (marker: number, body: Buffer) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
+	const sof = Buffer.from([8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0]);
+	return Buffer.concat([
+		Buffer.from([0xff, 0xd8]),
+		seg(0xe0, Buffer.from("JFIF\0\x01\x01\0\0\x01\0\x01\0\0", "latin1")),
+		...(o.exif ? [seg(0xe1, Buffer.from("Exif\0\0GPS 48.2N 16.4E", "latin1"))] : []),
+		...(o.comment ? [seg(0xfe, Buffer.from("taken at home", "latin1"))] : []),
+		seg(0xc0, sof),
+		seg(0xda, Buffer.from([1, 1, 0, 0, 0x3f, 0])),
+		Buffer.alloc(o.fill ?? 64, 0x55),
+		Buffer.from([0xff, 0xd9]),
+	]);
 }

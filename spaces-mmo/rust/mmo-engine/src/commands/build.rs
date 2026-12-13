@@ -2,6 +2,7 @@
 //! needs and work on it; when nothing is missing it becomes the building, in the same transaction. Its chest, a
 //! settlement's warehouse, repair, demolition and estates.
 //!
+use crate::grid::Area;
 use std::collections::HashSet;
 
 use phi_json::{obj, Json, Object};
@@ -19,7 +20,8 @@ use crate::deeds::credit_deed;
 use crate::fire::{covers_of, flame_of, is_lit, key_text};
 use crate::j;
 use crate::js;
-use crate::occupancy::{blocked_in, cell_key, cell_of, is_passage, occupied_in};
+use crate::occupancy::{blocked_in_txn, cell_key, cell_of, footprint, footprint_cells, footprints_in, is_passage, occupied_in, take_footprint, write_footprint};
+use crate::room_lock::{hold_room, hold_room_or_refuse, COMMAND_LOCK_WAIT_MS, LOCK_WAIT_MS};
 use crate::pack::{fmt_load, load_at, load_of, pack_max};
 use crate::prototypes::{resolve_prototype, spawn, At};
 use crate::room_growth::rows;
@@ -27,6 +29,7 @@ use crate::settings::{setting, work_rest_ms};
 use crate::source::{hex, random_bytes, time_now};
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 use crate::world::walkable;
+use crate::rules::{self, fire_clearance, move_building, move_window, on_ring};
 
 pub const ARTICLE: &str = r"^(?:eine?n?|einem|der|die|das|den|dem|a|an|the)\s+";
 pub fn no_article(s: &str) -> String { js::re(ARTICLE, "i").replace(s, "") }
@@ -37,7 +40,8 @@ pub struct Rect { pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
 
 impl Rect {
 	pub fn of(f: &Json) -> Self { Self { x: j::n(f, "x"), y: j::n(f, "y"), w: j::n(f, "w"), h: j::n(f, "h") } }
-	fn cell(p: (f64, f64)) -> Self { Self { x: p.0, y: p.1, w: 1.0, h: 1.0 } }
+	/// The rectangle as fields (`x`, `y`, `w`, `h`), as a footprint takes it.
+	pub fn json(&self) -> Json { obj! { "x" => self.x, "y" => self.y, "w" => self.w, "h" => self.h } }
 }
 
 /// `cells`.
@@ -88,38 +92,22 @@ pub(crate) fn anew(e: &Json, f: Json) -> Json {
 fn fields_of(list: Vec<Json>) -> Vec<Json> { list.iter().map(|e| fields(e).clone()).collect() }
 fn info() -> MsgOpts { MsgOpts::default() }
 
-const DIRS: [(f64, f64); 4] = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
 
-/// `reachable`: the cells reachable from `from` without passing `blocked`, as one walks.
-fn reachable(w: &Json, ground: &[String], from: (f64, f64), blocked: &HashSet<String>) -> HashSet<String> {
-	let mut seen: HashSet<String> = HashSet::from([cell_key(from.0, from.1)]);
-	let mut ring = vec![from];
-	while !ring.is_empty() {
-		let mut next = Vec::new();
-		for c in &ring {
-			for (dx, dy) in DIRS {
-				let n = (c.0 + dx, c.1 + dy);
-				let k = cell_key(n.0, n.1);
-				if seen.contains(&k) || blocked.contains(&k) || !walkable(w, ground, n.0, n.1) { continue; }
-				seen.insert(k);
-				next.push(n);
-			}
-		}
-		ring = next;
-	}
-	seen
-}
 
 /// The cobbles of paths and plazas: nothing is built or dug on them.
 pub const PATH: &str = ":";
 /// How far from an exit a plan `atExit` may lie.
-pub const EXIT_REACH: f64 = 2.0;
+pub use crate::rules::exit_reach;
 
 /// `refusal`: why `rect` cannot be built on (None: it can). `green`: a green plan or a bed; `on_people`: dug under
 /// anyone's feet.
 pub async fn refusal(c: &Ctx, room: &Json, rect: Rect, green: bool, on_people: bool) -> Result<Option<String>> { refusal_own(c, room, rect, green, on_people, None).await }
 /// `refusal` with `own`: the object being moved there (versetze, builder.rs): its own cells are no obstacle.
-pub async fn refusal_own(c: &Ctx, room: &Json, rect: Rect, green: bool, on_people: bool, own: Option<&Json>) -> Result<Option<String>> {
+pub async fn refusal_own(c: &Ctx, room: &Json, rect: Rect, green: bool, on_people: bool, own: Option<&Json>) -> Result<Option<String>> { refusal_locked(c, room, rect, green, on_people, own, false).await }
+/// `refusal` with `locked`: the room's lock is held; the occupied cells, and with them whether a way stays open, are
+/// read inside the transaction.
+pub async fn refusal_locked(c: &Ctx, room: &Json, rect: Rect, green: bool, on_people: bool, own: Option<&Json>, locked: bool) -> Result<Option<String>> {
+	let at = if locked { c.txn() } else { None };
 	let ground = rows(j::at(room, "ground"));
 	let (height, width) = (ground.len() as f64, ground.first().map_or(0, |r| js::len16(r)) as f64);
 	if rect.x < 0.0 || rect.y < 0.0 || rect.x + rect.w > width || rect.y + rect.h > height { return Ok(Some("Dort ist der Raum zu Ende.".into())); }
@@ -127,8 +115,10 @@ pub async fn refusal_own(c: &Ctx, room: &Json, rect: Rect, green: bool, on_peopl
 	let cs = cells(rect);
 	if let Some(z) = zone_refusal(c, room_id, &cs, green).await? { return Ok(Some(z)); }
 	let exits = fields_of(exits_here(c, Some(room_id)).await?);
-	let mut blocked = blocked_in(&c.space, room_id).await?;
-	if let Some(own) = own { for e in c.space.read_all(&tmpl("Plot", obj! { "room" => room_id, "of" => own.clone() }), None).await? { blocked.remove(&cell_of(fields(&e))); } }
+	let mut blocked = blocked_in_txn(&c.space, room_id, at).await?;
+	if let Some(own) = own {
+		if let Some(f) = footprints_in(&c.space, room_id, at).await?.into_iter().find(|f| txt(j::at(f, "of")) == txt(own)) { for (x, y) in footprint_cells(&f) { blocked.remove(&cell_key(x, y)); } }
+	}
 	let people: HashSet<String> = occupied_in(&c.space, room_id, Some(c.char_id())).await?.into_iter().map(|(k, _)| k).collect();
 	let things: HashSet<String> = c.space.read_all(&tmpl("Item", obj! { "location" => room_id }), None).await?.iter().map(|e| cell_of(fields(e))).collect();
 	let fires: Vec<&Json> = j::a(c.w(), "beacons").iter().filter(|b| j::s(b, "room") == room_id).collect();
@@ -139,7 +129,7 @@ pub async fn refusal_own(c: &Ctx, room: &Json, rect: Rect, green: bool, on_peopl
 		if !walkable(c.w(), &ground, p.0, p.1) { return Ok(Some("Dort ist kein fester Boden.".into())); }
 		if tile(&ground, p.0, p.1).as_deref() == Some(PATH) { return Ok(Some("Das ist ein Weg; Wege und Plätze bleiben frei.".into())); }
 		if is_passage(&exits, p.0, p.1) { return Ok(Some("Dort ist ein Weg hinaus; den baut niemand zu.".into())); }
-		if fires.iter().any(|b| (j::n(b, "x") - p.0).abs().max((j::n(b, "y") - p.1).abs()) <= 1.0) { return Ok(Some("So nah am Feuer baut man nicht.".into())); }
+		if fires.iter().any(|b| Area::of(b).dist(p.0, p.1) <= fire_clearance()) { return Ok(Some("So nah am Feuer baut man nicht.".into())); }
 		if blocked.contains(&k) {
 			let scenery = fields_of(c.space.read_all(&tmpl("Scenery", obj! { "room" => room_id }), None).await?);
 			let piece = scenery.iter().find(|s| dist_to(*p, Rect::of(s)) == 0.0);
@@ -156,10 +146,12 @@ pub async fn refusal_own(c: &Ctx, room: &Json, rect: Rect, green: bool, on_peopl
 		(_, Some(x)) => xy(x),
 		_ => xy(&c.actor),
 	};
-	let reach = reachable(c.w(), &ground, start, &after);
-	let ok = |p: (f64, f64)| reach.contains(&cell_key(p.0, p.1));
-	if !exits.iter().all(|x| ok(xy(x))) || spawn.is_some_and(|s| !ok(xy(s))) || !(ok(xy(&c.actor)) || dist_to(xy(&c.actor), rect) == 0.0) { return Ok(Some("Damit wäre ein Weg zugebaut.".into())); }
-	if !fires.iter().all(|b| DIRS.iter().any(|(dx, dy)| ok((j::n(b, "x") + dx, j::n(b, "y") + dy)))) { return Ok(Some("Damit käme niemand mehr ans Feuer.".into())); }
+	// on the room's grid (grid.rs): the cells reachable from `start` without passing `after`, as one walks
+	let grid = crate::grid::Grid::walk(c.w(), &ground).closing(&after);
+	let reach = grid.reach(start);
+	let ok = |p: (f64, f64)| grid.index_of(p).is_some_and(|i| reach[i]);
+	if !exits.iter().all(|x| Area::of(x).cells().into_iter().any(ok)) || spawn.is_some_and(|s| !ok(xy(s))) || !(ok(xy(&c.actor)) || dist_to(xy(&c.actor), rect) == 0.0) { return Ok(Some("Damit wäre ein Weg zugebaut.".into())); }
+	if !fires.iter().all(|b| Area::of(b).beside(false).into_iter().any(ok)) { return Ok(Some("Damit käme niemand mehr ans Feuer.".into())); }
 	Ok(None)
 }
 
@@ -167,7 +159,7 @@ const DIRS4: [(f64, f64); 4] = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)
 
 /// `waterRefusal`: why a jetty cannot go on `rect` (None: it can): it lies on water only, one of its cells beside the
 /// land, free of other things built and of the large ship's berth in a bay.
-async fn water_refusal(space: &Space, w: &Json, room: &Json, rect: Rect) -> Result<Option<String>> {
+async fn water_refusal(space: &Space, w: &Json, room: &Json, rect: Rect, txn: Option<&str>) -> Result<Option<String>> {
 	let ground = rows(j::at(room, "ground"));
 	let (height, width) = (ground.len() as f64, ground.first().map_or(0, |r| js::len16(r)) as f64);
 	if rect.x < 0.0 || rect.y < 0.0 || rect.x + rect.w > width || rect.y + rect.h > height { return Ok(Some("Dort ist der Raum zu Ende.".into())); }
@@ -176,7 +168,7 @@ async fn water_refusal(space: &Space, w: &Json, room: &Json, rect: Rect) -> Resu
 	if !cs.iter().all(wet) { return Ok(Some("Ein Steg reicht ins Wasser: er liegt ganz auf dem Wasser, mit einem Ende am Ufer.".into())); }
 	if !cs.iter().any(|p| DIRS4.iter().any(|(dx, dy)| walkable(w, &ground, p.0 + dx, p.1 + dy))) { return Ok(Some("Ein Steg beginnt am Ufer.".into())); }
 	let room_id = j::s(room, "roomId");
-	let blocked = blocked_in(space, room_id).await?;
+	let blocked = blocked_in_txn(space, room_id, txn).await?;
 	if cs.iter().any(|p| blocked.contains(&cell_key(p.0, p.1))) { return Ok(Some("Dort liegt schon ein Steg oder wird gebaut.".into())); }
 	let island = j::by(j::a(w, "rooms"), "roomId", room_id).and_then(|r| j::so(r, "island")).filter(|i| !i.is_empty());
 	let all = j::ao(w, "allRooms").unwrap_or_else(|| j::a(w, "rooms"));
@@ -196,6 +188,7 @@ async fn water_refusal(space: &Space, w: &Json, room: &Json, rect: Rect) -> Resu
 /// lies on water with one end at the shore, the ones that stick out first; its plot moves with it. False when there is
 /// no place.
 async fn jetty_to_water(space: &Space, w: &Json, txn: &str, ty: &str, b: &Json) -> Result<bool> {
+	if !hold_room(space, txn, j::s(b, "room"), LOCK_WAIT_MS).await? { return Ok(false); } // the room's lock first; held: the next sweep
 	let Some(room_e) = space.read_all(&tmpl("Room", obj! { "roomId" => j::at(b, "room").clone() }), Some(txn)).await?.into_iter().next() else { return Ok(false) };
 	let room = fields(&room_e).clone();
 	let ground = rows(j::at(&room, "ground"));
@@ -205,12 +198,12 @@ async fn jetty_to_water(space: &Space, w: &Json, txn: &str, ty: &str, b: &Json) 
 	let (long, short) = (br.w.max(br.h), br.w.min(br.h));
 	let mut tries: Vec<Rect> = Vec::new();
 	for (sw, sh) in [(long, short), (short, long)] {
-		let mut y = br.y - 2.0 - sh;
-		while y <= br.y + br.h + 2.0 {
-			let mut x = br.x - 2.0 - sw;
-			while x <= br.x + br.w + 2.0 {
+		let mut y = br.y - move_window() - sh;
+		while y <= br.y + br.h + move_window() {
+			let mut x = br.x - move_window() - sw;
+			while x <= br.x + br.w + move_window() {
 				let r = Rect { x, y, w: sw, h: sh };
-				if !cells(r).iter().all(|p| dist_to(*p, br) > 3.0) { tries.push(r); }
+				if !cells(r).iter().all(|p| dist_to(*p, br) > move_building()) { tries.push(r); }
 				x += 1.0;
 			}
 			y += 1.0;
@@ -220,10 +213,10 @@ async fn jetty_to_water(space: &Space, w: &Json, txn: &str, ty: &str, b: &Json) 
 	let far = |r: &Rect| cells(*r).iter().map(|p| dist_to(*p, br)).fold(f64::INFINITY, f64::min);
 	tries.sort_by(|p, q| touch(p).cmp(&touch(q)).then(far(p).partial_cmp(&far(q)).unwrap_or(std::cmp::Ordering::Equal)));
 	for r in tries {
-		if water_refusal(space, w, &room, r).await?.is_some() { continue; }
+		if water_refusal(space, w, &room, r, Some(txn)).await?.is_some() { continue; }
 		let Some(e) = space.take_if_exists(&tmpl(ty, obj! { "buildId" => j::at(b, "buildId").clone() }), NO_WAIT, Some(txn)).await? else { return Ok(false) };
 		free_cells(space, txn, j::s(b, "room"), j::at(b, "buildId")).await?;
-		for p in cells(r) { space.write_unique(&tmpl("Plot", obj! { "room" => j::at(b, "room").clone(), "x" => p.0, "y" => p.1, "of" => j::at(b, "buildId").clone() }), Some(txn), FOREVER, &["room", "x", "y"]).await?; }
+		write_footprint(space, txn, footprint(j::s(b, "room"), &txt(j::at(b, "buildId")), &r.json()), true).await?;
 		let mut f = fields(&e).clone();
 		for (k, v) in [("x", r.x), ("y", r.y), ("w", r.w), ("h", r.h)] { j::set(&mut f, k, v); }
 		space.write(&tmpl(ty, f), Some(txn), FOREVER).await?;
@@ -254,7 +247,7 @@ fn jetty_tries(c: &Ctx, pw: f64, ph: f64, at: Option<(f64, f64)>) -> Vec<Rect> {
 /// `siteNear`: whether a site lies within reach of the actor (nothing taken).
 async fn site_near(c: &Ctx) -> Result<bool> {
 	let me = xy(&c.actor);
-	Ok(c.space.read_all(&tmpl("Site", obj! { "room" => c.room() }), c.txn()).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= SITE_REACH))
+	Ok(c.space.read_all(&tmpl("Site", obj! { "room" => c.room() }), c.txn()).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= site_reach()))
 }
 
 /// `besides`: the rectangles beside the actor where a plan of `w`×`h` could go, nearest sides first.
@@ -266,7 +259,7 @@ fn besides_of(p: (f64, f64), w: f64, h: f64) -> Vec<Rect> {
 	let mut ry = y - h;
 	while ry <= y + 1.0 {
 		let mut rx = x - w;
-		while rx <= x + 1.0 { let r = Rect { x: rx, y: ry, w, h }; if dist_to((x, y), r) == 1.0 { out.push(r); } rx += 1.0; }
+		while rx <= x + 1.0 { let r = Rect { x: rx, y: ry, w, h }; if on_ring(dist_to((x, y), r)) { out.push(r); } rx += 1.0; }
 		ry += 1.0;
 	}
 	let side = |r: &Rect| (if r.y == y + 1.0 { 0.0 } else if r.x == x + 1.0 { 1.0 } else if r.x + r.w == x { 2.0 } else { 3.0 }) * 10.0 + (r.x + r.w / 2.0 - 0.5 - x).abs() + (r.y + r.h / 2.0 - 0.5 - y).abs();
@@ -320,15 +313,19 @@ pub fn touches_water(w: &Json, ground: &[String], r: Rect) -> bool {
 	cells(Rect { x: r.x - 1.0, y: r.y - 1.0, w: r.w + 2.0, h: r.h + 2.0 }).iter().any(|p| tile(ground, p.0, p.1).is_some() && !walkable(w, ground, p.0, p.1))
 }
 
-/// A fire's light for a site: the fire, its use (taken in the transaction) and whether it is its first.
-pub struct Light { pub beacon_id: String, pub used: f64, pub fresh: bool }
+/// A fire with light left for a site (`lightFor`; its use is taken by `use_light`).
+pub struct Light { pub beacon_id: String }
 
 const BUSY: &str = "Gerade baut jemand anderes im Licht dieses Feuers; bitte gleich noch einmal.";
 
-/// `lightFor`: a burning fire that covers the room and has light left for `points`; Err with the reason.
+/// `shareOf`: how much of a fire's light the actor may use (a settler leaves `settlers.reserve` free).
+fn share_of(c: &Ctx) -> f64 { if c.account.as_ref().is_some_and(|a| j::b(a, "settler")) { 1.0 - j::no(j::at(c.w(), "settlers"), "reserve").unwrap_or(0.25) } else { 1.0 } }
+
+/// `lightFor`: a burning fire that covers the room and has light left for `points`, as the space stands (nothing taken:
+/// `use_light` takes the light use after the room's lock); Err with the reason.
 pub async fn light_for(c: &Ctx, points: f64) -> Result<std::result::Result<Light, String>> {
 	let now = world_now_of(&c.space, c.txn()).await?;
-	let share = if c.account.as_ref().is_some_and(|a| j::b(a, "settler")) { 1.0 - j::no(j::at(c.w(), "settlers"), "reserve").unwrap_or(0.25) } else { 1.0 };
+	let share = share_of(c);
 	let cover = covers_of(&c.space, c.w(), c.txn()).await?;
 	let room = c.room().to_owned();
 	let mut fires: Vec<&Json> = j::a(c.w(), "beacons").iter().filter(|b| cover.iter().find(|(k, _)| k == j::s(b, "beaconId")).is_some_and(|(_, l)| l.contains(&room))).collect();
@@ -339,12 +336,8 @@ pub async fn light_for(c: &Ctx, points: f64) -> Result<std::result::Result<Light
 		let id = j::s(b, "beaconId").to_owned();
 		if !is_lit(flame_of(&c.space, &id, None).await?.as_ref(), now) { continue; }
 		if lit.is_none() { lit = Some(id.clone()); }
-		let t = tmpl("LightUse", obj! { "beaconId" => id.as_str() });
-		let e = c.space.take_if_exists(&t, NO_WAIT, c.txn()).await?;
-		if e.is_none() && c.space.count(&t, None).await? > 0.0 { return refuse(BUSY); }
-		let used = e.as_ref().map_or(0.0, |e| j::n(fields(e), "used"));
-		if used + points <= light_of(c, &id).await? * share { return Ok(Ok(Light { beacon_id: id, used, fresh: e.is_none() })); }
-		if let Some(e) = &e { c.space.write(&tmpl("LightUse", fields(e).clone()), c.txn(), FOREVER).await?; }
+		let used = c.space.peek(&tmpl("LightUse", obj! { "beaconId" => id.as_str() }), None).await?.map_or(0.0, |e| j::n(fields(&e), "used"));
+		if used + points <= light_of(c, &id).await? * share { return Ok(Ok(Light { beacon_id: id })); }
 	}
 	Ok(Err(match lit { Some(id) => format!("Das Licht des Feuers reicht für keinen weiteren Bau.{}", more_light(c, &id).await?), None => "Das Feuer, das hier Licht gibt, ist aus; gebaut wird nur im Licht.".into() }))
 }
@@ -376,15 +369,20 @@ async fn more_light(c: &Ctx, beacon_id: &str) -> Result<String> {
 	Ok(out)
 }
 
-/// `useLight`: writes the fire's light use back (its first with the unique check).
-pub async fn use_light(c: &Ctx, l: &Light, delta: f64) -> Result<()> {
-	let e = tmpl("LightUse", obj! { "beaconId" => l.beacon_id.as_str(), "used" => (l.used + delta).max(0.0) });
-	let r = if l.fresh { c.space.write_unique(&e, c.txn(), FOREVER, &["beaconId"]).await } else { c.space.write(&e, c.txn(), FOREVER).await };
-	match r { Err(e) if e.to_string().contains("unique entry already exists") => refuse(BUSY), Err(e) => Err(e), Ok(_) => Ok(()) }
+/// `useLight`: takes `points` of the fire's light after the room's lock (its first use written with the unique check).
+pub async fn use_light(c: &Ctx, l: &Light, points: f64) -> Result<()> {
+	// after the room's lock (`useLight`): waits for another holder up to COMMAND_LOCK_WAIT_MS, then refused
+	let t = tmpl("LightUse", obj! { "beaconId" => l.beacon_id.as_str() });
+	let e = match c.space.take_existing(&t, c.txn(), COMMAND_LOCK_WAIT_MS).await { Err(Error::StillHeld(_)) => return refuse(BUSY), e => e? };
+	let used = e.as_ref().map_or(0.0, |e| j::n(fields(e), "used"));
+	if used + points > light_of(c, &l.beacon_id).await? * share_of(c) { return refuse(format!("Das Licht des Feuers reicht für keinen weiteren Bau.{}", more_light(c, &l.beacon_id).await?)); }
+	let w = tmpl("LightUse", obj! { "beaconId" => l.beacon_id.as_str(), "used" => (used + points).max(0.0) });
+	let r = if e.is_none() { c.space.write_unique(&w, c.txn(), FOREVER, &["beaconId"]).await } else { c.space.write(&w, c.txn(), FOREVER).await };
+	match r { Err(e) if e.is_unique_refusal() => refuse(BUSY), Err(e) => Err(e), Ok(_) => Ok(()) }
 }
 
 /// How far from a site one still delivers and works on it.
-pub const SITE_REACH: f64 = 2.0;
+pub use crate::rules::site_reach;
 
 /// `takeNear`: the entry of `ty` within `reach` of the actor whose cells carry `id_key`, taken in the transaction;
 /// Err(far): none within reach (`far`: one in the room).
@@ -398,11 +396,13 @@ pub async fn take_near(c: &Ctx, ty: &str, id_key: &str, reach: f64, named: &dyn 
 		let Some(e) = c.space.take(&tmpl(ty, key(j::at(f, id_key).clone())), 5_000.0, c.txn()).await? else { return refuse("Das ist gerade nicht greifbar; bitte noch einmal.") };
 		return Ok(Ok(fields(&e).clone()));
 	}
-	let plots = fields_of(c.space.read_all(&tmpl("Plot", obj! { "room" => c.room() }), None).await?);
+	// what another transaction holds now: its footprint is there (only a holder of the room's lock takes that), the
+	// object is not to be read
+	let prints = footprints_in(&c.space, c.room(), None).await?;
 	let mut held: Vec<Json> = Vec::new();
-	for p in &plots {
+	for p in &prints {
 		let of = j::at(p, "of");
-		if dist_to(me, Rect::cell(xy(p))) <= reach && !all.iter().any(|f| txt(j::at(f, id_key)) == txt(of)) && !held.contains(of) { held.push(of.clone()); }
+		if dist_to(me, Rect::of(p)) <= reach && !all.iter().any(|f| txt(j::at(f, id_key)) == txt(of)) && !held.contains(of) { held.push(of.clone()); }
 	}
 	for id in held {
 		let Some(e) = c.space.take_if_exists(&tmpl(ty, key(id)), 5_000.0, c.txn()).await? else { continue };
@@ -413,11 +413,11 @@ pub async fn take_near(c: &Ctx, ty: &str, id_key: &str, reach: f64, named: &dyn 
 	Ok(Err(!all.is_empty()))
 }
 
-/// `siteHere`: the site within SITE_REACH of the actor (by plan name when given), taken in the transaction.
+/// `siteHere`: the site within site_reach() of the actor (by plan name when given), taken in the transaction.
 pub async fn site_here(c: &Ctx, name: &str) -> Result<Json> {
 	let w = c.world.clone();
 	let named = |s: &Json| name.is_empty() || plan_of(&w, name).is_some_and(|p| j::at(p, "key") == j::at(s, "plan")) || txt(j::at(s, "name")).to_lowercase() == name.to_lowercase();
-	match take_near(c, "Site", "buildId", SITE_REACH, &named).await? {
+	match take_near(c, "Site", "buildId", site_reach(), &named).await? {
 		Ok(s) => Ok(s),
 		Err(far) => not_understood(if far { "Geh näher an die Baustelle heran (höchstens zwei Schritte entfernt)." } else { "Hier ist keine Baustelle. „bau <plan>“ steckt eine ab." }),
 	}
@@ -570,26 +570,23 @@ pub async fn bau(c: &mut Ctx, arg: &str) -> Result<()> {
 	let exits = if j::b(plan, "atExit") { fields_of(exits_here(c, None).await?) } else { vec![] };
 	let (green, mut rect, mut why) = (j::b(plan, "green"), None, String::new());
 	for r in tries {
-		let no = if water { water_refusal(&c.space, &w, &room, r).await? } else { match refusal(c, &room, r, green, green).await? {
+		let no = if water { water_refusal(&c.space, &w, &room, r, None).await? } else { match refusal(c, &room, r, green, green).await? {
 			Some(n) => Some(n),
 			None if j::b(plan, "shore") && !touches_water(&w, &ground, r) => Some("Das muss ans Wasser grenzen.".to_owned()),
-			None if j::b(plan, "atExit") && !exits.iter().any(|x| dist_to(xy(x), r) <= EXIT_REACH) => Some("Das gehört neben einen Ausgang.".to_owned()),
+			None if j::b(plan, "atExit") && !exits.iter().any(|x| dist_to(xy(x), r) <= exit_reach()) => Some("Das gehört neben einen Ausgang.".to_owned()),
 			None => None,
 		} };
 		match no { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } }
 	}
 	let Some(rect) = rect else { return refuse(format!("Hier passt {} {pname} hin: {why}", if j::s(plan, "dative").starts_with("einem ") { "kein" } else { "keine" })) };
+	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+	hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
+	let again = if water { water_refusal(&c.space, &w, &room, rect, c.txn()).await? } else { refusal_locked(c, &room, rect, green, green, None, true).await? };
+	if let Some(again) = again { return refuse(format!("Hier passt {} {pname} hin: {again}", if j::s(plan, "dative").starts_with("einem ") { "kein" } else { "keine" })); }
 	let build_id = hex(&random_bytes(6));
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let room_id = j::s(&room, "roomId").to_owned();
-	for p in cells(rect) {
-		let e = tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => p.0, "y" => p.1, "of" => build_id.as_str() });
-		match c.space.write_unique(&e, c.txn(), FOREVER, &["room", "x", "y"]).await {
-			Err(e) if e.to_string().contains("unique entry already exists") => return refuse("Dort hat gerade jemand anderes abgesteckt."),
-			Err(e) => return Err(e),
-			Ok(_) => {}
-		}
-	}
+	write_footprint(&c.space, &c.txn, footprint(&room_id, &build_id, &rect.json()), false).await?;
 	use_light(c, &light, points).await?;
 	let needs: Vec<Json> = j::a(plan, "needs").iter().map(|n| obj! { "proto" => j::at(n, "proto").clone(), "name" => proto_name(&w, j::s(n, "proto")), "count" => j::at(n, "count").clone(), "have" => 0.0 }).collect();
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(def, "siteWorldMs");
@@ -817,7 +814,7 @@ fn counted(items: &[Json]) -> String {
 async fn lager(c: &mut Ctx, arg: &str) -> Result<()> {
 	let me = xy(&c.actor);
 	let near = fields_of(c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?);
-	let Some(b) = near.iter().find(|x| plan_has(c.w(), j::at(x, "plan"), "store") && dist_to(me, Rect::of(x)) <= 1.0).cloned() else { return not_understood("Geh direkt neben ein Lagerhaus.") };
+	let Some(b) = near.iter().find(|x| plan_has(c.w(), j::at(x, "plan"), "store") && dist_to(me, Rect::of(x)) <= rules::beside()).cloned() else { return not_understood("Geh direkt neben ein Lagerhaus.") };
 	let right = store_right(c, &b).await?;
 	let who = c.char_id().to_owned();
 	let a = js::trim(arg);
@@ -879,10 +876,10 @@ async fn chest_named(c: &Ctx, target: &str) -> Result<OwnChest> {
 	let w = c.w();
 	let t = js::re(r"^(?:meine[nm]?|my)\s+", "").replace(&no_article(&js::trim(target).to_lowercase()), "");
 	let me = xy(&c.actor);
-	let beside = |list: &[&OwnChest]| list.iter().find(|x| x.region.is_none() && j::s(&x.b, "room") == c.room() && dist_to(me, Rect::of(&x.b)) <= 1.0).map(|x| (*x).clone());
+	let beside = |list: &[&OwnChest]| list.iter().find(|x| x.region.is_none() && j::s(&x.b, "room") == c.room() && dist_to(me, Rect::of(&x.b)) <= rules::beside()).map(|x| (*x).clone());
 	if t.is_empty() || js::re(r"^(?:truhe|kiste|chest)$", "").test(&t) {
 		// inside one's hut: its chest
-		let inside = all.iter().find(|x| x.region.is_none() && if j::s(&x.b, "room") == c.room() { dist_to(me, Rect::of(&x.b)) <= 1.0 } else { c.room() == super::interior::interior_of(j::s(&x.b, "buildId")) });
+		let inside = all.iter().find(|x| x.region.is_none() && if j::s(&x.b, "room") == c.room() { dist_to(me, Rect::of(&x.b)) <= rules::beside() } else { c.room() == super::interior::interior_of(j::s(&x.b, "buildId")) });
 		if let Some(b) = inside { return Ok(b.clone()); }
 		if all.len() == 1 { return Ok(all[0].clone()); }
 		return refuse(format!("In welche Truhe? {}. Sag zum Beispiel „verstaue 3 muscheln in 2“.", numbered(w, &all)));
@@ -951,7 +948,7 @@ async fn verstaue(c: &mut Ctx, arg: &str) -> Result<()> {
 		return refuse(format!("{} kommt nicht in die Truhe; neben deinem Bau lässt „einstallen {}“ {} dort wachen.", j::s(kp, "name"), j::s(kp, "key"), j::s(kp, "acc")));
 	}
 	let me = xy(&c.actor);
-	let near: Vec<Json> = fields_of(c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?).into_iter().filter(|b| dist_to(me, Rect::of(b)) <= 1.0).collect();
+	let near: Vec<Json> = fields_of(c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?).into_iter().filter(|b| dist_to(me, Rect::of(b)) <= rules::beside()).collect();
 	let own_beside = near.iter().any(|b| mine(c, b) && plan_has(c.w(), j::at(b, "plan"), "chest") && !plan_has(c.w(), j::at(b, "plan"), "store"));
 	let store_beside = near.iter().find(|b| plan_has(c.w(), j::at(b, "plan"), "store")).cloned();
 	let proto = j::at(&first, "proto").clone();
@@ -994,7 +991,7 @@ async fn verstaue(c: &mut Ctx, arg: &str) -> Result<()> {
 	let k = fit.min(MOVES_PER_COMMAND);
 	let label = chest_label(c.w(), &chest);
 	if k <= 0.0 { return refuse(format!("Die Truhe deiner {label} ist voll ({}).", nt(cap))); }
-	let beside = own.region.is_none() && j::s(&chest, "room") == c.room() && dist_to(me, Rect::of(&chest)) <= 1.0;
+	let beside = own.region.is_none() && j::s(&chest, "room") == c.room() && dist_to(me, Rect::of(&chest)) <= rules::beside();
 	let mut moved = 0.0;
 	if let Some(region) = &own.region {
 		// another region: a courier carries them (courier.rs); until then they lie with it, out of anyone's reach
@@ -1093,11 +1090,14 @@ pub async fn release_light(space: &Space, txn: &str, beacon_id: &Json, points: f
 fn points_of(f: &Json) -> f64 { j::no(f, "points").unwrap_or(1.0) }
 
 async fn abriss(c: &mut Ctx, arg: &str) -> Result<()> {
+	// the room's lock before the site, ruin or building it takes (room_lock.rs): its cells come free
+	let here = j::s(&c.actor, "room").to_owned();
+	hold_room_or_refuse(&c.space, &c.txn, &here).await?;
 	let name = js::re(r"^baustelle$", "i").replace(&js::re(r"^(?:die|den|das|meine?n?)\s+", "i").replace(&js::re(r"\s+ab$", "i").replace(arg, ""), ""), "");
 	let me = xy(&c.actor);
 	let actor = txt(j::at(&c.actor, "name"));
 	let sites = fields_of(c.space.read_all(&tmpl("Site", obj! { "room" => c.room() }), None).await?);
-	let site = sites.iter().find(|s| dist_to(me, Rect::of(s)) <= 1.0 && mine(c, s));
+	let site = sites.iter().find(|s| dist_to(me, Rect::of(s)) <= rules::beside() && mine(c, s));
 	if let Some(site) = site.filter(|s| name.is_empty() || js::re("baustelle", "i").test(arg) || plan_of(c.w(), &name).is_some_and(|p| j::at(p, "key") == j::at(s, "plan"))) {
 		if c.space.take_if_exists(&tmpl("Site", obj! { "buildId" => j::at(site, "buildId").clone() }), 5_000.0, c.txn()).await?.is_none() { return refuse("Die Baustelle ist gerade nicht greifbar; bitte noch einmal."); }
 		let back = give_back(c, &j::a(site, "needs").iter().map(|n| (txt(j::at(n, "proto")), j::n(n, "have"))).collect::<Vec<_>>()).await?;
@@ -1108,8 +1108,8 @@ async fn abriss(c: &mut Ctx, arg: &str) -> Result<()> {
 		return msg(c, "*", "info", &format!("{actor} gibt die Baustelle {} auf.{}", txt(j::at(site, "name")), if back.is_empty() { String::new() } else { format!(" Zurück an {actor}: {}.", back.join(", ")) }), info()).await;
 	}
 	let ruin_name = js::re(r"^ruine?\s*(?:(?:der|des|einer|eines|von|of the|of)\s+)?", "i").replace(&name, "");
-	let own_near = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().any(|e| { let b = fields(e); mine(c, b) && dist_to(me, Rect::of(b)) <= 1.0 });
-	let ruins: Vec<Json> = fields_of(c.space.read_all(&tmpl("Ruin", obj! { "room" => c.room() }), None).await?).into_iter().filter(|r| dist_to(me, Rect::of(r)) <= 1.0 && (ruin_name.is_empty() || plan_of(c.w(), &ruin_name).is_some_and(|p| j::at(p, "key") == j::at(r, "plan")) || txt(j::at(r, "name")).to_lowercase() == ruin_name.to_lowercase())).collect();
+	let own_near = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().any(|e| { let b = fields(e); mine(c, b) && dist_to(me, Rect::of(b)) <= rules::beside() });
+	let ruins: Vec<Json> = fields_of(c.space.read_all(&tmpl("Ruin", obj! { "room" => c.room() }), None).await?).into_iter().filter(|r| dist_to(me, Rect::of(r)) <= rules::beside() && (ruin_name.is_empty() || plan_of(c.w(), &ruin_name).is_some_and(|p| j::at(p, "key") == j::at(r, "plan")) || txt(j::at(r, "name")).to_lowercase() == ruin_name.to_lowercase())).collect();
 	let ruin = if js::re(r"^ruine?\b", "i").test(&name) || !own_near { ruins.iter().find(|r| mine(c, r)).or(ruins.first()).cloned() } else { None };
 	if let Some(ruin) = ruin {
 		if c.account.as_ref().is_none_or(|a| j::b(a, "guest")) { return refuse("Ruinen räumen nur registrierte Spieler."); }
@@ -1231,7 +1231,7 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	for (_, s) in all_of(space.read_all(&obj! { "type" => "Site" }, None).await?) {
 		if j::n(&s, "untilWorldMs") > now && old_road != Some(j::s(&s, "plan")) { continue; }
 		in_txn(space, |txn| { let s = &s; async move {
-			if space.take_if_exists(&tmpl("Site", obj! { "buildId" => j::at(s, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+			if !hold_room(space, &txn, j::s(s, "room"), LOCK_WAIT_MS).await? || space.take_if_exists(&tmpl("Site", obj! { "buildId" => j::at(s, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
 			close_orders(space, &txn, s, estate).await?;
 			free_cells(space, &txn, j::s(s, "room"), j::at(s, "buildId")).await?;
 			release_light(space, &txn, j::at(s, "beaconId"), j::no(s, "points").unwrap_or(1.0)).await?;
@@ -1241,7 +1241,7 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	for (_, b) in all_of(space.read_all(&obj! { "type" => "Building" }, None).await?) {
 		if old_road == Some(j::s(&b, "plan")) {
 			in_txn(space, |txn| { let b = &b; async move {
-				if space.take_if_exists(&tmpl("Building", obj! { "buildId" => j::at(b, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+				if !hold_room(space, &txn, j::s(b, "room"), LOCK_WAIT_MS).await? || space.take_if_exists(&tmpl("Building", obj! { "buildId" => j::at(b, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
 				log_gone(b, "a road of the old kind");
 				free_cells(space, &txn, j::s(b, "room"), j::at(b, "buildId")).await?;
 				release_light(space, &txn, j::at(b, "beaconId"), j::no(b, "points").unwrap_or(1.0)).await?;
@@ -1313,7 +1313,7 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	for (_, r) in all_of(space.read_all(&obj! { "type" => "Ruin" }, None).await?) {
 		if j::n(&r, "untilWorldMs") > now { continue; }
 		in_txn(space, |txn| { let r = &r; async move {
-			if space.take_if_exists(&tmpl("Ruin", obj! { "buildId" => j::at(r, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+			if !hold_room(space, &txn, j::s(r, "room"), LOCK_WAIT_MS).await? || space.take_if_exists(&tmpl("Ruin", obj! { "buildId" => j::at(r, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
 			free_cells(space, &txn, j::s(r, "room"), j::at(r, "buildId")).await?;
 			Ok(true)
 		} }).await?;
@@ -1339,8 +1339,8 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	for e in space.read_all(&obj! { "type" => "MillLoad" }, None).await? { if until_of(&e) <= now { space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, None).await?; } }
 	Ok(())
 }
-/// `freeCells`: takes the cells of a site or building.
+/// `freeCells`: takes the footprint of an object, in a transaction that holds its room's lock.
 pub async fn free_cells(space: &Space, txn: &str, room: &str, of: &Json) -> Result<()> {
-	for p in space.read_all(&tmpl("Plot", obj! { "room" => room, "of" => of.clone() }), None).await? { space.take_if_exists(&obj! { "id" => j::at(&p, "id").clone() }, NO_WAIT, Some(txn)).await?; }
+	take_footprint(space, txn, room, &txt(of)).await?;
 	Ok(())
 }

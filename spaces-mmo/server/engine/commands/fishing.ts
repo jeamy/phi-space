@@ -1,11 +1,12 @@
 // Fishing, step 7 (docs/siedeln.en.md "Boats and fishing"): beside a jetty, anyone's, `wirf netz` brings a catch, now and then a
 // find, and costs the rest that work costs; the net holds. A smokehouse turns fish into smoked fish by a recipe.
 import { fieldsOf, type BuildingFields, type ItemFields } from "../../model.ts";
+import { NO_WAIT } from "phi-spaces";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, msg, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { handOff } from "../handover.ts";
 import { baysOf, linerOf, shipComes, shipState } from "../liner.ts";
-import { board } from "./passage.ts";
+import { board, shipDebt } from "./passage.ts";
 import { regionOfRoom } from "../regions.ts";
 import { amount, distTo, giveBack, planOf, rested, tire } from "./build.ts";
 import { worldNowOf } from "../clock.ts";
@@ -14,24 +15,29 @@ import { dropOffers, placeIn, relocate } from "./default.ts";
 import { countTrip } from "../travel.ts";
 import { randomInt } from "../source.ts";
 import { walkable, type WorldDef } from "../world.ts";
+import { BESIDE } from "../../../shared/rules.ts";
 
 const weighted = (xs: Array<{ proto: string; weight: number }>) => { let r = randomInt(0, xs.reduce((n, x) => n + x.weight, 0)); return xs.find((x) => (r -= x.weight) < 0)!; };
 
 const wirf: Command = {
 	key: "wirf", aliases: ["fische", "fish"],
-	help: "wirf netz – an einem Steg neben dir das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile",
+	help: "wirf netz – an einem Steg neben dir, oder an Bord des großen Schiffs über die Reling, das Netz auswerfen: Fisch, manchmal ein Fund; danach ruhst du eine Weile",
 	async func(c, arg) {
 		const d = c.world.fishing;
 		if (!d) throw new CommandError("In dieser Welt wird nicht gefischt.");
 		if (arg.trim() && !/^(?:(?:das\s+)?netz|net)$/i.test(arg.trim())) throw new NotUnderstood("So geht es: wirf netz");
-		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan: d.plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= 1);
+		// aboard the large ship the rail is the jetty
+		const near = !!c.actor.aboard || (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan: d.plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
 		if (!near) throw new CommandError(`Das Netz wirft man direkt neben ${planOf(c.world, d.plan)?.dative ?? "einem Steg"} aus.`);
 		if (!(await inventory(c)).some((i) => i.f.proto === d.net)) throw new CommandError("Dafür brauchst du ein Netz.");
 		const { now, rest } = await rested(c);
 		const got = weighted(d.catch);
 		await giveBack(c, [{ proto: got.proto, count: 1 }]);
 		await tire(c, now, rest);
-		await msg(c, "*", "info", `$you() $conj(ziehst|zieht) ${c.world.prototypes.find((p) => p.key === got.proto)?.name ?? got.proto} aus dem Wasser.`, { templ: true });
+		const caught = c.world.prototypes.find((p) => p.key === got.proto)?.name ?? got.proto;
+		// aboard told to the passenger alone (passage.ts doneTo)
+		if (c.actor.aboard) await msg(c, c.actor.charId, "info", `Du ziehst ${caught} über die Reling aus dem Wasser.`);
+		else await msg(c, "*", "info", `$you() $conj(ziehst|zieht) ${caught} aus dem Wasser.`, { templ: true });
 	},
 };
 
@@ -44,7 +50,7 @@ const rudere: Command = {
 		if (!(await inventory(c)).some((i) => i.f.proto === d.proto)) throw new CommandError("Dafür brauchst du ein Ruderboot.");
 		const island = c.world.rooms.find((r) => r.roomId === c.actor.room)?.island;
 		const jetties = (await c.space.readAll({ type: "Building", fields: { plan } })).map((e) => fieldsOf<BuildingFields>(e));
-		if (!jetties.some((b) => b.room === c.actor.room && distTo(c.actor, b) <= 1)) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
+		if (!jetties.some((b) => b.room === c.actor.room && distTo(c.actor, b) <= BESIDE)) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		const there = c.world.rooms.filter((r) => r.island === island && r.roomId !== c.actor.room && jetties.some((b) => b.room === r.roomId));
 		const word = arg.trim().toLowerCase();
 		if (!word) return msg(c, c.actor.charId, "info", there.length ? `Stege gibt es in: ${there.map((r) => r.name).join(", ")}.` : "Auf dieser Insel gibt es keinen anderen Steg.");
@@ -81,7 +87,7 @@ const segle: Command = {
 		const d = c.world.boat, plan = c.world.fishing?.plan;
 		if (!d?.sail || !plan) throw new CommandError("In dieser Welt gibt es keine Segelboote.");
 		if (!(await inventory(c)).some((i) => i.f.proto === d.sail)) throw new CommandError("Dafür brauchst du ein Segelboot.");
-		const here = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= 1);
+		const here = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
 		if (!here) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		const rooms = c.world.allRooms ?? c.world.rooms, mine = rooms.find((r) => r.roomId === c.actor.room)?.island;
 		const islands = [...new Set(rooms.flatMap((r) => (r.island && r.island !== mine ? [r.island] : [])))];
@@ -121,7 +127,7 @@ const luke: Command = {
 		const load = /^(?:lade|laden|load)$/i.test(word);
 		if (load && !what) throw new NotUnderstood("Was soll in die Luke? luke lade [n|alle] <ding>");
 		if (!load && !/^(?:entlade|entladen|unload)$/i.test(word)) throw new NotUnderstood("So geht es: luke, luke lade <ding>, luke entlade <ding>.");
-		const atJetty = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= 1);
+		const atJetty = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
 		if (!atJetty) throw new CommandError(`Be- und entladen wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		// „alle“ alone: everything (unloading, also without a word); else as with a chest: [n|alle] <ding>
 		const everything = /^(?:alle?|all)$/i.test(what) || (!load && !what), { n, name } = everything ? { n: null, name: "" } : amount(what);
@@ -154,10 +160,9 @@ const fahrplan: Command = {
 	},
 };
 
-const einschiffen: Command = {
-	key: "einschiffen", aliases: ["board"],
-	help: "einschiffen <insel> – in der Bucht auf das große Schiff gehen, solange es hier liegt (fahrplan); du fährst mit, bis es die Insel erreicht",
-	async func(c, arg) {
+/** Goes aboard the large ship lying in this bay for `arg`'s island: as a passenger for the fare (and a debt to the shipping
+ *  line with it), or as crew (anheuern) for its tasks. */
+async function goAboard(c: CommandCtx, arg: string, crew: boolean): Promise<void> {
 		const d = c.world.liner, t = linerOf(c.world);
 		if (!d || !t) throw new CommandError("In dieser Welt gibt es keinen Fahrplan.");
 		const here = t.stops.findIndex((x) => x.room === c.actor.room), word = arg.trim().toLowerCase();
@@ -166,16 +171,32 @@ const einschiffen: Command = {
 		if (wait) throw new CommandError(`Das Schiff liegt nicht hier; es kommt erst in etwa ${mins(wait)} Weltminuten.`);
 		const to = t.stops.findIndex((x, i) => i !== here && x.island.toLowerCase() === word);
 		if (to < 0) throw new NotUnderstood(`Das Schiff fährt nach: ${t.stops.filter((_, i) => i !== here).map((x) => x.island).join(", ")}.`);
+		// what it owes the shipping line from a passage it did not work: anheuern waits for it, einschiffen pays it with the fare
+		const debt = await shipDebt(c);
+		if (crew && debt) throw new CommandError(`Du schuldest der Reederei noch ${debt} Münzen; anheuern darfst du erst wieder, wenn sie bezahlt sind („einschiffen“ zahlt sie mit).`);
+		const due = crew ? 0 : d.fare + debt;
 		const purse = (await inventory(c)).filter((i) => i.f.proto === c.world.currency);
-		if (purse.length < d.fare) throw new CommandError(`Die Fahrt kostet ${d.fare} Münzen.`);
-		for (const m of purse.slice(0, d.fare)) await consume(c, m.f, c.actor.charId);
+		if (purse.length < due) throw new CommandError(debt ? `Die Fahrt kostet ${d.fare} Münzen, dazu deine Schuld bei der Reederei: ${due} Münzen.` : `Die Fahrt kostet ${d.fare} Münzen.`);
+		for (const m of purse.slice(0, due)) await consume(c, m.f, c.actor.charId);
+		if (debt) await c.space.takeIfExists({ type: "ShipDebt", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
 		const stop = t.stops[to]!, rooms = c.world.allRooms ?? c.world.rooms, bay = rooms.find((r) => r.roomId === stop.room)!;
 		// the passenger stays aboard until the ship lies at the island: it is the time of the loop, not a jump
-		await board(c, { to: stop.room, island: stop.island, spot: bay.spawn!, arriveWorldMs: now + shipComes(t, now, to), from: c.actor.room });
-	},
+		await board(c, { to: stop.room, island: stop.island, spot: bay.spawn!, arriveWorldMs: now + shipComes(t, now, to), from: c.actor.room, ...(crew ? { crew: Math.max(1, d.crew?.tasks ?? 1) } : {}) });
+}
+
+const einschiffen: Command = {
+	key: "einschiffen", aliases: ["board"],
+	help: "einschiffen <insel> – in der Bucht auf das große Schiff gehen, solange es hier liegt (fahrplan); du fährst mit, bis es die Insel erreicht",
+	func: (c, arg) => goAboard(c, arg, false),
 };
 
-export const FISHING_COMMANDS: Command[] = [wirf, rudere, segle, luke, fahrplan, einschiffen, schaufle];
+const anheuern: Command = {
+	key: "anheuern", aliases: ["heuer", "sign"],
+	help: "anheuern <insel> – in der Bucht auf dem großen Schiff anheuern, solange es hier liegt: Du fährst ohne Fahrgeld mit und erledigst dafür an Bord eine Aufgabe (schrubbe, spleiße, ausguck); sonst kostet die Fahrt bei der Landung doch",
+	func: (c, arg) => goAboard(c, arg, true),
+};
+
+export const FISHING_COMMANDS: Command[] = [wirf, rudere, segle, luke, fahrplan, einschiffen, anheuern, schaufle];
 
 /** The land beside a jetty that lies on the water (where one steps ashore): its first walkable neighbour; null for a jetty on land. */
 function shoreOf(w: WorldDef, ground: string[], r: { x: number; y: number; w: number; h: number }): { x: number; y: number } | null {

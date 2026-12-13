@@ -7,6 +7,8 @@ import type { SceneryFields } from "../model.ts";
 import type { WorldDef } from "../../shared/world-def.ts";
 import { parseLocks } from "./locks.ts";
 import { typeChain } from "./typeclasses.ts";
+import { areaCells, closing, inArea, pathIn, walkGrid } from "../../shared/grid.ts";
+import { useGridScale } from "../../shared/rules.ts";
 
 // the types of the definition live in shared/world-def.ts (the browser reads them too)
 export type * from "../../shared/world-def.ts";
@@ -25,11 +27,24 @@ const WORLD_ID = /^[a-z0-9-]{1,40}$/;
 
 /** The world named by SPACES_MMO_WORLD (default leuchtfeuer), checked: every row as wide as the first, every tile key
  *  known, every spawn walkable. */
+/** The scale of the world definition a process loads: SPACES_MMO_GRID_SCALE (default 1, the definition the servers run
+ *  until the cut; 2: the one derived from it, plan section 2.4). */
+export function gridScaleOfEnv(): number {
+	const v = process.env.SPACES_MMO_GRID_SCALE;
+	if (!v) return 1;
+	if (!/^[12]$/.test(v)) throw new Error(`SPACES_MMO_GRID_SCALE: 1 or 2, got ${v}`);
+	return Number(v);
+}
+/** The file of a world's definition at `scale` (scripts/world-json.ts writes both). */
+export const worldFile = (scale: number) => (scale === 1 ? "world.json" : `world-scale${scale}.json`);
+
 export async function loadWorld(id = process.env.SPACES_MMO_WORLD || "leuchtfeuer"): Promise<WorldDef> {
 	if (!WORLD_ID.test(id)) throw new Error(`SPACES_MMO_WORLD: a-z, 0-9 and -, got ${id}`);
 	// the definition is data (worlds/<id>/world.json, written by npm run world:json from the world's world.ts); the engine
 	// runs nothing a world brings
-	const w = JSON.parse(readFileSync(join(ROOT, "worlds", id, "world.json"), "utf8")) as WorldDef;
+	const w = JSON.parse(readFileSync(join(ROOT, "worlds", id, worldFile(gridScaleOfEnv())), "utf8")) as WorldDef;
+	// the rule values of this process are the world's scale (shared/rules.ts): one world per process
+	useGridScale(w.gridScale ?? 1);
 	const grid = (what: string, ground: string[], spawn: { x: number; y: number }) => {
 		const width = ground[0]?.length ?? 0;
 		if (!width || ground.some((row) => row.length !== width)) throw new Error(`${what}: rows of different width`);
@@ -54,13 +69,13 @@ export async function loadWorld(id = process.env.SPACES_MMO_WORLD || "leuchtfeue
 	for (const e of w.exits) {
 		const from = room(e.room), to = room(e.destination);
 		if (!from || !to) throw new Error(`exit ${e.exitId}: unknown room`);
-		if (!walkable(w, from.ground, e.x, e.y) || !walkable(w, to.ground, e.arrive.x, e.arrive.y)) throw new Error(`exit ${e.exitId}: cell or arrival not walkable`);
-		if (w.exits.some((o) => o.room === e.destination && o.x === e.arrive.x && o.y === e.arrive.y)) throw new Error(`exit ${e.exitId}: arrives on another exit`);
+		if (areaCells(e).some((c) => !walkable(w, from.ground, c.x, c.y)) || !walkable(w, to.ground, e.arrive.x, e.arrive.y)) throw new Error(`exit ${e.exitId}: cell or arrival not walkable`);
+		if (w.exits.some((o) => o.room === e.destination && inArea(o, e.arrive))) throw new Error(`exit ${e.exitId}: arrives on another exit`);
 		parseLocks(e.locks ?? "");
 	}
 	for (const b of w.beacons) {
 		const r = room(b.room);
-		if (!r || !walkable(w, r.ground, b.x, b.y) || b.covers.some((c) => !room(c))) throw new Error(`beacon ${b.beaconId}: unknown room or not walkable`);
+		if (!r || areaCells(b).some((c) => !walkable(w, r.ground, c.x, c.y)) || b.covers.some((c) => !room(c))) throw new Error(`beacon ${b.beaconId}: unknown room or not walkable`);
 	}
 	for (const p of Object.keys(w.fire.fuel)) if (!w.prototypes.some((q) => q.key === p)) throw new Error(`fire fuel: unknown prototype ${p}`);
 	for (const f of w.flood.rooms) if (!room(f.room)) throw new Error(`flood: unknown room ${f.room}`);
@@ -135,29 +150,10 @@ export const walkable = (w: WorldDef, ground: string[], x: number, y: number): b
 	Number.isInteger(x) && Number.isInteger(y) && y >= 0 && y < ground.length && x >= 0 && x < (ground[0]?.length ?? 0) && !!w.tiles[ground[y]![x]!]?.walk;
 
 /** The shortest walk from one cell to another over walkable cells (4 directions) that are not `blocked` ("x,y"), at
- *  most `max` steps; null when there is none. The cells after the start, the target last. */
-export function findPath(w: WorldDef, ground: string[], from: { x: number; y: number }, to: { x: number; y: number }, max = 40, blocked: ReadonlySet<string> = new Set()): Array<{ x: number; y: number }> | null {
-	if (!walkable(w, ground, to.x, to.y) || blocked.has(`${to.x},${to.y}`)) return null;
-	if (from.x === to.x && from.y === to.y) return [];
-	const width = ground[0]!.length, key = (x: number, y: number) => y * width + x;
-	const prev = new Map<number, number>([[key(from.x, from.y), -1]]);
-	let frontier = [from];
-	for (let step = 0; step < max && frontier.length; step++) {
-		const next: Array<{ x: number; y: number }> = [];
-		for (const c of frontier) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-			const x = c.x + dx, y = c.y + dy, k = key(x, y);
-			if (prev.has(k) || !walkable(w, ground, x, y) || blocked.has(`${x},${y}`)) continue;
-			prev.set(k, key(c.x, c.y));
-			if (x === to.x && y === to.y) {
-				const path: Array<{ x: number; y: number }> = [];
-				for (let at = k; at !== key(from.x, from.y); at = prev.get(at)!) path.unshift({ x: at % width, y: Math.floor(at / width) });
-				return path;
-			}
-			next.push({ x, y });
-		}
-		frontier = next;
-	}
-	return null;
+ *  most `max` steps; null when there is none. The cells after the start, the target last. On the room's grid
+ *  (shared/grid.ts pathIn). */
+export function findPath(w: WorldDef, ground: string[], from: { x: number; y: number }, to: { x: number; y: number }, max: number, blocked: ReadonlySet<string> = new Set()): Array<{ x: number; y: number }> | null {
+	return pathIn(closing(walkGrid(w.tiles, ground), blocked), from, to, max);
 }
 
 /** The name of the first exit on the shortest way from one room to another (over the world's exits), or null. */

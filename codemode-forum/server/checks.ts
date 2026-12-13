@@ -11,7 +11,7 @@
 //
 // The checks need a form they can read, which the writer is told (CONVENTIONS): paths in backticks, a new file marked
 // "(new)" after its name, a quote as a line `> \`path\`: the line`, phases numbered "Phase 1", "Phase 2", ….
-import { DOC_LIMITS, type FullDoc } from "./plandoc.ts";
+import { cleanTitle, DOC_LIMITS, type FullDoc } from "./plandoc.ts";
 import type { PlanTask } from "./plantask.ts";
 
 export type CheckName = "path" | "quote" | "section" | "phase" | "link" | "size";
@@ -29,7 +29,11 @@ export const CONVENTIONS = [
 	"- Quote a line of a source as a line of its own, in this form:  > `path/to/file.ts`: the line as it stands there",
 	"- Number the phases of the plan (\"Phase 1\", \"Phase 2\", …) and say for each how it is verified: a test or a check that can fail.",
 	"- Link another section as [its title](#its-title-in-lower-case-with-dashes).",
+	"- Where the brief asks for code (a program, a library, a test), write each file whole in a fenced block whose first line names the language and the file's path from the top of the repository: ```c file=src/ruler.c  Such a file is written into the person's repository when they push the result to GitHub, so give it whole, never an excerpt, and each file once.",
 ].join("\n");
+/** The same for a document that is not a plan: it has no phases. */
+export const DOCUMENT_CONVENTIONS = CONVENTIONS.split("\n").filter((l) => !l.startsWith("- Number the phases")).join("\n").replace("One the plan creates is marked", "One that does not exist yet is marked");
+export const conventionsOf = (t: Pick<PlanTask, "kind">) => (t.kind === "document" ? DOCUMENT_CONVENTIONS : CONVENTIONS);
 
 /** File endings by which a name without a slash counts as a file. */
 const ENDINGS = /\.(tsx?|jsx?|mjs|cjs|json|md|markdown|rs|toml|css|scss|html?|ya?ml|sh|sql|py|go|java|kt|c|h|cpp|txt|csv|lock|svg|png|jpe?g|gif|webp|env|conf|ini|xml|proto|glsl|wgsl|vue|svelte)$/i;
@@ -39,8 +43,35 @@ const PHASE = /^[\s>#*|\-\d.)]*\**\s*(?:phase|step|stage|schritt|etappe|stufe)\s
 
 /** The anchor of a section title, as a link names it. */
 export const anchorOf = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+/** Top-level fenced code blocks (three or more backticks or tildes, closed by at least as many of the same character):
+ *  each closed block's info string and body, and `blanked` with every fenced line turned to spaces of the same length
+ *  so offsets outside fences stay where they are. */
+export function scanFences(text: string): { blocks: Array<{ info: string; body: string }>; blanked: string } {
+	const lines = text.split("\n"), out: string[] = [], blocks: Array<{ info: string; body: string }> = [];
+	let fence: { ch: string; n: number; info: string; body: string[] } | null = null;
+	for (const line of lines) {
+		if (!fence) {
+			const m = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/.exec(line);
+			if (m && !(m[1]![0] === "`" && m[2]!.includes("`"))) {
+				fence = { ch: m[1]![0]!, n: m[1]!.length, info: m[2]!, body: [] };
+				out.push(" ".repeat(line.length));
+				continue;
+			}
+			out.push(line);
+		} else {
+			out.push(" ".repeat(line.length));
+			const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+			if (close && close[1]![0] === fence.ch && close[1]!.length >= fence.n) {
+				blocks.push({ info: fence.info, body: fence.body.length ? `${fence.body.join("\n")}\n` : "" });
+				fence = null;
+			} else fence.body.push(line);
+		}
+	}
+	return { blocks, blanked: out.join("\n") };
+}
+
 /** The text without its fenced code blocks: what stands in them is an example, not a claim about the sources. */
-const withoutFences = (text: string) => text.replace(/^```[\s\S]*?^```\s*$/gm, (b) => b.replace(/[^\n]/g, " "));
+const withoutFences = (text: string) => scanFences(text).blanked;
 
 /** The directories of the sources: every prefix of a file's path. */
 function dirsOf(files: SourceFiles): Set<string> {
@@ -82,7 +113,7 @@ export function phasesIn(text: string): Array<{ n: number; text: string }> {
 
 /** Runs the checks on a version. `files`: the task's source files (null: the task has no sources, and paths and
  *  quotes are not checked). `quoted`: whether a file of a source holds a line (asked of the sources process). */
-export async function checkDoc(doc: FullDoc, task: Pick<PlanTask, "outline">, files: SourceFiles | null, quoted: (source: string, path: string, line: string) => Promise<boolean>): Promise<Pick<PlanCheck, "ok" | "failures" | "counted">> {
+export async function checkDoc(doc: FullDoc, task: Pick<PlanTask, "outline" | "kind">, files: SourceFiles | null, quoted: (source: string, path: string, line: string) => Promise<boolean>): Promise<Pick<PlanCheck, "ok" | "failures" | "counted">> {
 	const failures: Failure[] = [], counted = { paths: 0, quotes: 0, phases: 0, links: 0 };
 	const fail = (check: CheckName, text: string, sectionId?: string) => { if (failures.length < 60) failures.push({ check, ...(sectionId ? { sectionId } : {}), text }); };
 	const dirs = files ? dirsOf(files) : new Set<string>(), tops = new Set([...(files?.keys() ?? [])].map((p) => p.split("/")[0]!));
@@ -94,8 +125,9 @@ export async function checkDoc(doc: FullDoc, task: Pick<PlanTask, "outline">, fi
 	const repo = [...(files?.values() ?? [])].some((source) => source === "repo");
 
 	// section: what the person fixed is there, and every section is written
-	const titles = new Set(doc.sections.map((s) => s.title.toLowerCase()));
-	for (const h of task.outline) if (!titles.has(h.toLowerCase())) fail("section", `The section "${h}" the person asked for is missing.`);
+	// both as section titles are kept (cleanTitle): an outline heading with two blanks or a TAB is the same section
+	const titles = new Set(doc.sections.map((s) => cleanTitle(s.title).toLowerCase()));
+	for (const h of task.outline) if (!titles.has(cleanTitle(h).toLowerCase())) fail("section", `The section "${h}" the person asked for is missing.`);
 	for (const s of doc.sections) if (s.rev === 1 || !s.text.trim()) fail("section", `The section "${s.title}" is not written yet.`, s.sectionId);
 
 	const phases: Array<{ n: number; text: string; sectionId: string }> = [];
@@ -125,11 +157,11 @@ export async function checkDoc(doc: FullDoc, task: Pick<PlanTask, "outline">, fi
 		for (const m of withoutFences(s.text).matchAll(/\]\(#([^)\s]*)\)/g)) { counted.links++; if (!anchors.has(m[1]!.toLowerCase())) fail("link", `The link #${m[1]} leads to no section. The sections are: ${[...anchors].map((a) => `#${a}`).join(", ")}.`, s.sectionId); }
 		for (const p of phasesIn(s.text)) phases.push({ ...p, sectionId: s.sectionId });
 	}
-	// phase: there are some, and each says how it is verified
+	// phase: there are some, and each says how it is verified (a plan's; a document of another kind has none to name)
 	counted.phases = new Set(phases.map((p) => p.n)).size;
 	const written = doc.sections.filter((s) => s.rev > 1);
-	if (written.length && !phases.length) fail("phase", "The plan names no phases. Number them (\"Phase 1\", \"Phase 2\", …) and say for each how it is verified.", [...written].sort((a, b) => b.bytes - a.bytes)[0]!.sectionId);
-	for (const n of new Set(phases.map((p) => p.n))) {
+	if (task.kind !== "document" && written.length && !phases.length) fail("phase", "The plan names no phases. Number them (\"Phase 1\", \"Phase 2\", …) and say for each how it is verified.", [...written].sort((a, b) => b.bytes - a.bytes)[0]!.sectionId);
+	for (const n of task.kind === "document" ? [] : new Set(phases.map((p) => p.n))) {
 		const of = phases.filter((p) => p.n === n);
 		if (!of.some((p) => VERIFIED.test(p.text.replace(PHASE, "")))) fail("phase", `Phase ${n} does not say how it is verified: name a test or a check that can fail.`, of[0]!.sectionId);
 	}

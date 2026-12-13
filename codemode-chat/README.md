@@ -70,6 +70,14 @@ the goal the fewest points win. A candidate carries a lane: `bot` candidates go 
 port 3990), and `codemode-chat/.env` there sets `CODEMODE_ARENA=tcp:127.0.0.1:3990` for web and judge. The tests use `tests/fake-arena.ts`, which speaks the same lines; the real arena has its own test
 in spaces-mmo (`tests/arena.test.ts`).
 
+The grid scale (`server/grid.ts`, spaces-mmo's grid switch, `spaces-mmo/docs/3d-welt-und-raster-plan-2026-11-21.en.md`
+section 2.2): `CODEMODE_GRID_SCALE` (1 or 2, default 1) is the scale of the world the bots play, the same as the arena's
+(`SPACES_MMO_GRID_SCALE`). The arena says its own in `open` and `map`; a judge whose scale differs takes no verdict from it
+(the candidate goes back, `ArenaDown`). At scale 2 the episodes' cells, the fires a task names and the toy islands are the
+cell points `(2x, 2y)` of those of scale 1, a fire and an exit cover 2 × 2 cells (`look` gives them `w`, `h`), and the
+lengths the texts name (near, a jump in the memory, cells in from an exit) double; at scale 1 every text and every
+scripted bot is as it was. The tests run at both: `CODEMODE_GRID_SCALE=2 npm --prefix codemode-chat test`.
+
 A durable bot task ("Tide bot", `durable: true`) survives its judge (`server/durable-run.ts`): the bot runs with
 pi-codemode's deterministic `start()`, every answer of the arena is written to the space (`BotRun`, `BotCall`) before
 the bot gets it, and a judge that takes the candidate over replays the log with the same seed and start time and goes
@@ -286,6 +294,28 @@ docker compose -f docker/docker-compose.yml --profile nano run --rm --no-deps sp
 
 This does not cover `codemode-agent.sqlite`. Back it up separately, with its WAL state, before an upgrade: pi-durable
 1.4.0 moves an older file to schema 2, and 1.3.0 or older cannot open it afterwards (`docs/upgrade-pi-1.4.0.en.md`).
+
+### The grid migration
+
+The cells the space keeps (`BotEpisode` paths, `PlanMemory` paths and observations with their ids, the ids in
+`MemoryFreeze`, `Subgoals` near) go from gridScale 1 to 2 with the world's cut
+(`spaces-mmo/docs/3d-welt-und-raster-plan-2026-11-21.en.md`, phase 2 step 7). Run it on a backup's copy with only
+the space process running, then start everything with `CODEMODE_GRID_SCALE=2`:
+
+```bash
+npm --prefix codemode-chat run migrate:grid -- --space unix:/path/to/space.sock --check   # what it would change
+npm --prefix codemode-chat run migrate:grid -- --space unix:/path/to/space.sock
+```
+
+It refuses while another process of codemode-chat is announced or a durable judge's run is in flight (`BotRun`,
+`BotCall`). It takes the `BotRoom` entries (the next verdicts store them anew), and writes a `GridFormat` entry, first
+"running", then "complete". A run that was cut off leaves it "running" and is refused: restore the backup. A second
+run on a migrated space changes nothing. The entries written anew get a fresh lease of `CODEMODE_TTL_HOURS`.
+
+Every process but the space (judge, agents, model, web) checks the `GridFormat` entry at start
+(`server/grid-format.ts`) and stops with a message on a space of another scale than its `CODEMODE_GRID_SCALE`: a space
+without the entry is at scale 1, a migration "running" admits none. A process at scale 2 that finds an empty space (no
+entry with cells, no `BotRoom`) writes the entry itself; at scale 1 nothing is written.
 
 ## Help pages and themes
 

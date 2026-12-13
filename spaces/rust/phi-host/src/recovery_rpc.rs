@@ -3,7 +3,7 @@
 //! first reply (the handler, with its fencing, snapshot loads and register writes, runs once), a retry signs a new call.
 use crate::auth::{to_base64, verify_detached, Algorithm, Signer};
 use crate::register::RegisterError;
-use phi_json::{digest_json, obj, parse, text, Json};
+use phi_json::{digest_json, obj, parse, safe_integer_of as safe_integer, text, Json};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
@@ -95,7 +95,6 @@ pub struct RecoveryServe {
 	pub now: Rc<dyn Fn() -> f64>,
 }
 
-fn safe_integer(v: Option<&Json>) -> Option<f64> { v.and_then(Json::as_f64).filter(|n| phi_json::safe_integer(*n)) }
 
 /// Serves the recovery endpoint at its socket: the directory must be private to this user.
 pub async fn serve_recovery(o: RecoveryServe) -> std::io::Result<phi_wire::texts::TextServer> {

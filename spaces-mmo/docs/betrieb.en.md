@@ -31,7 +31,7 @@ that the container user `node` owns (on the host uid 100999), and sets `PI_AUTH_
 
 ```sh
 mkdir -p -m 755 ~/.pi/agent-node && cp ~/.pi/agent/auth.json ~/.pi/agent-node/
-docker run --rm -v ~/.pi/agent-node:/d node:22-bookworm-slim sh -c 'chown 1000:1000 /d/auth.json && chmod 400 /d/auth.json'
+docker run --rm -v ~/.pi/agent-node:/d node:22-trixie-slim sh -c 'chown 1000:1000 /d/auth.json && chmod 400 /d/auth.json'
 ```
 
 Afterwards `npm --prefix spaces-mmo run docker:big:rust:up`; `docker exec phi-spaces-mmo-npc-west-1 cat /home/node/.pi/agent/auth.json
@@ -367,6 +367,11 @@ PLAY_URL=http://192.168.8.28:3910 \
 PLAY_SPACES=west=tcp:127.0.0.1:3960,nord=tcp:127.0.0.1:3962,ost=tcp:127.0.0.1:3963,sued=tcp:127.0.0.1:3964 \
 npm --prefix spaces-mmo run test:play
 ```
+
+A fire whose light is used up by what stands in its light (a store played in for months) refuses every new building, bed
+and field there: such a check is skipped as well, and the chest check with the hut it needs. `PLAY_DATA=<dir>` plays in a
+world of its own on the store files in `<dir>` (`world-<region>.sqlite`, a copy: it is played in and not tidied), for
+instance a migrated copy of the servers' stores; `SPACES_MMO_GRID_SCALE=2` plays at the finer grid.
 
 `PLAY_ONLY=kontor,karren` runs only the checks whose name contains one of the words (a check that builds on an earlier one says
 so), `PLAY_OUT=<file>` writes the report as JSON. It is not part of `npm test`: it takes too long for every change.

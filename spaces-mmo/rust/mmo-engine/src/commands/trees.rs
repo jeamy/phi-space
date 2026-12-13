@@ -4,7 +4,7 @@
 //! `tree_tick` writes it only when that date has come.
 use phi_json::{obj, Json};
 
-use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, refusal, release_light, rested, take_near, tire, use_light, Rect, SITE_REACH};
+use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, refusal, release_light, rested, take_near, tire, use_light, Rect, site_reach};
 use super::garden::{grow_factor, proto_name};
 use super::settlement::need_rank;
 use super::trade::{consume, move_item};
@@ -53,7 +53,6 @@ pub fn advance_tree(d: &Json, t: &mut Json, now: f64, fog: f64, patient: f64, fr
 }
 
 fn trees(c: &Ctx) -> Result<Json> { match j::opt(c.w(), "trees") { Some(d) => Ok(d.clone()), None => refuse("In dieser Welt pflanzt niemand Bäume.") } }
-fn unique_or(e: Error, why: &str) -> Result<()> { if e.to_string().contains("unique entry already exists") { refuse(why) } else { Err(e) } }
 
 /// `plantTree`: `pflanze <samen> [x y]` with a tree's seed; false when the line names no tree seed one carries.
 pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
@@ -85,23 +84,28 @@ pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
 	let light = match light_for(c, points).await? { Ok(l) => l, Err(why) => return refuse(why.replacen("gebaut wird", "gepflanzt wird", 1).replacen("Bau", "Baum", 1)) };
 	super::build::note_builder(c, &light.beacon_id).await?;
 	let room = room_of(c, None).await?;
+	// a tree stands on grid_scale × grid_scale cells, as a 1×1 one of scale 1 (plan section 2.1, "Single objects")
+	let size = crate::rules::grid_scale();
 	let tries = match (&m[2], &m[3]) {
-		(Some(x), Some(y)) => vec![Rect { x: js::to_number(x), y: js::to_number(y), w: 1.0, h: 1.0 }],
-		_ => besides(c, 1.0, 1.0),
+		(Some(x), Some(y)) => vec![Rect { x: js::to_number(x), y: js::to_number(y), w: size, h: size }],
+		_ => besides(c, size, size),
 	};
 	let (mut rect, mut why) = (None, String::new());
 	for r in tries { match refusal(c, &room, r, true, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
 	let Some(rect) = rect else { return refuse(format!("Hier passt kein Baum hin: {why}")) };
+	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
+	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
+	if let Some(again) = super::build::refusal_locked(c, &room, rect, true, true, None, true).await? { return refuse(format!("Hier passt kein Baum hin: {again}")); }
 	let me = c.char_id().to_owned();
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(&hf, "itemId").clone(), "location" => me.as_str() }), NO_WAIT, c.txn()).await?.is_none() { return refuse("Der Samen ist gerade nicht greifbar; bitte noch einmal."); }
 	let tree_id = format!("tree-{}", hex(&random_bytes(6)));
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let room_id = j::s(&room, "roomId").to_owned();
-	if let Err(e) = c.space.write_unique(&tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => rect.x, "y" => rect.y, "of" => tree_id.as_str() }), c.txn(), FOREVER, &["room", "x", "y"]).await { unique_or(e, "Dort hat gerade jemand anderes gegraben.")?; }
+	crate::occupancy::write_footprint(&c.space, &c.txn, crate::occupancy::footprint(&room_id, &tree_id, &rect.json()), false).await?;
 	use_light(c, &light, points).await?;
 	let due = next_date(&sort, 0.0, now, fog_of(&c.space, &room_id).await?, patience_of(&c.space, c.txn()).await?);
 	let mut t = obj! {};
-	for (k, v) in [("treeId", Json::from(tree_id.as_str())), ("sort", j::at(&sort, "key").clone()), ("room", Json::from(room_id.as_str())), ("x", Json::from(rect.x)), ("y", Json::from(rect.y)), ("w", Json::from(1.0)), ("h", Json::from(1.0)),
+	for (k, v) in [("treeId", Json::from(tree_id.as_str())), ("sort", j::at(&sort, "key").clone()), ("room", Json::from(room_id.as_str())), ("x", Json::from(rect.x)), ("y", Json::from(rect.y)), ("w", Json::from(size)), ("h", Json::from(size)),
 		("owner", Json::from(me.as_str())), ("ownerName", j::at(&c.actor, "name").clone()), ("accountId", acc), ("beaconId", Json::from(light.beacon_id.as_str())), ("points", Json::from(points)), ("stage", Json::from(0.0)), ("dueWorldMs", Json::from(due)), ("at", Json::from(now))] { j::set(&mut t, k, v); }
 	c.space.write(&tmpl("Tree", t), c.txn(), FOREVER).await?;
 	msg(c, "*", "emote", &format!("{} pflanzt {} ein: Hier wächst bald {}. „baum“ zeigt, wie weit er ist.", txt(j::at(&c.actor, "name")), txt(j::at(&hf, "name")), txt(j::at(&sort, "a"))), MsgOpts::default()).await?;
@@ -130,7 +134,7 @@ async fn baum(c: &mut Ctx, arg: &str) -> Result<()> {
 	let parts: Vec<String> = js::re(r"\s+", "").split(js::trim(arg)).into_iter().map(|p| p.unwrap_or("").to_owned()).collect();
 	let word = parts.first().cloned().unwrap_or_default();
 	let at: Option<(f64, f64)> = if js::re(r"^(?:ansehen|look)$", "i").test(&word) { match (parts.get(1), parts.get(2)) { (Some(x), Some(y)) => Some((js::to_number(x), js::to_number(y))), _ => None } } else { None };
-	let here: Vec<Json> = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|t| at.is_none_or(|(x, y)| j::n(t, "x") == x && j::n(t, "y") == y)).collect();
+	let here: Vec<Json> = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|t| at.is_none_or(|(x, y)| on_tree(t, x, y))).collect();
 	let me = c.char_id().to_owned();
 	if here.is_empty() {
 		let first_seed = j::a(&d, "sorts").first().map_or_else(String::new, |s| j::s(s, "seed").to_owned());
@@ -141,14 +145,17 @@ async fn baum(c: &mut Ctx, arg: &str) -> Result<()> {
 	msg(c, &me, "look", &here.iter().map(|t| describe(&d, t, now)).collect::<Vec<_>>().join("\n"), MsgOpts::default()).await
 }
 
+/// Whether the cell `x y` a command names is one of the tree's (any of its grid_scale × grid_scale cells).
+fn on_tree(t: &Json, x: f64, y: f64) -> bool { x >= j::n(t, "x") && x < j::n(t, "x") + j::n(t, "w") && y >= j::n(t, "y") && y < j::n(t, "y") + j::n(t, "h") }
+
 /// `treeHere`: the tree within reach the actor may fell (its own; an admin's any; `x y`: the one on that cell), taken in the transaction.
 async fn tree_here(c: &Ctx, d: &Json, arg: &str, admin: bool) -> Result<Json> {
 	let at = js::caps(&js::re(r"^(\d+)\s+(\d+)$", ""), js::trim(arg)).map(|m| (js::to_number(m[1].as_deref().unwrap_or("")), js::to_number(m[2].as_deref().unwrap_or(""))));
-	let place = |t: &Json| at.is_none_or(|(x, y)| j::n(t, "x") == x && j::n(t, "y") == y);
-	let r = take_near(c, "Tree", "treeId", SITE_REACH, &|t: &Json| place(t) && (admin || mine(c, t))).await?;
+	let place = |t: &Json| at.is_none_or(|(x, y)| on_tree(t, x, y));
+	let r = take_near(c, "Tree", "treeId", site_reach(), &|t: &Json| place(t) && (admin || mine(c, t))).await?;
 	let far = match r { Ok(t) => return Ok(t), Err(far) => far };
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	let other = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).find(|t| place(t) && dist_to(me, Rect::of(t)) <= SITE_REACH);
+	let other = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).find(|t| place(t) && dist_to(me, Rect::of(t)) <= site_reach());
 	if let Some(o) = other { return refuse(format!("Dieser Baum ({}) gehört {}; fällen darf ihn nur, wer ihn gepflanzt hat.", sort_name(d, &o), txt(j::at(&o, "ownerName")))); }
 	not_understood(if far { "Geh näher an deinen Baum heran (höchstens zwei Schritte entfernt)." } else { "Hier steht kein Baum, den du gepflanzt hast." })
 }
@@ -160,6 +167,8 @@ async fn faelle(c: &mut Ctx, arg: &str) -> Result<()> {
 	let Some(axe) = inventory(c).await?.into_iter().find(|i| j::s(fields(i), "proto") == axe_key).map(|i| fields(&i).clone()) else { let n = proto_name(c, &axe_key); return refuse(format!("Zum Fällen brauchst du eine {n} („craft {}“).", js::lower(&n))) };
 	let (now, rest) = rested(c).await?;
 	let admin = level_of(c.account.as_ref()) == "Admin";
+	let here = j::s(&c.actor, "room").to_owned();
+	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, &here).await?; // the room's lock before the tree (room_lock.rs)
 	let t = tree_here(c, &d, arg, admin).await?;
 	let Some(s) = sort_of_tree(&d, j::s(&t, "sort")).cloned() else { return refuse("Diesen Baum kennt die Welt nicht mehr.") };
 	if j::n(&t, "stage") < 2.0 { return refuse(format!("{}: noch zu jung zum Fällen; ausgewachsen in etwa {}.", txt(j::at(&s, "name")), span(0f64.max(j::n(&t, "dueWorldMs") - now)))); }
@@ -199,7 +208,7 @@ pub async fn harvest_tree(c: &mut Ctx, named: bool) -> Result<bool> {
 	let Some(d) = j::opt(c.w(), "trees").cloned() else { return Ok(false) };
 	let me_at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	let bears = |t: &Json| sort_of_tree(&d, j::s(t, "sort")).and_then(crop).is_some();
-	let near: Vec<Json> = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|t| bears(t) && dist_to(me_at, Rect::of(t)) <= SITE_REACH).collect();
+	let near: Vec<Json> = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|t| bears(t) && dist_to(me_at, Rect::of(t)) <= site_reach()).collect();
 	if near.is_empty() { if named { return not_understood("Hier steht kein Baum, der etwas trägt (höchstens zwei Schritte entfernt)."); } return Ok(false); }
 	let own: Vec<&Json> = near.iter().filter(|t| mine(c, t)).collect();
 	if own.is_empty() { return refuse(format!("Dieser Baum ({}) gehört {}; ernten darf nur, wer ihn gepflanzt hat.", sort_name(&d, &near[0]), txt(j::at(&near[0], "ownerName")))); }
@@ -210,7 +219,7 @@ pub async fn harvest_tree(c: &mut Ctx, named: bool) -> Result<bool> {
 		let left = span(0f64.max(j::n(next, "dueWorldMs") - now));
 		return refuse(if j::n(next, "stage") < 2.0 { format!("{name}: noch zu jung zum Tragen; ausgewachsen in etwa {left}.") } else { format!("{name}: noch nichts reif; in etwa {left} wieder.") });
 	}
-	let Ok(t) = take_near(c, "Tree", "treeId", SITE_REACH, &|t: &Json| mine(c, t) && j::b(t, "ripe")).await? else { return refuse("Der Baum ist gerade nicht greifbar; bitte noch einmal.") };
+	let Ok(t) = take_near(c, "Tree", "treeId", site_reach(), &|t: &Json| mine(c, t) && j::b(t, "ripe")).await? else { return refuse("Der Baum ist gerade nicht greifbar; bitte noch einmal.") };
 	let s = sort_of_tree(&d, j::s(&t, "sort")).cloned().unwrap_or(Json::Null);
 	let cr = crop(&s).cloned().unwrap_or(Json::Null);
 	let now = world_now_of(&c.space, c.txn()).await?;

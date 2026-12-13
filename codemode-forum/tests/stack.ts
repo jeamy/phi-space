@@ -5,11 +5,12 @@
 // stops them all. Taken over from codemode-chat/tests/stack.ts.
 import { spaceServer } from "../server/space-server.ts";
 import { spawn, type ChildProcess } from "node:child_process";
-import { rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startServer as startWeb } from "../server/index.ts";
 import { connectSpace } from "../server/space.ts";
-import type { SpaceLike } from "phi-spaces";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 let seq = 0;
@@ -29,15 +30,19 @@ function run(file: string, env: Record<string, string>, ready: (line: string) =>
 const stop = (c: ChildProcess, sig: NodeJS.Signals = "SIGTERM") => new Promise<void>((r) => { if (c.exitCode !== null || c.signalCode !== null) return r(); c.once("exit", () => r()); c.kill(sig); });
 
 export type Stack = {
-	spec: string; space: SpaceLike;
-	/** Starts one more model process (`fakes`: the fake models of tests/fakes.ts, or the names of some of them). */
-	model(o?: { fakes?: boolean | string[] }): Promise<ChildProcess>;
+	spec: string; space: ReturnType<typeof connectSpace>["space"];
+	/** Starts one more model process (`fakes`: the fake models of tests/fakes.ts, or the names of some of them;
+	 *  `authFile`: its credential file, by default one in a directory of its own that close() removes; `providers`: the
+	 *  test providers of tests/providers.ts beside the built-in ones; `env`: further variables, e.g. FORUM_LLM). */
+	model(o?: { fakes?: boolean | string[]; authFile?: string; providers?: boolean; env?: Record<string, string> }): Promise<ChildProcess>;
 	/** Starts one more agents process. */
 	agents(o?: { leaseMs?: number; replyWaitS?: number; turnWaitS?: number; personWaitS?: number }): Promise<ChildProcess>;
 	/** Starts one more sources process (`repos`: FORUM_REPOS; `pause`: a marker file, see holdBeforeAnswer). */
 	sources(o?: { repos?: string; leaseMs?: number; pause?: string; env?: Record<string, string> }): Promise<ChildProcess>;
 	/** Starts one more checker process. */
 	checker(): Promise<ChildProcess>;
+	/** Starts one more sandbox process (it reads PDFs isolated; `env`: e.g. FORUM_PDF_TIMEOUT_S). */
+	sandbox(o?: { env?: Record<string, string> }): Promise<ChildProcess>;
 	/** Stops the space process and starts it again on the same socket (and the same file, if it has one). */
 	restartSpace(): Promise<void>;
 	/** Stops a process: SIGTERM, or SIGKILL to make it die in the middle of its work. */
@@ -53,10 +58,14 @@ export async function startStack(o: { dbPath?: string; agents?: boolean; model?:
 	let space = await startSpace();
 	const conn = connectSpace(spec);
 	const others: ChildProcess[] = [];
+	const dirs: string[] = [];
 	const stack: Stack = {
 		spec, space: conn.space,
 		async model(m = {}) {
-			const c = await run("server/model-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", ...(m.fakes ? { FORUM_TEST: "1", FORUM_LLM_MODULE: "tests/fakes.ts", FORUM_FAKE_MODELS: Array.isArray(m.fakes) ? m.fakes.join(",") : "" } : {}) }, (l) => l.startsWith("[model]"));
+			// never the developer's credentials: a file of its own, filled from nothing
+			const authFile = m.authFile ?? join(await mkdtemp(join(tmpdir(), "forum-auth-")), "auth", "credentials.json");
+			if (!m.authFile) dirs.push(join(authFile, "..", ".."));
+			const c = await run("server/model-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", FORUM_AUTH_FILE: authFile, FORUM_AUTH_SEED: "", ...(m.providers ? { FORUM_TEST: "1", FORUM_PROVIDER_MODULE: "tests/providers.ts" } : {}), ...(m.env ?? {}), ...(m.fakes ? { FORUM_TEST: "1", FORUM_LLM_MODULE: "tests/fakes.ts", FORUM_FAKE_MODELS: Array.isArray(m.fakes) ? m.fakes.join(",") : "" } : {}) }, (l) => l.startsWith("[model]"));
 			others.push(c);
 			return c;
 		},
@@ -66,7 +75,7 @@ export async function startStack(o: { dbPath?: string; agents?: boolean; model?:
 			return c;
 		},
 		async sources(x = {}) {
-			const c = await run("server/source-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", FORUM_REPOS: x.repos ?? "", FORUM_GIT_HOSTS: "", FORUM_GIT_CACHE: "", FORUM_GIT_MAX_MB: "", FORUM_GIT_TIMEOUT_S: "", ...(x.env ?? {}), ...(x.leaseMs ? { FORUM_SOURCE_LEASE_MS: String(x.leaseMs) } : {}), ...(x.pause ? { FORUM_TEST: "1", FORUM_TEST_SOURCE_PAUSE: x.pause } : {}) }, (l) => l.startsWith("[sources]"));
+			const c = await run("server/source-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", FORUM_REPOS: x.repos ?? "", FORUM_GIT_HOSTS: "", FORUM_GIT_CACHE: "", FORUM_GIT_MAX_MB: "", FORUM_GIT_TIMEOUT_S: "", FORUM_GITHUB_CLIENT_ID: "", FORUM_GITHUB_CLIENT_SECRET: "", FORUM_GITHUB_APP_SLUG: "", FORUM_GITHUB_DIR: "", ...(x.env ?? {}), ...(x.leaseMs ? { FORUM_SOURCE_LEASE_MS: String(x.leaseMs) } : {}), ...(x.pause ? { FORUM_TEST: "1", FORUM_TEST_SOURCE_PAUSE: x.pause } : {}) }, (l) => l.startsWith("[sources]"));
 			others.push(c);
 			return c;
 		},
@@ -75,9 +84,14 @@ export async function startStack(o: { dbPath?: string; agents?: boolean; model?:
 			others.push(c);
 			return c;
 		},
+		async sandbox(x = {}) {
+			const c = await run("server/sandbox-host.ts", { FORUM_SPACE: spec, FORUM_HOST_NAME: "", ...(x.env ?? {}) }, (l) => l.startsWith("[sandbox]"));
+			others.push(c);
+			return c;
+		},
 		async restartSpace() { await stop(space); space = await startSpace(); },
 		kill: (c, sig) => stop(c, sig),
-		async close() { await Promise.all(others.map((c) => stop(c))); conn.close(); await stop(space); await rm(sock, { force: true }); },
+		async close() { await Promise.all(others.map((c) => stop(c))); conn.close(); await stop(space); await rm(sock, { force: true }); await Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }))); },
 	};
 	if (o.checker !== false && o.model !== false) await stack.checker();
 	if (o.agents !== false) await stack.agents();

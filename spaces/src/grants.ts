@@ -1,7 +1,7 @@
 // Short-lived control-primary grants. Verification never trusts roles, scope or authority from a client presentation.
 import { randomBytes, verify } from "node:crypto";
 import { canonicalJson } from "./canonical.ts";
-import { publicKeyObject, type Signer, type KeyDirectory, type AuthState } from "./auth.ts";
+import { publicKeyObject, signatureOf, type Signer, type KeyDirectory, type AuthState } from "./auth.ts";
 import type { Principal } from "./claims.ts";
 import { DEFAULT_POLICY, type Policy, type IdentityAdapter, type Connection, type Call, type Identity, type DecisionAuthorization } from "./service.ts";
 import * as core from "./core.ts";
@@ -37,7 +37,7 @@ export class GrantAuthority {
 		if(agentId!==undefined && (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(agentId)||!proof||!roles.includes("host")))throw new GrantDenied("only a proven host may grant its own local agent namespace");
 		const now = (this.o.now ?? Date.now)();
 		const grant: Grant = { id: randomBytes(16).toString("hex"), authorityId: this.o.authorityId, issuerHostId: this.o.hostId, principal: agentId===undefined?id.principal:{peerId:id.principal.peerId,agentId}, ...(proof ? { keyId: proof.keyId } : {}), scope, roles, issuedAt: now, expiresAt: now + (this.o.ttlMs ?? 60000), purpose };
-		return { grant, algorithm: this.o.signer.algorithm, signature: Buffer.from(await this.o.signer.sign(bytes(grant))).toString("base64") };
+		return { grant, algorithm: this.o.signer.algorithm, signature: await signatureOf(this.o.signer, bytes(grant)) };
 	}
 }
 
@@ -70,8 +70,7 @@ export class GrantVerifier {
 	}
 }
 // Detached signatures share the same accepted key formats as app proofs.
-/** A signature in the form the envelopes carry. */
-export const signatureOf = async (signer: Signer, message: Uint8Array): Promise<string> => Buffer.from(await signer.sign(message)).toString("base64");
+export { signatureOf };
 /** Whether a signed envelope comes from the pinned issuer and `message` is what it signed. */
 export const signedBy = (t: { issuer?: unknown; algorithm?: unknown; signature?: unknown } | null | undefined, pin: { issuer: string; algorithm: Signer["algorithm"]; publicKey: string }, message: Uint8Array): boolean =>
 	!!t && typeof t === "object" && t.issuer === pin.issuer && t.algorithm === pin.algorithm && typeof t.signature === "string" && verifyDetached(pin.algorithm, pin.publicKey, message, t.signature);

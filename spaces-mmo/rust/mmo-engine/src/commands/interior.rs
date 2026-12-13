@@ -23,6 +23,7 @@ use crate::source::time_now;
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 use crate::typeclasses::draft_of;
 use crate::world::walkable;
+use crate::rules::{beside, free_cell_radius, grid_scale};
 
 pub const INTERIOR: &str = "in-";
 pub fn interior_of(build_id: &str) -> String { format!("{INTERIOR}{build_id}") }
@@ -42,7 +43,7 @@ async fn front_of(space: &Space, w: &Json, b: &Json) -> Result<Option<(f64, f64)
 	let Some(room_e) = space.read_all(&tmpl("Room", obj! { "roomId" => room }), None).await?.into_iter().next() else { return Ok(None) };
 	let ground = rows(j::at(fields(&room_e), "ground"));
 	let blocked = blocked_in(space, room).await?;
-	let exits: HashSet<String> = space.read_all(&tmpl("Exit", obj! { "location" => room }), None).await?.iter().map(|e| cell_key(j::n(fields(e), "x"), j::n(fields(e), "y"))).collect();
+	let exits: HashSet<String> = space.read_all(&tmpl("Exit", obj! { "location" => room }), None).await?.iter().flat_map(|e| crate::grid::Area::of(fields(e)).cells()).map(|(x, y)| cell_key(x, y)).collect();
 	let r = Rect::of(b);
 	let mid = r.x + (r.w / 2.0).floor();
 	let mut rim = vec![(mid, r.y + r.h)];
@@ -53,7 +54,7 @@ async fn front_of(space: &Space, w: &Json, b: &Json) -> Result<Option<(f64, f64)
 	let mut x = r.x - 1.0;
 	while x <= r.x + r.w { rim.push((x, r.y - 1.0)); x += 1.0; }
 	if let Some(p) = rim.into_iter().find(|p| walkable(w, &ground, p.0, p.1) && !blocked.contains(&cell_key(p.0, p.1)) && !exits.contains(&cell_key(p.0, p.1))) { return Ok(Some(p)); }
-	Ok(free_cell_near(w, &ground, (mid, r.y + r.h), &|k| blocked.contains(k) || exits.contains(k), 8))
+	Ok(free_cell_near(w, &ground, (mid, r.y + r.h), &|k| blocked.contains(k) || exits.contains(k), free_cell_radius() as usize))
 }
 
 /// "Drinnen in der Hütte", "Drinnen im Backhaus": by the plan's dative ("einer Hütte", "einem Backhaus").
@@ -85,6 +86,7 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 		"ground" => j::at(def, "ground").clone(), "spawn" => j::at(def, "spawn").clone(), "building" => building
 	};
 	space.write(&draft_of("Room", j::at(w, "typeclasses"), room.clone())?, Some(txn), FOREVER).await?;
+	crate::room_lock::write_room_lock(space, Some(txn), &room_id).await?;
 	let outside = j::by(j::a(w, "rooms"), "roomId", j::s(b, "room")).map_or_else(|| "draußen".to_owned(), |r| txt(j::at(r, "name")));
 	let door = j::at(def, "door");
 	let mut exit = obj! {
@@ -93,6 +95,8 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 		"arrive" => obj! { "x" => front.0, "y" => front.1 }, "locks" => ""
 	};
 	if revision > 0 { j::set(&mut exit, "arriveGrowthRevision", revision as f64); }
+	// at a finer grid the door is an area like every exit (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 2.2)
+	if grid_scale() > 1.0 { j::set(&mut exit, "w", grid_scale()); j::set(&mut exit, "h", grid_scale()); }
 	space.write(&draft_of("Exit", j::at(w, "typeclasses"), exit)?, Some(txn), FOREVER).await?;
 	for f in j::a(def, "furniture") {
 		let kind = txt(j::at(f, "kind"));
@@ -103,9 +107,9 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 		};
 		if let Some(u) = j::opt(f, "use").filter(|u| j::truthy(u)) { j::set(&mut s, "use", u.clone()); }
 		j::set(&mut s, "desc", j::at(f, "desc").clone());
-		let sid = j::at(&s, "sceneryId").clone();
+		let print = crate::occupancy::footprint(&room_id, &crate::fire::key_text(j::at(&s, "sceneryId")), &s);
 		space.write(&tmpl("Scenery", s), Some(txn), FOREVER).await?;
-		space.write_unique(&tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "of" => sid }), Some(txn), FOREVER, &["room", "x", "y"]).await?;
+		crate::occupancy::write_footprint(space, txn, print, false).await?;
 	}
 	// a greenhouse's beds: the owner's, no light taken, kept while the building stands (garden.rs goes by `of`)
 	let beds = j::a(def, "beds");
@@ -120,16 +124,7 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 			j::set(&mut bed, k, v);
 		}
 		space.write(&tmpl("Bed", bed), Some(txn), FOREVER).await?;
-		let (x0, y0, bw, bh) = (j::n(d, "x"), j::n(d, "y"), j::n(d, "w"), j::n(d, "h"));
-		let mut y = y0;
-		while y < y0 + bh {
-			let mut x = x0;
-			while x < x0 + bw {
-				space.write_unique(&tmpl("Plot", obj! { "room" => room_id.as_str(), "x" => x, "y" => y, "of" => bed_id.as_str() }), Some(txn), FOREVER, &["room", "x", "y"]).await?;
-				x += 1.0;
-			}
-			y += 1.0;
-		}
+		crate::occupancy::write_footprint(space, txn, crate::occupancy::footprint(&room_id, &bed_id, d), false).await?;
 	}
 	Ok(Some(room))
 }
@@ -141,8 +136,10 @@ fn again(t: &Json, f: Json) -> Json {
 
 /// `dropInterior`: the inside of a building that is gone, taken; whoever is in it stands in front of where it stood
 /// (`at`), what lies on its floor goes to the owner's estate.
-pub async fn drop_interior(space: &Space, txn: &str, w: &Json, room_id: &str, at: Option<&Json>) -> Result<()> {
+pub async fn drop_interior(space: &Space, txn: &str, w: &Json, room_id: &str, at: Option<&Json>) -> Result<bool> {
 	let build_id = build_id_of(room_id).unwrap_or("").to_owned();
+	// its lock first (room_lock.rs: the lock before what stands on the room), gone with the room; still held: the next sweep
+	if !crate::room_lock::drop_room_lock(space, txn, room_id).await? { return Ok(false); }
 	let front = match at { Some(a) => front_of(space, w, a).await?, None => None };
 	let to = match (at, front) {
 		(Some(a), Some(f)) => (txt(j::at(a, "room")), f.0, f.1),
@@ -181,12 +178,12 @@ pub async fn drop_interior(space: &Space, txn: &str, w: &Json, room_id: &str, at
 		}
 		_ => { for it in &floor { space.take_if_exists(&obj! { "id" => j::at(it, "id").clone() }, NO_WAIT, Some(txn)).await?; } }
 	}
-	for ty in ["Scenery", "Bed", "Plot", "Spot"] {
+	for ty in ["Scenery", "Bed", "Footprint", "Spot"] {
 		for e in space.read_all(&tmpl(ty, obj! { "room" => room_id }), Some(txn)).await? { space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, Some(txn)).await?; }
 	}
 	space.take_if_exists(&tmpl("Exit", obj! { "exitId" => exit_id_of(&build_id) }), NO_WAIT, Some(txn)).await?;
 	space.take_if_exists(&tmpl("Room", obj! { "roomId" => room_id }), NO_WAIT, Some(txn)).await?;
-	Ok(())
+	Ok(true)
 }
 
 /// `interiorSweep`: a building of a plan with an inside gets its room, an inside whose building is gone goes.
@@ -216,7 +213,7 @@ pub async fn interior_sweep(space: &Space, w: &Json) -> Result<()> {
 		// line here without such a line before it is a building that went unaccounted for
 		if b.is_none() && ruin.is_none() { eprintln!("[world] inside {room_id} taken: its building is gone without a ruin ({})", j::opt(r, "building").map_or_else(|| "null".to_owned(), |x| x.to_json_text())); }
 		let at: Option<Json> = b.cloned().or(ruin).or_else(|| j::opt(r, "building").cloned());
-		super::build::in_txn(space, |txn| { let at = at.as_ref(); async move { drop_interior(space, &txn, w, room_id, at).await?; Ok(true) } }).await?;
+		super::build::in_txn(space, |txn| { let at = at.as_ref(); async move { drop_interior(space, &txn, w, room_id, at).await } }).await?;
 	}
 	Ok(())
 }
@@ -230,12 +227,12 @@ pub fn may_enter(c: &Ctx, b: &Json) -> bool { is_owner(c, b) || j::a(b, "guests"
 pub async fn near_buildings(c: &Ctx, use_: Option<&str>) -> Result<Vec<Json>> {
 	let me = xy(&c.actor);
 	let Some(inside) = build_id_of(c.room()) else {
-		return Ok(c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(me, Rect::of(b)) <= 1.0 && at_cell(c, b)).collect());
+		return Ok(c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(me, Rect::of(b)) <= beside() && at_cell(c, b)).collect());
 	};
 	let Some(b) = c.space.read_all(&tmpl("Building", obj! { "buildId" => inside }), None).await?.into_iter().next() else { return Ok(vec![]) };
 	if let Some(u) = use_ {
 		let pieces = c.space.read_all(&tmpl("Scenery", obj! { "room" => c.room() }), None).await?;
-		if !pieces.iter().map(fields).filter(|s| j::s(s, "use") == u).any(|s| dist_to(me, Rect::of(s)) <= 1.0) { return Ok(vec![]); }
+		if !pieces.iter().map(fields).filter(|s| j::s(s, "use") == u).any(|s| dist_to(me, Rect::of(s)) <= beside()) { return Ok(vec![]); }
 	}
 	Ok(vec![fields(&b).clone()])
 }
@@ -259,7 +256,7 @@ async fn enterable(c: &Ctx, arg: &str) -> Result<Json> {
 	let n = no_article(js::trim(arg)).to_lowercase();
 	let me = xy(&c.actor);
 	let near: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone())
-		.filter(|b| dist_to(me, Rect::of(b)) <= 1.0 && at_cell(c, b) && match at { Some(p) => dist_to(p, Rect::of(b)) == 0.0, None => n.is_empty() || plan_of(c.w(), &n).is_some_and(|p| j::at(p, "key") == j::at(b, "plan")) || txt(j::at(b, "name")).to_lowercase() == n }).collect();
+		.filter(|b| dist_to(me, Rect::of(b)) <= beside() && at_cell(c, b) && match at { Some(p) => dist_to(p, Rect::of(b)) == 0.0, None => n.is_empty() || plan_of(c.w(), &n).is_some_and(|p| j::at(p, "key") == j::at(b, "plan")) || txt(j::at(b, "name")).to_lowercase() == n }).collect();
 	let houses: Vec<&Json> = near.iter().filter(|b| interior_def(c.w(), j::s(b, "plan")).is_some()).collect();
 	if houses.is_empty() {
 		return match near.first() {
@@ -296,7 +293,7 @@ async fn own_house(c: &Ctx) -> Result<Json> {
 	let me = xy(&c.actor);
 	let all: Vec<Json> = match build_id_of(c.room()) {
 		Some(inside) => c.space.read_all(&tmpl("Building", obj! { "buildId" => inside }), None).await?.iter().map(|e| fields(e).clone()).collect(),
-		None => c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(me, Rect::of(b)) <= 1.0 && at_cell(c, b)).collect(),
+		None => c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(me, Rect::of(b)) <= beside() && at_cell(c, b)).collect(),
 	};
 	let house = |x: &Json| interior_def(c.w(), j::s(x, "plan")).is_some();
 	let Some(b) = all.iter().find(|x| house(x) && is_owner(c, x)) else {
