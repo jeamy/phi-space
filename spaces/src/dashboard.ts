@@ -184,6 +184,8 @@ export type DashboardOptions = {
 	appPollMs?: number;
 	/** The week of per-minute statistics goes to this file too (one JSON line per minute and app); without it, memory only. */
 	historyFile?: string | null;
+	/** Page views to an Umami instance: its address (script.js below it) and the website id; without it, no tracking. */
+	umami?: { url: string; websiteId: string } | null;
 };
 
 export type Dashboard = {
@@ -202,16 +204,27 @@ async function spaceDigest(host: SpaceHost, ctx: Context, now: () => number): Pr
 	}));
 }
 
-const send = (res: ServerResponse, status: number, body: unknown, type = "application/json; charset=utf-8"): void => {
+const STRICT_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'";
+
+const send = (res: ServerResponse, status: number, body: unknown, type = "application/json; charset=utf-8", csp = STRICT_CSP): void => {
 	const text = typeof body === "string" ? body : JSON.stringify(body);
 	// no-cache: a proxy in front (Cloudflare on spaces-stats) would otherwise keep the page's scripts for hours after a deploy
-	res.writeHead(status, { "content-type": type, "cache-control": "no-cache", "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'" });
+	res.writeHead(status, { "content-type": type, "cache-control": "no-cache", "content-security-policy": csp });
 	res.end(text);
 };
 
 /** Read-only HTTP+SSE view of one host. Everything here is a projection of listSpaces/snapshotSpace/core.stats/Meter. */
 export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 	const ctx = o.ctx;
+	// Umami: the pages load its script and send to the same origin, so only that origin is added to the page's CSP
+	const umami = o.umami ? (() => {
+		const origin = new URL(o.umami.url).origin;
+		const esc = (v: string) => v.replace(/[^\w.:/-]/g, "");
+		return {
+			tag: `<script defer src="${esc(origin)}/script.js" data-website-id="${esc(o.umami.websiteId)}"></script>`,
+			csp: `${STRICT_CSP}; script-src 'self' ${origin}; connect-src 'self' ${origin}`,
+		};
+	})() : null;
 	const now = o.now ?? Date.now;
 	const meter = o.meter ?? processMeter;
 	const bind = o.bind ?? "127.0.0.1";
@@ -423,7 +436,11 @@ export async function startDashboard(o: DashboardOptions): Promise<Dashboard> {
 			const name = path === "/" ? "index.html" : path.slice(1);
 			const file = resolve(publicDir, name);
 			if (!file.startsWith(publicDir + sep) || !MIME[extname(file)]) return send(res, 403, { error: "refused" });
-			try { return send(res, 200, versioned(await readFile(file, "utf-8"), extname(file)), MIME[extname(file)]); }
+			try {
+				const text = versioned(await readFile(file, "utf-8"), extname(file));
+				if (umami && extname(file) === ".html") return send(res, 200, text.replace("</head>", `${umami.tag}</head>`), MIME[".html"], umami.csp);
+				return send(res, 200, text, MIME[extname(file)]);
+			}
 			catch { return send(res, 404, { error: "not found" }); }
 		}
 		if (path === "/api/spaces") return send(res, 200, { now: now(), spaces: await spaceDigest(o.host, ctx, now) });
@@ -548,7 +565,8 @@ const usage = `phi-spaces dashboard (read-only Phase 1)
 
 Environment (also read from the repository's .env; set values win): DASHBOARD_APPS (as --app, comma separated),
 DASHBOARD_APPS_FILE (the configured apps with their labels; default: the repository's dashboard.apps.json, none when
-it is missing), DASHBOARD_PORT, DASHBOARD_BIND, DASHBOARD_DIR, DASHBOARD_SQLITE (defaults of the flags above).`;
+it is missing), DASHBOARD_PORT, DASHBOARD_BIND, DASHBOARD_DIR, DASHBOARD_SQLITE (defaults of the flags above);
+DASHBOARD_UMAMI_URL and DASHBOARD_UMAMI_WEBSITE_ID: page views to that Umami instance (both needed, default: none).`;
 
 /** Reads the repository's .env like the projects' server/env.ts: values already in the environment win. */
 function loadDotEnv(file: string): void {
@@ -597,6 +615,7 @@ async function main(argv: string[]): Promise<void> {
 		host: harness, ctx,
 		bind: a.get("--bind") ?? (env.DASHBOARD_BIND || "127.0.0.1"),
 		port: Number.parseInt(a.get("--port") ?? env.DASHBOARD_PORT ?? "8787", 10) || 8787,
+		umami: env.DASHBOARD_UMAMI_URL && env.DASHBOARD_UMAMI_WEBSITE_ID ? { url: env.DASHBOARD_UMAMI_URL, websiteId: env.DASHBOARD_UMAMI_WEBSITE_ID } : null,
 		serve: a.has("no-socket") ? null : { socket: a.get("--socket") ?? `${store.replace(/\/+$/, "")}/space.sock` },
 		historyFile: join(store, "history.jsonl"),
 		apps: a.has("no-apps") ? [] : appArgs.length > 0 ? appArgs : env.DASHBOARD_APPS ? parseApps(env.DASHBOARD_APPS, configured) : configured,

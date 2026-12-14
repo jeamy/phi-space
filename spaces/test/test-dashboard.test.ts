@@ -58,6 +58,29 @@ test("dashboard: spaces, detail, entries and metrics over HTTP; GET only", async
 	}
 });
 
+test("dashboard: with umami the page loads its script and its CSP allows that origin only; without it the strict CSP", async () => {
+	const h = await memory();
+	const plain = await startDashboard({ host: h, ctx, port: 0, serve: null });
+	try {
+		const r = await fetch(`${plain.url}/`);
+		assert.equal(r.headers.get("content-security-policy"), "default-src 'self'; style-src 'self' 'unsafe-inline'");
+		assert.ok(!(await r.text()).includes("data-website-id"));
+	} finally {
+		await plain.close();
+	}
+	const dash = await startDashboard({ host: h, ctx, port: 0, serve: null, umami: { url: "https://stats.example.org/", websiteId: "0000-aaaa" } });
+	try {
+		const r = await fetch(`${dash.url}/`);
+		const csp = r.headers.get("content-security-policy") ?? "";
+		assert.match(csp, /script-src 'self' https:\/\/stats\.example\.org; connect-src 'self' https:\/\/stats\.example\.org$/);
+		assert.match(await r.text(), /<script defer src="https:\/\/stats\.example\.org\/script\.js" data-website-id="0000-aaaa"><\/script><\/head>/);
+		assert.equal((await fetch(`${dash.url}/api/spaces`)).headers.get("content-security-policy"), "default-src 'self'; style-src 'self' 'unsafe-inline'");
+	} finally {
+		await dash.close();
+		await h.close(ctx);
+	}
+});
+
 test("dashboard: SSE says hello, then pushes space and metrics events after a commit", async () => {
 	const h = await memory();
 	const meter = new Meter();

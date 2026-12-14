@@ -32,7 +32,8 @@ The script is configured through environment variables or the `DASHBOARD_*` line
 (app sources, see below), `DASHBOARD_APPS_FILE` (the configured apps, default `dashboard.apps.json` in the repository
 root), `DASHBOARD_DIR` (directory with `store.sqlite`, default
 `~/.local/share/phi-spaces/dashboard-store`), `DASHBOARD_SQLITE` (store file instead), `DASHBOARD_PORT`
-(default 8787), `DASHBOARD_BIND` (default 127.0.0.1). Further flags after the command are passed through to
+(default 8787), `DASHBOARD_BIND` (default 127.0.0.1), `DASHBOARD_UMAMI_URL` and `DASHBOARD_UMAMI_WEBSITE_ID` (page views to that
+Umami instance: the page loads its `script.js`, and its CSP allows that origin for scripts and sending; default none). Further flags after the command are passed through to
 `src/dashboard.ts`, e.g. `bash spaces/scripts/dashboard.sh start --no-socket`. PID and log file
 lie under `$XDG_RUNTIME_DIR/phi-spaces-dashboard-<uid>/` (fallback `/tmp`); a second `start` reports
 the running process instead of opening a second one.
