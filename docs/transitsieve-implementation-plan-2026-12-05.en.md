@@ -651,6 +651,31 @@ transitsieve db6f77a):
     question before arms A and B.
   - An operator's page of the open splits (`transitsieve report`) shows each signal's plot sheet. It goes to no one
     else, never shows the sealed or reserve split, and writes nothing to the records.
+- **The code review before freeze** ran in three FORUM rooms. Their records are in transitsieve's `reviews/`:
+  - the first, at b29a150, ended with REQUIRED CHANGES, 12 items;
+  - the second, at 53d0bbd, ended with REQUIRED CHANGES: a CUDA log from a clean tree and two hash comparisons;
+  - the third, at f81893d, ended with ASSENT (table A, version 33, 2 of 3 models).
+
+  The guard of `evaluate --open` was tightened on the way. The assent's commit must be the running build, the
+  preregistration fixes the evaluator digest `3b2e054370fe`, and each closed split is opened once (`SealedOpening`).
+- **The sealed split, measured once** (2026-12-15, at f81893d; 746 curves and 150 controls; kepler-5, evaluator
+  3b2e054370fe; preregistration `preregistrations/phase1/2026-12-14.md`; transitsieve
+  `results/phase1-sealed-kepler-5.md`):
+
+  | Measure | Result | Clopper-Pearson |
+  |---|---|---|
+  | **INJ1 strict (primary)** | **152/169, 89.9 %** | **84.4–94.0 %** |
+  | INJ2 strict | 34/39, 87.2 % | 72.6–95.7 % |
+  | INJ3 strict | 42/81, 51.9 % (35 aliases) | 40.5–63.1 % |
+  | Catalogue trains strict | 80/86 (1 alias) | |
+  | DR25's pipeline, the same INJ1 trains | 153/169, 90.5 % | 85.1–94.5 % |
+  | Controls with a signal | 71/150 (149 signals) | |
+
+  - **The Phase 1 exit target (at least 80 %) is met.** The lower Clopper-Pearson bound is above 80 % too.
+  - INJ1's losses: 3 in preprocessing, 13 in the search, 1 alias.
+  - Derived again from the stored `EvaluationRow`s without matching, the counts and intervals are the same. The
+    signal totals cannot be derived this way, because the per-curve rows are not stored.
+  - The false-alarm rate (47 % of the controls carry a signal) stays the open question before arms A and B.
 
 ### T7. Arm A and arm B (`arms/`)
 
