@@ -43,7 +43,7 @@
     "docker:big:logs": "docker compose $([ -f .env ] && echo --env-file .env) -f docker/docker-compose.yml -f docker/docker-compose.big.yml --profile big logs -f"
   },
   "dependencies": {
-    "@earendil-works/pi-codemode": "1.6.1",
+    "@earendil-works/pi-codemode": "1.10.0",
     "next": "16.4.6",
     "pdfjs-dist": "6.5.438",
     "phi-spaces": "file:../spaces",
