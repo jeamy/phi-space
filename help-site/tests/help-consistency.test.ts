@@ -180,7 +180,7 @@ test("help live sync: actual PhiSpaces puts/deletes converge without mutating th
 test("the files an introduction's example names are in public/", async () => {
 	const source = await readFile(new URL("../client/components/AppIntro.tsx", import.meta.url), "utf8");
 	const files = [...source.matchAll(/"(\/media\/[^"]+)"/g)].map((m) => m[1]!);
-	assert.equal(files.length, 10);
+	assert.equal(files.length, 15);
 	for (const f of files) assert.ok((await readFile(new URL(`../public${f}`, import.meta.url))).length > 0, f);
 });
 

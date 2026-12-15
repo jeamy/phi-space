@@ -69,6 +69,19 @@ const INTROS: Record<IntroApp, Intro> = {
 			replay: "/media/forum/kepler-5-followup-replay.html",
 			replayLabel: { de: "Replay der Nachprüfung öffnen (5 Minuten)", en: "Open the follow-up replay (5 minutes)" },
 			note: { de: "Ebenso nachgestellt, aus dem Protokoll des zweiten Raums vom 14.12.2026.", en: "Re-enacted in the same way, from the record of the second room of 2026-12-14." },
+		}, {
+			title: { de: "Dritter Teil: die Freigabe", en: "Part three: the release" },
+			text: [
+				{ de: "Einen Tag später liegt der saubere Testlauf vor. Zu entscheiden sind nur noch die drei offenen Punkte der zweiten Prüfung. Sind sie erledigt, lautet das Urteil ASSENT.", en: "A day later, the clean test run is there. Only the three open items of the second review are left to decide. If they are resolved, the verdict is ASSENT." },
+				{ de: "Alle drei Punkte gelten am Ende als erledigt. Gestritten wird über eine Lücke im Nachweis: Passende Hashes beweisen nicht, dass seit dem Testlauf nur Prüfunterlagen dazukamen. Ein Modell dreht das Verdikt deshalb zwischendurch auf REQUIRED CHANGES. In der Schlussrunde nimmt der Tisch ASSENT mit 2 zu 1 Stimmen an, der Einspruch bleibt im Protokoll. Danach bestätigt ein Git-Vergleich, dass sich nur Prüfunterlagen geändert haben, und die Testdaten werden ein einziges Mal geöffnet.", en: "In the end, all three items count as resolved. The dispute is about a gap in the evidence: matching hashes do not prove that only review files were added since the test run. Because of it, one model turns the verdict to REQUIRED CHANGES along the way. In the final round the table accepts ASSENT by 2 votes to 1, and the objections stay in the record. Afterwards a git comparison confirms that only review files changed, and the test data are opened exactly once." },
+			],
+			video: "/media/forum/kepler-5-followup-2.mp4",
+			poster: "/media/forum/kepler-5-followup-2.jpg",
+			tall: { video: "/media/forum/kepler-5-followup-2-tall.mp4", poster: "/media/forum/kepler-5-followup-2-tall.jpg" },
+			videoLabel: { de: "Video: die dritte Prüfung von kepler-5 in zwei Minuten, englisch, ohne Ton", en: "Video: the third review of kepler-5 in two minutes, without sound" },
+			replay: "/media/forum/kepler-5-followup-2-replay.html",
+			replayLabel: { de: "Replay der dritten Prüfung öffnen (5 Minuten)", en: "Open the replay of the third review (5 minutes)" },
+			note: { de: "Ebenso nachgestellt, aus dem Protokoll des dritten Raums vom 15.12.2026.", en: "Re-enacted in the same way, from the record of the third room of 2026-12-15." },
 		}],
 	},
 	swarm: {
