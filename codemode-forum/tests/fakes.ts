@@ -112,7 +112,27 @@ const TALK: Record<string, string[]> = {
 	"fake/gamma": ["question to person: May the save format change?"],
 };
 
+/** transitsieve's batch (its implementation plan, T8; tests/transit-harness.ts): the band's IDs as the brief lists them,
+ *  the section "Ranking" with the fenced transit-ranking block in the reverse of that order, every other section
+ *  without a measurement; every section carries the words the approving ballots quote. */
+const BAND_IDS = /^The signals of the band, in the first screen's order: (.+)\.$/m;
+const transitDraft = (c: TextCall) => {
+	const section = sectionOf(c), ids = BAND_IDS.exec(c.user)?.[1]?.split(", ") ?? [];
+	const first = Number(/ranks (\d+) to \d+/.exec(c.user)?.[1] ?? 11);
+	const block = ["```transit-ranking", ...[...ids].reverse().map((id, i) => `${first + i} ${id}`), "```"].join("\n");
+	const words = `The ${section.toLowerCase()} of the plan, written by ${c.model}.`;
+	return { text: section === "Ranking" ? `${block}\n\n${words}` : words, model: c.model, usage: use(1000, 0.1) };
+};
+/** An approving ballot on a document: the prompt asks for "words of the document" there, which `review` does not count. */
+const transitBallot = (c: TextCall) => {
+	const n = (c.user.match(/^\d+ met: "<words of the document>"/gm) ?? []).length, own = ownIn(c);
+	return { text: ["BALLOT: APPROVE", "CRITERIA", ...Array.from({ length: n }, (_, i) => `${i + 1} met: "${QUOTE}"`), ...(own.length ? ["CONFIRM", ...own.map((id) => `#${id} resolved`)] : [])].join("\n"), model: c.model, usage: use(600, 0.06) };
+};
 const scenarios: Record<string, (session: string, space: SpaceLike, log: Log) => Team> = {
+	transit: (_s, _space, log) => ({ text: async (c, call) => {
+		await log({ model: c.model, kind: call.kind, callId: call.callId });
+		return call.kind === "draft" || call.kind === "revise" ? transitDraft(c) : call.kind === "review" ? transitBallot(c) : answer(c, call);
+	} }),
 	// every model answers the roll call (100 tokens and a cent each); the writer's outline has three sections (400
 	// tokens), and each of its drafts costs 1000
 	roll: (_s, _space, log) => ({ text: async (c, call) => { await log({ model: c.model, kind: call.kind, prompt: c.user, ...(call.sectionId ? { sectionId: call.sectionId } : {}) }); return answer(c, call); } }),
