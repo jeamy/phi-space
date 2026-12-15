@@ -1576,6 +1576,12 @@ a.secondary-action, a.primary-action { text-decoration: none; }
 .app-intro__example h2 { color: var(--text-strong); font-size: 20px; margin: 0 0 10px; }
 .app-intro__example p { color: var(--text); font-size: 14.5px; line-height: 1.6; max-width: 760px; margin: 0 0 12px; }
 .app-intro__example video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 18px 0 12px; border: 1px solid var(--line); background: var(--surface); }
+.app-intro__example video.is-tall { aspect-ratio: 4 / 5; max-width: 540px; }
+.app-intro__format { display: inline-flex; gap: 4px; margin: 0 0 12px; padding: 3px; border: 1px solid var(--line); background: var(--surface); }
+.app-intro__format button { min-height: 36px; padding: 0 14px; border: 0; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.app-intro__format button:hover { color: var(--text-strong); }
+.app-intro__format button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text-strong); }
+.app-intro__format button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .app-intro__example .app-intro__note { color: var(--muted); font-size: 12.5px; }
 .app-intro__example .secondary-action { display: inline-flex; text-decoration: none; }
 .app-intro__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 26px; }

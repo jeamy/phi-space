@@ -1,6 +1,7 @@
 "use client";
 // A short introduction before each app: what it is, how it uses phi-spaces, where its spaces live; the link below.
 
+import { useState } from "react";
 import type { IntroApp } from "../lib/help-navigation.ts";
 
 type Text = { de: string; en: string };
@@ -15,7 +16,7 @@ type Intro = {
 	/** A corpus article with the detailed description, linked beside the app. */
 	article?: string;
 	/** Recorded examples above the description: what was decided, a video and an interactive replay (files in public/). */
-	examples?: Array<{ title: Text; text: Text[]; video: string; poster: string; videoLabel: Text; replay: string; replayLabel: Text; note: Text }>;
+	examples?: Array<{ title: Text; text: Text[]; video: string; poster: string; tall: { video: string; poster: string }; videoLabel: Text; replay: string; replayLabel: Text; note: Text }>;
 };
 
 const INTROS: Record<IntroApp, Intro> = {
@@ -50,6 +51,7 @@ const INTROS: Record<IntroApp, Intro> = {
 			],
 			video: "/media/forum/kepler-5-review.mp4",
 			poster: "/media/forum/kepler-5-review.jpg",
+			tall: { video: "/media/forum/kepler-5-review-tall.mp4", poster: "/media/forum/kepler-5-review-tall.jpg" },
 			videoLabel: { de: "Video: die Prüfung von kepler-5 in zwei Minuten, englisch, ohne Ton", en: "Video: the review of kepler-5 in two minutes, without sound" },
 			replay: "/media/forum/kepler-5-replay.html",
 			replayLabel: { de: "Interaktives Replay öffnen (5 Minuten)", en: "Open the interactive replay (5 minutes)" },
@@ -62,6 +64,7 @@ const INTROS: Record<IntroApp, Intro> = {
 			],
 			video: "/media/forum/kepler-5-followup.mp4",
 			poster: "/media/forum/kepler-5-followup.jpg",
+			tall: { video: "/media/forum/kepler-5-followup-tall.mp4", poster: "/media/forum/kepler-5-followup-tall.jpg" },
 			videoLabel: { de: "Video: die Nachprüfung von kepler-5 in zwei Minuten, englisch, ohne Ton", en: "Video: the follow-up review of kepler-5 in two minutes, without sound" },
 			replay: "/media/forum/kepler-5-followup-replay.html",
 			replayLabel: { de: "Replay der Nachprüfung öffnen (5 Minuten)", en: "Open the follow-up replay (5 minutes)" },
@@ -203,6 +206,22 @@ export function introTitle(app: IntroApp, locale: "de" | "en"): string {
 	return `${INTROS[app].icon} ${INTROS[app].title[locale]}`;
 }
 
+/** An example's video, wide or upright (4:5, for a phone); the one not chosen is never loaded. */
+function ExampleVideo({ ex, locale }: { ex: NonNullable<Intro["examples"]>[number]; locale: "de" | "en" }) {
+	const [tall, setTall] = useState(false);
+	const v = tall ? ex.tall : ex;
+	const choice = (on: boolean, label: string) => <button type="button" aria-pressed={tall === on} onClick={() => setTall(on)}>{label}</button>;
+	return (
+		<>
+			<video key={v.video} className={tall ? "is-tall" : undefined} controls playsInline preload="none" width={tall ? 1080 : 1920} height={tall ? 1350 : 1080} poster={v.poster} src={v.video} aria-label={ex.videoLabel[locale]} />
+			<div className="app-intro__format" role="group" aria-label={locale === "de" ? "Videoformat" : "Video format"}>
+				{choice(false, locale === "de" ? "Querformat" : "Landscape")}
+				{choice(true, locale === "de" ? "Hochformat" : "Portrait")}
+			</div>
+		</>
+	);
+}
+
 /** The introduction page; `target` is where the link below goes (an internal view or an external URL). */
 export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { href: string; external: boolean }; onOpen?: () => void; onArticle?: (id: string) => void }) {
 	const { app, locale, target } = props;
@@ -217,7 +236,7 @@ export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { 
 				<section className="app-intro__example" key={ex.replay}>
 					<h2>{ex.title[locale]}</h2>
 					{ex.text.map((x, i) => <p key={i}>{x[locale]}</p>)}
-					<video controls playsInline preload="none" width={1920} height={1080} poster={ex.poster} src={ex.video} aria-label={ex.videoLabel[locale]} />
+					<ExampleVideo ex={ex} locale={locale} />
 					<p className="app-intro__note">{ex.note[locale]}</p>
 					<a className="secondary-action" href={`${ex.replay}#${locale}`} target="_blank" rel="noopener noreferrer">
 						<span>{ex.replayLabel[locale]} →</span>
