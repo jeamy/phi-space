@@ -25,7 +25,7 @@ Two code bases take part:
 | T3 | Controls and injections | transitsieve | T2 | Inverted and SCR1–3 variants match KSCI-19114-002; local injection fallback works (done 2026-12-06: 80 controls listed, not yet analysed) |
 | T4 | Records | transitsieve | T0 | Append-only JSON Lines store with keys, digests and replay (built 2026-12-06; T2, T3 to write through it) |
 | T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks (done 2026-12-07: kepler-1 107 dossiers, kepler-2 268) |
-| T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed |
+| T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed (done 2026-12-15: met by kepler-5 on the sealed split, opened once at f81893d after three code reviews; INJ1 strict 152/169 = 89.9 %, CP 84.4–94.0 %; transitsieve `results/phase1-sealed-kepler-5.md`) |
 | T7 | Arm A and arm B | transitsieve | T5, T6 | Both arms rank a development batch; arm B's ledger matches the provider |
 | T8 | FORUM and FILES client, orchestrator | transitsieve | F2, F3, T5 | One batch runs end to end against a local FORUM, then a rehearsal on big |
 | T9 | Phase 2 comparison | both | T7, T8 | Eight batches frozen, scored, reported |
