@@ -14,8 +14,8 @@ type Intro = {
 	open: Text;
 	/** A corpus article with the detailed description, linked beside the app. */
 	article?: string;
-	/** A recorded example above the description: what was decided, a video and an interactive replay (files in public/). */
-	example?: { title: Text; text: Text[]; video: string; poster: string; videoLabel: Text; replay: string; replayLabel: Text; note: Text };
+	/** Recorded examples above the description: what was decided, a video and an interactive replay (files in public/). */
+	examples?: Array<{ title: Text; text: Text[]; video: string; poster: string; videoLabel: Text; replay: string; replayLabel: Text; note: Text }>;
 };
 
 const INTROS: Record<IntroApp, Intro> = {
@@ -42,7 +42,7 @@ const INTROS: Record<IntroApp, Intro> = {
 		],
 		open: { de: "FORUM öffnen", en: "Open FORUM" },
 		article: "help.topic.codemode_forum",
-		example: {
+		examples: [{
 			title: { de: "Was hier entschieden wird", en: "What is decided here" },
 			text: [
 				{ de: "Ein echtes Beispiel: transitsieve sucht Exoplaneten in Kepler-Daten. Die Methode kepler-5 soll eingefroren und ihr versiegelter Testdatensatz ein einziges Mal geöffnet werden. Drei Modelle prüfen vorher den Code und müssen sich festlegen: ASSENT (freigeben) oder REQUIRED CHANGES (erst nachbessern).", en: "A real example: transitsieve searches Kepler data for exoplanets. Its method kepler-5 is to be frozen and its sealed test data opened exactly once. Before that, three models review the code and have to commit themselves: ASSENT (release it) or REQUIRED CHANGES (fix it first)." },
@@ -54,7 +54,19 @@ const INTROS: Record<IntroApp, Intro> = {
 			replay: "/media/forum/kepler-5-replay.html",
 			replayLabel: { de: "Interaktives Replay öffnen (5 Minuten)", en: "Open the interactive replay (5 minutes)" },
 			note: { de: "Nachgestellt aus dem Protokoll des Raums vom 14.12.2026: Texte, Stimmen und Uhrzeiten sind original; Mauszeiger, Kamerafahrten, Tempo und Untertitel sind hinzugefügt. Das Video ist englisch und ohne Ton. Im Replay führen die Pfeiltasten durch jeden einzelnen Schritt.", en: "Re-enacted from the room's record of 2026-12-14: texts, votes and times are original; pointer, camera moves, pace and captions were added. The video has no sound. In the replay, the arrow keys lead through every single step." },
-		},
+		}, {
+			title: { de: "Die Nachprüfung: sind die Mängel behoben?", en: "The follow-up: are the defects fixed?" },
+			text: [
+				{ de: "Am selben Abend wird nachgebessert und neu geprüft. Zu entscheiden ist, ob die zwölf Punkte der ersten Prüfung erledigt sind. Nur dann lautet das Urteil ASSENT, und die Testdaten dürfen geöffnet werden.", en: "The same evening the code is fixed and reviewed again. The question is whether the twelve items of the first review are resolved. Only then is the verdict ASSENT, and the test data may be opened." },
+				{ de: "Die Sperre hält jetzt, einen Codefehler weist niemand nach. Trotzdem urteilen beide Tische REQUIRED CHANGES: Der volle Testlauf stammt von einem anderen Commit, und im Verzeichnis lagen nicht eingecheckte Dateien. Im Blindvergleich bevorzugen 2 von 3 Modellen Tisch A. Der Eigentümer nimmt dieses Ergebnis an, die Testdaten bleiben versiegelt.", en: "The guard holds now, and nobody demonstrates a code defect. Both tables still rule REQUIRED CHANGES: the full test run came from a different commit, and its checkout held untracked files. In the blind comparison, 2 of 3 models prefer table A. The owner accepts that result, and the test data stay sealed." },
+			],
+			video: "/media/forum/kepler-5-followup.mp4",
+			poster: "/media/forum/kepler-5-followup.jpg",
+			videoLabel: { de: "Video: die Nachprüfung von kepler-5 in zwei Minuten, englisch, ohne Ton", en: "Video: the follow-up review of kepler-5 in two minutes, without sound" },
+			replay: "/media/forum/kepler-5-followup-replay.html",
+			replayLabel: { de: "Replay der Nachprüfung öffnen (5 Minuten)", en: "Open the follow-up replay (5 minutes)" },
+			note: { de: "Ebenso nachgestellt, aus dem Protokoll des zweiten Raums vom 14.12.2026.", en: "Re-enacted in the same way, from the record of the second room of 2026-12-14." },
+		}],
 	},
 	swarm: {
 		icon: "◉",
@@ -201,17 +213,17 @@ export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { 
 			<p className="app-intro__kicker">{locale === "de" ? "Kurzeinführung" : "Introduction"}</p>
 			<h1>{introTitle(app, locale)}</h1>
 			<p className="app-intro__lead">{t.lead[locale]}</p>
-			{t.example ? (
-				<section className="app-intro__example">
-					<h2>{t.example.title[locale]}</h2>
-					{t.example.text.map((x, i) => <p key={i}>{x[locale]}</p>)}
-					<video controls playsInline preload="none" width={1920} height={1080} poster={t.example.poster} src={t.example.video} aria-label={t.example.videoLabel[locale]} />
-					<p className="app-intro__note">{t.example.note[locale]}</p>
-					<a className="secondary-action" href={`${t.example.replay}#${locale}`} target="_blank" rel="noopener noreferrer">
-						<span>{t.example.replayLabel[locale]} →</span>
+			{t.examples?.map((ex) => (
+				<section className="app-intro__example" key={ex.replay}>
+					<h2>{ex.title[locale]}</h2>
+					{ex.text.map((x, i) => <p key={i}>{x[locale]}</p>)}
+					<video controls playsInline preload="none" width={1920} height={1080} poster={ex.poster} src={ex.video} aria-label={ex.videoLabel[locale]} />
+					<p className="app-intro__note">{ex.note[locale]}</p>
+					<a className="secondary-action" href={`${ex.replay}#${locale}`} target="_blank" rel="noopener noreferrer">
+						<span>{ex.replayLabel[locale]} →</span>
 					</a>
 				</section>
-			) : null}
+			))}
 			<div className="app-intro__grid">
 				<section><h2>{locale === "de" ? "Worum es geht" : "What it is"}</h2>{list(t.what)}</section>
 				<section><h2>{locale === "de" ? "Wie phi-spaces verwendet wird" : "How it uses phi-spaces"}</h2>{list(t.spaces)}</section>
