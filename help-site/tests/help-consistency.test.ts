@@ -177,6 +177,13 @@ test("help live sync: actual PhiSpaces puts/deletes converge without mutating th
 	} finally { await host.close(ctx); }
 });
 
+test("the files an introduction's example names are in public/", async () => {
+	const source = await readFile(new URL("../client/components/AppIntro.tsx", import.meta.url), "utf8");
+	const files = [...source.matchAll(/"(\/media\/[^"]+)"/g)].map((m) => m[1]!);
+	assert.equal(files.length, 3);
+	for (const f of files) assert.ok((await readFile(new URL(`../public${f}`, import.meta.url))).length > 0, f);
+});
+
 test("every app has an introduction before its link: ?view=intro&app=… round-trips, an unknown app falls back home", () => {
 	for (const app of ["forum", "mmo", "files", "swarm", "codemode", "space-chat", "stats"] as const) {
 		const url = helpUrl({ kind: "intro", app }, "de");

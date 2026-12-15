@@ -1572,6 +1572,12 @@ a.secondary-action, a.primary-action { text-decoration: none; }
 .app-intro__kicker { color: var(--accent-readable); font: 650 10px/1 var(--font-geist-mono); letter-spacing: 0.13em; text-transform: uppercase; margin: 0 0 14px; }
 .app-intro h1 { color: var(--text-strong); font-size: clamp(28px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 14px; }
 .app-intro__lead { color: var(--muted); font-size: 16px; line-height: 1.6; max-width: 760px; margin: 0 0 26px; }
+.app-intro__example { margin: 0 0 30px; }
+.app-intro__example h2 { color: var(--text-strong); font-size: 20px; margin: 0 0 10px; }
+.app-intro__example p { color: var(--text); font-size: 14.5px; line-height: 1.6; max-width: 760px; margin: 0 0 12px; }
+.app-intro__example video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 18px 0 12px; border: 1px solid var(--line); background: var(--surface); }
+.app-intro__example .app-intro__note { color: var(--muted); font-size: 12.5px; }
+.app-intro__example .secondary-action { display: inline-flex; text-decoration: none; }
 .app-intro__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 26px; }
 .app-intro__grid section { border: 1px solid var(--line); background: var(--surface); padding: 16px 18px; }
 .app-intro__grid h2 { color: var(--text-strong); font-size: 14px; margin: 0 0 10px; }

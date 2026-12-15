@@ -14,6 +14,8 @@ type Intro = {
 	open: Text;
 	/** A corpus article with the detailed description, linked beside the app. */
 	article?: string;
+	/** A recorded example above the description: what was decided, a video and an interactive replay (files in public/). */
+	example?: { title: Text; text: Text[]; video: string; poster: string; videoLabel: Text; replay: string; replayLabel: Text; note: Text };
 };
 
 const INTROS: Record<IntroApp, Intro> = {
@@ -40,6 +42,19 @@ const INTROS: Record<IntroApp, Intro> = {
 		],
 		open: { de: "FORUM öffnen", en: "Open FORUM" },
 		article: "help.topic.codemode_forum",
+		example: {
+			title: { de: "Was hier entschieden wird", en: "What is decided here" },
+			text: [
+				{ de: "Ein echtes Beispiel: transitsieve sucht Exoplaneten in Kepler-Daten. Die Methode kepler-5 soll eingefroren und ihr versiegelter Testdatensatz ein einziges Mal geöffnet werden. Drei Modelle prüfen vorher den Code und müssen sich festlegen: ASSENT (freigeben) oder REQUIRED CHANGES (erst nachbessern).", en: "A real example: transitsieve searches Kepler data for exoplanets. Its method kepler-5 is to be frozen and its sealed test data opened exactly once. Before that, three models review the code and have to commit themselves: ASSENT (release it) or REQUIRED CHANGES (fix it first)." },
+				{ de: "Zwei Tische kommen zu gegensätzlichen Urteilen. Im Blindvergleich bevorzugen 2 von 3 Modellen das strengere: Die Sperre vergleicht den freigegebenen Commit nicht mit dem laufenden Build und erzwingt keine einmalige Öffnung. Der Eigentümer nimmt REQUIRED CHANGES an, die Testdaten bleiben versiegelt.", en: "Two tables reach opposite verdicts. In the blind comparison, 2 of 3 models prefer the stricter one: the guard does not compare the approved commit with the running build and does not enforce a single opening. The owner accepts REQUIRED CHANGES, and the test data stay sealed." },
+			],
+			video: "/media/forum/kepler-5-review.mp4",
+			poster: "/media/forum/kepler-5-review.jpg",
+			videoLabel: { de: "Video: die Prüfung von kepler-5 in zwei Minuten, englisch, ohne Ton", en: "Video: the review of kepler-5 in two minutes, without sound" },
+			replay: "/media/forum/kepler-5-replay.html",
+			replayLabel: { de: "Interaktives Replay öffnen (5 Minuten)", en: "Open the interactive replay (5 minutes)" },
+			note: { de: "Nachgestellt aus dem Protokoll des Raums vom 14.12.2026: Texte, Stimmen und Uhrzeiten sind original; Mauszeiger, Kamerafahrten, Tempo und Untertitel sind hinzugefügt. Das Video ist englisch und ohne Ton. Im Replay führen die Pfeiltasten durch jeden einzelnen Schritt.", en: "Re-enacted from the room's record of 2026-12-14: texts, votes and times are original; pointer, camera moves, pace and captions were added. The video has no sound. In the replay, the arrow keys lead through every single step." },
+		},
 	},
 	swarm: {
 		icon: "◉",
@@ -186,6 +201,17 @@ export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { 
 			<p className="app-intro__kicker">{locale === "de" ? "Kurzeinführung" : "Introduction"}</p>
 			<h1>{introTitle(app, locale)}</h1>
 			<p className="app-intro__lead">{t.lead[locale]}</p>
+			{t.example ? (
+				<section className="app-intro__example">
+					<h2>{t.example.title[locale]}</h2>
+					{t.example.text.map((x, i) => <p key={i}>{x[locale]}</p>)}
+					<video controls playsInline preload="none" width={1920} height={1080} poster={t.example.poster} src={t.example.video} aria-label={t.example.videoLabel[locale]} />
+					<p className="app-intro__note">{t.example.note[locale]}</p>
+					<a className="secondary-action" href={`${t.example.replay}#${locale}`} target="_blank" rel="noopener noreferrer">
+						<span>{t.example.replayLabel[locale]} →</span>
+					</a>
+				</section>
+			) : null}
 			<div className="app-intro__grid">
 				<section><h2>{locale === "de" ? "Worum es geht" : "What it is"}</h2>{list(t.what)}</section>
 				<section><h2>{locale === "de" ? "Wie phi-spaces verwendet wird" : "How it uses phi-spaces"}</h2>{list(t.spaces)}</section>
