@@ -736,6 +736,24 @@ transitsieve db6f77a):
 - Gaia DR4: the reachability probe, epoch photometry through DataLink, the time scales (BJD_TDB; Gaia in TCB), the
   ephemeris gate at the Gaia epoch, coverage counts.
 - Planned in detail when T9 is done; their milestones follow the pilot plan's exits.
+- Notes for the TESS plan, taken on 2026-12-15 from a public BLS prototype (github.com/akramahmed1/planet-hunter; it
+  has nothing else transitsieve lacks):
+  1. *Smoke systems for the SPOC archive worker*, not a development field and no substitute for the injections:
+     TOI 1338 (the strongest signal is the eclipsing binary at 14.6 d, the circumbinary planet is at about 95 d),
+     TOI 216 (a resonant pair with strong transit-timing variations; the prototype found an unexplained 24.2 d
+     signal there), and TOI 270, TOI 125, TOI 700 as clean recoveries. Their periods are taken from the NASA
+     Exoplanet Archive, not from the prototype's table, which is unverified.
+  2. *ExoMiner++ as a second reference beside DR25* (checked 2026-12-15; the prototype's "about 7,000 in January
+     2026" mixes two papers). ExoMiner++ (Valizadegan et al., AJ 2025, doi:10.3847/1538-3881/ae03a4, arXiv
+     2502.09790) scores SPOC 2-min TCEs of sectors 1-67: 7,330 of 147,568 unlabeled TCEs as planet candidates.
+     Catalogs on Zenodo, CC BY 4.0: v1.0.0 doi:10.5281/zenodo.15466293 (the labeled and unlabeled TCE catalogs as
+     CSV), code github.com/nasa/ExoMiner tag v1.0.0. ExoMiner++ 2.0 (arXiv 2601.14877, January 2026) adds SPOC FFI
+     TCEs (sectors 36-72 and the run 56-69, about 150k unlabeled) and rescores 2-min through sector 94: Zenodo
+     v2.0.0 doi:10.5281/zenodo.17707413, CC BY 4.0, `vetting_catalog_2-min.csv` and `vetting_catalog_FFI.csv`,
+     ensemble models included; code tag v2.0.0-arxiv. What it can and cannot be: a per-TCE score against which the
+     sieve's TESS signals are compared, as DR25's dispositions are for Kepler; not ground truth. Its labels come in
+     part from TOI dispositions and Kepler DR25, so a TOI-based check and an ExoMiner++ check are not independent,
+     and it only covers what SPOC's search found. Pin one version (file and hash) in the TESS preregistration.
 
 ### T11. Bridge to phi-spaces
 
