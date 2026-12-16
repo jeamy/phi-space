@@ -27,7 +27,7 @@ Two code bases take part:
 | T5 | Dossiers and plot sheets | transitsieve | T2, T4 | Every dossier and sheet passes the leakage and size checks (done 2026-12-07: kepler-1 107 dossiers, kepler-2 268) |
 | T6 | Evaluator and Phase 1 exit | transitsieve | T2–T5 | Phase 1 exit of the pilot plan met or reported as missed (done 2026-12-15: met by kepler-5 on the sealed split, opened once at f81893d after three code reviews; INJ1 strict 152/169 = 89.9 %, CP 84.4–94.0 %; transitsieve `results/phase1-sealed-kepler-5.md`) |
 | T7 | Arm A and arm B | transitsieve | T5, T6 | Both arms rank a development batch; arm B's ledger matches the provider |
-| T8 | FORUM and FILES client, orchestrator | transitsieve | F2, F3, T5 | One batch runs end to end against a local FORUM, then a rehearsal on big |
+| T8 | FORUM and FILES client, orchestrator | transitsieve | F2, F3, T5 | One batch runs end to end against a local FORUM, then a rehearsal on big (done 2026-12-16: end to end against a local FORUM and FILES at d09040b with the harness of 6e22b48; the rehearsal on big, batch rehearsal-1 on the kepler-5 development band, one paid round of table B, $2.19: the run ran through, gave no accepted version (v7 rejected 2 to 1 for depths read off the sheets) and fell back to arm A as designed, replay identical; the verifier gap it showed closed at d7fce7a; transitsieve `reviews/2026-12-16-t8-rehearsal-1/record/`; the pilot needs `rounds = 2` at least) |
 | T9 | Phase 2 comparison | both | T7, T8 | Eight batches frozen, scored, reported |
 | T10 | Phase 3 TESS, Phase 4 Gaia | transitsieve | T9 | As in the pilot plan |
 | T11 | Bridge to phi-spaces | both | T4 | The JSON Lines records imported into the learning and evaluator Spaces unchanged |
