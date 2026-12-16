@@ -18,8 +18,18 @@ export async function models(): Promise<string[]> { const own = (process.env.FOR
 /** The fake models that take pictures (FORUM_FAKE_IMAGE_MODELS names others; "none": no model takes them). */
 export async function imageModels(): Promise<string[]> { const own = process.env.FORUM_FAKE_IMAGE_MODELS; return own === "none" ? [] : own ? own.split(",").filter(Boolean) : ["fake/alpha"]; }
 
-/** A client's single call (direct.ts): what it got, so a test can see the prompt and the pictures arrived. */
-const direct = (c: TextCall) => ({ text: JSON.stringify({ system: c.system, prompt: c.user, pictures: (c.images ?? []).map((x) => createHash("sha256").update(Buffer.from(x.data, "base64")).digest("hex")) }), model: c.model, usage: use(3000, 0.004) });
+/** A client's single call (direct.ts): what it got, so a test can see the prompt and the pictures arrived; a ranking
+ *  call of transitsieve's arm B (its group or merge prompt) gets an answer in the JSON it asks for, each signal scored
+ *  by a hash of its name, the two reference cases it names at 95 and 5 (codemode-forum/tests/transit-harness.ts). */
+const direct = (c: TextCall) => {
+	const pids = [...c.user.matchAll(/^Signal ([A-Z]{5}-\d{1,2}):/gm)].map((m) => m[1]!);
+	const refs = /(\S+) is a clear planet transit and (\S+) is a clear false positive/.exec(c.user);
+	const score = (p: string) => (p === refs?.[1] ? 95 : p === refs?.[2] ? 5 : 10 + (parseInt(createHash("sha256").update(p).digest("hex").slice(0, 6), 16) % 80));
+	const ranked = [...pids].sort((a, b) => score(b) - score(a) || a.localeCompare(b));
+	if (pids.length && c.user.includes('{"signals"')) return { text: JSON.stringify({ signals: pids.map((p) => ({ signal: p, score: score(p), rank: ranked.indexOf(p) + 1 })) }), model: c.model, usage: use(3000, 0.004) };
+	if (pids.length && c.user.includes('{"order"')) return { text: JSON.stringify({ order: ranked }), model: c.model, usage: use(3000, 0.004) };
+	return { text: JSON.stringify({ system: c.system, prompt: c.user, pictures: (c.images ?? []).map((x) => createHash("sha256").update(Buffer.from(x.data, "base64")).digest("hex")) }), model: c.model, usage: use(3000, 0.004) };
+};
 /** List prices of fake models, blended dollars per million tokens (FORUM_FAKE_PRICES="fake/alpha=1,…"; none by default). */
 export async function prices(): Promise<Record<string, number>> { return Object.fromEntries((process.env.FORUM_FAKE_PRICES ?? "").split(",").filter(Boolean).map((x) => { const [l, v] = x.split("="); return [l!, Number(v)]; })); }
 /** Fake models whose access stands for a subscription's sign-in (FORUM_FAKE_SUBSCRIPTIONS; none by default). */

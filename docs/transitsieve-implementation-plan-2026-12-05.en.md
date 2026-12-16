@@ -208,8 +208,8 @@ re-run of T8's preparation is harmless. Held by `tests/mcp.test.ts` ("rooms over
 - Repository `transitsieve` beside phi-spaces (GitHub and knot like phi-spaces). MIT licence like forumsky.
 - Python 3.13, managed with `uv`; `pyproject.toml` and `uv.lock` committed. Dependencies (to be confirmed once when the
   repository is created): `numpy`, `scipy`, `astropy`, `astroquery`, `lightkurve`, `wotan`, `matplotlib`, `pillow`,
-  `httpx`, `pytest`. No dependency beyond these without asking. Beside them, arm B's Node bridge `pi-bridge/` with
-  `@earendil-works/pi-ai` pinned (agreed 2026-12-16, T7).
+  `httpx`, `pytest`. No dependency beyond these without asking. (Arm B's Node bridge to pi-ai, agreed on 2026-12-16,
+  was removed the same day: arm B calls its model through FORUM, T7.)
 - The numeric backend is pinned too: `numpy`'s wheel and its OpenBLAS version are recorded by `transitsieve env` into
   every manifest; CI runs on the same image as the pilot host.
 - Layout:
@@ -224,7 +224,7 @@ transitsieve/
     records/      the JSON Lines store, keys, digests, replay
     dossier/      Markdown template, plot sheets, leakage checks
     evaluate/     matching, recovery, intervals, review yield, ledger
-    arms/         arm A (score), arm B (pi-ai bridge client, groups, merge)
+    arms/         arm A (score), arm B (groups, merge, its model through FORUM)
     forum/        MCP client for FORUM and FILES, OAuth, tool calls
     batch/        the orchestrator: journal, steps 1–7 of the pilot plan
     cli.py        `transitsieve <command>`
@@ -681,30 +681,43 @@ transitsieve db6f77a):
 ### T7. Arm A and arm B (`arms/`)
 
 - **Arm A**: rank by SDE, tie-break by combined SNR; deterministic.
-- **Arm B**: the model called through pi-ai, the library FORUM's model process uses (pilot plan, Phase 2; changed
-  2026-12-16 from one `httpx` client per provider, so arm B and arm C reach their models through the same layer):
-  - `pi-bridge/bridge.mjs` (Node, `@earendil-works/pi-ai` 1.10.0 pinned in `pi-bridge/package.json`), one child process
-    per run, answering JSON lines: `describe` (the catalog entry: pictures or not, prices, the picture limit per
-    request, how the credentials reach the provider) and `complete` (text and JPEGs in, text, token counts and pi-ai's
-    cost out); `arms/pi.py` drives it;
+- **Arm B**: the model called through FORUM's model process over MCP (pilot plan, Phase 2; changed 2026-12-16, first
+  from one `httpx` client per provider to a pi-ai bridge in transitsieve, then, since the person must choose the access
+  on a page and not in a terminal, to FORUM), so arm B and arm C reach their models through the same layer and the
+  same access:
+  - FORUM's tools for single calls (codemode-forum, 7214c2d): `forum_model_info` (whether the signed-in person may call
+    the model, pictures or not, the blended list price, whether the access is a subscription's sign-in),
+    `forum_model_call` (one prompt, at most 42 pictures of a task in their order, at most 8,000 answer tokens, the
+    caller's call id: the same id again starts nothing new and is paid once) and `forum_model_result` (the answer,
+    kept three days); FORUM books every call's worst case against the connection's daily cap before it is sent;
+  - `arms/forum_model.py` puts the call's sheets into arm B's task in the room the run file names (content-derived
+    picture IDs, read back, the batch's helper `forum/pictures.py`), marks the place of every picture in the prompt
+    (FORUM sends the text first and the pictures after it) and polls the answer; a refusal before the start books
+    nothing, a call started without an answer is booked at its worst case;
+  - the pool is the batch's dossiers or a seeded sample of at most 198 (`arm-b/<run>/pool`), since a task holds 200
+    pictures and the two anchors take two;
   - groups of 20 candidates plus 2 anchors (22 sheets as single pictures since F2), a calibrated score per candidate,
-    then one merge pass over the top slice;
-  - **the credentials**: transitsieve's own pi-ai credential file `config/pi-credentials.json` (mode 600, never
-    committed), filled by the person with `transitsieve pi-login <provider> [--api-key]`; never the pi CLI's
-    `auth.json`, never FORUM's credential store, no key from the environment; every call carries the tag `arm-b` in
+    then one merge pass over the top slice; every call's id derives from the run, the group and the attempt, so a
+    resume fetches an answer FORUM already holds and books it once;
+  - **the access**: the person signs in to FORUM once (`transitsieve forum sign-in forum`); an administrator's calls
+    take the installation's providers, anyone else's their own key (FORUM's settings, *My model access*).
+    transitsieve holds no provider credential and never reads FORUM's store; every call carries the tag `arm-b` in
     the ledger;
-  - **a subscription's sign-in is allowed** (decided 2026-12-16): `rank-b --estimate` and the run say so before the
-    first call (its calls are not billed per token, the ledger books them at the catalog price, no usage export
-    reconciles them, its rate limits and terms apply), and the run's plan records the kind of access, so a resume on
-    another kind stops.
-- **Ledger**: one record per call: provider, model, tokens in/out/images, the price frozen at the run's first start
-  (pi-ai's catalog entry with its version and date, or a price table the run file names), pi-ai's own cost beside it,
-  the tag, `subscription` where the access is one;
-  a cap checked before each call; reconciliation against the provider's usage export at the end of a phase.
-- **Tests**: the bridge with the real pi-ai, offline (a catalog entry, a call refused without credentials); the
-  group/merge logic with a fake model; the cap stops a run.
+  - **a subscription's sign-in is allowed** (decided 2026-12-16) where an administrator chose one for the
+    installation: FORUM's providers page says at the choice what it means (its calls are not billed per token, the
+    costs shown are list prices no bill shows, its limits and terms apply), `rank-b --estimate` and the run say it
+    again before the first call, and the run's plan records the kind of access, so a resume on another kind stops.
+- **Ledger**: one record per call, keyed by its call id: provider, model, tokens in/out/images as FORUM's model process
+  reports them, the price frozen at the run's first start (a price table the run file names, with source and date,
+  held at that start to FORUM's blended list price of the model), FORUM's own cost beside it, the tag, `subscription`
+  where the access is one; a cap checked before each call, and FORUM's daily cap of the connection beside it in the
+  estimate; reconciliation against the provider's usage export at the end of a phase.
+- **Tests**: the group/merge logic, the sample, the call ids, the resume that books an answer once, the cap with a fake
+  model; the FORUM model against a fake FORUM over MCP (the task, the pictures, the marks of their places, a lost
+  reply to the start); a whole run against a local FORUM with its fake models (`tests/test_batch_live.py`, opt-in,
+  `codemode-forum/tests/transit-harness.ts`).
 - **Done when** both arms rank a development batch and arm B's ledger matches the provider's usage within the
-  variance the pilot plan allows (on a subscription's sign-in, where no usage export exists: the ledger beside pi-ai's
+  variance the pilot plan allows (on a subscription's sign-in, where no usage export exists: the ledger beside FORUM's
   own cost of each call, and the run named slot-accounted).
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
@@ -794,8 +807,10 @@ transitsieve db6f77a):
 | The band's text outgrows what FORUM shows the models | Dossier budget and band checks in T5 (2 kB a dossier, 45 kB the band); a larger band would need `READING.shownBytes` raised for `view` tasks, a FORUM change of its own |
 | Providers refuse large requests | `view` mode caps a work item at 24 cumulative pictures (≈ 13 MB base64 at 400 kB, ≈ 7 MB for the pilot's sheets), added in steps of at most 12; inline tasks stay at 24 |
 | Cloudflare blocks the pipeline's MCP calls | Preflight in T8; if blocked, the pipeline runs on a host whose address the operator allows, or reaches the origin directly |
-| Arm B's key taken over from FORUM mixes the bills | Tagged ledger, reconciliation by the ledger (T7) |
-| Arm B on a subscription's sign-in has no bill to reconcile | Allowed with a notice before the first call; the ledger books catalog prices marked `subscription`, the cost table names the run as slot-accounted (T7) |
+| Arm B and arm C on one access mix the bills | Tagged ledger keyed by FORUM's call ids, reconciliation by the ledger (T7) |
+| Arm B on a subscription's sign-in has no bill to reconcile | Allowed with a notice on FORUM's providers page and before the first call; the ledger books the price table marked `subscription`, the cost table names the run as slot-accounted (T7) |
+| FORUM's daily cap of the connection stops arm B partway | `rank-b --estimate` gives what FORUM books (whole cents a call, at least one); the cap at consent is set above it; a stopped run resumes (T7) |
+| A sample of 198 is a smaller pool than arm A's | The comparison restricts arm A to the same sample (still to be built into the evaluation before T9); the plan record keeps the sample's stream and the dossiers' digest (T7) |
 | F1 is not deployed when F2 is | F1 is committed (47d23e7) and F2 builds on it; both go to big together if F1 has not gone before |
 | Costs | A cap per development run in T7/T8, the pilot cap in T9; nothing paid in T0–T6 |
 
