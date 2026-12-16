@@ -739,6 +739,20 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-16
+
+- **An administrator's runs over MCP:** `forum_run_start` refused every administrator, because it asked for their
+  own model access, which the settings never show them (they see the installation's providers instead). An
+  administrator's run through a connection now takes the installation's models, as a run they start on the page; the
+  connection's daily cap still counts it. Anyone else's run is paid by their own model access as before. The consent
+  page and the Connections in the settings say so.
+- **Consent page of the files (spaces-files):** read on a folder below a workspace's root is given by read on the
+  root, and the files refuse it on its own unless the folder is restricted. The page asked for it anyway when a room
+  was linked to a read folder inside a workspace, so a consent with read on the root ticked was refused, and one
+  without it was granted but gave the room's agent nothing it could see. The page now leaves that read out where the
+  root is ticked (or the agent holds it already), says that it needs the root where it is not ticked, and asks once
+  more before granting folders the agent would not reach. A restricted folder still gets read of its own.
+
 ### 2026-12-06
 
 - **Pictures on request:** a task can give its pictures to the models on request instead of all on every call

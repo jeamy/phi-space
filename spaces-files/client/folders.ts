@@ -10,20 +10,52 @@ export type Call = <T>(op: string, args: Record<string, unknown>) => Promise<Rep
 
 /** `there`; `missing`: the paths to make, in order (or hidden from the person, which reads the same); `noWorkspace`: the
  *  person sees no such workspace; `refused`: what the service says of it (a file, a path that cannot be). */
-export type Look = { is: "there" } | { is: "missing"; paths: string[] } | { is: "noWorkspace" } | { is: "refused"; why: string };
+export type Look = { is: "there"; restricted?: true } | { is: "missing"; paths: string[] } | { is: "noWorkspace" } | { is: "refused"; why: string };
 
 /** Every path from the first level to the folder itself: `a`, `a/b`, `a/b/c`. */
 export const levels = (path: string): string[] => (path ? path.split("/").map((_, i, all) => all.slice(0, i + 1).join("/")) : []);
 
-/** Looks at a folder, from itself up to the first one that is there. Writes nothing. */
+/** Looks at a folder, from itself up to the first one that is there; of one that is there below its workspace's root,
+ *  also whether it is restricted (its parent's listing says so). Writes nothing. */
 export async function lookAt(call: Call, f: { workspace: string; path: string }): Promise<Look> {
 	const all = levels(f.path);
 	for (let n = all.length; n >= 0; n--) {
 		const r = await call("listPage", { workspace: f.workspace, path: n ? all[n - 1] : ".", limit: 1 });
-		if (r.ok) return n === all.length ? { is: "there" } : { is: "missing", paths: all.slice(n) };
+		if (r.ok) return n === all.length ? ((await isRestricted(call, f)) ? { is: "there", restricted: true } : { is: "there" }) : { is: "missing", paths: all.slice(n) };
 		if (r.error.code !== "notFound") return { is: "refused", why: r.error.message };
 	}
 	return { is: "noWorkspace" };
+}
+
+/** Whether a folder below its workspace's root is restricted: its entry in the parent's listing, page by page. */
+async function isRestricted(call: Call, f: { workspace: string; path: string }): Promise<boolean> {
+	if (!f.path) return false;
+	const i = f.path.lastIndexOf("/"), parent = i < 0 ? "." : f.path.slice(0, i), name = f.path.slice(i + 1);
+	let cursor: string | null = null;
+	do {
+		const r: Reply<{ entries: Array<{ name: string; restricted?: true }>; next: string | null }> = await call("listPage", { workspace: f.workspace, path: parent, ...(cursor ? { cursor } : {}), limit: 200 });
+		if (!r.ok) return false;
+		const e = r.value.entries.find((x) => x.name === name);
+		if (e) return !!e.restricted;
+		cursor = r.value.next;
+	} while (cursor);
+	return false;
+}
+
+/** Read on a folder below its workspace's root comes from read on the root (server/policy.ts, checkGrant): it is granted
+ *  on its own only where the folder is restricted. `covered`: ticked read whose root is ticked too or held by the agent,
+ *  left out of the grant; `alone`: ticked read on an unrestricted folder without its root, which cannot be granted. */
+export function readBelowRoot(asks: readonly Ask[], looks: ReadonlyMap<string, Look>, held: ReadonlySet<string>): { covered: Ask[]; alone: Ask[] } {
+	const on = asks.filter((a) => a.on);
+	const below = on.filter((a) => a.relation === "viewer" && a.path && !(looks.get(`${a.workspace}/${a.path}`) as { restricted?: true } | undefined)?.restricted);
+	const rooted = (w: string) => held.has(w) || on.some((b) => b.workspace === w && !b.path);
+	return { covered: below.filter((a) => rooted(a.workspace)), alone: below.filter((a) => !rooted(a.workspace)) };
+}
+
+/** What one consent grants: the ticked folders without the read that read on their root already gives. */
+export function grantsOf(asks: readonly Ask[], looks: ReadonlyMap<string, Look>, held: ReadonlySet<string>): Ask[] {
+	const { covered } = readBelowRoot(asks, looks, held);
+	return asks.filter((a) => a.on && !covered.includes(a));
 }
 
 /** Whether a missing folder can be made here: one the agent is to edit, in a workspace that is no mount. (Read below a

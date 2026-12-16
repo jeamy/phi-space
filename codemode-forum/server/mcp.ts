@@ -45,7 +45,7 @@ const SCOPES = {
 	descriptions: {
 		"forum:read": "Read your rooms: tasks, results, discussions",
 		"forum:write": "Create tasks and answer the tables' questions",
-		"forum:run": "Start and stop runs, paid by your own model access, up to a daily cap you set",
+		"forum:run": "Start and stop runs, paid as on the page (your own model access; an administrator's, the installation's), up to a daily cap you set",
 	},
 };
 export const DEFAULT_CLIENTS = ["https://claude.ai/oauth/mcp-oauth-client-metadata", "https://claude.ai/oauth/claude-code-client-metadata"];
@@ -256,7 +256,7 @@ export function forumMcp(o: ForumMcpOptions): ForumMcp {
 			error ? `<p style="color:#b00020">${esc(error)}</p>` : "",
 			`<form method="post" action="${CONSENT_PATH}${esc(v.parkId)}"><input type="hidden" name="csrf" value="${esc(csrf)}">`,
 			write ? `<fieldset><legend>Access</legend><label><input type="radio" name="access" value="write" checked> Read, take part (tasks, messages, objections, sections, accepting versions), answer questions${run ? ", start runs" : ""}</label><br><label><input type="radio" name="access" value="read"> Read only</label></fieldset>` : `<p>Read only.</p>`,
-			run ? `<fieldset><legend>Runs</legend><label>Dollars per day it may start runs with (0: none${maxCap !== undefined ? `; at most ${maxCap}` : ""}) <input name="cap" type="number" min="0"${maxCap !== undefined ? ` max="${maxCap}"` : ""} step="0.01" value="1" style="width:6rem"></label><p style="font-size:.9rem">Runs are paid by your own model access, as runs you start on the page. The budget of each run counts against this cap when the run starts.</p>${maxCap === undefined ? `<p style="border:2px solid #b26a00;border-radius:6px;padding:8px 10px;font-weight:600">Note: this installation sets no highest daily cap. The number you enter here is the only limit on what this client may spend on runs per day, on your own model access. Choose it with care; 0 allows no runs.</p>` : ""}</fieldset>` : "",
+			run ? `<fieldset><legend>Runs</legend><label>Dollars per day it may start runs with (0: none${maxCap !== undefined ? `; at most ${maxCap}` : ""}) <input name="cap" type="number" min="0"${maxCap !== undefined ? ` max="${maxCap}"` : ""} step="0.01" value="1" style="width:6rem"></label><p style="font-size:.9rem">Runs are paid as runs you start on the page: by your own model access, an administrator's by the installation's. The budget of each run counts against this cap when the run starts.</p>${maxCap === undefined ? `<p style="border:2px solid #b26a00;border-radius:6px;padding:8px 10px;font-weight:600">Note: this installation sets no highest daily cap. The number you enter here is the only limit on what this client may spend on runs per day, on your own model access. Choose it with care; 0 allows no runs.</p>` : ""}</fieldset>` : "",
 			`<p style="font-size:.9rem">Contents of your rooms reach the client and its model; encrypted rooms only while they are open. You can end the connection at any time under Settings, Connections.</p>`,
 			`<button name="decision" value="allow">Allow</button> <button name="decision" value="deny">Deny</button></form>`,
 		].join(""));

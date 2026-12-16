@@ -8,7 +8,7 @@ import { FilesService, tenantAlias } from "../server/service.ts";
 import { serveHttp } from "../server/http.ts";
 import { hashPassword, LOCAL_ISSUER } from "../server/passwords.ts";
 import { T } from "../server/schema.ts";
-import { canMake, holdsRoot, levels, lookAt, makeFolders, unreached, withRoots, type Ask, type Call, type Reply } from "../client/folders.ts";
+import { canMake, grantsOf, holdsRoot, levels, lookAt, makeFolders, readBelowRoot, unreached, withRoots, type Ask, type Call, type Look, type Reply } from "../client/folders.ts";
 import { FILE_OPS, ADMIN_OPS, CONSENT_OPS, runOp } from "../server/wire.ts";
 import { Browser, freePort } from "./support/browser.ts";
 
@@ -189,6 +189,41 @@ test("a folder in a workspace: the page says that the agent does not reach it, a
 		await s.consentAgent(lea, HOST, AGENT, [{ workspace: "sky", path: ".", relation: "viewer" }], await id(lea));
 		assert.deepEqual([await reach(), await holdsRoot(callAs(s, lea), "sky", AGENT)], [true, true]);
 		assert.equal(await holdsRoot(callAs(s, max), "sky", AGENT), false, "only an owner may look");
+	} finally { await s.close(); }
+});
+
+test("read on a folder below the root: given by read on the root and left out of the grant, refused alone before the service is asked; on a restricted folder granted", async () => {
+	const { s, lea, id } = await tenant();
+	try {
+		const call = callAs(s, lea);
+		await s.mkdir(lea, "sky", "out", await id(lea));
+		await s.mkdir(lea, "sky", "secret", await id(lea));
+		await s.restrict(lea, "sky", "secret", await id(lea));
+		const looks = new Map<string, Look>();
+		for (const p of ["plan", "out", "secret"]) looks.set(`sky/${p}`, await lookAt(call, ask("sky", p)));
+		assert.deepEqual([looks.get("sky/plan"), looks.get("sky/secret")], [{ is: "there" }, { is: "there", restricted: true }]);
+		const none = new Set<string>();
+		const read = ask("sky", "plan", "viewer"), out = ask("sky", "out"), root = ask("sky", "", "viewer");
+		// what an application asks (read on one folder, edit on another) and the person ticks read on the root too: the
+		// folder's read comes with the root's and is left out, so the service takes the consent (it refuses read below
+		// an unrestricted root as redundant)
+		assert.deepEqual(readBelowRoot([read, out, root], looks, none), { covered: [read], alone: [] });
+		const grants = grantsOf([read, out, root], looks, none);
+		assert.deepEqual(grants, [out, root]);
+		await assert.rejects(s.consentAgent(lea, HOST, AGENT, [read, out, root].map((a) => ({ workspace: a.workspace, path: a.path || ".", relation: a.relation })), await id(lea)), code("invalidInput"));
+		const r = await s.consentAgent(lea, HOST, AGENT, grants.map((a) => ({ workspace: a.workspace, path: a.path || ".", relation: a.relation })), await id(lea));
+		assert.equal(r.status, "created");
+		assert.equal(await holdsRoot(call, "sky", AGENT), true, "the agent reads the folder through the root");
+		// without the root ticked, read on the folder alone cannot be granted: the page says so instead of granting the rest
+		assert.deepEqual(readBelowRoot([read, out, { ...root, on: false }], looks, none), { covered: [], alone: [read] });
+		// a root the agent holds already covers it as well; untick the folder and nothing is said of it
+		assert.deepEqual(readBelowRoot([read, out], looks, new Set(["sky"])), { covered: [read], alone: [] });
+		assert.deepEqual(readBelowRoot([{ ...read, on: false }, out], looks, none), { covered: [], alone: [] });
+		// a restricted folder takes read of its own, root ticked or not
+		const secret = ask("sky", "secret", "viewer");
+		assert.deepEqual(readBelowRoot([secret, root], looks, none), { covered: [], alone: [] });
+		assert.deepEqual(grantsOf([secret], looks, none), [secret]);
+		assert.equal((await s.consentAgent(lea, HOST, AGENT, [{ workspace: "sky", path: "secret", relation: "viewer" }], await id(lea))).status, "granted");
 	} finally { await s.close(); }
 });
 

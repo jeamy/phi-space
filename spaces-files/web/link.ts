@@ -7,7 +7,7 @@
 // agent is to edit is made only on the person's click, with their own rights, apart from the grant (client/folders.ts):
 // it stays even when they refuse. Read on a whole workspace, without which the agent does not reach a folder in it, is
 // proposed unticked.
-import { canMake, holdsRoot, lookAt, makeFolders, unreached, withRoots, type Ask, type Look, type Reply } from "../client/folders.ts";
+import { canMake, grantsOf, holdsRoot, lookAt, makeFolders, readBelowRoot, unreached, withRoots, type Ask, type Look, type Reply } from "../client/folders.ts";
 import { onLang, t } from "./i18n.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -21,6 +21,9 @@ const folderOf = (v: string, relation: Ask["relation"]): Ask => {
 let asks: Ask[] = [...q.getAll("viewer").map((v) => folderOf(v, "viewer")), ...q.getAll("editor").map((v) => folderOf(v, "editor"))].filter((a) => a.workspace);
 let csrf = "";
 let done = false, making = false, made = false;
+/** Set when the page said that the agent would reach nothing in a workspace: a second Grant grants anyway (a group
+ *  may let it read there). Any change of the ticks clears it. */
+let warned = false;
 /** What was found of each folder, by its name, and the workspaces whose root the agent holds already. */
 const looks = new Map<string, Look>(), held = new Set<string>(), asked = new Set<string>();
 
@@ -74,6 +77,11 @@ function note(a: Ask): HTMLElement | null {
 	const p = document.createElement("p");
 	p.className = "consent-note";
 	if (a.extra) { p.textContent = t("link.rootWhy", { ws: a.workspace }); return p; }
+	if (l?.is === "there" && a.on) {
+		const below = readBelowRoot(asks, looks, held);
+		if (below.covered.includes(a)) { p.textContent = t("link.covered", { ws: a.workspace }); return p; }
+		if (below.alone.includes(a)) { p.textContent = t("link.alone", { ws: a.workspace }); return p; }
+	}
 	if (!l || l.is === "there") return null;
 	p.textContent = l.is === "noWorkspace" ? t("link.noWs", { ws: a.workspace }) : l.is === "refused" ? t("link.noFolder", { why: l.why })
 		: canMake(a, l) ? t("link.missing", { paths: l.paths.map((x) => `${a.workspace}/${x}`).join(", ") }) : t("link.absent");
@@ -103,7 +111,7 @@ function draw(): void {
 		box.type = "checkbox";
 		box.checked = a.on;
 		box.disabled = done;
-		box.onchange = () => { a.on = box.checked; draw(); };
+		box.onchange = () => { a.on = box.checked; warned = false; draw(); };
 		const what = document.createElement("span");
 		what.textContent = ` ${nameOf(a)}: ${t(a.relation === "viewer" ? "link.viewer" : "link.editor")}`;
 		label.append(box, what);
@@ -159,11 +167,17 @@ $("link-form").onsubmit = async (e) => {
 	if (!on.length) { say("link.pick"); return; }
 	const first = on.find((a) => canMake(a, looks.get(nameOf(a))));
 	if (first) { say("link.makeFirst", { name: nameOf(first) }); return; }
+	// read below a workspace's root is granted only on a restricted folder; where the root is ticked it is given by it
+	const alone = readBelowRoot(asks, looks, held).alone[0];
+	if (alone) { say("link.aloneFirst", { name: nameOf(alone), ws: alone.workspace }); return; }
+	const grants = grantsOf(asks, looks, held);
+	const lost = unreached(grants, held);
+	if (lost.length && !warned) { warned = true; say("link.reachFirst", { ws: lost.join(", ") }); return; }
 	$<HTMLButtonElement>("link-yes").disabled = true;
 	try {
 		const id = await call<string[]>("issueOperationIds", { count: 1 });
 		if (!id.ok) { say("link.failed", { why: id.error.message }); return; }
-		const r = await call<{ status: string; actorId: string }>("consentAgent", { host, agentId: agent, grants: on.map((a) => ({ workspace: a.workspace, path: a.path || ".", relation: a.relation })), operationId: id.value[0] });
+		const r = await call<{ status: string; actorId: string }>("consentAgent", { host, agentId: agent, grants: grants.map((a) => ({ workspace: a.workspace, path: a.path || ".", relation: a.relation })), operationId: id.value[0] });
 		if (!r.ok) { say("link.failed", { why: r.error.message }); return; }
 		done = true;
 		draw();

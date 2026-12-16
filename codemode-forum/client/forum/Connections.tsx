@@ -82,7 +82,7 @@ const O = {
 		consentText: (readOnly: boolean, max: number | undefined) => <>
 			The page names the client. {readOnly
 				? <>Here clients may only read.</>
-				: <>You choose the <b>access</b> ("Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs" or "Read only") and the <b>dollars per day</b> for runs (0: no runs{max !== undefined ? <>, at most ${max}</> : null}). The budgets of all runs of this client count per day (UTC) against the cap as soon as a run begins. Runs are paid by your own model access (Settings → My model access); without it the client starts no run.</>}{" "}
+				: <>You choose the <b>access</b> ("Read, take part (tasks, messages, objections, sections, accepting versions), answer questions, start runs" or "Read only") and the <b>dollars per day</b> for runs (0: no runs{max !== undefined ? <>, at most ${max}</> : null}). The budgets of all runs of this client count per day (UTC) against the cap as soon as a run begins. Runs are paid by your own model access (Settings → My model access); without it the client starts no run. An administrator's runs take the installation's models, as on the page.</>}{" "}
 			Then <b>Allow</b>. When you connect the same client again, FORUM does not ask again and the day does not start anew.
 		</>,
 		noMax: "Note: this installation sets no highest cap. The dollars per day you enter at the consent are the only limit on what a client may spend on runs per day on your own model access. Choose them with care; 0 allows no runs.",

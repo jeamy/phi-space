@@ -17,6 +17,7 @@ import { storeContractTests } from "phi-spaces/mcp/testing";
 import { rawSpace } from "../server/sealed-space.ts";
 import { writeVersion } from "../server/plandoc.ts";
 import { loginConfig } from "../server/auth.ts";
+import { readExisting } from "../server/space.ts";
 import { newKey } from "../client/lib/roomcrypto.ts";
 import { jpeg } from "./fakes.ts";
 import { startServer, startStack, type Stack } from "./stack.ts";
@@ -421,6 +422,22 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 			await c.stack.space.batch(Array.from({ length: Math.min(25, 1001 - i) }, () => ({ op: "write" as const, entry: { type: "McpRunSpend", fields: { key, day, usd: 0.01 } } })));
 		}
 		assert.match((await tool(c, old.tokens!.access_token, "forum_run_start", { room: "runs2", task: block2, budgetUsd: 1, models: FAKES })).error ?? "", /\$0\.99 of \$11\.00 left today/);
+
+		// an administrator has no own access (the page shows them the installation's): their run over a connection
+		// takes the installation's models, as on the page, within the connection's cap
+		const ada = await c.person("ada");
+		assert.equal((await ada.b.post("/api/rooms", { room: "ada-runs" })).status, 200);
+		const block3 = (await ada.b.post("/api/rooms/ada-runs/task", { brief: "Plan a sundial for a garden wall." })).json.blockId as string;
+		const ak = await connect(c, "ada", { cap: "1.00" });
+		const astart = (usd: number) => tool(c, ak.tokens!.access_token, "forum_run_start", { room: "ada-runs", task: block3, budgetUsd: usd, models: FAKES, way: "turns", rounds: 0 });
+		assert.match((await astart(1.5)).error ?? "", /above what is left.*\$1\.00 of \$1\.00/, "the cap holds for an administrator too");
+		const arun = await astart(0.3);
+		assert.equal(arun.error, null, arun.body);
+		const aroom = (await tool(c, ak.tokens!.access_token, "forum_room", { room: "ada-runs" })).data.run;
+		assert.deepEqual([aroom.runId, aroom.models], [arun.data.runId, FAKES]);
+		const entry = JSON.stringify((await readExisting(c.stack.space, { type: "ForumRun", fields: { session: "ada-runs" } }))?.fields ?? null);
+		assert.ok(entry.includes(JSON.stringify({ ip: `user:${ada.id}`, admin: true })), `paid by the installation, not booked on her own access: ${entry.slice(0, 400)}`);
+		await tool(c, ak.tokens!.access_token, "forum_run_stop", { room: "ada-runs" });
 
 	} finally { await tearDown(c); }
 });

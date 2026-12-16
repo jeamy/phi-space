@@ -406,24 +406,27 @@ export function forumTools(d: ToolDeps) {
 		{
 			name: "forum_run_start", title: "Start a run", kind: "write", scope: "forum:run",
 			annotations: { destructiveHint: false, openWorldHint: true },
-			description: "Starts a run on a task with a budget in dollars, paid by your own model access. The budgets started through this client count per UTC day against the cap you set when you connected; a budget above what is left is refused. Without \"models\" the room's choice is taken; way: \"turns\" (table A), \"parallel\" (table B) or \"both\".",
+			description: "Starts a run on a task with a budget in dollars, paid by your own model access (an administrator's run takes the installation's models, as on the page). The budgets started through this client count per UTC day against the cap you set when you connected; a budget above what is left is refused. Without \"models\" the room's choice is taken; way: \"turns\" (table A), \"parallel\" (table B) or \"both\".",
 			input: {
 				type: "object", additionalProperties: false, required: ["room", "task", "budgetUsd"],
 				properties: {
 					room: ROOM_ID, task: TASK_ID, budgetUsd: { type: "number", minimum: 0.01, maximum: 1000 },
 					way: { type: "string", enum: ["turns", "parallel", "both"] }, rounds: { type: "integer", minimum: 0, maximum: 10 },
-					models: { type: "array", items: { type: "string", maxLength: 200 }, maxItems: 8, description: "model labels of your own access" },
+					models: { type: "array", items: { type: "string", maxLength: 200 }, maxItems: 8, description: "model labels of your own access (of the installation's for an administrator)" },
 				},
 			},
 			async run(i: { room: string; task: string; budgetUsd: number; way?: string; rounds?: number; models?: string[] }, c: ToolCtx) {
 				const r = await enter(c, i.room, "write");
-				if (!(await accessOfPerson(space, c.userId)).providers.length) throw new ToolError(OWN_ACCESS);
+				// an administrator's run takes the installation's models, as a run they start on the page; anyone else's
+				// is paid by their own model access
+				const admin = auth.isAdminId(c.userId);
+				if (!admin && !(await accessOfPerson(space, c.userId)).providers.length) throw new ToolError(OWN_ACCESS);
 				const usd = Math.round(i.budgetUsd * 100) / 100;
 				if (!c.bookBudget) throw new ToolError("A chat run needs confirmation");
 				const book = c.bookBudget;
 				const got = await reserving(r.store, addsAtMost(Buffer.byteLength(JSON.stringify(i)), 4), () => hubCall(() => hub.startRun(i.room, {
 					bookBudget: (txn, runId) => book(usd, txn, runId), blockId: i.task, budgetUsd: usd, ...(i.way ? { way: i.way } : {}), ...(i.rounds !== undefined ? { rounds: i.rounds } : {}), ...(i.models?.length ? { models: i.models } : {}),
-					client: { ip: `user:${c.userId}`, admin: false }, ...(r.store ? { store: r.store } : {}),
+					client: { ip: `user:${c.userId}`, admin }, ...(r.store ? { store: r.store } : {}),
 				})));
 				return mcpResult({ data: { runId: got.runId, budgetUsd: usd } });
 			},
