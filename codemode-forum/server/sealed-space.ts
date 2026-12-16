@@ -27,6 +27,8 @@ export const PLAIN: Readonly<Record<string, readonly string[]>> = {
 	ForumLine: ["session", "ts"],
 	RollCall: ["session", "runId", "model", "alias", "ts"],
 	LlmResult: ["callId", "session", "itemId", "ok", "ts"],
+	DirectCall: ["callId", "session", "blockId", "owner", "ts"],
+	DirectDone: ["callId", "session", "owner", "ok", "ts"],
 	TaskImage: ["session", "blockId", "imageId", "ts"],
 	ImagePart: ["session", "blockId", "imageId", "part"],
 	ImageNote: ["session", "blockId", "imageId", "ts"],

@@ -34,6 +34,7 @@ const A = {
 		allowed: "Erlaubte Modelle", allowedNone: "Noch keine Modelle mit Zugang. Trage oben einen Schlüssel ein oder melde dich an.", modelsOn: "Modell-Agenten an", save: "Speichern", saved: "Gespeichert.", std: "Auswahl aus FORUM_MODELS", reset: "Zurück zur Auswahl aus FORUM_MODELS",
 		limits: "Grenzen", ceiling: (n: number) => n ? `höchstens ${n.toLocaleString("de-DE")}` : "keine Grenze vom Betrieb", inForce: (n: number) => n ? `gilt: ${n.toLocaleString("de-DE")}` : "gilt: keine",
 		perMin: "Modellaufrufe pro Minute", perDay: "Modellaufrufe pro Tag", personTokens: "Tokens pro Person und Tag", runBudget: "Größtes Budget eines Laufs (Tokens)", personUsd: "Dollar pro Person und Tag (zu Listenpreisen)", runBudgetUsd: "Größtes Budget eines Laufs ($)",
+		subNote: "Angemeldet mit einem Abo: Läufe und einzelne Modellaufrufe (auch die eines verbundenen Programms über MCP, etwa transitsieves Arm B) werden darüber nicht nach Tokens abgerechnet. Die gezeigten Kosten sind Listenpreise, keine Rechnung des Anbieters zeigt sie, und es gelten die Grenzen und Bedingungen des Abos. Für Kosten, die der Anbieter abrechnet, trage einen Schlüssel ein.",
 		sets: "Modellsätze", setsText: "Welche Modelle „Stark“ und „Günstig“ beim Start nehmen. Leer: die Seite stellt sie aus den erlaubten Modellen zusammen (Stark: von drei Anbietern je das teuerste; Günstig: die billigsten). Ein Modell je Zeile, drei bis fünf.", strongSet: "Stark", cheapSet: "Günstig",
 	},
 	en: {
@@ -49,6 +50,7 @@ const A = {
 		allowed: "Allowed models", allowedNone: "No models with access yet. Enter a key above or sign in.", modelsOn: "Model agents on", save: "Save", saved: "Saved.", std: "the choice of FORUM_MODELS", reset: "Back to the choice of FORUM_MODELS",
 		limits: "Limits", ceiling: (n: number) => n ? `at most ${n.toLocaleString("en-US")}` : "no limit from the operator", inForce: (n: number) => n ? `in force: ${n.toLocaleString("en-US")}` : "in force: none",
 		perMin: "Model calls per minute", perDay: "Model calls per day", personTokens: "Tokens per person and day", runBudget: "Largest budget of a run (tokens)", personUsd: "Dollars per person and day (at list prices)", runBudgetUsd: "Largest budget of a run ($)",
+		subNote: "Signed in with a subscription: runs and single model calls on it (also those of a program connected over MCP, such as transitsieve's arm B) are not billed per token. The costs shown are list prices, no bill of the provider shows them, and the subscription's limits and terms apply. For costs the provider bills, enter a key.",
 		sets: "Sets of models", setsText: "Which models \"Strong\" and \"Cheap\" take at the start. Empty: the page makes them from the allowed models (Strong: from three providers each the dearest; Cheap: the cheapest). One model a line, three to five.", strongSet: "Strong", cheapSet: "Cheap",
 	},
 } as const;
@@ -185,6 +187,7 @@ export function Providers({ lang, proc, st, open, job, act, base, many, unfold }
 					{x.subscription ? <Act label={`${a.reach}: ${x.name}`} tip="reach" lang={lang} disabled={!proc.llm || running || waiting} onClick={() => void job(proc.procId, x.id, "reach")}>{a.reach}</Act> : null}
 					{x.stored ? <Act kind="danger" label={`${a.remove}: ${x.name}`} tip="providerremove" lang={lang} disabled={running || waiting} onClick={() => void job(proc.procId, x.id, "logout")}>{a.remove}</Act> : null}
 				</div>
+				{x.subscription ? <p className="fp-meta" role="note">{a.subNote}</p> : null}
 				{mine && !st.pending.some((j) => j.jobId === mine.jobId) ? <p className="fp-meta fp-working" role="status">{(mine.kind === "reach" ? a.reaching : a.testing)(Math.round((Date.now() - mine.since) / 1000))}</p> : waiting ? <p className="fp-meta fp-working" role="status">{a.waiting}</p> : null}
 				{login ? <LoginBox lang={lang} login={login} act={act} base={base} /> : null}
 				{result && !mine && (!login || result.ts > login.ts) ? <p className={result.ok ? "fp-meta" : "fp-error"} role="status">{result.kind === "logout" ? (result.ok ? a.removed : `${a.testBad} ${result.error ?? ""}`) : result.kind === "reach" ? (result.ok ? a.reachOk(result.reached ?? 0, result.refused ?? 0) : `${a.testBad} ${result.error ?? ""}`) : result.ok ? `${a.testOk(result.model ?? "", result.ms ?? 0)}${result.failed?.length ? ` · ${a.notReached} ${result.failed.join("; ")}` : ""}` : `${a.testBad} ${result.error ?? ""}`}</p> : null}

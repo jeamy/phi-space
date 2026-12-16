@@ -57,7 +57,7 @@ type Ctx = { root: string; stack: Stack; idp: DevIdp; srv: Srv; clock: { skew: n
 async function setUp(o: { runs?: boolean; open?: "cimd" | "dcr"; maxCap?: number | null } = {}): Promise<Ctx> {
 	const root = mkdtempSync(join(tmpdir(), "forum-mcp-"));
 	const stack = await startStack({ dbPath: join(root, "space.sqlite"), model: false, agents: o.runs ?? false });
-	if (o.runs) { await stack.checker(); await stack.model({ fakes: true, providers: true, authFile: join(root, "auth", "credentials.json"), env: { FORUM_LLM: "1", FORUM_MODELS: "" } }); }
+	if (o.runs) { await stack.checker(); await stack.model({ fakes: true, providers: true, authFile: join(root, "auth", "credentials.json"), env: { FORUM_LLM: "1", FORUM_MODELS: "", FORUM_FAKE_PRICES: "fake/alpha=1", FORUM_FAKE_SUBSCRIPTIONS: "fake/alpha" } }); }
 	const idp = await startDevIdp({ clients: [{ clientId: "forum-test", clientSecret: "s3cret", redirectUris: [`${ORIGIN}/auth/callback`] }] });
 	const clock = { skew: 0 };
 	// a server that does not start (a tool table the MCP layer refuses) ends the stack, or its processes hold the file
@@ -426,18 +426,50 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		// an administrator has no own access (the page shows them the installation's): their run over a connection
 		// takes the installation's models, as on the page, within the connection's cap
 		const ada = await c.person("ada");
-		assert.equal((await ada.b.post("/api/rooms", { room: "ada-runs" })).status, 200);
-		const block3 = (await ada.b.post("/api/rooms/ada-runs/task", { brief: "Plan a sundial for a garden wall." })).json.blockId as string;
+		assert.equal((await ada.b.post("/api/rooms", { room: "roll-ada" })).status, 200);
+		const block3 = (await ada.b.post("/api/rooms/roll-ada/task", { brief: "Plan a sundial for a garden wall." })).json.blockId as string;
 		const ak = await connect(c, "ada", { cap: "1.00" });
-		const astart = (usd: number) => tool(c, ak.tokens!.access_token, "forum_run_start", { room: "ada-runs", task: block3, budgetUsd: usd, models: FAKES, way: "turns", rounds: 0 });
+		const astart = (usd: number) => tool(c, ak.tokens!.access_token, "forum_run_start", { room: "roll-ada", task: block3, budgetUsd: usd, models: FAKES, way: "turns", rounds: 0 });
 		assert.match((await astart(1.5)).error ?? "", /above what is left.*\$1\.00 of \$1\.00/, "the cap holds for an administrator too");
 		const arun = await astart(0.3);
 		assert.equal(arun.error, null, arun.body);
-		const aroom = (await tool(c, ak.tokens!.access_token, "forum_room", { room: "ada-runs" })).data.run;
+		const aroom = (await tool(c, ak.tokens!.access_token, "forum_room", { room: "roll-ada" })).data.run;
 		assert.deepEqual([aroom.runId, aroom.models], [arun.data.runId, FAKES]);
-		const entry = JSON.stringify((await readExisting(c.stack.space, { type: "ForumRun", fields: { session: "ada-runs" } }))?.fields ?? null);
+		const entry = JSON.stringify((await readExisting(c.stack.space, { type: "ForumRun", fields: { session: "roll-ada" } }))?.fields ?? null);
 		assert.ok(entry.includes(JSON.stringify({ ip: `user:${ada.id}`, admin: true })), `paid by the installation, not booked on her own access: ${entry.slice(0, 400)}`);
-		await tool(c, ak.tokens!.access_token, "forum_run_stop", { room: "ada-runs" });
+		await tool(c, ak.tokens!.access_token, "forum_run_stop", { room: "roll-ada" });
+
+		// single model calls (direct.ts, transitsieve's arm B): her prompt with pictures of the task, in her order, on the
+		// installation's access, the worst case against the same cap; the same call id again pays nothing again
+		const at = ak.tokens!.access_token;
+		const sheets = [jpeg(1568, 780), jpeg(1568, 781)];
+		for (const [k, data] of sheets.entries()) assert.equal((await tool(c, at, "forum_image_add", { room: "roll-ada", task: block3, imageId: `sheet-000${k}`, name: `s${k}.jpg`, data: data.toString("base64") })).error, null);
+		const info = await tool(c, at, "forum_model_info", { model: "fake/alpha" });
+		assert.deepEqual([info.data.available, info.data.images, info.data.usdPerM, info.data.subscription], [true, true, 1, true], info.body);
+		assert.equal((await tool(c, at, "forum_model_info", { model: "fake/none" })).data.available, false);
+		const ask = { room: "roll-ada", task: block3, callId: "armb-t1-group-0000", model: "fake/alpha", system: "Rank.", prompt: "Signal A is picture 1, signal B picture 2.", pictures: ["sheet-0001", "sheet-0000"], maxTokens: 500 };
+		const started = await tool(c, at, "forum_model_call", ask);
+		assert.equal(started.error, null, started.body);
+		assert.deepEqual([started.data.existed, started.data.subscription], [false, true]);
+		assert.ok(started.data.worstUsd > 0 && started.data.worstUsd < 0.01, String(started.data.worstUsd));
+		const res = await until("the call's answer", async () => { const r = await tool(c, at, "forum_model_result", { room: "roll-ada", callId: ask.callId, waitSeconds: 5 }); return r.data?.state === "done" ? r : undefined; });
+		assert.equal(res.data.ok, true, res.body);
+		const got = JSON.parse(res.data.text);
+		assert.deepEqual([got.system, got.prompt, got.pictures], [ask.system, ask.prompt, [sheets[1], sheets[0]].map((b) => createHash("sha256").update(b).digest("hex"))]);
+		assert.deepEqual([res.data.model, res.data.usage.total, res.data.subscription], ["fake/alpha", 3000, true]);
+		assert.equal((await tool(c, at, "forum_model_result", { room: "roll-ada", callId: ask.callId })).data.text, res.data.text, "kept to fetch again");
+		const spendBefore = await c.stack.space.count({ type: "McpRunSpend" });
+		assert.equal((await tool(c, at, "forum_model_call", ask)).data.existed, true);
+		assert.equal(await c.stack.space.count({ type: "McpRunSpend" }), spendBefore, "a repeated start books nothing");
+		assert.ok(await until("the call's spend", async () => (await c.stack.space.readAll({ type: "Spend" })).some((e) => e.fields.kind === "direct")));
+		// the prompt is the room's: sealed in an encrypted room (FORUM_TEST_ENCRYPT=1 encrypts every room)
+		const kept = (await rawSpace(c.stack.space).readAll({ type: "DirectCall", fields: { callId: ask.callId } }))[0]!.fields;
+		assert.equal("_sealed" in kept && !("user" in kept), process.env.FORUM_TEST_ENCRYPT === "1", Object.keys(kept).join(","));
+		// refused: a picture of no task of hers, a model without pictures or without a price, another's call id
+		assert.match((await tool(c, at, "forum_model_call", { ...ask, callId: "armb-t1-group-0001", pictures: ["plot-c01-c02"] })).error ?? "", /Not pictures of this task/);
+		assert.match((await tool(c, at, "forum_model_call", { ...ask, callId: "armb-t1-group-0002", model: "fake/beta" })).error ?? "", /takes no pictures/);
+		assert.match((await tool(c, at, "forum_model_call", { ...ask, callId: "armb-t1-group-0003", model: "fake/beta", pictures: [] })).error ?? "", /no list price/);
+		assert.match((await tool(c, z.tokens!.access_token, "forum_model_result", { room: "roll-ada", callId: ask.callId })).error ?? "", /no such room|role in this room/, "not another person's");
 
 	} finally { await tearDown(c); }
 });

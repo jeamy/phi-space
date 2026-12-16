@@ -436,8 +436,8 @@ export const TIPS: Record<TipId, Tip> = {
 	},
 	providersignin: {
 		text: {
-			de: "Anmelden mit deinem Konto beim Anbieter: ein Link, vielleicht ein Code, am Ende der Code, den der Anbieter zeigt. Abbrechen beendet die Anmeldung.",
-			en: "Signing in with your account at the provider: a link, perhaps a code, at the end the code the provider shows. Cancel ends the login.",
+			de: "Anmelden mit deinem Konto beim Anbieter: ein Link, vielleicht ein Code, am Ende der Code, den der Anbieter zeigt. Abbrechen beendet die Anmeldung. Ist das Konto ein Abo, werden Läufe und einzelne Modellaufrufe darüber nicht nach Tokens abgerechnet: die gezeigten Kosten sind Listenpreise, keine Rechnung des Anbieters zeigt sie, und es gelten die Grenzen und Bedingungen des Abos.",
+			en: "Signing in with your account at the provider: a link, perhaps a code, at the end the code the provider shows. Cancel ends the login. If the account is a subscription, runs and single model calls on it are not billed per token: the costs shown are list prices, no bill of the provider shows them, and the subscription's limits and terms apply.",
 		},
 		article: "help.topic.models_and_providers", anchor: "signin",
 	},

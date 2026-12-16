@@ -741,6 +741,17 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-16
 
+- **Single model calls over MCP:** a connected program can ask one of the installation's or the person's models
+  for one answer, with pictures of a task attached, without a run: `forum_model_info` names a model's price, whether
+  it takes pictures and whether it is reached through a subscription; `forum_model_call` starts the call (at most 42
+  of the task's pictures, 8,000 answer tokens; the same `callId` again starts nothing new) and `forum_model_result`
+  fetches the answer, for three days. Each call books its worst case into the connection's daily cap before it is
+  sent, and the model process books what it cost, as for a run. An administrator's calls take the installation's
+  access, anyone else's their own. The consent page names the worst case of a call. transitsieve's arm B ranks its
+  light curves this way.
+- **Subscriptions on the providers' page:** a provider an administrator reached by signing in with a subscription
+  says so on the page, and the tip at the sign-in says it before: runs and calls on it are not billed per token, the
+  costs FORUM shows are list prices that no bill shows, and the subscription's limits and terms apply.
 - **An administrator's runs over MCP:** `forum_run_start` refused every administrator, because it asked for their
   own model access, which the settings never show them (they see the installation's providers instead). An
   administrator's run through a connection now takes the installation's models, as a run they start on the page; the

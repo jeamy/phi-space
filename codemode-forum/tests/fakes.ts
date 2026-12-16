@@ -18,6 +18,13 @@ export async function models(): Promise<string[]> { const own = (process.env.FOR
 /** The fake models that take pictures (FORUM_FAKE_IMAGE_MODELS names others; "none": no model takes them). */
 export async function imageModels(): Promise<string[]> { const own = process.env.FORUM_FAKE_IMAGE_MODELS; return own === "none" ? [] : own ? own.split(",").filter(Boolean) : ["fake/alpha"]; }
 
+/** A client's single call (direct.ts): what it got, so a test can see the prompt and the pictures arrived. */
+const direct = (c: TextCall) => ({ text: JSON.stringify({ system: c.system, prompt: c.user, pictures: (c.images ?? []).map((x) => createHash("sha256").update(Buffer.from(x.data, "base64")).digest("hex")) }), model: c.model, usage: use(3000, 0.004) });
+/** List prices of fake models, blended dollars per million tokens (FORUM_FAKE_PRICES="fake/alpha=1,…"; none by default). */
+export async function prices(): Promise<Record<string, number>> { return Object.fromEntries((process.env.FORUM_FAKE_PRICES ?? "").split(",").filter(Boolean).map((x) => { const [l, v] = x.split("="); return [l!, Number(v)]; })); }
+/** Fake models whose access stands for a subscription's sign-in (FORUM_FAKE_SUBSCRIPTIONS; none by default). */
+export async function subscriptions(): Promise<string[]> { return (process.env.FORUM_FAKE_SUBSCRIPTIONS ?? "").split(",").filter(Boolean); }
+
 export const use = (total: number, costUsd: number) => ({ input: total - 20, output: 20, cacheRead: 0, cacheWrite: 0, total, costUsd });
 /** Waits until the test writes the room's FakeGate; like a real call it ends when its run is stopped (callSignal). */
 const gate = async (space: SpaceLike, session: string) => {
@@ -65,7 +72,7 @@ const compare = (c: TextCall, prefer: "X" | "Y" = "X") => {
 	const n = (c.user.match(/^\d+ X: <why>/gm) ?? []).length;
 	return { text: [`PREFER: ${prefer}`, "CRITERIA", ...Array.from({ length: n }, (_, i) => `${i + 1} ${prefer}: It is the clearer one.`), "BETTER", 'better Y: It names the phase and how it is verified. | from: "Steps" | into: "Steps"', 'better X: It says what is left out. | from: "Goal" | into: "Goal"', 'better X: no such section | from: "Nowhere" | into: "Goal"'].join("\n"), model: c.model, usage: use(700, 0.07) };
 };
-const answer = (c: TextCall, call: LlmCall) => (call.kind === "ping" ? { text: "OK", model: c.model, usage: use(10, 0.001) } : call.kind === "rollcall" ? here(c) : call.kind === "compare" ? compare(c) : call.kind === "turn" ? turn(c) : call.kind === "kickoff" ? kickoff(c) : call.kind === "reply" ? reply(c) : call.kind === "outline" ? outline(c) : call.kind === "pick" ? pick(c) : call.kind === "review" ? review(c) : call.kind === "revise" ? revised(c) : draft(c));
+const answer = (c: TextCall, call: LlmCall) => (call.kind === "ping" ? { text: "OK", model: c.model, usage: use(10, 0.001) } : call.kind === "direct" ? direct(c) : call.kind === "rollcall" ? here(c) : call.kind === "compare" ? compare(c) : call.kind === "turn" ? turn(c) : call.kind === "kickoff" ? kickoff(c) : call.kind === "reply" ? reply(c) : call.kind === "outline" ? outline(c) : call.kind === "pick" ? pick(c) : call.kind === "review" ? review(c) : call.kind === "revise" ? revised(c) : draft(c));
 /** Table B: the outline each model proposes, and the one all of them prefer (alpha's). */
 const OUTLINES: Record<string, string[]> = { "fake/alpha": OUTLINE, "fake/beta": ["Aim", "Way", "Dangers"], "fake/gamma": ["First", "Second", "Third"] };
 const proposal = (c: TextCall) => ({ text: (OUTLINES[c.model] ?? OUTLINE).map((h) => `## ${h}\nWhat ${h.toLowerCase()} must say.`).join("\n\n"), model: c.model, usage: use(400, 0.04) });

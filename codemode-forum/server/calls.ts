@@ -22,6 +22,8 @@
 //   chat      a person's chat with a model (chat-prompt.ts): its turns; no run.
 //   compare   a run with both tables: a model compares the two documents blind (X and Y) and says which it prefers,
 //             why per criterion, and what each does better (compare.ts).
+//   direct    a client's single call over MCP (direct.ts): the prompt it wrote and pictures of a task, by their ids;
+//             no run.
 // In a run with both tables a review and a turn also show the other table's document as it stood after its last
 // round, with its decisions and open objections: reading material, from which a model may propose to take over a
 // section (talk.ts takeoverOf).
@@ -49,9 +51,10 @@ import { researchOn, webResultsOf } from "./research.ts";
 import { pythonProblem, scriptLimits, scriptsOn } from "./scripts.ts";
 import { linksToVote, refsOf } from "./register.ts";
 import { chatPrompt } from "./chat-prompt.ts";
+import { directOf } from "./direct.ts";
 
 /** `ping`: the check of a model before a run (hub.checkModels): a few tokens, no run. */
-export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare" | "ping" | "chat";
+export type CallKind = "rollcall" | "describe" | "kickoff" | "reply" | "outline" | "pick" | "draft" | "revise" | "review" | "turn" | "compare" | "ping" | "chat" | "direct";
 /** A request for a model call, as an agent writes it (and the model process takes it). */
 export type LlmCall = {
 	callId: string; session: string; runId?: string; kind: CallKind;
@@ -287,6 +290,19 @@ async function promptOf(space: SpaceLike, call: LlmCall): Promise<TextCall> {
 	if (call.kind === "ping") return { model: call.model, system: "Answer with the single word OK.", user: "Are you there?", maxTokens: 16 };
 	// a person's chat (chat-prompt.ts): its turns, no run
 	if (call.kind === "chat") return chatPrompt(space, call);
+	// a client's single call (direct.ts): its own prompt, the task's pictures it named, in its order
+	if (call.kind === "direct") {
+		const d = await directOf(space, call.callId);
+		if (!d) throw new Error("the call is gone");
+		const all = new Map((await imagesOf(space, d.session, d.blockId)).map((x) => [x.imageId, x]));
+		const images: Array<{ data: string; mimeType: string }> = [];
+		for (const id of d.pictures) {
+			const img = all.get(id), data = img ? await imageData(space, img) : null;
+			if (!data) throw new Error(`picture ${id} is gone`);
+			images.push({ data, mimeType: "image/jpeg" });
+		}
+		return { model: d.model, system: d.system, user: d.user, maxTokens: d.maxTokens, ...(images.length ? { images } : {}) };
+	}
 	const run = call.runId ? ((await readExisting(space, { type: runType(call.runId), fields: { session: call.session, runId: call.runId } }))?.fields as unknown as RunEntry | undefined) : undefined;
 	if (!run) throw new Error("the run is over");
 	const aliases = run.params.aliases, me = aliases[call.model] ?? "a model", others = Object.values(aliases).filter((a) => a !== me).sort();

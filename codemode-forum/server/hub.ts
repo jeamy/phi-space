@@ -30,6 +30,7 @@ import { objectionsOf, type PlanObjection } from "./review.ts";
 import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots.ts";
 import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
 import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
+import { CALL_ID, DIRECT, callOf, directAnswer, directOf, worstUsd, type DirectCall, type DirectDone } from "./direct.ts";
 import { forecast, sectionsGuess, type Forecast } from "./forecast.ts";
 import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
@@ -831,6 +832,64 @@ export class ForumHub {
 		});
 		this.push(s);
 		return { runId: params.runId };
+	}
+
+	/** A model as a single call (direct.ts) sees it, for whoever asks: whether it is theirs to call now, takes pictures,
+	 *  its blended list price and whether the access is a subscription's sign-in (the installation's only). */
+	async directModel(model: string, client: Client): Promise<{ model: string; available: boolean; images: boolean; usdPerM: number | null; subscription: boolean; pictures: number; maxTokens: number }> {
+		const info = await modelsFor(this.host, client);
+		const m = info.enabled && info.on ? info.models.find((x) => x.label === model) : undefined;
+		return { model, available: !!m, images: !!m?.images, usdPerM: m?.usdPerM ?? null, subscription: !!m?.subscription, pictures: DIRECT.pictures, maxTokens: DIRECT.maxTokens };
+	}
+
+	/** Starts a single call (direct.ts): checked, its worst case booked against the client's cap, and written with its
+	 *  call entry in one transaction. The same id again returns the call that has it (its owner's only). */
+	async directStart(id: string, o: { callId: string; blockId: string; model: string; system: string; user: string; pictures: string[]; maxTokens: number; owner: string; client: Client; bookBudget: (usd: number, txn: string, callId: string) => Promise<void> }): Promise<{ callId: string; worstUsd: number; subscription: boolean; existed: boolean }> {
+		if (!CALL_ID.test(o.callId)) throw new Error("A call's id is 8 to 64 letters, digits, - or _");
+		const s = await this.session(id);
+		const had = await directOf(this.host, o.callId);
+		if (had) {
+			if (had.owner !== o.owner || had.session !== s.id) throw new Error("This call id is taken");
+			return { callId: had.callId, worstUsd: had.worstUsd, subscription: !!had.subscription, existed: true };
+		}
+		if (o.system.length > DIRECT.systemChars || o.user.length > DIRECT.userChars) throw new Error(`A call's system text takes at most ${DIRECT.systemChars} characters, its prompt ${DIRECT.userChars}`);
+		if (!o.user.trim()) throw new Error("A call needs a prompt");
+		if (o.pictures.length > DIRECT.pictures || new Set(o.pictures).size !== o.pictures.length) throw new Error(`A call carries at most ${DIRECT.pictures} pictures, each once`);
+		const maxTokens = Math.floor(o.maxTokens);
+		if (!(maxTokens >= 1 && maxTokens <= DIRECT.maxTokens)) throw new Error(`maxTokens is 1 to ${DIRECT.maxTokens}`);
+		if (!(await this.#tasks(s.id)).some((t) => t.blockId === o.blockId)) throw new Error("Unknown plan task");
+		const have = new Set((await imagesOf(this.host, s.id, o.blockId)).map((x) => x.imageId));
+		const missing = o.pictures.filter((x) => !have.has(x));
+		if (missing.length) throw new Error(`Not pictures of this task: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ", …" : ""}`);
+		const m = await this.directModel(o.model, o.client);
+		if (!m.available) throw new Error(`Model not available: ${o.model}`);
+		if (o.pictures.length && !m.images) throw new Error(`${o.model} takes no pictures`);
+		if (!m.usdPerM) throw new Error(`${o.model} has no list price, so its calls cannot be held to the daily cap`);
+		if (!this.#allow(s, "direct", DIRECT.perMinute)) throw new Error("Too many model calls, slow down");
+		const worst = Math.round(worstUsd(m.usdPerM, o.system.length + o.user.length, o.pictures.length, maxTokens) * 1e6) / 1e6;
+		const d: DirectCall = { callId: o.callId, session: s.id, blockId: o.blockId, owner: o.owner, model: o.model, system: o.system, user: o.user, pictures: o.pictures, maxTokens, worstUsd: worst, ...(m.subscription ? { subscription: true as const } : {}), client: o.client, ts: Date.now() };
+		const t = await this.host.createTransaction(30_000);
+		try {
+			// the cap counts whole cents: a call's worst case is booked as at least one
+			await o.bookBudget(Math.max(0.01, Math.ceil(worst * 100) / 100), t.id, o.callId);
+			await this.host.write({ type: "DirectCall", fields: d as never }, t.id, DIRECT.keepMs, { unique: ["callId"] });
+			await this.host.write({ type: callType(callOf(d)), fields: callOf(d) as never }, t.id, DIRECT.callMs);
+			await this.host.commit(t.id);
+		} catch (e) {
+			await this.host.abort(t.id).catch(() => {});
+			if (e instanceof UniqueConflict) return this.directStart(id, o); // a start of the same id at the same moment
+			throw e;
+		}
+		return { callId: d.callId, worstUsd: worst, subscription: !!d.subscription, existed: false };
+	}
+
+	/** The answer of a single call, its owner's only: waits up to `waitMs` (at most DIRECT.waitMs). */
+	async directResult(id: string, o: { callId: string; owner: string; waitMs: number }): Promise<{ state: "done"; done: DirectDone; subscription: boolean } | { state: "pending" | "lost" }> {
+		const s = await this.session(id);
+		const d = await directOf(this.host, o.callId);
+		if (!d || d.owner !== o.owner || d.session !== s.id) throw new Error("No such call");
+		const r = await directAnswer(this.host, d, Math.max(0, Math.min(DIRECT.waitMs, Math.floor(o.waitMs))));
+		return r.state === "done" ? { ...r, subscription: !!d.subscription } : r;
 	}
 
 	/** The check of models before a run: each is asked for a word (a call of a few tokens, kind `ping`, booked like any
