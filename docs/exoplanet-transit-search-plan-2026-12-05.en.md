@@ -829,7 +829,7 @@ signals per arm.
 ```mermaid
 flowchart TD
     POOL["Blinded candidate pool<br/>≥ 100 candidates per batch"] --> A["<b>Arm A</b><br/>SDE, tie-break combined SNR"]
-    POOL --> B["<b>Arm B</b><br/>one inexpensive model via the provider's API<br/>groups of 20 + 2 anchors, then a merge pass"]
+    POOL --> B["<b>Arm B</b><br/>one inexpensive model through pi-ai<br/>groups of 20 + 2 anchors, then a merge pass"]
     B --> BR["B's full ranking"]
     BR -->|"ranks 1–10 kept"| C
     BR -->|"band: ranks 11–30"| FORUM["FORUM room<br/>three models rerank the band<br/>in view mode"]
@@ -850,21 +850,22 @@ flowchart TD
 - The SDE definition is recorded with its tolerance in the manifest, so B and C are measured against a baseline that
   can be re-derived from the cached inputs.
 
-**Arm B** ranks with one inexpensive model, which `transitsieve` calls directly through the provider's API, not through
-FORUM.
+**Arm B** ranks with one inexpensive model, which `transitsieve` calls through pi-ai (the library FORUM's model
+process uses, in a small Node bridge), not through FORUM.
 
 - Arm B is a plain sequence of bounded requests (groups, then the merge pass) whose prompts, pictures, answers and
   token counts the pipeline records itself.
-- **Its key** is set in `transitsieve`'s secret file, by the person's choice at setup:
-  1. a key of its own for the pilot (the default: arm B's spending stands apart on the provider's bill), or
-  2. the key FORUM uses, taken over once by the operator from FORUM's model access (the person's own provider key
-     under *Settings → My model access*, or, for an administrator, the installation's) and stored in the same secret
-     file.
+- **Its access** is set in `transitsieve`'s own pi-ai credential file, by the person at setup (`transitsieve
+  pi-login`):
+  1. an API key of its own for the pilot (the default: arm B's spending stands apart on the provider's bill), or
+  2. the key FORUM uses, entered once by the operator (the person's own provider key under *Settings → My model
+     access*, or, for an administrator, the installation's), or
+  3. a subscription's sign-in (allowed since 2026-12-16): the setup says, before the first call, that its calls are
+     not billed per token, that the ledger books them at the catalog price without a bill to reconcile them, and that
+     the subscription's rate limits and terms apply.
 - `transitsieve` never reads FORUM's credential store itself.
 - With choice 2, arm B's and arm C's calls land on the same provider account. Every arm B call then carries a tag of
   its own in the spending ledger, and the reconciliation separates the two by the ledger, not by the bill.
-- If FORUM's access is a subscription login rather than a metered key, that login cannot be taken over: arm B then
-  needs a key of its own.
 
 **Arm C** starts from B and sends a predefined band around its cutoff (initially ranks 11–30) to FORUM for reranking.
 
@@ -1008,7 +1009,7 @@ flowchart LR
 1. **Real-time per-call booking** from the provider-returned prompt, image and completion token counts multiplied by the
    frozen provider price table. This enforces the cap during execution.
    - Arm C only: explicit slot accounting where FORUM runs a model on a subscription login (`subscription: true`).
-   - Arm B always uses a metered key (see Phase 2).
+   - Arm B likewise where its access is a subscription's sign-in (see Phase 2); with an API key it is billed per token.
 2. **End-of-phase reconciliation** against the provider's billing statement or credit delta. Any difference
    (prompt-cache discounts, rounding, reporting lag) is recorded as a spending-ledger variance in the evaluator's cost
    table.

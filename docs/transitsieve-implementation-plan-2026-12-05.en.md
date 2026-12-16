@@ -208,7 +208,8 @@ re-run of T8's preparation is harmless. Held by `tests/mcp.test.ts` ("rooms over
 - Repository `transitsieve` beside phi-spaces (GitHub and knot like phi-spaces). MIT licence like forumsky.
 - Python 3.13, managed with `uv`; `pyproject.toml` and `uv.lock` committed. Dependencies (to be confirmed once when the
   repository is created): `numpy`, `scipy`, `astropy`, `astroquery`, `lightkurve`, `wotan`, `matplotlib`, `pillow`,
-  `httpx`, `pytest`. No dependency beyond these without asking.
+  `httpx`, `pytest`. No dependency beyond these without asking. Beside them, arm B's Node bridge `pi-bridge/` with
+  `@earendil-works/pi-ai` pinned (agreed 2026-12-16, T7).
 - The numeric backend is pinned too: `numpy`'s wheel and its OpenBLAS version are recorded by `transitsieve env` into
   every manifest; CI runs on the same image as the pilot host.
 - Layout:
@@ -223,7 +224,7 @@ transitsieve/
     records/      the JSON Lines store, keys, digests, replay
     dossier/      Markdown template, plot sheets, leakage checks
     evaluate/     matching, recovery, intervals, review yield, ledger
-    arms/         arm A (score), arm B (provider client, groups, merge)
+    arms/         arm A (score), arm B (pi-ai bridge client, groups, merge)
     forum/        MCP client for FORUM and FILES, OAuth, tool calls
     batch/        the orchestrator: journal, steps 1–7 of the pilot plan
     cli.py        `transitsieve <command>`
@@ -680,21 +681,31 @@ transitsieve db6f77a):
 ### T7. Arm A and arm B (`arms/`)
 
 - **Arm A**: rank by SDE, tie-break by combined SNR; deterministic.
-- **Arm B**: the provider's API called directly (pilot plan, Phase 2):
-  - a small client per provider (`httpx`; Anthropic, OpenAI, Google), each sending text and JPEGs and returning text
-    and the provider's token counts;
+- **Arm B**: the model called through pi-ai, the library FORUM's model process uses (pilot plan, Phase 2; changed
+  2026-12-16 from one `httpx` client per provider, so arm B and arm C reach their models through the same layer):
+  - `pi-bridge/bridge.mjs` (Node, `@earendil-works/pi-ai` 1.10.0 pinned in `pi-bridge/package.json`), one child process
+    per run, answering JSON lines: `describe` (the catalog entry: pictures or not, prices, the picture limit per
+    request, how the credentials reach the provider) and `complete` (text and JPEGs in, text, token counts and pi-ai's
+    cost out); `arms/pi.py` drives it;
   - groups of 20 candidates plus 2 anchors (22 sheets as single pictures since F2), a calibrated score per candidate,
     then one merge pass over the top slice;
-  - **the key**: `config/secrets.toml` (mode 600, never committed) holds either a key of its own (default) or the key
-    taken over from FORUM's model access by the operator; `transitsieve` never reads FORUM's credential store; every
-    call carries the tag `arm-b` in the ledger;
-  - a subscription login cannot be taken over: arm B then needs a key of its own (the CLI refuses to start without a
-    metered key).
-- **Ledger**: one record per call: provider, model, tokens in/out/images, price from the frozen price table, the tag;
+  - **the credentials**: transitsieve's own pi-ai credential file `config/pi-credentials.json` (mode 600, never
+    committed), filled by the person with `transitsieve pi-login <provider> [--api-key]`; never the pi CLI's
+    `auth.json`, never FORUM's credential store, no key from the environment; every call carries the tag `arm-b` in
+    the ledger;
+  - **a subscription's sign-in is allowed** (decided 2026-12-16): `rank-b --estimate` and the run say so before the
+    first call (its calls are not billed per token, the ledger books them at the catalog price, no usage export
+    reconciles them, its rate limits and terms apply), and the run's plan records the kind of access, so a resume on
+    another kind stops.
+- **Ledger**: one record per call: provider, model, tokens in/out/images, the price frozen at the run's first start
+  (pi-ai's catalog entry with its version and date, or a price table the run file names), pi-ai's own cost beside it,
+  the tag, `subscription` where the access is one;
   a cap checked before each call; reconciliation against the provider's usage export at the end of a phase.
-- **Tests**: the clients against recorded responses; the group/merge logic with a fake model; the cap stops a run.
+- **Tests**: the bridge with the real pi-ai, offline (a catalog entry, a call refused without credentials); the
+  group/merge logic with a fake model; the cap stops a run.
 - **Done when** both arms rank a development batch and arm B's ledger matches the provider's usage within the
-  variance the pilot plan allows.
+  variance the pilot plan allows (on a subscription's sign-in, where no usage export exists: the ledger beside pi-ai's
+  own cost of each call, and the run named slot-accounted).
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
 
@@ -784,6 +795,7 @@ transitsieve db6f77a):
 | Providers refuse large requests | `view` mode caps a work item at 24 cumulative pictures (≈ 13 MB base64 at 400 kB, ≈ 7 MB for the pilot's sheets), added in steps of at most 12; inline tasks stay at 24 |
 | Cloudflare blocks the pipeline's MCP calls | Preflight in T8; if blocked, the pipeline runs on a host whose address the operator allows, or reaches the origin directly |
 | Arm B's key taken over from FORUM mixes the bills | Tagged ledger, reconciliation by the ledger (T7) |
+| Arm B on a subscription's sign-in has no bill to reconcile | Allowed with a notice before the first call; the ledger books catalog prices marked `subscription`, the cost table names the run as slot-accounted (T7) |
 | F1 is not deployed when F2 is | F1 is committed (47d23e7) and F2 builds on it; both go to big together if F1 has not gone before |
 | Costs | A cap per development run in T7/T8, the pilot cap in T9; nothing paid in T0–T6 |
 
