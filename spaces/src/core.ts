@@ -8,7 +8,7 @@ import { bytePage } from "./paging.ts";
 import { appendMail, assertMailboxCapacity, assertMailboxBatch, sweepMailboxes, type MailboxState } from "./mailbox.ts";
 import type { Principal } from "./claims.ts";
 import { jsonBytes, jsonCopy } from "./json.ts";
-import { committedArray, diskMapOf } from "./store/types.ts";
+import { committedArray, diskMapOf, growthOf, predecessorOf } from "./store/types.ts";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 export type Fields = { [k: string]: Json };
@@ -274,16 +274,84 @@ export function overheadBytes(s: Readonly<SpaceState>): number {
 export function outboxBytes(s: Readonly<SpaceState>): number { return s.outboxBytes ?? jsonBytes(s.outbox); }
 /** An event joins the outbox: it and its JSON separator are counted at once. */
 function pushOutbox(s: SpaceState, event: SpaceEvent): void { s.outboxBytes = outboxBytes(s) + jsonBytes(event) + 1; s.outbox.push(event); }
-/** Bytes of all entries' fields (the space-wide limits count these); of a committed array summed once (store/types.ts). */
-const entrySums = new WeakMap<readonly EntryRec[], number>();
+/**
+ * What is worked out from a committed entries array and kept beside it (never in the document): the bytes of all
+ * entries' fields, and buckets of records by type, field and scalar value for `unique` writes (made the first time a
+ * write asks for that type and field). A commit that only appended carries them over to the array it publishes: the
+ * appended records are added, the old array's values are handed on (store/types.ts, `predecessorOf`). Anything else
+ * (a removal, a replaced record) makes the next array's values be worked out anew. A draft that only appended reads
+ * its base's values and adds its own appended records (`growthOf`), so a write in a large space costs what its own
+ * records cost, not a walk over all entries.
+ */
+/** `fields`: type → field → scalar key → the records of exactly that type holding it, in order. */
+type EntryIndex = { bytes: number; fields: Map<string, Map<string, Map<string, EntryRec[]>>> };
+const entryIndexes = new WeakMap<readonly EntryRec[], EntryIndex>();
+const recordBytes = (e: EntryRec): number => e.size ?? jsonBytes(e.fields);
+/** A value's key in a field bucket: scalars only (strings, numbers, booleans), as `deepEqual` compares them. */
+const scalarKey = (v: Json | undefined): string | undefined =>
+	typeof v === "string" ? `s${v}` : typeof v === "number" ? `n${v === 0 ? 0 : v}` : typeof v === "boolean" ? `b${v}` : undefined;
+function addToBuckets(buckets: Map<string, EntryRec[]>, field: string, e: EntryRec): void {
+	const k = scalarKey(e.fields[field]);
+	if (k === undefined) return;
+	const at = buckets.get(k);
+	if (at) at.push(e); else buckets.set(k, [e]);
+}
+/** The derived values of a committed array: kept, carried over from the array it grew from, or worked out. */
+function indexOf(base: readonly EntryRec[]): EntryIndex {
+	const known = entryIndexes.get(base);
+	if (known) return known;
+	const g = predecessorOf(base);
+	const prev = g && entryIndexes.get(g.base);
+	if (g && prev) {
+		// handed on: the old array is not written any more; should it be read again, its values are worked out anew
+		entryIndexes.delete(g.base);
+		for (let i = g.from; i < base.length; i++) {
+			const e = base[i]!;
+			prev.bytes += recordBytes(e);
+			for (const [field, buckets] of prev.fields.get(e.type) ?? []) addToBuckets(buckets, field, e);
+		}
+		entryIndexes.set(base, prev);
+		return prev;
+	}
+	const fresh: EntryIndex = { bytes: base.reduce((n, e) => n + recordBytes(e), 0), fields: new Map() };
+	entryIndexes.set(base, fresh);
+	return fresh;
+}
+/** The committed array `entries` is, or a draft of it that only appended: the base and where its own records start. */
+function entriesView(entries: readonly EntryRec[]): { base: readonly EntryRec[]; from: number } | undefined {
+	const c = committedArray(entries);
+	return c ? { base: c, from: c.length } : growthOf(entries);
+}
 const entryBytes = (s: Readonly<SpaceState>): number => {
-	const base = committedArray(s.entries);
-	const known = base && entrySums.get(base);
-	if (known !== undefined && known !== null) return known;
-	const n = s.entries.reduce((n, e) => n + (e.size ?? jsonBytes(e.fields)), 0);
-	if (base) entrySums.set(base, n);
+	const v = entriesView(s.entries);
+	if (!v) return s.entries.reduce((n, e) => n + recordBytes(e), 0);
+	let n = indexOf(v.base).bytes;
+	for (let i = v.from; i < s.entries.length; i++) n += recordBytes(s.entries[i]!);
 	return n;
 };
+/**
+ * Whether an entry of exactly `type` holds the values of `fields` in each of `unique` (a missing field counts as null),
+ * any entry of the space: taken, locked or written under an open transaction too (client.ts, `write` with `unique`).
+ * The records looked at are those of a field bucket when a unique field holds a scalar, else all; `deepEqual` decides.
+ */
+export function uniqueHeld(s: Readonly<SpaceState>, type: string, unique: readonly string[], fields: Fields): boolean {
+	const same = (e: EntryRec) => e.type === type && unique.every((k) => deepEqual(e.fields[k] ?? null, fields[k]!));
+	const field = unique.find((k) => scalarKey(fields[k]) !== undefined);
+	const v = field === undefined ? undefined : entriesView(s.entries);
+	if (!v || field === undefined) return s.entries.some(same);
+	const idx = indexOf(v.base);
+	let byField = idx.fields.get(type);
+	if (!byField) idx.fields.set(type, (byField = new Map()));
+	let buckets = byField.get(field);
+	if (!buckets) {
+		buckets = new Map();
+		for (const e of v.base) if (e.type === type) addToBuckets(buckets, field, e);
+		byField.set(field, buckets);
+	}
+	if ((buckets.get(scalarKey(fields[field])!) ?? []).some(same)) return true;
+	for (let i = v.from; i < s.entries.length; i++) if (same(s.entries[i]!)) return true;
+	return false;
+}
 /** The waiter leaves the array in place (document drafts track changes in place). */
 const dropWaiter = (s: SpaceState, w: WaiterRec): void => { s.waiters.splice(s.waiters.indexOf(w), 1); };
 /**

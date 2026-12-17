@@ -883,7 +883,7 @@ transitsieve db6f77a):
     - `maxSpaceBytes` and `maxDocBytes` are raised before a store file is first served, by a host-side provisioning
       step of the companion: `openSqliteHost` and `PhiSpaces.setLimits`, with the server stopped. The service has no
       `setLimits` method, and the standalone server no limits option.
-    - The phi-spaces core is not changed for it.
+    - The phi-spaces core is not changed for it (changed later the same day for writes into a full Space, below).
 - **State** (2026-12-17, transitsieve d965ed7, dba3397, c0723e5): **done**. Built as planned, with these changes:
   - **The bridge speaks over stdio**, not a Unix socket: `bridge/bridge.ts serve --space unix:…` is a child of the
     Python process, one per Space (`records/spaces.py`, `Bridge`).
@@ -918,10 +918,21 @@ transitsieve db6f77a):
   - on disk: the learning store 391 MB and its archive 182 MB, the evaluator store 181 MB (mode 700 directory). The
     learning store is larger than the about 40 MB of entries planned; why has not been looked into. Not a limit at
     this size; to be looked at before the Spaces grow.
-- **What it means for later**: a Space with tens of thousands of entries pays per commit for all of them. Writing
-  one record at a time into the evaluator Space (77,000 `ManifestItem`s) costs about a tenth of a second of server
-  time a write. That suits the comparison's rate (a few hundred records a batch), not a bulk path. If it matters
-  later, the choices are an index for `unique` in phi-spaces, or `ManifestItem`s grouped into one entry a manifest.
+- **Writing into a full Space, fixed in phi-spaces** (2026-12-17, the user's request): a `unique` write looked at
+  every entry of the Space, in both cores, and the TypeScript core also summed all entries' bytes again for each write
+  after the first of a commit. Measured with 700-byte entries written in batches of 64 against a standalone server:
+  TypeScript 0.23 ms a write at 2,000 entries and 2.6 ms at 24,500; Rust 0.10 and 5.0 ms.
+  - Rust (`phi-service` `write_in`): the candidates come from the entries' field index
+    (`Entries::of_type_field`, kept across changes); the old condition still decides.
+  - TypeScript (`core.ts` `uniqueHeld`, `entryBytes`): a field index and the byte sum are kept beside a committed
+    entries array and carried over to the next one when a commit only appended (`store/draft.ts` reports it,
+    `store/types.ts` `predecessorOf`); a removal or a replaced record makes them be worked out anew once. Nothing of
+    it is in the document.
+  - After: TypeScript 0.20 to 0.27 ms a write from 2,000 to 24,500 entries, Rust 0.06 to 0.10 ms; single writes,
+    each its own commit, TypeScript 2.0 to 3.4 ms, Rust 0.34 to 0.44 ms.
+  - The semantics are unchanged: `test/test-persistence.test.ts` ("unique writes"), `npm test`, and the Rust walks
+    that hold every answer against the TypeScript service.
+  - The servers on big and nano run the Rust binary: they get the fix with their next deploy.
 
 ## 4. Order of work
 

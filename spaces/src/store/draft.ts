@@ -9,7 +9,7 @@
 // record changes by being replaced. An array part is copied on its first write; a map part is changed in place with an
 // undo log (copying a map of 150 000 claims per commit is what made drafts slow), and reports the keys it changed.
 
-import { COMMITTED, diskMapOf } from "./types.ts";
+import { COMMITTED, GROWN, diskMapOf, noteGrowth } from "./types.ts";
 
 type Obj = Record<string | symbol, unknown> | unknown[];
 
@@ -32,6 +32,8 @@ type State = {
 	revoke: () => void;
 	/** What the proxy is over: the base, or a stand-in for a frozen base. */
 	target: object;
+	/** A part array changed only by `push` since its copy: base + appended records (`GROWN`, store/types.ts). */
+	grown: boolean;
 };
 
 const STATE = Symbol("phi-spaces.draft");
@@ -81,7 +83,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 	const create = (value: Obj, parent: State | null, key: string | symbol | null): Obj => {
 		const path = parent === null ? "" : parent.path === "" ? String(key) : `${parent.path}.${String(key)}`;
 		const kind = partKind.get(path) === "map" && !Array.isArray(value) ? "map" : partKind.get(path) === "array" && Array.isArray(value) ? "array" : "object";
-		const s = { kind, path, base: value, copy: null, parent, children: new Map(), assigned: new Set(), undo: new Map() } as unknown as State;
+		const s = { kind, path, base: value, copy: null, parent, children: new Map(), assigned: new Set(), undo: new Map(), grown: true } as unknown as State;
 		const handler: ProxyHandler<object> = kind === "map" ? mapHandler(s) : objectHandler(s);
 		// a frozen value (a part's record or a claim, put into another document) cannot be the target: its properties are
 		// fixed, and the draft hands out its children as drafts. An empty stand-in is the target then; reads go to base
@@ -102,6 +104,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 		if (readMethods.has(k)) return (...args: unknown[]) => native.apply(latest(s), args);
 		return (...args: unknown[]) => {
 			live();
+			if (k !== "push") s.grown = false;
 			modify(s);
 			const added = k === "push" || k === "unshift" ? args : k === "splice" ? args.slice(2) : k === "fill" ? args.slice(0, 1) : [];
 			for (const v of added) if (isObject(v)) s.assigned.add(v);
@@ -114,6 +117,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 		get(_t, k) {
 			if (k === STATE) return s;
 			if (k === COMMITTED) return s.kind === "array" && s.copy === null ? s.base : undefined;
+			if (k === GROWN) return s.kind === "array" && s.grown ? { base: s.base, from: (s.base as unknown[]).length } : undefined;
 			if (s.kind === "array" && (readMethods.has(k) || writeMethods.has(k))) return partMethod(s, k);
 			const cur = latest(s), v = Reflect.get(cur, k);
 			if (typeof k === "symbol" || !isObject(v)) return v;
@@ -132,6 +136,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 			// writing what is there already changes nothing (and must not wake the document's watches)
 			const cur = latest(s);
 			if (own(cur, k) && Object.is(Reflect.get(cur, k), v)) return true;
+			s.grown = false;
 			modify(s);
 			(s.copy as Record<string | symbol, unknown>)[k] = v;
 			s.children.delete(k);
@@ -143,6 +148,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 		deleteProperty(_t, k) {
 			live();
 			if (!own(latest(s), k)) return true;
+			s.grown = false;
 			modify(s);
 			delete (s.copy as Record<string | symbol, unknown>)[k];
 			s.children.delete(k);
@@ -161,6 +167,7 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 		},
 		defineProperty(_t, k, d) {
 			live();
+			s.grown = false;
 			modify(s);
 			return Reflect.defineProperty(s.copy as object, k, d);
 		},
@@ -218,6 +225,8 @@ export function draftOf<T>(base: T, parts: readonly DraftPart[] = [], o: { skipU
 		const obj = s ? ((s.copy ?? s.base) as Obj) : v;
 		seen.set(v, obj);
 		if (s?.kind === "array") {
+			// a copy that only grew remembers what it grew from: the entries' derived values carry over (core.ts)
+			if (s.copy && s.grown) noteGrowth(obj as unknown[], s.base as unknown[]);
 			// unchanged records are committed values without drafts: only the ones written now are looked into. With
 			// `skipUnchangedRecords` (OwnStoreHost.skipUnchangedRecords; off by default: codemode-chat's runs stalled now and
 			// then with it, not yet understood): every record a commit puts into a part array passes `assigned`; when none of them is a draft itself, each stays the

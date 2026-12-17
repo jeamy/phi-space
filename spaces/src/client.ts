@@ -161,7 +161,7 @@ export class PhiSpaces implements SpaceLike {
 		if (unique !== undefined) {
 			if (!Array.isArray(unique) || !unique.length || unique.some(k => typeof k !== "string" || !Object.hasOwn(entry.fields, k))) throw new core.IllegalArgumentError("unique needs existing field names");
 			core.settle(s, now);
-			if (s.entries.some(e => e.type === entry.type && unique.every(k => core.deepEqual(e.fields[k] ?? null, entry.fields[k]!)))) throw new core.UniqueConflict("unique entry already exists");
+			if (core.uniqueHeld(s, entry.type, unique, entry.fields)) throw new core.UniqueConflict("unique entry already exists");
 		}
 		return core.write(s, now, entry, txn, lease, this.as);
 	}

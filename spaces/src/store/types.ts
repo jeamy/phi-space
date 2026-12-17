@@ -56,6 +56,24 @@ export function committedArray<T>(v: readonly T[]): readonly T[] | undefined {
 	if (published.has(v)) return v;
 	return (v as unknown as Record<symbol, readonly T[] | undefined>)[COMMITTED];
 }
+/** A draft of a part array answers this symbol while every change of this commit was a `push`: `{base, from}`, the
+ *  committed array it drafts and where the appended records start (store/draft.ts). */
+export const GROWN = Symbol("phi-spaces.grown");
+export type Growth<T> = { readonly base: readonly T[]; readonly from: number };
+/** Published arrays that a commit made from another by appending only: the other (weakly: an old array is not kept
+ *  alive by its successor) and where the appended records start. */
+const grownFrom = new WeakMap<object, { base: WeakRef<readonly unknown[]>; from: number }>();
+export const noteGrowth = (a: readonly unknown[], base: readonly unknown[]): void => { grownFrom.set(a, { base: new WeakRef(base), from: base.length }); };
+/** A draft of a part array that only appended in this commit: its base and where the appended records start. */
+export function growthOf<T>(v: readonly T[]): Growth<T> | undefined {
+	return published.has(v) ? undefined : (v as unknown as Record<symbol, Growth<T> | undefined>)[GROWN];
+}
+/** For a published array that a commit made by appending only: the array it grew from, while that is still alive. */
+export function predecessorOf<T>(v: readonly T[]): Growth<T> | undefined {
+	const g = published.has(v) ? grownFrom.get(v) : undefined;
+	const base = g?.base.deref();
+	return base ? { base: base as readonly T[], from: g!.from } : undefined;
+}
 export const diskMapOf = <V>(m: unknown): DiskMapQuery<V> | undefined => (typeof m === "object" && m !== null ? (m as Record<symbol, DiskMapQuery<V> | undefined>)[DISK_MAP] : undefined);
 /** Freezes a value and everything in it (records read or written are values: the host, the SQLite store and the disk
  *  map hand out frozen ones). */

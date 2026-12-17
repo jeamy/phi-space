@@ -12,6 +12,7 @@ pub mod entry;
 use phi_core::claims::RequestRef;
 use phi_core::mailbox::principal_id;
 use phi_core::snapshot::Snapshots;
+use phi_core::state::ScalarKey;
 use phi_core::space::{deadline_of, deep_equal, error, too_small, CoreError, Limits, Template, ANY};
 use phi_core::Space;
 use phi_json::{digest_json, obj, parse_repairing, Json, Object, FOREVER};
@@ -1749,7 +1750,16 @@ fn write_in(s: &mut Space, now: f64, entry: &Json, txn: &Json, lease: f64, uniqu
 		s.settle(now)?;
 		let type_ = entry.get("type").and_then(Json::as_str);
 		let null = Json::Null;
-		if s.state.entries.iter().any(|e| Some(e.type_.as_str()) == type_ && keys.iter().all(|k| deep_equal(e.fields.get(k).unwrap_or(&null), fields.get(k).expect("checked")))) {
+		let same = |e: &phi_core::state::EntryRec| Some(e.type_.as_str()) == type_ && keys.iter().all(|k| deep_equal(e.fields.get(k).unwrap_or(&null), fields.get(k).expect("checked")));
+		// the candidates: the records of the type whose first scalar unique field holds the value (the entries' field
+		// index, kept across changes), else all of them; `same` decides either way, so the index only narrows. A null
+		// value has no index key (it also equals a missing field): then every record is looked at, as before.
+		let indexed = type_.and_then(|t| keys.iter().find_map(|k| ScalarKey::from_json(fields.get(k)?).map(|key| s.state.entries.of_type_field(t, k, &key))));
+		let held = match indexed {
+			Some(at) => at.iter().any(|&i| same(&s.state.entries[i])),
+			None => s.state.entries.iter().any(same),
+		};
+		if held {
 			return Err(error("UniqueConflict", "unique entry already exists"));
 		}
 	}
