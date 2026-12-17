@@ -916,8 +916,8 @@ transitsieve db6f77a):
   - `spaces recover` with an empty cache directory: `ActiveMethod` kepler-5, its `MethodVersion` (sha256
     `ec929fbd…`) and its 6,601 cases on 3,182 stars, the same count as the JSON Lines `Signal` records of kepler-5;
   - on disk: the learning store 391 MB and its archive 182 MB, the evaluator store 181 MB (mode 700 directory). The
-    store is larger than its entries (about 40 MB were planned): SQLite keeps the entries' revisions and events. Not
-    a limit at this size; to be watched as the Spaces grow.
+    learning store is larger than the about 40 MB of entries planned; why has not been looked into. Not a limit at
+    this size; to be looked at before the Spaces grow.
 - **What it means for later**: a Space with tens of thousands of entries pays per commit for all of them. Writing
   one record at a time into the evaluator Space (77,000 `ManifestItem`s) costs about a tenth of a second of server
   time a write. That suits the comparison's rate (a few hundred records a batch), not a bulk path. If it matters
