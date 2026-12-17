@@ -753,6 +753,20 @@ transitsieve db6f77a):
   Opus because Anthropic bills a prompt-cache write at 1.25 times the input price, which the price table does not
   know; every Opus group was a new write. FORUM's `costUsd` is the figure to reconcile against; the ledger's price
   table gets the cache rates before the exit run.
+- **Reconciliation** (2026-12-17, the Anthropic console's usage by model for 17 December UTC, read about 12:30 UTC;
+  the ledger prices the prompt cache since transitsieve 88c6e49: a write at 1.25 times input, a read at the read
+  price, from the usage split FORUM reports):
+
+  | | ledger as booked | ledger with cache rates | FORUM | console |
+  |---|---|---|---|---|
+  | Haiku 5.5 | 0.0606 | 0.0583 | 0.0583 | 0.06 |
+  | Sonnet 5.5 | 1.1234 | 1.1291 | 1.1291 | 1.13 |
+  | Opus 5.5 | 1.8017 | 2.2198 | 2.2198 | 0.57 |
+
+  Haiku and Sonnet match to the cent. The console's Opus figure is the first three of the eleven Opus calls
+  (3 × 0.1909 = 0.573; they ran 11:15:37 to 11:15:52 UTC, the Sonnet run ended 11:15:29 and is complete): the console
+  had not yet counted the rest. Open for the exit: the console's Opus figure for 17 December read again; it should
+  be 2.22 plus whatever else of the installation's key used Opus 5.5 that day.
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
 
