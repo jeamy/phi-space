@@ -732,6 +732,27 @@ transitsieve db6f77a):
   FORUM's own cost is 0.0583 USD (the ledger prices 142,684 cache-read tokens as input, so it stays above). The high
   anchor scored 92 to 95 in every group, the low 1 to 4, the best candidate of a group 62 to 88. Open for the exit:
   the reconciliation against the provider's usage export, and arm A on the same sample.
+- **Model comparison** (2026-12-17, `config/arm-b-dev-k5-1-{sonnet,opus}.toml`, `seed_run` dev-k5-1: the same pool,
+  groups, order shown and pictures; log `cache/logs/arm-b-dev-k5-1-compare.log`). No truth was read: agreement only.
+
+  | | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 |
+  |---|---|---|---|
+  | calls (11 needed) | 15 | 14 | 11 |
+  | answers not usable | 4 | 3 | 0 |
+  | high / low anchor | 92–95 / 1–4 | 95–97 / 2–4 | 95–97 / 1–2 |
+  | best candidate of a group | 62–88 | 66–96 | 72–96 |
+  | tokens in / out | 560,791 / 9,132 | 525,131 / 7,312 | 418,102 / 6,467 |
+  | ledger / FORUM USD | 0.0606 / 0.0583 | 1.1234 / 1.1291 | 1.8017 / 2.2198 |
+
+  Spearman over the 198: Haiku–Sonnet 0.78, Haiku–Opus 0.71, Sonnet–Opus 0.87; each against arm A's order of the
+  same 198 0.25 to 0.33. Top 10 shared: Sonnet–Opus 8, Haiku with either 5, any model with arm A 3; top 40 shared:
+  Sonnet–Opus 36, Haiku–Sonnet 35, Haiku–Opus 32, with arm A 29. Sonnet's unusable answers were ranks outside 1 to 22
+  (an anchor ranked 23, a rank 21.5); since its ranks only break ties, any whole rank from 1 up is now taken
+  (transitsieve d5542dd). Its repeated prompt in group 0 was read from the prompt cache
+  and gave the same answer: asking again does not help a model that misreads the format. The ledger is low for
+  Opus because Anthropic bills a prompt-cache write at 1.25 times the input price, which the price table does not
+  know; every Opus group was a new write. FORUM's `costUsd` is the figure to reconcile against; the ledger's price
+  table gets the cache rates before the exit run.
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
 
