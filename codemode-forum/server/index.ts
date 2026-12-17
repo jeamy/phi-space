@@ -433,6 +433,9 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			// a note on a file that has no text to read (files.ts FileNote): its members write it
 			const fn = /^\/api\/rooms\/([^/]+)\/filenote$/.exec(p);
 			if (fn && req.method === "POST") { if (!ID.test(fn[1]!)) return json(res, 400, { error: "Invalid room id" }); const b = await readBody(req, 8_000); return json(res, 200, await hub.noteFile(fn[1]!, { path: b.path, text: b.text, by: who ? who.user.name : "script" })); }
+			// a task's single calls over MCP (direct.ts), for its people: states and costs, no prompts
+			const dc = /^\/api\/rooms\/([^/]+)\/direct\/([a-z0-9]{1,40})$/.exec(p);
+			if (dc && req.method === "GET") { if (!ID.test(dc[1]!)) return json(res, 400, { error: "Invalid room id" }); return json(res, 200, await hub.directCalls(dc[1]!, dc[2]!)); }
 			// ---- a task's pictures for the models (images.ts): its people see them, its members add, describe, remove ----
 			const im = /^\/api\/rooms\/([^/]+)\/images\/([a-z0-9]{1,40})(?:\/([a-zA-Z0-9_-]{8,40})(?:\/(note|remove))?)?$/.exec(p);
 			if (im) {

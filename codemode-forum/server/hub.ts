@@ -30,7 +30,7 @@ import { objectionsOf, type PlanObjection } from "./review.ts";
 import { acceptOf, ballotsOf, type PlanAccept, type PlanBallot } from "./ballots.ts";
 import { MAX_ROUNDS, runType, TABLE_SHARE, tableInfo } from "./run.ts";
 import type { CallKind, LlmCall, LlmResultEntry } from "./calls.ts";
-import { CALL_ID, DIRECT, callOf, directAnswer, directOf, worstUsd, type DirectCall, type DirectDone } from "./direct.ts";
+import { CALL_ID, DIRECT, callOf, directAnswer, directOf, worstUsd, type DirectCall, type DirectDone, type DirectView } from "./direct.ts";
 import { forecast, sectionsGuess, type Forecast } from "./forecast.ts";
 import { comparesOf, resultOf, standings, strategyOf, type PlanCompare, type PlanStrategyStat } from "./compare.ts";
 import { classify, lightOf, oneLine, type Cause, type Light } from "./llm-errors.ts";
@@ -64,6 +64,8 @@ export type Line = { text: string; ts: number };
 export type Block = Omit<PlanTask, "session"> & {
 	/** The pictures the task holds for the models (images.ts). */
 	images: number;
+	/** The single calls over MCP on the task still kept (direct.ts); missing: none. */
+	direct?: number;
 	/** The newest save of the block's document to the workspace (files.ts PlanSave), if any. */
 	saved: Pick<PlanSave, "workspace" | "path" | "fileVersion" | "docVersion" | "table" | "by" | "ts"> | null;
 	/** The table whose document and discussion the block shows: the one of the newest run on it, else one that has a
@@ -369,7 +371,7 @@ export class ForumHub {
 			const heads: Block["heads"] = {};
 			for (const x of ["A", "B"] as const) { const h = x === TABLE ? head : await headOf(this.host, { ...d, table: x }); if (h) heads[x] = h.version; }
 			const sv = (await savesOf(this.host, s.id, t.blockId))[0];
-			return { ...t, saved: sv ? { workspace: sv.workspace, path: sv.path, fileVersion: sv.fileVersion, docVersion: sv.docVersion, table: sv.table, by: sv.by, ts: sv.ts } : null, images: await this.host.count({ type: "TaskImage", fields: { session: s.id, blockId: t.blockId } }), table: TABLE, heads, result: res ? { table: res.table, version: res.version } : null, accepted: acc ? { version: acc.version, by: acc.by, ...(acc.who ? { who: acc.who } : {}), approvals: acc.approvals, of: acc.of, ...(acc.round ? { round: acc.round } : {}) } : null, sources, talk, doc: head ? { table: TABLE, version: head.version, versions: versions.length, bytes: head.bytes, sections: head.sections, check: check ? { ok: check.ok, failures: check.failures } : null } : null };
+			return { ...t, saved: sv ? { workspace: sv.workspace, path: sv.path, fileVersion: sv.fileVersion, docVersion: sv.docVersion, table: sv.table, by: sv.by, ts: sv.ts } : null, images: await this.host.count({ type: "TaskImage", fields: { session: s.id, blockId: t.blockId } }), ...(await this.host.count({ type: "DirectCall", fields: { session: s.id, blockId: t.blockId } }).then((n) => (n ? { direct: n } : {}))), table: TABLE, heads, result: res ? { table: res.table, version: res.version } : null, accepted: acc ? { version: acc.version, by: acc.by, ...(acc.who ? { who: acc.who } : {}), approvals: acc.approvals, of: acc.of, ...(acc.round ? { round: acc.round } : {}) } : null, sources, talk, doc: head ? { table: TABLE, version: head.version, versions: versions.length, bytes: head.bytes, sections: head.sections, check: check ? { ok: check.ok, failures: check.failures } : null } : null };
 		}));
 		return { crypt: { encrypted: crypt.encrypted && (await this.#encrypted(s.id)), locked: false }, standings: await standings(this.host), session: s.id, blocks, run, rollcall, lines, limits: { minModels: MIN_MODELS, maxModels: MAX_MODELS, maxPerModel: MAX_AGENTS_PER_MODEL, visitorTokens: effectiveLimits(await readLimits(this.host)).runBudgetTokens }, visitorUsd: effectiveLimits(await readLimits(this.host)).runBudgetUsd, forecast: run ? (((await peek(this.host, { type: "ForumForecast", fields: { session: s.id, runId: run.runId } }))?.fields as { forecast?: Forecast } | undefined)?.forecast ?? null) : null, defaults: await readRoom(this.host, s.id), link: await readLink(this.host, s.id).then((l) => (l ? { tenant: l.tenant, read: l.read, project: l.project } : null)) };
 	}
@@ -890,6 +892,27 @@ export class ForumHub {
 		if (!d || d.owner !== o.owner || d.session !== s.id) throw new Error("No such call");
 		const r = await directAnswer(this.host, d, Math.max(0, Math.min(DIRECT.waitMs, Math.floor(o.waitMs))));
 		return r.state === "done" ? { ...r, subscription: !!d.subscription } : r;
+	}
+
+	/** A task's single calls (direct.ts) for the page, kept three days: each call's model, time, pictures, worst case
+	 *  and state, what its answer used; the totals over them. Prompts and answers stay out (a client's own). At most
+	 *  DIRECT.listed calls are read. */
+	async directCalls(id: string, blockId: string): Promise<{ calls: DirectView[]; total: { calls: number; answered: number; failed: number; waiting: number; costUsd: number; worstUsd: number; tokensIn: number; tokensOut: number }; more: boolean }> {
+		const s = await this.session(id);
+		const all = (await this.host.readAll({ type: "DirectCall", fields: { session: s.id, blockId } }, { limit: DIRECT.listed + 1 })).map((e) => e.fields as unknown as DirectCall);
+		const kept = all.sort((a, b) => b.ts - a.ts).slice(0, DIRECT.listed);
+		const done = new Map((await this.host.readAll({ type: "DirectDone", fields: { session: s.id } }, { limit: 4 * DIRECT.listed })).map((e) => { const d = e.fields as unknown as DirectDone; return [d.callId, d] as const; }));
+		const total = { calls: kept.length, answered: 0, failed: 0, waiting: 0, costUsd: 0, worstUsd: 0, tokensIn: 0, tokensOut: 0 };
+		const calls = kept.map((c): DirectView => {
+			const d = done.get(c.callId);
+			const state: DirectView["state"] = d ? (d.ok ? "answered" : "failed") : Date.now() - c.ts < DIRECT.callMs ? "waiting" : "lost";
+			if (state === "answered") total.answered++; else if (state === "waiting") total.waiting++; else total.failed++;
+			const u = d?.usage;
+			total.worstUsd += c.worstUsd;
+			if (u) { total.costUsd += u.costUsd; total.tokensIn += u.input + u.cacheRead + u.cacheWrite; total.tokensOut += u.output; }
+			return { callId: c.callId, model: c.model, ts: c.ts, pictures: c.pictures.length, worstUsd: c.worstUsd, state, ...(c.subscription ? { subscription: true as const } : {}), ...(u ? { tokensIn: u.input + u.cacheRead + u.cacheWrite, tokensOut: u.output, costUsd: u.costUsd } : {}) };
+		});
+		return { calls, total, more: all.length > DIRECT.listed };
 	}
 
 	/** The check of models before a run: each is asked for a word (a call of a few tokens, kind `ping`, booked like any

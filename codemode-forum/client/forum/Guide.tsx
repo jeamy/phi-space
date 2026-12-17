@@ -43,6 +43,7 @@ export function Guide({ lang, p, t, room, rid, login, row, snap, blocks, block, 
 			<ol className="fp-guidebar">
 				{STEPS.map((s) => <li key={s} className={`fp-guidestep fp-guidestep--${stepState(s, step)}`} aria-current={s === step ? "step" : undefined}><span className="fp-guiden">{s}</span> {p.steps[s - 1]}</li>)}
 			</ol>
+			{block?.direct ? <p className="fp-meta" role="note">{p.directGuide(block.direct)} <Act label={p.allPanes} tip="directcalls" lang={lang} onClick={onLeave} /></p> : null}
 			<div className="fp-guidebody">
 				{step === 1 ? <RoomStep lang={lang} p={p} room={room} login={login} row={row} /> : null}
 				{step === 2 ? (

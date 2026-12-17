@@ -739,6 +739,13 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-17
+
+- **Single calls on the page:** a task that a program uses for single model calls over MCP shows them in the Files
+  pane under "Single calls over MCP": each call of the last three days with its model, time, state, pictures, tokens
+  and cost, and the totals, never the prompt or the answer. The room's guide says that such a room needs neither a
+  workspace nor a run and offers to show all panes; the guide itself stays.
+
 ### 2026-12-16
 
 - **Single model calls over MCP:** a connected program can ask one of the installation's or the person's models

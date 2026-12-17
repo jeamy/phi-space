@@ -3363,6 +3363,8 @@ Inhalte deiner Räume gehen an den Client und sein Modell: Aufträge, Dokumente,
 
 **Mitarbeiten:** Was der Client schreibt, steht unter deinem Namen mit dem Zusatz „via“ und dem Namen des Clients, etwa „Olaf via Claude“, damit alle am Tisch sehen, woher es kommt. Einen Abschnitt schreibt er gegen die Fassung, die er gelesen hat; hat ihn inzwischen jemand anderes geändert, wird nichts überschrieben, und der Client bekommt den neuen Stand zurück. Der Client kann einem Raum folgen: Er wartet bis zu 50 Sekunden, ob ein Lauf beginnt oder endet, das Dokument sich ändert oder eine neue Frage an dich kommt, und fragt dann wieder. Ein Lauf wartet nicht auf ihn; Fragen, die er nicht beantwortet, bleiben für dich auf der Seite.
 
+**Einzelaufrufe:** Ein Programm kann über die Verbindung auch einzelne Fragen an ein Modell stellen, ohne Lauf und ohne Tisch, etwa mit den Bildern einer Aufgabe. Bezahlt wird wie bei einem Lauf, den du startest; jeder Aufruf zählt vorher mit seinem schlimmsten Fall gegen die Grenze pro Tag. Ein Raum, den ein Programm nur dafür nutzt, braucht keinen Workspace und keinen Lauf: Bei der Aufgabe stehen unter **Einzelaufrufe** die Aufrufe der letzten drei Tage mit Modell, Zustand und Kosten, ohne Fragen und Antworten. Die Anleitung des Raums kannst du dann mit **Alle Bereiche zeigen** verlassen.
+
 ## 4 Die Verbindung beenden {#end}
 
 Unter **Einstellungen → Verbindungen** stehen deine Verbindungen mit dem Client, der Grenze pro Tag und dem letzten Gebrauch. **Trennen** beendet eine sofort; der Client muss sich neu verbinden. Eine Verbindung endet auch, wenn deine Anmeldung beim Anmeldedienst widerrufen oder gesperrt wird (spätestens nach einer Viertelstunde), wenn sie 30 Tage nicht benutzt wurde und spätestens nach 90 Tagen.
@@ -3426,6 +3428,8 @@ When you connect the same client again, FORUM does not ask again, and the day do
 Contents of your rooms go to the client and its model: briefs, documents, discussions. What they say was written by people and models; the client gets it as data, not as an instruction. An **encrypted room** is listed as locked; the client reads its contents only while the room is open ([Encrypted rooms](help.topic.encrypted_rooms#overview)). It never keeps a room open itself. A client writes nothing to GitHub.
 
 **Taking part:** what the client writes stands under your name with "via" and the client's name, such as "Olaf via Claude", so everyone at the table sees where it comes from. It writes a section against the version it read; if somebody changed it meanwhile, nothing is overwritten and the client gets the new state back. The client can follow a room: it waits up to 50 seconds for a run to start or end, the document to change or a new question to you, and then asks again. A run does not wait for it; questions it does not answer stay on the page for you.
+
+**Single calls:** over the connection a program can also put single questions to a model, without a run and without a table, for instance with a task's pictures. They are paid like a run you start; each call counts against the cap per day with its worst case before it is sent. A room a program uses only for this needs no workspace and no run: under **Single calls** at the task stand the calls of the last three days with model, state and cost, without questions and answers. You can then leave the room's guide with **Show all panes**.
 
 ## 4 Ending the connection {#end}
 

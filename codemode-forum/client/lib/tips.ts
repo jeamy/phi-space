@@ -10,7 +10,7 @@ export type TipId = "signin" | "name" | "signout" | "rooms" | "newroom" | "invit
 	| "providers" | "providerkey" | "providersignin" | "loginanswer" | "providertest" | "providerremove" | "allowed" | "limits" | "people" | "roomdefaults"
 	| "roomlink" | "consent" | "openfiles" | "folders" | "linkcheck" | "fromworkspace" | "workspacefiles" | "pictures" | "picturemode" | "picturenote" | "upload" | "filenote"
 	| "save" | "saveall" | "savename" | "conflict" | "saveonaccept" | "writesection" | "taskkind" | "docname" | "githubpush" | "roomdocs" | "register" | "refadd" | "refdecide" | "loadback" | "research" | "researchroom" | "scripts"
-	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "chatfiles" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript";
+	| "ownaccess" | "ownmodels" | "github" | "connections" | "mcpcopy" | "chat" | "chatsend" | "chatrun" | "chatfiles" | "createaccount" | "roompassword" | "unlock" | "encrypt" | "closeroom" | "runscript" | "directcalls";
 type Tip = { text: Record<Lang, string>; article: string; anchor: string };
 
 export const TIPS: Record<TipId, Tip> = {
@@ -83,6 +83,13 @@ export const TIPS: Record<TipId, Tip> = {
 			en: "Copies the address or the command to connect an AI client such as Claude, or another MCP client, to FORUM. The steps are below it.",
 		},
 		article: "help.topic.ai_clients", anchor: "connect",
+	},
+	directcalls: {
+		text: {
+			de: "Fragen, die ein Programm über eine MCP-Verbindung einzeln an ein Modell gestellt hat, mit den Bildern dieser Aufgabe: Modell, Zustand, Tokens und Kosten der letzten drei Tage. Fragen und Antworten sieht nur das Programm.",
+			en: "Questions a program put to a model one at a time over an MCP connection, with this task's pictures: model, state, tokens and cost of the last three days. Only the program sees questions and answers.",
+		},
+		article: "help.topic.ai_clients", anchor: "reach",
 	},
 	connections: {
 		text: {

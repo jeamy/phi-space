@@ -470,6 +470,13 @@ test("runs: on the person's own access, within the connection's daily cap, refus
 		assert.match((await tool(c, at, "forum_model_call", { ...ask, callId: "armb-t1-group-0002", model: "fake/beta" })).error ?? "", /takes no pictures/);
 		assert.match((await tool(c, at, "forum_model_call", { ...ask, callId: "armb-t1-group-0003", model: "fake/beta", pictures: [] })).error ?? "", /no list price/);
 		assert.match((await tool(c, z.tokens!.access_token, "forum_model_result", { room: "roll-ada", callId: ask.callId })).error ?? "", /no such room|role in this room/, "not another person's");
+		// the page: the task counts its single calls, and lists them with state and cost, never prompt or answer
+		const shownTask = ((await ada.b.request("GET", "/api/rooms/roll-ada")).json.blocks as any[]).find((x) => x.blockId === block3);
+		assert.equal(shownTask.direct, 1);
+		const listed = (await ada.b.request("GET", `/api/rooms/roll-ada/direct/${block3}`)).json;
+		assert.deepEqual([listed.total.calls, listed.total.answered, listed.calls[0].callId, listed.calls[0].state, listed.calls[0].pictures, listed.calls[0].tokensIn + listed.calls[0].tokensOut, listed.more], [1, 1, ask.callId, "answered", 2, 3000, false], JSON.stringify(listed));
+		assert.ok(!JSON.stringify(listed).includes(ask.prompt) && !JSON.stringify(listed).includes("Rank."), "no prompt on the page");
+		assert.equal((await olaf.b.request("GET", `/api/rooms/roll-ada/direct/${block3}`)).status, 404, "not for someone without a role");
 
 	} finally { await tearDown(c); }
 });

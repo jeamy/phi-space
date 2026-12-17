@@ -31,6 +31,8 @@ export const DIRECT = {
 	waitMs: 25_000,
 	/** calls a room takes per minute */
 	perMinute: 30,
+	/** the calls of a task the page lists, newest first */
+	listed: 300,
 };
 export const CALL_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -43,6 +45,8 @@ export type DirectCall = {
 	subscription?: true;
 	client: Client; ts: number;
 };
+/** A call as the page shows it (hub.directCalls): no prompt, no answer. */
+export type DirectView = { callId: string; model: string; ts: number; pictures: number; worstUsd: number; state: "answered" | "failed" | "waiting" | "lost"; subscription?: true; tokensIn?: number; tokensOut?: number; costUsd?: number };
 export type DirectDone = { callId: string; session: string; owner: string; ok: boolean; text?: string; model?: string; usage?: Usage; error?: string; ts: number };
 
 /** The worst case of a call in dollars, from the catalog's blended price per million tokens. */

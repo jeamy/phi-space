@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { HelpTip } from "../HelpTip.tsx";
 import { api, firstLine } from "../lib/api.ts";
-import type { Table, TaskPicture } from "../lib/forum-types.ts";
+import type { DirectList, Table, TaskPicture } from "../lib/forum-types.ts";
 import { PICTURE, reducePicture, sendPicture } from "../lib/pictures.ts";
 import { authHeaders } from "../lib/me.ts";
 import type { Text } from "../lib/texts.ts";
@@ -126,6 +126,7 @@ export function RoomPlace({ lang, p, t, room, login, userId, row }: { lang: Lang
 			) : <p className="fp-empty">{p.noSources}</p>}
 			{snap.link && canWrite ? <UploadFiles lang={lang} p={p} rid={rid} act={act} /> : null}
 			<TaskPictures key={`${block.blockId}-${block.images ?? 0}`} lang={lang} p={p} rid={rid} blockId={block.blockId} count={block.images ?? 0} canWrite={canWrite} act={act} />
+			{block.direct ? <DirectCalls key={`direct-${block.blockId}-${block.direct}`} lang={lang} p={p} locale={locale} rid={rid} blockId={block.blockId} /> : null}
 			<Scripts key={`scripts-${block.blockId}`} lang={lang} p={p} rid={rid} blockId={block.blockId} canWrite={canWrite} act={act} stamp={`${snap.lines.length}:${snap.lines.at(-1)?.ts ?? 0}`} />
 			<Register lang={lang} p={p} rid={rid} canWrite={canWrite} act={act} stamp={`${snap.lines.length}:${snap.lines.at(-1)?.ts ?? 0}`} />
 			</>}
@@ -364,6 +365,34 @@ function TaskPictures({ lang, p, rid, blockId, count, canWrite, act }: { lang: L
 					<p className="fp-meta">{busy ? p.reducing : p.picturesGo}</p>
 				</>
 			) : null}
+		</details>
+	);
+}
+
+/** The task's single calls over MCP (server/direct.ts): what a program asked a model one at a time, with model, state,
+ *  tokens and cost, newest first; never the prompts or answers. */
+function DirectCalls({ lang, p, locale, rid, blockId }: { lang: Lang; p: PageText; locale: string; rid: string; blockId: string }) {
+	const [list, setList] = useState<DirectList | null>(null);
+	useEffect(() => { api<DirectList>(`/rooms/${rid}/direct/${blockId}`).then(setList).catch(() => setList({ calls: [], total: { calls: 0, answered: 0, failed: 0, waiting: 0, costUsd: 0, worstUsd: 0, tokensIn: 0, tokensOut: 0 }, more: false })); }, [rid, blockId]);
+	const n = (x: number) => x.toLocaleString(locale);
+	const usd = (x: number) => x.toLocaleString(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+	return (
+		<details className="fp-fold">
+			<summary>{p.directCalls}{list ? ` (${list.total.calls})` : ""} <HelpTip id="directcalls" lang={lang} label={p.directCalls} /></summary>
+			{list === null ? <Skeleton label={p.loading} /> : (
+				<>
+					<p className="fp-meta" role="status">{p.directTotal(list.total.calls, list.total.answered, usd(list.total.costUsd), n(list.total.tokensIn), n(list.total.tokensOut))}</p>
+					{list.more ? <p className="fp-meta">{p.directMore}</p> : null}
+					<ul className="fp-files">
+						{list.calls.map((c) => (
+							<li key={c.callId}>
+								<b>{c.model}</b>
+								<span className="fp-meta">{new Date(c.ts).toLocaleString(locale)} · {p.directState[c.state] ?? c.state} · {p.directPictures(c.pictures)}{c.tokensIn !== undefined ? ` · ${n(c.tokensIn)} / ${n(c.tokensOut ?? 0)} ${p.directTokens}` : ""}{c.costUsd !== undefined ? ` · ${usd(c.costUsd)} USD` : ""}{c.subscription ? ` · ${p.directSub}` : ""}</span>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
 		</details>
 	);
 }
