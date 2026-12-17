@@ -765,8 +765,9 @@ transitsieve db6f77a):
 
   Haiku and Sonnet match to the cent. The console's Opus figure is the first three of the eleven Opus calls
   (3 × 0.1909 = 0.573; they ran 11:15:37 to 11:15:52 UTC, the Sonnet run ended 11:15:29 and is complete): the console
-  had not yet counted the rest. Open for the exit: the console's Opus figure for 17 December read again; it should
-  be 2.22 plus whatever else of the installation's key used Opus 5.5 that day.
+  had not yet counted the rest. Read again later on 17 December, the console gives Opus 5.5 2.22 USD for the day
+  (Sonnet 5.5 1.13, Haiku 5.5 0.06, 3.41 in all): all three match FORUM's `costUsd` and the ledger with cache rates
+  to the cent. **T7 is done** (2026-12-17).
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
 
@@ -800,6 +801,14 @@ transitsieve db6f77a):
   prepared and linked (verified via `forum_room`'s `link` and `defaults`, including `saveOnAccept: false`).
 - Batches run with arms A, B and C; all frozen before the evaluator opens labels; then the fixed-sequence tests.
 - **Done when** the report of the pilot plan's Phase 2 is written, with its decision.
+- **State** (2026-12-17): the draft preregistration (transitsieve `preregistrations/phase2/2026-12-17-draft.md`,
+  d89e967) with the power analysis; the user adopted its four recommendations on 17 December:
+  - the eight batches from the sealed split (1,171 signals on 554 stars, about 146 a batch, drawn by star);
+  - arm B with Claude Opus 5.5;
+  - arm C with the rehearsal's table (Gemini 4 Neon, GPT-6.2 Sol, Claude Opus 5.5), 2 rounds a batch;
+  - the cap raised to €60 (about 48 USD measured for eight batches, plus a redraw buffer).
+
+  Open before the first batch: the code review before freeze, then the signing commit.
 
 ### T10. Phase 3 and Phase 4
 
@@ -875,6 +884,44 @@ transitsieve db6f77a):
       step of the companion: `openSqliteHost` and `PhiSpaces.setLimits`, with the server stopped. The service has no
       `setLimits` method, and the standalone server no limits option.
     - The phi-spaces core is not changed for it.
+- **State** (2026-12-17, transitsieve d965ed7, dba3397, c0723e5): **done**. Built as planned, with these changes:
+  - **The bridge speaks over stdio**, not a Unix socket: `bridge/bridge.ts serve --space unix:…` is a child of the
+    Python process, one per Space (`records/spaces.py`, `Bridge`).
+  - **An entry is `key`, `sha256` and `record`**, `record` being the canonical JSON text of schema, payload,
+    provenance and time. A JavaScript service writes `12.0` back as `12`, which changes a payload's digest; as text
+    the record keeps the exact bytes its digest was taken over.
+  - **Sealed types** are in the evaluator Space under the prefix `Sealed` (`SealedSplitAssignment` beside the public
+    `SplitAssignment`). A public type assigned to no Space stops the import.
+  - **Writes go in batches** (`PhiSpaces.batch`: one commit, at most 64 steps, at most 80 KiB of fields, since a
+    write costs the commit budget its entry and its event). A Space's commit does work over all its entries (the
+    `unique` check alone scans them, `client.ts` `writeIn`), so one commit a record made the import quadratic:
+    8 records a second at 25,000 entries, about 80 in batches at 35,000. A batch refused for a held key is read
+    back in one batch, and the keys not held are written again.
+  - **Where the stores live**: every Space call is a durable SQLite commit with an fsync. On this machine's disk
+    RAID (`/dev/md0`) that is about 7 a second, so the stores are on the NVMe under
+    `~/phi-soak/transitsieve-spaces` (`TRANSITSIEVE_SPACES`, or `--root`).
+  - **Claims**: each request keeps its claim and its result (a read's whole entry) for `claimResultMs`, 24 hours by
+    default, and the import filled `maxClaimBytes` (32 MiB). Provisioning cuts `claimResultMs` to 10 minutes and
+    raises `maxClaimBytes` to 256 MiB; the bridge never repeats a request minutes later. It also raises
+    `maxSnapshotBytes` to 512 MiB: reading the learning Space's signals page by page holds more than the default
+    64 MiB.
+  - **The pointer** `ActiveMethod` is set from the last `ReviewAssent` (kepler-5).
+  - **The CLI**: `transitsieve spaces provision|import|verify|recover [--space learning|evaluator|both]`. Each command
+    starts its server (pinned to half the cores, nice 10, throttled to 80 % with the bridge) and stops it again.
+- **The acceptance** (2026-12-17, logs `cache/logs/spaces-import-2026-12-17.*` and `spaces-verify-2026-12-17.*`):
+  - imported: the learning Space 34,360 records of 13 types, the evaluator Space 101,293 of 17 (77,215 of them
+    `ManifestItem`); a second run of the import writes nothing (every record "exists");
+  - `spaces verify` after a fresh start of both servers: every type holds exactly its source's keys and digests, each
+    record put together from its entry and archive objects and checked against its `sha256`;
+  - `spaces recover` with an empty cache directory: `ActiveMethod` kepler-5, its `MethodVersion` (sha256
+    `ec929fbd…`) and its 6,601 cases on 3,182 stars, the same count as the JSON Lines `Signal` records of kepler-5;
+  - on disk: the learning store 391 MB and its archive 182 MB, the evaluator store 181 MB (mode 700 directory). The
+    store is larger than its entries (about 40 MB were planned): SQLite keeps the entries' revisions and events. Not
+    a limit at this size; to be watched as the Spaces grow.
+- **What it means for later**: a Space with tens of thousands of entries pays per commit for all of them. Writing
+  one record at a time into the evaluator Space (77,000 `ManifestItem`s) costs about a tenth of a second of server
+  time a write. That suits the comparison's rate (a few hundred records a batch), not a bulk path. If it matters
+  later, the choices are an index for `unique` in phi-spaces, or `ManifestItem`s grouped into one entry a manifest.
 
 ## 4. Order of work
 
