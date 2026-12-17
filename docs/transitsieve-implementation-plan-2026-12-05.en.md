@@ -719,6 +719,19 @@ transitsieve db6f77a):
 - **Done when** both arms rank a development batch and arm B's ledger matches the provider's usage within the
   variance the pilot plan allows (on a subscription's sign-in, where no usage export exists: the ledger beside FORUM's
   own cost of each call, and the run named slot-accounted).
+- **First development run** (2026-12-17, `config/arm-b-dev-k5-1.toml`, transitsieve 65bc43c):
+  FORUM on big at 1e87d51, Claude Haiku 5.5 on the installation's API key (no subscription), kepler-5's `dev-k5`
+  (3,505 dossiers), a sample of 198, 10 groups and the merge. Anchors from the 40-star sample, rendered with kepler-5,
+  their stars outside the phase-1 sample: high a confirmed planet of the `confirmed` stratum (`anchors-k5b` NFBLH-1,
+  5.13 d, 722 ppm, SDE 121), chosen over the T1 planet anchor (0.85 d, about 90 ppm, hardly visible on its sheet);
+  low the T1 eclipsing binary (`anchors-k5` TGRPP-1). The first start stopped in group 0: Haiku's scores were clear
+  and distinct, its ranks had gaps and doubles in both attempts; the rank in a group now follows the scores (then the
+  model's rank, then the pseudonym), and the run resumed under the same plan. Result: the `Ranking`
+  `B/kepler-5/dev-k5/0f5b80c54dd3` of 198, 15 calls (11 needed; 2 of the stopped start, one answer cut off as JSON
+  and one naming a signal twice, each asked again once), 560,791 tokens in, 9,132 out; the ledger books 0.0606 USD,
+  FORUM's own cost is 0.0583 USD (the ledger prices 142,684 cache-read tokens as input, so it stays above). The high
+  anchor scored 92 to 95 in every group, the low 1 to 4, the best candidate of a group 62 to 88. Open for the exit:
+  the reconciliation against the provider's usage export, and arm A on the same sample.
 
 ### T8. FORUM and FILES client, the batch orchestrator (`forum/`, `batch/`)
 
