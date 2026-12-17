@@ -835,6 +835,46 @@ transitsieve db6f77a):
 - The learning Space and the evaluator Space created with raised `maxSpaceBytes` and `maxDocBytes` (`setLimits`).
 - The JSON Lines records imported unchanged; their keys and digests checked; the restart acceptance of the pilot plan.
 - **Done when** a fresh worker recovers the active method and the cases from the Spaces with an empty cache.
+- **What goes where** (measured 2026-12-17: 441 MB of public records and 13 MB of sealed ones).
+  - **Two Spaces, two store files, two servers.** Each Space is the phi-spaces standalone service
+    (`npm run space-server -- --store FILE --listen unix:…`) on its own socket, so access to the evaluator's records
+    is a matter of who can reach its socket.
+  - **The learning Space** holds the method and the measurements:
+    - `MethodVersion`, `MethodCost`, `Environment`, `ReviewAssent`, `Evaluation` (aggregates);
+    - `StarAnalysis`, `QualityCut`, `Signal`, `ControlItem`, `Dossier`, `PoolScore`, `Sample`, `FetchPlan`;
+    - later the pilot plan's `LearningCase`, `CaseOutcome`, `ExperimentDecision` and the `ActiveMethod` pointer.
+  - **The evaluator Space** holds everything of `cache/sealed/` (labels, splits, pseudonyms, evaluation rows, the
+    sealed opening), and from the public records:
+    - `ManifestItem`, `Ranking` and the arm B records;
+    - `JournalStep`, `Preregistration` and the public `SplitAssignment`.
+
+    This matches the pilot plan's table: frozen rankings, the input manifest, spending and batch steps.
+  - **One record, one entry.**
+    - The entry has the record's type and the fields `key`, `schema`, `sha256`, `payload`, `provenance` and
+      `written`. It is written with `unique: ["key"]`.
+    - On a `UniqueConflict` the stored `sha256` is compared: the same digest is the same record, already imported;
+      another digest is a `DigestConflict`, as in the JSON Lines store.
+  - **Large fields go to the artifact archive.** An entry holds at most 64 KiB of fields, and three types exceed it:
+    - `Signal`'s `single_events`, the per-transit trace (33 KB on average, 190 KB at most, 367 MB of 367 MB);
+    - `Sample`'s star list (278 KB);
+    - the sealed `EvaluationIndex` row lists (up to 100 KB).
+
+    A record whose entry would pass 48 KiB has its largest fields replaced, one by one, by
+    `{"$archive": <SHA-256 of the field's canonical JSON>, "bytes": n}` until it fits.
+    - Each field is written once as a content-addressed object under the Space's archive directory: the evaluator's
+      is a directory of its own, mode 700.
+    - The object is verified before the entry is committed.
+    - Reading puts the record together again and checks its `sha256`: the record is unchanged, and its bulk is
+      outside the Space.
+
+    Without `single_events`, a `Signal` is about 400 bytes.
+  - **Sizes and limits.**
+    - The learning Space holds about 40 MB of entries, the evaluator Space about 75 MB, `ManifestItem` (62 MB) the
+      bulk of it.
+    - `maxSpaceBytes` and `maxDocBytes` are raised before a store file is first served, by a host-side provisioning
+      step of the companion: `openSqliteHost` and `PhiSpaces.setLimits`, with the server stopped. The service has no
+      `setLimits` method, and the standalone server no limits option.
+    - The phi-spaces core is not changed for it.
 
 ## 4. Order of work
 
