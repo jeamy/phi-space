@@ -17,6 +17,8 @@ type Intro = {
 	article?: string;
 	/** Recorded examples above the description: what was decided, a video and an interactive replay (files in public/). */
 	examples?: Array<{ title: Text; text: Text[]; video: string; poster: string; tall: { video: string; poster: string }; videoLabel: Text; replay: string; replayLabel: Text; note: Text }>;
+	/** A page outside this site that tells the whole story the examples come from (shown after them). */
+	story?: { title: Text; text: Text; href: string; label: Text };
 };
 
 const INTROS: Record<IntroApp, Intro> = {
@@ -83,6 +85,12 @@ const INTROS: Record<IntroApp, Intro> = {
 			replayLabel: { de: "Replay der dritten Prüfung öffnen (5 Minuten)", en: "Open the replay of the third review (5 minutes)" },
 			note: { de: "Ebenso nachgestellt, aus dem Protokoll des dritten Raums vom 15.12.2026.", en: "Re-enacted in the same way, from the record of the third room of 2026-12-15." },
 		}],
+		story: {
+			title: { de: "Die ganze Studie", en: "The whole study" },
+			text: { de: "Diese drei Prüfungen sind der Anfang einer Pilotstudie: Danach ordnen acht Räume in FORUM je einen Stapel von Transitsignalen, und ein vorab festgelegter Test vergleicht ihre Rangfolge mit der eines einzelnen Modells und der Statistik der Suche. Alle 14 Schritte in FORUM sind dort erklärt und als Replay zu sehen, dazu das Paper.", en: "These three reviews are the beginning of a pilot study: after them, eight rooms in FORUM each rank a batch of transit signals, and a test fixed in advance compares their ranking with that of a single model and with the statistic of the search. All 14 steps in FORUM are explained there and can be seen as replays, along with the paper." },
+			href: "https://transitsieve.eibrain.org/",
+			label: { de: "transitsieve.eibrain.org öffnen", en: "Open transitsieve.eibrain.org" },
+		},
 	},
 	swarm: {
 		icon: "◉",
@@ -256,6 +264,15 @@ export function AppIntro(props: { app: IntroApp; locale: "de" | "en"; target: { 
 					</a>
 				</section>
 			))}
+			{t.story ? (
+				<section className="app-intro__example">
+					<h2>{t.story.title[locale]}</h2>
+					<p>{t.story.text[locale]}</p>
+					<a className="secondary-action" href={`${t.story.href}${locale === "de" ? "de/index.html" : "en/index.html"}`} target="_blank" rel="noopener noreferrer">
+						<span>{t.story.label[locale]} →</span>
+					</a>
+				</section>
+			) : null}
 			<div className="app-intro__grid">
 				<section><h2>{locale === "de" ? "Worum es geht" : "What it is"}</h2>{list(t.what)}</section>
 				<section><h2>{locale === "de" ? "Wie phi-spaces verwendet wird" : "How it uses phi-spaces"}</h2>{list(t.spaces)}</section>
