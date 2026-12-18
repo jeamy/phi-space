@@ -1,0 +1,263 @@
+# transitsieve Phase 3: carrying the frozen procedure to TESS
+
+Proposed, 18 December 2026. Nothing in this plan has run. Every sample size, cap and field below is a proposal for
+the owner to decide; no paid call, no run on big and no archive fetch beyond the smoke systems starts without the
+owner's word.
+
+This plan details Phase 3 of the [pilot plan](exoplanet-transit-search-plan-2026-12-05.en.md) ("Test transfer to
+TESS") and milestone T10 of the [implementation plan](transitsieve-implementation-plan-2026-12-05.en.md). The pilot
+plan governs the scientific acceptance; this plan says what has to be built, measured and frozen, and in which order.
+Code paths are those of the transitsieve repository at 03ae78d.
+
+## 1. What Phase 3 has to answer
+
+1. **Frozen transfer.** How does the Kepler procedure, unchanged in every scientific decision, perform on TESS
+   2-minute light curves: search recovery of blind injections, review yield at 20, false-alert workload, cost?
+2. **Adjusted transfer.** What changes when the method is adjusted on a TESS development field, and does the adjusted
+   method hold on an untouched evaluation field?
+3. **AI review on TESS.** Does arm B still beat arm A on the untouched field, without losing blind injections, within
+   the cap? Only then does AI review become part of routine TESS use (pilot plan, Phase 3 exit).
+4. **The gate to Gaia.** Which shortlisted candidates have an ephemeris precise enough at the Gaia DR4 epoch
+   (σ_pred(t_Gaia) ≤ 0.5·D) to go on to Phase 4?
+
+The frozen-transfer result and the adjusted result are published separately, with their own denominators, and the
+blind-injection yield beside the confirmed-system yield.
+
+## 2. What is frozen
+
+| Part | Frozen as | Where |
+|---|---|---|
+| Search method | **kepler-5**, SDE threshold 9.5 | `config/method-kepler-5.toml`, SHA-256 `ec929fbda170272a59a3b525eb8d1d90969a4342362a3f661087f0c78fd48fb8`; Phase 1 sealed result `results/phase1-sealed-kepler-5.md` |
+| Ranking | **arm B adopted** (Claude Opus 5.5 through FORUM's single calls, groups of 20 + 2 anchors, merge pass); arm C not adopted | `config/arm-b-p2.toml`, `preregistrations/phase2/2026-12-17.md`, `phase2/result/phase2-result.json` |
+| Baseline | arm A: SDE, tie-break combined SNR | `arms/a.py` |
+| Matching, eligibility | strict match within half a duration; ≥ 3 observed events, expected SNR ≥ 10, duration ≤ 30 h | `evaluate/match.py`, `evaluate/eligibility.py` |
+| Statistics | exact one-sided McNemar and the 2⁸ batch-swap permutation test, net-gain and per-batch gates | `preregistrations/phase2/2026-12-17.md` |
+
+kepler-6 (SDE 9.0) is not the frozen method: the Phase 1 preregistration kept 9.5. The CUDA backend
+(`--backend cuda`, `analysis/cuda.py`) gave records identical to Astropy's on the Phase 1 sealed run
+(`provenance/phase1-sealed-kepler-5.md`) and may be used; the backend is a CLI flag, not part of the method.
+
+## 3. Two lists: what must change, and what may change
+
+Every difference between the Kepler run and the TESS run falls into one of two lists. Both lists are written into
+the Phase 3 preregistration before the first TESS light curve of the evaluation field is fetched.
+
+### 3a. Mission adapters (forced, no scientific choice)
+
+These follow from the instrument and its files. They make the method version **tess-0**: kepler-5's values in every
+scientific parameter, with the adapters below. tess-0 is the frozen-transfer method.
+
+| Adapter | Kepler today | TESS | Code |
+|---|---|---|---|
+| Product and header check | `kplr…_llc.fits`, `KEPLERID`, `QUARTER`, `DATA_REL==25` | SPOC `tess…-s<sector>-<tic>-…_lc.fits`, `TICID`, `SECTOR`, the SPOC data release recorded per file | `archive/lightcurves.py`, `archive/sources.py` |
+| Quality flags | `SAP_QUALITY`, bitmask 1130799 (lightkurve's Kepler default) | `QUALITY`, lightkurve's TESS default bitmask, its value written into the method file | `analysis/read.py`, `[read]` |
+| Segment unit | quarter | sector (normalisation, variability fit, centroid averaging, CROWDSAP/FLFRCSAP medians) | `analysis/prep.py`, `analysis/variability.py`, `analysis/measure.py` |
+| Cadence | `CADENCE_DAYS` hard-coded to 29.4 min | taken from the median Δt of each file and recorded | `analysis/prep.py:20`, `controls/inject.py:20` |
+| Pixel scale | 3.98″ | 21″ | `[measure] pixel_arcsec` |
+| Time system | BKJD (BJD − 2454833) | BTJD (BJD − 2457000), both BJD_TDB | `evaluate/references.py:19-20` |
+| Stellar radius and mass | DR25 stellar table by `kepid` | TIC (version pinned) by TIC id | `analysis/run.py:45-51` |
+| Limb darkening of injections | Kepler band, u = 0.40/0.26 | TESS band, coefficients from a pinned table by T_eff and log g, or one fixed pair recorded in the preregistration | `controls/inject.py:21` |
+| Scrambled controls | DR25 quarter orders SCR1–3 | sector-block orders defined in the preregistration for stars with ≥ 4 sectors; inversion unchanged | `controls/transforms.py` |
+
+**The Kepler regression gate.** Generalising the code must not change a single Kepler record. Before tess-0 is
+fixed, `analyse --replay` on the development split of the Phase 1 sample under kepler-5 and the golden test
+(`scripts/make-golden.py`) give digests identical to the stored ones, and `evaluate` on the development split
+gives identical counts. This is acceptance item 1 of the Phase 3 build.
+
+### 3b. Method parameters (choices that change results)
+
+These are left at kepler-5's values in tess-0. Any change is made only on the development field, makes a new method
+version (tess-1, …), and is reported as the adjusted result.
+
+| Parameter | kepler-5 | Why it matters on TESS |
+|---|---|---|
+| Shortest duration D_min | 1 h | short-period planets around small stars transit for less than 1 h; 2-minute data resolve them |
+| `bls_oversample` | 5 (12-min phase bins at D_min = 1 h) | the note of 2026-12-07: at D_min = 0.5 h the same value gives 6-minute bins, 3 cadences; check once before tess-1 |
+| Upward clip window | 25 cadences (≈ 12 h on Kepler) | 25 cadences are ≈ 50 min at 2 min: the clip sees a single transit as the window's local level |
+| Detrend window | max(2 d, 3·D_max) | the 13.7-day orbit and the mid-sector gap leave short segments; edges need a rule |
+| Period grid | 0.5–100 d, frequency step from D_min·f/(OS·T), T the full span with gaps | a star observed in sectors years apart has a T of years, and the grid grows with T; measured on the smoke systems before anything is fixed |
+| SDE threshold | 9.5 | the noise of TESS differs; recalibrated only on development controls, by the Phase 1 threshold rule |
+
+The size of the period grid is also a field decision: a field whose stars have their sectors within one year keeps T
+near Kepler's 4 years or below. Section 5 proposes such fields.
+
+## 4. Work items
+
+In order. Each item names its acceptance.
+
+**P3.0 Kepler regression gate.** Section 3a. *Done when* the replay and golden digests are identical.
+
+**P3.1 Key namespace.** KIC and TIC ids are both integers, and records keep them as `int(key.split("/")[1])` in
+several places. Proposed: a separate cache root (`cache-tess/`) with its own sealed ledger, plus the mission in
+every record key of the TESS run (`tess/<tic>/…`), so no TESS record can be read as a Kepler one. *Done when* a test
+writes one KIC and one TIC with the same number and both are read back apart.
+
+**P3.2 Archive worker for TESS.**
+
+- SPOC 2-minute light curves from MAST by TIC and sector; the manifest records product family, cadence, sector,
+  data release and SHA-256 (the existing `ManifestItem` format holds them in `facts`).
+- Catalogues, each pinned by file and SHA-256 in the manifest:
+  - the TOI table (NASA Exoplanet Archive) with its dispositions;
+  - the confirmed planets with their TESS hosts (NASA Exoplanet Archive);
+  - a TESS eclipsing-binary catalogue (the TESS EB catalogue of sectors 1–26, Prša et al. 2022);
+  - ExoMiner++, one version pinned (implementation plan T10, note 2: v1.0.0 or v2.0.0 on Zenodo, CC BY 4.0);
+  - the TIC for radius, mass, T_eff and log g.
+- FFI products (TESS-SPOC, QLP or an own extraction) are **not** part of the first Phase 3 run; they are a later
+  cohort of their own, scored separately (pilot plan).
+- *Done when* the five smoke systems of T10 note 1 (TOI 1338, TOI 216, TOI 270, TOI 125, TOI 700) are fetched,
+  verified, killed and resumed as in T1, their periods taken from the NASA Exoplanet Archive.
+
+**P3.3 Reader and preprocessing.** The adapters of section 3a. *Done when* tess-0 runs on the five smoke systems and
+the report lists, per system: sectors read, cadences kept after the quality mask, grid size, CPU per light curve
+(CPU and CUDA), and which known trains are found. TOI 1338's strongest signal is the eclipsing binary at 14.6 d, its
+circumbinary planet near 95 d; TOI 216 has strong transit-timing variations. These are smoke checks, not part of any
+denominator.
+
+**P3.4 Blind injections.** `controls/inject.py` exists but is not wired to anything. It becomes a variant (`inj`)
+with:
+
+- a seeded stream per star and the parameters drawn as in `draw()` (P log-uniform, R_p/R_* , b < 0.9, t0 within
+  the first period, a/R_* from TIC radius and mass), the drawn values kept only in the sealed ledger with the fields
+  `references.trains_of` and `eligibility.assess` read (`i_period`, `i_epoch`, `i_dur`, `i_depth`, `i_dor`, `i_ror`);
+- supersampling for 120 s cadence and the TESS-band limb darkening;
+- injection into the PDCSAP flux before `prep.normalize`, in TOI-free curves only (no TOI, no catalogued EB, no
+  ExoMiner++ candidate, no confirmed planet on the star);
+- a cohort in `evaluate/run.py` (`COHORTS`) and in the Phase 2 evaluator's reference positives.
+
+This is flux-level injection. Unlike Kepler's INJ1, it does not test pixel-level effects or off-target localisation;
+the report says so. *Done when* a fixture of injected curves is recovered by tess-0 with digests stable across a
+replay, and no injected parameter appears in any public record.
+
+**P3.5 Dossiers, sheets and leakage.**
+
+- `dossier/checks.py`: the cadence pattern also catches "200 s", "10 min" and "2 min"; the banned words already
+  cover TESS, TIC, TOI, BTJD, sector and FFI.
+- `blinding/run.py:93` checks the TIC id the same way it checks the KIC.
+- `batch/verify.py` already bans `TIC\d+` and `TOI\d+`; a test with a TESS dossier proves it.
+- Sheets: the raw panels plot each sector side by side with the gaps cut out, so two sectors a year apart do not
+  squeeze the data into two lines. A sheet change is a dossier template change and is frozen in tess-0's
+  preregistration, before any dossier of the evaluation field exists.
+- *Done when* the leakage tests pass on dossiers of the smoke systems.
+
+**P3.6 Arm B anchors.** Two TESS anchors, one high and one low, chosen on the development field, as NFBLH-1 and
+TGRPP-1 were on Kepler. Like those, they are never published as pictures or measurements.
+
+**P3.7 Fields, sample and split.** Section 5.
+
+**P3.8 Development run.** tess-0 on the development field, then any tess-1 on the same field. Measures: search
+recovery of eligible blind injections, losses by stage, false alerts on controls, CPU per light curve, grid size, the
+review yield of arms A and B on development batches. Every changed parameter is decided with the owner and recorded
+in the method file's header, as for kepler-1 to kepler-5.
+
+**P3.9 Preregistration and review.** As for Phases 1 and 2: the frozen method versions (tess-0 for the frozen
+transfer, the last tess-n for the adjusted one), the evaluator digest, the batch rules, the power analysis, the cap,
+the withheld-sector rule and the Gaia gate; a FORUM code review with an ASSENT on the commit that will run.
+
+**P3.10 Evaluation field.** Opened once, as the sealed split was. Both methods run on the same stars; arms A and B on
+each method's batches. Results as in section 7.
+
+**P3.11 Withheld-sector test.** Section 6.
+
+**P3.12 Gaia gate.** The measure step gives T0 and P with their covariance where it does not yet; the propagated
+midpoint uncertainty at the median Gaia DR4 epoch decides which candidates go on to Phase 4. Candidates with wider
+drift are recorded as "ephemeris too uncertain at Gaia epoch".
+
+## 5. Fields, sample and split
+
+**Product.** SPOC 2-minute light curves (the 2-minute target list, not the 20-second one), PDCSAP flux.
+
+**Fields (proposal).** Two disjoint sets of stars, separated by sky and by time, so the evaluation field is untouched
+by everything the development field teaches:
+
+- **Development field:** stars with 2-minute data in at least two sectors of the first year (southern ecliptic
+  hemisphere, sectors 1–13);
+- **Evaluation field:** stars with 2-minute data in at least two sectors of the second year (northern ecliptic
+  hemisphere, sectors 14–26), and no star of the development field.
+
+Keeping each star's sectors within one year bounds T and with it the grid (section 3b). Stars in the continuous
+viewing zones have up to 13 sectors in a year; whether they are capped at a fixed number of sectors is a decision
+before the fetch.
+
+**Strata (proposal, as Phase 1, adapted).**
+
+| Stratum | Share | Note |
+|---|---|---|
+| Blind injections in TOI-free curves | 30 % | the primary, non-memorised measure |
+| Confirmed TESS planets | 5 % | memorisable; reported, and the INJ-only yield beside it |
+| Catalogued eclipsing binaries | 10 % | |
+| TOI-free field stars | 30 % | the workload; unclassified signals with bounds |
+| Unresolved TOIs (planet candidates) | 5 % | own category, outside the adjudicated denominator, with best/worst bounds |
+| Inverted and scrambled controls | 10 % | scrambled only where ≥ 4 sectors |
+| Reserve | 10 % | as in Phase 1 |
+
+**Split by star** within each field: the development field is development and threshold split; the evaluation field
+is sealed until P3.10.
+
+**Size.** Derived as in Phase 1 from two numbers measured on the development field: candidates per star after the
+sieve, and reference positives per candidate. The evaluation field needs eight batches of at least 100 candidates and
+the reference positives the power analysis asks for. The download volume and the CPU follow from that size and are
+put to the owner before the fetch.
+
+## 6. The withheld-sector test
+
+For a shortlisted signal on a star with at least two sectors:
+
+1. The **last covering sector** of the star is withheld from the search input of the evaluation field, by a rule fixed
+   in the preregistration, so the test cannot be chosen after the result.
+2. After the ranking is frozen, the dips in the withheld sector are predicted from the measured ephemeris.
+3. The withheld sector is opened, and one of four outcomes recorded: reproduced on the target, plausible neighbouring
+   source (a TESS pixel cutout where contamination is plausible), covered but missing dip, insufficient coverage.
+
+Single-sector signals are counted as "withheld-sector test not applicable", not as misses. Withholding a sector
+lowers the number of events the search sees; eligibility is computed on the sectors searched.
+
+## 7. References, categories and measures
+
+| Category | Truth from | In the McNemar denominator |
+|---|---|---|
+| Blind injection, strictly matched | sealed ledger | yes (primary) |
+| Confirmed TESS planet, strictly matched | NASA Exoplanet Archive, pinned | yes, and reported without it |
+| Catalogued eclipsing binary | TESS EB catalogue, pinned | as a negative |
+| Unresolved TOI (PC) | TOI table, pinned | no; best and worst case beside it |
+| Signal on a TOI-free field star no train took | none | no; bounds as in Phase 2 |
+| ExoMiner++ score | pinned catalogue | no; reported beside the result as a second reference, not ground truth (its labels partly come from TOI dispositions and Kepler DR25, so it is not independent of them) |
+
+Measures as in the pilot plan: search recovery, review yield at 20 (pooled and injection-only), false-alert workload
+per 1,000 field stars, cost (calls, tokens, pictures, billed USD, CPU). Losses by noise, crowding and observation
+span, and the count of periods excluded because the sampling could not hold three events.
+
+**The tests.** Arm B against arm A on the evaluation field's eight batches, with Phase 2's tests and gates, the net
+gain set anew by the power analysis on the development field's density. AI review goes into routine TESS use only if
+B passes and loses no blind injections against A (no batch with 3 or more fewer injection positives, the per-batch
+gate of Phase 2). Arm C is not run in Phase 3; a later run would need its own preregistration.
+
+## 8. Cost and resources
+
+- **Model calls (proposal for the cap):** arm B on eight development batches and eight evaluation batches. Phase 2
+  measured about 1.65 USD a batch for Opus at 146 signals (`preregistrations/phase2/2026-12-17.md`); the cap is put
+  to the owner after the development run has measured TESS dossiers' size.
+- **CPU:** local only, within `limits.py` (half the cores, 80 %), the CUDA backend allowed. CPU per light curve is
+  measured in P3.3 and decides the sample size together with section 5.
+- **Disk:** measured per file in P3.2; the total is put to the owner before the evaluation field is fetched.
+- **big and nano:** nothing runs there without the owner's word; arm B goes through FORUM as in Phase 2.
+
+## 9. Decisions for the owner
+
+1. The fields (section 5): years, hemispheres, sectors per star, the CVZ cap.
+2. The strata shares and, after the development run, the sample size and the download volume.
+3. D_min (1 h or 0.5 h) and the other parameters of section 3b, each on development evidence.
+4. The cap for arm B's calls in Phase 3.
+5. The ExoMiner++ version (v1.0.0 2-minute only, or v2.0.0).
+6. Whether the GPU plan (G0–G9) comes before Phase 3 or beside it.
+7. Whether the FFI cohort is part of Phase 3 or a later run.
+
+## 10. Risks
+
+| Risk | Check, and what then |
+|---|---|
+| The grid of multi-sector stars outgrows the CPU | Measured on the smoke systems (P3.3); fields within one year (section 5); the CUDA backend |
+| TESS noise floods the shortlist with systematics (momentum dumps, scattered light at orbit edges) | quality mask and edge handling in tess-0 as adapters, measured on controls of the development field; parameter changes only in tess-n |
+| The models recognise confirmed TESS systems | the blind injections are the primary measure; confirmed systems reported apart; leakage verifier on every answer |
+| TOIs dominate the top 20 | own category outside the denominator, with bounds |
+| Flux-level injections are easier than pixel-level ones | stated as a limitation; the withheld-sector test and pixel cutouts check the shortlisted real signals |
+| A change for TESS alters Kepler results | the regression gate (P3.0) |

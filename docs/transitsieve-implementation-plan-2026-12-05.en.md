@@ -816,7 +816,8 @@ transitsieve db6f77a):
   injections into TOI-free curves; the frozen method first, adjustments only on the development field.
 - Gaia DR4: the reachability probe, epoch photometry through DataLink, the time scales (BJD_TDB; Gaia in TCB), the
   ephemeris gate at the Gaia epoch, coverage counts.
-- Planned in detail when T9 is done; their milestones follow the pilot plan's exits.
+- Planned in detail when T9 is done; their milestones follow the pilot plan's exits. Phase 3 is proposed in detail in
+  [transitsieve-phase3-tess-plan-2026-12-18.en.md](transitsieve-phase3-tess-plan-2026-12-18.en.md) (2026-12-18).
 - Notes for the TESS plan, taken on 2026-12-15 from a public BLS prototype (github.com/akramahmed1/planet-hunter; it
   has nothing else transitsieve lacks):
   1. *Smoke systems for the SPOC archive worker*, not a development field and no substitute for the injections:
