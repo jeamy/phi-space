@@ -9,6 +9,17 @@ TESS") and milestone T10 of the [implementation plan](transitsieve-implementatio
 plan governs the scientific acceptance; this plan says what has to be built, measured and frozen, and in which order.
 Code paths are those of the transitsieve repository at 03ae78d.
 
+**State (18 December 2026, 23:30).** Checked against the transitsieve repository, not taken from reports:
+
+| Item | State | Evidence |
+|---|---|---|
+| P3.0 Kepler regression gate | **met for the kernel** (transitsieve 3384b03) | The warp-per-period rewrite of `bls.cu` and the threshold-trace replay (`analysis/trace.py`, `analyse --traces`) are committed. `pytest`: 227 passed; the 5 GPU tests pass with `TRANSITSIEVE_TEST_CUDA=1` (Astropy parity to 2e-13, golden fixture exact). The replay of the four sample-40 stars that have kepler-5 records (7826620, 8129189, 8678594, 11348997) on the new kernel gives records identical to the stored CPU ones, 0 failed, 474.5 s wall against 1,209–1,846 s per star on the CPU. The gate is run again when the TESS adapters of section 3a change shared code. |
+| P3.1 Key namespace | **done** (f0dd192) | `cache-tess/` is a root of its own; every TESS key starts with `tess/`; a test writes a KIC and a TIC with the same number and reads them back apart. |
+| P3.2 Archive worker for TESS | **smoke fetch done** (f0dd192) | `transitsieve fetch tess-smoke` (`archive/tess.py`, `config/tess-smoke.toml`): MAST's per-sector SPOC 2-minute scripts as the file list; 8,183 TOI rows, 6,177 confirmed planets with a TIC, the 5 TIC rows (version 20190415), 13 sector scripts and 37 light curves (TOI 1338: 9 sectors, 216: 12, 270: 3, 125: 2, 700: 11), 117 MB, 0 failed, all at 120 s. ExoMiner++ and the TESS EB catalogue are not fetched yet. |
+| P3.3 Reader and preprocessing | next | the adapters of section 3a; then tess-0 on the five systems, CPU against CUDA |
+| P3.4 – P3.12 | not started | |
+| Decision 6 (GPU scope) | recorded below | G0–G9 not run as a block; prepared-series cache, mixed precision and the banded scaffolding dropped (owner's word, 18 December 2026); threshold replay kept and committed; FP64 `bls.cu` tuned in place; G8.2's covariance fit is not implemented yet (`analysis/measure.py` has none) |
+
 ## 1. What Phase 3 has to answer
 
 1. **Frozen transfer.** How does the Kepler procedure, unchanged in every scientific decision, perform on TESS
@@ -34,8 +45,11 @@ blind-injection yield beside the confirmed-system yield.
 | Statistics | exact one-sided McNemar and the 2⁸ batch-swap permutation test, net-gain and per-batch gates | `preregistrations/phase2/2026-12-17.md` |
 
 kepler-6 (SDE 9.0) is not the frozen method: the Phase 1 preregistration kept 9.5. The CUDA backend
-(`--backend cuda`, `analysis/cuda.py`) gave records identical to Astropy's on the Phase 1 sealed run
-(`provenance/phase1-sealed-kepler-5.md`) and may be used; the backend is a CLI flag, not part of the method.
+(`--backend cuda`, `analysis/cuda.py`, `analysis/bls.cu`) gave records identical to Astropy's on the Phase 1 sealed run
+(`provenance/phase1-sealed-kepler-5.md`) and may be used; the backend is a CLI flag, not part of the method. Targeted
+FP64 kernel improvements in `bls.cu` (multi-warp folding, parallel prefix sums and block sizing for TESS's 240 bins/day
+and up to ~240k CVZ cadences) must preserve exact Astropy parity (`rtol <= 2e-13` on spectra and identical digests on
+golden and Kepler replay fixtures).
 
 ## 3. Two lists: what must change, and what may change
 
@@ -248,7 +262,12 @@ gate of Phase 2). Arm C is not run in Phase 3; a later run would need its own pr
 3. D_min (1 h or 0.5 h) and the other parameters of section 3b, each on development evidence.
 4. The cap for arm B's calls in Phase 3.
 5. The ExoMiner++ version (v1.0.0 2-minute only, or v2.0.0).
-6. Whether the GPU plan (G0–G9) comes before Phase 3 or beside it.
+6. **GPU and optimization scope (decided 2026-12-18):** do not run G0–G9 of
+   [transitsieve-optimization-and-gpu-plan-2026-12-12.en.md](transitsieve-optimization-and-gpu-plan-2026-12-12.en.md)
+   as a block before Phase 3. Drop the 24 GiB prepared-series cache, mixed-precision G6 and unused profile/banded
+   scaffolding; keep threshold-trace replay for TESS threshold sweeps, tune FP64 `bls.cu` in place for TESS bin/cadence
+   counts with strict Astropy parity, measure CPU vs CUDA in P3.3 on the five smoke systems, and carry G8.2's local
+   $(T_0, P)$ covariance fit into P3.12 (Gaia gate).
 7. Whether the FFI cohort is part of Phase 3 or a later run.
 
 ## 10. Risks
