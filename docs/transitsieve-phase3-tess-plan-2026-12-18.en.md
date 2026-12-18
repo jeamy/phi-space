@@ -9,14 +9,14 @@ TESS") and milestone T10 of the [implementation plan](transitsieve-implementatio
 plan governs the scientific acceptance; this plan says what has to be built, measured and frozen, and in which order.
 Code paths are those of the transitsieve repository at 03ae78d.
 
-**State (18 December 2026, 23:30).** Checked against the transitsieve repository, not taken from reports:
+**State (18 December 2026, 23:50).** Checked against the transitsieve repository, not taken from reports:
 
 | Item | State | Evidence |
 |---|---|---|
 | P3.0 Kepler regression gate | **met for the kernel** (transitsieve 3384b03) | The warp-per-period rewrite of `bls.cu` and the threshold-trace replay (`analysis/trace.py`, `analyse --traces`) are committed. `pytest`: 227 passed; the 5 GPU tests pass with `TRANSITSIEVE_TEST_CUDA=1` (Astropy parity to 2e-13, golden fixture exact). The replay of the four sample-40 stars that have kepler-5 records (7826620, 8129189, 8678594, 11348997) on the new kernel gives records identical to the stored CPU ones, 0 failed, 474.5 s wall against 1,209–1,846 s per star on the CPU. The gate is run again when the TESS adapters of section 3a change shared code. |
 | P3.1 Key namespace | **done** (f0dd192) | `cache-tess/` is a root of its own; every TESS key starts with `tess/`; a test writes a KIC and a TIC with the same number and reads them back apart. |
 | P3.2 Archive worker for TESS | **smoke fetch done** (f0dd192) | `transitsieve fetch tess-smoke` (`archive/tess.py`, `config/tess-smoke.toml`): MAST's per-sector SPOC 2-minute scripts as the file list; 8,183 TOI rows, 6,177 confirmed planets with a TIC, the 5 TIC rows (version 20190415), 13 sector scripts and 37 light curves (TOI 1338: 9 sectors, 216: 12, 270: 3, 125: 2, 700: 11), 117 MB, 0 failed, all at 120 s. ExoMiner++ and the TESS EB catalogue are not fetched yet. |
-| P3.3 Reader and preprocessing | next | the adapters of section 3a; then tess-0 on the five systems, CPU against CUDA |
+| P3.3 Reader and preprocessing | **done for the smoke systems** (c39fa29, 9af50dc) | `config/method-tess-0.toml`: kepler-5's values with the adapters of section 3a (sectors, `QUALITY` with lightkurve's TESS default bitmask 17087, 120 s checked against TIMEDEL, TIC radius and mass, 21″); the Kepler gate held again after the reader change. tess-0 on the five systems: CPU and CUDA records identical; CUDA 2–47 s a star, CPU 18–608 s; a year of sectors gives up to 90,805 periods (Kepler: 371,174). Strict: TOI 270 3/3, TOI 125 2/3 (19.98 d: at most three transits in 56 d), TOI 700 3/4 (27.81 d, 407 ppm, missed); TOI 216 found only as alias and off-period (timing variations), TOI 1338's binary found, its circumbinary planet not. Further signals near 0.66/1.33 d and 0.73 d: a question for the development controls. Report: transitsieve `results/phase3-smoke-tess-0.md`. Not yet: the `bls_oversample` check for D_min = 0.5 h, the plot sheets per sector (P3.5). |
 | P3.4 – P3.12 | not started | |
 | Decision 6 (GPU scope) | recorded below | G0–G9 not run as a block; prepared-series cache, mixed precision and the banded scaffolding dropped (owner's word, 18 December 2026); threshold replay kept and committed; FP64 `bls.cu` tuned in place; G8.2's covariance fit is not implemented yet (`analysis/measure.py` has none) |
 
