@@ -59,7 +59,19 @@ test("a ballot is read, and counts as an approval only with evidence and nothing
 	assert.deepEqual(counts({ vote: "reject", criteria: [met(1), met(2)] }, o), { counts: false });
 	assert.match(counts({ vote: "approve", criteria: [met(1)] }, o).why!, /does not rate criterion 2/);
 	assert.match(counts({ vote: "approve", criteria: [met(1), { n: 2, met: false, text: "x" }] }, o).why!, /rates criterion 2 as not met/);
-	assert.match(counts({ vote: "approve", criteria: [met(1), met(2, false)] }, o).why!, /words it gives for criterion 2 are not in the plan/);
+	// words not quite the plan's are a slip of form; an approval none of whose words are in the plan is none
+	assert.deepEqual(counts({ vote: "approve", criteria: [met(1), met(2, false)] }, o), { counts: true });
+	assert.match(counts({ vote: "approve", criteria: [met(1, false), met(2, false)] }, o).why!, /words it gives for criterion 1, 2 are not in the plan/);
+	// a criterion's words over several lines: a quoted block, the quote on the line below, a fenced block
+	const block = "## Ranking\n\n```transit-ranking\n11 GTWPX-1\n12 PVSXR-1\n13 BGMRP-1\n```";
+	const read = (t: string) => parseBallot(`BALLOT: APPROVE\n${t}\n5 met: "the next one"\nCONFIRM\n#o1a2b3c4d resolved`, sections);
+	for (const t of ['4 met: "11 GTWPX-1\n12 PVSXR-1\n13 BGMRP-1"', "4 met:\n“11 GTWPX-1 12 PVSXR-1”", '4 met: "\n```transit-ranking\n11 GTWPX-1\n12 PVSXR-1\n```\n"']) {
+		const b4 = read(t);
+		assert.ok(quoted(block, b4.criteria[0]!.text), t);
+		assert.deepEqual([b4.criteria.map((c) => c.n), b4.criteria[1]!.text, b4.confirm.length], [[4, 5], "the next one", 1], t);
+	}
+	// a closed quote ends the criterion at its line: what follows is not taken in
+	assert.equal(parseBallot('BALLOT: APPROVE\n1 met: "the goal of the plan"\nI liked it.', sections).criteria[0]!.text, "the goal of the plan");
 	assert.match(counts({ vote: "approve", criteria: [met(1), met(2)] }, { ...o, blocking: 1 }).why!, /approves and objects at once/);
 	assert.match(counts({ vote: "approve", criteria: [met(1), met(2)] }, { ...o, standing: 1 }).why!, /objection of its own still stands/);
 });

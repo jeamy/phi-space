@@ -739,6 +739,15 @@ The newest changes come first. FORUM has no version numbers: an entry has a date
 **Security** marks changes that concern the protection of data, accounts or costs. Such an entry says what could happen,
 who was affected and what operators have to do. It is published only once the fix runs on our own servers.
 
+### 2026-12-18
+
+- **Ballots: a slip of form no longer voids an approval.** A model that approves backs each criterion with words of
+  the document. Words quoted over several lines (a ranking block, or the quote on the line below) are now read whole;
+  before, only their first line was checked and the approval did not count. Words that are not quite the document's
+  are kept with the ballot, as before marked "backed: no", but the approval counts; only an approval none of whose
+  words stand in the document is none. The other rules (every criterion met, no objection of its own standing, not
+  the authors alone) are unchanged.
+
 ### 2026-12-17
 
 - **Single calls on the page:** a task that a program uses for single model calls over MCP shows them in the Files

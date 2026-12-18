@@ -2,8 +2,9 @@
 // at the table writes one ballot on the newest version: one vote per model, however many agents it has.
 //
 //   PlanBallot  a model's vote on a version: approve or reject, every criterion rated, each "met" backed by words of
-//               the plan. An approval counts only when every criterion is met with words that are in the plan, the
-//               model raises no new objection, and none of its own objections is still standing.
+//               the plan. An approval counts only when every criterion is met, at least one with words that are in
+//               the plan (words not quite the plan's are kept with the ballot, a slip of form), the model raises no
+//               new objection, and none of its own objections is still standing.
 //   PlanAccept  the accepted version of a table's document, by a majority of the table or by the person.
 //
 // With its ballot a model also says what became of its earlier objections (resolved, not resolved, withdrawn) and
@@ -46,27 +47,38 @@ export function parseBallot(text: string, sections: Array<{ sectionId: string; t
 	const vote = verdictOf(body, "BALLOT", ["APPROVE", "REJECT"])?.toLowerCase() as "approve" | "reject" | undefined;
 	if (!vote) throw new Error("the ballot names no vote: its first line is BALLOT: APPROVE or BALLOT: REJECT");
 	const criteria: Rated[] = [], confirm: Confirm[] = [];
+	// a criterion's words may run over several lines (a quoted block, or the quote on the line below): its lines are
+	// gathered while it has no words yet or its quote is still open, a fence line aside
+	let open: { rated: Rated; lines: string[] } | null = null;
+	const close = () => { if (open) { open.rated.text = open.lines.join(" ").replace(/\s+/g, " ").trim().replace(/^["“](.*)["”]$/, "$1").slice(0, 1000); open = null; } };
+	const unfinished = (lines: string[]) => { const t = lines.join(" ").trim(); return !t || (/^["“]/.test(t) && !/.["”]\W*$/.test(t)); };
 	for (const raw of body.split("\n")) {
 		const line = raw.trim().replace(/^[-*]\s+/, "");
 		const c = /^(\d{1,2})[.):]?\s+(not met|met)\s*:?\s*(.*)$/i.exec(line);
-		if (c && !criteria.some((x) => x.n === Number(c[1]))) { criteria.push({ n: Number(c[1]), met: c[2]!.toLowerCase() === "met", text: c[3]!.trim().replace(/^["“](.*)["”]$/, "$1").slice(0, 400) }); continue; }
 		const k = /^#(o[0-9a-f]{6,10})\s+(not resolved|resolved|withdrawn)\s*:?\s*(.*)$/i.exec(line);
+		if (open && !c && !k && line && !/^(CONFIRM|OBJECTIONS?|MESSAGES|CRITERIA|BALLOT)\b|^objection\s+on\b/i.test(line) && open.lines.length < 40 && unfinished(open.lines)) { if (!/^(```|~~~)/.test(line)) open.lines.push(line); continue; }
+		close();
+		if (c && !criteria.some((x) => x.n === Number(c[1]))) { const rated: Rated = { n: Number(c[1]), met: c[2]!.toLowerCase() === "met", text: "" }; criteria.push(rated); open = { rated, lines: [c[3]!.trim()] }; continue; }
 		if (k && !confirm.some((x) => x.objId === k[1])) confirm.push({ objId: k[1]!, verdict: /^not/i.test(k[2]!) ? "open" : (k[2]!.toLowerCase() as "resolved" | "withdrawn"), ...(k[3] ? { why: k[3].slice(0, 400) } : {}) });
 	}
+	close();
 	const review = parseReview(body, sections);
 	return { vote, criteria: criteria.sort((a, b) => a.n - b.n), confirm, objections: review.objections, messages: review.messages };
 }
 
-/** Whether a ballot counts as an approval, and if not, why: it says approve, rates every criterion as met with words
- *  that are in the plan, raises no objection that blocks, and none of the model's own objections still stands. */
+/** Whether a ballot counts as an approval, and if not, why: it says approve, rates every criterion as met, at least one
+ *  with words that are in the plan, raises no objection that blocks, and none of the model's own objections still
+ *  stands. */
 export function counts(b: { vote: "approve" | "reject"; criteria: Rated[] }, o: { criteria: number; blocking: number; standing: number }): { counts: boolean; why?: string } {
 	if (b.vote !== "approve") return { counts: false };
 	const missing = Array.from({ length: o.criteria }, (_, i) => i + 1).filter((n) => !b.criteria.some((c) => c.n === n));
 	if (missing.length) return { counts: false, why: `it does not rate criterion ${missing.join(", ")}` };
 	const unmet = b.criteria.filter((c) => !c.met).map((c) => c.n);
 	if (unmet.length) return { counts: false, why: `it approves but rates criterion ${unmet.join(", ")} as not met` };
+	// words that are not quite the plan's are a slip of form, kept with the ballot; only an approval none of whose words
+	// stand in the plan is none (it shows no reading of the plan)
 	const bare = b.criteria.filter((c) => c.met && !c.backed).map((c) => c.n);
-	if (bare.length) return { counts: false, why: `the words it gives for criterion ${bare.join(", ")} are not in the plan` };
+	if (bare.length && bare.length === b.criteria.length) return { counts: false, why: `the words it gives for criterion ${bare.join(", ")} are not in the plan` };
 	if (o.blocking) return { counts: false, why: "it approves and objects at once" };
 	if (o.standing) return { counts: false, why: "an objection of its own still stands (neither resolved nor withdrawn)" };
 	return { counts: true };
