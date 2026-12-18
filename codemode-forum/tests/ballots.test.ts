@@ -83,10 +83,12 @@ test("the tally: a majority of the models, not of the authors alone, and nothing
 	assert.deepEqual(tally({ ...base, ballots: yes("a", "b") }), { accepted: false, approvals: ["a", "b"], why: "2 of 5 approve" });
 	// a ballot that does not count, a model that is not at the table, two ballots of one model: none adds a vote
 	assert.equal(tally({ ...base, ballots: [...yes("a", "b"), { model: "c", counts: false }, ...yes("x", "a", "a")] }).accepted, false);
-	// the three who approve wrote the three sections that changed: approval by authors alone is not enough
+	// each changed section needs an approver who did not write it: three who wrote one each and approve each other's pass
 	const changed = [{ sectionId: "s1", model: "a" }, { sectionId: "s2", model: "b" }, { sectionId: "s3", model: "c" }];
-	assert.deepEqual(tally({ ...base, changed, ballots: yes("a", "b", "c") }), { accepted: false, approvals: ["a", "b", "c"], why: "only authors of the changed sections approve" });
+	assert.deepEqual(tally({ ...base, changed, ballots: yes("a", "b", "c") }), { accepted: true, approvals: ["a", "b", "c"] });
 	assert.equal(tally({ ...base, changed, ballots: yes("a", "b", "d") }).accepted, true); // d wrote none of them
+	// a table of one: its only model approves the section it changed itself, which is the authors' approval alone
+	assert.deepEqual(tally({ ...base, present: ["a"], changed: [{ sectionId: "s1", model: "a" }], ballots: yes("a") }), { accepted: false, approvals: ["a"], why: "only authors of the changed sections approve" });
 	// the first round, where every section is new: each needs an approver who did not write it
 	const three = { ...base, present: ["a", "b", "c"], first: true };
 	assert.equal(tally({ ...three, changed, ballots: yes("a", "b") }).accepted, true);

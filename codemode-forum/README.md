@@ -741,6 +741,10 @@ who was affected and what operators have to do. It is published only once the fi
 
 ### 2026-12-18
 
+- **Ballots: the rule against approval by authors alone is the same in every round.** Each section that changed
+  since the last round of ballots needs an approving model that did not write it. Before, from the second round on,
+  one approving model had to have written none of the changed sections, which a table whose models had all revised
+  a section after objecting could not meet, so such runs ended without a majority although two of three approved.
 - **Ballots: a slip of form no longer voids an approval.** A model that approves backs each criterion with words of
   the document. Words quoted over several lines (a ranking block, or the quote on the line below) are now read whole;
   before, only their first line was checked and the approval did not count. Words that are not quite the document's

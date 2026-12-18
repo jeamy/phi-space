@@ -87,16 +87,17 @@ export function counts(b: { vote: "approve" | "reject"; criteria: Rated[] }, o: 
 /** Whether the table has agreed on a version, from the ballots of a round (one a model). Accepted when
  *   - more than half of the models at the table approve it (ballots that count; a model that owes the table an answer
  *     does not count until it gave it);
- *   - approval is not the authors' alone: of the sections that changed since the last round of ballots, at least one
- *     approving model wrote none; in the first round, where every section is new, each section needs an approver who
- *     did not write it;
+ *   - approval is not the authors' alone: each section that changed since the last round of ballots (in the first
+ *     round every section) has an approver who did not write it;
  *   - nothing the checker or the person objected to is open (`barred`). */
 export function tally(o: { present: string[]; ballots: Array<{ model: string; counts: boolean }>; owing: string[]; changed: Array<{ sectionId: string; model: string }>; first: boolean; barred: number }): { accepted: boolean; approvals: string[]; why?: string } {
 	const approvals = [...new Set(o.ballots.filter((b) => b.counts && o.present.includes(b.model) && !o.owing.includes(b.model)).map((b) => b.model))];
 	if (approvals.length * 2 <= o.present.length) return { accepted: false, approvals, why: `${approvals.length} of ${o.present.length} approve` };
 	if (o.barred) return { accepted: false, approvals, why: "an objection of the checker or the person is open" };
-	const authors = new Set(o.changed.map((c) => c.model));
-	if (o.first ? o.changed.some((c) => !approvals.some((m) => m !== c.model)) : o.changed.length > 0 && approvals.every((m) => authors.has(m)))
+	// every changed section needs an approver who did not write it, in every round (until 2026-12-18 a later round
+	// asked for an approver who wrote none of the changed sections, which a table whose objectors all revised could
+	// not meet)
+	if (o.changed.some((c) => !approvals.some((m) => m !== c.model)))
 		return { accepted: false, approvals, why: "only authors of the changed sections approve" };
 	return { accepted: true, approvals };
 }
