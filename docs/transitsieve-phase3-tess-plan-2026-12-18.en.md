@@ -1,6 +1,6 @@
 # transitsieve Phase 3: carrying the frozen procedure to TESS
 
-Proposed, 18 December 2026. Nothing in this plan has run. Every sample size, cap and field below is a proposal for
+Proposed, 18 December 2026; what has run and what is decided is in the state below. Every sample size and cap not marked decided is a proposal for
 the owner to decide; no paid call, no run on big and no archive fetch beyond the smoke systems starts without the
 owner's word.
 
@@ -20,6 +20,7 @@ Code paths are those of the transitsieve repository at 03ae78d.
 | P3.4 Blind injections | **fixtures done** (transitsieve 3aa661d) | `transitsieve inject` (`controls/tess_inject.py`): the analysis may not reach the sealed ledger, so copies of the SPOC curves are written with `PDCSAP_FLUX` multiplied by the model (supersampled 5× over TIMEDEL) and read as the variant `inj`. The parameters come from a secret seed per sample (not the public master seed) and stay in the sealed ledger with the fields `i_period`, `i_epoch`, `i_dur`, `i_depth`, `i_dor`, `i_ror`; public records hold the files, the configuration's SHA-256 and a commitment. Hosts have no TOI and no confirmed planet; a cohort is refused until the EB catalogue and ExoMiner++ are pinned. Two fixtures of 6 hosts in sectors 1–3: the cohort distribution (0.5–100 d, Rp/R* 0.005–0.1) gives 0 of 6 eligible (four with one or two transits, two too shallow); the plumbing distribution (0.5–10 d, 0.02–0.1) gives 5 of 5 eligible strict and one ineligible strict. Replay 24 of 24 identical; the Kepler gate again 4 of 4 identical; no injected value in a public record at full precision. On one host, a single injected transit (expected SNR 51) leaves none of the 3 signals found without it: a question for tess-1. Not yet: the TESS limb-darkening pair from Claret (2017) (provisional now), the evaluator's TESS path (`inj` in `COHORTS`, references from the TOI table), the sector-block scrambled controls. |
 | P3.5 Dossiers, sheets and leakage | **done for the smoke systems** (transitsieve 363bab1) | The cadence check also catches 10 min, 120 s, 200 s, 600 s and 1800 s; the report verifier is shown to refuse TIC and TOI ids; the light-curve panels cut gaps over 20 d (dashed), curves without such a gap render to the same bytes; dossiers read `tess/` keys and check the TIC as the KIC. 16 dossiers of the 5 smoke curves, none refused. The template digest moves from `0f5b80c54dd3` (Phase 2) to `b4421eecc379`, which tess-0's preregistration freezes. |
 | P3.6 – P3.12 | not started | |
+| Decisions 1, 2 (strata), 3 (D_min for tess-0), 5 and the injection ranges | **decided** (owner's word, 19 December 2026) | Section 9: year 1 south for development, year 2 north for evaluation, at least 3 sectors a star, at most the first 6; strata as in section 5, a pilot of about 1,000 stars first; D_min 1 h in tess-0, 0.5 h only as a tess-1 test; ExoMiner++ v1.0.0; injected periods log-uniform in [0.5 d, min(100 d, T/3)], R_p/R_* 0.01–0.1. |
 | Decision 6 (GPU scope) | recorded below | G0–G9 not run as a block; prepared-series cache, mixed precision and the banded scaffolding dropped (owner's word, 18 December 2026); threshold replay kept and committed; FP64 `bls.cu` tuned in place; G8.2's covariance fit is not implemented yet (`analysis/measure.py` has none) |
 
 ## 1. What Phase 3 has to answer
@@ -87,7 +88,7 @@ version (tess-1, …), and is reported as the adjusted result.
 
 | Parameter | kepler-5 | Why it matters on TESS |
 |---|---|---|
-| Shortest duration D_min | 1 h | short-period planets around small stars transit for less than 1 h; 2-minute data resolve them |
+| Shortest duration D_min | 1 h | short-period planets around small stars transit for less than 1 h; 2-minute data resolve them. Decided 19 December: tess-0 keeps 1 h; 0.5 h is tried only as tess-1 on the development field, with `bls_oversample` raised so a phase bin holds at least 3–4 cadences, and kept only if it recovers measurably more short injected transits without more false alerts on the controls |
 | `bls_oversample` | 5 (12-min phase bins at D_min = 1 h) | the note of 2026-12-07: at D_min = 0.5 h the same value gives 6-minute bins, 3 cadences; check once before tess-1 |
 | Upward clip window | 25 cadences (≈ 12 h on Kepler) | 25 cadences are ≈ 50 min at 2 min: the clip sees a single transit as the window's local level |
 | Detrend window | max(2 d, 3·D_max) | the 13.7-day orbit and the mid-sector gap leave short segments; edges need a rule |
@@ -136,6 +137,10 @@ with:
   the first period, a/R_* from TIC radius and mass), the drawn values kept only in the sealed ledger with the fields
   `references.trains_of` and `eligibility.assess` read (`i_period`, `i_epoch`, `i_dur`, `i_depth`, `i_dor`, `i_ror`);
 - supersampling for 120 s cadence and the TESS-band limb darkening;
+- (decided 19 December 2026) the period log-uniform in [0.5 d, min(100 d, T/3)], T the span of the sectors the
+  search reads for that star, so nearly every injection can show three transits; how many still fall below three by
+  gaps is counted and reported; R_p/R_* in 0.01–0.1 (below 0.01, depths under about 100 ppm, almost never eligible
+  on TESS, only filling the denominator); one injection per host, hosts with at least three sectors;
 - injection into the PDCSAP flux before `prep.normalize`, in TOI-free curves only (no TOI, no catalogued EB, no
   ExoMiner++ candidate, no confirmed planet on the star);
 - a cohort in `evaluate/run.py` (`COHORTS`) and in the Phase 2 evaluator's reference positives.
@@ -182,17 +187,20 @@ drift are recorded as "ephemeris too uncertain at Gaia epoch".
 
 **Product.** SPOC 2-minute light curves (the 2-minute target list, not the 20-second one), PDCSAP flux.
 
-**Fields (proposal).** Two disjoint sets of stars, separated by sky and by time, so the evaluation field is untouched
-by everything the development field teaches:
+**Fields (decided 19 December 2026).** Two disjoint sets of stars, separated by sky and by time, so the evaluation
+field is untouched by everything the development field teaches:
 
-- **Development field:** stars with 2-minute data in at least two sectors of the first year (southern ecliptic
+- **Development field:** stars with 2-minute data in at least three sectors of the first year (southern ecliptic
   hemisphere, sectors 1–13);
-- **Evaluation field:** stars with 2-minute data in at least two sectors of the second year (northern ecliptic
+- **Evaluation field:** stars with 2-minute data in at least three sectors of the second year (northern ecliptic
   hemisphere, sectors 14–26), and no star of the development field.
 
-Keeping each star's sectors within one year bounds T and with it the grid (section 3b). Stars in the continuous
-viewing zones have up to 13 sectors in a year; whether they are capped at a fixed number of sectors is a decision
-before the fetch.
+At least three sectors, not two: two sectors (about 55 days) hold three transits of a period above about 15 days only
+rarely, and the first injection fixture on three sectors already gave 0 of 6 eligible at the cohort distribution.
+Keeping each star's sectors within one year bounds T and with it the grid (section 3b). **CVZ cap:** a star is read
+with at most its first six covering sectors of the year, by sector number, so the grid stays at about 50,000 periods
+or below (measured: up to 47 s a star on CUDA at twelve sectors). On the evaluation field the withheld sector of
+section 6 is the last of these at most six. This selection favours stars near the ecliptic poles; the report says so.
 
 **Strata (proposal, as Phase 1, adapted).**
 
@@ -209,7 +217,9 @@ before the fetch.
 **Split by star** within each field: the development field is development and threshold split; the evaluation field
 is sealed until P3.10.
 
-**Size.** Derived as in Phase 1 from two numbers measured on the development field: candidates per star after the
+**Size.** First a pilot of about 1,000 stars of the development field (on the order of 8 GB), which measures
+candidates per star and the download per star; the size of the full development and evaluation fields is put to the
+owner after it, before the large fetch. Derived as in Phase 1 from two numbers measured on the development field: candidates per star after the
 sieve, and reference positives per candidate. The evaluation field needs eight batches of at least 100 candidates and
 the reference positives the power analysis asks for. The download volume and the CPU follow from that size and are
 put to the owner before the fetch.
@@ -259,11 +269,18 @@ gate of Phase 2). Arm C is not run in Phase 3; a later run would need its own pr
 
 ## 9. Decisions for the owner
 
-1. The fields (section 5): years, hemispheres, sectors per star, the CVZ cap.
-2. The strata shares and, after the development run, the sample size and the download volume.
-3. D_min (1 h or 0.5 h) and the other parameters of section 3b, each on development evidence.
+1. The fields (section 5): years, hemispheres, sectors per star, the CVZ cap. **Decided 19 December 2026:** year 1
+   south for development, year 2 north for evaluation, disjoint stars, at least 3 sectors a star, at most the first 6.
+2. The strata shares and, after the development run, the sample size and the download volume. **Strata decided 19
+   December 2026** as in section 5; a pilot of about 1,000 development stars first, the size after it.
+3. D_min (1 h or 0.5 h) and the other parameters of section 3b, each on development evidence. **Decided 19 December
+   2026** for tess-0: 1 h; 0.5 h only as a tess-1 test (section 3b).
 4. The cap for arm B's calls in Phase 3.
-5. The ExoMiner++ version (v1.0.0 2-minute only, or v2.0.0).
+5. The ExoMiner++ version (v1.0.0 2-minute only, or v2.0.0). **Decided 19 December 2026: v1.0.0** (SPOC 2-minute,
+   sectors 1–67, the product and both fields); a filter for injection hosts and a side reference, not ground truth.
+   v2.0.0 brings FFI and later sectors, which belong to the FFI cohort (decision 7).
+8. **Injection ranges (decided 19 December 2026):** P3.4 above; also the open question of the single deep injected
+   transit that removed three signals found without it, studied on the development field.
 6. **GPU and optimization scope (decided 2026-12-18):** do not run G0–G9 of
    [transitsieve-optimization-and-gpu-plan-2026-12-12.en.md](transitsieve-optimization-and-gpu-plan-2026-12-12.en.md)
    as a block before Phase 3. Drop the 24 GiB prepared-series cache, mixed-precision G6 and unused profile/banded
