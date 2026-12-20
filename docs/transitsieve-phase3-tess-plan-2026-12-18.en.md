@@ -295,6 +295,21 @@ gate of Phase 2). Arm C is not run in Phase 3; a later run would need its own pr
    counts with strict Astropy parity, measure CPU vs CUDA in P3.3 on the five smoke systems, and carry G8.2's local
    $(T_0, P)$ covariance fit into P3.12 (Gaia gate).
 7. Whether the FFI cohort is part of Phase 3 or a later run.
+10. **Decided 20 December 2026 (the owner's word on the proposals after the development run):**
+    - *Adjusted method:* the Phase 1 threshold rule on the threshold split (the highest SDE threshold of 9.5, 10,
+      10.5 and 11 that recovers at least 85 % of the eligible injected trains strictly); a threshold above 9.5 that
+      reaches it becomes tess-2 and runs on the evaluation field beside tess-0, otherwise tess-0 is the only method.
+    - *Minimum net gain:* 16 reference positives over the eight batches (power analysis
+      `scripts/power_phase3.py`, transitsieve d627e88), with Phase 2's other gates and Phase 3's per-batch injection
+      gate.
+    - *Cap (decision 4):* 4 USD a batch, at most 40 USD for the evaluation field's arm B (eight batches and one
+      replacement), per method.
+    - *Evaluation field:* about 1,750 stars of year 2 (about 16 GB); no magnitude limit (4 of year 1's 15,195 stars
+      are fainter than Tmag 18; the report says so).
+    - *FFI cohort (decision 7):* a later run with its own preregistration.
+    - *Decision 8:* both proposals confirmed (ExoMiner++ candidate at a score of at least 0.5; Claret 2017
+      limb darkening as proposed).
+    - *The FORUM code review* with an ASSENT on the commit that will run: yes (paid, on big).
 
 ## 10. Risks
 
