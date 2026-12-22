@@ -11,7 +11,9 @@ rules are frozen.
 | Item | State | Evidence |
 |---|---|---|
 | P4.0 Reachability probe | **passed** (transitsieve cc24330) | `scripts/gaia_dr4_probe.py`, record `phase4/probe/2026-12-22.json`. The DR4 TAP service (`gea.esac.esa.int/tap-server/tap`, 120 `gaiadr4` tables) holds every table and column Phase 4 needs: `gaiadr4.gaia_source` (ref_epoch 2017.5), `gaiadr4.dr3_neighbourhood`, `gaiadr4.gaia_exoplanet_candidates`, `gaiadr4.vari_planetary_transit`, and `gaiadr3.dr2_neighbourhood`. The epoch photometry is not a TAP table: the data server returns it per source as CSV (`/data-server/data?ID=Gaia DR4 <source_id>&RETRIEVAL_TYPE=EPOCH_PHOTOMETRY&RELEASE=Gaia DR4`), one row per field-of-view transit with G, BP, RP times, fluxes, errors and flags. On the public host HD 209458 (G 7.5): 86 visits from Gaia time 1766 to 3670 (BTJD about −36 to 1868); folded on HD 209458 b's ephemeris from the NASA Exoplanet Archive (Albrecht et al. 2012), its one visit inside a transit lies 1.76 % low, 14σ below the robust scatter of 0.125 %. Two visits are gross outliers (−54 % and −88 %, with 8 and 6 CCD observations instead of 9): a quality rule is needed. |
-| P4.1–P4.6 | not started | |
+| Decisions 1, 2 and 5 | **decided** (owner's word, 22 December 2026) | Arm B's own-curve shortlist that passed Phase 3's gate (tess-0 and tess-4 apart); the injected curves run blind as a null test; Phase 4 publishes counts only, unsealing is decided after P4.4. |
+| P4.1 Worker | **under way** | |
+| P4.2–P4.6 | not started | |
 
 ## 1. What Phase 4 answers
 
