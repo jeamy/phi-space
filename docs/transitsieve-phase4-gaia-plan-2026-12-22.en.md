@@ -15,7 +15,7 @@ rules are frozen.
 | P4.1 Worker | **done** (transitsieve 96514e1, 0249e5c) | `src/transitsieve/phase4/`: identity path, epoch photometry with ESA's published error renormalisation, time conversion, windows per visit, the outcomes, every response cached; 8 tests. |
 | P4.2 Development run | **done** (transitsieve aa82ced) | Section 6; counts in `phase4/dev/2026-12-23.json`. The thresholds proposed for decision 3 are there. |
 | Decisions 3 and 4 | **decided** (owner's word, 23 December 2026) | Thresholds unchanged; a FORUM review with at most 15 USD a run and at most two runs. |
-| P4.3 Review and preregistration | **under way** | Draft `preregistrations/phase4/2026-12-23.md`, sealed run `phase4/run.py`. Run 1 and follow-up F1 (7.46 USD) ended in REQUIRED CHANGES; all of them are made (`reviews/2026-12-23-phase4/notes.md`). The last three fixes have no assent yet and the two approved runs are used. |
+| P4.3 Review and preregistration | **under way** | Draft `preregistrations/phase4/2026-12-23.md`, sealed run `phase4/run.py`. Run 1 and the follow-ups F1 and F2 (8.21 USD) ended in REQUIRED CHANGES; all of them are made (`reviews/2026-12-23-phase4/notes.md`), F2's in `ec7a721`: log lines only. That last fix has no assent yet and the three approved runs are used. |
 | P4.4–P4.6 | not started | no sealed star has been sent to the archive |
 
 ## 1. What Phase 4 answers
