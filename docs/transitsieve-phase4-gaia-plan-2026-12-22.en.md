@@ -14,7 +14,9 @@ rules are frozen.
 | Decisions 1, 2 and 5 | **decided** (owner's word, 22 December 2026) | Arm B's own-curve shortlist that passed Phase 3's gate (tess-0 and tess-4 apart); the injected curves run blind as a null test; Phase 4 publishes counts only, unsealing is decided after P4.4. |
 | P4.1 Worker | **done** (transitsieve 96514e1, 0249e5c) | `src/transitsieve/phase4/`: identity path, epoch photometry with ESA's published error renormalisation, time conversion, windows per visit, the outcomes, every response cached; 8 tests. |
 | P4.2 Development run | **done** (transitsieve aa82ced) | Section 6; counts in `phase4/dev/2026-12-23.json`. The thresholds proposed for decision 3 are there. |
-| P4.3–P4.6 | not started | P4.3 waits for decisions 3 and 4 |
+| Decisions 3 and 4 | **decided** (owner's word, 23 December 2026) | Thresholds unchanged; a FORUM review with at most 15 USD a run and at most two runs. |
+| P4.3 Review and preregistration | **under way** | Draft `preregistrations/phase4/2026-12-23.md`, sealed run `phase4/run.py`. Run 1 and follow-up F1 (7.46 USD) ended in REQUIRED CHANGES; all of them are made (`reviews/2026-12-23-phase4/notes.md`). The last three fixes have no assent yet and the two approved runs are used. |
+| P4.4–P4.6 | not started | no sealed star has been sent to the archive |
 
 ## 1. What Phase 4 answers
 
