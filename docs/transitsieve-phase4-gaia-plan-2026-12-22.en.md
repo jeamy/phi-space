@@ -6,14 +6,15 @@ pilot plan governs; this plan says what is built, measured and frozen, and in wh
 **decision** is the owner's. No star of a sealed field is sent to the Gaia archive before the worker is reviewed and the
 rules are frozen.
 
-**State (22 December 2026).**
+**State (23 December 2026).**
 
 | Item | State | Evidence |
 |---|---|---|
 | P4.0 Reachability probe | **passed** (transitsieve cc24330) | `scripts/gaia_dr4_probe.py`, record `phase4/probe/2026-12-22.json`. The DR4 TAP service (`gea.esac.esa.int/tap-server/tap`, 120 `gaiadr4` tables) holds every table and column Phase 4 needs: `gaiadr4.gaia_source` (ref_epoch 2017.5), `gaiadr4.dr3_neighbourhood`, `gaiadr4.gaia_exoplanet_candidates`, `gaiadr4.vari_planetary_transit`, and `gaiadr3.dr2_neighbourhood`. The epoch photometry is not a TAP table: the data server returns it per source as CSV (`/data-server/data?ID=Gaia DR4 <source_id>&RETRIEVAL_TYPE=EPOCH_PHOTOMETRY&RELEASE=Gaia DR4`), one row per field-of-view transit with G, BP, RP times, fluxes, errors and flags. On the public host HD 209458 (G 7.5): 86 visits from Gaia time 1766 to 3670 (BTJD about −36 to 1868); folded on HD 209458 b's ephemeris from the NASA Exoplanet Archive (Albrecht et al. 2012), its one visit inside a transit lies 1.76 % low, 14σ below the robust scatter of 0.125 %. Two visits are gross outliers (−54 % and −88 %, with 8 and 6 CCD observations instead of 9): a quality rule is needed. |
 | Decisions 1, 2 and 5 | **decided** (owner's word, 22 December 2026) | Arm B's own-curve shortlist that passed Phase 3's gate (tess-0 and tess-4 apart); the injected curves run blind as a null test; Phase 4 publishes counts only, unsealing is decided after P4.4. |
-| P4.1 Worker | **under way** | |
-| P4.2–P4.6 | not started | |
+| P4.1 Worker | **done** (transitsieve 96514e1, 0249e5c) | `src/transitsieve/phase4/`: identity path, epoch photometry with ESA's published error renormalisation, time conversion, windows per visit, the outcomes, every response cached; 8 tests. |
+| P4.2 Development run | **done** (transitsieve aa82ced) | Section 6; counts in `phase4/dev/2026-12-23.json`. The thresholds proposed for decision 3 are there. |
+| P4.3–P4.6 | not started | P4.3 waits for decisions 3 and 4 |
 
 ## 1. What Phase 4 answers
 
@@ -95,3 +96,41 @@ does; nothing is published by them.
 6. **Expected yield.** Typical TESS 2-minute targets have G 9–13; Gaia's per-visit precision there is a few tenths of a
    percent, and with about 70–90 visits over 66 months a transit of a few hours a few days long falls into 1–3 of them.
    Many outcomes may be "no usable coverage". P4.2 measures this on the open field before the review is paid.
+
+## 6. Results of the development run (P4.2, 23 December 2026)
+
+202 signals of tess-0 on the open development field, labels open: 28 confirmed planets, 20 planet candidates, 34
+catalogued eclipsing binaries, and 120 injected transits as a null test. The 82 catalogued signals ran a second time
+with the ephemeris shifted by half a period, as a second null test. **Judged** means that Gaia had a timed visit in the
+transit and enough sensitivity.
+
+| Kind | Cases | Judged | Supporting | Tension | Ambiguous | Ambiguous source | No usable coverage | Not testable* |
+|---|---|---|---|---|---|---|---|---|
+| Confirmed planets | 28 | 7 | 7 | 0 | 0 | 0 | 20 | 1 |
+| Planet candidates | 20 | 2 | 2 | 0 | 0 | 0 | 14 | 4 |
+| Eclipsing binaries | 34 | 23 | 21 | 0 | 1 | 1 | 9 | 2 |
+| Injected (null) | 120 | 17 | 0 | 8 | 2 | 7 | 92 | 11 |
+| Shifted, planets and candidates (null) | 48 | 7 | 0 | 1 | 1 | 5 | 36 | 5 |
+| Shifted, eclipsing binaries | 34 | 19 | 4 | 8 | 2 | 5 | 13 | 2 |
+
+\* No unique Gaia identity, an ephemeris too uncertain at Gaia's epoch, or a singular fit.
+
+- **Known signals are found where Gaia can judge**: 9 of 9 planets and candidates, 21 of 23 eclipsing binaries.
+- **No false support** in the 17 judged injections. With so few, the 95 % upper limit of the false-support rate is still
+  about 16 %. Over the 75 injections with a measured depth, the depth in units of its error scatters by 1.05, so the
+  errors are about right; two of the 75 exceed 3 (one low, one high), both on cases ruled not sensitive enough.
+- **Half a period is no null for eclipsing binaries.** Their four "supporting" results are probably secondary eclipses
+  or variability outside eclipse (the scatter outside the windows is at least 16 times the errors in all four). This
+  was not checked star by star. They are not counted as false supports.
+- **Coverage is the limit.** 9 of the 48 planets and candidates (19 %) were judged. Of the 34 without usable coverage,
+  28 had no timed visit in the transit and 6 too little sensitivity. If arm B's shortlist behaves alike, about 4 of its
+  21 signals (tess-0) and 3 of its 14 (tess-4) will get a judgment. The injected curves should give about 20 judged
+  nulls for each method.
+- **Single visits.** 3 of the 7 confirmed planets are supported by one visit alone.
+- **Not run:** the gap case with the in-window visits removed. It gives "no usable coverage" by the rule itself and is
+  covered by a unit test.
+
+**Proposal for decision 3**: keep every threshold as it was set before this run (timing at most half a duration per
+visit, k = 2, at least 5 CCD observations, 3 errors each for sensitivity, support and tension, neighbours within 42″),
+since nothing in the run calls for a change and leaving them avoids fitting them to it. One addition to the report, not
+to the rule: supports that rest on a single visit are counted apart.
