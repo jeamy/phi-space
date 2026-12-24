@@ -125,6 +125,8 @@ type Scene3D = {
 	panZ: number;
 	/** the distance of the camera to the middle of the room, and the fog level: together they give the fog's density */
 	dist: number;
+	/** Unlit point lights that keep their number (padLights). */
+	spares: import("three").PointLight[];
 	level: number;
 	size: { w: number; h: number };
 	/** the marked end of a walk (MapRendererProps goal): a cell's square on its ground */
@@ -190,6 +192,7 @@ export function MapView3D(props: MapRendererProps) {
 				// the filmic tone curve (v3): the sun may be brighter than white without burning out (post3d.ts applies it)
 				renderer.toneMapping = t.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure;
 				renderer.setClearColor(0x10171c, 1);
+				programs = { renderer, held: new Set() };
 				host.current.querySelector(".map-canvas")?.replaceChildren(renderer.domElement);
 
 				const scene = new t.Scene();
@@ -203,7 +206,7 @@ export function MapView3D(props: MapRendererProps) {
 				renderer.shadowMap.enabled = true; renderer.shadowMap.type = t.PCFShadowMap;
 				sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; sun.shadow.radius = SHADOW_SOFT;
 
-				const s: Scene3D = { t, renderer, post, measurement: null, parts: null, detailAt: -Infinity, ao: createAoBaker(t, renderer), aoHide: () => {}, aoDue: false, aoAt: -Infinity, shadows: splitShadows(t, renderer, sun), shadowAt: -Infinity, sharp: sharpness(), scene, camera, fog, sun, hemi, air, light: 1, lightFor: "", lightAt: 0, fish: [], school: null, host: host.current, canvas: renderer.domElement, room: props.room, world: props.world, ground: null, island: null, islandFor: "", islandMid: { x: 0, z: 0, reach: 0 }, named: true, bubbles: new Map(), plants: null, plantLooks: new Map(), plantsFor: "-", objsFor: null, chars: new Map(), objs: new Map(), angle: stored("mmo.3d.angle", START_VIEW.angle), zoom: clampZoom(stored("mmo.3d.zoom", START_VIEW.zoom)), tilt: clampTilt(stored("mmo.3d.tilt", START_VIEW.tilt)), raised: new Map(), panX: 0, panZ: 0, dist: 30, level: 0, size: { w: 0, h: 0 }, frame: 0, resize: null as unknown as ResizeObserver };
+				const s: Scene3D = { t, renderer, post, measurement: null, parts: null, detailAt: -Infinity, ao: createAoBaker(t, renderer), aoHide: () => {}, aoDue: false, aoAt: -Infinity, shadows: splitShadows(t, renderer, sun), shadowAt: -Infinity, sharp: sharpness(), scene, camera, fog, sun, hemi, air, light: 1, lightFor: "", lightAt: 0, fish: [], school: null, host: host.current, canvas: renderer.domElement, room: props.room, world: props.world, ground: null, island: null, islandFor: "", islandMid: { x: 0, z: 0, reach: 0 }, named: true, bubbles: new Map(), plants: null, plantLooks: new Map(), plantsFor: "-", objsFor: null, chars: new Map(), objs: new Map(), angle: stored("mmo.3d.angle", START_VIEW.angle), zoom: clampZoom(stored("mmo.3d.zoom", START_VIEW.zoom)), tilt: clampTilt(stored("mmo.3d.tilt", START_VIEW.tilt)), raised: new Map(), panX: 0, panZ: 0, dist: 30, level: 0, size: { w: 0, h: 0 }, frame: 0, resize: null as unknown as ResizeObserver, spares: spareLights(t, scene) };
 				// figures and the island's other rooms stay out of the room's heights
 				s.aoHide = aoHider(scene, () => [s.island, s.goalMark ?? null, ...[...s.chars.values()].map((e) => e.obj)]);
 				s.resize = new ResizeObserver(() => resize(s));
@@ -241,6 +244,7 @@ export function MapView3D(props: MapRendererProps) {
 					if (still) { s.shadowAt = now; s.shadows.redrawStill(); }
 					const shadows = moved || still;
 					const drawing = s.measurement || s.parts ? performance.now() : 0;
+					padLights(s);
 					s.post.render(closeBlur(s.zoom), shadows);
 					if (s.parts) measureParts(s, elapsed, now, performance.now() - drawing);
 					// a room change ends with the first frame drawn of the new room
@@ -279,7 +283,7 @@ export function MapView3D(props: MapRendererProps) {
 			const s = state.current;
 			if (!s) return;
 			if (s.measurement) { s.measurement = null; sayFps({ running: false, fps: null, note: "Messung abgebrochen: 3D-Ansicht wurde neu gestartet." }); }
-			cancelAnimationFrame(s.frame); s.resize.disconnect(); unpointer(s); s.post.dispose(); s.ao.dispose(); s.shadows.dispose(); s.air.dispose(); dispose(s.scene); s.renderer.dispose(); s.canvas.remove(); state.current = null;
+			cancelAnimationFrame(s.frame); s.resize.disconnect(); unpointer(s); programs = null; s.post.dispose(); s.ao.dispose(); s.shadows.dispose(); s.air.dispose(); dispose(s.scene); s.renderer.dispose(); s.canvas.remove(); state.current = null;
 		};
 	}, []);
 
@@ -653,6 +657,20 @@ function lookAtIsland(s: Scene3D, boat: import("three").Vector3, share: number):
 	s.camera.position.copy(look.pos); s.camera.quaternion.copy(look.quat);
 	if (s.camera.far < 400) { s.camera.far = 400; s.camera.updateProjectionMatrix(); }
 	for (const o of s.island?.children ?? []) if (!o.userData.cards) o.visible = true;
+}
+
+/** How many point lights the picture always has. Their number is part of every lit material's shader, so a room with a
+ *  fire after one without (or a lantern just made) had all of them compiled anew, a stall of some tenths of a second at
+ *  every change of rooms: unlit spares make up the number. A room with more lights than this counts them all. */
+const POINT_LIGHTS = 3;
+function spareLights(t: T, scene: import("three").Scene): import("three").PointLight[] {
+	return Array.from({ length: POINT_LIGHTS }, () => { const light = new t.PointLight(0x000000, 0, 1); scene.add(light); return light; });
+}
+function padLights(s: Scene3D): void {
+	let lit = 0;
+	for (const e of s.chars.values()) if (e.lantern) lit++;
+	for (const e of s.objs.values()) lit += (e.flame ? 1 : 0) + (e.beam ? 1 : 0);
+	s.spares.forEach((light, i) => { light.visible = i < POINT_LIGHTS - lit; });
 }
 
 function step(s: Scene3D, dt: number, time: number, me: string): boolean {
@@ -1579,6 +1597,17 @@ function remove(s: Scene3D, map: Map<string, Entry>, id: string): void {
 	// a figure's bubble went with it: a figure made anew under the same id gets the line again (speak)
 	if (map === s.chars) s.bubbles.delete(id);
 }
+/** The renderer drops a shader's program when the last material using it is disposed, and a room takes its materials with
+ *  it: the next one had the same programs compiled anew, a stall of some tenths of a second at every change of rooms. So
+ *  the first material seen with a program stays undisposed (its textures go all the same): as many as there are programs. */
+let programs: { renderer: import("three").WebGLRenderer; held: Set<string> } | null = null;
+function holdsProgram(material: import("three").Material): boolean {
+	if (!programs) return false;
+	const own = (programs.renderer.properties.get(material) as { programs?: Map<string, unknown> }).programs;
+	let holds = false;
+	for (const key of own?.keys() ?? []) if (!programs.held.has(key)) { programs.held.add(key); holds = true; }
+	return holds;
+}
 /** Frees what the 3D object made; the textures shared between rooms (tile art, the shadow) live on. */
 function dispose(root: O3): void {
 	root.traverse((o) => {
@@ -1586,6 +1615,6 @@ function dispose(root: O3): void {
 		// the models' geometries and materials are made once and shared (props3d.ts): only what an object owns goes
 		if (!m.geometry?.userData.shared) m.geometry?.dispose?.();
 		const materials = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
-		for (const material of materials) { if (material.userData.shared) continue; (material.userData.dispose as (() => void) | undefined)?.(); const mm = material as import("three").MeshStandardMaterial; if (mm.map && !mm.map.userData.shared) mm.map.dispose(); material.dispose(); }
+		for (const material of materials) { if (material.userData.shared) continue; (material.userData.dispose as (() => void) | undefined)?.(); const mm = material as import("three").MeshStandardMaterial; if (mm.map && !mm.map.userData.shared) mm.map.dispose(); if (!holdsProgram(material)) material.dispose(); }
 	});
 }

@@ -17,7 +17,18 @@ export type Chart = { x0: number; y0: number; cols: number; rows: number; /** un
 export const roomAt = (c: Pick<Chart, "x0" | "y0">, r: { x: number; y: number }) => ({ px: (r.x - c.x0) * ROOM_W, py: (r.y - c.y0) * ROOM_H });
 
 /** The chart of the world map: its extent, and the ship's way over the water (not over the islands). */
+const CHARTS = new WeakMap<AtlasView["rooms"], Map<string, Chart>>();
+/** The chart of an atlas and a timetable. The ways over the water are a search over every cell of the world, tried at
+ *  several distances from land, and the page asks at every redraw: worked out once per atlas and stops. */
 export function chartOf(atlas: AtlasView, t: Timetable | null): Chart {
+	const key = t ? JSON.stringify(t.stops) : "";
+	let known = CHARTS.get(atlas.rooms);
+	if (!known) CHARTS.set(atlas.rooms, known = new Map());
+	let chart = known.get(key);
+	if (!chart) known.set(key, chart = drawChart(atlas, t));
+	return chart;
+}
+function drawChart(atlas: AtlasView, t: Timetable | null): Chart {
 	const xs = atlas.rooms.map((r) => r.x), ys = atlas.rooms.map((r) => r.y);
 	const x0 = Math.min(...xs), y0 = Math.min(...ys), cols = Math.max(...xs) - x0 + 1, rows = Math.max(...ys) - y0 + 1, w = cols * ROOM_W, h = rows * ROOM_H;
 	if (!t) return { x0, y0, cols, rows, w, h, ways: [] };

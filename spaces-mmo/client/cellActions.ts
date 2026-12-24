@@ -197,7 +197,21 @@ export function cellEntries(input: CellInput): CellEntry[] {
 
 /** A span in hours as the server tells it (animals.ts hours): days from two days on, minutes under an hour. */
 function spanHours(ms: number): string { const h = Math.round(ms / 3600_000); return h >= 48 ? `${Math.round(h / 24)} Tage` : h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; }
+/** The objects apart: what the figure carries and everything else. The bar asks for the entries of every cell round the
+ *  figure at every change, and a full pack is hundreds of things no cell is covered by: worked out once per map of objects
+ *  (the page makes a new map at every change). */
+const SPLIT = new WeakMap<Map<string, ObjView>, { me: string; pack: ObjView[]; around: ObjView[] }>();
+function split(objs: Map<string, ObjView>, me: string): { pack: ObjView[]; around: ObjView[] } {
+	const known = SPLIT.get(objs);
+	if (known?.me === me) return known;
+	const made = { me, pack: [] as ObjView[], around: [] as ObjView[] };
+	for (const o of objs.values()) (o.kind === "item" && o.location === me ? made.pack : made.around).push(o);
+	SPLIT.set(objs, made);
+	return made;
+}
+
 function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account }: CellInput): CellEntry[] {
+	const { pack, around } = split(objs, me);
 	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= REACH_POINT;
 	const entries: CellEntry[] = [];
 	/** The recipes made at a building of `plan`: what one carries enough for, and the whole list (server: trade.ts "craft hier"). */
@@ -206,7 +220,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (!here.length) return;
 		const count = new Map<string, number>();
 		// a log is driftwood to every recipe as well (server: ItemFields.of, trade.ts craft)
-		for (const i of objs.values()) if (i.kind === "item" && i.location === me) for (const n of i.name === "Scheit" ? ["Scheit", "Treibholz"] : [i.name]) count.set(n, (count.get(n) ?? 0) + 1);
+		for (const i of pack) for (const n of i.name === "Scheit" ? ["Scheit", "Treibholz"] : [i.name]) count.set(n, (count.get(n) ?? 0) + 1);
 		for (const r of here) if (r.needs.every((n) => (count.get(n.name) ?? 0) >= n.count) && (!r.tool || count.has(r.tool))) entries.push({ label: `${r.name} herstellen (${r.needs.map((n) => `${n.count} ${n.name}`).join(", ")})`, line: `craft ${r.key}` });
 		entries.push({ label: "Was man hier herstellen kann", line: "craft hier" });
 	};
@@ -215,7 +229,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 	// the butcher's shop (outside beside it, inside at its block): an animal one carries is slaughtered there, with a knife
 	// (server: animals.ts schlachte); without one, or with no animal, the command says what is missing
 	const slaughterEntries = () => {
-		const carried = [...objs.values()].filter((i) => i.kind === "item" && i.location === me);
+		const carried = pack;
 		const animals = [...new Set(carried.filter((i) => SLAUGHTERED.includes(i.name)).map((i) => i.name))];
 		const knife = carried.some((i) => i.name === "Schlachtmesser" || i.name === "Muschelmesser");
 		if (knife && animals.length) for (const n of animals) entries.push({ label: `${n} schlachten`, line: `schlachte ${n.toLowerCase()}` });
@@ -224,7 +238,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 	const chestEntries = (buildId: string) => {
 		entries.push({ label: "Truhe ansehen", line: "truhe" });
 		const held = new Map<string, number>();
-		for (const i of objs.values()) if (i.kind === "item" && i.location === buildId && !KEEPERS.includes(i.name)) held.set(i.name, (held.get(i.name) ?? 0) + 1);
+		for (const i of around) if (i.kind === "item" && i.location === buildId && !KEEPERS.includes(i.name)) held.set(i.name, (held.get(i.name) ?? 0) + 1);
 		for (const [n, k] of [...held].sort(([a], [b]) => a.localeCompare(b, "de")).slice(0, 12)) {
 			if (k > 1 && onTake) entries.push({ label: `${n} entnehmen … (${k} da)`, line: `#entnimm ${n}`, run: () => onTake(n, k) });
 			else entries.push(k > 1 ? { label: `${n} entnehmen (alle ${k})`, line: `entnimm alle ${n}` } : { label: `${n} entnehmen`, line: `entnimm ${n}` });
@@ -242,7 +256,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 	}
 	// a site or building covers more than one cell: its entries on every one of them
-	for (const o of objs.values()) {
+	for (const o of around) {
 		// the large ship lying in the bay: its timetable, and a ride to each other island (server: fishing.ts)
 		if (o.kind === "liner") {
 			if (o.location === room && covers(o, at)) {
@@ -264,7 +278,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			entries.push({ label: "Straßen ansehen", line: "straße" });
 			if (o.roadState === "vote" && !guest && !(o.votedIds ?? []).includes(me) && !!account && !!o.voterIds?.includes(account)) entries.push({ label: `Für die Straße nach ${to} stimmen`, line: `straße ja ${to}` }, { label: `Gegen die Straße nach ${to} stimmen`, line: `straße nein ${to}` });
 			if (o.roadState === "build" && near) {
-				const carried = new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me).map((i) => i.name));
+				const carried = new Set(pack.map((i) => i.name));
 				for (const n of (o.missing ?? "").split(",").map((p) => p.trim().replace(/^\d+\s+/, "")).filter((n) => n && carried.has(n))) entries.push({ label: `${n} an die Straße liefern`, line: `liefere ${n} an die straße` });
 				if (/Arbeit/.test(o.missing ?? "")) entries.push({ label: "An der Straße mitarbeiten", line: "arbeite an der straße" });
 			}
@@ -274,7 +288,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// a door to another room of this island without a road: plan one (server: road.ts; it says when the island is too young)
 		if (o.kind === "exit" && travel && !guest && o.location === room && covers(o, at) && o.toRoom) {
 			const isl = (id: string) => travel.rooms.find((r) => r.roomId === id)?.island;
-			const has = [...objs.values()].some((r) => r.kind === "road" && r.location === room && r.roadTo === o.toRoom);
+			const has = around.some((r) => r.kind === "road" && r.location === room && r.roadTo === o.toRoom);
 			if (!has && isl(o.toRoom) && isl(o.toRoom) === isl(room) && travel.roadEpoch && (travel.epochs?.[isl(room)!] ?? 1) >= travel.roadEpoch) entries.push({ label: `Straße nach ${o.to ?? o.name} planen`, line: `straße plane ${o.to ?? o.name}` });
 		}
 		// a cart: its owner loads and unloads it beside it, or takes it back (server: cart.ts)
@@ -283,7 +297,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				const near = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= REACH_POINT;
 				entries.push({ label: "Karren ansehen", line: "karren" });
 				if (near) {
-					for (const n of [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && i.name !== "Karren").map((i) => i.name))].slice(0, 6)) entries.push({ label: `${n} auf den Karren laden`, line: `karren lade ${n}` });
+					for (const n of [...new Set(pack.filter((i) => i.name !== "Karren").map((i) => i.name))].slice(0, 6)) entries.push({ label: `${n} auf den Karren laden`, line: `karren lade ${n}` });
 					entries.push({ label: "Karren entladen", line: "karren entlade" }, { label: "Karren wieder mitnehmen", line: "karren nimm" });
 					// the rooms the roads reach from the cart's room, nearest first
 					if (travel) {
@@ -329,7 +343,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			entries.push({ label: commons ? "Gemeinschaftsbeet ansehen" : `${o.name} von ${o.owner ?? ""} ansehen`, line: `beet ansehen ${o.x} ${o.y}` });
 			const mine = o.ownerId === me || (commons && !guest), mayTend = commons || mine || (!!self && (o.sponsorIds ?? []).includes(me));
 			if (nearSite && mayTend) {
-				const carried = [...objs.values()].filter((i) => i.kind === "item" && i.location === me).map((i) => i.name);
+				const carried = pack.map((i) => i.name);
 				if (carried.includes("Kanne Wasser")) entries.push({ label: "Gießen", line: "gieße" });
 				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: "jäte" });
 				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: "ernte" });
@@ -346,14 +360,14 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			entries.push({ label: `Acker von ${o.owner ?? ""} ansehen`, line: `flur ansehen ${o.x} ${o.y}` });
 			if (nearSite && may) {
 				if (o.fieldStage === "brach" && mine) {
-					const seeds = [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && SOWN[i.name]).map((i) => i.name))];
+					const seeds = [...new Set(pack.filter((i) => SOWN[i.name]).map((i) => i.name))];
 					for (const n of seeds) entries.push({ label: `${n} säen`, line: `bestelle ${SOWN[n]}` });
 					if (!seeds.length) entries.push({ label: "Bestellen …", line: "bestelle" });
 				}
 				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: "bestelle" });
 				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: "Ernten", line: "ernte flur" });
 				// bone meal on a growing field, once a crop (server: field.ts dünge)
-				if (o.fieldStage === "waechst" && [...objs.values()].some((i) => i.kind === "item" && i.location === me && i.name === "Knochenmehl")) entries.push({ label: "Düngen (2 Knochenmehl)", line: "dünge" });
+				if (o.fieldStage === "waechst" && pack.some((i) => i.name === "Knochenmehl")) entries.push({ label: "Düngen (2 Knochenmehl)", line: "dünge" });
 			}
 			if (nearSite && mine) entries.push(o.open ? { label: "Acker für Fremde schließen", line: "flur zu" } : { label: "Acker für alle öffnen", line: "flur offen" });
 			// one laid out by mistake goes back to grass, its light back to the fire (server: field.ts "flur aufgeben")
@@ -362,7 +376,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			continue;
 		}
 		// what the figure carries, by name: an entry that needs something is offered only with it
-		const carriedNames = new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me).map((i) => i.name));
+		const carriedNames = new Set(pack.map((i) => i.name));
 		// and while it eats (server: animals.ts füttere): a herd takes a food while it is fed less than the most ahead less one
 		// animal's share (the full house's share here: the server counts the animals), a dog or cat less a whole food
 		const eats = (until: number | undefined, share: number) => !fed || until === undefined || Math.max(fed.now, until) <= fed.now + fed.fedMaxWorldMs * fed.patience - share;
@@ -386,7 +400,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				entries.push({ label: "Mühle: wie lange noch?", line: "mahle" });
 				// what the mill grinds (the world's list; grain and bones without it)
 				const ground = grinds ?? ["Weizen", "Gerste", "Hafer", "Knochen"];
-				const grain = [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && ground.includes(i.name)).map((i) => i.name))];
+				const grain = [...new Set(pack.filter((i) => ground.includes(i.name)).map((i) => i.name))];
 				for (const n of grain) entries.push({ label: `${n} mahlen`, line: `mahle alle ${n}` });
 			}
 			// what is made at this building (the recipes "at" its plan, anyone's building); a building one goes into has its
@@ -404,10 +418,10 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 					// this house, not the neighbour beside it; only with something ready (todos.ts "<house>:ertrag")
 					if (o.herd && (!todos || todos.some((t) => t.id === `${o.id}:ertrag`))) entries.push({ label: `${yields[o.herd] ?? "Ertrag"} einsammeln`, line: `einsammeln ${o.x} ${o.y}` });
 					const fits = HOUSES[o.plan ?? ""]!;
-					for (const n of [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && fits.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} einstallen`, line: here(`einstallen ${n}`) });
+					for (const n of [...new Set(pack.filter((i) => fits.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} einstallen`, line: here(`einstallen ${n}`) });
 					if (o.herd) entries.push({ label: o.plan === "bienenstock" ? "Ein Volk herausnehmen" : "Ein Tier herausnehmen", line: here("ausstallen") });
 					// slaughtering takes a knife; bees are not slaughtered (server: animals.ts schlachte, which keeps the last pair)
-					if (o.herd && o.herd !== "biene" && [...objs.values()].some((i) => i.kind === "item" && i.location === me && (i.name === "Schlachtmesser" || i.name === "Muschelmesser"))) entries.push({ label: "Ein Tier schlachten", line: here("schlachte") });
+					if (o.herd && o.herd !== "biene" && pack.some((i) => (i.name === "Schlachtmesser" || i.name === "Muschelmesser"))) entries.push({ label: "Ein Tier schlachten", line: here("schlachte") });
 					if (o.plan === "huehnerstall" && !o.fenced) entries.push({ label: "Zaun mit Tür setzen (3 Treibholz, 1 Tangseil oder 3 Bohlen)", line: here("zäune") });
 				}
 			}
@@ -420,11 +434,11 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (o.keeper) entries.push({ label: "Wer wacht hier?", line: "wache" });
 			if (o.ownerId === me) {
 				if (o.keeper) entries.push({ label: `${keeperName[o.keeper] ?? "Tier"} mitnehmen`, line: here(`ausstallen ${o.keeper}`) });
-				else for (const n of [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me && KEEPERS.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} hier wachen lassen`, line: here(`einstallen ${n}`) });
+				else for (const n of [...new Set(pack.filter((i) => KEEPERS.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} hier wachen lassen`, line: here(`einstallen ${n}`) });
 			}
 			// mending takes its plan's material (server: build.ts repariere): offered only when carried, with what it costs
 			const repair = plans.find((p) => p.key === o.plan)?.repair ?? [];
-			const count = (n: string) => [...objs.values()].filter((i) => i.kind === "item" && i.location === me && i.name === n).length;
+			const count = (n: string) => pack.filter((i) => i.name === n).length;
 			if (worn(o.term, decay) && repair.every((r) => count(r.name) >= r.count)) entries.push({ label: repair.length ? `Ausbessern (${repair.map((r) => `${r.count} ${r.name}`).join(", ")})` : "Ausbessern", line: here("repariere") });
 			if (o.plan === "bahnhof" && beside) {
 			const island = travel?.rooms.find((r) => r.roomId === room)?.island, to = travel ? travel.rooms.filter((r) => r.island === island && r.roomId !== room && travel.stops.stations.includes(r.roomId)) : [];
@@ -432,7 +446,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			else entries.push({ label: "Mit dem Zug fahren: wohin?", line: "zug" });
 		}
 		if (o.plan === "steg" && beside) {
-			const boats = new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me).map((i) => i.name));
+			const boats = new Set(pack.map((i) => i.name));
 			// fishing at anyone's jetty with a net (server: fishing.ts wirf)
 			if (boats.has("Netz")) entries.push({ label: "Netz auswerfen", line: "wirf netz" });
 			if (boats.has("Ruderboot")) {
@@ -472,13 +486,13 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			entries.push({ label: "Aushang ansehen", line: "aushang", ...(onOrders ? { run: onOrders } : {}) });
 			entries.push({ label: "Mitarbeiten", line: "arbeite" });
 			// what one carries that it still needs
-			const carried = [...new Set([...objs.values()].filter((i) => i.kind === "item" && i.location === me).map((i) => i.name))];
+			const carried = [...new Set(pack.map((i) => i.name))];
 			// "2 Tangseil, 5 Arbeit" → the names, matched whole: "Tang" is not the "Tangseil" it needs
 			const needed = new Set((o.missing ?? "").split(",").map((p) => p.trim().replace(/^\d+\s+/, "")).filter(Boolean));
 			for (const n of carried.filter((n) => needed.has(n) || (n === "Scheit" && needed.has("Treibholz")))) entries.push({ label: `${n} liefern`, line: `liefere ${n}` });
 		}
 	}
-	for (const o of objs.values()) {
+	for (const o of around) {
 		// a fire and an exit answer on every cell of their area (two by two at scale 2)
 		if (o.location !== room || !(o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y) || o.kind === "zone" || o.kind === "scenery" || o.kind === "site" || o.kind === "building" || o.kind === "ruin" || o.kind === "bed" || o.kind === "field" || o.kind === "tree") continue;
 		if (o.kind === "item") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (reach) entries.push({ label: `${o.name} aufheben`, line: `get ${o.name}` }); }
@@ -488,17 +502,17 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "animal") entries.push({ label: `${o.animal === "hase" || !o.animal ? `${o.name}n` : o.name} verscheuchen`, line: `scheuche ${o.animal ?? "hase"}` });
 	}
 	// sand on the beach with a spade, where the figure stands (server: fishing.ts schaufle; elsewhere it walks there first)
-	if (beachAt?.(at.x, at.y) && self && [...objs.values()].some((o) => o.kind === "item" && o.location === me && o.name === "Spaten")) {
+	if (beachAt?.(at.x, at.y) && self && pack.some((o) => o.name === "Spaten")) {
 		if (self.x === at.x && self.y === at.y) entries.push({ label: "Sand schaufeln", line: "schaufle" });
 		else if (beachAt(self.x, self.y)) entries.push({ label: "Sand schaufeln (wo du stehst)", line: "schaufle" });
 	}
 	if (!(self && self.x === at.x && self.y === at.y)) entries.push({ label: "Hierhin gehen", line: `move ${at.x} ${at.y}` });
 	// a cell nothing covers: build here (the plan's top left corner; the server says why not when it does not fit)
-	const covered = [...objs.values()].some((o) => o.location === room && o.kind !== "item" && at.x >= o.x && at.y >= o.y && at.x < o.x + (o.w ?? 1) && at.y < o.y + (o.h ?? 1));
+	const covered = around.some((o) => o.location === room && o.kind !== "item" && at.x >= o.x && at.y >= o.y && at.x < o.x + (o.w ?? 1) && at.y < o.y + (o.h ?? 1));
 	if (!guest && plans.length && !covered) entries.push({ label: "Bauen …", line: "#bau", run: onPlans });
-	if (!guest && !covered && [...objs.values()].some((o) => o.kind === "item" && o.location === me && o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: "Gemeinschaftsbeet anlegen (3×3, eins je Feuer)", line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: "Acker anlegen (4×4)", line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
+	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: "Gemeinschaftsbeet anlegen (3×3, eins je Feuer)", line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: "Acker anlegen (4×4)", line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
 	// a tree's seed on a free cell, with a spade (server: trees.ts plantTree; the light and the cell the server checks)
-	if (!guest && !covered && [...objs.values()].some((o) => o.kind === "item" && o.location === me && o.name === "Spaten")) for (const n of [...new Set([...objs.values()].filter((o) => o.kind === "item" && o.location === me && TREE_SEEDS.includes(o.name)).map((o) => o.name))]) entries.push({ label: `${n} hier pflanzen (ein Baum)`, line: `pflanze ${n.toLowerCase()} ${at.x} ${at.y}` });
+	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) for (const n of [...new Set(pack.filter((o) => TREE_SEEDS.includes(o.name)).map((o) => o.name))]) entries.push({ label: `${n} hier pflanzen (ein Baum)`, line: `pflanze ${n.toLowerCase()} ${at.x} ${at.y}` });
 	// on the own figure: what works without anything more
 	if (self && self.x === at.x && self.y === at.y) {
 		entries.push({ label: "Umsehen", line: "look" }, { label: "Was trage ich?", line: "inventory" }, { label: "Wer spielt?", line: "who" }, { label: "Uhrzeit", line: "time" }, { label: "Mein Ruf", line: "reputation" });
