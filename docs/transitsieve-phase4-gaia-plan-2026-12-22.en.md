@@ -6,7 +6,7 @@ pilot plan governs; this plan says what is built, measured and frozen, and in wh
 **decision** is the owner's. No star of a sealed field is sent to the Gaia archive before the worker is reviewed and the
 rules are frozen.
 
-**State (24 December 2026).**
+**State (24 December 2026): Phase 4 is closed.**
 
 | Item | State | Evidence |
 |---|---|---|
@@ -17,7 +17,7 @@ rules are frozen.
 | Decisions 3 and 4 | **decided** (owner's word, 23 December 2026) | Thresholds unchanged; a FORUM review with at most 15 USD a run and at most two runs. |
 | P4.3 Review and preregistration | **done** (transitsieve e09e2b6) | `preregistrations/phase4/2026-12-23.md`, signed on the owner's word of 23 December 2026, the 10 % rule on false support included. Run 1 and the follow-ups F1 and F2 ended in REQUIRED CHANGES, all made; follow-up F3 gave **ASSENT** for `826d999` (four runs, 8.95 USD; `reviews/2026-12-23-phase4/notes.md`). |
 | P4.4, P4.5 Sealed run | **done** 24 December 2026, no deviation | Section 7; transitsieve `results/phase4-sealed-gaia-dr4.md`, `phase4/result/2026-12-24.json`. |
-| P4.6 Deliverable | **report done, counts only** | The ranked, named candidate list would need the field unsealed: the owner's decision, open. |
+| P4.6 Deliverable | **done, counts only** | The evaluation field stays sealed (owner's word, 24 December 2026), so there is no named candidate list. |
 
 ## 1. What Phase 4 answers
 
@@ -155,5 +155,5 @@ to the rule: supports that rest on a single visit are counted apart.
   not exclude a higher rate.
 - tess-4 is no second confirmation: its 4 supported candidates are on 4 of tess-0's 5 stars (checked after the counts).
 
-**Open for the owner (decision 5): unsealing.** Proposal: keep the field sealed. The supported candidates are known
+**Decision 5, second part: the field stays sealed** (owner's word, 24 December 2026). The supported candidates are known
 planets already, and the one uncatalogued signal got no judgment, so a named list would add little.
