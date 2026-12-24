@@ -17,6 +17,19 @@ import { MOVING_LAYER } from "./shadow3d.ts";
  *  that follows the daylight, as an eye does: by day only what outshines sand in the sun, at night every lamp. */
 export const POST = { samples: 4, bloomStrength: 0.22, bloomRadius: 0.5, bloomDay: 3.4, bloomNight: 1.2 };
 
+/** The brightest a pixel may be when it goes into the bloom (the sun on water and a fire stay far below). */
+export const BLOOM_MAX = 32;
+
+/** The bloom's high pass with its input made safe: the blurs behind it spread one pixel that is not a number, or without
+ *  end, over the whole picture, which then shows as one grey face with only the names on it. */
+export function safeHighPass(fragmentShader: string): string {
+	const read = "vec4 texel = texture2D( tDiffuse, vUv );";
+	if (!fragmentShader.includes(read)) throw new Error("post3d: the bloom's high pass no longer reads its input as expected");
+	return fragmentShader.replace(read, `${read}
+			if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0, 0.0, 0.0, 1.0 );
+			texel = clamp( texel, 0.0, ${BLOOM_MAX.toFixed(1)} );`);
+}
+
 export function createPost(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera) {
 	const ratio = renderer.getPixelRatio();
 	// the targets keep the scene's depth (resolved from the multisampling) for the close-up blur; the composer clones the
@@ -25,6 +38,7 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Perspe
 	composer.setPixelRatio(ratio);
 	composer.addPass(new RenderPass(scene, camera));
 	const bloom = new UnrealBloomPass(new Vector2(1, 1), POST.bloomStrength, POST.bloomRadius, POST.bloomDay); composer.addPass(bloom);
+	bloom.materialHighPassFilter.fragmentShader = safeHighPass(bloom.materialHighPassFilter.fragmentShader);
 	const bokeh = new BokehPass(scene, camera, { focus: 10, aperture: 0.0015, maxblur: 0.006 }); bokeh.enabled = false; composer.addPass(bokeh);
 	composer.addPass(new OutputPass());
 	// The blur reads the depth the scene left in the target it was drawn into (the bloom adds to that target without
