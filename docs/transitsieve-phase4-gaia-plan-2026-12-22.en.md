@@ -6,7 +6,7 @@ pilot plan governs; this plan says what is built, measured and frozen, and in wh
 **decision** is the owner's. No star of a sealed field is sent to the Gaia archive before the worker is reviewed and the
 rules are frozen.
 
-**State (23 December 2026).**
+**State (24 December 2026).**
 
 | Item | State | Evidence |
 |---|---|---|
@@ -16,7 +16,8 @@ rules are frozen.
 | P4.2 Development run | **done** (transitsieve aa82ced) | Section 6; counts in `phase4/dev/2026-12-23.json`. The thresholds proposed for decision 3 are there. |
 | Decisions 3 and 4 | **decided** (owner's word, 23 December 2026) | Thresholds unchanged; a FORUM review with at most 15 USD a run and at most two runs. |
 | P4.3 Review and preregistration | **done** (transitsieve e09e2b6) | `preregistrations/phase4/2026-12-23.md`, signed on the owner's word of 23 December 2026, the 10 % rule on false support included. Run 1 and the follow-ups F1 and F2 ended in REQUIRED CHANGES, all made; follow-up F3 gave **ASSENT** for `826d999` (four runs, 8.95 USD; `reviews/2026-12-23-phase4/notes.md`). |
-| P4.4–P4.6 | **sealed run started** 23 December 2026 | tess-0, then tess-4; counts only at the end of each. |
+| P4.4, P4.5 Sealed run | **done** 24 December 2026, no deviation | Section 7; transitsieve `results/phase4-sealed-gaia-dr4.md`, `phase4/result/2026-12-24.json`. |
+| P4.6 Deliverable | **report done, counts only** | The ranked, named candidate list would need the field unsealed: the owner's decision, open. |
 
 ## 1. What Phase 4 answers
 
@@ -136,3 +137,23 @@ transit and enough sensitivity.
 visit, k = 2, at least 5 CCD observations, 3 errors each for sensitivity, support and tension, neighbours within 42″),
 since nothing in the run calls for a change and leaving them avoids fitting them to it. One addition to the report, not
 to the rule: supports that rest on a single visit are counted apart.
+
+## 7. Results of the sealed run (P4.4 and P4.5, 24 December 2026)
+
+| | tess-0 | tess-4 |
+|---|---|---|
+| Candidates | 21 | 14 |
+| Judged | 5 | 4 |
+| Supporting dimming | 5 | 4 |
+| Judged nulls | 39 | 33 |
+| False supports | 2 (5.1 %, 95 % interval 0.6–17.3 %) | 2 (6.1 %, 0.7–20.2 %) |
+
+- Every candidate Gaia could judge is supported, and all of them are confirmed planets of the TOI table.
+- The candidates that are not confirmed planets (5 other TOIs in tess-0, 1 uncatalogued signal in tess-4) have no usable
+  coverage: Phase 4 says nothing about them.
+- False support stays below the preregistered 10 %, so a support counts as usable independent evidence; the intervals do
+  not exclude a higher rate.
+- tess-4 is no second confirmation: its 4 supported candidates are on 4 of tess-0's 5 stars (checked after the counts).
+
+**Open for the owner (decision 5): unsealing.** Proposal: keep the field sealed. The supported candidates are known
+planets already, and the one uncatalogued signal got no judgment, so a named list would add little.
