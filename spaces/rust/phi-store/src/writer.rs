@@ -282,17 +282,21 @@ fn run(db: Connection, rx: Receiver<Msg>, fault: Option<(u64, Fault)>, waker: Ar
 /// switched to incremental auto-vacuum (a VACUUM rewrites it once); from then on only the free pages are cut off.
 fn compact(db: &Connection) -> Compaction {
 	let run = || -> rusqlite::Result<Compaction> {
-		let freed_pages: i64 = db.query_row("PRAGMA freelist_count", [], |r| r.get(0))?;
+		let free = || db.query_row("PRAGMA freelist_count", [], |r| r.get::<_, i64>(0));
+		let before = free()?;
 		let mode: i64 = db.query_row("PRAGMA auto_vacuum", [], |r| r.get(0))?;
 		let converted = mode != 2;
 		if converted {
 			db.execute_batch("PRAGMA auto_vacuum = INCREMENTAL; VACUUM;")?;
 		} else {
-			db.execute_batch("PRAGMA incremental_vacuum;")?;
+			// one step of the statement gives back one page (execute_batch takes only that one): step to its end
+			let mut statement = db.prepare("PRAGMA incremental_vacuum")?;
+			let mut pages = statement.query([])?;
+			while pages.next()?.is_some() {}
 		}
 		// a reader holding the WAL: the next checkpoint
 		let _ = db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
-		Ok(Compaction { freed_pages, converted, error: None })
+		Ok(Compaction { freed_pages: before - free()?, converted, error: None })
 	};
 	run().unwrap_or_else(|e| Compaction { error: Some(e.to_string()), ..Default::default() })
 }

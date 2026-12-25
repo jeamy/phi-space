@@ -227,6 +227,27 @@ fn compaction_gives_free_pages_back_between_batches_and_changes_no_row() {
 }
 
 #[test]
+fn a_later_compaction_gives_every_free_page_back_not_one() {
+	let d = dir("ops-compact-later");
+	let file = d.join("s.sqlite");
+	let mut h = host(&file, WriterOptions { synchronous: Synchronous::Normal, ..Default::default() });
+	assert!(h.compact().unwrap().unwrap().converted);
+	for i in 0..300 {
+		commit_pair(&mut h, i, 2000).unwrap();
+	}
+	for _ in 0..560 {
+		h.commit(|s| s.probe(1000.0, &phi_core::Template::Any, None, true, None)).unwrap().unwrap();
+	}
+	h.drain().unwrap();
+	let done = h.compact().unwrap().unwrap();
+	assert!(done.error.is_none() && !done.converted && done.freed_pages > 1, "{done:?}");
+	h.close();
+	let db = rusqlite::Connection::open(&file).unwrap();
+	let free: i64 = db.query_row("PRAGMA freelist_count", [], |r| r.get(0)).unwrap();
+	assert_eq!(free, 0, "free pages left behind after {done:?}");
+}
+
+#[test]
 fn format_version_and_what_is_not_read_yet_are_checked() {
 	let d = dir("ops-format");
 	// a format 1 file: parts without index columns; opening migrates it, the first read fills them
