@@ -255,3 +255,12 @@ pub async fn compact_chests(space: &Space, w: &Json) -> Result<usize> {
 	for place in places { gathered += compact_stacks(space, w, &place).await?; }
 	Ok(gathered)
 }
+
+/// The way back: every stack's things as entries of their own again; how many came out.
+pub async fn unstack_all(space: &Space) -> Result<usize> {
+	let mut out = 0;
+	loop {
+		let Some(e) = space.read_limit(&obj! { "type" => "Stack" }, 1, None).await?.into_iter().next() else { return Ok(out) };
+		if dissolve(space, j::at(&e, "id")).await? { out += ids(fields(&e)).len(); }
+	}
+}

@@ -99,4 +99,4 @@ FROM production AS production-rust
 COPY --from=rust-builder /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-space /usr/local/bin/mmo-space
 # the game processes in Rust (R8.3-R8.5; docker-compose.rust-game.yml gives them to the world, npc and web containers):
 # they run from spaces-mmo/ like the TypeScript ones (worlds/, out/), the model process stays Node
-COPY --from=rust-builder /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-world /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-npc /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-web /usr/local/bin/
+COPY --from=rust-builder /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-world /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-npc /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-web /opt/phi-spaces/spaces-mmo/rust/target/release/mmo-stacks /usr/local/bin/
