@@ -3,6 +3,7 @@
 // shows anyway: the figure's name (never the login name), where it stands (a passenger of the large ship only as
 // "aboard", not where it goes), since when it plays, its reputation, how often it travelled, what it owns and carries.
 import type { SpaceLike } from "phi-spaces";
+import { stacked } from "./engine/stacks.ts";
 import { fieldsOf, type AccountFields, type BedFields, type BuildingFields, type CharacterFields, type ContributionFields, type DeedFields, type FieldFields, type ParkCareFields, type SessionFields, type SettlementFields } from "./model.ts";
 import type { RegionSpaces } from "./region-spaces.ts";
 import { TRIPS, type Trip, type TravelFields } from "./engine/travel.ts";
@@ -92,7 +93,7 @@ export async function collectStats(regions: RegionSpaces, w: WorldDef): Promise<
 		const space = spaceOf.get(charId);
 		if (!space) return;
 		const n = new Map<string, number>();
-		try { for (const e of await space.readAll({ type: "Item", fields: { location: charId } })) { const name = String(e.fields.name); n.set(name, (n.get(name) ?? 0) + 1); } } catch { return; }
+		try { for (const e of await stacked(space).readAll({ type: "Item", fields: { location: charId } })) { const name = String(e.fields.name); n.set(name, (n.get(name) ?? 0) + 1); } } catch { return; }
 		packs.set(charId, [...n].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name, "de")));
 	}));
 	const list: PlayerStat[] = [...chars.values()].map((c) => {

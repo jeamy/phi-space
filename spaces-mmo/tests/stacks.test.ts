@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREVER, NO_WAIT, PhiSpaces, openOwnMemoryHost, type SpaceLike } from "phi-spaces";
 import { BACKGROUND_CONTEXT } from "phi-spaces/context";
-import { compactStacks, stacked, StackViews, unstackAll } from "../server/engine/stacks.ts";
+import { compactPlaces, compactStacks, stacked, StackViews, unstackAll } from "../server/engine/stacks.ts";
+import { moveThings } from "../server/engine/transfer.ts";
 import { loadWorld } from "../server/engine/world.ts";
 
 const w = await loadWorld();
@@ -108,5 +109,43 @@ test("the way back gives every thing again, each with an id of its own", async (
 		assert.equal(await unstackAll(space), 153);
 		assert.equal(await space.count({ type: "Stack" }), 0);
 		assert.deepEqual(await seen(space), before);
+	} finally { await close(); }
+});
+
+test("a thing asked for by its id alone is found in a stack: nobody makes it a second time", async () => {
+	const { space, close } = await chest();
+	try {
+		await compactStacks(space, w, "c");
+		const view = stacked(space);
+		assert.equal(await view.count({ type: "Item", fields: { itemId: "r7" } }), 1);
+		assert.equal((await view.readIfExists({ type: "Item", fields: { itemId: "r7" } }, NO_WAIT))?.fields.location, "c");
+		assert.equal(await view.count({ type: "Item", fields: { itemId: "nobody" } }), 0);
+	} finally { await close(); }
+});
+
+test("a pack crosses to another space with its stacks, and a move done again after a break writes nothing twice", async () => {
+	const a = await chest(), b = await chest();
+	try {
+		await compactPlaces(a.space, w, false);
+		await compactStacks(a.space, w, "c");
+		const stacks = await a.space.readAll({ type: "Stack" });
+		// an earlier try got one stack over and broke off before it took it here
+		const s = stacks[0]!.fields as unknown as { ids: string[] };
+		await b.space.write({ type: "Stack", fields: { ...(stacks[0]!.fields as object), location: "d" } as never }, null, FOREVER);
+		assert.equal(await moveThings(stacked(a.space), stacked(b.space), "c", "d"), 155 - s.ids.length);
+		assert.equal(await stacked(a.space).count({ type: "Item", fields: { location: "c" } }), 0);
+		assert.equal(await a.space.count({ type: "Stack" }), 0);
+		assert.deepEqual(await seen(stacked(b.space), "d"), before);
+		assert.ok((await b.space.count({ type: "Stack" })) >= 3, "the stacks went over as stacks");
+	} finally { await a.close(); await b.close(); }
+});
+
+test("with packs the sweep gathers what a figure carries, too", async () => {
+	const { space, close } = await chest();
+	try {
+		await space.write({ type: "Character", fields: { charId: "c" } as never }, null, FOREVER);
+		assert.equal(await compactPlaces(space, w, false), 0);
+		assert.equal(await compactPlaces(space, w, true), 153);
+		assert.deepEqual(await seen(stacked(space)), before);
 	} finally { await close(); }
 });

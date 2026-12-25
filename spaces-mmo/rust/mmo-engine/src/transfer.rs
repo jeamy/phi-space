@@ -30,19 +30,36 @@ pub fn move_things<'a>(here: &'a Space, there: &'a Space, from: &'a str, to: &'a
 				wrote += move_things(here, there, &id, &id, o).await?;
 			}
 		}
+		// stacks go over as stacks, under the sweep's lock on this place so that none is made or filled meanwhile; the
+		// single things after them, read without the stacks' view
+		let lock = here.create_transaction(60_000.0).await?;
+		let r: Result<usize> = async {
+			for _ in 0..100 {
+				if crate::stacks::sole(here, from, &lock).await?.is_some() { break; }
+				tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+			}
+			let stacks = crate::stacks::move_stacks(here, there, from, to, o.anywhere).await?;
+			Ok(stacks + move_singles(here, there, from, to, o).await?)
+		}.await;
+		let _ = here.abort(&lock).await;
+		Ok(wrote + r?)
+	})
+}
+
+async fn move_singles(here: &Space, there: &Space, from: &str, to: &str, o: &MoveOptions) -> Result<usize> {
+		let mut wrote = 0;
 		let id_of = |e: &Json| j::at(fields(e), "itemId").clone();
 		// what lies at the destination already, read once: nobody else touches it while the order runs, so what this call
 		// writes there is all that comes in meanwhile (reading it at every step cost the square of the pack)
-		let mut at_destination: Option<Vec<Json>> = if o.anywhere { None } else { Some(there.read_all(&tmpl("Item", obj! { "location" => to }), None).await?.iter().map(id_of).collect()) };
+		let mut at_destination: Option<Vec<Json>> = if o.anywhere { None } else { Some(there.read_all_single(&tmpl("Item", obj! { "location" => to }), None).await?.iter().map(id_of).collect()) };
 		loop {
-			let step = here.read_limit(&tmpl("Item", obj! { "location" => from }), THINGS_PER_STEP, None).await?;
+			let step = here.read_limit_single(&tmpl("Item", obj! { "location" => from }), THINGS_PER_STEP, None).await?;
 			if step.is_empty() { return Ok(wrote); }
 			let fetched: Vec<Json>;
 			let there_ids: &Vec<Json> = if let Some(ids) = &at_destination { ids } else {
-				let ops: Vec<Json> = step.iter().map(|e| obj! { "op" => "read", "template" => tmpl("Item", obj! { "itemId" => id_of(e) }) }).collect();
-				let r = there.batch(&ops).await?;
-				let rs = r.as_array().cloned().unwrap_or_default();
-				fetched = step.iter().enumerate().filter(|(i, _)| rs.get(*i).and_then(|x| x.get("entry")).is_some_and(|x| !x.is_null())).map(|(_, e)| id_of(e)).collect();
+				let mut there_too = Vec::new();
+				for e in &step { if there.count(&tmpl("Item", obj! { "itemId" => id_of(e) }), None).await? > 0.0 { there_too.push(id_of(e)); } }
+				fetched = there_too;
 				&fetched
 			};
 			let missing: Vec<&Json> = step.iter().filter(|e| !there_ids.contains(&id_of(e))).collect();
@@ -59,7 +76,6 @@ pub fn move_things<'a>(here: &'a Space, there: &'a Space, from: &'a str, to: &'a
 			let ops: Vec<Json> = step.iter().map(|e| obj! { "op" => "take", "template" => obj! { "id" => e.get("id").cloned().unwrap_or(Json::Null) } }).collect();
 			here.batch(&ops).await?;
 		}
-	})
 }
 
 /// The kinds of order that go out of a region (`Carrier`): a character crossing, things into a chest of one's own.

@@ -223,7 +223,7 @@ impl Space {
 		add_once(&mut out, &found, limit);
 		Ok(out)
 	}
-	async fn read_limit_single(&self, tmpl: &Json, limit: usize, txn: Option<&str>) -> Result<Vec<Json>> {
+	pub async fn read_limit_single(&self, tmpl: &Json, limit: usize, txn: Option<&str>) -> Result<Vec<Json>> {
 		if let Some(m) = self.copy(txn) { return Ok(m.read_all(tmpl, Some(limit))); }
 		if txn.is_some() { self.flush().await?; }
 		Ok(self.remote.read_all(tmpl, Some(limit as f64), txn).await?)

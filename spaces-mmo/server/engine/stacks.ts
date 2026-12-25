@@ -50,12 +50,14 @@ async function thingsFor(space: SpaceLike, t: Template, txn: string | null): Pro
 	const view = ofViewId(t.id);
 	if (t.id != null && !view) return [];
 	const location = view?.location ?? t.fields?.location;
-	if (typeof location !== "string") return [];
+	// a thing named by its id alone (a loader or a courier asking whether it exists) is looked for in every stack
+	const byId = typeof location !== "string" && typeof t.fields?.itemId === "string" ? t.fields.itemId : null;
+	if (typeof location !== "string" && byId === null) return [];
 	const template: Template = { type: t.type ?? null, fields: (t.fields ?? {}) as never };
 	const out: Found[] = [];
-	for (const stack of await space.readAll({ type: "Stack", fields: { location } }, { txn })) {
+	for (const stack of await space.readAll({ type: "Stack", fields: byId === null ? { location: location as string } : {} }, { txn })) {
 		for (const itemId of (stack.fields as unknown as StackFields).ids) {
-			if (view && view.itemId !== itemId) continue;
+			if ((view && view.itemId !== itemId) || (byId !== null && byId !== itemId)) continue;
 			if (matches(template, thingOf(stack, itemId))) out.push({ stack, itemId });
 		}
 	}
@@ -77,6 +79,10 @@ async function dissolve(space: SpaceLike, entryId: string): Promise<boolean> {
 }
 
 /** The space as the game's rules see it: the things of the stacks are there like any other thing. */
+/** The space itself behind a stacked view. */
+export const single = (space: SpaceLike): SpaceLike => (space as { [SINGLE]?: SpaceLike })[SINGLE] ?? space;
+const SINGLE = Symbol("single");
+
 export function stacked(space: SpaceLike): SpaceLike {
 	const read = (name: "read" | "readIfExists") => async (t: Template, timeout: number, o: { txn?: string | null } = {}) => {
 		const [found] = await thingsFor(space, t, o.txn ?? null);
@@ -116,7 +122,7 @@ export function stacked(space: SpaceLike): SpaceLike {
 		read: read("read"), readIfExists: read("readIfExists"),
 		take: take("take"), takeIfExists: take("takeIfExists"),
 	};
-	return new Proxy(space, { get: (target, key) => key in over ? over[key as keyof SpaceLike] : (typeof Reflect.get(target, key) === "function" ? (Reflect.get(target, key) as (...a: unknown[]) => unknown).bind(target) : Reflect.get(target, key)) });
+	return new Proxy(space, { get: (target, key) => key === SINGLE ? single(target) : key in over ? over[key as keyof SpaceLike] : (typeof Reflect.get(target, key) === "function" ? (Reflect.get(target, key) as (...a: unknown[]) => unknown).bind(target) : Reflect.get(target, key)) });
 }
 
 /** At most this many things go into a stack in one step: its batch also takes the old stack, writes and commits. */
@@ -124,7 +130,7 @@ const PER_STEP = 60;
 
 /** A lock on `location` within `txn`, seen by others at once (a unique write): its entry's id, or null when another
  *  holds it. The step that commits takes it again, so nothing of it stays. */
-async function sole(space: SpaceLike, location: string, txn: string): Promise<string | null> {
+export async function sole(space: SpaceLike, location: string, txn: string): Promise<string | null> {
 	try { return (await space.write({ type: "Lock", fields: { name: `stacks:${location}` } as never }, txn, 30_000, { unique: ["name"] } as never)).id; }
 	catch (e) { if (String((e as Error).message).includes("unique entry already exists")) return null; throw e; }
 }
@@ -212,9 +218,29 @@ export class StackViews {
 	}
 }
 
-/** The chests of a space (of buildings and of estates) with their like things gathered; how many went into stacks. */
-export async function compactChests(space: SpaceLike, w: WorldDef): Promise<number> {
+/** The chests of a space (of buildings and of estates), and with `packs` the figures' packs, with their like things
+ *  gathered; how many went into stacks. */
+export async function compactPlaces(space: SpaceLike, w: WorldDef, packs = false): Promise<number> {
 	let gathered = 0;
-	for (const [type, key] of [["Building", "buildId"], ["Estate", "estateId"]] as const) for (const e of await space.readAll({ type })) gathered += await compactStacks(space, w, String(e.fields[key]));
+	for (const [type, key] of [["Building", "buildId"], ["Estate", "estateId"], ...(packs ? [["Character", "charId"] as const] : [])] as const) for (const e of await space.readAll({ type })) gathered += await compactStacks(space, w, String(e.fields[key]));
 	return gathered;
+}
+
+/** Moves the stacks lying at `from` in `here` to `to` in `there`, as stacks (moveThings, before it takes the single
+ *  things): written there first, without what is there already, then taken here. How many things it wrote. */
+export async function moveStacks(here: SpaceLike, there: SpaceLike, from: string, to: string, anywhere: boolean): Promise<number> {
+	let wrote = 0;
+	for (const e of await here.readAll({ type: "Stack", fields: { location: from } })) {
+		const s = e.fields as unknown as StackFields, have = new Set<string>();
+		if (anywhere) { for (const id of s.ids) if (await stacked(there).count({ type: "Item", fields: { itemId: id } })) have.add(id); }
+		else {
+			for (const x of await there.readAll({ type: "Item", fields: { location: to } })) have.add(String(x.fields.itemId));
+			for (const x of await there.readAll({ type: "Stack", fields: { location: to } })) for (const id of (x.fields as unknown as StackFields).ids) have.add(id);
+		}
+		const missing = s.ids.filter((id) => !have.has(id));
+		if (missing.length) await there.write({ type: "Stack", fields: { ...s, location: to, ids: missing } as never }, null, FOREVER);
+		wrote += missing.length;
+		await here.takeIfExists({ id: e.id }, HELD_MS);
+	}
+	return wrote;
 }

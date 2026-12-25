@@ -9,6 +9,7 @@
 //      back and the next try takes it.
 // An order type is a Carrier: its entry type, the region it goes to, and its steps. handover.ts (a character crossing)
 // and courier.ts (things into a chest of one's own) are the two there are.
+import { moveStacks, single, sole, stacked } from "./stacks.ts";
 import { FOREVER, NO_WAIT, type BatchOp, type BatchResult, type SpaceLike, type Taken } from "phi-spaces";
 import { fieldsOf } from "../model.ts";
 import { awaitWork } from "../space.ts";
@@ -37,14 +38,28 @@ export async function moveThings(here: SpaceLike, there: SpaceLike, from: string
 		const id = String(h.fields.itemId);
 		wrote += await moveThings(here, there, id, id, o);
 	}
+	// stacks go over as stacks, under the sweep's lock on this place so that none is made or filled meanwhile; the single
+	// things after them, read without the stacks' view
+	const plainHere = single(here), plainThere = single(there);
+	const lock = (await plainHere.createTransaction(60_000)).id;
+	try {
+		for (let tries = 0; (await sole(plainHere, from, lock)) === null && tries < 100; tries++) await new Promise((ok) => setTimeout(ok, 50));
+		wrote += await moveStacks(plainHere, plainThere, from, to, !!o.anywhere);
+		return wrote + await moveSingles(plainHere, plainThere, from, to, o);
+	} finally { await plainHere.abort(lock).catch(() => {}); }
+}
+
+async function moveSingles(here: SpaceLike, there: SpaceLike, from: string, to: string, o: MoveOptions): Promise<number> {
+	let wrote = 0;
 	// what lies at the destination already, read once: nobody else touches it while the order runs (step 1), so what this
 	// call writes there is all that comes in meanwhile. Reading it again at every step cost the square of the pack.
 	const atDestination = o.anywhere ? null : new Set((await there.readAll({ type: "Item", fields: { location: to } })).map((e) => e.fields.itemId));
 	for (;;) {
 		const step = await here.readAll({ type: "Item", fields: { location: from } }, { limit: THINGS_PER_STEP });
 		if (!step.length) return wrote;
-		const there_ = atDestination ?? new Set((await batch(there, step.map((e) => ({ op: "read", template: { type: "Item", fields: { itemId: e.fields.itemId } } }) as BatchOp))).flatMap((r, i) => (r && "entry" in r && r.entry ? [step[i]!.fields.itemId] : [])));
-		const missing = step.filter((e) => !there_.has(e.fields.itemId));
+		let there_ = atDestination;
+		if (!there_) { there_ = new Set(); for (const e of step) if (await stacked(there).count({ type: "Item", fields: { itemId: e.fields.itemId } })) there_.add(e.fields.itemId); }
+		const missing = step.filter((e) => !there_!.has(e.fields.itemId));
 		const moved = (e: Taken) => (from === to ? e.fields : { ...e.fields, location: to, x: -1, y: -1 });
 		if (missing.length) await batch(there, missing.map((e) => ({ op: "write", entry: { type: e.type, types: e.types.slice(1), fields: moved(e) as never }, lease: FOREVER })));
 		for (const e of missing) atDestination?.add(e.fields.itemId);

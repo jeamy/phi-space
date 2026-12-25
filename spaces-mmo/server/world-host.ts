@@ -58,7 +58,7 @@ import { deliver } from "./engine/handover.ts";
 import { carryCouriers } from "./engine/courier.ts";
 import { GROWTH_TURN, MAX_WAITING_INTENTS as INTENT_WINDOW_MAX, WORLD_LOCK, actorToken, fieldsOf, type AccountFields, type CharacterFields, type IntentFields, type TranslateFields } from "./model.ts";
 import { announce, awaitWork, batching, bufferedTxn, connectSpace, DEFAULT_SPACE, envMs, Mirror, readExisting, StillHeld } from "./space.ts";
-import { compactChests, stacked } from "./engine/stacks.ts";
+import { compactPlaces, stacked } from "./engine/stacks.ts";
 
 export async function startWorld(o: { space?: string; world?: WorldDef; region?: string } = {}) {
 	const full = o.world ?? (await loadWorld());
@@ -337,7 +337,7 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 	const spots = setInterval(periodic(() => sweepSpots(space), "spots"), envMs("SPACES_MMO_SPOT_SWEEP_MS", 30_000));
 	spots.unref?.();
 	// like things in chests into stacks (docs/stapel-plan-2026-12-25.en.md): off unless SPACES_MMO_STACKS=1
-	const stacking = process.env.SPACES_MMO_STACKS === "1" ? setInterval(periodic(() => compactChests(conn.space, full), "stacks"), envMs("SPACES_MMO_STACKS_MS", 5 * 60_000)) : null;
+	const stacking = process.env.SPACES_MMO_STACKS === "1" ? setInterval(periodic(() => compactPlaces(conn.space, full, process.env.SPACES_MMO_STACKS_PACKS === "1"), "stacks"), envMs("SPACES_MMO_STACKS_MS", 5 * 60_000)) : null;
 	stacking?.unref?.();
 
 	return {

@@ -65,12 +65,16 @@ pub fn wanted(t: &Json) -> Option<Wanted> {
 	let view = of_view_id(t.get("id"));
 	if view.is_none() && t.get("id").is_some_and(|i| !i.is_null()) { return None; }
 	let f = t.get("fields");
-	let location = view.as_ref().map(|v| v.0.clone()).or_else(|| f.and_then(|f| f.get("location")).and_then(Json::as_str).map(str::to_owned))?;
+	let location = view.as_ref().map(|v| v.0.clone()).or_else(|| f.and_then(|f| f.get("location")).and_then(Json::as_str).map(str::to_owned));
+	// a thing named by its id alone (a loader or a courier asking whether it exists) is looked for in every stack
+	let by_id = if location.is_none() { f.and_then(|f| f.get("itemId")).and_then(Json::as_str).map(str::to_owned) } else { None };
+	if location.is_none() && by_id.is_none() { return None; }
 	let mut wanted = Vec::new();
 	if let Some(Json::Object(o)) = f {
 		for (k, v) in o.iter() { if !v.is_null() { wanted.push((k.to_owned(), v.clone())); } }
 	}
-	Some(Wanted { stacks: tmpl("Stack", obj! { "location" => location.as_str() }), type_: type_.map(str::to_owned), fields: wanted, item: view.map(|v| v.1) })
+	let stacks = match &location { Some(l) => tmpl("Stack", obj! { "location" => l.as_str() }), None => obj! { "type" => "Stack" } };
+	Some(Wanted { stacks, type_: type_.map(str::to_owned), fields: wanted, item: view.map(|v| v.1).or(by_id) })
 }
 
 fn stack_entry(f: Json) -> Json { obj! { "type" => "Stack", "fields" => f } }
@@ -123,6 +127,42 @@ fn canonical(v: &Json) -> String {
 	}
 }
 
+/// A lock on `location` within `txn`, seen by others at once (a unique write): its entry's id, or None when another
+/// holds it. The step that commits takes it again, so nothing of it stays.
+pub async fn sole(space: &Space, location: &str, txn: &str) -> Result<Option<String>> {
+	let name = format!("stacks:{location}");
+	match space.write_unique(&obj! { "type" => "Lock", "fields" => obj! { "name" => name.as_str() } }, Some(txn), 30_000.0, &["name"]).await {
+		Ok(l) => Ok(Some(j::s(&l, "id").to_owned())),
+		Err(e) if e.is_unique_refusal() => Ok(None),
+		Err(e) => Err(e),
+	}
+}
+
+/// Moves the stacks lying at `from` in `here` to `to` in `there`, as stacks (move_things, before it takes the single
+/// things): written there first, without what is there already, then taken here. How many things it wrote.
+pub async fn move_stacks(here: &Space, there: &Space, from: &str, to: &str, anywhere: bool) -> Result<usize> {
+	let mut wrote = 0;
+	for e in here.read_all_single(&tmpl("Stack", obj! { "location" => from }), None).await? {
+		let f = fields(&e);
+		let mut have: std::collections::HashSet<String> = Default::default();
+		if anywhere {
+			for item in ids(f) { if there.count(&tmpl("Item", obj! { "itemId" => item.as_str() }), None).await? > 0.0 { have.insert(item); } }
+		} else {
+			for x in there.read_all_single(&tmpl("Item", obj! { "location" => to }), None).await? { have.insert(j::s(fields(&x), "itemId").to_owned()); }
+			for x in there.read_all_single(&tmpl("Stack", obj! { "location" => to }), None).await? { have.extend(ids(fields(&x))); }
+		}
+		let missing: Vec<String> = ids(f).into_iter().filter(|i| !have.contains(i)).collect();
+		if !missing.is_empty() {
+			let mut moved = j::object(f);
+			moved.insert("location", Json::from(to));
+			there.write(&stack_entry(holding(&Json::Object(moved), &missing)), None, FOREVER).await?;
+		}
+		wrote += missing.len();
+		here.take_if_exists_single(&obj! { "id" => j::at(&e, "id").clone() }, HELD_WAIT_MS, None).await?;
+	}
+	Ok(wrote)
+}
+
 /// Gathers the like things lying at `location` into stacks; how many went in. Each step is one transaction.
 pub async fn compact_stacks(space: &Space, w: &Json, location: &str) -> Result<usize> {
 	let mut order: Vec<String> = Vec::new();
@@ -150,12 +190,7 @@ pub async fn compact_stacks(space: &Space, w: &Json, location: &str) -> Result<u
 			let r: Result<usize> = async {
 				// one gatherer at a place at a time: two that both read the same things would each write them into a stack. A
 				// unique write is seen by others at once; the step that commits takes it again
-				let name = format!("stacks:{location}");
-				let lock = match space.write_unique(&obj! { "type" => "Lock", "fields" => obj! { "name" => name.as_str() } }, Some(&txn), 30_000.0, &["name"]).await {
-					Ok(l) => j::s(&l, "id").to_owned(),
-					Err(e) if e.is_unique_refusal() => { rest = &[]; return Ok(0); }
-					Err(e) => return Err(e),
-				};
+				let Some(lock) = sole(space, location, &txn).await? else { rest = &[]; return Ok(0) };
 				// held for reading first: the things stay visible, and nobody takes them, until one step swaps them for the stack
 				let fill = match open.get(at) { Some(o) => space.read_if_exists_single(&obj! { "id" => j::at(o, "id").clone() }, NO_WAIT, Some(&txn)).await?, None => None };
 				let f = match &fill {
@@ -245,10 +280,11 @@ impl StackViews {
 	}
 }
 
-/// The chests of a space (of buildings and of estates) with their like things gathered; how many went into stacks.
-pub async fn compact_chests(space: &Space, w: &Json) -> Result<usize> {
+/// The chests of a space (of buildings and of estates), and with `packs` the figures' packs, with their like things
+/// gathered; how many went into stacks.
+pub async fn compact_places(space: &Space, w: &Json, packs: bool) -> Result<usize> {
 	let mut places: Vec<String> = Vec::new();
-	for (ty, key) in [("Building", "buildId"), ("Estate", "estateId")] {
+	for (ty, key) in [("Building", "buildId"), ("Estate", "estateId"), ("Character", "charId")].into_iter().take(if packs { 3 } else { 2 }) {
 		for e in space.read_all_single(&obj! { "type" => ty }, None).await? { places.push(j::s(fields(&e), key).to_owned()); }
 	}
 	let mut gathered = 0;
