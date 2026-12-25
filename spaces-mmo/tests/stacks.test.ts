@@ -110,3 +110,14 @@ test("the way back gives every thing again, each with an id of its own", async (
 		assert.deepEqual(await seen(space), before);
 	} finally { await close(); }
 });
+
+test("a thing asked for by its id alone is found in a stack: nobody makes it a second time", async () => {
+	const { space, close } = await chest();
+	try {
+		await compactStacks(space, w, "c");
+		const view = stacked(space);
+		assert.equal(await view.count({ type: "Item", fields: { itemId: "r7" } }), 1);
+		assert.equal((await view.readIfExists({ type: "Item", fields: { itemId: "r7" } }, NO_WAIT))?.fields.location, "c");
+		assert.equal(await view.count({ type: "Item", fields: { itemId: "nobody" } }), 0);
+	} finally { await close(); }
+});

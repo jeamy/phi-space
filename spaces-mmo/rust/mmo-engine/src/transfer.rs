@@ -39,10 +39,10 @@ pub fn move_things<'a>(here: &'a Space, there: &'a Space, from: &'a str, to: &'a
 			if step.is_empty() { return Ok(wrote); }
 			let fetched: Vec<Json>;
 			let there_ids: &Vec<Json> = if let Some(ids) = &at_destination { ids } else {
-				let ops: Vec<Json> = step.iter().map(|e| obj! { "op" => "read", "template" => tmpl("Item", obj! { "itemId" => id_of(e) }) }).collect();
-				let r = there.batch(&ops).await?;
-				let rs = r.as_array().cloned().unwrap_or_default();
-				fetched = step.iter().enumerate().filter(|(i, _)| rs.get(*i).and_then(|x| x.get("entry")).is_some_and(|x| !x.is_null())).map(|(_, e)| id_of(e)).collect();
+				// by the id, one by one: a batch goes past the view of the stacks a thing may lie in by now
+				let mut there_too = Vec::new();
+				for e in &step { if there.count(&tmpl("Item", obj! { "itemId" => id_of(e) }), None).await? > 0.0 { there_too.push(id_of(e)); } }
+				fetched = there_too;
 				&fetched
 			};
 			let missing: Vec<&Json> = step.iter().filter(|e| !there_ids.contains(&id_of(e))).collect();

@@ -235,7 +235,7 @@ export async function startRegions(o: { worldEnv?: Record<string, string>; worke
 	const conns = new Map(ids.map((id) => [id, connectSpace(addr(id))]));
 	const byHand = byHandOf(), spaceOf = new Map(ids.map((id) => [id, noting(conns.get(id)!.space, byHand)]));
 	return {
-		ids, accounts, list, space: (id: string) => spaceOf.get(id)!,
+		ids, accounts, list, space: (id: string) => process.env.SPACES_MMO_STACKS === "1" ? stacked(spaceOf.get(id)!) : spaceOf.get(id)!,
 		/** The world workers, one per region (started already unless `workers: false`). */
 		workers,
 		/** One world worker of the region `id` with `extra` over its environment (rejects when it ends before ready). */

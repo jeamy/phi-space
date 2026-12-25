@@ -65,12 +65,16 @@ pub fn wanted(t: &Json) -> Option<Wanted> {
 	let view = of_view_id(t.get("id"));
 	if view.is_none() && t.get("id").is_some_and(|i| !i.is_null()) { return None; }
 	let f = t.get("fields");
-	let location = view.as_ref().map(|v| v.0.clone()).or_else(|| f.and_then(|f| f.get("location")).and_then(Json::as_str).map(str::to_owned))?;
+	let location = view.as_ref().map(|v| v.0.clone()).or_else(|| f.and_then(|f| f.get("location")).and_then(Json::as_str).map(str::to_owned));
+	// a thing named by its id alone (a loader or a courier asking whether it exists) is looked for in every stack
+	let by_id = if location.is_none() { f.and_then(|f| f.get("itemId")).and_then(Json::as_str).map(str::to_owned) } else { None };
+	if location.is_none() && by_id.is_none() { return None; }
 	let mut wanted = Vec::new();
 	if let Some(Json::Object(o)) = f {
 		for (k, v) in o.iter() { if !v.is_null() { wanted.push((k.to_owned(), v.clone())); } }
 	}
-	Some(Wanted { stacks: tmpl("Stack", obj! { "location" => location.as_str() }), type_: type_.map(str::to_owned), fields: wanted, item: view.map(|v| v.1) })
+	let stacks = match &location { Some(l) => tmpl("Stack", obj! { "location" => l.as_str() }), None => obj! { "type" => "Stack" } };
+	Some(Wanted { stacks, type_: type_.map(str::to_owned), fields: wanted, item: view.map(|v| v.1).or(by_id) })
 }
 
 fn stack_entry(f: Json) -> Json { obj! { "type" => "Stack", "fields" => f } }

@@ -50,12 +50,14 @@ async function thingsFor(space: SpaceLike, t: Template, txn: string | null): Pro
 	const view = ofViewId(t.id);
 	if (t.id != null && !view) return [];
 	const location = view?.location ?? t.fields?.location;
-	if (typeof location !== "string") return [];
+	// a thing named by its id alone (a loader or a courier asking whether it exists) is looked for in every stack
+	const byId = typeof location !== "string" && typeof t.fields?.itemId === "string" ? t.fields.itemId : null;
+	if (typeof location !== "string" && byId === null) return [];
 	const template: Template = { type: t.type ?? null, fields: (t.fields ?? {}) as never };
 	const out: Found[] = [];
-	for (const stack of await space.readAll({ type: "Stack", fields: { location } }, { txn })) {
+	for (const stack of await space.readAll({ type: "Stack", fields: byId === null ? { location: location as string } : {} }, { txn })) {
 		for (const itemId of (stack.fields as unknown as StackFields).ids) {
-			if (view && view.itemId !== itemId) continue;
+			if ((view && view.itemId !== itemId) || (byId !== null && byId !== itemId)) continue;
 			if (matches(template, thingOf(stack, itemId))) out.push({ stack, itemId });
 		}
 	}

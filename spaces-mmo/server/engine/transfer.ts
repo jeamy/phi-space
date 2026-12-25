@@ -43,8 +43,10 @@ export async function moveThings(here: SpaceLike, there: SpaceLike, from: string
 	for (;;) {
 		const step = await here.readAll({ type: "Item", fields: { location: from } }, { limit: THINGS_PER_STEP });
 		if (!step.length) return wrote;
-		const there_ = atDestination ?? new Set((await batch(there, step.map((e) => ({ op: "read", template: { type: "Item", fields: { itemId: e.fields.itemId } } }) as BatchOp))).flatMap((r, i) => (r && "entry" in r && r.entry ? [step[i]!.fields.itemId] : [])));
-		const missing = step.filter((e) => !there_.has(e.fields.itemId));
+		// by the id, one by one: a batch goes past the view of the stacks a thing may lie in by now
+		let there_ = atDestination;
+		if (!there_) { there_ = new Set(); for (const e of step) if (await there.count({ type: "Item", fields: { itemId: e.fields.itemId } })) there_.add(e.fields.itemId); }
+		const missing = step.filter((e) => !there_!.has(e.fields.itemId));
 		const moved = (e: Taken) => (from === to ? e.fields : { ...e.fields, location: to, x: -1, y: -1 });
 		if (missing.length) await batch(there, missing.map((e) => ({ op: "write", entry: { type: e.type, types: e.types.slice(1), fields: moved(e) as never }, lease: FOREVER })));
 		for (const e of missing) atDestination?.add(e.fields.itemId);
