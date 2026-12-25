@@ -144,17 +144,86 @@ impl Space {
 		Ok(self.remote.write(entry, txn, lease, &o).await?)
 	}
 
-	pub async fn read(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.read(tmpl, timeout, &opts(txn)).await?)) }
-	pub async fn read_if_exists(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.read_if_exists(tmpl, timeout, &opts(txn)).await?)) }
-	pub async fn take(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.take(tmpl, timeout, &opts(txn)).await?)) }
-	pub async fn take_if_exists(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.take_if_exists(tmpl, timeout, &opts(txn)).await?)) }
+	// Reads and takes see the things of the stacks like any other thing (stacks.rs, `stacked` of stacks.ts): the `_single`
+	// ones are the space's own entries only.
+
+	pub async fn read(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> {
+		if let Some(e) = self.read_stacked(tmpl, txn).await? { return Ok(Some(e)); }
+		self.flush().await?; Ok(some(self.remote.read(tmpl, timeout, &opts(txn)).await?))
+	}
+	pub async fn read_if_exists(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> {
+		if let Some(e) = self.read_stacked(tmpl, txn).await? { return Ok(Some(e)); }
+		self.read_if_exists_single(tmpl, timeout, txn).await
+	}
+	pub async fn take(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> {
+		self.take_seeing_stacks(tmpl, timeout, txn, false).await
+	}
+	pub async fn take_if_exists(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.take_seeing_stacks(tmpl, timeout, txn, true).await }
+	/// A take of a thing wherever it lies. Nothing is taken straight off a stack: the stack is dissolved and the thing
+	/// taken like any other; a single one goes first. Finding nothing at a place, the sweep may hold it right now.
+	async fn take_seeing_stacks(&self, tmpl: &Json, timeout: f64, txn: Option<&str>, if_exists: bool) -> Result<Option<Json>> {
+		let view = crate::stacks::of_view_id(tmpl.get("id"));
+		let plain = view.as_ref().map(|(location, item)| {
+			let mut f = crate::j::object(fields(tmpl));
+			f.insert("location", Json::from(location.as_str()));
+			f.insert("itemId", Json::from(item.as_str()));
+			let mut t = crate::j::object(tmpl);
+			t.remove("id");
+			t.insert("fields", Json::Object(f));
+			Json::Object(t)
+		});
+		let plain = plain.as_ref().unwrap_or(tmpl);
+		for attempt in 0.. {
+			let found = self.things_for(tmpl, txn).await?.pop();
+			let single = if found.is_some() || view.is_some() { self.take_if_exists_single(plain, NO_WAIT, txn).await? }
+				else if if_exists { self.take_if_exists_single(plain, timeout, txn).await? }
+				else { self.flush().await?; some(self.remote.take(plain, timeout, &opts(txn)).await?) };
+			if single.is_some() || attempt >= 3 { return Ok(single); }
+			if let Some((stack, _)) = found {
+				crate::stacks::dissolve(self, crate::j::at(&stack, "id")).await?;
+				continue;
+			}
+			if view.is_some() || tmpl.get("fields").and_then(|f| f.get("location")).and_then(Json::as_str).is_none() { break; }
+			let late = self.take_if_exists_single(plain, timeout.max(HELD_WAIT_MS), txn).await?;
+			if late.is_some() { return Ok(late); }
+			if self.things_for(tmpl, txn).await?.is_empty() { break; }
+		}
+		Ok(None)
+	}
+	pub async fn read_if_exists_single(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.read_if_exists(tmpl, timeout, &opts(txn)).await?)) }
+	pub async fn take_if_exists_single(&self, tmpl: &Json, timeout: f64, txn: Option<&str>) -> Result<Option<Json>> { self.flush().await?; Ok(some(self.remote.take_if_exists(tmpl, timeout, &opts(txn)).await?)) }
 	pub async fn read_all(&self, tmpl: &Json, txn: Option<&str>) -> Result<Vec<Json>> {
+		let mut out = if crate::stacks::of_view_id(tmpl.get("id")).is_some() { Vec::new() } else { self.read_all_single(tmpl, txn).await? };
+		let found = self.things_for(tmpl, txn).await?;
+		add_once(&mut out, &found, usize::MAX);
+		Ok(out)
+	}
+	pub async fn read_all_single(&self, tmpl: &Json, txn: Option<&str>) -> Result<Vec<Json>> {
 		if let Some(m) = self.copy(txn) { return Ok(m.read_all(tmpl, None)); }
 		if txn.is_some() { self.flush().await?; }
 		Ok(self.remote.read_all(tmpl, None, txn).await?)
 	}
+	/// The things of stacks a template finds (stacks.rs `wanted`): each with its stack.
+	async fn things_for(&self, tmpl: &Json, txn: Option<&str>) -> Result<Vec<(Json, String)>> {
+		let mut out = Vec::new();
+		let Some(wanted) = crate::stacks::wanted(tmpl) else { return Ok(out) };
+		for stack in self.read_all_single(&wanted.stacks, txn).await? { wanted.found(&stack, &mut out); }
+		Ok(out)
+	}
+	/// A read of a template that finds a thing of a stack: a single one first, else that one.
+	async fn read_stacked(&self, tmpl: &Json, txn: Option<&str>) -> Result<Option<Json>> {
+		let Some((stack, item)) = self.things_for(tmpl, txn).await?.into_iter().next() else { return Ok(None) };
+		if crate::stacks::of_view_id(tmpl.get("id")).is_none() { if let Some(e) = self.read_if_exists_single(tmpl, NO_WAIT, txn).await? { return Ok(Some(e)); } }
+		Ok(Some(crate::stacks::thing(&stack, &item)))
+	}
 	/// `readAll(tmpl, { limit, txn })`.
 	pub async fn read_limit(&self, tmpl: &Json, limit: usize, txn: Option<&str>) -> Result<Vec<Json>> {
+		let mut out = if crate::stacks::of_view_id(tmpl.get("id")).is_some() { Vec::new() } else { self.read_limit_single(tmpl, limit, txn).await? };
+		let found = self.things_for(tmpl, txn).await?;
+		add_once(&mut out, &found, limit);
+		Ok(out)
+	}
+	async fn read_limit_single(&self, tmpl: &Json, limit: usize, txn: Option<&str>) -> Result<Vec<Json>> {
 		if let Some(m) = self.copy(txn) { return Ok(m.read_all(tmpl, Some(limit))); }
 		if txn.is_some() { self.flush().await?; }
 		Ok(self.remote.read_all(tmpl, Some(limit as f64), txn).await?)
@@ -162,6 +231,12 @@ impl Space {
 	/// `stats()`: the space's counts (`byType` among them).
 	pub async fn stats(&self) -> Result<Json> { self.flush().await?; Ok(self.remote.stats().await?) }
 	pub async fn count(&self, tmpl: &Json, txn: Option<&str>) -> Result<f64> {
+		if self.things_for(tmpl, txn).await?.is_empty() {
+			return if crate::stacks::of_view_id(tmpl.get("id")).is_some() { Ok(0.0) } else { self.count_single(tmpl, txn).await };
+		}
+		Ok(self.read_all(tmpl, txn).await?.len() as f64)
+	}
+	async fn count_single(&self, tmpl: &Json, txn: Option<&str>) -> Result<f64> {
 		if let Some(m) = self.copy(txn) { return Ok(m.count(tmpl)); }
 		if txn.is_some() { self.flush().await?; }
 		Ok(self.remote.count(tmpl, txn).await?)
@@ -195,15 +270,36 @@ impl Space {
 
 	/// `peek`: the first match as the space stands now, holding nothing.
 	pub async fn peek(&self, tmpl: &Json, txn: Option<&str>) -> Result<Option<Json>> {
+		if let Some(e) = self.peek_single(tmpl, txn).await? { return Ok(Some(e)); }
+		Ok(self.things_for(tmpl, txn).await?.first().map(|(s, i)| crate::stacks::thing(s, i)))
+	}
+	async fn peek_single(&self, tmpl: &Json, txn: Option<&str>) -> Result<Option<Json>> {
 		if let Some(m) = self.copy(txn) { return Ok(m.read_all(tmpl, Some(1)).into_iter().next()); }
 		if txn.is_some() { self.flush().await?; }
 		Ok(some(peek(&self.remote, tmpl, txn).await?))
 	}
 
 	/// `readExisting`: null means gone; a match held for all of `wait_ms` is `Error::StillHeld`.
-	pub async fn read_existing(&self, tmpl: &Json, txn: Option<&str>, wait_ms: f64) -> Result<Option<Json>> { self.flush().await?; Ok(some(read_existing(&self.remote, tmpl, wait_ms, txn).await?)) }
+	pub async fn read_existing(&self, tmpl: &Json, txn: Option<&str>, wait_ms: f64) -> Result<Option<Json>> {
+		if let Some(e) = self.read_stacked(tmpl, txn).await? { return Ok(Some(e)); }
+		self.flush().await?; Ok(some(read_existing(&self.remote, tmpl, wait_ms, txn).await?))
+	}
 	/// `takeExisting`: as `read_existing`, taking it.
-	pub async fn take_existing(&self, tmpl: &Json, txn: Option<&str>, wait_ms: f64) -> Result<Option<Json>> { self.flush().await?; Ok(some(take_existing(&self.remote, tmpl, wait_ms, txn).await?)) }
+	pub async fn take_existing(&self, tmpl: &Json, txn: Option<&str>, wait_ms: f64) -> Result<Option<Json>> {
+		if !self.things_for(tmpl, txn).await?.is_empty() { return self.take_seeing_stacks(tmpl, wait_ms, txn, true).await; }
+		self.flush().await?;
+		if let Some(e) = some(take_existing(&self.remote, tmpl, wait_ms, txn).await?) { return Ok(Some(e)); }
+		if self.things_for(tmpl, txn).await?.is_empty() { return Ok(None); }
+		self.take_seeing_stacks(tmpl, wait_ms, txn, true).await
+	}
+}
+
+/// The things of stacks after the single ones, up to `limit` in all. The sweep may move a thing into a stack between
+/// the two reads: by its id it is there once.
+fn add_once(out: &mut Vec<Json>, found: &[(Json, String)], limit: usize) {
+	if found.is_empty() { return; }
+	let mut have: std::collections::HashSet<String> = out.iter().filter_map(|e| fields(e).get("itemId").and_then(Json::as_str).map(str::to_owned)).collect();
+	for (stack, item) in found { if out.len() < limit && have.insert(item.clone()) { out.push(crate::stacks::thing(stack, item)); } }
 }
 
 /// `{ type, fields }`.

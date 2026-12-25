@@ -35,6 +35,7 @@ import { PROTOCOL } from "../shared/frames.ts";
 import { gridScale, STEP_LENGTH } from "../shared/rules.ts";
 import { previewGround } from "../shared/grid.ts";
 import { packObjs } from "../shared/packs.ts";
+import { StackViews } from "./engine/stacks.ts";
 export type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, ServerFrame, ClientFrame } from "../shared/frames.ts";
 /** What things are good for in world `w`, sent with the page (the pack's buttons, client/hints.ts). */
 export function usesOf(w: WorldDef): ItemUses {
@@ -142,6 +143,7 @@ export class Gateway {
 	/** The name of the wind in a room; an island nobody counted yet has the breeze. */
 	#windIn(room: string): string { return this.w.wind?.names[this.#winds.get(this.#rooms.get(room)?.island ?? "") ?? 1] ?? ""; }
 	readonly #objs = new Map<string, ObjView>(); // by itemId / exitId
+	readonly #stackViews = new StackViews(); // stacks in chests shown as their things (engine/stacks.ts)
 	readonly #objOf = new Map<string, string>(); // space entry id -> itemId / exitId
 	readonly #objEntry = new Map<string, string>(); // itemId / exitId / beaconId -> its current space entry id
 	readonly #recent = new Map<string, MsgFields[]>(); // room -> last messages to everyone there
@@ -440,7 +442,11 @@ export class Gateway {
 		let after: string | null = null, token: string | undefined;
 		do {
 			const page: Awaited<ReturnType<SpaceLike["readPage"]>> = await space.readPage(tmpl, { after, token, maxBytes: 256 * 1024 });
-			for (const e of page.items) if (!this.#foreign(region, e.type, e.types, e.fields)) this.#put(`${region}:${e.id}`, e.type, e.types, e.fields, msgs);
+			for (const e of page.items) {
+				if (this.#foreign(region, e.type, e.types, e.fields)) continue;
+				if (e.type !== "Stack") { this.#put(`${region}:${e.id}`, e.type, e.types, e.fields, msgs); continue; }
+				for (const t of this.#stackViews.translate(region, [{ op: "put", id: e.id, type: e.type, types: e.types, fields: e.fields as never }])) if (t.op === "put") this.#put(`${region}:${t.id}`, t.type, t.types, t.fields, msgs);
+			}
 			after = page.next; token = page.token;
 		} while (after !== null);
 	}
@@ -455,7 +461,7 @@ export class Gateway {
 				if (rev < 0) {
 					rev = (await space.readPage({ type: "-" })).rev;
 					const msgs: MsgFields[] = [];
-					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad"]) await this.#readPaged(region, space, { type }, msgs);
+					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
 					await this.#readPaged(region, space, { type: "Msg", fields: { to: "*" } }, msgs); // #put keeps the last RECENT of each room
 					this.#advance(region, rev);
 					ready();
@@ -478,7 +484,7 @@ export class Gateway {
 						if (fields && types?.includes("Fog")) fogs.add(String(fields.room));
 						if (objId && !objs.has(objId)) objs.set(objId, this.#objs.get(objId)?.location ?? null);
 					};
-					for (const op of b.ops) {
+					for (const op of this.#stackViews.translate(region, b.ops as never) as typeof b.ops) {
 						if (op.op === "put" && this.#foreign(region, op.type, op.types, op.fields)) continue;
 						// a renewed session is the same session: the character did not change, nothing to announce
 						const id = key(op.id);
@@ -512,6 +518,7 @@ export class Gateway {
 
 	/** Forgets what the region's stream showed (it is read again): the other regions' entries stay. */
 	#reset(region: string): void {
+		this.#stackViews.reset(region);
 		if (this.#regions.size === 1) {
 			this.#clock = null;
 			this.#deck.clear();

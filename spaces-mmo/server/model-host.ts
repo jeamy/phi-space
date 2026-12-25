@@ -20,6 +20,7 @@ import { closeDurableNpcs } from "./npc/durable.ts";
 import { setting, type ModelInfoFields } from "./settings.ts";
 import { fieldsOf, type CharacterFields, type ExitFields, type IntentFields, type ItemFields, type ListingFields, type TranslateFields } from "./model.ts";
 import { announce, awaitWork, connectSpace, DEFAULT_SPACE, envMs } from "./space.ts";
+import { stacked } from "./engine/stacks.ts";
 
 const COMMANDS = [...DEFAULT_COMMANDS, ...TRADE_COMMANDS].filter((c) => !c.hidden);
 const VERBS = new Set(COMMANDS.flatMap((c) => [c.key, ...(c.aliases ?? [])].map((n) => n.toLowerCase())));
@@ -62,7 +63,7 @@ export function commandOf(text: string, exitNames: string[]): string | null {
 export async function startModel(o: { space?: string; world?: WorldDef } = {}) {
 	const w = o.world ?? (await loadWorld());
 	const conn = connectSpace(o.space ?? (process.env.SPACES_MMO_SPACE || DEFAULT_SPACE));
-	const space = conn.space, halt = new AbortController();
+	const space = stacked(conn.space), halt = new AbortController();
 	const msgLeaseMs = envMs("SPACES_MMO_MSG_LEASE_MS", 2 * 60_000);
 	const say = async (t: TranslateFields, text: string, txn: string, kind: "error" | "info" = "error") => space.write({ type: "Msg", fields: { room: t.room, to: t.charId, kind, text, from: "", at: Date.now(), ...(kind === "info" && t.lang ? { lang: t.lang } : {}) } as never }, txn, msgLeaseMs, await msgOptions(space, { to: t.charId, kind: "error" }));
 

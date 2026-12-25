@@ -32,6 +32,7 @@ pub mod schedule;
 pub mod settings;
 pub mod source;
 pub mod space;
+pub mod stacks;
 pub mod sweep;
 pub mod transfer;
 pub mod translate;

@@ -26,6 +26,7 @@ import { actorToken, asFields, type IntentFields, type SessionFields } from "./m
 import { abortableSleep } from "./abort-sleep.ts";
 import { announce, connectSpace, DEFAULT_SPACE, peek } from "./space.ts";
 import type { Template } from "phi-spaces";
+import { stacked } from "./engine/stacks.ts";
 
 /** An NPC's session and role leases: each renewal is a commit for every role, so they are long (a dead process's NPCs stay
  *  online and its roles taken for up to a minute). */
@@ -38,7 +39,7 @@ const ARRIVAL_LOOK_MS = 3_000;
 export async function startNpcs(o: { space?: string; world?: WorldDef } = {}) {
 	const w = o.world ?? (await loadWorld());
 	const conn = connectSpace(o.space ?? (process.env.SPACES_MMO_SPACE || DEFAULT_SPACE));
-	const space = conn.space;
+	const space = stacked(conn.space); // the things of stacks are there like any other (engine/stacks.ts)
 	// the grid format before any write (shared/grid-format.ts): an NPC of another scale would walk to wrong cells
 	await awaitGridFormat(space, w).catch((e) => { conn.close(); throw e; });
 	const halt = new AbortController();

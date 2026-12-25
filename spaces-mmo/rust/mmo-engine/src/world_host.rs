@@ -427,6 +427,11 @@ pub async fn run_world(o: HostOptions, ready: impl FnOnce(), halt: watch::Receiv
 		let (space, w, mut halt, period) = (space.clone(), w.clone(), halt.clone(), every("SPACES_MMO_NPC_PACK_MS", 10.0 * 60_000.0));
 		tasks.push(tokio::task::spawn_local(async move { loop { tokio::select! { _ = tokio::time::sleep(period) => {}, _ = halt.wait_for(|h| *h) => break } if let Err(e) = spoil(&space, &w, 500).await { eprintln!("[world] npc packs: {e}"); } } }));
 	}
+	// like things in chests into stacks (docs/stapel-plan-2026-12-25.en.md): off unless SPACES_MMO_STACKS=1
+	if env("SPACES_MMO_STACKS") == "1" {
+		let (space, w, mut halt, period) = (space.clone(), w.clone(), halt.clone(), every("SPACES_MMO_STACKS_MS", 5.0 * 60_000.0));
+		tasks.push(tokio::task::spawn_local(async move { loop { tokio::select! { _ = tokio::time::sleep(period) => {}, _ = halt.wait_for(|h| *h) => break } if let Err(e) = crate::stacks::compact_chests(&space, &w).await { eprintln!("[world] stacks: {e}"); } } }));
+	}
 	{
 		let (space, mut halt, period) = (space.clone(), halt.clone(), every("SPACES_MMO_SPOT_SWEEP_MS", 30_000.0));
 		tasks.push(tokio::task::spawn_local(async move { loop { tokio::select! { _ = tokio::time::sleep(period) => {}, _ = halt.wait_for(|h| *h) => break } if let Err(e) = sweep_spots(&space).await { eprintln!("[world] spots: {e}"); } } }));

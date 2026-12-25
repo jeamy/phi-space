@@ -58,13 +58,15 @@ import { deliver } from "./engine/handover.ts";
 import { carryCouriers } from "./engine/courier.ts";
 import { GROWTH_TURN, MAX_WAITING_INTENTS as INTENT_WINDOW_MAX, WORLD_LOCK, actorToken, fieldsOf, type AccountFields, type CharacterFields, type IntentFields, type TranslateFields } from "./model.ts";
 import { announce, awaitWork, batching, bufferedTxn, connectSpace, DEFAULT_SPACE, envMs, Mirror, readExisting, StillHeld } from "./space.ts";
+import { compactChests, stacked } from "./engine/stacks.ts";
 
 export async function startWorld(o: { space?: string; world?: WorldDef; region?: string } = {}) {
 	const full = o.world ?? (await loadWorld());
 	const region = o.region ?? (process.env.SPACES_MMO_REGION || "");
 	const w = region ? regionWorld(full, region) : full;
 	const conn = connectSpace(o.space ?? (process.env.SPACES_MMO_SPACE || DEFAULT_SPACE));
-	const space = conn.space;
+	// the rules see the things of stacks like any other thing (engine/stacks.ts); `conn.space` is the space itself
+	const space = stacked(conn.space);
 	const msgLeaseMs = envMs("SPACES_MMO_MSG_LEASE_MS", 2 * 60_000);
 	const TXN_MS = envMs("SPACES_MMO_TXN_MS", 15_000);
 	const halt = new AbortController();
@@ -94,7 +96,7 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 	// a region's world worker reaches the other regions: to deliver the characters that took a ferry out of it
 	// (engine/handover.ts), and so its loader spawns no thing that exists in another region already
 	const others = new Map<string, SpaceLike>(), otherConns: Array<{ close: () => void }> = [];
-	if (region) for (const [id, address] of regionAddresses(full, "")) if (id !== region) { const c = connectSpace(address); others.set(id, c.space); otherConns.push(c); }
+	if (region) for (const [id, address] of regionAddresses(full, "")) if (id !== region) { const c = connectSpace(address); others.set(id, stacked(c.space)); otherConns.push(c); }
 	const elsewhere = async (itemId: string) => {
 		for (const s of [space, ...others.values()]) {
 			if (s !== space && (await s.readAll({ type: "Item", fields: { itemId } }, { limit: 1 })).length) return true;
@@ -129,10 +131,10 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 	 *  missing (the transaction is then only aborted). The intent is taken only with the token in hand, in a call of its
 	 *  own: a worker that held it for a moment without the token would hide it, and the token's holder would run the next one. */
 	// Batching needs a space that offers it (an older one refuses): asked once.
-	const batch = await batching(space);
+	const batch = await batching(conn.space);
 	// a copy of the world in this process answers the commands' snapshot reads (Mirror); it needs batching (the reads go
 	// through bufferedTxn)
-	const mirror = batch && process.env.SPACES_MMO_WORLD_INTENTS !== "0" && process.env.SPACES_MMO_MIRROR !== "0" ? new Mirror(space) : null;
+	const mirror = batch && process.env.SPACES_MMO_WORLD_INTENTS !== "0" && process.env.SPACES_MMO_MIRROR !== "0" ? new Mirror(conn.space) : null;
 	await mirror?.ready();
 	const begin = async (charId: string): Promise<{ txn: string; intent: IntentFields | null }> => {
 		if (!batch) {
@@ -150,7 +152,7 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 	const finishing = (txn: string, charId: string): { space: SpaceLike; commit(): Promise<void> } => {
 		if (!batch) return { space, async commit() { await space.write(actorToken(charId), txn, FOREVER); await space.commit(txn); } };
 		const b = bufferedTxn(batch, txn, mirror);
-		return { space: b.space, commit: () => b.commit([{ op: "write", entry: actorToken(charId), txn, lease: FOREVER }]) };
+		return { space: stacked(b.space), commit: () => b.commit([{ op: "write", entry: actorToken(charId), txn, lease: FOREVER }]) };
 	};
 
 	/** One entry by template from the snapshot (no commit); only when none is visible, a read that waits while another
@@ -334,12 +336,15 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 	// the cells of characters that went offline (engine/occupancy.ts): they block nobody, but every read of a room's cells reads them
 	const spots = setInterval(periodic(() => sweepSpots(space), "spots"), envMs("SPACES_MMO_SPOT_SWEEP_MS", 30_000));
 	spots.unref?.();
+	// like things in chests into stacks (docs/stapel-plan-2026-12-25.en.md): off unless SPACES_MMO_STACKS=1
+	const stacking = process.env.SPACES_MMO_STACKS === "1" ? setInterval(periodic(() => compactChests(conn.space, full), "stacks"), envMs("SPACES_MMO_STACKS_MS", 5 * 60_000)) : null;
+	stacking?.unref?.();
 
 	return {
 		space,
 		cleanup,
 		spoil,
-		async close() { halt.abort(); clearInterval(sweep); clearInterval(spots); clearInterval(spoiling); await Promise.all(running); await loop; await scheduling; await delivering; await couriering; mirror?.close(); await proc.stop(); for (const c of otherConns) c.close(); conn.close(); },
+		async close() { halt.abort(); clearInterval(sweep); clearInterval(spots); clearInterval(spoiling); if (stacking) clearInterval(stacking); await Promise.all(running); await loop; await scheduling; await delivering; await couriering; mirror?.close(); await proc.stop(); for (const c of otherConns) c.close(); conn.close(); },
 	};
 }
 

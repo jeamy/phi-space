@@ -20,6 +20,7 @@ import { PROTOCOL } from "../shared/frames.ts";
 import { startServer as startInProcess } from "../server/index.ts";
 import type { Accounts } from "../server/accounts.ts";
 import { connectSpace } from "../server/space.ts";
+import { stacked } from "../server/engine/stacks.ts";
 import { FOREVER, type SpaceLike } from "phi-spaces";
 import type { FootprintFields } from "../shared/model.ts";
 import { readClock } from "../server/engine/clock.ts";
@@ -171,7 +172,8 @@ export async function startStack(o: { dataDir?: string; worldEnv?: Record<string
 	let killed = false;
 	const byHand = byHandOf();
 	const stack: Stack = {
-		world, accounts, space: noting(conn.space, byHand), worlds: [],
+		// with the stacking sweep on (a run of the suite with SPACES_MMO_STACKS=1) the tests look as the rules do
+		world, accounts, space: noting(process.env.SPACES_MMO_STACKS === "1" ? stacked(conn.space) : conn.space, byHand), worlds: [],
 		async restartSpace() {
 			await stop(spaceProc, "SIGKILL");
 			await rm(`${base}-world.sock`, { force: true }); await rm(`${base}-accounts.sock`, { force: true });

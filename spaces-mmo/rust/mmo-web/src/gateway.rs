@@ -111,6 +111,7 @@ pub struct Gateway {
 	waiting: RefCell<Vec<Waiter>>,
 	ready: watch::Sender<bool>,
 	atlas_due: Cell<bool>,
+	stack_views: RefCell<mmo_engine::stacks::StackViews>,
 	atlas_geometry: Cell<bool>,
 	year_days: Cell<f64>, beam_cost: Cell<f64>, pack_max: Cell<Option<f64>>, epoch_force: Cell<f64>,
 	cmd_burst: Cell<f64>, cmd_per_sec: Cell<f64>,
@@ -196,7 +197,7 @@ impl Gateway {
 			session_lease_ms: crate::env_ms("SPACES_MMO_SESSION_LEASE_MS", 30_000.0),
 			closed: Cell::new(false), space: regions.home_space().clone(), regions, w, build, on_activity,
 			st: RefCell::default(), clients: RefCell::default(), waiting: RefCell::default(), ready,
-			atlas_due: Cell::new(false), atlas_geometry: Cell::new(false),
+			stack_views: Default::default(), atlas_due: Cell::new(false), atlas_geometry: Cell::new(false),
 			year_days: Cell::new(0.0), beam_cost: Cell::new(1.0), pack_max: Cell::new(None), epoch_force: Cell::new(0.0),
 			cmd_burst: Cell::new(20.0), cmd_per_sec: Cell::new(5.0),
 			model_chars, model_names, proto_icons, world_base, chat: RefCell::new(None), deferred: RefCell::default(), me: RefCell::new(Weak::new()),
@@ -599,7 +600,14 @@ impl Gateway {
 		let (mut after, mut token): (Option<String>, Option<String>) = (None, None);
 		loop {
 			let page = space.remote().read_page(t, Some(256.0 * 1024.0), after.as_deref(), token.as_deref(), None, None).await?;
-			for e in j::a(&page, "items") { if self.foreign(region, j::s(e, "type"), j::a(e, "types"), j::at(e, "fields")) { continue; } self.put(&format!("{region}:{}", txt(j::at(e, "id"))), j::s(e, "type"), j::a(e, "types"), j::at(e, "fields"), msgs); }
+			for e in j::a(&page, "items") {
+				if self.foreign(region, j::s(e, "type"), j::a(e, "types"), j::at(e, "fields")) { continue; }
+				if j::s(e, "type") == "Stack" {
+					let op = obj! { "op" => "put", "id" => j::at(e, "id").clone(), "type" => "Stack", "fields" => j::at(e, "fields").clone() };
+					let things = self.stack_views.borrow_mut().translate(region, &[op]);
+					for t in &things { self.put(&format!("{region}:{}", j::s(t, "id")), j::s(t, "type"), j::a(t, "types"), j::at(t, "fields"), msgs); }
+				} else { self.put(&format!("{region}:{}", txt(j::at(e, "id"))), j::s(e, "type"), j::a(e, "types"), j::at(e, "fields"), msgs); }
+			}
 			after = j::so(&page, "next").map(str::to_owned);
 			token = j::so(&page, "token").map(str::to_owned);
 			if after.is_none() { return Ok(()); }
@@ -615,7 +623,7 @@ impl Gateway {
 				if rev < 0.0 {
 					rev = j::n(&space.remote().read_page(&obj! { "type" => "-" }, None, None, None, None, None).await?, "rev");
 					let mut msgs: Vec<Json> = Vec::new();
-					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
+					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
 					self.read_paged(&region, &space, &tmpl("Msg", obj! { "to" => "*" }), &mut msgs).await?;
 					self.advance(&region, rev);
 					if !signalled { signalled = true; left.set(left.get() - 1); if left.get() == 0 { self.ready.send_replace(true); } }
@@ -641,6 +649,7 @@ impl Gateway {
 
 	fn batch(&self, region: &str, ops: &[Json]) {
 		let key = |id: &str| format!("{region}:{id}");
+		let ops = &self.stack_views.borrow_mut().translate(region, ops)[..];
 		let mut chars: Vec<(String, Option<String>)> = Vec::new();
 		let mut objs: Vec<(String, Option<String>)> = Vec::new();
 		let mut msgs: Vec<Json> = Vec::new();
@@ -708,6 +717,7 @@ impl Gateway {
 
 	/// Forgets what the region's stream showed (it is read again).
 	fn reset(&self, region: &str) {
+		self.stack_views.borrow_mut().reset(region);
 		if self.regions.size() == 1 {
 			let mut st = self.st.borrow_mut();
 			st.clock = None;

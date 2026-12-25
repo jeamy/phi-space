@@ -28,33 +28,28 @@ page that does not ask gets what it got before. Later `obj` frames stay single.
 
 ## Stage 2: stacks in chests
 
-**Entry.** A new type `Stack`: `{ location, proto, key, count, thing }`. `thing` is the fields of the `Item` without
-`itemId`; `key` is a hash of `thing` and the type chain. `Stack` is not an `Item`: code that does not know stacks sees
-fewer things, never twice the same.
+**Entry.** A new type `Stack`: `{ location, key, ids, type, types, thing }`. `ids` are the `itemId`s of its things, at most
+60 a stack; `thing` is the fields they share; `key` says what makes them equal. A thing keeps its id in a stack and out of
+it. `Stack` is not an `Item`: code that does not know stacks sees fewer things, never twice the same.
 
 **What stacks.** Things that are equal in every field but `itemId`. Single stay: things with their own state (`wear`,
-`turns`, `turnsAtMs`, `kept`, `listing`), animals and guard animals, and holders of other things (a boat's hatch, a
-bill of exchange).
+`turns`, `turnsAtMs`, `kept`, `listing`), animals and guard animals, and holders of other things.
 
-**Making stacks.** A sweep in the world worker gathers the things of a chest, a bounded number per tick, each round in
-one transaction. Depositing stays as it is (it writes `Item`s). The same sweep converts what is there today, so there is
-no one-off migration.
+**Making stacks.** A sweep in the world worker gathers the things of chests and estates, off unless
+`SPACES_MMO_STACKS=1`. Depositing stays as it is. The things are first held for reading (so they stay visible), then one
+step swaps them for the stack; a lock per place keeps two gatherers apart.
 
-**Using them.** One helper takes `n` things out of a stack as ordinary `Item`s with fresh ids, in the caller's
-transaction. Whoever needs particular things calls it first, so most rules stay as they are. To go through:
+**Using them.** One layer between the rules and the space knows stacks (`stacked` in `server/engine/stacks.ts`, `Space` in
+`rust/mmo-engine`): a template that names a place also finds the things of its stacks. Nothing is taken straight off a
+stack: the stack is first made single things again, in a step of its own, and the thing is taken like any other. The web
+processes translate stacks in the change stream to the same views as before (`StackViews`).
 
-- chest commands (`truhe`, `verstaue`, `entnimm`, the chest's capacity) in `commands/build.ts`
-- the end of a building: demolition, ruin, estate; the store of a warehouse (`holdsGoods` in `townhall.ts`)
-- the sweeps that read a chest: keeping fresh, feeding, shutting in (`build.ts`, `wild.ts`, `animals.ts`)
-- courier and cart orders that load from or unload into a chest
-- the load of a chest (`pack.ts`), and the views of a chest in both web processes
-- settler NPCs where they read a chest's content
-- region migration and the moving scripts (`handover`, `migrate-*`)
+**State (25 December 2026).** Built in TypeScript and Rust, not deployed. The suite passes with stacking on and off but
+for failures that also happen without it (the arena with the Rust processes) or only under load. The engine walks
+against the frozen engine have not been run. Before switching it on: a backup, then `SPACES_MMO_STACKS=1` for the world
+workers.
 
-Both engines (TypeScript and `rust/mmo-engine`) change together and are held against each other by the walks.
-
-**Rollback.** An admin script turns every stack back into `Item`s. It is written and tested before the sweep is turned
-on. The sweep is switched by a setting, off by default.
+**Rollback.** `scripts/unstack.ts <space address>` turns every stack back into `Item`s; turn the sweep off first.
 
 **Acceptance.** The same commands give the same answers with and without stacks; the number of things per kind and
 location is the same before and after a sweep, after an interrupted sweep and after the rollback; a backup is taken
