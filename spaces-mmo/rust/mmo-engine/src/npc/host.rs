@@ -19,7 +19,7 @@ use crate::world_host::{announce, connect, env_ms};
 
 const ARRIVAL_LOOK_MS: f64 = 3_000.0;
 
-fn role_lease_ms() -> f64 { env_ms("SPACES_MMO_NPC_ROLE_LEASE_MS", 60_000.0) }
+fn role_lease_ms() -> f64 { env_ms("SPACES_MMO_NPC_ROLE_LEASE_MS", SESSION_LEASE_MS) }
 
 async fn here(space: &Space, char_id: &str) -> Option<bool> {
 	match space.peek(&tmpl("Character", phi_json::obj! { "charId" => char_id }), None).await { Ok(e) => Some(e.is_some()), Err(_) => None }

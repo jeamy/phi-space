@@ -89,7 +89,9 @@ pub type Boarding = Option<(String, u32)>;
 /// The session of one NPC: online or not, and the lease of its Session entry.
 pub struct Session { char_id: String, regional: bool, online: Cell<bool>, lease: RefCell<Option<String>> }
 
-pub(crate) const SESSION_LEASE_MS: f64 = 60_000.0;
+/// An NPC's session and role leases: each renewal is a commit, for every role, at half the lease, so they are long (a
+/// process that stops cancels them; only after a crash do its NPCs stay taken until they run out).
+pub(crate) const SESSION_LEASE_MS: f64 = 180_000.0;
 
 impl Session {
 	/// `keep`: the Session entry while the NPC is online (and, with regions, here); errors wait for the next beat.
@@ -147,6 +149,12 @@ impl Npc {
 	pub async fn now(&self) -> f64 { self.clock.decay_now().await.unwrap_or_else(time_now) }
 	/// Real milliseconds for a rhythm of `world_ms` (at least `min_ms`).
 	pub fn pace(&self, world_ms: f64, min_ms: f64) -> f64 { min_ms.max(js::round(world_ms / self.clock.decay_rate())) }
+	/// Waits while a transaction holds what `tmpl` names. A read that waits is a commit even when there is nothing to
+	/// wait for, so it looks first: what can be seen is not held.
+	async fn wait_for(&self, tmpl: &Json) {
+		if matches!(self.space.peek(tmpl, None).await, Ok(Some(_))) { return; }
+		let _ = self.space.read_if_exists(tmpl, 5_000.0, None).await;
+	}
 	/// Types a command (an intent) and waits until a world worker has run it: until the intent is taken, then until its
 	/// transaction is over (the token), and once more, for a refused command that is put back and consumed again.
 	pub async fn act(&self, line: &str) -> Result<()> {
@@ -158,9 +166,9 @@ impl Npc {
 		let mut i = 0;
 		while time_now() < give_up && !self.halted() {
 			if self.space.count(&mine, None).await? == 0.0 {
-				let _ = self.space.read_if_exists(&token, 5_000.0, None).await;
+				self.wait_for(&token).await;
 				if self.space.count(&mine, None).await? > 0.0 { i += 1; continue; }
-				let _ = self.space.read_if_exists(&token, 5_000.0, None).await;
+				self.wait_for(&token).await;
 				return Ok(());
 			}
 			self.sleep(250f64.min(50.0 * 2f64.powi(i.min(3)))).await;

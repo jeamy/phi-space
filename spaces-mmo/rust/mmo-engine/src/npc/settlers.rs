@@ -173,7 +173,7 @@ impl Siedler {
 		if self.festive(n, l, &w, homes).await? { return Ok(()); }
 		let meal = l.pack.iter().find(|i| j::opt(j::at(j::at(&w, "food"), "foods"), j::s(i, "proto")).is_some_and(j::truthy));
 		if let (Some(meal), true) = (meal, self.may("essen")) { self.later("essen", 40); return n.act(&format!("iss {}", j::s(meal, "name"))).await; }
-		let rested = match n.space.read_if_exists(&tmpl("WorkRest", obj! { "charId" => me_id.as_str() }), 0.0, None).await { Ok(Some(e)) => j::n(fields(&e), "untilWorldMs"), _ => 0.0 };
+		let rested = match n.space.peek(&tmpl("WorkRest", obj! { "charId" => me_id.as_str() }), None).await { Ok(Some(e)) => j::n(fields(&e), "untilWorldMs"), _ => 0.0 };
 		let tired = rested > now;
 		let sites: Vec<Json> = if homes.is_empty() { vec![] } else { all_of(&n.space.read_all(&obj! { "type" => "Site" }, None).await?).into_iter().filter(|s| has(homes, j::s(s, "room"))).collect() };
 		let own = sites.iter().find(|s| j::s(s, "accountId") == me_id).cloned();
@@ -381,7 +381,7 @@ impl Siedler {
 		let cr = crops(w);
 		for park in &parks {
 			let room = j::s(park, "room").to_owned();
-			let show = match n.space.read_if_exists(&tmpl("Show", obj! { "room" => room.as_str() }), 0.0, None).await { Ok(Some(e)) => Some(fields(&e).clone()), _ => None };
+			let show = match n.space.peek(&tmpl("Show", obj! { "room" => room.as_str() }), None).await { Ok(Some(e)) => Some(fields(&e).clone()), _ => None };
 			let flower = l.pack.iter().find(|i| has(&fl, j::s(i, "proto")));
 			let (r, _) = at_rect(park);
 			if let Some(show) = &show {

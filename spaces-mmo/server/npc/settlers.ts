@@ -23,6 +23,7 @@ import { clockOf } from "../engine/clockcache.ts";
 import { setting } from "../settings.ts";
 import type { NpcDef, WorldDef } from "../engine/world.ts";
 import { fieldsOf, type BedFields, type CartFields, type BuildingFields, type ListingFields, type RouteFields, type SiteFields, type ShowFields, type SiteOrderFields, type WorkRestFields } from "../model.ts";
+import { peek } from "../space.ts";
 import { crops, flowers } from "../engine/commands/festival.ts";
 import { gather, look, nextTo, rest, social, stepBeside, travel, type Look } from "./economy.ts";
 import type { Npc, Script } from "./scripts.ts";
@@ -143,7 +144,7 @@ export function siedler(): Script {
 		// a figure eats like anyone: sated it rests less
 		const meal = l.pack.find((i) => w.food?.foods[i.proto]);
 		if (meal && may("essen")) { later("essen", 40); await n.act(`iss ${meal.name}`); return; }
-		const rested = await n.space.readIfExists({ type: "WorkRest", fields: { charId: me.charId } }, 0).then((e) => (e ? fieldsOf<WorkRestFields>(e).untilWorldMs : 0)).catch(() => 0);
+		const rested = await peek(n.space, { type: "WorkRest", fields: { charId: me.charId } }).then((e) => (e ? fieldsOf<WorkRestFields>(e).untilWorldMs : 0)).catch(() => 0);
 		const tired = rested > now;
 		const sites = homes.length ? (await n.space.readAll({ type: "Site" })).map((e) => fieldsOf<SiteFields>(e)).filter((s) => homes.includes(s.room)) : [];
 		const own = sites.find((s) => s.accountId === me.charId);
@@ -319,7 +320,7 @@ export function siedler(): Script {
 		if (!d) return false;
 		const parks = (await n.space.readAll({ type: "Building", fields: { plan: d.plan } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => homes.includes(b.room));
 		for (const park of parks) {
-			const room = park.room, show = await n.space.readIfExists({ type: "Show", fields: { room } }, 0).then((e) => e && fieldsOf<ShowFields>(e)).catch(() => null);
+			const room = park.room, show = await peek(n.space, { type: "Show", fields: { room } }).then((e) => e && fieldsOf<ShowFields>(e)).catch(() => null);
 			const flower = l.pack.find((i) => flowers(w).includes(i.proto));
 			if (show && may(`fest-${show.showId}`)) {
 				const thing = show.kind === "blumen" ? flower : l.pack.find((i) => crops(w).includes(i.proto));

@@ -25,12 +25,13 @@ import { scriptFor, type Npc } from "./npc/scripts.ts";
 import { actorToken, asFields, type IntentFields, type SessionFields } from "./model.ts";
 import { abortableSleep } from "./abort-sleep.ts";
 import { announce, connectSpace, DEFAULT_SPACE, peek } from "./space.ts";
+import type { Template } from "phi-spaces";
 
 /** An NPC's session and role leases: each renewal is a commit for every role, so they are long (a dead process's NPCs stay
  *  online and its roles taken for up to a minute). */
-const SESSION_LEASE_MS = 60_000;
+const SESSION_LEASE_MS = 180_000;
 /** How long a role stays with a process that stopped renewing it (SPACES_MMO_NPC_ROLE_LEASE_MS): then another takes over. */
-const roleLeaseMs = () => Number(process.env.SPACES_MMO_NPC_ROLE_LEASE_MS ?? 60_000);
+const roleLeaseMs = () => Number(process.env.SPACES_MMO_NPC_ROLE_LEASE_MS ?? SESSION_LEASE_MS);
 /** How often a regional process looks whether an NPC that is elsewhere has come (real ms; a snapshot read, no commit). */
 const ARRIVAL_LOOK_MS = 3_000;
 
@@ -86,6 +87,8 @@ export async function startNpcs(o: { space?: string; world?: WorldDef } = {}) {
 			now: () => decayNowMs(space), // what a role times, it times for people
 			pace: (worldMs, minMs) => paceMs(space, worldMs, minMs),
 			async act(line) {
+				// waits while a transaction holds it; a read that waits is a commit even when there is nothing to wait for
+				const waitFor = async (t: Template) => { if (!(await peek(space, t).catch(() => null))) await space.readIfExists(t, 5_000).catch(() => null); };
 				const intent: IntentFields = { intentId: randomBytes(8).toString("hex"), charId, line, at: Date.now() };
 				await space.write({ type: "Intent", fields: asFields(intent) }, null, 30_000);
 				// one command at a time: wait until a world worker has taken it, then until its transaction is over (the
@@ -96,9 +99,9 @@ export async function startNpcs(o: { space?: string; world?: WorldDef } = {}) {
 				const giveUp = Date.now() + 5_000;
 				for (let i = 0; Date.now() < giveUp && !halt.signal.aborted; i++) {
 					if (!(await space.count({ type: "Intent", fields: { charId } }))) {
-						await space.readIfExists(actorToken(charId), 5_000).catch(() => null);
+						await waitFor(actorToken(charId));
 						if (await space.count({ type: "Intent", fields: { charId } })) continue;
-						await space.readIfExists(actorToken(charId), 5_000).catch(() => null);
+						await waitFor(actorToken(charId));
 						return;
 					}
 					await sleep(Math.min(250, 50 * 2 ** Math.min(i, 3))); // 50, 100, 200, 250 …: every look is a call to the space
