@@ -58,6 +58,8 @@ struct Limits { steps: Bucket, cmds: Bucket }
 pub struct Client {
 	ws: Rc<WsConn>,
 	me: Me,
+	/// its page takes like things gathered (shared/packs.ts)
+	packs: bool,
 	lang: RefCell<Option<String>>,
 	room: RefCell<Option<String>>,
 	/// its figure is aboard the large ship: the page shows the deck (DECK)
@@ -124,6 +126,25 @@ fn is_safe_int(v: &Json) -> bool { v.as_f64().is_some_and(phi_json::safe_integer
 /// The version of the frames the page and the gateway speak (shared/frames.ts PROTOCOL): 2 since the grid switch.
 pub const PROTOCOL: u32 = 2;
 /// The protocol a socket's query names (`v=2`), None for none (shared/frames.ts protocolOf).
+pub fn wants_packs(query: Option<&str>) -> bool { query.is_some_and(|q| q.split('&').any(|kv| kv == "packs=1")) }
+
+/// `packObjs` (shared/packs.ts): the like things outside `room` gathered, each group where its first one stood.
+fn pack_objs(objs: Vec<Json>, room: &str) -> Vec<Json> {
+	let mut out: Vec<(Json, Vec<Json>)> = Vec::with_capacity(objs.len());
+	let mut seen: HashMap<String, usize> = HashMap::new();
+	for o in objs {
+		if j::s(&o, "kind") != "item" || j::s(&o, "location") == room { out.push((o, vec![])); continue; }
+		let mut alike = j::object(&o);
+		alike.remove("id");
+		let key = Json::Object(alike).to_json_text();
+		match seen.get(&key) {
+			Some(&i) => out[i].1.push(j::at(&o, "id").clone()),
+			None => { seen.insert(key, out.len()); out.push((o, vec![])); }
+		}
+	}
+	out.into_iter().map(|(o, more)| if more.is_empty() { o } else { let mut one = j::object(&o); one.insert("more", Json::Array(more)); Json::Object(one) }).collect()
+}
+
 pub fn protocol_of(query: Option<&str>) -> Option<u32> {
 	let v = query?.split('&').filter_map(|kv| kv.split_once('=').or(Some((kv, "")))).find(|(k, _)| *k == "v")?.1;
 	let ok = !v.is_empty() && v.len() <= 6 && v.bytes().all(|b| b.is_ascii_digit()) && !v.starts_with('0');
@@ -254,7 +275,7 @@ impl Gateway {
 	/// page that names another one loads anew; one that names none comes from before the protocol had a number and knows
 	/// no `reload`: it is sent a hello with nothing but a build other than its own, which such a page answers by loading
 	/// anew, and nothing else of it reaches the world (gateway.ts attach).
-	pub async fn attach(&self, ws: Rc<WsConn>, me: Me, protocol: Option<u32>, mut messages: mpsc::UnboundedReceiver<String>, waiting: Rc<Cell<(usize, usize)>>) {
+	pub async fn attach(&self, ws: Rc<WsConn>, me: Me, protocol: Option<u32>, mut messages: mpsc::UnboundedReceiver<String>, waiting: Rc<Cell<(usize, usize)>>, packs: bool) {
 		if protocol != Some(PROTOCOL) {
 			let build = self.build.clone().map_or(Json::Null, Json::from);
 			ws.send(&obj! { "t" => "reload", "protocol" => PROTOCOL as f64, "build" => build });
@@ -265,7 +286,7 @@ impl Gateway {
 		let mine: Vec<Rc<Client>> = self.clients.borrow().iter().filter(|x| x.me.account_id == me.account_id).cloned().collect();
 		for old in mine.iter().take((mine.len() + 1).saturating_sub(MAX_PAGES)) { old.ws.close(); }
 		let limits = match mine.last() { Some(m) => m.limits.clone(), None => Rc::new(RefCell::new(Limits { steps: Bucket { left: STEP_BURST, at: now() }, cmds: Bucket { left: self.cmd_burst.get(), at: now() } })) };
-		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), lang: RefCell::new(None), room: RefCell::new(None), aboard: Cell::new(false), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
+		let c = Rc::new(Client { ws: ws.clone(), me: me.clone(), packs, lang: RefCell::new(None), room: RefCell::new(None), aboard: Cell::new(false), lease: RefCell::new(None), lease_region: RefCell::new(None), awaits_hello: Cell::new(false), atlas: Cell::new(false), limits, warned: Cell::new(0.0), timer: RefCell::new(None) });
 		self.clients.borrow_mut().push(c.clone());
 		{
 			let (g, c2) = (Rc::downgrade(&self.rc()), Rc::downgrade(&c));
@@ -517,7 +538,7 @@ impl Gateway {
 		let hello = obj! {
 			"t" => "hello", "wind" => self.wind_in(&my_room), "build" => self.build.clone().map_or(Json::Null, Json::from), "gridScale" => grid_scale(), "protocol" => PROTOCOL as f64, "world" => Json::Object(world),
 			"me" => obj! { "charId" => my_id.as_str(), "accountId" => c.me.account_id.as_str(), "name" => j::at(&me, "name").clone(), "guest" => c.me.guest, "admin" => c.me.admin },
-			"room" => room, "chars" => Json::Array(chars), "objs" => Json::Array(objs), "log" => Json::Array(log), "fog" => fog, "now" => now(), "worldTime" => self.world_time()
+			"room" => room, "chars" => Json::Array(chars), "objs" => Json::Array(if c.packs { pack_objs(objs, &my_room) } else { objs }), "log" => Json::Array(log), "fog" => fog, "now" => now(), "worldTime" => self.world_time()
 		};
 		c.ws.send(&hello);
 		// the rest after what the running batch sends (queueMicrotask in the TypeScript gateway): see `flush`

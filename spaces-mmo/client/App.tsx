@@ -19,6 +19,7 @@ import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
 import { appendLine, isComing, isForMe, newSince, todosByPlace } from "./log.ts";
 import { byArrival, loadArrivals, noteArrivals, saveArrivals, type Arrivals } from "./arrivals.ts";
+import { unpackObjs } from "../shared/packs.ts";
 import { travelText, TRAVEL_GIVE_UP_MS, TRAVEL_NOTE_MS } from "./travel.ts";
 import { ROW_OUT_MS } from "./rowing3d.ts";
 import { sailPlan, type SailMode } from "./sailing3d.ts";
@@ -814,7 +815,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		let dead = false, retry = 0, timer: ReturnType<typeof setTimeout> | undefined, greeted = false;
 		const goneTimers = new Map<string, ReturnType<typeof setTimeout>>();
 		const connect = () => {
-			const s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + `/ws?v=${PROTOCOL}`);
+			const s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + `/ws?v=${PROTOCOL}&packs=1`);
 			ws.current = s;
 			s.onopen = () => setLive(true);
 			s.onmessage = (e) => {
@@ -831,7 +832,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					meRef.current = f.me.charId;
 					{ const mine = f.chars.find((c) => c.charId === f.me.charId); if (mine) walker.current.reset(mine); } fuels = f.world.fuels;
 					setChars(new Map(f.chars.map((c) => [c.charId, c])));
-					setObjs(new Map(f.objs.map((o) => [o.id, o])));
+					setObjs(new Map(unpackObjs(f.objs).map((o) => [o.id, o])));
 					arrivalsSeen.current = null; // a full picture: nothing in it came just now
 					setFog(f.fog);
 					// the first hello brings the room's recent talk; a later one (another room, a reconnect) keeps the log

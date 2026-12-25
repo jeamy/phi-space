@@ -279,7 +279,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 			const ws = upgradeWebSocket(req, socket, head, { maxMessagesPerMin: 600 });
 			if (!ws) return;
 			sockets++; ws.onClose(() => { sockets--; });
-			void gateway.attach(ws, me, protocolOf(req.url ?? "/")).catch((e) => { console.error("[web] websocket attach failed:", (e as Error).message); ws.close(); });
+			void gateway.attach(ws, me, protocolOf(req.url ?? "/"), new URL(req.url ?? "/", "http://localhost").searchParams.get("packs") === "1").catch((e) => { console.error("[web] websocket attach failed:", (e as Error).message); ws.close(); });
 		}, () => socket.destroy());
 	});
 	const port = o.port ?? Number(process.env.PORT ?? 3900), bind = o.bind ?? process.env.SPACES_MMO_BIND ?? "127.0.0.1";

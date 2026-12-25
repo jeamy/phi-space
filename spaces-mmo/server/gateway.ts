@@ -34,6 +34,7 @@ import type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOw
 import { PROTOCOL } from "../shared/frames.ts";
 import { gridScale, STEP_LENGTH } from "../shared/rules.ts";
 import { previewGround } from "../shared/grid.ts";
+import { packObjs } from "../shared/packs.ts";
 export type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, ServerFrame, ClientFrame } from "../shared/frames.ts";
 /** What things are good for in world `w`, sent with the page (the pack's buttons, client/hints.ts). */
 export function usesOf(w: WorldDef): ItemUses {
@@ -88,7 +89,7 @@ function spend(b: Bucket, burst: number, refillMs: number): boolean {
 	return true;
 }
 
-type Client = { ws: WsConnection; me: Me; lang?: "en"; room: string | null; /** its figure is aboard the large ship: the page shows the deck (DECK) */ aboard?: boolean; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
+type Client = { ws: WsConnection; me: Me; /** its page takes like things gathered (shared/packs.ts) */ packs?: boolean; lang?: "en"; room: string | null; /** its figure is aboard the large ship: the page shows the deck (DECK) */ aboard?: boolean; lease: string | null; leaseRegion?: string; awaitsHello?: boolean; keep?: () => Promise<void>; timer: ReturnType<typeof setInterval> | null; atlas?: boolean; limits: { steps: Bucket; cmds: Bucket }; warned: number;
 	/** The client's commands, one after another (a step counts the ones waiting before it). */ chain: Promise<void> };
 /** At most this often the overview's state goes out after a change (people walk, fires burn down, fog moves). */
 const ATLAS_MS = 1_000;
@@ -220,7 +221,7 @@ export class Gateway {
 	 *  protocolOf). A page that names another one loads anew; one that names none comes from before the protocol had a
 	 *  number and knows no `reload`: it is sent a hello with nothing but a build other than its own, which such a page
 	 *  answers by loading anew, and nothing else of it (its steps and coordinates are of another grid) reaches the world. */
-	async attach(ws: WsConnection, me: Me, protocol: number | null): Promise<void> {
+	async attach(ws: WsConnection, me: Me, protocol: number | null, packs = false): Promise<void> {
 		if (protocol !== PROTOCOL) {
 			ws.send({ t: "reload", protocol: PROTOCOL, build: this.build } satisfies ServerFrame);
 			if (protocol === null) ws.send({ t: "hello", build: this.build ?? `protocol-${PROTOCOL}` });
@@ -231,7 +232,7 @@ export class Gateway {
 		const mine = [...this.#clients].filter((x) => x.me.accountId === me.accountId);
 		for (const old of mine.slice(0, Math.max(0, mine.length - MAX_PAGES + 1))) old.ws.close();
 		const limits = mine.at(-1)?.limits ?? { steps: { left: STEP_BURST, at: Date.now() }, cmds: { left: await setting(this.space, "cmd.burst"), at: Date.now() } };
-		const c: Client = { ws, me, room: null, lease: null, timer: null, limits, warned: 0, chain: Promise.resolve() };
+		const c: Client = { ws, me, packs, room: null, lease: null, timer: null, limits, warned: 0, chain: Promise.resolve() };
 		this.#clients.add(c);
 		ws.onClose(() => {
 			this.#clients.delete(c);
@@ -414,7 +415,7 @@ export class Gateway {
 			if (!c.atlas) { c.atlas = true; c.ws.send({ t: "atlas", atlas: this.#atlas() } satisfies ServerFrame); }
 			c.ws.send({ t: "atlasState", state: this.#atlasState(c) } satisfies ServerFrame);
 		});
-		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...(this.w.wild ? [`/assets/${this.w.id}/${this.w.wild.hare.icon}`] : [])])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
+		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...(this.w.wild ? [`/assets/${this.w.id}/${this.w.wild.hare.icon}`] : [])])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs: c.packs ? packObjs(objs, self.room) : objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
 	}
 
 	/** Tells a player the word waiting for it (model.ts NoticeFields), if one of its pages is in the world, and marks it
