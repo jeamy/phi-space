@@ -1612,6 +1612,11 @@ function holdsProgram(material: import("three").Material): boolean {
 function dispose(root: O3): void {
 	root.traverse((o) => {
 		const m = o as import("three").Mesh;
+		// what the object itself holds on the graphics card, beside its geometry: an instanced mesh its instances'
+		// buffers, a figure's skeleton its bone texture. Left out, every change of rooms kept the old room's, and the
+		// page grew slower the longer one walked
+		if ((m as import("three").InstancedMesh).isInstancedMesh) (m as import("three").InstancedMesh).dispose();
+		(m as import("three").SkinnedMesh).skeleton?.dispose();
 		// the models' geometries and materials are made once and shared (props3d.ts): only what an object owns goes
 		if (!m.geometry?.userData.shared) m.geometry?.dispose?.();
 		const materials = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
