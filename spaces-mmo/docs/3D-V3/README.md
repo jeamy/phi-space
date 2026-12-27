@@ -25,7 +25,7 @@ everything here is the client's view of the same room data: the grid, walkabilit
 | 3 Terrain and water | a smoothed height field instead of hard terraces, PBR ground materials blended at the seams, rock on the block's sides; the water's surface | water, ground materials and the block's sides done; the height field open |
 | 4 Vegetation | tree and bush models with leaves, wind, translucent leaves, instanced grass, crops per stage | leaves done (as geometry, below); wind, translucency, grass and crops open |
 | 5 Buildings and things | models in the order hut, site, ruin, later epochs, scenery; a small shared set of materials; lit interiors | a first step for every model: rounded shading and a surface grain (below) |
-| 6 Figures and animals | rigged figures with skeletal animation, the chosen look (`shared/appearance.ts`) as parts and colour masks | open |
+| 6 Figures and animals | rigged figures with skeletal animation, the chosen look (`shared/appearance.ts`) as parts and colour masks | the figures done, in code rather than as model files (below); the animals open |
 | 7 Zoom ladder and distance | neighbours as simplified models on the island level, soft changes of level, loading in the background | open |
 | 8 Acceptance | comparison pictures per phase, the frame rate on a real phone | open |
 
@@ -80,7 +80,7 @@ things, animals) are no longer faceted: `merge` gives faces that meet at less th
 more segments (10 at room level, 16 near), and a ball larger than a berry (a crown, a bush, a boulder) is a lumpy mass
 instead of a sphere. The one model material adds a grain by the place on the model: it varies colour and roughness a
 little and bumps the surface, fading with distance. This is not yet phase 4 or 5: crowns are still solid masses without
-leaves, and the figures of `figure3d.ts` are unchanged.
+leaves. The figures: below.
 
 **The models' photographed surfaces (`client/surfaces3d.ts`).** The models have no texture coordinates, so a surface is
 laid on them from three sides by the place on the model (triplanar). A part's colour chooses it: bark, thatch, brick,
@@ -88,7 +88,7 @@ slate, wood, stone, plaster (`surfaceLayer`; a part may name another with `m`, a
 sit in two array textures, one layer per surface (colour; occlusion with roughness), 512 pixels each. A surface keeps the
 part's own colour, because the picture is divided by its mean, and takes its relief from the picture's brightness, so
 no normal maps are loaded for the models. Open: the grain runs upright on every side, also along a lying beam; leaves,
-cloth and the figures have no surface yet.
+cloth and the figures have no photographed surface.
 
 **Leaves (`client/props3d.ts`: `blade`, `leaves`, `crown`, `frond`).** A leaf is geometry, four triangles folded along
 its midrib, not a picture with holes: it casts its own shadow and needs no second material. A tree's or a bush's crown
@@ -106,6 +106,16 @@ size, kind and form. The earth under a bed or building that reaches over a lower
 (`ITEM_MODELS`, by the name of the thing's picture) lie as small models instead of upright pixel pictures, drawn 1.35
 times their built size so they are found from the room's view (`ITEM_SIZE`). A thing is one draw call where the picture
 and its shadow were two; it casts into the still part of the shadow map. A thing without a model keeps its picture.
+
+**Figures (`client/figure3d.ts`).** A figure is built of lofts: rings joined to a skin (`loft`), for the coat with its
+collar, belt and hem, the trousers, the boots, the arms and hands, the face, the hair, a beard on some of those who chose
+no look, and the hats. It is one skinned mesh on eleven bones; at the knees and elbows a vertex follows two of them, so a
+sleeve bends. Walking, a leg comes forward with its knee bent and the elbows and shoulders go with it (`animateFigure`).
+Close up come the whites of the eyes, brows, ears, buttons and buckle, and a weave on the cloth where a thread is wider
+than a pixel. The chosen look (`shared/appearance.ts`) decides the same things as before.
+On the phone of the table below, with twelve other figures in the room (`view3d.ts --figures 12`, half of them walking;
+medians of three runs): 29.5 frames a second with the old figures and 29.4 with these at zoom 1.4, 26.5 and 26.4 at zoom 3.
+A figure has about 1200 triangles in the room's view (1460 before) and 3800 close up (4560).
 
 ### The cost of a frame
 

@@ -71,7 +71,7 @@ type Rower = { group: import("three").Object3D; body: import("three").Object3D; 
  *  its shadow and ring stay ashore. */
 export function seatRower(f: Rower): void {
 	for (const c of f.group.children) if (c !== f.body && c !== f.mesh) c.visible = false;
-	f.group.position.set(0.12, -0.26, 0); f.group.rotation.y = -Math.PI / 2;
+	f.group.position.set(0.12, -0.31, 0); f.group.rotation.y = -Math.PI / 2;
 	f.legL.rotation.x = f.legR.rotation.x = -Math.PI / 2;
 }
 

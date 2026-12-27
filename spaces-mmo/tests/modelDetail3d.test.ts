@@ -116,15 +116,19 @@ test("a figure is one skinned mesh that moves its limbs and shows its fine face 
 		const { makeFigure, animateFigure } = await import("../client/figure3d.ts");
 		const figure = makeFigure(t, { id: "catalogue", skin: 0, own: true, ai: false }), scene = new t.Scene(), camera = new t.PerspectiveCamera(); scene.add(figure.group); camera.position.set(0, 1, 5);
 		let meshes = 0; figure.group.traverse(o => { if ((o as t.Mesh).isMesh && (o as t.Mesh).material === figure.mesh.material) meshes++; });
-		assert.equal(meshes, 1, "the whole figure in one mesh"); assert.equal(figure.mesh.skeleton.bones.length, 7);
+		assert.equal(meshes, 1, "the whole figure in one mesh"); assert.equal(figure.mesh.skeleton.bones.length, 11);
 		const vertices = () => figure.mesh.geometry.getAttribute("position").count;
 		updateModelDetails(t, scene, camera, 3); const near = vertices();
 		updateModelDetails(t, scene, camera, 1); const room = vertices();
 		assert.ok(near > room, `close up the fine parts are in it: ${near} vs ${room}`);
-		// every vertex follows one bone, and a step swings the legs
+		assert.ok(room / 3 <= 2100, `${room / 3} triangles in the room's view`);
+		// every vertex follows one bone, at a knee or an elbow two of them, whole together; a step swings the legs
 		const weights = figure.mesh.geometry.getAttribute("skinWeight");
-		for (let i = 0; i < weights.count; i += 97) assert.equal(weights.getX(i), 1);
+		let bent = 0;
+		for (let i = 0; i < weights.count; i++) { assert.ok(Math.abs(weights.getX(i) + weights.getY(i) - 1) < 1e-6); if (weights.getY(i) > 0 && weights.getX(i) > 0) bent++; }
+		assert.ok(bent > 0, "the joints are soft");
 		animateFigure(figure, 0.1, 0, 0.016, 1); assert.notEqual(figure.legL.rotation.x, 0);
+		for (let i = 0; i < 200; i++) { animateFigure(figure, 0.05, 0, 0.016, i * 0.016); for (const knee of [figure.shinL, figure.shinR]) assert.ok(knee.rotation.x >= 0 && knee.rotation.x < 1.3, "a knee bends one way"); for (const elbow of [figure.foreL, figure.foreR]) assert.ok(elbow.rotation.x <= 0 && elbow.rotation.x > -1.3, "an elbow the other"); }
 		// at rest the skinned figure stands where its parts stood: the bones' rest is the binding
 		figure.group.updateMatrixWorld(true); figure.mesh.skeleton.update();
 		const v = new t.Vector3(); figure.mesh.getVertexPosition(0, v); assert.ok(Number.isFinite(v.y));

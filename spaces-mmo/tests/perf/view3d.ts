@@ -6,6 +6,7 @@
 //   node --no-warnings --experimental-strip-types tests/perf/view3d.ts --pages <export>[,<export>…] [--out <dir>]
 //     --zoom 1.4,3.4    the zooms looked at (default 1.4)       --hour 14    the world's hour
 //     --fps [n]         n measurements of 34 s per zoom, the exports taking turns (default 1)
+//     --figures 12      so many other players in the room in chosen looks, every second one walking to and fro
 //     --ratio 1         the picture's pixels per CSS pixel (?ratio=, holds the automatic resolution off)
 //     --phone <serial>  Chrome on this adb device (ADB names adb); the page reaches this machine by `adb reverse`, so no
 //                       port is opened to the network; only the tab opened here is touched, and closed at the end
@@ -22,7 +23,8 @@ import { loadWorld } from "../../server/engine/world.ts";
 import type { BedFields, FieldFields, WorldClockFields } from "../../server/model.ts";
 import { gridScale } from "../../shared/rules.ts";
 import { WORLD_HOUR_MS } from "../../shared/worldtime.ts";
-import { eventually, placeFootprint, startServer, startStack } from "../stack.ts";
+import { appearanceLine } from "../../shared/appearance.ts";
+import { eventually, placeFootprint, Player, startServer, startStack } from "../stack.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, or = "") => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : "1"; };
@@ -79,6 +81,15 @@ try {
 		await s.takeIfExists({ id: e.id }, 0); await s.write({ type: e.type, types: e.types, fields: { ...e.fields, itemId: `bench-item-${i}` } } as never, null, FOREVER);
 	}
 	for (const [i, dir] of pages.entries()) servers.push({ name: basename(dir), ...(await startServer({ stack, pages: dir, port: Number(opt("port", "3970")) + i, accountOptions: {} })) });
+
+	for (let i = 0; i < Number(opt("figures", "0")); i++) {
+		const p = new Player(servers[0]!.url), x = 4 + (i % 6) * 2, y = i < 6 ? 8 : 13, go = (dx: number) => p.send(`move ${(x + dx) * g} ${y * g}`);
+		await p.post("/api/register", { name: `Statist${i}`, password: "geheim-123" }); await p.play();
+		p.send(`avatar ${appearanceLine({ body: i % 4, coat: i % 8, hair: (i * 3) % 8, skin: i % 5, hat: (i >> 1) % 4, glasses: i % 5 === 1, gloves: i % 3 === 0 })}`);
+		go(0);
+		let there = false; const walk = i % 2 ? setInterval(() => go((there = !there) ? 3 : 0), 1500) : null;
+		closers.push(async () => { if (walk) clearInterval(walk); await p.leave(); });
+	}
 
 	// ---- the browser ----
 	let base: string, chrome: ChildProcess | null = null;

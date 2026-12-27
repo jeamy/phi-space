@@ -175,7 +175,7 @@ type Sailor = { group: import("three").Object3D; body: import("three").Object3D;
 /** Seats a figure (figure3d.ts) aft in the cockpit facing forward, one hand on the tiller; its shadow and ring stay ashore. */
 export function seatSailor(f: Sailor): void {
 	for (const c of f.group.children) if (c !== f.body && c !== f.mesh) c.visible = false;
-	f.group.position.set(-0.78, -0.02, 0.2); f.group.rotation.y = Math.PI / 2;
+	f.group.position.set(-0.78, -0.07, 0.2); f.group.rotation.y = Math.PI / 2;
 	f.legL.rotation.x = f.legR.rotation.x = -Math.PI / 2;
 	f.armL.rotation.x = -0.9; f.armR.rotation.x = -0.35;
 }

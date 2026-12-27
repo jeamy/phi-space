@@ -51,6 +51,9 @@ export function withAo(shader: Shader): void {
 }
 
 let installed = false;
+/** Whether a room view set the occlusion up: a material also shown outside one (the figure in the avatar panel) leaves it
+ *  out until then, for its uniforms have no values yet. */
+export const aoInstalled = (): boolean => installed;
 /** Every MeshStandardMaterial without an onBeforeCompile of its own takes the occlusion; one with `userData.noAo` (under
  *  the ground: the block's sides, the seabed, the fish) does not. */
 export function installAo(t: T): void {
