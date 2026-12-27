@@ -393,3 +393,20 @@ test("the ground's picture: grass runs out into the sand beside it along a ragge
 	}
 	assert.equal(groundField([], () => false, 1).w, 1);
 });
+
+test("tufts of grass stand on free grass only, off the rounded edges, the same every time; their wind has a force for every name of the world's", async () => {
+	const { grassTufts, windForce } = await import("../client/grass3d.ts"), { readFileSync } = await import("node:fs");
+	const ground = ["........", "........", ",,,,,,,,", ",,,,,,,,", ",,,,,,,,", ",,,,,,,,"], height = (k: string) => (k === "," ? 0.5 : 0.2);
+	for (const e of [1, 0.5]) {
+		const spots = grassTufts("r", ground, height, (x, y) => x === 3 && y === 4, e);
+		assert.ok(spots.length > 20 * e * e && spots.length <= 32 * 11 * e * e, `${spots.length} tufts`);
+		for (const s of spots) {
+			const x = s.x / e + 4, y = s.z / e + 3;
+			assert.ok(x >= 0 && x <= 8 && y >= 2 + Math.min(0.5, 0.36 / e) - 1e-9 && y <= 6, `a tuft at ${x},${y}`);
+			assert.ok(!(x > 3 && x < 4 && y > 4 && y < 5), "on a covered cell");
+		}
+		assert.deepEqual(grassTufts("r", ground, height, (x, y) => x === 3 && y === 4, e), spots);
+	}
+	const { wind } = JSON.parse(readFileSync(new URL("../worlds/leuchtfeuer/world.json", import.meta.url), "utf8")) as { wind: { names: string[] } };
+	const forces = wind.names.map(windForce); assert.deepEqual([...forces].sort((a, b) => a - b), forces); assert.equal(new Set(forces).size, forces.length);
+});

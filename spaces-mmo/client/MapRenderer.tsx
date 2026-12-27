@@ -36,6 +36,8 @@ export type MapRendererProps = {
 	rowing?: { at: number; from: string; out: boolean; /** a rowing boat (the default) or a sailing boat (sailing3d.ts) */ boat?: "row" | "sail"; /** a sail's mode (sailing3d.ts): at leisure with its looks at the islands */ mode?: "freizeit" | "arbeit" };
 	/** The world's clock as last received (App), for the 3D view's day and night; absent: always day. */
 	worldTime?: { v: WorldTimeView; at: number } | null;
+	/** The wind over the island by its name (the server's `wind` frame): the 3D view's grass moves by it. */
+	wind?: string;
 };
 
 /** The shared renderer boundary: both views consume the same server-authoritative room and emit the same cell input. */

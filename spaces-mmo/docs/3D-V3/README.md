@@ -23,7 +23,7 @@ everything here is the client's view of the same room data: the grid, walkabilit
 | 1 Light and picture | sky and sun from the world's clock, the sky's light as an environment map, a filmic tone curve, shadows that turn with the sun, ambient occlusion, bloom, the close-up blur as a pass | done, except rain and wet surfaces |
 | 2 Asset pipeline | glTF models with Meshopt, KTX2 textures, a catalogue from today's builder keys to model files with three levels of detail, the procedural builder as the fallback | open |
 | 3 Terrain and water | a smoothed height field instead of hard terraces, PBR ground materials blended at the seams, rock on the block's sides; the water's surface | water, ground materials and the block's sides done; the height field open |
-| 4 Vegetation | tree and bush models with leaves, wind, translucent leaves, instanced grass, crops per stage | leaves done (as geometry, below); wind, translucency, grass and crops open |
+| 4 Vegetation | tree and bush models with leaves, wind, translucent leaves, instanced grass, crops per stage | leaves done (as geometry, below), tufts of grass in the wind close up; the wind in the trees, translucency and crops open |
 | 5 Buildings and things | models in the order hut, site, ruin, later epochs, scenery; a small shared set of materials; lit interiors | a first step for every model: rounded shading and a surface grain (below) |
 | 6 Figures and animals | rigged figures with skeletal animation, the chosen look (`shared/appearance.ts`) as parts and colour masks | the figures done, in code rather than as model files (below); the animals open |
 | 7 Zoom ladder and distance | neighbours as simplified models on the island level, soft changes of level, loading in the background | open |
@@ -115,6 +115,12 @@ gunwale, a stern board and a keel; a barrel bulges, with iron hoops that follow 
 is slats on four posts; a sack sags; the market stall has an awning of striped cloth that sags between its posts, with a
 scalloped edge, a counter of boards and trays of fruit. Barrels, crates and sacks are the same at the houses that have some.
 
+**Grass (`client/grass3d.ts`).** From zoom 2.2 on tufts of grass grow in on free grass, in clumps (`grassTufts`, the same for
+everyone): five single triangles a tuft, lit from above like the ground, in instanced patches of 8 by 8 units, so only those
+in sight are drawn. Farther away they are hidden and cost nothing. The blades bend in the vertex shader in gusts that run
+over the ground, as hard as the wind the world names (`windForce`: Flaute to Sturm; the page passes it to `MapRenderer`).
+They cast no shadow and stay out of the occlusion's heights.
+
 **Figures (`client/figure3d.ts`).** A figure is built of lofts: rings joined to a skin (`client/loft3d.ts`), for the coat with its
 collar, belt and hem, the trousers, the boots, the arms and hands, the face, the hair, a beard on some of those who chose
 no look, and the hats. It is one skinned mesh on eleven bones; at the knees and elbows a vertex follows two of them, so a
@@ -170,6 +176,11 @@ grain (its greens vary leaf by leaf).
 
 The ground's picture and the new boat, barrels, crates and stall, on the same phone and scene (27 December 2026; medians of
 three runs): 36.9 frames a second before and 38.5 after at zoom 1.4, 32.4 and 32.9 at zoom 3.
+
+The tufts of grass, on the same phone in Klippenpfad, which is half grass, at zoom 3 (`view3d.ts --go Klippenpfad`): 35.8
+frames a second without them and 34.9 with them (medians of four runs). The state before the dug earth drew 33.8 and 34.0
+there, against 34.8 and 34.7 with everything since (two runs each). The first version, with ten tufts of seven blades a
+unit instead of six of five, cost 1.5 frames a second.
 
 ### After the code analysis of 19 November 2026
 

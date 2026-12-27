@@ -30,6 +30,7 @@ import { atModelLevel, updateModelDetails, type ModelLevel } from "./modelDetail
 import { stableHash, tile3d } from "./terrain3d.ts";
 import { ITEM_SIZE, itemGeometry } from "./items3d.ts";
 import { soilGeometry, soilMaterial, SOIL_TOP } from "./soil3d.ts";
+import { grass, grassTick, grassTufts, windForce } from "./grass3d.ts";
 import { terraceMeshes, type TerraceLook } from "./terraces3d.ts";
 import { cameraElevation, clampTilt, clampZoom, daylightAt, shadowLightAt, wheelView, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./camera3d.ts";
 import { calendar, shownWorldMs, WORLD_HOUR_MS } from "../shared/worldtime.ts";
@@ -73,6 +74,8 @@ type Scene3D = {
 	/** the room's occlusion (ao3d.ts): the baker, what stays out of its heights, whether a bake is due and the last one's time */
 	ao: ReturnType<typeof createAoBaker>;
 	aoHide: (out: boolean) => void;
+	/** the tufts of grass (grass3d.ts), a child of the plants; in the room's view hidden */
+	grass?: O3 | null;
 	aoDue: boolean;
 	aoAt: number;
 	/** the shadow map in a still part, kept, and the figures drawn on top (shadow3d.ts) */
@@ -210,7 +213,7 @@ export function MapView3D(props: MapRendererProps) {
 
 				const s: Scene3D = { t, renderer, post, measurement: null, parts: null, detailAt: -Infinity, ao: createAoBaker(t, renderer), aoHide: () => {}, aoDue: false, aoAt: -Infinity, shadows: splitShadows(t, renderer, sun), shadowAt: -Infinity, sharp: sharpness(), scene, camera, fog, sun, hemi, air, light: 1, lightFor: "", lightAt: 0, fish: [], school: null, host: host.current, canvas: renderer.domElement, room: props.room, world: props.world, ground: null, island: null, islandFor: "", islandMid: { x: 0, z: 0, reach: 0 }, named: true, bubbles: new Map(), plants: null, plantLooks: new Map(), plantsFor: "-", objsFor: null, chars: new Map(), objs: new Map(), angle: stored("mmo.3d.angle", START_VIEW.angle), zoom: clampZoom(stored("mmo.3d.zoom", START_VIEW.zoom)), tilt: clampTilt(stored("mmo.3d.tilt", START_VIEW.tilt)), raised: new Map(), panX: 0, panZ: 0, dist: 30, level: 0, size: { w: 0, h: 0 }, frame: 0, resize: null as unknown as ResizeObserver, spares: spareLights(t, scene) };
 				// figures and the island's other rooms stay out of the room's heights
-				s.aoHide = aoHider(scene, () => [s.island, s.goalMark ?? null, ...[...s.chars.values()].map((e) => e.obj)]);
+				s.aoHide = aoHider(scene, () => [s.island, s.goalMark ?? null, s.grass ?? null, ...[...s.chars.values()].map((e) => e.obj)]);
 				s.resize = new ResizeObserver(() => resize(s));
 				s.resize.observe(host.current);
 				pointer(s, latest, view);
@@ -232,6 +235,7 @@ export function MapView3D(props: MapRendererProps) {
 					const began = s.measurement || s.parts ? performance.now() : 0;
 					const rowing = rowTick(s, now, latest.current), moved = step(s, dt, now / 1000, latest.current.me) || rowing;
 					bubbleTick(s);
+					if (s.grass) grassTick(s.grass, s.zoom, now / 1000, dt, windForce(latest.current.wind));
 					if (s.named) liftNames(s, latest.current.me);
 					// on the island level the fish are too small to see: neither moved nor drawn
 					if (s.school) { s.school.group.visible = s.zoom > 0.3; if (s.school.group.visible) { swimFish(s.fish, now / 1000); s.school.draw(); } }
@@ -299,7 +303,7 @@ export function MapView3D(props: MapRendererProps) {
 		for (const m of [s.chars, s.objs]) for (const id of [...m.keys()]) remove(s, m, id);
 		// the old ground and its plants go at once: until the new ground stands, sync puts nothing on the old one
 		if (s.ground) { s.scene.remove(s.ground); dispose(s.ground); s.ground = null; s.school = null; s.fish = []; }
-		if (s.plants) { s.scene.remove(s.plants); dispose(s.plants); s.plants = null; }
+		if (s.plants) { s.scene.remove(s.plants); dispose(s.plants); s.plants = null; s.grass = null; }
 		s.plantsFor = "-"; s.objsFor = null; s.ao.clear(); s.aoAt = -Infinity;
 		void (async () => {
 			let looks = new Map<string, TileLook>(), plants = new Map<string, import("three").Texture>();
@@ -795,6 +799,11 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 	if (key !== s.plantsFor) {
 		if (s.plants) { s.scene.remove(s.plants); dispose(s.plants); }
 		s.plants = buildPlants(s, covered, free); shade(s.plants, false); s.scene.add(s.plants); s.plantsFor = key;
+		// no tuft where something stands or a plant with a crown grows; added after `shade`: grass casts no shadow
+		const { room, world } = s, height = (k: string) => tile3d(k, !!world.tiles[k]?.walk).height;
+		const upright = (x: number, y: number) => { const m = world.decor?.[room.decor?.[y]?.[x] ?? " "]?.model; return !!m && (UPRIGHT.has(m) || TREE_SORT_MODELS.has(m)); };
+		s.grass = grass(s.t, grassTufts(room.roomId, room.ground, height, (x, y) => covered.has(`${x},${y}`) || upright(x, y)), height(","));
+		s.grass.visible = false; s.plants.add(s.grass);
 	}
 }
 

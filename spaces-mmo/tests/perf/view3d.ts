@@ -7,6 +7,9 @@
 //     --zoom 1.4,3.4    the zooms looked at (default 1.4)       --hour 14    the world's hour
 //     --fps [n]         n measurements of 34 s per zoom, the exports taking turns (default 1)
 //     --figures 12      so many other players in the room in chosen looks, every second one walking to and fro
+//     --go Dünen        the figures leave Graue Bucht by this exit first and the room beyond is looked at (its things are the
+//                       world's own)
+//     --angle 90        where the camera stands round the room (90: south, the start view)
 //     --ratio 1         the picture's pixels per CSS pixel (?ratio=, holds the automatic resolution off)
 //     --phone <serial>  Chrome on this adb device (ADB names adb); the page reaches this machine by `adb reverse`, so no
 //                       port is opened to the network; only the tab opened here is touched, and closed at the end
@@ -127,7 +130,7 @@ try {
 		// signed in once per address; a phone's Chrome keeps an earlier world's cookie, which this world does not know
 		await run(`(async () => { const p = (u, b) => fetch(u, { method: "POST", headers: { "content-type": "application/json", "x-mmo": "1" }, body: JSON.stringify(b) }).then((r) => r.status);
 			const b = { name: ${JSON.stringify(name)}, password: "geheim-123" }; const r = await p("/api/login", b); if (r !== 200) await p("/api/register", b);
-			for (const [k, x] of Object.entries({ "mmo.renderer": "3d", "mmo.textOnly": "0", "mmo.3d.zoom": "${zoom}", "mmo.3d.angle": String(Math.PI / 2), "mmo.3d.tilt": "15" })) localStorage.setItem(k, x); })()`);
+			for (const [k, x] of Object.entries({ "mmo.renderer": "3d", "mmo.textOnly": "0", "mmo.3d.zoom": "${zoom}", "mmo.3d.angle": String(${Number(opt("angle", "90"))} * Math.PI / 180), "mmo.3d.tilt": "15" })) localStorage.setItem(k, x); })()`);
 		await go(phone ? 12000 : 15000);
 		if (phone) await run(`navigator.wakeLock?.request("screen").then((l) => { window.__lock = l; }, () => {})`);
 	};
@@ -138,7 +141,15 @@ try {
 		return "?";
 	};
 	// every account signs in once first: each run then shows the same figures
-	for (const v of servers) await open(v, zooms[0]!);
+	for (const v of servers) {
+		await open(v, zooms[0]!);
+		if (!opt("go")) continue;
+		// the figure's own page is away for the walk: one session of an account at a time says less
+		await send("Page.navigate", { url: "about:blank" });
+		const p = new Player(v.url); await p.post("/api/login", { name: `Mess${v.port}`, password: "geheim-123" }); await p.play();
+		await eventually(async () => { p.send(`go ${opt("go")}`); await sleep(1500); return (await s.readAll({ type: "Character", fields: { name: `Mess${v.port}` } }))[0]?.fields.room !== ROOM; }, 20_000, `through the exit ${opt("go")}`);
+		await p.leave();
+	}
 	for (const zoom of zooms) for (const v of servers) {
 		await open(v, zoom);
 		const { data } = await send("Page.captureScreenshot", { format: "png" });
