@@ -5,6 +5,7 @@
 // call, where the picture and its shadow were two. Larger than life, as the pictures
 // were, so a thing on the ground is still found. Visual only.
 import { cached, fixed, leaf, limb, merge, rand, stem, type Geo, type Part, type T, type V3 } from "./props3d.ts";
+import { sheet } from "./loft3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 
 /** How much larger than built the things are drawn, so they are found from the room's view. */
@@ -14,17 +15,6 @@ const TURN = Math.PI * 2, LOG = 0x7a5638, CUT = 0xc9a273, ROPE = 0x8f8a4c;
 const by = (far: number, room: number, near: number) => (modelLevel() === "far" ? far : modelLevel() === "near" ? near : room);
 const ball = (t: T, r: number, detail = by(0, 1, 2)) => fixed(t, new t.IcosahedronGeometry(r, detail));
 
-/** A surface from a grid of points, `at(u, v)` for u and v from 0 to 1; seen from both sides with `both`. */
-function sheet(t: T, nu: number, nv: number, at: (u: number, v: number) => V3, both = false): Geo {
-	const pos: number[] = [];
-	for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-		const a = at(i / nu, j / nv), b = at((i + 1) / nu, j / nv), c = at(i / nu, (j + 1) / nv), e = at((i + 1) / nu, (j + 1) / nv);
-		pos.push(...a, ...c, ...b, ...b, ...c, ...e);
-		if (both) pos.push(...a, ...b, ...c, ...b, ...e, ...c);
-	}
-	const g = new t.BufferGeometry(); g.setAttribute("position", new t.Float32BufferAttribute(pos, 3));
-	return g;
-}
 /** A stone or a lump: a ball pushed in and out by its direction and flattened. */
 function lump(t: T, r: number, seed: number, flat: number): Geo {
 	const g = ball(t, r, by(0, 1, 2)), a = g.getAttribute("position");

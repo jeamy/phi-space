@@ -3,7 +3,8 @@
 // stump, a charcoal kiln). Same style as there: primitives merged into one coloured geometry per kind, shared. A thing
 // without a model here keeps the one it had (a hut, the scaffold), so a new plan or scenery piece is drawn from the start.
 // Everything here is visual only (docs/architektur.en.md, "3D-Ansicht").
-import { BARK, cached, GLOW, hut, LAMP, merge, rand, STONE, STONE_DARK, THATCH, WOOD, WOOD_DARK, type Geo, type Part, type T, type V3 } from "./props3d.ts";
+import { BARK, cached, fixed, GLOW, hut, LAMP, merge, rand, STONE, STONE_DARK, THATCH, WOOD, WOOD_DARK, type Geo, type Part, type T, type V3 } from "./props3d.ts";
+import { loftGeometry, sheet, type Ring } from "./loft3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 
 const SLATE = 0x5a5f70, BRICK = 0xa5503a, COPPER = 0xb87333, PLASTER = 0xd9cfb5, IRON = 0x3a3d44, SACK = 0xd8c9a0;
@@ -54,19 +55,39 @@ const chimney = (t: T, parts: Part[], x: number, y: number, z: number, h: number
 	parts.push(b(t, 0.16, h, 0.16, c, x, y + h / 2, z), b(t, 0.21, 0.04, 0.21, STONE, x, y + h + 0.02, z));
 	if (modelLevel() === "near") for (let row = 1; row * 0.12 < h; row++) parts.push(b(t, 0.163, 0.009, 0.163, STONE, x, y + row * 0.12, z));
 };
-/** An upright barrel: staves bulging in the middle, two hoops, a lid. */
-const barrelAt = (t: T, parts: Part[], x: number, y: number, z: number): void => {
-	parts.push(cy(t, 0.17, 0.2, 0.2, WOOD, x, y, z, 8), cy(t, 0.2, 0.17, 0.2, WOOD, x, y + 0.2, z, 8), cy(t, 0.185, 0.185, 0.03, WOOD_DARK, x, y + 0.06, z, 8), cy(t, 0.185, 0.185, 0.03, WOOD_DARK, x, y + 0.31, z, 8), cy(t, 0.165, 0.165, 0.015, 0xa88a5c, x, y + 0.4, z, 8));
-	if (modelLevel() === "near") {
-		for (let i = 0; i < 12; i++) { const angle = i * Math.PI / 6; parts.push(b(t, 0.006, 0.3, 0.006, WOOD_DARK, x + Math.sin(angle) * 0.197, y + 0.2, z + Math.cos(angle) * 0.197, [0, angle, 0])); }
-		for (const up of [0.075, 0.325]) parts.push({ g: new t.TorusGeometry(0.192, 0.01, 6, 24), c: IRON, p: [x, y + up, z], r: [Math.PI / 2, 0, 0] });
-	}
+/** A round body over rings (loft3d.ts), standing at `x, y, z`. */
+const lo = (t: T, round: number, rings: Ring[], c: number, x = 0, y = 0, z = 0, r?: V3, m?: Part["m"]): Part => ({ g: loftGeometry(t, round, rings), c, p: [x, y, z], ...(r ? { r } : {}), ...(m ? { m } : {}) });
+/** A board or a slat: a box that keeps its twelve faces at every level of detail. */
+const slat = (t: T, w: number, h: number, d: number, c: number, x: number, y: number, z: number, r?: V3): Part => ({ g: fixed(t, new t.BoxGeometry(w, h, d)), c, p: [x, y, z], ...(r ? { r } : {}) });
+/** A barrel's half width at height `y` of its 0.42: it bulges in the middle. */
+const barrelWide = (y: number) => 0.158 + 0.042 * Math.sin(Math.PI * Math.max(0, Math.min(1, y / 0.42)));
+/** A barrel: bulging staves, iron hoops that follow them, a lid set in below the rim. Upright at `x, y, z`, or turned by `r`
+ *  round its middle. */
+const barrelAt = (t: T, parts: Part[], x: number, y: number, z: number, r?: V3): void => {
+	const mid = 0.21, put = (rings: Ring[], c: number, m?: Part["m"]) => parts.push(lo(t, 9, rings.map(([h, ...rest]) => [h - mid, ...rest] as Ring), c, x, y + mid, z, r, m));
+	put([0.42, 0.33, 0.21, 0.09, 0].map((h) => [h, barrelWide(h), barrelWide(h)]), WOOD);
+	for (const [h, tall] of modelLevel() === "far" ? [[0.21, 0.1]] as const : [[0.385, 0.03], [0.29, 0.024], [0.13, 0.024], [0.035, 0.03]] as const) put([[h + tall / 2, barrelWide(h + tall / 2) + 0.005, barrelWide(h + tall / 2) + 0.005], [h - tall / 2, barrelWide(h - tall / 2) + 0.005, barrelWide(h - tall / 2) + 0.005]], IRON);
+	put([[0.424, 0.139, 0.139], [0.41, 0.139, 0.139]], 0x3a2a1a); // the shade inside the rim
+	put([[0.427, 0.122, 0.122], [0.41, 0.122, 0.122]], 0xa88a5c, "wood");
+	if (modelLevel() === "near") put([[0.445, 0.018, 0.018], [0.42, 0.022, 0.022]], WOOD_DARK); // the bung
 };
+/** A crate of slats on four posts, dark between them, a lid of boards. */
 const crateAt = (t: T, parts: Part[], x: number, y: number, z: number, s: number, turn = 0): void => {
-	parts.push({ g: new t.BoxGeometry(s, s, s), c: WOOD, p: [x, y + s / 2, z], r: [0, turn, 0] }, { g: new t.BoxGeometry(s * 1.04, s * 0.14, s * 1.04), c: 0xa88a5c, p: [x, y + s * 0.93, z], r: [0, turn, 0] }, { g: new t.BoxGeometry(s * 1.04, s * 0.14, s * 1.04), c: WOOD_DARK, p: [x, y + s * 0.07, z], r: [0, turn, 0] });
-	if (modelLevel() === "near") for (const diagonal of [-1, 1]) parts.push(b(t, s * 1.2, s * 0.06, s * 0.035, WOOD_DARK, x + Math.sin(turn) * s * 0.53, y + s / 2, z + Math.cos(turn) * s * 0.53, [0, turn, diagonal * Math.PI / 4]));
+	const cos = Math.cos(turn), sin = Math.sin(turn);
+	const put = (w: number, h: number, d: number, c: number, px: number, py: number, pz: number) => parts.push(slat(t, w * s, h * s, d * s, c, x + (px * cos + pz * sin) * s, y + py * s, z + (pz * cos - px * sin) * s, [0, turn, 0]));
+	put(0.9, 0.9, 0.9, 0x2e2116, 0, 0.47, 0);
+	const rows = modelLevel() === "far" ? 1 : 3, light = 0xa88a5c;
+	for (let i = 0; i < rows; i++) {
+		const h = rows === 1 ? 0.8 : 0.26, up = (i + 0.5) * (0.96 / rows) + 0.02, c = i % 2 ? WOOD : light;
+		for (const side of [-1, 1]) { put(0.98, h, 0.05, c, 0, up, side * 0.47); put(0.05, h, 0.98, c, side * 0.47, up, 0); put(0.98, 0.05, h, i % 2 ? light : WOOD, 0, side > 0 ? 0.97 : 0.02, (i - (rows - 1) / 2) * 0.32); }
+	}
+	for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(0.1, 1, 0.1, WOOD_DARK, sx * 0.47, 0.5, sz * 0.47);
+	if (modelLevel() === "near") for (const sx of [-1, 1]) for (const up of [0.18, 0.5, 0.82]) for (const sz of [-1, 1]) put(0.022, 0.022, 0.012, IRON, sx * 0.47, up, sz * 0.525);
 };
-const sackAt = (t: T, parts: Part[], x: number, y: number, z: number): void => { parts.push(ball(t, 0.1, SACK, x, y + 0.11, z, [1, 1.2, 0.9])); };
+/** A filled sack: sagging on the ground, tied at its neck. */
+const sackAt = (t: T, parts: Part[], x: number, y: number, z: number): void => {
+	parts.push(lo(t, 8, [[0.285, 0.045, 0.03], [0.255, 0.05, 0.035], [0.235, 0.026, 0.024], [0.2, 0.068, 0.06], [0.12, 0.103, 0.09], [0.04, 0.108, 0.097], [0, 0.085, 0.076]], SACK, x, y, z, [0, x * 7, 0]), lo(t, 6, [[0.243, 0.032, 0.03], [0.228, 0.032, 0.03]], 0x7a5c3a, x, y, z));
+};
 /** The bare hull of a ship on a keel along x: stem and stern posts, ribs leaning out, a few planks at the stern. */
 function hullFrame(t: T, parts: Part[], len: number, wide: number, y: number, high: number): void {
 	parts.push(b(t, len, 0.08, 0.09, WOOD_DARK, 0, y + 0.05, 0), b(t, 0.08, high * 0.95, 0.08, WOOD_DARK, len / 2, y + high * 0.5, 0, [0, 0, -0.35]), b(t, 0.08, high * 0.8, 0.08, WOOD_DARK, -len / 2, y + high * 0.42, 0, [0, 0, 0.18]));
@@ -565,22 +586,44 @@ function shipHull(L: number, beam: number, deckY: number) {
 
 // ---- what lies about ----
 
-/** An old boat turned over on the beach: a faded hull, the keel board along it, two oars and a coil of rope beside it. */
+/** An old boat turned over on the beach: strakes of faded paint over each other, a white band along the gunwale, the keel,
+ *  a mended place, two oars and a coil of rope beside it. The bow points to +x. */
 function boat(t: T, w: number, d: number): Geo {
 	return cached(`boot:${w}x${d}`, () => {
-		const len = w * 0.86, wide = Math.max(0.5, d * 0.62), parts: Part[] = [dome(t, len / 2, 0.38, wide / 2, 0x5b7b8f, 0, 0, 0, 10)];
-		parts.push(b(t, len * 0.9, 0.05, 0.07, WOOD_DARK, 0, 0.37, 0), b(t, len * 0.2, 0.05, 0.05, WOOD, len * 0.22, 0.34, wide * 0.12), b(t, 0.1, 0.12, 0.1, 0xd8d2c0, len / 2 - 0.02, 0.1, 0, [0, 0, 0.5]));
-		for (const s of [-1, 1]) parts.push({ g: new t.CylinderGeometry(0.018, 0.018, len * 0.8, 5), c: WOOD, p: [-len * 0.05, 0.03, s * (wide / 2 + 0.1)], r: [0, 0, Math.PI / 2] }, b(t, 0.2, 0.012, 0.07, WOOD, len * 0.35, 0.03, s * (wide / 2 + 0.1)));
-		parts.push({ g: new t.TorusGeometry(0.07, 0.025, 5, 9), c: 0xcdb98d, p: [-len * 0.38, 0.03, wide / 2 + 0.3], r: [Math.PI / 2, 0, 0] });
+		const len = w * 0.86, wide = Math.max(0.5, d * 0.62), parts: Part[] = [], level = modelLevel(), nu = level === "far" ? 5 : level === "near" ? 16 : 10, strakes = level === "far" ? 2 : 5;
+		// the outline from the stern (u 0, cut off) to the bow (u 1, a point), and how high the turned hull stands there
+		const half = (u: number) => (wide / 2) * (u < 0.45 ? 0.74 + 0.26 * Math.sin((u / 0.45) * Math.PI / 2) : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.45) / 0.55, 2.4))));
+		const high = (u: number) => 0.36 - 0.07 * Math.pow(Math.abs(u - 0.4) / 0.6, 2), foot = (u: number) => 0.012 + 0.05 * Math.pow(Math.max(0, u - 0.5) * 2, 2);
+		const skin = (u: number, v: number, out: number): V3 => { const a = v * Math.PI / 2, up = high(u); return [(u - 0.5) * len, foot(u) + (up - foot(u)) * Math.pow(Math.sin(a), 0.85) + out * Math.sin(a), half(u) * Math.pow(Math.cos(a), 0.7) + (u < 1 ? out * Math.cos(a) : 0)]; };
+		const paint = [0xd9d4c4, 0x54788c, 0x5f8396, 0x4d7185, 0x5b7f92];
+		// each strake laps over the one above it (the hull lies on its head): its upper edge lies in, its lower out
+		for (let k = 0; k < strakes; k++) for (const side of [-1, 1]) {
+			const g = sheet(t, nu, 1, (u, v) => { const q = side > 0 ? 1 - v : v, p = skin(u, (k + q) / strakes, 0.014 * q); return [p[0], p[1], p[2] * side]; });
+			parts.push({ g, c: paint[k % paint.length]!, m: "none" });
+		}
+		// the stern board
+		const rim: V3[] = Array.from({ length: 9 }, (_, i) => { const v = i / 8, side = v < 0.5 ? 1 : -1, p = skin(0, 1 - Math.abs(v - 0.5) * 2, 0); return [p[0], p[1], p[2] * side]; });
+		const fan: number[] = []; for (let i = 1; i + 1 < rim.length; i++) fan.push(...rim[0]!, ...rim[i]!, ...rim[i + 1]!);
+		const stern = new t.BufferGeometry(); stern.setAttribute("position", new t.Float32BufferAttribute(fan, 3)); parts.push({ g: stern, c: 0x3f5f70, m: "none" });
+		// the keel along the ridge, the stem down the bow
+		parts.push({ g: sheet(t, nu, 3, (u, v) => { const y = high(u * 0.985) + 0.012, z = 0.022; return [(u * 0.985 - 0.5) * len, v === 0 || v === 1 ? y - 0.03 : y + 0.028, v < 0.5 ? z : -z]; }), c: WOOD_DARK });
+		parts.push(slat(t, 0.045, high(1) + 0.01, 0.045, WOOD_DARK, len / 2 - 0.004, (high(1) + 0.03) / 2, 0));
+		if (level !== "far") parts.push(slat(t, 0.3, 0.012, 0.13, 0x9a7a52, -len * 0.12, 0.262, wide * 0.36, [0.92, 0, 0.03])); // the mended place
+		for (const s of [-1, 1]) {
+			const z = s * (wide / 2 + 0.12);
+			parts.push({ g: loftGeometry(t, 6, [[len * 0.4, 0.016, 0.016], [-len * 0.4, 0.019, 0.019]]), c: 0xa58a5e, p: [-len * 0.05, 0.028, z], r: [0, s * 0.03, -Math.PI / 2], m: "wood" });
+			parts.push({ g: loftGeometry(t, 6, [[0.15, 0.008, 0.045], [0.09, 0.011, 0.052], [-0.08, 0.013, 0.036], [-0.15, 0.017, 0.017]]), c: 0xa58a5e, p: [len * 0.35 + 0.1, 0.028, z - s * 0.013], r: [0, s * 0.03, -Math.PI / 2], m: "wood" });
+		}
+		for (const [r, y] of [[0.085, 0.022], [0.07, 0.05]] as const) parts.push({ g: fixed(t, new t.TorusGeometry(r, 0.021, level === "far" ? 3 : 5, level === "near" ? 18 : 10)), c: 0xb9a577, p: [-len * 0.38, y, wide / 2 + 0.27], r: [Math.PI / 2, 0, 0], m: "thatch" });
 		return merge(t, parts, "boot");
 	});
 }
-/** Barrels: two standing, one lying, with tar stains (a dark patch on the lid). */
+/** Barrels: two standing, one lying on its side, a tar stain on one lid. */
 function barrels(t: T, w: number, d: number): Geo {
 	return cached(`faesser:${w}x${d}`, () => {
 		const parts: Part[] = [];
-		barrelAt(t, parts, -w * 0.22, 0, -d * 0.12); barrelAt(t, parts, w * 0.1, 0, d * 0.1);
-		parts.push(cy(t, 0.12, 0.12, 0.012, 0x2a2018, -w * 0.22, 0.4, -d * 0.12, 7), { g: new t.CylinderGeometry(0.19, 0.19, 0.4, 8), c: WOOD, p: [w * 0.3, 0.19, -d * 0.2], r: [0, 0.3, Math.PI / 2] }, { g: new t.CylinderGeometry(0.2, 0.2, 0.03, 8), c: WOOD_DARK, p: [w * 0.3 - 0.07, 0.19, -d * 0.2 + 0.02], r: [0, 0.3, Math.PI / 2] }, { g: new t.CylinderGeometry(0.2, 0.2, 0.03, 8), c: WOOD_DARK, p: [w * 0.3 + 0.07, 0.19, -d * 0.2 - 0.02], r: [0, 0.3, Math.PI / 2] });
+		barrelAt(t, parts, -w * 0.22, 0, -d * 0.12); barrelAt(t, parts, w * 0.1, 0, d * 0.1); barrelAt(t, parts, w * 0.3, -0.01, -d * 0.2, [0, 0.3, Math.PI / 2]);
+		parts.push(lo(t, 7, [[0.431, 0.07, 0.05, 0.02], [0.42, 0.08, 0.06, 0.02]], 0x2a2018, -w * 0.22, 0, -d * 0.12));
 		return merge(t, parts, "faesser");
 	});
 }
@@ -710,16 +753,42 @@ function crates(t: T, w: number, d: number): Geo {
 		return merge(t, parts, "kisten");
 	});
 }
-/** A market stall: four posts, a striped awning, a counter with goods, sacks and a crate behind it. */
+/** A market stall: round posts, an awning of striped cloth that sags between them with a scalloped edge, a counter of boards
+ *  with fruit in trays, sacks and a crate behind it. */
 function stall(t: T, w: number, d: number): Geo {
 	return cached(`stand:${w}x${d}`, () => {
-		const ww = w * 0.84, dd = d * 0.7, parts: Part[] = [];
-		for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) parts.push(b(t, 0.06, 0.9, 0.06, WOOD_DARK, (sx * ww) / 2, 0.45, (sz * dd) / 2));
-		for (let i = 0; i < 6; i++) parts.push(b(t, ww / 6, 0.04, dd + 0.3, i % 2 ? 0xf2e8d0 : 0xc0392b, -ww / 2 + ww / 12 + (i * ww) / 6, 0.95, 0, [0.18, 0, 0]));
-		parts.push(b(t, ww * 0.94, 0.05, 0.3, WOOD, 0, 0.44, dd * 0.3), b(t, ww * 0.94, 0.4, 0.06, WOOD_DARK, 0, 0.22, dd * 0.42), b(t, ww * 0.9, 0.04, 0.2, 0xa88a5c, 0, 0.3, -dd * 0.3));
-		for (let i = 0; i < 4; i++) parts.push(ball(t, 0.06, [0xd9534f, 0xe8b040, 0x8aa84a, 0xd9534f][i]!, -ww * 0.3 + i * 0.14, 0.52, dd * 0.3));
-		parts.push(ball(t, 0.09, 0xe58b2a, ww * 0.25, 0.54, dd * 0.3), b(t, 0.2, 0.06, 0.12, 0xc89a5a, ww * 0.35, 0.49, dd * 0.3));
-		sackAt(t, parts, -ww * 0.3, 0, -dd * 0.3); sackAt(t, parts, -ww * 0.18, 0, -dd * 0.3); crateAt(t, parts, ww * 0.3, 0, -dd * 0.3, 0.26);
+		const ww = w * 0.84, dd = d * 0.7, parts: Part[] = [], level = modelLevel(), front = dd / 2 + 0.17, back = -dd / 2 - 0.12;
+		for (const sx of [-1, 1]) {
+			parts.push(lo(t, 6, [[0.83, 0.026, 0.026], [0, 0.034, 0.034]], WOOD_DARK, (sx * ww) / 2, 0, dd / 2), lo(t, 6, [[0.98, 0.026, 0.026], [0, 0.034, 0.034]], WOOD_DARK, (sx * ww) / 2, 0, -dd / 2));
+			parts.push(slat(t, 0.035, 0.035, dd, WOOD, (sx * ww) / 2, 0.875, 0, [Math.atan(0.15 / dd), 0, 0]));
+		}
+		parts.push(slat(t, ww + 0.1, 0.04, 0.04, WOOD, 0, 0.82, dd / 2), slat(t, ww + 0.1, 0.04, 0.04, WOOD, 0, 0.98, -dd / 2));
+		// the cloth: high at the back, low in front, sagging between the posts and over its length; the front edge hangs
+		const stripes = Math.max(4, Math.round(ww / 0.21)), over = ww + 0.16, steps = level === "far" ? 2 : level === "near" ? 8 : 4;
+		const cloth = (x: number, v: number): V3 => {
+			const across = 1 - Math.pow((2 * x) / over, 2);
+			return [x, 1.08 - 0.17 * v - 0.055 * Math.sin(Math.PI * v) * (0.4 + 0.6 * across) - 0.03 * across * v, back + (front - back) * v];
+		};
+		for (let i = 0; i < stripes; i++) {
+			const x0 = -over / 2 + (i * over) / stripes, wide = over / stripes, c = i % 2 ? 0xe8dfca : 0xb23a2e;
+			parts.push({ g: sheet(t, 1, steps, (u, v) => cloth(x0 + u * wide, v), true), c, m: "none" });
+			// the scallop: a flap that hangs lower in its middle
+			parts.push({ g: sheet(t, level === "far" ? 2 : level === "near" ? 6 : 4, 1, (u, v) => { const p = cloth(x0 + u * wide, 1); return [p[0], p[1] - v * (0.05 + 0.055 * Math.sin(Math.PI * u)), p[2] + 0.012 * v]; }, true), c, m: "none" });
+		}
+		// the counter: a top of three boards, upright boards in front
+		for (let i = 0; i < 3; i++) parts.push(slat(t, ww * 0.97, 0.03, 0.105, i % 2 ? WOOD : 0x9a7a50, 0, 0.45, dd * 0.3 + (i - 1) * 0.11));
+		const boards = level === "far" ? 1 : Math.max(5, Math.round(ww / 0.17));
+		for (let i = 0; i < boards; i++) parts.push(slat(t, (ww * 0.94) / boards - (boards > 1 ? 0.012 : 0), 0.4 - (i % 3) * 0.012, 0.03, [WOOD, WOOD_DARK, 0x7a5c3a][i % 3]!, -ww * 0.47 + ((i + 0.5) * ww * 0.94) / boards, 0.215, dd * 0.42));
+		parts.push(slat(t, ww * 0.94, 0.045, 0.02, WOOD_DARK, 0, 0.36, dd * 0.42 + 0.022), slat(t, ww * 0.9, 0.03, 0.2, 0xa88a5c, 0, 0.3, -dd * 0.3));
+		// trays of fruit, tilted to the front
+		const goods = [0xc8362a, 0xe8a030, 0x7fa03e, 0xd87a2a], per = level === "near" ? 4 : 3, trays = Math.max(2, Math.min(4, Math.round(ww / 0.42)));
+		for (let i = 0; i < trays; i++) {
+			const x = -ww * 0.42 + ((i + 0.5) * ww * 0.84) / trays, z = dd * 0.3;
+			parts.push(slat(t, 0.27, 0.02, 0.2, 0x6b4a2e, x, 0.48, z, [0.14, 0, 0]));
+			if (level !== "far") for (const s of [-1, 1]) parts.push(slat(t, 0.27, 0.05, 0.014, 0xa88a5c, x, 0.5 - s * 0.014, z + s * 0.1, [0.14, 0, 0]), slat(t, 0.014, 0.05, 0.2, 0xa88a5c, x + s * 0.13, 0.5, z, [0.14, 0, 0]));
+			for (let k = 0; k < (level === "far" ? 2 : level === "near" ? 8 : 6); k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.036, level === "near" ? 1 : 0)), c: goods[i]!, m: "leaf", p: [x + ((k % per) - (per - 1) / 2) * (0.24 / per), 0.528 - Math.floor(k / per) * 0.012, z + (Math.floor(k / per) - 0.5) * 0.085], r: [k, k * 2, 0] });
+		}
+		sackAt(t, parts, -ww * 0.32, 0, -dd * 0.3); sackAt(t, parts, -ww * 0.14, 0, -dd * 0.34); crateAt(t, parts, ww * 0.28, 0, -dd * 0.3, 0.26, 0.15);
 		return merge(t, parts, "stand");
 	});
 }

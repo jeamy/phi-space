@@ -380,3 +380,16 @@ test("the measuring mode: ?ratio= fixes the pixel ratio between 0.5 and 2, anyth
 	assert.equal(fixedRatio("?ratio=3"), null);
 	assert.equal(fixedRatio("?ratio=abc"), null);
 });
+
+test("the ground's picture: grass runs out into the sand beside it along a ragged line, not into the room's rim, and sand is wet by the water", async () => {
+	const { groundField } = await import("../client/ground3d.ts");
+	const ground = ["~~~~~~~~", "........", "........", "........", ",,,,,,,,", ",,,,,,,,", ",,,,,,,,"];
+	for (const e of [1, 0.5]) {
+		const f = groundField(ground, (c) => c === "~", e), per = f.w / 8, at = (x: number, y: number, k: number) => f.data[(Math.floor(y * per) * f.w + Math.floor(x * per)) * 4 + k]!;
+		const row = (y: number, k: number) => { let sum = 0; for (let x = 0.05; x < 8; x += 0.1) sum += at(x, y, k); return sum / 80; };
+		assert.ok(row(4.02, 1) > 200, "sand at the border"); assert.equal(row(6.9, 1), 0, "none at the rim"); assert.ok(row(5.5, 1) < row(4.02, 1));
+		assert.equal(row(2.5, 1), 0, "sand runs out into nothing"); assert.equal(row(5.5, 2), 0, "grass far from the water is dry"); assert.ok(row(1.05, 2) > 150, "sand by the water is wet");
+		assert.deepEqual(groundField(ground, (c) => c === "~", e).data, f.data, "the same every time");
+	}
+	assert.equal(groundField([], () => false, 1).w, 1);
+});

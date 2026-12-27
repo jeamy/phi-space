@@ -64,7 +64,10 @@ normal with a few sine waves and noise, and mirrors the sky.
 walls carry photographed surfaces (colour, normals, and occlusion with roughness; Poly Haven, CC0, credited in
 `worlds/leuchtfeuer/assets/CREDITS.md`) instead of the tile art; the wall under a terrace's edge is rock tinted as earth.
 One picture covers 1.5 to 2.5 cells, and a slow noise over the room varies its brightness so the repeat does not show.
-Sand within about a cell of the water is dark and smooth (the water's shore texture with land and water swapped). A
+Sand within about a cell of the water is dark and smooth (the water's shore texture with land and water swapped). What depends on the place (this
+unevenness, the wet sand, and where a kind runs out into its neighbour) is worked out once per room into a small picture
+(`groundField`, 10 points a unit), so a pixel pays one read instead of the noise: grass thins out into the sand beside it
+along a ragged line, and sand lies over the rim of the paving (`RUNS_OUT`); only there the second surface is read. A
 tile kind without a surface keeps the tile art; until the pictures are loaded, or where the page is served without them
 (`SPACES_MMO_NO_NEXT`), a surface shows its plain colour. The close-up's cobbles of geometry (v2) are off on
 photographed paving. The pictures are served by the page (`/materials/…`), not by the world's asset route, which serves
@@ -107,7 +110,12 @@ size, kind and form. The earth under a bed or building that reaches over a lower
 times their built size so they are found from the room's view (`ITEM_SIZE`). A thing is one draw call where the picture
 and its shadow were two; it casts into the still part of the shadow map. A thing without a model keeps its picture.
 
-**Figures (`client/figure3d.ts`).** A figure is built of lofts: rings joined to a skin (`loft`), for the coat with its
+**Things about the place (`client/buildings3d.ts`).** The old boat is a hull of strakes lapping over each other with a white
+gunwale, a stern board and a keel; a barrel bulges, with iron hoops that follow it and a lid set in below its rim; a crate
+is slats on four posts; a sack sags; the market stall has an awning of striped cloth that sags between its posts, with a
+scalloped edge, a counter of boards and trays of fruit. Barrels, crates and sacks are the same at the houses that have some.
+
+**Figures (`client/figure3d.ts`).** A figure is built of lofts: rings joined to a skin (`client/loft3d.ts`), for the coat with its
 collar, belt and hem, the trousers, the boots, the arms and hands, the face, the hair, a beard on some of those who chose
 no look, and the hats. It is one skinned mesh on eleven bones; at the knees and elbows a vertex follows two of them, so a
 sleeve bends. Walking, a leg comes forward with its knee bent and the elbows and shoulders go with it (`animateFigure`).
@@ -159,6 +167,9 @@ The first version was slower (34 frames a second against 37) although it had few
 beds, which fill much of the picture, and on the things. So the earth has a material with one picture read, its furrows
 are darkened by their height at the vertices, the things have a plain material, and a leaf no longer works out the
 grain (its greens vary leaf by leaf).
+
+The ground's picture and the new boat, barrels, crates and stall, on the same phone and scene (27 December 2026; medians of
+three runs): 36.9 frames a second before and 38.5 after at zoom 1.4, 32.4 and 32.9 at zoom 3.
 
 ### After the code analysis of 19 November 2026
 

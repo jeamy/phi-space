@@ -6,6 +6,7 @@
 import { stableHash } from "./terrain3d.ts";
 import { aoInstalled, withAo } from "./ao3d.ts";
 import { cached, merge } from "./props3d.ts";
+import { loftGeometry, type Ring } from "./loft3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 import { COATS, HAIRS, SKINS, type Appearance } from "../shared/appearance.ts";
 
@@ -70,22 +71,9 @@ type Geo = import("three").BufferGeometry;
 /** A primitive as its kind and the numbers three's geometry of that name takes: it names itself (the cache's key) and is
  *  built only when a part is made for the first time, and anew for every level of detail. */
 type Prim = [kind: "Capsule" | "Box" | "Cylinder" | "Sphere" | "Torus" | "Loft", ...args: Array<number | boolean>];
-/** A ring of a loft: its height, half its width and depth, and how far its middle stands to the side and to the front. */
-type Ring = [y: number, rx: number, rz: number, cx?: number, cz?: number];
 /** A skin over rings from top to bottom, closed at both ends; `round` its corners at room level (fewer far, more near). */
 const loft = (round: number, rings: Ring[]): Prim => ["Loft", round, ...rings.flatMap(([y, rx, rz, cx = 0, cz = 0]) => [y, rx, rz, cx, cz])];
-function loftGeometry(t: T, args: number[]): Geo {
-	const level = modelLevel(), n = level === "far" ? 5 : level === "near" ? Math.round(args[0]! * 1.75) : args[0]!, rings: number[][] = [];
-	for (let i = 1; i < args.length; i += 5) rings.push(args.slice(i, i + 5));
-	// far away every second ring is enough
-	const used = level === "far" && rings.length > 4 ? rings.filter((_, i) => i % 2 === 0 || i === rings.length - 1) : rings, pos: number[] = [];
-	const at = (r: number[], k: number): V3 => { const a = (k / n) * Math.PI * 2; return [r[3]! + Math.sin(a) * r[1]!, r[0]!, r[4]! + Math.cos(a) * r[2]!]; };
-	for (let i = 0; i + 1 < used.length; i++) for (let k = 0; k < n; k++) { const a = at(used[i]!, k), b = at(used[i]!, k + 1), c = at(used[i + 1]!, k), d = at(used[i + 1]!, k + 1); pos.push(...a, ...c, ...b, ...b, ...c, ...d); }
-	for (const [r, up] of [[used[0]!, true], [used[used.length - 1]!, false]] as const) for (let k = 1; k + 1 < n; k++) pos.push(...at(r, 0), ...at(r, up ? k : k + 1), ...at(r, up ? k + 1 : k));
-	const g = new t.BufferGeometry(); g.setAttribute("position", new t.Float32BufferAttribute(pos, 3));
-	return g;
-}
-const primitive = (t: T, [kind, ...args]: Prim): Geo => kind === "Loft" ? loftGeometry(t, args as number[]) : new (t[`${kind}Geometry`] as unknown as new (...a: Array<number | boolean>) => Geo)(...args);
+const primitive = (t: T, [kind, ...args]: Prim): Geo => kind === "Loft" ? loftGeometry(t, args[0] as number, Array.from({ length: (args.length - 1) / 5 }, (_, i) => args.slice(1 + i * 5, 6 + i * 5) as unknown as Ring)) : new (t[`${kind}Geometry`] as unknown as new (...a: Array<number | boolean>) => Geo)(...args);
 /** One shape of a figure's part: its primitive, colour, place, turn and scale. */
 type Shape = { g: Prim; c: number; p: V3; r?: V3; s?: V3; /** cloth: it shows its weave close up */ woven?: true };
 
