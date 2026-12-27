@@ -20,6 +20,8 @@ The same values are printed on the browser's console as one line beginning with 
 
 **Measuring mode.** `?ratio=<n>` in the page's address fixes the pixels per CSS pixel at `n` (0.5 to 2) and switches off the automatic resolution (`sharpen()`). Without it the page lowers its resolution when frames are slow, and two measurements would draw different numbers of pixels. Use the same `n` for every measurement of a comparison.
 
+**By script.** `tests/perf/view3d.ts --phone <adb serial> --pages <export before>,<export after> --fps 3` sets up one fixed scene and does the runs of a comparison by itself, the two exports taking turns. The phone must be unlocked.
+
 ## 1. Preparation (once per series)
 
 - [ ] **Phone:** always the same one. Note its browser and browser version.

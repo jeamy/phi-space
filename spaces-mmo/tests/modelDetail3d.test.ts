@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import * as t from "three";
 import { buildingModel, linerGeometry, sceneryModel } from "../client/buildings3d.ts";
 import { buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, keeperGeometry, plantGeometry, prepareModelDetails, ruinGeometry, signGeometry, siteGeometry, type CropModel, type FieldModel, type Geo, type PlantModel } from "../client/props3d.ts";
+import { ITEM_MODELS, ITEM_SIZE, itemGeometry } from "../client/items3d.ts";
+import { soilGeometry } from "../client/soil3d.ts";
 import { atModelLevel, detailLevelAt, modelLevel, modelPrimitive, updateModelDetails, type ModelLevel } from "../client/modelDetail3d.ts";
 
 const catalogue = new Map<string, () => Geo | null>();
@@ -16,6 +19,8 @@ for (const herd of ["schaf", "ziege", "rind", "schwein", "ente", "gans"]) catalo
 for (const kind of ["hund", "katze"]) catalogue.set(kind, () => keeperGeometry(t, kind, 0));
 for (const progress of [0, 0.6, 1]) catalogue.set(`site:${progress}`, () => siteGeometry(t, "huette", 2, 2, 0x9a7a4a, progress));
 catalogue.set("ruin", () => ruinGeometry(t, 2, 2, 0)); catalogue.set("sign", () => signGeometry(t)); catalogue.set("fire", () => fireGeometry(t)); catalogue.set("fence", () => fenceGeometry(t, 2, 2)); catalogue.set("liner", () => linerGeometry(t, 8));
+for (const name of ITEM_MODELS) for (let variant = 0; variant < 3; variant++) catalogue.set(`item:${name}:${variant}`, () => itemGeometry(t, `/assets/leuchtfeuer/items/${name}.png`, variant));
+for (const kind of ["bed", "field", "fallow"] as const) for (const weedy of [false, true]) catalogue.set(`soil:${kind}:${weedy}`, () => soilGeometry(t, kind, 2, 2, 0, { weedy }));
 
 function valid(g: Geo, name: string) {
 	for (const attr of ["position", "normal", "color", "glow"]) {
@@ -40,6 +45,28 @@ test("every catalogue plant, crop, building and scenery has shared finite far/ro
 		assert.equal(near.userData.modelVariant("room"), room, `${name}: variants are not shared`);
 	}
 	assert.equal(modelLevel(), "room");
+});
+
+test("things on the ground stand on it, stay within their cell and their budget; a picture without a model keeps its picture", () => {
+	for (const name of ITEM_MODELS) {
+		assert.ok(existsSync(new URL(`../worlds/leuchtfeuer/assets/items/${name}.png`, import.meta.url)), `${name}: no thing has this picture`);
+		const g = itemGeometry(t, `/assets/leuchtfeuer/items/${name}.png`, 0)!; g.computeBoundingBox();
+		const { min, max } = g.boundingBox!;
+		assert.ok(min.y > -0.06 && min.y < 0.03, `${name} floats or sinks: ${min.y}`);
+		assert.ok(Math.max(-min.x, max.x, -min.z, max.z) * ITEM_SIZE < 0.52 && max.y * ITEM_SIZE < 0.55, `${name} is larger than its cell`);
+		assert.ok(g.getAttribute("position").count / 3 <= 900, `${name}: ${g.getAttribute("position").count / 3} triangles`);
+	}
+	for (const icon of [undefined, "", "/assets/leuchtfeuer/items/axt.png", "/assets/leuchtfeuer/items/constructor.png"]) assert.equal(itemGeometry(t, icon, 0), null);
+});
+
+test("a bed's earth is low, inside its area, and cheap", () => {
+	for (const [kind, w, d] of [["bed", 2, 2], ["bed", 3, 3], ["field", 4, 4], ["fallow", 4, 4], ["bed", 1, 1]] as const) {
+		const g = soilGeometry(t, kind, w, d, 1); g.computeBoundingBox(); const b = g.boundingBox!;
+		assert.ok(b.max.y > 0.06 && b.max.y < 0.2, `${kind}: ${b.max.y} high`);
+		assert.ok(b.min.x >= -w / 2 && b.max.x <= w / 2 && b.min.z >= -d / 2 && b.max.z <= d / 2, `${kind} reaches over its area`);
+		assert.ok(g.getAttribute("position").count / 3 <= 270 * w * d + 60, `${kind}: ${g.getAttribute("position").count / 3} triangles`);
+	}
+	assert.notEqual(soilGeometry(t, "field", 4, 4, 0, { rows: 3 }), soilGeometry(t, "field", 4, 4, 0), "a field half sown shows its ridges so far");
 });
 
 test("all wild animal variants are distinct, finite and shared", async () => {

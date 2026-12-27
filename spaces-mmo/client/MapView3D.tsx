@@ -28,6 +28,8 @@ import { GROUND, groundLooks } from "./ground3d.ts";
 import { START_VIEW } from "./viewPreferences.ts";
 import { atModelLevel, updateModelDetails, type ModelLevel } from "./modelDetail3d.ts";
 import { stableHash, tile3d } from "./terrain3d.ts";
+import { ITEM_SIZE, itemGeometry } from "./items3d.ts";
+import { soilGeometry, soilMaterial, SOIL_TOP } from "./soil3d.ts";
 import { terraceMeshes, type TerraceLook } from "./terraces3d.ts";
 import { cameraElevation, clampTilt, clampZoom, daylightAt, shadowLightAt, wheelView, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./camera3d.ts";
 import { calendar, shownWorldMs, WORLD_HOUR_MS } from "../shared/worldtime.ts";
@@ -806,7 +808,8 @@ function plinth(s: Scene3D, obj: ObjView, group: O3): void {
 	// its top a hair over the highest ground: level with it, the two fought for the same pixels and the grass flickered
 	// through the earth
 	const lift = 0.006;
-	const earth = new s.t.Mesh(new s.t.BoxGeometry(w * 0.98, drop + lift, d * 0.98), new s.t.MeshStandardMaterial({ color: 0x6b5236, roughness: 1, flatShading: true }));
+	const t = s.t, high = Math.round((drop + lift) * 1000) / 1000;
+	const earth = new t.Mesh(cached(`plinth:${w}x${d}:${high}`, () => merge(t, [{ g: new t.BoxGeometry(w * 0.98, high, d * 0.98), c: 0x4a3322, m: "rock" }], "plinth")), soilMaterial(t));
 	earth.position.y = (lift - drop) / 2; group.add(earth);
 }
 
@@ -927,24 +930,24 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		return e;
 	}
 	if (obj.kind === "bed") {
-		// dug soil a little above the grass; each plant at its cell by its stage
+		// a mound of dug earth, the weeds on it in the same mesh (soil3d.ts); each plant at its cell by its stage
 		const w = obj.w ?? 1, d = obj.h ?? 1;
-		// the soil, the seeds, the stalks and the weeds are one mesh, the flower heads (a little smoother) another
-		const parts: Part[] = [{ g: new t.BoxGeometry(w * 0.92, 0.08, d * 0.92), c: 0x6b4a2e, p: [0, 0.04, 0] }], heads: Part[] = [], stem = 0x4f8a3a;
+		group.add(new t.Mesh(soilGeometry(t, "bed", w, d, placeLook(obj.id).variant, { weedy: !!obj.weedy }), soilMaterial(t)));
+		// the seeds and stalks of plants without a model are one mesh, their flower heads (a little smoother) another
+		const parts: Part[] = [], heads: Part[] = [], stem = 0x4f8a3a;
 		if (obj.fenced) group.add(propMesh(t, fenceGeometry(t, w, d))); // hares keep out (wild.ts)
 		// each plant in the middle of its cell of the bed (p.x, p.y cells from the bed's corner), alone in a block of a cell
 		// of scale 1 in that block's middle (bed-spots.ts); `obj` is world-sized, its area in cells is w, d over the edge
 		const edge = cellEdge(), cellsOf = { w: Math.round(w / edge), h: Math.round(d / edge) };
 		for (const p of obj.plants ?? []) {
 			const spot = plantSpot(p, obj.plants ?? [], cellsOf), px = spot.x * edge - w / 2, pz = spot.y * edge - d / 2;
-			if (p.model) { const crop = propMesh(t, cropGeometry(t, p.model, p.stage, Number.parseInt(p.color.slice(1), 16))); crop.position.set(px, 0.08, pz); crop.rotation.y = placeLook(`${obj.id}:${p.x}:${p.y}`).turn; group.add(crop); continue; }
+			if (p.model) { const crop = propMesh(t, cropGeometry(t, p.model, p.stage, Number.parseInt(p.color.slice(1), 16))); crop.position.set(px, SOIL_TOP, pz); crop.rotation.y = placeLook(`${obj.id}:${p.x}:${p.y}`).turn; group.add(crop); continue; }
 			if (p.stage === 0) { parts.push({ g: new t.SphereGeometry(0.04, 6, 4), c: 0x2e1e10, p: [px, 0.1, pz] }); continue; }
 			const tall = p.stage === 1 ? 0.2 : p.stage === 2 ? 0.38 : 0.15;
 			parts.push({ g: new t.CylinderGeometry(0.03, 0.03, tall, 5), c: p.stage === 3 ? 0x7a6a4a : stem, p: [px, 0.08 + tall / 2, pz] });
 			if (p.stage === 2) heads.push({ g: new t.SphereGeometry(0.17, 10, 8), c: Number.parseInt(p.color.slice(1), 16), p: [px, 0.08 + tall + 0.08, pz] });
 		}
-		if (obj.weedy) for (const [wx, wz] of [[-0.3, 0.25], [0.3, -0.3], [0.1, 0.35]] as const) parts.push({ g: new t.ConeGeometry(0.04, 0.14, 4), c: stem, p: [wx * w, 0.15, wz * d] });
-		group.add(solidMesh(t, parts, "bed"));
+		if (parts.length) group.add(solidMesh(t, parts, "bed"));
 		if (heads.length) group.add(solidMesh(t, heads, "bed-heads", 0.7));
 		return e;
 	}
@@ -966,28 +969,25 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		return e;
 	}
 	if (obj.kind === "field") {
-		// ploughed soil in rows along x; on it by the stage short green shoots, or tall stalks in the crop's colour
+		// ploughed soil in rows along x (soil3d.ts); on it by the stage short green shoots, or tall stalks in the crop's colour
 		const w = obj.w ?? 1, d = obj.h ?? 1, stage = obj.fieldStage ?? "brach";
-		// the soil and its ridges are one mesh, the rows of the crop another
-		const parts: Part[] = [{ g: new t.BoxGeometry(w * 0.96, 0.06, d * 0.96), c: stage === "brach" ? 0x7a6040 : 0x5e4028, p: [0, 0.03, 0] }], crops: Part[] = [];
+		// the soil and its ridges are one mesh, the rows of the crop another; a sowing in progress: the ridges so far
+		const crops: Part[] = [], rows = Math.max(2, d * 2);
+		group.add(new t.Mesh(soilGeometry(t, stage === "brach" ? "fallow" : "field", w, d, placeLook(obj.id).variant, stage === "saat" ? { rows: Math.ceil((obj.progress ?? 0) * rows) } : {}), soilMaterial(t)));
 		if (obj.fenced) group.add(propMesh(t, fenceGeometry(t, w, d))); // deer keep out (wild.ts)
-		if (stage === "brach") { group.add(solidMesh(t, parts, "field")); return e; }
-		if (obj.cropModel && stage !== "saat") {
+		if (stage === "brach" || stage === "saat") return e;
+		if (obj.cropModel) {
 			const ripe = stage === "reif" || stage === "spaet", color = Number.parseInt((obj.color ?? "#d9b44a").slice(1), 16);
-			const crop = propMesh(t, fieldCropGeometry(t, obj.cropModel, w, d, ripe ? 1 : 0.4, color, stage === "spaet")); crop.position.y = 0.06; group.add(solidMesh(t, parts, "field"), crop);
+			const crop = propMesh(t, fieldCropGeometry(t, obj.cropModel, w, d, ripe ? 1 : 0.4, color, stage === "spaet")); crop.position.y = SOIL_TOP; group.add(crop);
 			return e;
 		}
 		const colour = new t.Color(stage === "reif" || stage === "spaet" ? Number.parseInt((obj.color ?? "#d9b44a").slice(1), 16) : 0x5f9a3a);
 		if (stage === "spaet") colour.multiplyScalar(0.7);
-		const rows = Math.max(2, d * 2), tall = stage === "saat" ? 0 : stage === "waechst" ? 0.18 : 0.42;
+		const tall = stage === "waechst" ? 0.18 : 0.42;
 		for (let r = 0; r < rows; r++) {
 			const z = -d / 2 + (r + 0.5) * (d / rows);
-			// a sowing in progress: the furrows so far, no plants yet
-			if (!tall && r / rows >= (obj.progress ?? 0)) continue;
-			parts.push({ g: new t.BoxGeometry(w * 0.9, 0.05, 0.12), c: 0x4e3420, p: [0, 0.08, z] });
-			if (tall) crops.push({ g: new t.BoxGeometry(w * 0.88, tall, 0.14), c: colour.getHex(), p: [0, 0.1 + tall / 2, z] });
+			crops.push({ g: new t.BoxGeometry(w * 0.88, tall, 0.14), c: colour.getHex(), p: [0, 0.1 + tall / 2, z] });
 		}
-		group.add(solidMesh(t, parts, "field"));
 		if (crops.length) group.add(solidMesh(t, crops, "field-rows", 0.9));
 		return e;
 	}
@@ -1038,6 +1038,9 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		fish.group.rotation.x = Math.PI / 2; fish.group.position.y = 0.03; fish.group.scale.setScalar(1.4); fish.tail.rotation.y = 0.25;
 		const turn = new t.Group(); turn.rotation.y = (variant / 3) * Math.PI * 2; turn.add(fish.group);
 		group.add(propShadow(t, 0.45, 0.2), turn);
+	} else if (itemGeometry(t, obj.icon, variant)) {
+		// a thing with a model lies on the ground (items3d.ts), its shadow the sun's and the room's occlusion
+		const thing = new t.Mesh(itemGeometry(t, obj.icon, variant)!, plainMaterial(t, 0.75)); thing.rotation.y = placeLook(obj.id).turn; thing.scale.setScalar(ITEM_SIZE); group.add(thing);
 	} else if (obj.icon) {
 		// the thing's picture as a small sign that always faces the camera
 		const sprite = new t.Sprite(new t.SpriteMaterial({ map: iconTexture(t, obj.icon), transparent: true, alphaTest: 0.1 }));

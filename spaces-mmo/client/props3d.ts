@@ -8,7 +8,7 @@ import { stableHash } from "./terrain3d.ts";
 import { withAo } from "./ao3d.ts";
 import { atModelLevel, modelLevel, modelPrimitive, type ModelLevel } from "./modelDetail3d.ts";
 
-import { SURFACE_COLOUR, SURFACE_HEAD, surfaceLayer, surfaceUniforms, type Surface } from "./surfaces3d.ts";
+import { LEAF_LAYER, SURFACE_COLOUR, SURFACE_HEAD, surfaceLayer, surfaceUniforms, type Surface } from "./surfaces3d.ts";
 export type T = typeof import("three");
 export type Geo = import("three").BufferGeometry;
 export type V3 = [number, number, number];
@@ -147,7 +147,7 @@ export function propMaterial(t: T): import("three").MeshStandardMaterial {
 				// an instance's colour (setColorAt) tints only the parts marked for it (TINTED), not the whole model
 				.replace("#include <color_vertex>", "#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.rgb = color * mix( vec3( 1.0 ), instanceColor.rgb, tint );\n#endif");
 			shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${GRAIN}\n${SURFACE_HEAD}`)
-				.replace("#include <color_fragment>", `#include <color_fragment>\n\tfloat modelPx = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );\n\tfloat grain = modelGrainAt( vModelPos, modelPx );\n\tdiffuseColor.rgb *= 0.9 + 0.2 * grain;\n${SURFACE_COLOUR}`)
+				.replace("#include <color_fragment>", `#include <color_fragment>\n\tfloat modelPx = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );\n\t// a leaf has none: its greens vary leaf by leaf, and leaves are most of a room's model pixels\n\tfloat grain = vSurface > ${LEAF_LAYER - 0.5} ? 0.5 : modelGrainAt( vModelPos, modelPx );\n\tdiffuseColor.rgb *= 0.9 + 0.2 * grain;\n${SURFACE_COLOUR}`)
 				.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 	{
 		// the grain as a bump: the surface leans by the slope of the grain, less with distance (it would flicker there)
@@ -155,7 +155,7 @@ export function propMaterial(t: T): import("three").MeshStandardMaterial {
 		vec3 r1 = cross( gy, normal ), r2 = cross( normal, gx );
 		// far away the bump is nothing: its fine grain (16 noise values, up to 71 waves a unit) is worked out only where it
 		// shows, near the camera and where a pixel is small enough for it
-		float det = dot( gx, r1 ), bumpNear = smoothstep( 34.0, 5.0, length( vViewPosition ) ) * smoothstep( 0.03, 0.015, modelPx ), bump = 0.0;
+		float det = dot( gx, r1 ), bumpNear = vSurface > ${LEAF_LAYER - 0.5} ? 0.0 : smoothstep( 34.0, 5.0, length( vViewPosition ) ) * smoothstep( 0.03, 0.015, modelPx ), bump = 0.0;
 		if ( bumpNear > 0.0 ) bump = ( ( grain + 0.5 * modelGrain( vModelPos * 3.1 + 11.0 ) ) * 0.012 + surfaceHigh * 0.03 ) * bumpNear;
 		vec3 slope = sign( det ) * ( dFdx( bump ) * r1 + dFdy( bump ) * r2 );
 		normal = normalize( abs( det ) * normal - slope );
@@ -233,7 +233,7 @@ function crown(t: T, parts: Part[], balls: Array<{ p: V3; radius: number; c: num
 	const level = modelLevel();
 	for (const ball of balls) parts.push({ g: new t.IcosahedronGeometry(level === "far" ? ball.radius : ball.radius * 0.84, 0), c: level === "far" ? ball.c : SHADE, p: ball.p, r: [r() * 3, r() * 3, r() * 3] });
 	if (level === "far") return;
-	const dense = level === "near" ? 1500 : 800, long = level === "near" ? size * 0.85 : size;
+	const dense = level === "near" ? 1500 : 680, long = level === "near" ? size * 0.85 : size;
 	leaves(t, parts, colours, r, (push) => {
 		for (const ball of balls) {
 			const n = Math.round(dense * ball.radius * ball.radius);
@@ -259,7 +259,7 @@ function frond(t: T, parts: Part[], top: V3, a: number, len: number, c: number, 
 		// a thin rib piece from p to q (a cylinder stands along y: turned to the piece's direction)
 		parts.push({ g: fixed(t, new t.CylinderGeometry(0.008, 0.011, l, 4)), c: 0x6f8a3a, m: "none", p: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], r: [0, -a, Math.atan2(dy, Math.hypot(dx, dz)) - Math.PI / 2] });
 	}
-	const pairs = level === "far" ? 5 : level === "near" ? 16 : 11;
+	const pairs = level === "far" ? 5 : level === "near" ? 16 : 10;
 	leaves(t, parts, [c, c === 0x5c9c42 ? 0x4f8f3a : 0x5c9c42], r, (push) => {
 		for (let i = 0; i < pairs; i++) {
 			const k = 0.1 + 0.9 * (i + 0.5) / pairs, b = at(k), long = len * 0.36 * Math.sin(Math.PI * (0.12 + 0.8 * k)) + 0.03;
@@ -271,7 +271,7 @@ function frond(t: T, parts: Part[], top: V3, a: number, len: number, c: number, 
 // ---- plants ----
 
 /** A trunk piece from `a` to `b` (a cylinder turned along it). */
-function limb(t: T, parts: Part[], a: V3, b: V3, r0: number, r1: number, c: number, m?: Part["m"]): void {
+export function limb(t: T, parts: Part[], a: V3, b: V3, r0: number, r1: number, c: number, m?: Part["m"]): void {
 	const d = new t.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length();
 	const q = new t.Quaternion().setFromUnitVectors(new t.Vector3(0, 1, 0), d.clone().normalize()), e = new t.Euler().setFromQuaternion(q);
 	parts.push({ g: fixed(t, new t.CylinderGeometry(r1, r0, len, 6)), c, p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r: [e.x, e.y, e.z], ...(m ? { m } : {}) });
@@ -432,14 +432,14 @@ export function plantGeometry(t: T, model: PlantModel, variant: number, color = 
 }
 
 /** A stem from the ground, leaning `lean` towards `a`, with its tip returned. */
-function stem(t: T, parts: Part[], x: number, z: number, high: number, a: number, lean: number, c: number, thick = 0.014): V3 {
+export function stem(t: T, parts: Part[], x: number, z: number, high: number, a: number, lean: number, c: number, thick = 0.014): V3 {
 	parts.push({ g: fixed(t, new t.CylinderGeometry(thick * 0.7, thick, high, modelLevel() === "near" ? 6 : 4)), c, p: [x + (Math.cos(a) * lean) / 2, high / 2, z + (Math.sin(a) * lean) / 2], r: [Math.sin(a) * lean / high, 0, -Math.cos(a) * lean / high] });
 	return [x + Math.cos(a) * lean, high, z + Math.sin(a) * lean];
 }
 /** A geometry the level of detail leaves as it is (modelPrimitive refines only what still carries its parameters): for
  *  the parts of a plant a few pixels large. A leaf is a flattened ball of radius 0.5, which the refinement took for a crown
  *  and gave 320 triangles (1280 close up), and a thin stem got 10 or 16 sides: a flower had over 4000 triangles. */
-function fixed(t: T, g: Geo): Geo { const out = new t.BufferGeometry().copy(g); g.dispose(); return out; }
+export function fixed(t: T, g: Geo): Geo { const out = new t.BufferGeometry().copy(g); g.dispose(); return out; }
 /** A blossom at `p`: five petals round a yellow eye. */
 function blossom(t: T, parts: Part[], p: V3, size: number, c: number, turn: number, eye = 0xe8c23a): void {
 	for (let i = 0; i < 5; i++) {
@@ -449,7 +449,7 @@ function blossom(t: T, parts: Part[], p: V3, size: number, c: number, turn: numb
 	parts.push({ g: fixed(t, new t.IcosahedronGeometry(size * 0.5, modelLevel() === "near" ? 1 : 0)), c: eye, p: [p[0], p[1] + size * 0.15, p[2]] });
 }
 /** A leaf: a flat lens from `p` towards `a`. */
-function leaf(t: T, parts: Part[], p: V3, a: number, len: number, c: number, tilt = 0.5): void {
+export function leaf(t: T, parts: Part[], p: V3, a: number, len: number, c: number, tilt = 0.5): void {
 	parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.5, modelLevel() === "near" ? 1 : 0)), c, p: [p[0] + (Math.cos(a) * len) / 2, p[1] + (tilt * len) / 2, p[2] + (Math.sin(a) * len) / 2], r: [0, -a, tilt], s: [len, 0.03, len * 0.4] });
 	if (modelLevel() === "near") parts.push({ g: fixed(t, new t.BoxGeometry(len * 0.78, 0.004, 0.006)), c: 0x386b2e, p: [p[0] + Math.cos(a) * len / 2, p[1] + tilt * len / 2 + 0.012, p[2] + Math.sin(a) * len / 2], r: [0, -a, Math.atan(tilt)] });
 }

@@ -93,9 +93,19 @@ cloth and the figures have no surface yet.
 **Leaves (`client/props3d.ts`: `blade`, `leaves`, `crown`, `frond`).** A leaf is geometry, four triangles folded along
 its midrib, not a picture with holes: it casts its own shadow and needs no second material. A tree's or a bush's crown
 keeps a smaller dark mass inside each of its balls, and leaves stand on the ball's surface, pointing out and a little
-down, in four greens (about 800 leaves per square cell of surface at room level, 1500 near; far away the balls stay
+down, in four greens (about 680 leaves per square cell of surface at room level, 1500 near; far away the balls stay
 plain). A palm's frond is a rib that rises and hangs, with narrow leaflets down both sides. A conifer's tiers carry
 twigs of needles on their slopes. Leaves have a sheen of their own (roughness 0.5) and no photographed surface.
+
+**Dug earth (`client/soil3d.ts`).** A bed and a field are a low mound with an uneven rim that runs out into the grass,
+ridges along x (under each row of a field's crop; a sowing shows the ridges so far), clods and a few stones, and weeds
+in a neglected bed, with a photographed soil laid on from above by a material of its own (`soilMaterial`: one picture read a pixel). It is one shared mesh per
+size, kind and form. The earth under a bed or building that reaches over a lower terrace carries the same soil.
+
+**Things on the ground (`client/items3d.ts`).** Driftwood, shells, stones, kelp, rope, amber, coins, crops and others
+(`ITEM_MODELS`, by the name of the thing's picture) lie as small models instead of upright pixel pictures, drawn 1.35
+times their built size so they are found from the room's view (`ITEM_SIZE`). A thing is one draw call where the picture
+and its shadow were two; it casts into the still part of the shadow map. A thing without a model keeps its picture.
 
 ### The cost of a frame
 
@@ -124,6 +134,21 @@ a mesh of its own (309 meshes for the figures, 160 for the road). Since then:
 
 The same frame is now about 630 draw calls (560 close up) and 3.7 ms of JavaScript. The share of the graphics card is
 not measured yet: that needs the `FPS` button on a real device.
+
+**Before and after a change** `tests/perf/view3d.ts` looks at two exported pages on one scene: a world in memory with its
+clock stopped and the same beds, fields and things in Graue Bucht, in headless Chromium or in Chrome on a phone over adb
+(`--phone`). It takes pictures and runs the page's `FPS` measurement, the two pages taking turns. The dug earth and the
+things on a phone (M2007J17G, Chrome, 393 by 736 pixels at a fixed ratio of 1, 14:00, 27 December 2026; medians of three runs):
+
+| Zoom | FPS before | FPS after | Draw calls | Thousand triangles |
+| --- | --- | --- | --- | --- |
+| 1.4 | 35.9 | 37.2 | 161 → 112 | 87 → 89 |
+| 3 | 32.1 | 32.6 | 126 → 89 | 90 → 95 |
+
+The first version was slower (34 frames a second against 37) although it had fewer draw calls: the models' material on the
+beds, which fill much of the picture, and on the things. So the earth has a material with one picture read, its furrows
+are darkened by their height at the vertices, the things have a plain material, and a leaf no longer works out the
+grain (its greens vary leaf by leaf).
 
 ### After the code analysis of 19 November 2026
 
