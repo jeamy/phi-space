@@ -96,18 +96,21 @@ test("subadmins: the first admin makes and unmakes them, they have an admin's ri
 		// older than the first admin: who is first goes by who was made an admin by whom, not by the age of the account
 		const third = await player(srv.url, "Dritte"), first = await player(srv.url, "Chefin", "t"), sub = await player(srv.url, "Helfer");
 		const may = async (p: Player, name: string) => { const from = p.frames.length; p.send(`perm ${name} = Player`); const f = await p.until((x) => x.t === "msg" && (x.m.kind === "error" || /ist jetzt Player/.test(x.m.text)), 10_000, from); return (f as Extract<ServerFrame, { t: "msg" }>).m.kind !== "error"; };
-		assert.deepEqual((await admins(first.p)).body, { mayChange: true, admins: [{ name: "Chefin", first: true }] });
+		const guest = new Player(srv.url); await guest.post("/api/guest");
+		assert.deepEqual((await admins(first.p)).body, { mayChange: true, admins: [{ name: "Chefin", first: true }], players: [{ name: "Dritte" }, { name: "Helfer" }] }, "to choose from: the registered players, no guest and no figure of the game");
 		assert.deepEqual([(await admins(sub.p)).status, (await admins(sub.p, { name: "Helfer", admin: true })).status, await may(sub.p, "Dritte")], [403, 403, false], "a player neither sees nor makes admins");
 		assert.equal((await fetch(srv.url + "/api/admin/admins")).status, 403);
 
 		// made one, by the name it shows, however it is written
-		assert.equal((await sub.p.post("/api/alias", { alias: "Hilfe" })).status, 200);
-		const made = await admins(first.p, { name: " hilfe ", admin: true });
-		assert.deepEqual([made.status, made.body.admins], [200, [{ name: "Chefin", first: true }, { name: "Helfer", alias: "Hilfe", first: false }]]);
+		assert.equal((await sub.p.post("/api/alias", { alias: "Ahilfe" })).status, 200);
+		assert.deepEqual((await admins(first.p)).body.players, [{ name: "Helfer", alias: "Ahilfe" }, { name: "Dritte" }], "by the name they show");
+		const made = await admins(first.p, { name: " ahilfe ", admin: true });
+		assert.deepEqual([made.status, made.body.admins], [200, [{ name: "Chefin", first: true }, { name: "Helfer", alias: "Ahilfe", first: false }]]);
+		assert.deepEqual(made.body.players, [{ name: "Dritte" }], "who is one is not offered again");
 		await sub.p.until((f) => f.t === "msg" && /Du bist jetzt Subadmin/.test(f.m.text), 10_000);
 		assert.equal((await sub.p.me()).account.admin, true);
 		assert.deepEqual([(await settings(sub.p)).status, await may(sub.p, "Dritte")], [200, true], "an admin's rights on the page and in the world");
-		assert.deepEqual([(await admins(sub.p)).status, (await admins(sub.p)).body.mayChange], [200, false]);
+		assert.deepEqual([(await admins(sub.p)).status, (await admins(sub.p)).body.mayChange, (await admins(sub.p)).body.players], [200, false, undefined]);
 		for (const body of [{ name: "Dritte", admin: true }, { name: "Chefin", admin: false }, { name: "Helfer", admin: false }]) assert.equal((await admins(sub.p, body)).status, 403, `a subadmin: ${JSON.stringify(body)}`);
 
 		// the first admin stays one; nonsense is refused

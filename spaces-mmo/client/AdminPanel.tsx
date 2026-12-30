@@ -52,7 +52,7 @@ function Status({ list }: { list: RegionStatus[] }) {
 	);
 }
 
-type Admins = { mayChange: boolean; admins: Array<{ name: string; alias?: string; first: boolean }> };
+type Admins = { mayChange: boolean; admins: Array<{ name: string; alias?: string; first: boolean }>; /** the registered players to choose from (only for who may) */ players?: Array<{ name: string; alias?: string }> };
 
 /** Who the admins are. The first admin makes other players subadmins and takes it back; to the subadmins it is a list. */
 function AdminList() {
@@ -79,9 +79,12 @@ function AdminList() {
 				))}
 			</ul>
 			{state?.mayChange ? (
-				<form className="admin-row" onSubmit={(e) => { e.preventDefault(); if (name.trim() && confirm(tr(`${name.trim()} zum Subadmin machen?`))) void ask({ name: name.trim(), admin: true }); }}>
-					<input placeholder="Name des Spielers" aria-label="Name des Spielers" value={name} onChange={(e) => setName(e.target.value)} />
-					<button className="primary" disabled={busy || !name.trim()}>Zum Subadmin machen</button>
+				<form className="admin-row" onSubmit={(e) => { e.preventDefault(); if (name && confirm(tr(`${name} zum Subadmin machen?`))) void ask({ name, admin: true }); }}>
+					<select aria-label="Spieler auswählen" value={name} disabled={busy || !state.players?.length} onChange={(e) => setName(e.target.value)}>
+						<option value="">{state.players?.length ? "Spieler auswählen …" : "Keine weiteren registrierten Spieler"}</option>
+						{(state.players ?? []).map((p) => <option key={p.name} value={p.name}>{p.alias ? `${p.alias} (${p.name})` : p.name}</option>)}
+					</select>
+					<button className="primary" disabled={busy || !name}>Zum Subadmin machen</button>
 				</form>
 			) : null}
 			<p className="muted">Subadmins dürfen alles, was ein Admin darf. Nur der erste Admin ernennt sie und kann ihnen die Rechte wieder entziehen; er selbst bleibt immer Admin.</p>

@@ -279,7 +279,8 @@ impl Accounts {
 	/// The first admin: the one nobody made (of several from before there were subadmins, the oldest account).
 	async fn first_admin(&self) -> WebResult<Option<Json>> { Ok(self.admin_accounts().await?.into_iter().find(|a| j::s(a, "adminBy").is_empty())) }
 
-	/// `admins`: all admins, the first one in front, and whether `me` may make and unmake the others.
+	/// `admins`: all admins, the first one in front, and whether `me` may make and unmake the others; who may also gets the
+	/// registered players to choose from (`players`: no admin, no guest, no figure of the game), by the name they show.
 	pub async fn admins(&self, me: &Me) -> WebResult<Json> {
 		let mut all = self.admin_accounts().await?;
 		let first = all.iter().position(|a| j::s(a, "adminBy").is_empty());
@@ -292,7 +293,28 @@ impl Accounts {
 			o.insert("first", Json::Bool(first.is_some() && i == 0));
 			admins.push(Json::Object(o));
 		}
-		Ok(obj! { "mayChange" => first.is_some() && j::s(&all[0], "accountId") == me.account_id, "admins" => Json::Array(admins) })
+		if first.is_none() || j::s(&all[0], "accountId") != me.account_id { return Ok(obj! { "mayChange" => false, "admins" => Json::Array(admins) }); }
+		let aliases: HashMap<String, String> = self.store.read_all(&obj! { "type" => "NameAlias" }, None).await?.iter().map(|e| (j::s(fields(e), "accountId").to_owned(), j::s(fields(e), "name").to_owned())).collect();
+		// by the account: one on its way between two regions may be read in both
+		let mut known: HashMap<String, (String, Option<String>)> = HashMap::new();
+		for (_, s) in self.regions.entries() {
+			for e in s.read_all(&tmpl("Account", obj! { "guest" => false, "admin" => false }), None).await? {
+				let a = fields(&e);
+				if j::truthy(j::at(a, "npc")) { continue; }
+				let id = j::s(a, "accountId").to_owned();
+				let alias = aliases.get(&id).cloned();
+				known.insert(id, (j::s(a, "name").to_owned(), alias));
+			}
+		}
+		let mut players: Vec<(String, Option<String>)> = known.into_values().collect();
+		players.sort_by_cached_key(|(name, alias)| alias.as_ref().unwrap_or(name).to_lowercase());
+		let players = players.into_iter().map(|(name, alias)| {
+			let mut o = phi_json::Object::new();
+			o.insert("name", Json::from(name));
+			if let Some(a) = alias { o.insert("alias", Json::from(a)); }
+			Json::Object(o)
+		}).collect();
+		Ok(obj! { "mayChange" => true, "admins" => Json::Array(admins), "players" => Json::Array(players) })
 	}
 
 	/// `setAdmin`: makes the registered player `name` (its login name or the name it shows) a subadmin, or takes that back.

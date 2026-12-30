@@ -268,11 +268,18 @@ export class Accounts {
 	/** The first admin: the one nobody made (of several from before there were subadmins, the oldest account). */
 	async #firstAdmin(): Promise<AccountFields | null> { return (await this.#adminAccounts()).find((a) => !a.adminBy) ?? null; }
 
-	/** All admins, the first one in front, and whether `me` may make and unmake the others. */
-	async admins(me: Me): Promise<{ mayChange: boolean; admins: AdminView[] }> {
+	/** All admins, the first one in front, and whether `me` may make and unmake the others; who may also gets the registered
+	 *  players to choose from (`players`: no admin, no guest, no figure of the game), by the name they show. */
+	async admins(me: Me): Promise<{ mayChange: boolean; admins: AdminView[]; players?: Array<{ name: string; alias?: string }> }> {
 		const all = await this.#adminAccounts(), first = all.find((a) => !a.adminBy), list = first ? [first, ...all.filter((a) => a !== first)] : all;
 		const admins = await Promise.all(list.map(async (a) => { const m = await this.#me(a).catch(() => null); return { name: a.name, ...(m?.alias ? { alias: m.alias } : {}), first: a === first }; }));
-		return { mayChange: !!first && first.accountId === me.accountId, admins };
+		if (!first || first.accountId !== me.accountId) return { mayChange: false, admins };
+		const aliases = new Map((await this.store.readAll({ type: "NameAlias" })).map((e) => fieldsOf<NameAliasFields>(e)).map((a) => [a.accountId, a.name]));
+		const known = (await Promise.all(this.#regions.entries().map(([, s]) => s.readAll({ type: "Account", fields: { guest: false, admin: false } })))).flat().map((e) => fieldsOf<AccountFields>(e)).filter((a) => !a.npc);
+		const players = [...new Map(known.map((a) => [a.accountId, a])).values()].map((a) => { const alias = aliases.get(a.accountId); return { name: a.name, ...(alias ? { alias } : {}) }; });
+		const shown = (p: { name: string; alias?: string }) => (p.alias ?? p.name).toLowerCase();
+		players.sort((a, b) => (shown(a) < shown(b) ? -1 : shown(a) > shown(b) ? 1 : 0));
+		return { mayChange: true, admins, players };
 	}
 
 	/** Makes the registered player `name` (its login name or the name it shows) a subadmin, or takes that back. Only the first
