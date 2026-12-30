@@ -37,10 +37,10 @@ export function NaturePanel({ guest, send }: { guest: boolean; send: (line: stri
 					<p className="muted">{full ? "Vollständig!" : c.hint}</p>
 					{!full && <p className="muted"><span>Belohnung für das ganze Kapitel:</span> <span>{c.gift}</span>, <span>{`${c.points} Punkte Ruf`}</span></p>}
 					<div className="nature-grid">
-						{c.pages.map((p) => <button key={p.name} className={p.found ? "found" : ""} disabled={!p.found} aria-expanded={p.found ? open === p.name : undefined} onClick={() => setOpen(open === p.name ? null : p.name)}>
+						{c.pages.map((p) => <button key={p.name} className={p.found ? "found" : ""} disabled={!p.found && !p.wish} aria-expanded={p.found || p.wish ? open === p.name : undefined} onClick={() => setOpen(open === p.name ? null : p.name)}>
 							<img src={p.icon} alt="" width={48} height={48} /><span>{p.name}</span>
 						</button>)}
-						{c.pages.filter((p) => p.name === open && p.fact).map((p) => <p key={`${p.name}:fact`} className="nature-fact" role="status"><b>{p.name}</b><br /><span>{p.fact}</span></p>)}
+						{c.pages.filter((p) => p.name === open && (p.fact || p.wish)).map((p) => <p key={`${p.name}:fact`} className="nature-fact" role="status"><b>{p.name}</b><br />{p.fact ? <span>{p.fact}</span> : <span>{`Sucht: ${p.wish}.`}</span>}</p>)}
 					</div>
 				</section>;
 			})}

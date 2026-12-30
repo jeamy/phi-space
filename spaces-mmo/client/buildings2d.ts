@@ -33,6 +33,18 @@ function compost(g: Graphics, x: number, y: number, ts: number): void {
 	for (const px of [l, r - 3]) g.rect(px, top - 1, 3, bottom - top + 1).fill({ color: WOOD_DARK });
 }
 
+/** The pond: water in a ring of stones, reeds and lily pads. */
+function pond(g: Graphics, x: number, y: number, w: number, h: number, ts: number): void {
+	const cx = x + w / 2, cy = y + h / 2, rx = w * 0.45, ry = h * 0.42;
+	g.ellipse(cx, cy, rx, ry).fill({ color: "#5a4630" }).stroke(edge);
+	g.ellipse(cx, cy, rx * 0.86, ry * 0.84).fill({ color: "#3f86b0" });
+	g.ellipse(cx - rx * 0.2, cy - ry * 0.25, rx * 0.4, ry * 0.2).fill({ color: "#6aaed0", alpha: 0.7 });
+	for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; g.ellipse(cx + Math.cos(a) * rx * 0.95, cy + Math.sin(a) * ry * 0.95, ts * (0.09 + (i % 3) * 0.02), ts * 0.07).fill({ color: i % 2 ? "#8a8577" : "#a09a8a" }).stroke({ width: 0.8, color: "#3a3630" }); }
+	for (const [dx, dy] of [[-0.3, 0.25], [-0.05, 0.42], [-0.42, -0.05]] as const) g.ellipse(cx + rx * dx, cy + ry * dy, ts * 0.13, ts * 0.09).fill({ color: "#4f9a48" }).stroke({ width: 0.8, color: "#2f6a34" });
+	g.circle(cx - rx * 0.3, cy + ry * 0.2, ts * 0.05).fill({ color: "#f4d8e8" });
+	for (let i = 0; i < 5; i++) { const px = cx + rx * (0.35 + i * 0.09), foot = cy - ry * 0.3 + i * 2; g.moveTo(px, foot).lineTo(px + 2, foot - ts * (0.4 + (i % 2) * 0.15)).stroke({ width: 1.6, color: "#5a8a3c" }); if (i % 2) g.ellipse(px + 2, foot - ts * 0.55, 2, ts * 0.08).fill({ color: "#6a4426" }); }
+}
+
 /** The hive: a straw skep in rings on a little stand, its dark entrance at the foot. */
 function hive(g: Graphics, x: number, y: number, ts: number): void {
 	const cx = x + ts / 2, r = ts * 0.3, foot = y + ts * 0.78, top = y + ts * 0.22;
@@ -242,6 +254,7 @@ function pier(g: Graphics, x: number, y: number, w: number, h: number, ts: numbe
 export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string): void {
 	if (plan === "regentonne") barrel(g, x, y, ts);
 	else if (plan === "komposthaufen") compost(g, x, y, ts);
+	else if (plan === "teich") pond(g, x, y, w, h, ts);
 	else if (plan === "vogelscheuche") scarecrow(g, x, y, ts);
 	else if (plan === "windmuehle") windmill(g, x, y, w, h);
 	else if (plan === "backhaus") bakery(g, x, y, w, h, ts);

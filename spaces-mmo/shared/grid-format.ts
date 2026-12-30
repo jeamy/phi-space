@@ -56,6 +56,7 @@ export const GRID_CLASSES: Record<string, Record<string, GridClass>> = {
 	Spot: { "x,y": "point" },
 	Item: { "x,y": "point" },
 	Animal: { "x,y": "point" },
+	Meadow: { "x,y": "point" },
 	Cart: { "x,y": "point" },
 	Plot: { "x,y": "point" },
 	Footprint: { "x,y,w,h": "area" },

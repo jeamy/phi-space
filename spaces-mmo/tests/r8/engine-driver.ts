@@ -60,6 +60,7 @@ const { gardenTick, stormFillsBarrels } = await from("server/engine/commands/gar
 const { treeTick } = await from("server/engine/commands/trees.ts");
 const { fieldTick } = await from("server/engine/commands/field.ts");
 const { wildTick } = await from("server/engine/commands/wild.ts");
+const { meadowTick } = await from("server/engine/commands/meadow.ts").catch(() => ({}));
 const { cartTick } = await from("server/engine/commands/cart.ts");
 const { passageTick } = await from("server/engine/commands/passage.ts");
 const { seasonTick, syncRates } = await from("server/engine/clock.ts");
@@ -196,7 +197,7 @@ async function step(line: Record<string, unknown>): Promise<unknown> {
 				storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 				wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
 				garden: job(async (live) => { await gardenTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick?.(space, live); }),
-				wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); }),
+				wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); await meadowTick?.(space, live, msgLeaseMs); }),
 				epoch: async () => {
 					await job(async (live) => { await epochTick(space, live, msgLeaseMs); await settlementTick(space, live, msgLeaseMs); await roadTick(space, live, msgLeaseMs); await motionTick(space, live, msgLeaseMs); await showTick(space, live, msgLeaseMs); await loanTick(space, live, msgLeaseMs); await seasonTick(space, live, msgLeaseMs); })();
 					await growthTick(space, w, msgLeaseMs);

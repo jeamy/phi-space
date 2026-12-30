@@ -21,6 +21,7 @@ use crate::commands::settlement::settlement_tick;
 use crate::commands::shop::loan_tick;
 use crate::commands::townhall::motion_tick;
 use crate::commands::trade::{market_tick, orders_tick};
+use crate::commands::meadow::meadow_tick;
 use crate::commands::wild::wild_tick;
 use crate::commands::wind::wind_tick;
 use crate::fire::{chain_tick, fire_tick, flood_tick, fog_tick, storm_tick};
@@ -61,7 +62,7 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 				care_tick(space, &live).await?;
 				Ok(())
 			}
-			"wild" => { wild_tick(space, &live, msg_lease_ms).await?; Ok(()) }
+			"wild" => { wild_tick(space, &live, msg_lease_ms).await?; meadow_tick(space, &live, msg_lease_ms).await?; Ok(()) }
 			"epoch" => {
 				epoch_tick(space, &live, msg_lease_ms).await?;
 				settlement_tick(space, &live, msg_lease_ms).await?;

@@ -16,7 +16,7 @@ import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView 
 import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
-import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
+import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
 import { bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
 import { fieldView, restingView } from "./engine/commands/field.ts";
@@ -424,7 +424,7 @@ export class Gateway {
 			if (!c.atlas) { c.atlas = true; c.ws.send({ t: "atlas", atlas: this.#atlas() } satisfies ServerFrame); }
 			c.ws.send({ t: "atlasState", state: this.#atlasState(c) } satisfies ServerFrame);
 		});
-		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...(this.w.wild ? [`/assets/${this.w.id}/${this.w.wild.hare.icon}`] : [])])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs: c.packs ? packObjs(objs, self.room) : objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
+		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...[...(this.w.wild ? wildKinds(this.w.wild) : []), ...(this.w.meadow?.kinds ?? [])].map((k) => `/assets/${this.w.id}/${k.icon}`)])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs: c.packs ? packObjs(objs, self.room) : objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
 	}
 
 	/** Tells a player the word waiting for it (model.ts NoticeFields), if one of its pages is in the world, and marks it
@@ -468,7 +468,7 @@ export class Gateway {
 				if (rev < 0) {
 					rev = (await space.readPage({ type: "-" })).rev;
 					const msgs: MsgFields[] = [];
-					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
+					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
 					await this.#readPaged(region, space, { type: "Msg", fields: { to: "*" } }, msgs); // #put keeps the last RECENT of each room
 					this.#advance(region, rev);
 					ready();
@@ -487,7 +487,7 @@ export class Gateway {
 						entryId = key(entryId);
 						const charId = this.#charOf.get(entryId) ?? this.#sessions.get(entryId) ?? (fields && (types?.includes("Character") || types?.includes("Session")) ? String(fields.charId) : undefined);
 						if (charId && !chars.has(charId)) chars.set(charId, this.#chars.get(charId)?.room ?? null);
-						const objId = this.#objOf.get(entryId) ?? this.#flameOf.get(entryId) ?? (fields && types?.includes("Item") ? String(fields.itemId) : fields && types?.includes("Exit") ? String(fields.exitId) : fields && (types?.includes("Beacon") || types?.includes("Flame")) ? String(fields.beaconId) : fields && types?.includes("Scenery") ? String(fields.sceneryId) : fields && (types?.includes("Site") || types?.includes("Building") || types?.includes("Ruin")) ? String(fields.buildId) : fields && types?.includes("Bed") ? String(fields.bedId) : fields && types?.includes("Field") ? String(fields.fieldId) : fields && types?.includes("Tree") ? String(fields.treeId) : fields && types?.includes("Animal") ? String(fields.animalId) : fields && types?.includes("Zone") ? String(fields.zoneId) : fields && types?.includes("Road") ? String(fields.roadId) : fields && types?.includes("Cart") ? String(fields.cartId) : undefined);
+						const objId = this.#objOf.get(entryId) ?? this.#flameOf.get(entryId) ?? (fields && types?.includes("Item") ? String(fields.itemId) : fields && types?.includes("Exit") ? String(fields.exitId) : fields && (types?.includes("Beacon") || types?.includes("Flame")) ? String(fields.beaconId) : fields && types?.includes("Scenery") ? String(fields.sceneryId) : fields && (types?.includes("Site") || types?.includes("Building") || types?.includes("Ruin")) ? String(fields.buildId) : fields && types?.includes("Bed") ? String(fields.bedId) : fields && types?.includes("Field") ? String(fields.fieldId) : fields && types?.includes("Tree") ? String(fields.treeId) : fields && types?.includes("Animal") ? String(fields.animalId) : fields && types?.includes("Meadow") ? String(fields.meadowId) : fields && types?.includes("Zone") ? String(fields.zoneId) : fields && types?.includes("Road") ? String(fields.roadId) : fields && types?.includes("Cart") ? String(fields.cartId) : undefined);
 						if (fields && types?.includes("Fog")) fogs.add(String(fields.room));
 						if (objId && !objs.has(objId)) objs.set(objId, this.#objs.get(objId)?.location ?? null);
 					};
@@ -545,7 +545,7 @@ export class Gateway {
 		if (is("Room")) return typeof fields.roomId === "string" ? fields.roomId : null;
 		if (is("Flame") || is("Contribution")) return this.w.beacons.find((b) => b.beaconId === fields.beaconId)?.room ?? null;
 		if (is("Item") || is("Exit")) return typeof fields.location === "string" ? fields.location : null;
-		if (["Fog", "Beacon", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road"].some(is)) return typeof fields.room === "string" ? fields.room : null;
+		if (["Fog", "Beacon", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road"].some(is)) return typeof fields.room === "string" ? fields.room : null;
 		return null;
 	}
 
@@ -635,6 +635,11 @@ export class Gateway {
 			const a = fields as unknown as AnimalFields;
 			const k = this.w.wild ? wildKinds(this.w.wild).find((x) => x.key === (a.kind ?? "hase")) : undefined;
 			this.#setObj(id, { id: a.animalId, kind: "animal", animal: a.kind ?? "hase", name: a.name, location: a.room, x: a.x, y: a.y, target: a.bedId ?? a.target, glyph: { shape: "circle", color: "#a08a6a" }, ...(k ? { icon: `/assets/${this.w.id}/${k.icon}` } : {}) });
+		}
+		else if (type === "Meadow") {
+			// an animal that lives here (meadow.ts): one watches it, nobody scares it
+			const a = fields as unknown as MeadowFields, k = this.w.meadow?.kinds.find((x) => x.key === a.kind);
+			this.#setObj(id, { id: a.meadowId, kind: "animal", animal: a.kind, friend: true, name: a.name, location: a.room, x: a.x, y: a.y, glyph: { shape: "circle", color: "#6a8a5a" }, ...(k ? { icon: `/assets/${this.w.id}/${k.icon}` } : {}) });
 		}
 		else if (type === "Site" || type === "Building") {
 			const b = fields as unknown as SiteFields & BuildingFields;

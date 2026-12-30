@@ -997,6 +997,64 @@ fn winter_store_and_trade_ship() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
 }
 
+/// The meadow's animals (meadow.ts): every kind's home laid, the job until they are there, `wiese` and `beobachte` in all their forms,
+/// the harvest with pollinators, the garden job's weeds, a mouse that meets the little owl, homes gone and back, and the leaving.
+#[test]
+fn meadow_life() {
+	let mut w = Walk::new("meadow", 67, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let g = w.player(3, "graue-bucht", (4.0, 12.0), true);
+	let d = w.player_as(4, "anleger", (16.0, 4.0), true, false);
+	let world = w.w.clone();
+	let now = world_now(&mut w, START);
+	let owned = |ty: &str, id_key: &str, id: &str, x: f64, y: f64, size: f64, more: Json| {
+		let who = if x < 12.0 { ("c-walk1", "a-walk1") } else { ("npc-x", "npc-x") };
+		let mut f = obj! { "room" => "graue-bucht", "x" => x, "y" => y, "w" => size, "h" => size, "owner" => who.0, "ownerName" => "O", "accountId" => who.1, "beaconId" => "feuer-bucht", "points" => 1.0, "at" => now, "untilWorldMs" => 9e15 };
+		mmo_engine::j::set(&mut f, id_key, id);
+		for (k, v) in more.as_object().unwrap().iter() { mmo_engine::j::set(&mut f, k, v.clone()); }
+		obj! { "type" => ty, "fields" => f }
+	};
+	let tree = |id: &str, sort: &str, x: f64| owned("Tree", "treeId", id, x, 11.0, 1.0, obj! { "sort" => sort, "stage" => 2.0, "dueWorldMs" => 9e15 });
+	for (i, sort) in ["birke", "kopfweide", "eiche", "sanddorn", "kornelkirsche"].iter().enumerate() { w.write(tree(&format!("t{i}"), sort, 11.0 + i as f64)); }
+	let bed = |id: &str, x: f64, sorts: [&str; 4], stage: f64, due: f64| { let plants = sorts.iter().enumerate().map(|(i, s)| obj! { "x" => x + (i % 2) as f64, "y" => 14.0 + (i / 2) as f64, "sort" => *s, "stage" => stage, "dueWorldMs" => due }).collect(); owned("Bed", "bedId", id, x, 14.0, 2.0, obj! { "sponsors" => Json::Array(vec![]), "plants" => Json::Array(plants), "wateredWorldMs" => now, "weedy" => false, "dueWorldMs" => due }) };
+	w.write(bed("bed1", 5.0, ["strandnelke", "strandnelke", "duenenrose", "strandnelke"], 2.0, 9e15));
+	w.write(bed("bed2", 8.0, ["kamille", "minze", "tomate", "moehre"], 1.0, 9e15));
+	w.write(bed("bed3", 17.0, ["moehre", "moehre", "moehre", "moehre"], 0.0, now + 1e6));
+	let b = |id: &str, plan: &str, x: f64, size: f64| owned("Building", "buildId", id, x, 8.0, size, obj! { "plan" => plan, "name" => plan, "by" => obj! {}, "builtAt" => 0.0 });
+	for (id, plan, x, size) in [("teich", "teich", 14.0, 2.0), ("kompost", "komposthaufen", 11.0, 1.0), ("hut", "huette", 17.0, 2.0)] { w.write(b(id, plan, x, size)); }
+	w.write(owned("Field", "fieldId", "f1", 19.0, 11.0, 4.0, obj! { "stage" => "brach", "crop" => Json::Null, "seeds" => 0.0, "seedNeed" => 0.0, "work" => 0.0, "workNeed" => 0.0, "yields" => Json::Array(vec![]), "soil" => 1.0, "by" => obj! {}, "human" => 0.0, "other" => 0.0, "lastGroup" => Json::Null, "tired" => 0.0, "lastHarvestWorldMs" => 0.0, "dueWorldMs" => 9e15 }));
+	let mut n = 0;
+	for (to, proto, k) in [("hut", "weizen", 5), (a.as_str(), "spaten", 1), (&a, "samen-birke", 1), (&a, "stein", 4), (&a, "tang", 2)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } }
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let run = |w: &mut Walk, who: &str, line: &str, later: f64| {
+		at.set(at.get() + 9_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+	};
+	for (who, line) in [(&a, "wiese"), (&d, "wiese"), (&a, "beobachte"), (&a, "beobachte igel"), (&a, "beobachte xyzzy")] { run(&mut w, who, line, 0.0); }
+	for _ in 0..45 { run(&mut w, &a, "tick wild", 0.0); }
+	for (who, line) in [(&a, "wiese"), (&g, "wiese"), (&g, "beobachte"), (&a, "beobachte")] { run(&mut w, who, line, 0.0); }
+	for (i, k) in ["amsel", "rotkehlchen", "steinkauz", "schmetterling", "hummel", "marienkäfer", "den igel", "frosch", "libelle", "skylark"].iter().enumerate() {
+		stand(&mut w, 1, "graue-bucht", 8.0 + i as f64, 12.0);
+		run(&mut w, &a, &format!("beobachte {k}"), 0.0);
+	}
+	stand(&mut w, 1, "graue-bucht", 5.0, 13.0);
+	for line in ["ernte", "pflanze birkensamen", "bau teich", "ruf", "tick garden", "naturbuch"] { run(&mut w, &a, line, 60_000.0); }
+	w.write(obj! { "type" => "Animal", "fields" => obj! { "animalId" => "maus-1", "kind" => "maus", "name" => "Maus", "room" => "graue-bucht", "x" => 16.0, "y" => 9.0, "target" => "hut", "eatsAtWorldMs" => 1.0, "at" => 0.0 } });
+	run(&mut w, &a, "tick wild", 0.0);
+	// the homes gone, one back again, and after their time the others leave
+	for (ty, k, id) in [("Building", "buildId", "teich"), ("Tree", "treeId", "t0"), ("Tree", "treeId", "t3"), ("Field", "fieldId", "f1")] { let mut f = obj! {}; mmo_engine::j::set(&mut f, k, id); w.take(obj! { "type" => ty, "fields" => f }); }
+	run(&mut w, &a, "tick wild", 0.0);
+	w.write(tree("t9", "eiche", 10.0));
+	run(&mut w, &a, "tick wild", 0.0);
+	for later in [86_400_000.0, 90_000_000.0, 0.0] { run(&mut w, &a, "tick wild", later); }
+	run(&mut w, &a, "wiese", 0.0);
+}
+
 /// The nature book (nature.ts) and what stands past its term when an older world is loaded (loader.ts graceOverdue): pages by what
 /// one carries and keeps, by harvest and gathering, by a wild one scared off; a chapter filled; shrubs, and a field after peas.
 #[test]

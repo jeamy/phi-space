@@ -17,7 +17,7 @@ use crate::space::{fields, join_all, tmpl, Error, Result, Space, FOREVER, NO_WAI
 use crate::grid::Grid;
 use crate::world::walkable;
 
-const POSITIONED: [&str; 17] = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Footprint", "Zone", "Motion", "Animal", "Tree"];
+const POSITIONED: [&str; 18] = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Footprint", "Zone", "Motion", "Animal", "Tree", "Meadow"];
 /// How long a growth run waits for the world lock, its turn visible, before it leaves the rest to the next run (growth.ts GROWTH_LOCK_WAIT_MS).
 pub const GROWTH_LOCK_WAIT_MS: f64 = 2_000.0;
 /// The lease of a growth run's turn (growth.ts GROWTH_TURN_MS).

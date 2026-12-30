@@ -572,6 +572,26 @@
 			"help": "naturbuch – dein Buch der Pflanzen und Tiere: welche Seiten du gefunden hast (naturbuch <name>: eine Seite lesen); neue Seiten findest du beim Ernten, Sammeln und Tierehalten und wenn du ein wildes Tier verscheuchst"
 		},
 		{
+			"module": "meadow",
+			"key": "beobachte",
+			"aliases": [
+				"beobachten",
+				"watch",
+				"observe"
+			],
+			"help": "beobachte [tier] – ein Tier der Wiese in deiner Nähe in Ruhe ansehen; es kommt in dein Naturbuch"
+		},
+		{
+			"module": "meadow",
+			"key": "wiese",
+			"aliases": [
+				"wiesentiere",
+				"natur",
+				"meadow"
+			],
+			"help": "wiese – welche Tiere der Wiese hier leben und was die anderen suchen (Bäume, Sträucher, Blumen, einen Teich …); wer hier lebt, hilft den Beeten"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

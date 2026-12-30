@@ -11,7 +11,7 @@ export type DeedKind = DeedFields["kind"];
 
 /** The most points a real day gives an account for these together (in a region), so nobody gains reputation by going in
  *  circles with a friend. Large orders are bounded by themselves: one a board for days. */
-const DAY_MOST = 15, CAPPED: ReadonlySet<DeedKind> = new Set<DeedKind>(["pflege", "lohn", "vorrat"]);
+const DAY_MOST = 15, CAPPED: ReadonlySet<DeedKind> = new Set<DeedKind>(["pflege", "lohn", "vorrat", "wiese"]);
 /** `n` more of `kind` for an account, whoever's command or job it is. */
 export async function creditFor(space: SpaceLike, txn: string | null, accountId: string, charName: string, kind: DeedKind, n = 1): Promise<void> {
 	const key = { accountId, kind }, o = txn ? { txn } : {}, day = dayOf(timeNow()).day;
@@ -32,7 +32,7 @@ export async function creditDeed(c: CommandCtx, kind: DeedKind): Promise<void> {
 
 /** An account's deeds by kind, summed over the given spaces (one per region). */
 export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): Promise<Record<DeedKind, number>> {
-	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0, schiff: 0, pflege: 0, lohn: 0, vorrat: 0, fest: 0, natur: 0 };
+	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0, schiff: 0, pflege: 0, lohn: 0, vorrat: 0, fest: 0, natur: 0, wiese: 0 };
 	for (const space of spaces) {
 		const rows = await space.readAll({ type: "Deed", fields: { accountId } }).catch(() => []);
 		for (const e of rows) { const d = fieldsOf<DeedFields>(e); if (d.kind in out) out[d.kind] += Number(d.points) || 0; }
@@ -42,5 +42,5 @@ export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): P
 
 /** "3× am Gemeinschaftsbeet, 1× ausgebessert" (empty without any). */
 export function deedText(d: Record<DeedKind, number>): string {
-	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : "", d.schiff ? `${d.schiff}× an Bord des großen Schiffs gearbeitet` : "", d.pflege ? `${d.pflege} Punkte für gepflegte Höfe` : "", d.lohn ? `${d.lohn} Punkte für vergebene Arbeit` : "", d.vorrat ? `${d.vorrat} Punkte für den Dorfvorrat` : "", d.fest ? `${d.fest} Punkte für große Bestellungen` : "", d.natur ? `${d.natur} Punkte für das Naturbuch` : ""].filter(Boolean).join(", ");
+	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : "", d.schiff ? `${d.schiff}× an Bord des großen Schiffs gearbeitet` : "", d.pflege ? `${d.pflege} Punkte für gepflegte Höfe` : "", d.lohn ? `${d.lohn} Punkte für vergebene Arbeit` : "", d.vorrat ? `${d.vorrat} Punkte für den Dorfvorrat` : "", d.fest ? `${d.fest} Punkte für große Bestellungen` : "", d.natur ? `${d.natur} Punkte für das Naturbuch` : "", d.wiese ? `${d.wiese} Punkte für neuen Lebensraum` : ""].filter(Boolean).join(", ");
 }

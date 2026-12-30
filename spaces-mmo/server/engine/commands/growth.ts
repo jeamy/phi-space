@@ -14,7 +14,7 @@ import { isInterior } from "./interior.ts";
 import { roadCellsEntries, roadEntries } from "./road.ts";
 export { grownGround, grownDecor } from "../room-growth.ts";
 
-const POSITIONED = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Footprint", "Zone", "Motion", "Animal", "Tree"];
+const POSITIONED = ["Character", "Spot", "Beacon", "Cart", "Site", "Building", "Ruin", "Bed", "Field", "Scenery", "MillLoad", "SiteOrder", "Footprint", "Zone", "Motion", "Animal", "Tree", "Meadow"];
 /** The cells of the footprints among `entries` (model.ts FootprintFields). */
 const claimed = (entries: Taken[]) => entries.filter((e) => is(e, "Footprint")).flatMap((e) => footprintCells(e.fields as unknown as FootprintFields).map((c) => `${c.x},${c.y}`));
 const is = (e: Taken, type: string) => e.types.includes(type);

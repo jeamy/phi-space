@@ -7,7 +7,7 @@ use crate::space::{fields, tmpl, Result, Space, FOREVER, NO_WAIT};
 
 /// The most points a real day gives an account for these together (in a region).
 const DAY_MOST: f64 = 15.0;
-const CAPPED: [&str; 3] = ["pflege", "lohn", "vorrat"];
+const CAPPED: [&str; 4] = ["pflege", "lohn", "vorrat", "wiese"];
 /// `creditFor`: `n` more of `kind` for an account, whoever's command or job it is.
 pub async fn credit_for(space: &Space, txn: Option<&str>, account_id: &str, char_name: &Json, kind: &str, mut n: f64) -> Result<()> {
 	let day = crate::tradeship::day_of(crate::source::time_now()).day;
@@ -32,11 +32,11 @@ pub async fn credit_deed(c: &Ctx, kind: &str) -> Result<()> {
 }
 
 /// The kinds of deeds, in the order they are told, with their words.
-const KINDS: [(&str, &str); 9] = [("beet", "× am Gemeinschaftsbeet"), ("bau", "× fremde Bauten ausgebessert"), ("tiere", "× fremde Tiere gefüttert"), ("schiff", "× an Bord des großen Schiffs gearbeitet"), ("pflege", " Punkte für gepflegte Höfe"), ("lohn", " Punkte für vergebene Arbeit"), ("vorrat", " Punkte für den Dorfvorrat"), ("fest", " Punkte für große Bestellungen"), ("natur", " Punkte für das Naturbuch")];
+const KINDS: [(&str, &str); 10] = [("beet", "× am Gemeinschaftsbeet"), ("bau", "× fremde Bauten ausgebessert"), ("tiere", "× fremde Tiere gefüttert"), ("schiff", "× an Bord des großen Schiffs gearbeitet"), ("pflege", " Punkte für gepflegte Höfe"), ("lohn", " Punkte für vergebene Arbeit"), ("vorrat", " Punkte für den Dorfvorrat"), ("fest", " Punkte für große Bestellungen"), ("natur", " Punkte für das Naturbuch"), ("wiese", " Punkte für neuen Lebensraum")];
 
 /// `deedsOf`: an account's deeds by kind (KINDS), summed over the spaces.
-pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 9]> {
-	let mut out = [0.0; 9];
+pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 10]> {
+	let mut out = [0.0; 10];
 	for space in spaces {
 		let rows = space.read_all(&tmpl("Deed", obj! { "accountId" => account_id }), None).await.unwrap_or_default();
 		for e in rows {
@@ -50,7 +50,7 @@ pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 9]> {
 }
 
 /// `deedText`.
-pub fn deed_text(d: [f64; 9]) -> String {
+pub fn deed_text(d: [f64; 10]) -> String {
 	KINDS.iter().zip(d).filter(|(_, k)| *k != 0.0).map(|((_, t), k)| format!("{}{t}", phi_json::number_text(k))).collect::<Vec<_>>().join(", ")
 }
 

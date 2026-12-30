@@ -12,6 +12,7 @@
 // - Shelter: a fence round a bed, field or coop (`zäune`), a scarecrow near a bed or field, a mousetrap in the chest, and
 //   the guards: fed, the geese keep hares and foxes from their room, a dog hares, deer and foxes, a cat the mice.
 // - Gulls (step 7) come by day to the rack of a smokehouse (its chest) for fish; a net laid on it keeps them off.
+import { owlRooms } from "./meadow.ts";
 import { noteNature } from "./nature.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { claimedIn } from "../occupancy.ts";
@@ -104,7 +105,7 @@ async function tell(space: SpaceLike, leaseMs: number, room: string, text: strin
 }
 
 /** A free cell beside a target where an animal can sit (walkable, no bed, field or building on it). */
-function beside(w: WorldDef, room: string, r: Rect, covered: Set<string>, rnd: () => number): { x: number; y: number } | null {
+export function beside(w: WorldDef, room: string, r: Rect, covered: Set<string>, rnd: () => number): { x: number; y: number } | null {
 	const def = (w.allRooms ?? w.rooms).find((x) => x.roomId === room);
 	if (!def) return null;
 	const ring: Array<{ x: number; y: number }> = [];
@@ -250,6 +251,8 @@ export async function wildTick(space: SpaceLike, w: WorldDef, leaseMs: number, r
 	const fields = kinds.some((k) => k.key === "reh") ? (await space.readAll({ type: "Field" })).map((e) => fieldsOf<FieldFields>(e)) : [];
 	const buildings = (await space.readAll({ type: "Building" })).map((e) => fieldsOf<BuildingFields>(e));
 	const s: Seen = { now, beds, fields, buildings, scarecrows: buildings.filter((b) => b.plan === wd.scarecrow), guards: guardsIn(wd, buildings, now) };
+	// the little owl of the meadow keeps the mice away like a fed cat
+	for (const [room, says] of await owlRooms(space, w)) { const g = s.guards.get(room) ?? new Map<string, string>(); if (!g.has("maus")) g.set("maus", says); s.guards.set(room, g); }
 	let came = 0, ate = 0;
 	const waiting: AnimalFields[] = [];
 	for (const a of animals) {

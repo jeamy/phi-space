@@ -516,7 +516,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "beacon") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (self && distToArea(self, o) <= FEED_FIRE && fuel) entries.push({ label: "Treibholz nachlegen", line: `put ${fuel.name} in ${o.name}` }); }
 		if (o.kind === "exit") entries.push({ label: `Nach ${o.to ?? o.name} gehen`, line: `go ${o.name}` });
 		// a hare, deer, fox or mouse from the fog: anyone scares it off from three cells (server: wild.ts)
-		if (o.kind === "animal") entries.push({ label: `${o.animal === "hase" || !o.animal ? `${o.name}n` : o.name} verscheuchen`, line: `scheuche ${o.animal ?? "hase"}` });
+		if (o.kind === "animal" && o.friend) entries.push({ label: `${o.name} beobachten`, line: `beobachte ${o.animal}` }, { label: "Wer lebt hier?", line: "wiese" });
+		else if (o.kind === "animal") entries.push({ label: `${o.animal === "hase" || !o.animal ? `${o.name}n` : o.name} verscheuchen`, line: `scheuche ${o.animal ?? "hase"}` });
 	}
 	// sand on the beach with a spade, where the figure stands (server: fishing.ts schaufle; elsewhere it walks there first)
 	if (beachAt?.(at.x, at.y) && self && pack.some((o) => o.name === "Spaten")) {
@@ -549,7 +550,7 @@ export function tapTarget(at: { x: number; y: number }, chars: Map<string, CharV
 
 /** The help article (with its section) for a kind of thing; a building has its plan's article first (HELP_OF_PLAN). */
 export const HELP_OF_KIND: Record<string, string> = { site: "help.game.build#stake", building: "help.game.build", ruin: "help.game.build#decay", bed: "help.game.garden#bed", tree: "help.game.garden#trees", field: "help.game.fields#fields", beacon: "help.game.fire#beacon", animal: "help.game.wild#hares", exit: "help.game.controls#map", liner: "help.game.village#travel", cart: "help.game.village#travel" };
-export const HELP_OF_PLAN: Record<string, string> = { komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
+export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#meadow", komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
 
 /** A name for the sheet's head and the help article about what stands on a cell (help/articles.ts). */
 export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string): { title?: string; article?: string; desc?: string } {

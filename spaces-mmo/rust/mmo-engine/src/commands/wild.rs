@@ -107,7 +107,7 @@ async fn tell(space: &Space, lease_ms: f64, room: &str, text: &str, txn: Option<
 }
 
 /// `beside`: a free cell beside a target where an animal can sit.
-fn beside(w: &Json, room: &str, r: Rect, covered: &[String]) -> Option<(f64, f64)> {
+pub fn beside(w: &Json, room: &str, r: Rect, covered: &[String]) -> Option<(f64, f64)> {
 	let def = j::by(j::ao(w, "allRooms").unwrap_or(j::a(w, "rooms")), "roomId", room)?;
 	let ground: Vec<String> = j::a(def, "ground").iter().map(txt).collect();
 	let mut ring = Vec::new();
@@ -289,7 +289,13 @@ pub async fn wild_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64, f
 	let fields_ = if kinds.iter().any(|k| j::s(k, "key") == "reh") { all("Field").await? } else { Vec::new() };
 	let buildings = all("Building").await?;
 	let scarecrow = j::at(wd, "scarecrow");
-	let s = Seen { now, scarecrows: buildings.iter().filter(|b| j::at(b, "plan") == scarecrow).cloned().collect(), guards: guards_in(wd, &buildings, now), beds, fields: fields_, buildings };
+	let mut guards = guards_in(wd, &buildings, now);
+	// the little owl of the meadow keeps the mice away like a fed cat
+	for (room, says) in super::meadow::owl_rooms(space, w).await? {
+		let i = match guards.iter().position(|(r, _)| *r == room) { Some(i) => i, None => { guards.push((room, Vec::new())); guards.len() - 1 } };
+		if !guards[i].1.iter().any(|(k, _)| k == "maus") { guards[i].1.push(("maus".to_owned(), says)); }
+	}
+	let s = Seen { now, scarecrows: buildings.iter().filter(|b| j::at(b, "plan") == scarecrow).cloned().collect(), guards, beds, fields: fields_, buildings };
 	let (mut came, mut ate) = (0.0, 0.0);
 	let mut waiting: Vec<Json> = Vec::new();
 	for a in &animals {

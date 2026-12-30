@@ -130,7 +130,7 @@ export type ParkCareFields = { room: string; accountId: string; charName: string
  *  often. "beet": planted, watered, weeded or harvested the community bed; "bau": repaired someone else's building;
  *  "tiere": fed someone else's animals; "pflege", "lohn": days of care done and paid for (care.ts); "vorrat", "fest": gifts to the
  *  village's stock and parts of large orders (village.ts), these four in points. They count for the reputation beside the beacons and the parks. */
-export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
+export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur" | "wiese"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
 /** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
  *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
 export type ShipDebtFields = { charId: string; coins: number };
@@ -282,6 +282,8 @@ export type CompostFields = { raw: number; ready: number; atWorldMs: number };
 export type CareFields = { careId: string; room: string; owner: string; ownerName: string; accountId: string; beds: boolean; herds: boolean; guards: boolean; slaughter?: { kind: string; count: number }; what: string; days: number; left: number; pay: number;
 	worker?: string; workerName?: string; workerAccount?: string; helper?: boolean; lastDay: number; dueWorldMs: number; untilWorldMs: number; at: number;
 	/** The worker's last visit after which nothing was left to do: its day is paid by the next command (`lohn`), and what is told of it. */ seen?: { at: number; did: string[]; lacks: string[] } };
+/** An animal of the meadow that settled in a place (engine/commands/meadow.ts), one of a kind a place; `untilWorldMs` (second clock): its home is gone, it leaves then. */
+export type MeadowFields = { meadowId: string; kind: string; name: string; room: string; x: number; y: number; at: number; untilWorldMs?: number };
 /** The pages of the nature book a figure has found (engine/commands/nature.ts), one entry a figure; it goes along to another region. */
 export type NatureBookFields = { charId: string; accountId: string; pages: string[] };
 /** One account's part in something given together. */

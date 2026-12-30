@@ -62,6 +62,9 @@
 	"Animal": {
 		"x,y": "point"
 	},
+	"Meadow": {
+		"x,y": "point"
+	},
 	"Cart": {
 		"x,y": "point"
 	},

@@ -36,6 +36,7 @@ import { gardenTick, stormFillsBarrels } from "./engine/commands/garden.ts";
 import { treeTick } from "./engine/commands/trees.ts";
 import { stormTurnsMills } from "./engine/commands/mill.ts";
 import { wildTick } from "./engine/commands/wild.ts";
+import { meadowTick } from "./engine/commands/meadow.ts";
 import { epochTick } from "./engine/commands/epoch.ts";
 import { settlementTick } from "./engine/commands/settlement.ts";
 import { roadTick } from "./engine/commands/road.ts";
@@ -88,7 +89,7 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 		storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 		wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
 		garden: job(async (live) => { await gardenTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick(space, live); }),
-		wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); }),
+		wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); await meadowTick(space, live, msgLeaseMs); }),
 		epoch: async () => {
 			await job(async (live) => { await epochTick(space, live, msgLeaseMs); await settlementTick(space, live, msgLeaseMs); await roadTick(space, live, msgLeaseMs); await motionTick(space, live, msgLeaseMs); await showTick(space, live, msgLeaseMs); await loanTick(space, live, msgLeaseMs); await seasonTick(space, live, msgLeaseMs); })();
 			// decided on the copy of the world first, without a lock (growth.ts); the copy is made below, before any job runs

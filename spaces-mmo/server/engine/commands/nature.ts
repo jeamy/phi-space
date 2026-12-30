@@ -87,9 +87,9 @@ export const NATURE_COMMANDS: Command[] = [naturbuch];
 
 /** The book as the page shows it (GET /api/naturbuch): a page not found yet has its name and picture, without the fact. */
 export function natureView(w: WorldDef, found: readonly string[]): import("../../../shared/frames.ts").NatureView {
-	const d = w.nature, had = new Set(found);
+	const d = w.nature, had = new Set(found), wishes = new Map((w.meadow?.kinds ?? []).map((k) => [k.key, k.wish]));
 	return { chapters: (d?.chapters ?? []).map((ch) => ({
 		name: ch.name, hint: ch.hint, gift: `${ch.gift.count}× ${w.prototypes.find((p) => p.key === ch.gift.proto)?.name ?? ch.gift.proto}`, points: d!.points,
-		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ name: p.name, icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact } : {}) })),
+		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ name: p.name, icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact } : wishes.has(p.key) ? { wish: wishes.get(p.key)! } : {}) })),
 	})) };
 }

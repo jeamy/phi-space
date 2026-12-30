@@ -109,6 +109,7 @@ pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
 		("owner", Json::from(me.as_str())), ("ownerName", j::at(&c.actor, "name").clone()), ("accountId", acc), ("beaconId", Json::from(light.beacon_id.as_str())), ("points", Json::from(points)), ("stage", Json::from(0.0)), ("dueWorldMs", Json::from(due)), ("at", Json::from(now))] { j::set(&mut t, k, v); }
 	c.space.write(&tmpl("Tree", t), c.txn(), FOREVER).await?;
 	msg(c, "*", "emote", &format!("{} pflanzt {} ein: Hier wächst bald {}. „baum“ zeigt, wie weit er ist.", txt(j::at(&c.actor, "name")), txt(j::at(&hf, "name")), txt(j::at(&sort, "a"))), MsgOpts::default()).await?;
+	crate::deeds::credit_deed(c, "wiese").await?; // a home to come for the meadow's animals (meadow.rs)
 	Ok(true)
 }
 

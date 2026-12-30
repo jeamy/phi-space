@@ -317,7 +317,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 61,
+	version: 62,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -667,7 +667,7 @@ export const world: WorldDef = {
 	building: {
 		shutters: { proto: "fensterlaeden", share: 0.5 },
 		store: { quota: { fremder: 2, helfer: 5, siedler: 20 }, logKeepMs: 3 * 24 * 3600_000, logShow: 12 },
-		lightPoints: 20, lightPerEpoch: 20, lightGrowth: { perPlayer: 5, max: 40, activeMs: 7 * 24 * 3600_000 }, siteWorldMs: 7 * 24 * 3600_000, maxSites: 1, maxBuildings: 10, grace: { version: 61, ms: 14 * 24 * 3600_000 }, uncounted: ["regentonne", "komposthaufen", "vogelscheuche", "huehnerstall", "gehege", "bienenstock", "signalfeuer"], ruinWorldMs: 10 * 24 * 3600_000, estateWorldMs: 30 * 24 * 3600_000,
+		lightPoints: 20, lightPerEpoch: 20, lightGrowth: { perPlayer: 5, max: 40, activeMs: 7 * 24 * 3600_000 }, siteWorldMs: 7 * 24 * 3600_000, maxSites: 1, maxBuildings: 10, grace: { version: 61, ms: 14 * 24 * 3600_000 }, uncounted: ["regentonne", "komposthaufen", "teich", "vogelscheuche", "huehnerstall", "gehege", "bienenstock", "signalfeuer"], ruinWorldMs: 10 * 24 * 3600_000, estateWorldMs: 30 * 24 * 3600_000,
 		plans: [
 			{ key: "huette", name: "Hütte", dative: "einer Hütte", aliases: ["hütte", "hut"], w: 2, h: 2, needs: [{ proto: "treibholz", count: 6 }, { proto: "tangseil", count: 2 }], work: 20, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#8a6a44", chest: 12, repair: [{ proto: "treibholz", count: 1 }],
 				// inside: the hearth cooks the hut's recipes, the chest is the hut's, the bed is for sleep (docs/innenraeume.en.md)
@@ -747,6 +747,8 @@ export const world: WorldDef = {
 			{ key: "werkstatt", epoch: 2, sparesTools: true, name: "Werkstatt", dative: "einer Werkstatt", aliases: ["tischlerei", "seilerei", "workshop"], w: 3, h: 2, needs: [{ proto: "treibholz", count: 10 }, { proto: "stein", count: 8 }, { proto: "tangseil", count: 4 }], work: 24, points: 3, keepWorldMs: 45 * 24 * 3600_000, keepSetting: "keep.lager", color: "#7f5f3f", repair: [{ proto: "treibholz", count: 3 }, { proto: "stein", count: 1 }] },
 			{ key: "komposthaufen", name: "Komposthaufen", dative: "einem Komposthaufen", aliases: ["kompost", "compost", "compost heap"], w: 1, h: 1, needs: [{ proto: "treibholz", count: 3 }], work: 3, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#6b4f32", repair: [{ proto: "treibholz", count: 1 }] },
 			{ key: "regentonne", name: "Regentonne", dative: "einer Regentonne", aliases: ["tonne", "barrel", "rain-barrel"], w: 1, h: 1, needs: [{ proto: "treibholz", count: 3 }, { proto: "tangseil", count: 1 }], work: 4, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#5e7a8a", repair: [{ proto: "treibholz", count: 1 }] },
+			// a pond: frogs and dragonflies come to it (meadow)
+			{ key: "teich", name: "Teich", dative: "einem Teich", aliases: ["tümpel", "tuempel", "gartenteich", "pond"], w: 2, h: 2, needs: [{ proto: "stein", count: 4 }, { proto: "tang", count: 2 }], work: 8, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#4a8ab8", repair: [{ proto: "tang", count: 1 }] },
 		],
 	},
 	// docs/siedeln.en.md "Gärten", step 2: beds of 2×2 in the light (and one community bed of 3×3 per fire), five sorts
@@ -848,6 +850,22 @@ export const world: WorldDef = {
 	townhall: { plan: "rathaus", voteWorldMs: 24 * 3600_000, zoneRadius: 3, maxTax: 5 },
 	growth: { strip: 4, fullShare: 0.5, minW: 32, minH: 24, maxW: 48, maxH: 32, tile: "," },
 	// docs/siedeln.en.md "Food": there is no hunger, whoever eats only rests less
+	// the meadow's animals (engine/commands/meadow.ts): they settle where someone made them a home, and help the beds there
+	meadow: {
+		chance: 0.08, stayMs: 2 * 24 * 3600_000, reach: 4, harvest: 0.12, harvestMost: 0.3, weeds: 0.15, weedsMost: 0.6,
+		kinds: [
+			{ key: "amsel", name: "Amsel", the: "die Amsel", none: "keine Amsel", aliases: ["amseln", "blackbird"], icon: "items/amsel.png", needs: [{ what: "tree", count: 3 }], wish: "drei ausgewachsene Bäume", comes: "Eine Amsel baut ihr Nest in einem Baum.", look: "Die Amsel hüpft ein Stück, bleibt stehen, legt den Kopf schief und zieht einen Wurm aus der Erde.", helps: "weeds" },
+			{ key: "rotkehlchen", name: "Rotkehlchen", the: "das Rotkehlchen", none: "kein Rotkehlchen", aliases: ["robin"], icon: "items/rotkehlchen.png", needs: [{ what: "shrub", count: 2 }], wish: "zwei ausgewachsene Sträucher", comes: "Ein Rotkehlchen zieht in die Sträucher ein.", look: "Das Rotkehlchen sitzt auf einem Zweig, knickst und sieht dich mit großen dunklen Augen an.", helps: "weeds" },
+			{ key: "steinkauz", name: "Steinkauz", the: "der Steinkauz", none: "kein Steinkauz", aliases: ["kauz", "eule", "little owl", "owl"], icon: "items/steinkauz.png", needs: [{ what: "tree", count: 1, of: ["kopfweide"] }], wish: "eine ausgewachsene Kopfweide", comes: "Ein Steinkauz bezieht die Höhle einer Kopfweide.", look: "Der Steinkauz sitzt still da, dreht den Kopf fast ganz nach hinten und blinzelt mit gelben Augen.", helps: "mice" },
+			{ key: "schmetterling", name: "Tagpfauenauge", the: "das Tagpfauenauge", none: "kein Tagpfauenauge", aliases: ["schmetterling", "falter", "butterfly", "peacock butterfly"], icon: "items/schmetterling.png", needs: [{ what: "flower", count: 4 }], wish: "vier blühende Zierblumen", comes: "Ein Tagpfauenauge flattert um die Blumen.", look: "Das Tagpfauenauge klappt die Flügel auf, und vier große Augen sehen dich an.", helps: "harvest" },
+			{ key: "hummel", name: "Hummel", the: "die Hummel", none: "keine Hummel", aliases: ["hummeln", "bumblebee"], icon: "items/hummel.png", needs: [{ what: "plant", count: 3, of: ["kamille", "minze", "schnittlauch", "tomate"] }], wish: "drei Kräuter oder Tomaten im Beet", comes: "Eine Hummel brummt von Kraut zu Kraut.", look: "Die Hummel krabbelt in eine Blüte, brummt laut und kommt gelb von Pollen wieder heraus.", helps: "harvest" },
+			{ key: "marienkaefer", name: "Marienkäfer", the: "der Marienkäfer", none: "kein Marienkäfer", aliases: ["marienkäfer", "ladybird", "ladybug"], icon: "items/marienkaefer.png", needs: [{ what: "plant", count: 8 }], wish: "acht Pflanzen in den Beeten", comes: "Ein Marienkäfer landet auf einem Blatt.", look: "Der Marienkäfer läuft einen Stängel hoch, findet eine Blattlaus und frisst sie auf.", helps: "weeds" },
+			{ key: "igel", name: "Igel", the: "der Igel", none: "kein Igel", aliases: ["hedgehog"], icon: "items/igel.png", needs: [{ what: "building", count: 1, of: ["komposthaufen"] }, { what: "shrub", count: 1 }], wish: "einen Komposthaufen und einen ausgewachsenen Strauch", comes: "Ein Igel zieht unter den Strauch am Komposthaufen.", look: "Der Igel schnauft durchs Gras, findet eine Schnecke und schmatzt.", helps: "weeds" },
+			{ key: "frosch", name: "Grasfrosch", the: "der Grasfrosch", none: "kein Grasfrosch", aliases: ["frosch", "frog"], icon: "items/frosch.png", needs: [{ what: "building", count: 1, of: ["teich"] }], wish: "einen Teich", comes: "Ein Grasfrosch findet den Teich.", look: "Der Grasfrosch sitzt am Ufer, seine Kehle zuckt. Dann schnellt die Zunge heraus, und eine Mücke ist weg.", helps: "weeds" },
+			{ key: "libelle", name: "Libelle", the: "die Libelle", none: "keine Libelle", aliases: ["libellen", "dragonfly"], icon: "items/libelle.png", needs: [{ what: "building", count: 1, of: ["teich"] }, { what: "flower", count: 2 }], wish: "einen Teich und zwei blühende Zierblumen", comes: "Eine Libelle schwirrt über den Teich.", look: "Die Libelle steht in der Luft, schießt zur Seite und steht wieder. Ihre Flügel glänzen in der Sonne." },
+			{ key: "lerche", name: "Feldlerche", the: "die Feldlerche", none: "keine Feldlerche", aliases: ["lerche", "skylark"], icon: "items/lerche.png", needs: [{ what: "fallow", count: 1 }], wish: "einen Acker, der brach liegt", comes: "Eine Feldlerche brütet auf dem brachen Acker.", look: "Die Feldlerche steigt singend in den Himmel, bis sie nur noch ein Punkt ist.", helps: "weeds" },
+		],
+	},
 	// the nature book (engine/commands/nature.ts): a page for each plant and animal, found by harvesting, gathering, keeping or meeting it
 	nature: {
 		points: 10,
@@ -856,6 +874,7 @@ export const world: WorldDef = {
 			{ key: "feld", name: "Gemüse und Feldfrüchte", hint: "Manches wächst wild, Tomatensamen, Weizen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.", gift: { proto: "superduenger", count: 3 } },
 			{ key: "baum", name: "Bäume und Sträucher", hint: "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.", gift: { proto: "kornelkern", count: 2 } },
 			{ key: "hof", name: "Tiere am Haus", hint: "Gesa verkauft Tiere; das Rind kommt erst in die Stadt.", gift: { proto: "kraftfutter", count: 6 } },
+			{ key: "wiese", name: "Tiere der Wiese", hint: "Sie kommen von selbst, wenn sie ein Zuhause finden. Tippe ein graues Tier an, dann siehst du, was es sucht.", gift: { proto: "samen-nebelblume", count: 4 } },
 			{ key: "wild", name: "Wilde Tiere", hint: "Sie kommen aus dem Nebel. Wer eines verscheucht, hat es aus der Nähe gesehen.", gift: { proto: "samen-nebelblume", count: 3 } },
 		],
 		pages: [
@@ -894,6 +913,16 @@ export const world: WorldDef = {
 			{ key: "biene", chapter: "hof", name: "Honigbiene", of: ["bienenvolk"], icon: "items/bienenvolk.png", fact: "Hat eine Biene gute Blüten gefunden, tanzt sie im Stock. Der Tanz zeigt den anderen Richtung und Entfernung." },
 			{ key: "hund", chapter: "hof", name: "Hund", of: ["hund"], icon: "items/hund.png", fact: "Ein Hund riecht viel feiner als ein Mensch. Er stammt vom Wolf ab und lebt seit weit über 10.000 Jahren bei uns." },
 			{ key: "katze", chapter: "hof", name: "Katze", of: ["katze"], icon: "items/katze.png", fact: "Ihre Schnurrhaare sind so empfindlich, dass sie damit im Dunkeln fühlt, ob sie durch eine Lücke passt." },
+			{ key: "amsel", chapter: "wiese", name: "Amsel", of: ["amsel"], icon: "items/amsel.png", fact: "Nur das Männchen ist schwarz mit gelbem Schnabel, das Weibchen ist braun. Sie singt gern ganz früh am Morgen." },
+			{ key: "rotkehlchen", chapter: "wiese", name: "Rotkehlchen", of: ["rotkehlchen"], icon: "items/rotkehlchen.png", fact: "Auch das Weibchen singt, sogar im Winter. Sein Nest versteckt es nah am Boden in Hecken und Nischen." },
+			{ key: "steinkauz", chapter: "wiese", name: "Steinkauz", of: ["steinkauz"], icon: "items/steinkauz.png", fact: "Er ist kaum größer als eine Amsel. Er brütet in Baumhöhlen, am liebsten in alten Kopfweiden und Obstbäumen." },
+			{ key: "schmetterling", chapter: "wiese", name: "Tagpfauenauge", of: ["schmetterling"], icon: "items/schmetterling.png", fact: "Die großen Augen auf den Flügeln erschrecken Vögel. Seine Raupen fressen fast nur Brennnesseln." },
+			{ key: "hummel", chapter: "wiese", name: "Hummel", of: ["hummel"], icon: "items/hummel.png", fact: "Ihr dichter Pelz hält sie warm, darum fliegt sie schon, wenn es Bienen noch zu kalt ist. Mit ihrem Brummen schüttelt sie Pollen aus Tomatenblüten." },
+			{ key: "marienkaefer", chapter: "wiese", name: "Marienkäfer", of: ["marienkaefer"], icon: "items/marienkaefer.png", fact: "Eine einzige Larve frisst Hunderte Blattläuse. Die Punkte verraten nicht das Alter, sondern die Art." },
+			{ key: "igel", chapter: "wiese", name: "Igel", of: ["igel"], icon: "items/igel.png", fact: "Er trägt mehrere Tausend Stacheln. Milch verträgt er nicht, aber über eine Schale Wasser freut er sich im Sommer." },
+			{ key: "frosch", chapter: "wiese", name: "Grasfrosch", of: ["frosch"], icon: "items/frosch.png", fact: "Er trinkt nicht mit dem Maul, sondern nimmt Wasser durch die Haut auf. Im Frühling kehrt er oft zu dem Teich zurück, in dem er geschlüpft ist." },
+			{ key: "libelle", chapter: "wiese", name: "Libelle", of: ["libelle"], icon: "items/libelle.png", fact: "Ihre Larve lebt oft jahrelang im Wasser. Sie bewegt ihre vier Flügel einzeln und kann sogar rückwärts fliegen." },
+			{ key: "lerche", chapter: "wiese", name: "Feldlerche", of: ["lerche"], icon: "items/lerche.png", fact: "Sie brütet am Boden und singt hoch in der Luft. Brach liegende Äcker helfen ihr, dort findet sie Platz und Insekten." },
 			{ key: "hase", chapter: "wild", name: "Hase", of: ["hase"], icon: "items/hase.png", fact: "Der Feldhase gräbt keinen Bau, er drückt sich in eine flache Mulde. Seine Jungen kommen mit Fell und offenen Augen zur Welt." },
 			{ key: "reh", chapter: "wild", name: "Reh", of: ["reh"], icon: "items/reh.png", fact: "Das Reh ist nicht die Frau vom Hirsch, sondern eine eigene Art. Kitze liegen still im Gras und haben fast keinen Geruch." },
 			{ key: "fuchs", chapter: "wild", name: "Fuchs", of: ["fuchs"], icon: "items/fuchs.png", fact: "Er hört eine Maus sogar unter dem Schnee. Dann springt er hoch und stößt mit der Nase voran hinein." },

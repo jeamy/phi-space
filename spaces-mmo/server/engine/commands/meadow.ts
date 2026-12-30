@@ -1,0 +1,142 @@
+// The meadow's animals (docs/handel-plan-2026-12-29.en.md, meadow animals): birds, insects, a hedgehog and frogs settle in a place by
+// themselves where someone made room for them: grown trees and shrubs, blossom, a compost heap, fallow land, a pond.
+//
+// - The tick (with the wild, world-host.ts) looks at each place: a kind whose needs are met comes now and then, one of each
+//   kind a place. When its home is gone it stays for `stayMs` more, then moves on. A coming, a going and the date between are
+//   its only writes. Nothing is ever taken from anyone.
+// - They help where they live: some keep pests and weeds off the beds, some pollinate (now and then one more at the harvest),
+//   the little owl keeps the mice from the chests.
+// - `wiese` tells who lives here and what the others look for; `beobachte` watches one, which is a page in the nature book.
+// - Whoever made the home of a new animal gets a point of reputation (deeds.ts, bounded a day like care).
+import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
+import { claimedIn } from "../occupancy.ts";
+import { fieldsOf, type BedFields, type BuildingFields, type FieldFields, type MeadowFields, type TreeFields } from "../../model.ts";
+import { decayNowOf, worldNowOf } from "../clock.ts";
+import type { Command } from "../cmdsets.ts";
+import { CommandError, msg, msgOptions, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
+import { creditFor } from "../deeds.ts";
+import { random, randomBytes, timeNow } from "../source.ts";
+import type { MeadowDef, MeadowKind, MeadowNeed, WorldDef } from "../world.ts";
+import { ARTICLE, distTo, type Rect } from "./build.ts";
+import { noteNature } from "./nature.ts";
+import { beside } from "./wild.ts";
+
+/** A thing that is a home: where it stands and whose it is. */
+type Home = Rect & { accountId: string; ownerName: string };
+type Seen = { beds: BedFields[]; trees: TreeFields[]; fields: FieldFields[]; buildings: BuildingFields[] };
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+
+/** What of a place counts for a need, each piece once (a bed as often as plants in it count). */
+function homes(w: WorldDef, n: MeadowNeed, room: string, s: Seen): Home[] {
+	const sortOf = (t: TreeFields) => w.trees?.sorts.find((x) => x.key === t.sort);
+	if (n.what === "tree" || n.what === "shrub") return s.trees.filter((t) => t.room === room && t.stage === 2 && !!sortOf(t)?.bush === (n.what === "shrub") && (!n.of || n.of.includes(t.sort)));
+	if (n.what === "building") return s.buildings.filter((b) => b.room === room && !!n.of?.includes(b.plan));
+	if (n.what === "fallow") return s.fields.filter((f) => f.room === room && f.stage === "brach");
+	const counts = (sort: string, stage: number) => n.what === "flower" ? stage === 2 && w.garden?.sorts.find((x) => x.key === sort)?.kind === "zier" : (stage === 1 || stage === 2) && (!n.of || n.of.includes(sort));
+	return s.beds.filter((b) => b.room === room).flatMap((b) => b.plants.filter((p) => counts(p.sort, p.stage)).map(() => b));
+}
+/** The pieces a kind lives by in a place, or null when a need is not met. */
+export function homeOf(w: WorldDef, k: MeadowKind, room: string, s: Seen): Home[] | null {
+	const out: Home[] = [];
+	for (const n of k.needs) { const h = homes(w, n, room, s); if (h.length < n.count) return null; out.push(...h.slice(0, n.count)); }
+	return out;
+}
+
+async function tell(space: SpaceLike, leaseMs: number, room: string, text: string, txn: string): Promise<void> {
+	await space.write({ type: "Msg", fields: { room, to: "*", kind: "world", text, from: "", at: timeNow() } as never }, txn, leaseMs, await msgOptions(space, { to: "*", kind: "world" }));
+}
+const meadowIn = async (space: SpaceLike, room?: string) => (await space.readAll({ type: "Meadow", ...(room ? { fields: { room } } : {}) })).map((e) => fieldsOf<MeadowFields>(e));
+
+/** The job (with the wild): who has a home comes now and then, who lost it leaves after a while. */
+export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number, rnd: () => number = random): Promise<{ came: number; left: number }> {
+	const d = w.meadow, out = { came: 0, left: 0 };
+	if (!d) return out;
+	const all = async <T extends object>(type: string) => (await space.readAll({ type })).map((e) => fieldsOf<T>(e));
+	const s: Seen = { beds: await all<BedFields>("Bed"), trees: await all<TreeFields>("Tree"), fields: await all<FieldFields>("Field"), buildings: await all<BuildingFields>("Building") };
+	const live = await meadowIn(space), kept = await decayNowOf(space);
+	/** One change of one animal: its entry taken (when it is there) and what follows, in one transaction. */
+	const change = async (m: MeadowFields | null, then: (txn: string) => Promise<void>) => {
+		const txn = (await space.createTransaction(10_000)).id;
+		try {
+			if (m && !(await space.takeIfExists({ type: "Meadow", fields: { meadowId: m.meadowId } }, NO_WAIT, { txn }))) { await space.abort(txn); return false; }
+			await then(txn);
+			await space.commit(txn);
+			return true;
+		} catch (e) { await space.abort(txn).catch(() => {}); if (/unique entry already exists/.test((e as Error).message)) return false; throw e; }
+	};
+	for (const m of live) {
+		const k = d.kinds.find((x) => x.key === m.kind), home = !!k && !!homeOf(w, k, m.room, s);
+		if (home && m.untilWorldMs !== undefined) await change(m, async (txn) => { const { untilWorldMs: _, ...stays } = m; await space.write({ type: "Meadow", fields: stays as never }, txn, FOREVER); });
+		else if (!home && m.untilWorldMs === undefined) await change(m, async (txn) => { await space.write({ type: "Meadow", fields: { ...m, untilWorldMs: kept + d.stayMs } as never }, txn, FOREVER); });
+		else if (!home && m.untilWorldMs! <= kept && (await change(m, async (txn) => { if (k) await tell(space, leaseMs, m.room, `${cap(k.the)} zieht weiter und sucht anderswo: ${k.wish}.`, txn); }))) out.left++;
+	}
+	const rooms = [...new Set([...s.beds, ...s.trees, ...s.fields, ...s.buildings].map((x) => x.room))].filter((r) => !r.startsWith("in-")).sort();
+	const seats = live.map((m) => ({ room: m.room, cell: `${m.x},${m.y}` })); // each sits on a cell of its own
+	for (const room of rooms) for (const k of d.kinds) {
+		if (live.some((m) => m.room === room && m.kind === k.key)) continue;
+		const home = homeOf(w, k, room, s);
+		if (!home || rnd() >= d.chance) continue;
+		const at = beside(w, room, home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
+		if (!at) continue;
+		const m: MeadowFields = { meadowId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, at: await worldNowOf(space) };
+		if (await change(null, async (txn) => {
+			await space.write({ type: "Meadow", fields: m as never }, txn, FOREVER, { unique: ["room", "kind"] });
+			await tell(space, leaseMs, room, `${k.comes} („beobachte ${k.key}“)`, txn);
+			const makers = new Map(home.filter((h) => !h.accountId.startsWith("npc-")).map((h) => [h.accountId, h.ownerName]));
+			for (const [accountId, name] of makers) await creditFor(space, txn, accountId, name, "wiese", 1);
+		})) { out.came++; seats.push({ room, cell: `${m.x},${m.y}` }); }
+	}
+	return out;
+}
+
+/** How many kinds that help in this way live in a place. */
+export async function meadowHelp(space: SpaceLike, w: WorldDef, room: string, helps: MeadowKind["helps"]): Promise<MeadowKind[]> {
+	const d = w.meadow;
+	if (!d) return [];
+	const live = new Set((await meadowIn(space, room)).map((m) => m.kind));
+	return d.kinds.filter((k) => k.helps === helps && live.has(k.key));
+}
+/** The chance that a ripe plant gives one more for its pollinators. */
+export const pollinated = (d: MeadowDef, kinds: number) => Math.min(d.harvestMost, d.harvest * kinds);
+/** What is left of the chance that weeds come up with those that keep the beds healthy. */
+export const weedsLeft = (d: MeadowDef, kinds: number) => Math.max(1 - d.weedsMost, 1 - d.weeds * kinds);
+/** The places where an animal keeps the mice away, with what it does (wild.ts guards). */
+export async function owlRooms(space: SpaceLike, w: WorldDef): Promise<Map<string, string>> {
+	const owls = new Map((w.meadow?.kinds ?? []).filter((k) => k.helps === "mice").map((k) => [k.key, `${cap(k.the)} ruft`]));
+	return owls.size ? new Map((await meadowIn(space)).filter((m) => owls.has(m.kind)).map((m) => [m.room, owls.get(m.kind)!])) : new Map();
+}
+
+const meadow = (c: CommandCtx): MeadowDef => { const d = c.world.meadow; if (!d) throw new CommandError("In dieser Welt gibt es keine Wiesentiere."); return d; };
+const HELPS: Record<string, string> = { weeds: "Hilft hier: weniger Schädlinge und Unkraut in den Beeten.", harvest: "Hilft hier: bestäubt die Beete, bei der Ernte gibt es manchmal eins mehr.", mice: "Hilft hier: keine Mäuse an den Truhen.", "": "Hilft keinem Beet, ist aber schön anzusehen." };
+
+const beobachte: Command = {
+	key: "beobachte", aliases: ["beobachten", "watch", "observe"],
+	help: "beobachte [tier] – ein Tier der Wiese in deiner Nähe in Ruhe ansehen; es kommt in dein Naturbuch",
+	async func(c, arg) {
+		const d = meadow(c), word = arg.trim().toLowerCase().replace(ARTICLE, "");
+		const named = word ? d.kinds.find((k) => k.key === word || k.name.toLowerCase() === word || k.aliases.includes(word)) : undefined;
+		if (word && !named) throw new NotUnderstood(`Beobachten kannst du die Tiere der Wiese: ${d.kinds.map((k) => k.name).join(", ")}.`);
+		const near = (await meadowIn(c.space, c.actor.room)).filter((m) => !named || m.kind === named.key).sort((a, b) => distTo(c.actor, { ...a, w: 1, h: 1 }) - distTo(c.actor, { ...b, w: 1, h: 1 }) || a.meadowId.localeCompare(b.meadowId))[0];
+		if (!near) throw new CommandError(named ? `Hier lebt ${named.none}. Das Tier sucht: ${named.wish}.` : "Hier lebt noch kein Tier der Wiese. „wiese“ zeigt, was sie suchen.");
+		const k = d.kinds.find((x) => x.key === near.kind)!;
+		if (distTo(c.actor, { ...near, w: 1, h: 1 }) > d.reach) throw new NotUnderstood(`Geh leise näher heran: ${k.the} ist zu weit weg (höchstens ${d.reach} Schritte).`);
+		await msg(c, c.actor.charId, "look", `${k.look}\n${HELPS[k.helps ?? ""]}`);
+		await noteNature(c, [k.key]);
+	},
+};
+const wiese: Command = {
+	key: "wiese", aliases: ["wiesentiere", "natur", "meadow"],
+	help: "wiese – welche Tiere der Wiese hier leben und was die anderen suchen (Bäume, Sträucher, Blumen, einen Teich …); wer hier lebt, hilft den Beeten",
+	async func(c) {
+		const d = meadow(c), room = await roomOf(c), island = c.world.rooms.find((r) => r.roomId === c.actor.room)?.island;
+		const all = await meadowIn(c.space), here = new Set(all.filter((m) => m.room === c.actor.room).map((m) => m.kind));
+		const on = new Set(all.filter((m) => island && c.world.rooms.find((r) => r.roomId === m.room)?.island === island).map((m) => m.kind));
+		const lives = d.kinds.filter((k) => here.has(k.key)), seeks = d.kinds.filter((k) => !here.has(k.key));
+		await msg(c, c.actor.charId, "look", [
+			`${room.name}: ${here.size} von ${d.kinds.length} Arten der Wiese leben hier${on.size > here.size ? `, auf der ganzen Insel ${on.size}` : ""}.`,
+			...(lives.length ? [`Hier leben: ${lives.map((k) => k.name).join(", ")}.`] : []),
+			...seeks.map((k) => `${k.name} sucht: ${k.wish}.`),
+		].join("\n"));
+	},
+};
+export const MEADOW_COMMANDS: Command[] = [beobachte, wiese];

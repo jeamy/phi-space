@@ -902,7 +902,7 @@ function compostHeap(t: T): Geo {
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
 export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
-	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
+	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 
 /** A hare, sitting up a little, its nose towards +z: body, haunches, head, long ears, a white scut. About 0.4 high. */
@@ -1017,8 +1017,100 @@ function gullGeometry(t: T, variant: number): Geo {
 	});
 }
 
-/** An animal from the fog by its kind (wild.ts): hare, deer, fox, mouse or gull. */
+/** The kinds of the meadow (engine/commands/meadow.ts) that fly about their place. */
+export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "hummel", "marienkaefer", "libelle"]);
+/** An animal of the meadow, facing +z; those that fly are built round their own middle (MapView3D lifts them). */
+export function meadowGeometry(t: T, kind: string): Geo | null {
+	const songbird = (back: number, breast: number, beak: number, size: number, crest = false): Part[] => {
+		const parts: Part[] = [
+			{ g: new t.IcosahedronGeometry(0.1 * size, 1), c: back, p: [0, 0.15 * size, 0], s: [0.85, 0.85, 1.3] },
+			{ g: new t.IcosahedronGeometry(0.08 * size, 1), c: breast, p: [0, 0.14 * size, 0.055 * size], s: [0.85, 0.9, 0.9] },
+			{ g: new t.IcosahedronGeometry(0.065 * size, 1), c: back, p: [0, 0.26 * size, 0.09 * size] },
+			{ g: new t.ConeGeometry(0.016 * size, 0.06 * size, 5), c: beak, p: [0, 0.255 * size, 0.17 * size], r: [Math.PI / 2, 0, 0] },
+			{ g: new t.BoxGeometry(0.055 * size, 0.018 * size, 0.16 * size), c: back, p: [0, 0.17 * size, -0.17 * size], r: [0.35, 0, 0] },
+		];
+		if (crest) parts.push({ g: new t.ConeGeometry(0.025 * size, 0.06 * size, 4), c: back, p: [0, 0.33 * size, 0.06 * size], r: [-0.6, 0, 0] });
+		for (const s of [-1, 1]) parts.push(
+			{ g: new t.IcosahedronGeometry(0.011 * size, 0), c: 0x111111, p: [s * 0.045 * size, 0.275 * size, 0.125 * size] },
+			{ g: new t.BoxGeometry(0.02 * size, 0.06 * size, 0.17 * size), c: back, p: [s * 0.085 * size, 0.16 * size, -0.02 * size] },
+			{ g: new t.CylinderGeometry(0.006 * size, 0.006 * size, 0.08 * size, 4), c: 0x6a4a30, p: [s * 0.03 * size, 0.04 * size, 0] });
+		return parts;
+	};
+	const wings = (c: number, spots: number, w: number): Part[] => [-1, 1].flatMap((s) => [
+		{ g: new t.CylinderGeometry(w, w, 0.008, 9), c, p: [s * w * 0.95, 0.03, w * 0.35], s: [1, 1, 0.8], r: [0, 0, s * 0.45] } as Part,
+		{ g: new t.CylinderGeometry(w * 0.75, w * 0.75, 0.008, 9), c, p: [s * w * 0.75, 0.02, -w * 0.7], s: [1, 1, 0.8], r: [0, 0, s * 0.4] } as Part,
+		{ g: new t.CylinderGeometry(w * 0.32, w * 0.32, 0.012, 8), c: spots, p: [s * w * 1.25, 0.062 + w * 0.12, w * 0.45], r: [0, 0, s * 0.45] } as Part,
+	]);
+	const make: Record<string, () => Part[]> = {
+		amsel: () => songbird(0x1c1a1e, 0x26242a, 0xf0a020, 1.15),
+		rotkehlchen: () => songbird(0x7a6448, 0xe0662c, 0x3a3028, 0.9),
+		lerche: () => songbird(0xa8865a, 0xe8dcc0, 0x8a6a44, 0.95, true),
+		steinkauz: () => {
+			const parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.13, 1), c: 0x7a6044, p: [0, 0.17, 0], s: [1, 1.2, 0.9] },
+				{ g: new t.IcosahedronGeometry(0.1, 1), c: 0xe0d4bc, p: [0, 0.16, 0.045], s: [0.95, 1.1, 0.9] },
+				{ g: new t.IcosahedronGeometry(0.11, 1), c: 0x86694a, p: [0, 0.34, 0.01], s: [1.15, 0.8, 1] },
+				{ g: new t.ConeGeometry(0.014, 0.04, 4), c: 0xd8c070, p: [0, 0.32, 0.12], r: [Math.PI, 0, 0] },
+			];
+			for (const s of [-1, 1]) parts.push({ g: new t.CylinderGeometry(0.036, 0.036, 0.012, 10), c: 0xf2d23a, p: [s * 0.045, 0.35, 0.105], r: [Math.PI / 2, 0, 0] }, { g: new t.CylinderGeometry(0.017, 0.017, 0.016, 8), c: 0x111111, p: [s * 0.045, 0.35, 0.108], r: [Math.PI / 2, 0, 0] });
+			return parts;
+		},
+		igel: () => {
+			const parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.13, 1), c: 0x5a4430, p: [0, 0.12, -0.02], s: [1, 0.85, 1.25] },
+				{ g: new t.ConeGeometry(0.06, 0.13, 7), c: 0xb8946a, p: [0, 0.085, 0.18], r: [Math.PI / 2, 0, 0] },
+				{ g: new t.IcosahedronGeometry(0.018, 0), c: 0x111111, p: [0, 0.085, 0.25] },
+			];
+			for (let i = 0; i < 46; i++) { const a = i * 2.39996, up = 0.12 + (i / 46) * 0.88, out = Math.sqrt(1 - Math.min(1, up) ** 2), v: V3 = [Math.cos(a) * out, up, Math.sin(a) * out]; parts.push({ g: fixed(t, new t.ConeGeometry(0.009, 0.075, 3)), c: i % 3 ? 0x7a6044 : 0xcab48a, p: [v[0] * 0.14, 0.11 + v[1] * 0.12, -0.03 + v[2] * 0.17], r: [Math.atan2(v[2], Math.hypot(v[0], v[1])) || 0.01, 0, -Math.atan2(v[0], v[1])] }); }
+			for (const s of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.012, 0), c: 0x111111, p: [s * 0.04, 0.12, 0.18] });
+			return parts;
+		},
+		frosch: () => {
+			const green = 0x7a8a3c, parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.1, 1), c: green, p: [0, 0.08, 0], s: [0.95, 0.65, 1.2], r: [-0.35, 0, 0] },
+				{ g: new t.IcosahedronGeometry(0.07, 1), c: 0xd8d49a, p: [0, 0.065, 0.06], s: [0.95, 0.6, 1] },
+			];
+			for (const s of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.026, 1), c: green, p: [s * 0.045, 0.15, 0.07] }, { g: new t.IcosahedronGeometry(0.014, 0), c: 0x111111, p: [s * 0.06, 0.155, 0.085] },
+				{ g: new t.IcosahedronGeometry(0.05, 0), c: 0x6a7a34, p: [s * 0.09, 0.05, -0.05], s: [0.6, 0.7, 1.5] }, { g: new t.BoxGeometry(0.02, 0.07, 0.02), c: 0x6a7a34, p: [s * 0.065, 0.035, 0.08] });
+			return parts;
+		},
+		schmetterling: () => [...wings(0xb8402a, 0x3a5ab8, 0.075), { g: new t.CylinderGeometry(0.01, 0.012, 0.16, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		hummel: () => [
+			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0x201a18, p: [0, 0, 0], s: [1, 0.95, 1.3] }, { g: new t.CylinderGeometry(0.05, 0.05, 0.022, 10), c: 0xf0b820, p: [0, 0, 0.035], r: [Math.PI / 2, 0, 0] },
+			{ g: new t.IcosahedronGeometry(0.036, 1), c: 0xf2ece0, p: [0, 0, -0.05] }, { g: new t.IcosahedronGeometry(0.03, 1), c: 0x201a18, p: [0, 0.005, 0.07] },
+			...[-1, 1].map((s): Part => ({ g: new t.IcosahedronGeometry(0.04, 0), c: 0xd8e4ea, m: "none", p: [s * 0.055, 0.045, -0.005], s: [1.2, 0.15, 0.7], r: [0, 0, s * 0.4] })),
+		],
+		marienkaefer: () => [
+			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0xd0281e, p: [0, 0, 0], s: [1, 0.7, 1.15] }, { g: new t.IcosahedronGeometry(0.028, 1), c: 0x1a1618, p: [0, -0.003, 0.055] }, { g: new t.BoxGeometry(0.004, 0.012, 0.1), c: 0x1a1618, p: [0, 0.032, -0.005] },
+			...([[0.022, 0.02], [-0.022, 0.02], [0.03, -0.018], [-0.03, -0.018]] as const).map(([x, z]): Part => ({ g: new t.IcosahedronGeometry(0.011, 0), c: 0x1a1618, p: [x, 0.028, z] })),
+		],
+		libelle: () => [
+			{ g: new t.CylinderGeometry(0.009, 0.006, 0.24, 6), c: 0x2a8ac8, p: [0, 0, -0.08], r: [Math.PI / 2, 0, 0] }, { g: new t.IcosahedronGeometry(0.022, 1), c: 0x2a6a88, p: [0, 0.004, 0.045] }, { g: new t.IcosahedronGeometry(0.024, 1), c: 0x3aa070, p: [0, 0.006, 0.075] },
+			...[-1, 1].flatMap((s) => [0.05, 0.015].map((z): Part => ({ g: new t.BoxGeometry(0.16, 0.003, 0.028), c: 0xd8ecf2, m: "none", p: [s * 0.09, 0.018, z], r: [0, s * (z > 0.03 ? -0.15 : 0.2), s * 0.08] }))),
+		],
+	};
+	const parts = Object.hasOwn(make, kind) ? make[kind]! : null;
+	return parts && cached(`meadow:${kind}`, () => merge(t, parts(), `meadow:${kind}`));
+}
+/** A pond w×d: stones round dark water, reeds and lily pads. */
+export function pondGeometry(t: T, w: number, d: number): Geo {
+	return cached(`pond:${w}x${d}`, () => {
+		const r = rand("pond"), parts: Part[] = [
+			{ g: new t.CylinderGeometry(0.5, 0.46, 0.05, 20), c: 0x4a3a28, p: [0, 0.02, 0], s: [w * 0.92, 1, d * 0.92] },
+			{ g: new t.CylinderGeometry(0.44, 0.44, 0.03, 20), c: 0x3f86b0, m: "none", p: [0, 0.045, 0], s: [w * 0.92, 1, d * 0.92] },
+		];
+		for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; parts.push({ g: new t.IcosahedronGeometry(0.07 + r() * 0.04, 0), c: i % 3 ? STONE : STONE_DARK, p: [Math.cos(a) * w * 0.44, 0.05, Math.sin(a) * d * 0.44], s: [1.2, 0.8, 1], r: [0, r() * 3, 0] }); }
+		for (let i = 0; i < 9; i++) { const a = 0.6 + r() * 0.9, tip = stem(t, parts, Math.cos(a) * w * (0.3 + r() * 0.08), -Math.sin(a) * d * (0.3 + r() * 0.08), 0.4 + r() * 0.25, r() * 6.28, 0.05, 0x5a8a3c, 0.012); if (i % 3 === 0) parts.push({ g: new t.CylinderGeometry(0.02, 0.02, 0.1, 6), c: 0x6a4426, p: tip }); }
+		for (const [x, z] of [[-0.18, 0.12], [-0.05, 0.22], [-0.24, -0.04]] as const) parts.push({ g: new t.CylinderGeometry(0.07, 0.07, 0.008, 10), c: 0x4f9a48, p: [x * w, 0.066, z * d] });
+		parts.push({ g: new t.IcosahedronGeometry(0.03, 0), c: 0xf4d8e8, p: [-0.18 * w, 0.09, 0.12 * d] });
+		return merge(t, parts, "pond");
+	});
+}
+
+/** An animal from the fog by its kind (wild.ts): hare, deer, fox, mouse or gull; or one of the meadow. */
 export function wildGeometry(t: T, kind: string | undefined, variant: number): Geo {
+	const meadow = kind ? meadowGeometry(t, kind) : null;
+	if (meadow) return meadow;
 	return kind === "reh" ? deerGeometry(t, variant) : kind === "fuchs" ? foxGeometry(t, variant) : kind === "maus" ? mouseGeometry(t, variant) : kind === "moewe" ? gullGeometry(t, variant) : hareGeometry(t, variant);
 }
 

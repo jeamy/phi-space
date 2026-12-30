@@ -20,6 +20,7 @@ import type { TreeSortDef, TreesDef, WorldDef } from "../world.ts";
 import { ARTICLE, besides, distTo, freeCells, giveBack, human, lightFor, noteBuilder, refusal, releaseLight, rested, takeNear, tire, useLight, type Rect } from "./build.ts";
 import { growFactor, protoName } from "./garden.ts";
 import { needRank } from "./settlement.ts";
+import { creditDeed } from "../deeds.ts";
 import { consume, move } from "./trade.ts";
 import { randomBytes, randomInt } from "../source.ts";
 import { gridScale, SITE_REACH } from "../../../shared/rules.ts";
@@ -102,6 +103,7 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 		stage: 0, dueWorldMs: nextDate(sort, 0, now, await fogOf(c.space, room.roomId), await patienceOf(c.space, c.txn)), at: now };
 	await c.space.write({ type: "Tree", fields: t as never }, c.txn, FOREVER);
 	await msg(c, "*", "emote", `${c.actor.name} pflanzt ${hit.f.name} ein: Hier wächst bald ${sort.a}. „baum“ zeigt, wie weit er ist.`);
+	await creditDeed(c, "wiese"); // a home to come for the meadow's animals (meadow.ts)
 	return true;
 }
 

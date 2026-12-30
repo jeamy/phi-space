@@ -36,6 +36,7 @@ import { collect, meansYield } from "./animals.ts";
 import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { random, randomBytes, randomInt } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
+import { meadowHelp, pollinated, weedsLeft } from "./meadow.ts";
 import { SITE_REACH, bedCapacity, flowerNeighbour, gridScale } from "../../../shared/rules.ts";
 
 const STAGES = ["Saat", "Keim", "reif", "welk"] as const;
@@ -69,9 +70,11 @@ export const growNow = (fog: number, b: Pick<BedFields, "weedy" | "dung">) => gr
 export const thirstOf = (g: GardenDef, b: Pick<BedFields, "dung">) => g.thirstWorldMs * (b.dung ? RICH_THIRST : 1);
 export const nextDue = (plants: BedPlant[]) => plants.reduce((m, p) => Math.min(m, p.dueWorldMs), FOREVER);
 
+/** How likely a plant that moves on brings weeds with it. */
+export const WEEDS = 0.2;
 /** The plants whose date has come move on (or wilt, dry or past their time); true when anything changed. Each plant that
  *  sprouts or ripens may bring weeds. */
-export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1, frozen: number | null = null): boolean {
+export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1, frozen: number | null = null, weeds = WEEDS): boolean {
 	let changed = false;
 	const factor = growNow(fog, b); // weeds of this round count from the next: plants that move on together keep one date
 	for (const p of b.plants) {
@@ -83,7 +86,7 @@ export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rn
 		if (!sort || p.stage >= 2 || now - b.wateredWorldMs > thirstOf(g, b) * patient) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
 		p.stage = (p.stage + 1) as 1 | 2;
 		p.dueWorldMs = now + (p.stage === 1 ? sort.grow[1] * factor : sort.ripeWorldMs * patient);
-		if (!b.weedy && rnd() < 0.2) b.weedy = true;
+		if (!b.weedy && rnd() < weeds) b.weedy = true;
 	}
 	b.dueWorldMs = nextDue(b.plants);
 	return changed;
@@ -382,11 +385,15 @@ const ernte: Command = {
 		await namesOf(c, ripe);
 		const crossed = b.kind === "zier" ? crossings(g, b, ripe) : new Map<BedPlant, BedPlant>();
 		const got: Array<{ proto: string; count: number; variety?: Variety }> = [], news: string[] = [];
+		// the pollinators that live here (meadow.ts)
+		const bees = await meadowHelp(c.space, c.world, b.room, "harvest"), chance = bees.length ? pollinated(c.world.meadow!, bees.length) : 0;
+		let brought = 0;
 		for (const p of ripe) {
 			const sort = sortOf(g, p.sort);
 			if (!sort) continue;
 			const seeds = 1 + (randomInt(0, 10) < 3 ? 1 : 0), other = crossed.get(p);
-			const more = b.dung ? 1 : 0;
+			const extra = chance > 0 && random() < chance ? 1 : 0, more = (b.dung ? 1 : 0) + extra;
+			brought += extra;
 			if (b.dung) { b.dung--; if (!b.dung) delete b.dung; }
 			got.push({ ...sort.yields, count: sort.yields.count + more, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
 			if (other) {
@@ -402,6 +409,7 @@ const ernte: Command = {
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
 		await msg(c, "*", "emote", `${c.actor.name} erntet ${mine(c, b) && b.kind !== "gemein" ? `das ${b.kind === "zier" ? "Zierbeet" : "Beet"}` : `das ${bedName(b)}`}: ${names.join(", ")}.`);
+		if (brought) await msg(c, c.actor.charId, "info", `Gut bestäubt (${bees.map((k) => k.name).join(", ")}): ${brought} mehr.`);
 		if (left) await msg(c, c.actor.charId, "info", `Am Gemeinschaftsbeet nimmt jeder nur einen Teil: ${left === 1 ? "eine reife Pflanze bleibt" : `${left} reife Pflanzen bleiben`} für die anderen.`);
 		if (news.length) await msg(c, c.actor.charId, "info", `Unter den Samen ${news.length === 1 ? "ist eine Kreuzung" : "sind Kreuzungen"} aus ${news.join("; aus ")}! Was daraus wächst, hat eine eigene Farbe; „benenne <name>“ gibt der neuen Sorte einen Namen.`);
 	},
@@ -558,7 +566,7 @@ export async function gardenTick(space: SpaceLike, w: WorldDef): Promise<number>
 			if (!lasts(bed) && !lapses) { await space.abort(txn); continue; } // it lapsed since the read: the next tick, with the lock
 			if (!lasts(bed)) await freeBed(space, txn, bed);
 			else {
-				advance(g, bed, now, await fogOf(space, bed.room), random, patient, bed.of || houses.some((h) => h.room === bed.room && Math.max(h.x - (bed.x + bed.w - 1), bed.x - (h.x + h.w - 1), h.y - (bed.y + bed.h - 1), bed.y - (h.y + h.h - 1)) <= glass!.reach) ? null : winter);
+				advance(g, bed, now, await fogOf(space, bed.room), random, patient, bed.of || houses.some((h) => h.room === bed.room && Math.max(h.x - (bed.x + bed.w - 1), bed.x - (h.x + h.w - 1), h.y - (bed.y + bed.h - 1), bed.y - (h.y + h.h - 1)) <= glass!.reach) ? null : winter, WEEDS * (w.meadow ? weedsLeft(w.meadow, (await meadowHelp(space, w, bed.room, "weeds")).length) : 1));
 				await space.write({ type: "Bed", fields: bed as never }, txn, FOREVER);
 			}
 			await space.commit(txn);

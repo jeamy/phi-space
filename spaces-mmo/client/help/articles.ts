@@ -561,6 +561,7 @@ Eine Insel wächst durch das, was auf ihr steht. Ausführlich unter [Dorf und Si
 | \`mähe\` | \`maehe\`, \`mow\` | Das Gras unter dir mähen: Grünabfall für den Kompost |
 | \`pflegeauftrag\` | \`betreuung\`, \`care\` | Pflege vergeben oder übernehmen: \`pflegeauftrag biete 7 tage für 6\`, \`pflegeauftrag nimm 1\`, beim Hof \`pflegeauftrag arbeite\` |
 | \`bestellung\` | \`feast\` | Die große Bestellung am Markt; \`bestellung liefere alle\` |
+| \`wiese\` | \`meadow\` | Welche Tiere der Wiese hier leben; \`beobachte\` sieht einem zu ([Naturbuch](help.game.nature#meadow)) |
 | \`naturbuch\` | \`nature-book\` | Dein Buch der Pflanzen und Tiere ([Naturbuch](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | Der Dorfvorrat; \`vorrat gib 5 brot\` spendet |
 | \`winterlager\` | \`winterstore\` | Am Markt: verkauft und kauft jede Ware; \`winterlager verkaufe alle muscheln\`, \`winterlager kaufe 3 brot\`, \`winterlager preis schaf\` |
@@ -764,6 +765,7 @@ An island grows by what stands on it. In detail under [Village and settlement](h
 | \`mähe\` | \`maehe\`, \`mow\` | Mow the grass under you: green waste for the compost |
 | \`pflegeauftrag\` | \`betreuung\`, \`care\` | Hire care or take it on: \`care offer 7 days for 6\`, \`care take 1\`, at the yard \`care work\` |
 | \`bestellung\` | \`feast\` | The large order at the market; \`feast deliver all\` |
+| \`wiese\` | \`meadow\` | Which animals of the meadow live here; \`watch\` looks at one ([nature book](help.game.nature#meadow)) |
 | \`naturbuch\` | \`nature-book\` | Your book of plants and animals ([nature book](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | The village's stock; \`larder give 5 bread\` gives |
 | \`winterlager\` | \`winterstore\` | At the market: sells and buys any ware; \`winterstore sell all shells\`, \`winterstore buy 3 bread\`, \`winterstore price sheep\` |
@@ -1325,6 +1327,7 @@ Du wählst einen Plan und einen freien Platz. Das geht mit einem Befehl oder mit
 | Hütte | 2×2 | 6 Treibholz, 2 Tangseil | 20 | 1 | Fischerdorf |
 | Räucherei | 2×2 | 10 Treibholz, 2 Tangseil | 12 | 2 | Fischerdorf |
 | Regentonne | 1×1 | 3 Treibholz, 1 Tangseil | 4 | 1 | Fischerdorf |
+| Teich | 2×2 | 4 Stein, 2 Tang | 8 | 1 | Fischerdorf |
 | Steg | 2×1 | 6 Treibholz | 6 | 1 | Fischerdorf |
 | Vogelscheuche | 1×1 | 2 Treibholz, 1 Tangseil | 3 | 1 | Fischerdorf |
 | Backhaus | 2×2 | 6 Treibholz, 6 Muschel, 1 Tangseil | 12 | 2 | Dorf |
@@ -1432,6 +1435,7 @@ You choose a plan and a free spot. You do it with a command or with the right mo
 | Hütte (hut) | 2×2 | 6 driftwood, 2 kelp rope | 20 | 1 | fishing village |
 | Räucherei (smokehouse) | 2×2 | 10 driftwood, 2 kelp rope | 12 | 2 | fishing village |
 | Regentonne (rain barrel) | 1×1 | 3 driftwood, 1 kelp rope | 4 | 1 | fishing village |
+| Teich (pond) | 2×2 | 4 stone, 2 kelp | 8 | 1 | fishing village |
 | Steg (jetty) | 2×1 | 6 driftwood | 6 | 1 | fishing village |
 | Vogelscheuche (scarecrow) | 1×1 | 2 driftwood, 1 kelp rope | 3 | 1 | fishing village |
 | Backhaus (bakehouse) | 2×2 | 6 driftwood, 6 shell, 1 kelp rope | 12 | 2 | village |
@@ -2122,13 +2126,35 @@ Du öffnest es mit dem **Buch oben am Bildschirm** oder mit \`naturbuch\`. Eine 
 
 - eine Pflanze oder ihren Samen **ernten** oder **sammeln** (\`sammle samen\`),
 - ein Tier oder eine Pflanze **kaufen** oder geschenkt bekommen und dann das Buch öffnen,
-- ein wildes Tier **verscheuchen** (\`scheuche hase\`), denn dann hast du es aus der Nähe gesehen.
+- ein wildes Tier **verscheuchen** (\`scheuche hase\`), denn dann hast du es aus der Nähe gesehen,
+- ein Tier der Wiese **beobachten** (\`beobachte amsel\`).
 
 Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck, zu deinen Beeten, Äckern, Bäumen und Tieren auf den Inseln dieser Gegend. Graue Seiten fehlen dir noch; über ihnen steht, wo du suchen kannst. \`naturbuch hase\` liest eine Seite vor.
 
 ## Volle Kapitel {#chapters}
 
-Es gibt fünf Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Bäume und Sträucher, Tiere am Haus, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.`,
+Es gibt sechs Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+
+## Tiere der Wiese {#meadow}
+
+Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort finden, was sie zum Leben brauchen. Dabei zählt alles, was dort steht, egal wem es gehört.
+
+| Tier | Sucht | Hilft hier |
+| --- | --- | --- |
+| Amsel | drei ausgewachsene Bäume | weniger Unkraut |
+| Rotkehlchen | zwei ausgewachsene Sträucher | weniger Unkraut |
+| Steinkauz | eine ausgewachsene Kopfweide | keine Mäuse an den Truhen |
+| Tagpfauenauge | vier blühende Zierblumen | manchmal eins mehr bei der Ernte |
+| Hummel | drei Kräuter oder Tomaten im Beet | manchmal eins mehr bei der Ernte |
+| Marienkäfer | acht Pflanzen in den Beeten | weniger Unkraut |
+| Igel | Komposthaufen und ein ausgewachsener Strauch | weniger Unkraut |
+| Grasfrosch | ein Teich | weniger Unkraut |
+| Libelle | ein Teich und zwei blühende Zierblumen | schön anzusehen |
+| Feldlerche | ein Acker, der brach liegt | weniger Unkraut |
+
+Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
+
+Einen **Teich** legst du mit \`bau teich\` an (2×2, 4 Steine, 2 Tang, 8 Arbeit). Wer einem Tier ein Zuhause schafft oder einen Baum pflanzt, bekommt einen Punkt Ruf, höchstens 15 am Tag zusammen mit Pflege und Dorfvorrat.`,
 			en: `In the nature book you collect the plants and animals of the islands. Each page has a picture and tells something that is true in real life too.
 
 ## Finding pages {#pages}
@@ -2137,13 +2163,35 @@ You open it with the **book at the top of the screen** or with \`nature-book\`. 
 
 - **harvest** or **gather** a plant or its seed (\`gather seeds\`),
 - **buy** an animal or a plant or get it as a gift, and then open the book,
-- **scare off** a wild animal (\`scare hase\`), for then you have seen it close up.
+- **scare off** a wild animal (\`scare hase\`), for then you have seen it close up,
+- **watch** an animal of the meadow (\`watch amsel\`).
 
 What you have already counts at once: open the book, and it looks at your pack, your beds, fields, trees and animals on the islands of this region. Grey pages are still missing; above them it says where to look. \`nature-book hase\` reads a page out.
 
 ## Full chapters {#chapters}
 
-There are five chapters: flowers and herbs, vegetables and crops, trees and shrubs, animals of the yard, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.`,
+There are six chapters: flowers and herbs, vegetables and crops, trees and shrubs, animals of the yard, animals of the meadow, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+
+## Animals of the meadow {#meadow}
+
+Birds, insects, hedgehogs and frogs come **by themselves** when a place has what they need to live. All that stands there counts, no matter whose it is.
+
+| Animal | Looks for | Helps here |
+| --- | --- | --- |
+| Amsel (blackbird) | three grown trees | fewer weeds |
+| Rotkehlchen (robin) | two grown shrubs | fewer weeds |
+| Steinkauz (little owl) | a grown pollard willow | no mice at the chests |
+| Tagpfauenauge (peacock butterfly) | four ornamental flowers in bloom | sometimes one more at the harvest |
+| Hummel (bumblebee) | three herbs or tomatoes in a bed | sometimes one more at the harvest |
+| Marienkäfer (ladybird) | eight plants in the beds | fewer weeds |
+| Igel (hedgehog) | a compost heap and a grown shrub | fewer weeds |
+| Grasfrosch (common frog) | a pond | fewer weeds |
+| Libelle (dragonfly) | a pond and two ornamental flowers in bloom | lovely to look at |
+| Feldlerche (skylark) | a field that lies fallow | fewer weeds |
+
+They take nothing from anybody. The more kinds live in a place, the more they help. When their home is gone they stay two more days and then move on. \`meadow\` shows who lives here and what the others look for. Beside an animal \`watch\` shows what it is doing.
+
+You lay out a **pond** with \`bau teich\` (2×2, 4 stone, 2 kelp, 8 work). Whoever makes a home for an animal or plants a tree gets a point of reputation, at most 15 a day together with care and the village's stock.`,
 		},
 	},
 	{

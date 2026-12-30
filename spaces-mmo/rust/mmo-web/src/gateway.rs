@@ -161,7 +161,8 @@ fn build_world_base(w: &Json, proto_icons: &[(String, String)]) -> Object {
 	world.insert("fuels", Json::Array(j::entries(j::at(j::at(w, "fire"), "fuel")).map(|(k, _)| Json::from(proto_name(w, k))).collect()));
 	let mut icons: Vec<String> = Vec::new();
 	for (_, i) in proto_icons { if !icons.contains(i) { icons.push(i.clone()); } }
-	if j::truthy(j::at(w, "wild")) { let i = format!("/assets/{}/{}", j::s(w, "id"), txt(j::at(j::at(j::at(w, "wild"), "hare"), "icon"))); if !icons.contains(&i) { icons.push(i); } }
+	let wild = if j::truthy(j::at(w, "wild")) { wild_kinds(j::at(w, "wild")) } else { Vec::new() };
+	for k in wild.iter().chain(j::a(j::at(w, "meadow"), "kinds")) { let i = format!("/assets/{}/{}", j::s(w, "id"), txt(j::at(k, "icon"))); if !icons.contains(&i) { icons.push(i); } }
 	world.insert("icons", Json::Array(icons.into_iter().map(Json::from).collect()));
 	world.insert("plans", plans_of(w));
 	world.insert("uses", uses_of(w));
@@ -623,7 +624,7 @@ impl Gateway {
 				if rev < 0.0 {
 					rev = j::n(&space.remote().read_page(&obj! { "type" => "-" }, None, None, None, None, None).await?, "rev");
 					let mut msgs: Vec<Json> = Vec::new();
-					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
+					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
 					self.read_paged(&region, &space, &tmpl("Msg", obj! { "to" => "*" }), &mut msgs).await?;
 					self.advance(&region, rev);
 					if !signalled { signalled = true; left.set(left.get() - 1); if left.get() == 0 { self.ready.send_replace(true); } }
@@ -666,7 +667,7 @@ impl Gateway {
 			if let Some(cid) = char_id { if !chars.iter().any(|(c, _)| *c == cid) { let before = st.chars.get(&cid).map(|c| j::s(c, "room").to_owned()); chars.push((cid, before)); } }
 			let obj_id = st.obj_of.get(entry).cloned().or_else(|| st.flame_of.get(entry).cloned()).or_else(|| {
 				f?;
-				let by = [("Item", "itemId"), ("Exit", "exitId"), ("Beacon", "beaconId"), ("Flame", "beaconId"), ("Scenery", "sceneryId"), ("Site", "buildId"), ("Building", "buildId"), ("Ruin", "buildId"), ("Bed", "bedId"), ("Field", "fieldId"), ("Tree", "treeId"), ("Animal", "animalId"), ("Zone", "zoneId"), ("Road", "roadId"), ("Cart", "cartId")];
+				let by = [("Item", "itemId"), ("Exit", "exitId"), ("Beacon", "beaconId"), ("Flame", "beaconId"), ("Scenery", "sceneryId"), ("Site", "buildId"), ("Building", "buildId"), ("Ruin", "buildId"), ("Bed", "bedId"), ("Field", "fieldId"), ("Tree", "treeId"), ("Animal", "animalId"), ("Meadow", "meadowId"), ("Zone", "zoneId"), ("Road", "roadId"), ("Cart", "cartId")];
 				by.iter().find(|(t, _)| has(t)).and_then(|(_, k)| field(k))
 			});
 			if let (Some(f), true) = (f, has("Fog")) { let r = txt(j::at(f, "room")); if !fogs.contains(&r) { fogs.push(r); } }
@@ -749,7 +750,7 @@ impl Gateway {
 		if is("Room") { return text("roomId"); }
 		if is("Flame") || is("Contribution") { let b = txt(j::at(f, "beaconId")); return j::a(&self.w, "beacons").iter().find(|x| j::s(x, "beaconId") == b).map(|x| j::s(x, "room").to_owned()); }
 		if is("Item") || is("Exit") { return text("location"); }
-		if ["Fog", "Beacon", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road"].iter().any(|t| is(t)) { return text("room"); }
+		if ["Fog", "Beacon", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road"].iter().any(|t| is(t)) { return text("room"); }
 		None
 	}
 
@@ -907,6 +908,12 @@ impl Gateway {
 				put_some(&mut o, "target", j::opt(f, "bedId").or(f.get("target")));
 				o.insert("glyph", obj! { "shape" => "circle", "color" => "#a08a6a" });
 				if let Some(k) = k { o.insert("icon", Json::from(format!("/assets/{}/{}", j::s(&w, "id"), txt(j::at(&k, "icon"))))); }
+				self.set_obj(id, Json::Object(o));
+			}
+			"Meadow" => {
+				// an animal that lives here (meadow.rs): one watches it, nobody scares it
+				let mut o = obj_of(obj! { "id" => j::at(f, "meadowId").clone(), "kind" => "animal", "animal" => j::at(f, "kind").clone(), "friend" => true, "name" => j::at(f, "name").clone(), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "glyph" => obj! { "shape" => "circle", "color" => "#6a8a5a" } });
+				if let Some(k) = j::by(j::a(j::at(&w, "meadow"), "kinds"), "key", j::s(f, "kind")) { o.insert("icon", Json::from(format!("/assets/{}/{}", j::s(&w, "id"), txt(j::at(k, "icon"))))); }
 				self.set_obj(id, Json::Object(o));
 			}
 			"Site" | "Building" => {

@@ -248,7 +248,7 @@ export function checkAtScale(entries: readonly OccupancyEntry[]): string[] {
 			if (is(e, "Tree") && (f.w !== TO || f.h !== TO)) out.push(`tree ${String(f.treeId)}: ${String(f.w)}×${String(f.h)}, not ${TO}×${TO}`);
 			if ((is(e, "Beacon") || is(e, "Exit")) && (f.w !== TO || f.h !== TO)) out.push(`${e.type} ${String(f.beaconId ?? f.exitId)}: an area of ${String(f.w)}×${String(f.h)}, not ${TO}×${TO}`);
 			if (is(e, "Exit")) { const a = f.arrive as { x: number; y: number }; if (!inRoom(f.destination, a.x, a.y)) out.push(`exit ${String(f.exitId)}: its arrival ${a.x},${a.y} is outside ${String(f.destination)}`); }
-			if ((is(e, "Character") || is(e, "Spot") || is(e, "Animal") || is(e, "Cart")) && !inRoom(f.room, f.x, f.y)) out.push(`${e.type} ${String(f.charId ?? f.animalId ?? f.cartId ?? "")}: ${String(f.x)},${String(f.y)} outside ${String(f.room)}`);
+			if ((is(e, "Character") || is(e, "Spot") || is(e, "Animal") || is(e, "Meadow") || is(e, "Cart")) && !inRoom(f.room, f.x, f.y)) out.push(`${e.type} ${String(f.charId ?? f.animalId ?? f.cartId ?? "")}: ${String(f.x)},${String(f.y)} outside ${String(f.room)}`);
 			if (is(e, "Item") && !(f.x === -1 && f.y === -1) && !inRoom(f.location, f.x, f.y)) out.push(`item ${String(f.itemId)}: ${String(f.x)},${String(f.y)} outside ${String(f.location)}`);
 			if (is(e, "Bed")) {
 				const b = f as unknown as BedFields, seen = new Set<string>();

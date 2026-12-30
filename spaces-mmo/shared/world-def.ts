@@ -90,6 +90,8 @@ export type WorldDef = {
 	care?: CareDef;
 	/** Large orders and the village's stock (engine/commands/village.ts). */
 	village?: VillageDef;
+	/** The meadow's animals (engine/commands/meadow.ts). */
+	meadow?: MeadowDef;
 	/** The nature book (engine/commands/nature.ts). */
 	nature?: NatureDef;
 	/** Recipes: what goes in (used up), which tool is needed (it wears by one), what comes out (`count` of it, one without);
@@ -211,6 +213,15 @@ export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; hel
  *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
  *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
 export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+/** The meadow's animals: at each check (with the wild) a kind whose needs are met in a place comes by `chance`; without its home it stays
+ *  `stayMs` (second clock) more. One watches from `reach` cells. Each kind that pollinates gives a ripe plant `harvest` chance of one more
+ *  (`harvestMost` in all), each that keeps the beds healthy takes `weeds` of the weeds' chance (`weedsMost` in all). */
+export type MeadowDef = { chance: number; stayMs: number; reach: number; harvest: number; harvestMost: number; weeds: number; weedsMost: number; kinds: MeadowKind[] };
+/** `count` of `what` in the place: grown trees or shrubs (of the sorts `of`), blooming flowers of the ornamental sorts, living plants in beds (of the
+ *  sorts `of`), buildings of the plans `of`, fields that lie fallow. */
+export type MeadowNeed = { what: "tree" | "shrub" | "flower" | "plant" | "building" | "fallow"; count: number; of?: string[] };
+/** `the`: "die Amsel", `none`: "keine Amsel"; `wish`: its needs in words; `comes`, `look`: what is told when it settles and when one watches it. */
+export type MeadowKind = { key: string; name: string; the: string; none: string; aliases: string[]; icon: string; needs: MeadowNeed[]; wish: string; comes: string; look: string; helps?: "weeds" | "harvest" | "mice" };
 /** The nature book: a page is found with any thing or wild animal of `of`; a full chapter gives `gift` and `points` of reputation once. */
 export type NatureDef = { points: number; chapters: Array<{ key: string; name: string; hint: string; gift: { proto: string; count: number } }>; pages: NaturePage[] };
 export type NaturePage = { key: string; chapter: string; name: string; of: string[]; icon: string; fact: string };

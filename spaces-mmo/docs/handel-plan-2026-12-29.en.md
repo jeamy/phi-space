@@ -122,3 +122,18 @@ World version 61. Tests: `tests/nature.test.ts`, the walk `nature_book` in `rust
 - **A new term, once** (`building.grace`): when a store of a world before version 61 is loaded, buildings and estates of players whose term is
   over stand 14 days more. On the servers the sweep had been stuck at a very full hut; without this, what it had left standing would have fallen
   with the update that mends it.
+
+## The meadow's animals, as built
+
+World version 62. `server/engine/commands/meadow.ts`, `rust/mmo-engine/src/commands/meadow.rs`, the numbers and kinds in the world definition
+(`meadow`), entry `Meadow` (one of a kind a place). Tests: `tests/meadow.test.ts`, the walk `meadow_life`.
+
+- **Ten kinds** settle by themselves where a place has what they live by, whoever it belongs to: blackbird (three grown trees), robin (two grown
+  shrubs), little owl (a pollard willow), peacock butterfly (four ornamental flowers in bloom), bumblebee (three herbs or tomatoes), ladybird
+  (eight plants in beds), hedgehog (compost heap and shrub), frog (pond), dragonfly (pond and flowers), skylark (fallow field). The pond is a new plan (`teich`).
+- **They only help:** pollinators give a ripe plant 12 % chance each of one more (30 % at most), others take 15 % each of the weeds'
+  chance (60 % at most), the little owl keeps the mice away as a fed cat does. The harvest of a care contract has no such bonus.
+- The job runs with the wild (`wild`, every 20 world minutes), chance 8 % a check. Without its home an animal stays two days of the second clock.
+- `wiese` tells who lives here and what the others look for, `beobachte` watches one from four cells and finds its page in the nature
+  book (chapter "Tiere der Wiese"). An animal is an object of kind `animal` with `friend`; the scarecrow, the guards and `scheuche` leave it alone.
+- Making a home for a new animal and planting a tree give a point of reputation each (deed `wiese`), bounded a day with care and the stock.

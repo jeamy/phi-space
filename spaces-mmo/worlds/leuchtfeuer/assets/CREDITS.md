@@ -147,3 +147,6 @@ The models' surfaces (`client/surfaces3d.ts`) come from Poly Haven as well, CC0,
 | `public/materials/slate/` | [`roof_slates_02`](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel | slate roofs |
 | `public/materials/wood/` | [`weathered_planks`](https://polyhaven.com/a/weathered_planks) | Dario Barresi, Dimitrios Savva | timber, planks, barrels |
 | `public/materials/soil/` | [`brown_mud`](https://polyhaven.com/a/brown_mud) | Rob Tuytel | dug earth of beds and fields (`client/soil3d.ts`, `color.jpg` only, downloaded 2026-12-27) |
+
+The meadow's animals (blackbird, robin, skylark, little owl, peacock butterfly, bumblebee, ladybird, hedgehog, frog, dragonfly) were drawn the same way, by the
+script `items-src/meadow.py` (same license as this project).

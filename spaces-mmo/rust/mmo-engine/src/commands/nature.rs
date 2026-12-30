@@ -108,6 +108,7 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 				let got = has(found, j::s(p, "key"));
 				let mut o = obj! { "name" => j::at(p, "name").clone(), "icon" => format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")), "found" => got };
 				if got { j::set(&mut o, "fact", j::at(p, "fact").clone()); }
+				else if let Some(k) = j::by(j::a(j::at(w, "meadow"), "kinds"), "key", j::s(p, "key")) { j::set(&mut o, "wish", j::at(k, "wish").clone()); }
 				o
 			}).collect()) }
 	}).collect()) }

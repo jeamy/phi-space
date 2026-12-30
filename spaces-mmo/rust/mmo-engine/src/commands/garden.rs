@@ -68,7 +68,8 @@ pub fn thirst_of(g: &Json, b: &Json) -> f64 { j::n(g, "thirstWorldMs") * if j::b
 pub fn next_due(plants: &[Json]) -> f64 { plants.iter().fold(FOREVER, |m, p| m.min(j::n(p, "dueWorldMs"))) }
 
 /// `advance`: the plants whose date has come move on (or wilt); true when anything changed.
-pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen: Option<f64>) -> bool {
+pub const WEEDS: f64 = 0.2;
+pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen: Option<f64>, weeds: f64) -> bool {
 	let mut changed = false;
 	let factor = grow_now(fog, b);
 	let mut plants = j::a(b, "plants").to_vec();
@@ -82,7 +83,7 @@ pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen:
 		j::set(p, "stage", stage);
 		let grow = j::a(sort, "grow").get(1).map_or(f64::NAN, j::number);
 		j::set(p, "dueWorldMs", now + if stage == 1.0 { grow * factor } else { j::n(sort, "ripeWorldMs") * patient });
-		if !j::b(b, "weedy") && random() < 0.2 { j::set(b, "weedy", true); }
+		if !j::b(b, "weedy") && random() < weeds { j::set(b, "weedy", true); }
 	}
 	let due = next_due(&plants);
 	j::set(b, "plants", Json::Array(plants));
@@ -491,6 +492,11 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	let crossed = if kind(&b) == "zier" { crossings(&g, &plants, &ripe) } else { Vec::new() };
 	let mut got: Vec<Gift> = Vec::new();
 	let mut news: Vec<String> = Vec::new();
+	// the pollinators that live here (meadow.rs)
+	let w = c.world.clone();
+	let bees = super::meadow::meadow_help(&c.space, &w, j::s(&b, "room"), "harvest").await?;
+	let chance = if bees.is_empty() { 0.0 } else { super::meadow::pollinated(j::at(&w, "meadow"), bees.len()) };
+	let mut brought = 0.0;
 	for &i in &ripe {
 		let p = &plants[i];
 		let Some(sort) = sort_of(&g, j::s(p, "sort")) else { continue };
@@ -498,9 +504,11 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		let other = crossed.iter().find(|(a, _)| *a == i).map(|(_, o)| *o);
 		let v = variety(p).cloned();
 		let y = j::at(sort, "yields");
+		let extra = if chance > 0.0 && random() < chance { 1.0 } else { 0.0 };
+		brought += extra;
 		let dung = j::no(&b, "dung").unwrap_or(0.0);
 		if dung == 1.0 { b = j::without(&b, "dung"); } else if dung != 0.0 { j::set(&mut b, "dung", dung - 1.0); }
-		got.push((txt(j::at(y, "proto")), j::n(y, "count") + if dung != 0.0 { 1.0 } else { 0.0 }, v.clone()));
+		got.push((txt(j::at(y, "proto")), j::n(y, "count") + if dung != 0.0 { 1.0 } else { 0.0 } + extra, v.clone()));
 		got.push((txt(j::at(sort, "seed")), if other.is_some() { seeds - 1.0 } else { seeds }, v));
 		if let Some(o) = other {
 			let id = format!("var-{}", hex(&random_bytes(6)));
@@ -519,6 +527,7 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	let which = if mine(c, &b) && kind(&b) != "gemein" { format!("das {}", if kind(&b) == "zier" { "Zierbeet" } else { "Beet" }) } else { format!("das {}", bed_name(&b)) };
 	msg(c, "*", "emote", &format!("{} erntet {which}: {}.", txt(j::at(&c.actor, "name")), names.join(", ")), MsgOpts::default()).await?;
 	let me = c.char_id().to_owned();
+	if brought > 0.0 { msg(c, &me, "info", &format!("Gut bestäubt ({}): {} mehr.", bees.iter().map(|k| txt(j::at(k, "name"))).collect::<Vec<_>>().join(", "), nt(brought)), MsgOpts::default()).await?; }
 	if left != 0 { msg(c, &me, "info", &format!("Am Gemeinschaftsbeet nimmt jeder nur einen Teil: {} für die anderen.", if left == 1 { "eine reife Pflanze bleibt".to_owned() } else { format!("{left} reife Pflanzen bleiben") }), MsgOpts::default()).await?; }
 	if !news.is_empty() { msg(c, &me, "info", &format!("Unter den Samen {} aus {}! Was daraus wächst, hat eine eigene Farbe; „benenne <name>“ gibt der neuen Sorte einen Namen.", if news.len() == 1 { "ist eine Kreuzung" } else { "sind Kreuzungen" }, news.join("; aus ")), MsgOpts::default()).await?; }
 	Ok(())
@@ -728,7 +737,8 @@ pub async fn garden_tick(space: &Space, w: &Json) -> Result<f64> {
 				let reach = glass.map_or(f64::NAN, |gl| j::n(gl, "reach"));
 				let (bx, by, bw, bh) = (j::n(&bed, "x"), j::n(&bed, "y"), j::n(&bed, "w"), j::n(&bed, "h"));
 				let sheltered = j::truthy(j::at(&bed, "of")) || houses.iter().any(|h| j::at(h, "room") == j::at(&bed, "room") && (j::n(h, "x") - (bx + bw - 1.0)).max(bx - (j::n(h, "x") + j::n(h, "w") - 1.0)).max(j::n(h, "y") - (by + bh - 1.0)).max(by - (j::n(h, "y") + j::n(h, "h") - 1.0)) <= reach);
-				advance(g, &mut bed, now, fog, patient, if sheltered { None } else { winter });
+				let keep = match j::opt(w, "meadow") { Some(d) => super::meadow::weeds_left(d, super::meadow::meadow_help(space, w, j::s(&bed, "room"), "weeds").await?.len()), None => 1.0 };
+				advance(g, &mut bed, now, fog, patient, if sheltered { None } else { winter }, WEEDS * keep);
 				space.write(&tmpl("Bed", bed), Some(&txn), FOREVER).await?;
 			}
 			Ok(true)
