@@ -35,6 +35,17 @@ export const clampTilt = (degrees: number): number => Number.isFinite(degrees) ?
 export const cameraElevation = (zoom: number, tilt: number): number => Math.max(14 * Math.PI / 180, Math.min(75 * Math.PI / 180, elevationAt(zoom) + clampTilt(tilt) * Math.PI / 180));
 export const wheelView = (deltaY: number, alt: boolean) => ({ zoomFactor: alt ? 1 : Math.exp(-Math.sign(deltaY) * 0.12), tiltDelta: alt && deltaY !== 0 ? -Math.sign(deltaY) * 3 : 0 });
 
+/** The part of the picture the own figure is kept in while it walks (in the picture's own units, −1 to 1, y upwards): a
+ *  margin all round, more at the top, where its name stands over it. */
+export const FRAME = { x: 0.68, top: 0.6, bottom: -0.68 } as const;
+/** Where a figure seen at `x`, `y` belongs in the picture: there, or the nearest place inside FRAME; null when it is in it
+ *  already. `covered`: the share of the picture's height a sheet covers at the bottom (a phone). */
+export function intoFrame(x: number, y: number, covered = 0): { x: number; y: number } | null {
+	const bottom = Math.min(FRAME.top - 0.3, FRAME.bottom + 2 * Math.min(1, Math.max(0, covered)));
+	const to = { x: Math.min(FRAME.x, Math.max(-FRAME.x, x)), y: Math.min(FRAME.top, Math.max(bottom, y)) };
+	return to.x === x && to.y === y ? null : to;
+}
+
 /** How light it is at a world hour (0 to 24): full from 7 to 19, dark from 21 to 5, a smooth dawn and dusk between. The
  *  3D view dims its sun and sky by it and lights the windows; the game's rules keep their own hours (wild.ts). */
 export function daylightAt(hour: number): number {

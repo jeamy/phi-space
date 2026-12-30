@@ -120,6 +120,15 @@ a { color: var(--accent); }
 .things li { display: flex; align-items: center; gap: 6px; }
 .things li span { flex: 1; color: var(--text-strong); }
 .things button { padding: 5px 10px; font-size: max(11px, var(--min-font)); }
+/* the buildings that fall soon, said once a day when one comes in (client/decay.ts) */
+.decay-note { position: fixed; z-index: 30; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); max-height: min(60dvh, 520px); display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--surface); color: var(--text-strong); border: 2px solid var(--accent-fill); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); }
+.decay-note ul { margin: 0; padding-left: 18px; overflow-y: auto; }
+.decay-note li + li { margin-top: 4px; }
+.decay-note li.urgent { font-weight: 700; }
+.decay-note p { margin: 0; }
+.decay-note .decay-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.decay-note button { min-height: 44px; padding: 0 16px; border-radius: 999px; }
+.decay-note button:last-child { background: var(--accent-fill); color: var(--accent-ink); border: 0; font-weight: 650; }
 .stale { position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: var(--accent-fill); color: var(--accent-ink); text-align: center; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; font-weight: 600; }
 .log .channel { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
 .log .world { color: var(--warning); font-style: italic; }

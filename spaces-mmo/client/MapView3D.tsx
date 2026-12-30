@@ -3,8 +3,9 @@
 // only; clicks are converted back to integer grid cells and every action still goes through a server command.
 //
 // The renderer, camera and render loop are made once; a room change swaps only the ground and its things. The camera looks
-// at the middle of the room and stays there (it moves only when the player drags, turns or zooms the view), so a step moves
-// the figure and nothing else: no sliding ground, no rebuilt scene.
+// at the middle of the room and stays there while the own figure is well inside the picture, so a step moves the figure and
+// nothing else: no sliding ground, no rebuilt scene. When the figure walks towards the edge the view moves along with it
+// (follow); a player who drags the view to look round keeps what he looks at until the figure walks again.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView, CharView, ObjView } from "../shared/frames.ts";
 import { AREA_KINDS } from "../shared/footprints.ts";
@@ -32,7 +33,7 @@ import { ITEM_SIZE, itemGeometry } from "./items3d.ts";
 import { soilGeometry, soilMaterial, SOIL_TOP } from "./soil3d.ts";
 import { grass, grassTick, grassTufts, windForce } from "./grass3d.ts";
 import { terraceMeshes, type TerraceLook } from "./terraces3d.ts";
-import { cameraElevation, clampTilt, clampZoom, daylightAt, shadowLightAt, wheelView, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./camera3d.ts";
+import { cameraElevation, clampTilt, clampZoom, daylightAt, intoFrame, shadowLightAt, wheelView, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./camera3d.ts";
 import { calendar, shownWorldMs, WORLD_HOUR_MS } from "../shared/worldtime.ts";
 import { fishItem, fishModel, type FishKind } from "./fish3d.ts";
 import { blockUnder, fishFor, fishSchool, islandBlock, nameCard, swimFish, type Fish, type SeaEdge } from "./block3d.ts";
@@ -128,6 +129,8 @@ type Scene3D = {
 	/** how far the player dragged the view from the middle of the room, on the ground (world x and z) */
 	panX: number;
 	panZ: number;
+	/** the own figure walked and the view is to keep it in the picture (follow); `held`: the player moves the view just now */
+	follow?: boolean; held?: boolean;
 	/** the distance of the camera to the middle of the room, and the fog level: together they give the fog's density */
 	dist: number;
 	/** Unlit point lights that keep their number (padLights). */
@@ -234,6 +237,7 @@ export function MapView3D(props: MapRendererProps) {
 					s.renderer.info.reset();
 					const began = s.measurement || s.parts ? performance.now() : 0;
 					const rowing = rowTick(s, now, latest.current), moved = step(s, dt, now / 1000, latest.current.me) || rowing;
+					if (s.follow && !s.row) follow(s, dt, latest.current);
 					bubbleTick(s);
 					if (s.grass) grassTick(s.grass, s.zoom, now / 1000, dt, windForce(latest.current.wind));
 					if (s.named) liftNames(s, latest.current.me);
@@ -321,6 +325,7 @@ export function MapView3D(props: MapRendererProps) {
 			sync(s, latest.current.chars, latest.current.objs, latest.current.me, true);
 			s.aoDue = true;
 			resize(s);
+			if (!s.row && !s.rowWant) follow(s, Infinity, latest.current); // one comes in at the edge of a room
 			if (s.roomChange) s.roomChange.built = true;
 		})();
 		return () => { dead = true; };
@@ -566,7 +571,6 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 	return group;
 }
 
-/** Every frame: the water moves, figures and things glide to their cell and the figures walk; the camera does not follow. */
 /** Moves everything one frame on. Returns whether something that casts a shadow moved (the frame draws the shadow map
  *  anew only then, and a few times a second anyway). */
 /** The own row (rowing3d.ts): starts what was asked for once the place, its ground and the own figure are there, moves the
@@ -688,7 +692,10 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 		e.obj.position.lerp(e.target, id === me ? k : k * 0.9);
 		if (e.fig) animateFigure(e.fig, e.obj.position.x - x0, e.obj.position.z - z0, dt, time);
 		if (Math.abs(e.obj.position.x - x0) + Math.abs(e.obj.position.z - z0) > 1e-4 || (e.fig && e.fig.swing > 0.02)) moved = true;
-		if (id === me) lantern(s, e, time);
+		if (id === me) {
+			lantern(s, e, time);
+			if (!s.held && Math.hypot(e.obj.position.x - x0, e.obj.position.z - z0) > 1e-3) s.follow = true;
+		}
 	}
 	for (const e of s.objs.values()) {
 		if (e.kind === "animal") {
@@ -1386,6 +1393,29 @@ function applyFog(s: Scene3D, level: number): void {
 	const hides = FOG_HIDES[s.level]!;
 	s.fog.density = hides > 0 ? Math.sqrt(-Math.log(1 - hides)) / Math.max(1, s.dist) : 0;
 }
+/** Moves the view over the ground so that the own figure, when it stands too near the edge of the picture or outside it,
+ *  comes back to the nearest place inside (camera3d.ts intoFrame): softly, or at once with `dt` Infinity. */
+function follow(s: Scene3D, dt: number, props: MapRendererProps): void {
+	const own = s.chars.get(props.me);
+	s.follow = false;
+	// on the island level the picture is the island, not the room
+	if (!own || s.catalogue || s.zoom <= 0.3) return;
+	const t = s.t, body = own.obj.position.clone(); body.y += 0.5;
+	s.camera.updateMatrixWorld();
+	const behind = body.clone().applyMatrix4(s.camera.matrixWorldInverse).z > -s.camera.near, seen = body.clone().project(s.camera);
+	const to = behind ? { x: 0, y: 0 } : intoFrame(seen.x, seen.y, props.insetBottom ? props.insetBottom / Math.max(1, s.size.h) : 0);
+	if (!to) return;
+	// the point at the figure's height that is seen there now: the view moved by the difference shows the figure there
+	const ray = new t.Raycaster(); ray.setFromCamera(new t.Vector2(to.x, to.y), s.camera);
+	const there = ray.ray.intersectPlane(new t.Plane(new t.Vector3(0, 1, 0), -body.y), new t.Vector3());
+	if (!there) return;
+	// the farther out, the faster: on a narrow picture a figure is over its edge in two steps
+	const out = behind ? 1 : Math.hypot(seen.x - to.x, seen.y - to.y);
+	const dx = body.x - there.x, dz = body.z - there.z, k = 1 - Math.exp(-(7 + 30 * out) * dt), x = s.panX, z = s.panZ;
+	s.panX += dx * k; s.panZ += dz * k; positionCamera(s);
+	// on until it is there (or the view is at the end of its room)
+	s.follow = Math.hypot(dx, dz) > 0.02 && Math.hypot(s.panX - x, s.panZ - z) > 1e-4;
+}
 /** Sets the drawing size only when it really changed: setSize clears the picture, and a clear that nothing needs is a flicker. */
 function resize(s: Scene3D): void {
 	const box = s.host.getBoundingClientRect(), w = Math.max(1, Math.round(box.width)), h = Math.max(260, Math.round(box.height || box.width * 0.62));
@@ -1540,6 +1570,7 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		const spread = fingers.move(e.pointerId, e.clientX, e.clientY);
 		// two fingers zoom and turn at once: the room turns with them (the state too: its effect would set the old angle back)
 		if (spread !== null) {
+			s.held = true; s.follow = false;
 			// two fingers up or down together tilt the camera (as Alt+wheel does), the rest of the gesture only that; a finger
 			// up makes the view flatter, down steeper
 			if (fingers.gesture === "tilt") {
@@ -1561,6 +1592,7 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		if (!down) return;
 		if (!dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_PX) { dragged = true; clearTimeout(down.timer); down.at = null; last = { x: down.x, y: down.y }; s.canvas.setPointerCapture?.(e.pointerId); }
 		if (!dragged) return;
+		s.held = true; s.follow = false; // the player looks round
 		const dx = e.clientX - last.x, dy = e.clientY - last.y; last = { x: e.clientX, y: e.clientY };
 		if (down.turn || e.shiftKey) s.angle += dx * 0.008; // the room turns with the pointer
 		else {
@@ -1572,7 +1604,7 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		}
 		positionCamera(s);
 	};
-	const onUp = (e: PointerEvent) => { fingers.up(e.pointerId); if (!down) return; clearTimeout(down.timer); if (down.at && !down.long) { if (down.talk) latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); else latest.current.onCell(down.at.x, down.at.y); } if (dragged) view.current.turned(s.angle); dragged = false; down = null; };
+	const onUp = (e: PointerEvent) => { fingers.up(e.pointerId); if (!fingers.active) s.held = false; if (!down) return; clearTimeout(down.timer); if (down.at && !down.long) { if (down.talk) latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); else latest.current.onCell(down.at.x, down.at.y); } if (dragged) view.current.turned(s.angle); dragged = false; down = null; };
 	// a click of the wheel scrolls the page by itself in some browsers: not on the map
 	const onMouseDown = (e: MouseEvent) => { if (e.button === 1) e.preventDefault(); };
 	let mapAlt = false;

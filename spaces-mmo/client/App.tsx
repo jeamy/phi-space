@@ -18,6 +18,7 @@ import { NaturePanel } from "./NaturePanel.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
+import { fallingSoon, noted, toTell } from "./decay.ts";
 import { appendLine, isComing, isForMe, newSince, todosByPlace } from "./log.ts";
 import { byArrival, loadArrivals, noteArrivals, saveArrivals, type Arrivals } from "./arrivals.ts";
 import { unpackObjs } from "../shared/packs.ts";
@@ -1350,6 +1351,19 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		});
 	});
 	const todos = atlasState?.todos ?? [];
+	// the buildings that fall soon are said when one comes in, once a day (decay.ts), not only in the tab of the tasks
+	const [decayRead, setDecayRead] = useState(0), falling = fallingSoon(todos), decayKey = `mmo.decay.${me}`, today = new Date().toDateString();
+	const decaySeen = useMemo(() => { try { return localStorage.getItem(decayKey); } catch { return null; } }, [decayKey, decayRead]);
+	const decayMemory = useRef<string | null>(null); // where nothing can be stored: this page remembers
+	const readDecay = () => { const n = noted(falling, today); decayMemory.current = n; try { localStorage.setItem(decayKey, n); } catch { /* private window */ } setDecayRead((v) => v + 1); };
+	const decayView = !!hello && toTell(falling, decaySeen ?? decayMemory.current, today) && (
+		<div className="decay-note" role="dialog" aria-label="Bauten, die bald verfallen">
+			<strong>{falling.length === 1 ? "Ein Bau von dir verfällt bald" : `${falling.length} deiner Bauten verfallen bald`}</strong>
+			<ul>{falling.map((f) => <li key={f.id} className={f.urgent ? "urgent" : ""}>{f.text}</li>)}</ul>
+			<p>Stell dich neben den Bau und tippe „repariere“, sonst wird daraus eine Ruine.</p>
+			<div className="decay-buttons"><button onClick={() => { readDecay(); setLogPart("todo"); openPane("log"); }}>Zu den Aufgaben</button><button onClick={readDecay}>Verstanden</button></div>
+		</div>
+	);
 	// looked at: the hints in the tab count as seen (marked as new until the tab is left)
 	const hintsShown = logShown && logPart === "tips";
 	useEffect(() => {
@@ -1571,6 +1585,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	return (
 		<div className="game-touch sheet" onPointerDownCapture={(e) => { wake(); lastPress.current = { x: e.clientX, y: e.clientY }; tapStart(e); }} onPointerMoveCapture={wake} onKeyDownCapture={wake} onPointerUpCapture={tapBeside}>
 			{stale && <div className="stale" role="status">Neue Version des Spiels – die Seite lädt neu …</div>}
+			{decayView}
 			<div className={`stage${pad === "left" ? " pad-left" : ""}${pad === "off" ? " pad-off" : ""}${detent !== "peek" ? " open" : ""}${calm && detent === "peek" && !menu && !nameMenu && !hereOpen && !more ? " calm" : ""}`}>
 				{mapView}
 				{atlas && atlas.rooms.length > 1 && !isTouch() && mapMode !== "text" && <Atlas atlas={atlas} state={atlasState} ship={liner && worldTime ? { t: liner, now: () => shownWorldMs(worldTime.v, worldTime.at, Date.now()) } : null} me={chars.get(me) ?? null} onBeam={(room) => send(`beam ${room}`)} />}
