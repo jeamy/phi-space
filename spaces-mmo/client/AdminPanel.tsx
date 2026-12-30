@@ -4,6 +4,7 @@
 // calls use) and the limits as fields with unit, default, where the value comes from and a "?" each. Saving writes
 // `Setting` entries into the space (server/settings.ts); every process follows within seconds, without a restart.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tr } from "./i18n/index.ts";
 
 type Field = { key: string; label: string; unit: string; help: string; env: string; def: number; min: number; max: number; value: number; source: "space" | "env" | "default" };
 type Model = { label: string; provider: string; id: string; name: string };
@@ -48,6 +49,44 @@ function Status({ list }: { list: RegionStatus[] }) {
 			{ok ? <p className="muted">Letzte Antwort {ago(ok.n.at)}{where(ok.region)}: {ok.n.text}</p> : <p className="muted">Seit dem Start gab es noch keine Antwort des Modells.</p>}
 			<p className="muted">Heute (UTC): {list.map((r) => `${list.length > 1 ? `${r.region} ` : ""}${r.day.used} von ${r.day.limit} Aufrufen`).join(" · ")}</p>
 		</div>
+	);
+}
+
+type Admins = { mayChange: boolean; admins: Array<{ name: string; alias?: string; first: boolean }> };
+
+/** Who the admins are. The first admin makes other players subadmins and takes it back; to the subadmins it is a list. */
+function AdminList() {
+	const [state, setState] = useState<Admins | null>(null), [name, setName] = useState(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+	const ask = async (body?: { name: string; admin: boolean }) => {
+		setBusy(true); setMsg("");
+		try {
+			const r = await fetch("/api/admin/admins", body ? { method: "POST", headers: { "content-type": "application/json", "x-mmo": "1" }, body: JSON.stringify(body) } : undefined);
+			const d = await r.json().catch(() => ({}));
+			if (!r.ok) throw new Error((d as { error?: string }).error || `HTTP ${r.status}`);
+			setState(d as Admins);
+			if (body) { setMsg(body.admin ? `${body.name} ist jetzt Subadmin.` : `${body.name} ist kein Subadmin mehr.`); if (body.admin) setName(""); }
+		} catch (e) { setMsg((e as Error).message); }
+		finally { setBusy(false); }
+	};
+	useEffect(() => { void ask(); }, []);
+	return (
+		<>
+			<h3>Admins</h3>
+			<ul className="admin-admins">
+				{(state?.admins ?? []).map((a) => (
+					<li key={a.name}><span><b>{a.name}</b>{a.alias ? ` (${a.alias})` : ""} <span className="muted">{a.first ? "Erster Admin" : "Subadmin"}</span></span>
+						{state!.mayChange && !a.first && <button disabled={busy} onClick={() => { if (confirm(tr(`${a.name} die Admin-Rechte entziehen?`))) void ask({ name: a.name, admin: false }); }}>Entziehen</button>}</li>
+				))}
+			</ul>
+			{state?.mayChange ? (
+				<form className="admin-row" onSubmit={(e) => { e.preventDefault(); if (name.trim() && confirm(tr(`${name.trim()} zum Subadmin machen?`))) void ask({ name: name.trim(), admin: true }); }}>
+					<input placeholder="Name des Spielers" aria-label="Name des Spielers" value={name} onChange={(e) => setName(e.target.value)} />
+					<button className="primary" disabled={busy || !name.trim()}>Zum Subadmin machen</button>
+				</form>
+			) : null}
+			<p className="muted">Subadmins dürfen alles, was ein Admin darf. Nur der erste Admin ernennt sie und kann ihnen die Rechte wieder entziehen; er selbst bleibt immer Admin.</p>
+			{msg && <p className="muted admin-msg" role="status">{msg}</p>}
+		</>
 	);
 }
 
@@ -118,6 +157,8 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
 	return (
 		<div className="panel admin">
 			<div className="admin-head"><h2>Systemeinstellungen</h2><button className="help-x" onClick={onClose} aria-label="Schließen">×</button></div>
+
+			<AdminList />
 
 			<h3>Modellaufrufe</h3>
 			<Status list={state.status ?? []} />

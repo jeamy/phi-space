@@ -136,7 +136,15 @@ default network does not reach the npm registry). The store is kept in the volum
 The `.env` (template `spaces-mmo/.env.example`) is given to all containers as `env_file`; `environment:` in the compose
 overrides it for addresses and ports. The first admin account arises with `SPACES_MMO_SETUP_TOKEN` (on registering under
 "Einrichtungstoken"). An already existing account becomes admin when it logs in with the token ("Anmelden",
-"Einrichtungstoken (macht dieses Konto zum Admin)"). Whoever wants no further admins removes the token afterwards. The
+"Einrichtungstoken (macht dieses Konto zum Admin)"). Whoever wants no further admins removes the token afterwards.
+
+**Subadmins.** The first admin makes other registered players subadmins in the window ("Admins", by login name or the name
+shown) and takes it back there. A subadmin has every right of an admin, on the page and in the world, but does not appoint
+or dismiss admins. The first admin always stays one: nobody can take that away. A right taken back ends at once, also in an
+open page. On the account a subadmin is `admin` with `adminBy` (the first admin's account); the first admin has no `adminBy`. Where there is a
+first admin already, the token makes a subadmin. `GET`/`POST /api/admin/admins` (`{name, admin}`).
+
+The
 button "Admin" (at the top next to "Abmelden", on the phone in the menu ⋯) opens the window for models and limits. The
 image file contains no `.env` (`.dockerignore`).
 

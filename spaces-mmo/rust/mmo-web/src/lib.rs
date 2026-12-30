@@ -288,6 +288,10 @@ impl Web {
 					if !self.accounts.resolve(sid.as_deref()).await?.is_some_and(|m| m.admin) { return Err(WebError::Auth(403, "Nur für Admins".into())); }
 					return Ok(json(200, &admin::admin_settings(&self.regions, None).await?, &[]));
 				}
+				"/api/admin/admins" => {
+					let Some(me) = self.accounts.resolve(sid.as_deref()).await?.filter(|m| m.admin) else { return Ok(error(403, "Nur für Admins")) };
+					return Ok(json(200, &self.accounts.admins(&me).await?, &[]));
+				}
 				"/api/admin/reports" => {
 					if !self.accounts.resolve(sid.as_deref()).await?.is_some_and(|m| m.admin) { return Ok(error(403, "Nur für Admins")); }
 					return Ok(json(200, &obj! { "reports" => self.gateway.chat_reports().await }, &[]));
@@ -347,6 +351,12 @@ impl Web {
 				let alias = Json::from(crate::accounts::text_of(b.get("alias").filter(|v| !v.is_null()).unwrap_or(&Json::from(""))));
 				let me = self.accounts.set_alias(&me.account_id, &alias).await?;
 				Ok(json(200, &self.me_view(Some(&me)), &[]))
+			}
+			"/api/admin/admins" => {
+				let Some(me) = self.accounts.resolve(cookie_of_parts(&req).as_deref()).await?.filter(|m| m.admin) else { return Ok(error(403, "Nur für Admins")) };
+				let (Some(name), Some(admin)) = (j::so(&b, "name").filter(|n| !mmo_engine::js::trim(n).is_empty()), b.get("admin").and_then(|v| match v { Json::Bool(x) => Some(*x), _ => None })) else { return Ok(error(400, "name und admin (true oder false) erwartet")) };
+				self.accounts.set_admin(&me, name, admin).await?;
+				Ok(json(200, &self.accounts.admins(&me).await?, &[]))
 			}
 			"/api/admin/settings" => {
 				if !self.accounts.resolve(cookie_of_parts(&req).as_deref()).await?.is_some_and(|m| m.admin) { return Err(WebError::Auth(403, "Nur für Admins".into())); }

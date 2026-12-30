@@ -256,12 +256,77 @@ impl Accounts {
 			let Some(a) = world.take(&tmpl("Account", obj! { "accountId" => account_id, "guest" => false }), 5_000.0, Some(&txn)).await? else { return auth(409, "Dieses Konto ist gerade nicht greifbar; bitte noch einmal") };
 			let mut f = fields(&a).clone();
 			j::set(&mut f, "admin", true);
+			if let Some(first) = self.first_admin().await? { j::set(&mut f, "adminBy", j::s(&first, "accountId")); }
 			world.write(&tmpl("Account", f.clone()), Some(&txn), FOREVER).await?;
 			world.commit(&txn).await?;
 			Ok(f)
 		}.await;
 		if r.is_err() { let _ = world.abort(&txn).await; }
 		r
+	}
+
+	async fn admin_accounts(&self) -> WebResult<Vec<Json>> {
+		let mut read: Vec<Json> = Vec::new();
+		// one on a ferry is in no region for a moment: the order that carries it has the account (engine handover.rs)
+		for (_, s) in self.regions.entries() { read.extend(s.read_all(&obj! { "type" => "Handover" }, None).await?.iter().map(|e| j::at(fields(e), "account").clone()).filter(|a| j::truthy(j::at(a, "admin")))); }
+		for (_, s) in self.regions.entries() { read.extend(s.read_all(&tmpl("Account", obj! { "admin" => true }), None).await?.iter().map(|e| fields(e).clone())); }
+		// an account may be read in both regions of its way
+		let mut all: Vec<Json> = Vec::new();
+		for a in read { match all.iter_mut().find(|x| j::s(x, "accountId") == j::s(&a, "accountId")) { Some(x) => *x = a, None => all.push(a) } }
+		all.sort_by(|a, b| j::n(a, "createdAt").total_cmp(&j::n(b, "createdAt")));
+		Ok(all)
+	}
+	/// The first admin: the one nobody made (of several from before there were subadmins, the oldest account).
+	async fn first_admin(&self) -> WebResult<Option<Json>> { Ok(self.admin_accounts().await?.into_iter().find(|a| j::s(a, "adminBy").is_empty())) }
+
+	/// `admins`: all admins, the first one in front, and whether `me` may make and unmake the others.
+	pub async fn admins(&self, me: &Me) -> WebResult<Json> {
+		let mut all = self.admin_accounts().await?;
+		let first = all.iter().position(|a| j::s(a, "adminBy").is_empty());
+		if let Some(i) = first { let f = all.remove(i); all.insert(0, f); }
+		let mut admins = Vec::new();
+		for (i, a) in all.iter().enumerate() {
+			let mut o = phi_json::Object::new();
+			o.insert("name", j::at(a, "name").clone());
+			if let Some(alias) = self.me(a).await.ok().and_then(|m| m.alias) { o.insert("alias", Json::from(alias)); }
+			o.insert("first", Json::Bool(first.is_some() && i == 0));
+			admins.push(Json::Object(o));
+		}
+		Ok(obj! { "mayChange" => first.is_some() && j::s(&all[0], "accountId") == me.account_id, "admins" => Json::Array(admins) })
+	}
+
+	/// `setAdmin`: makes the registered player `name` (its login name or the name it shows) a subadmin, or takes that back.
+	/// Only the first admin does either, and the first admin stays one. What an admin may do is looked up at each command
+	/// and each call, so a right taken back ends at once.
+	pub async fn set_admin(&self, me: &Me, name: &str, admin: bool) -> WebResult<()> {
+		let first = self.first_admin().await?.map(|a| j::s(&a, "accountId").to_owned()).filter(|id| *id == me.account_id);
+		let Some(first) = first else { return auth(403, "Nur der erste Admin vergibt und entzieht Admin-Rechte") };
+		let name = mmo_engine::js::trim(name);
+		let key = mmo_engine::js::lower(name);
+		let found = match self.store.peek(&tmpl("Credential", obj! { "key" => key.as_str(), "state" => "active" }), None).await? { Some(e) => Some(e), None => self.store.peek(&tmpl("NameAlias", obj! { "key" => key.as_str() }), None).await? };
+		let Some(account_id) = found.map(|e| j::s(fields(&e), "accountId").to_owned()) else { return auth(404, format!("Ein registriertes Konto „{}“ gibt es nicht", name.chars().take(30).collect::<String>())) };
+		if account_id == first { return auth(409, "Der erste Admin bleibt immer Admin"); }
+		let world = self.space_of(&account_id).await?;
+		let txn = world.create_transaction(10_000.0).await?;
+		let r: WebResult<bool> = async {
+			let Some(a) = world.take(&tmpl("Account", obj! { "accountId" => account_id.as_str(), "guest" => false }), 5_000.0, Some(&txn)).await? else { return auth(409, "Dieses Konto ist gerade nicht greifbar; bitte noch einmal") };
+			let had = fields(&a);
+			if j::truthy(j::at(had, "admin")) == admin { return Ok(false); }
+			let mut f = phi_json::Object::new();
+			for (k, v) in j::object(had).iter() { if k != "adminBy" { f.insert(k, v.clone()); } }
+			f.insert("admin", Json::Bool(admin));
+			if admin { f.insert("adminBy", Json::from(first.as_str())); }
+			world.write(&tmpl("Account", Json::Object(f)), Some(&txn), FOREVER).await?;
+			if let Some(c) = world.read_all(&tmpl("Character", obj! { "accountId" => account_id.as_str() }), Some(&txn)).await?.first() {
+				let text = if admin { "Du bist jetzt Subadmin. Lade die Seite neu, dann findest du die Systemeinstellungen im Menü." } else { "Du bist kein Subadmin mehr." };
+				mmo_engine::context::to_player(&world, &obj! { "room" => j::at(fields(c), "room").clone(), "to" => j::at(fields(c), "charId").clone(), "kind" => "info", "text" => text, "from" => "", "fromId" => "", "at" => time_now() }, Some(&txn)).await?;
+			}
+			world.commit(&txn).await?;
+			println!("[web] {} ({account_id}) {}", j::s(had, "name"), if admin { "is a subadmin now" } else { "is no subadmin any more" });
+			Ok(true)
+		}.await;
+		if !matches!(r, Ok(true)) { let _ = world.abort(&txn).await; }
+		r.map(|_| ())
 	}
 
 	/// A web session for an account: the cookie value (only its hash is stored).

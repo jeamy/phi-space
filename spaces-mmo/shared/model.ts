@@ -7,6 +7,8 @@ import type { Appearance } from "./appearance.ts";
 /** World space. `guest` accounts carry a lease (renewed on activity); registered ones live until deleted. `perms`:
  *  levels granted on top (Builder); an admin has every level. */
 export type AccountFields = { accountId: string; /** The name one logs in with; what others see is the character's name, which an alias changes. */ name: string; guest: boolean; admin: boolean; createdAt: number; touchedAt: number; perms?: string[]; npc?: boolean;
+	/** A subadmin: the account (its id) of the first admin who made it one and may take it back. The first admin has none. */
+	adminBy?: string;
 	/** When it was registered (a guest that registers keeps its `createdAt`); older accounts lack it: `createdAt` then. */
 	registeredAt?: number;
 	/** An NPC that plays like a person (server/npc/settlers.ts): it may build and sow like one. */

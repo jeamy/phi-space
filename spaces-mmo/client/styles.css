@@ -330,6 +330,8 @@ img.icon { image-rendering: pixelated; display: inline-block; vertical-align: mi
 .chat-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .chat-notice { margin: 0; font-size: max(12px, var(--min-font)); color: var(--muted); }
 .chat-notice.error { color: var(--danger); }
+.admin-admins { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.admin-admins li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
 .admin-reports { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: max(12px, var(--min-font)); }
 .chat-keybox { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; }
 .chat-keybox p { margin: 0; }

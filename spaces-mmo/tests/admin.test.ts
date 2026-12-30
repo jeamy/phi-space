@@ -3,6 +3,7 @@
 // restart; the model choice switches model calls off and names the allowed models.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FOREVER } from "phi-spaces";
 import { eventually, Player, startServer, startStack } from "./stack.ts";
 import type { ServerFrame } from "../server/gateway.ts";
 
@@ -83,4 +84,57 @@ test("the models: the model process publishes what it can use; the admin allows 
 		assert.deepEqual((await settings(admin.p)).body.status.flatMap((r: any) => r.problems), [], "nothing in the way with the default choice");
 		await admin.p.leave();
 	} finally { await srv.close(); await stack.close(); }
+});
+
+test("subadmins: the first admin makes and unmakes them, they have an admin's rights but this one; the first stays admin", { timeout: 120_000 }, async () => {
+	const srv = await startServer({ accountOptions: { setupToken: "t" } });
+	const admins = async (p: Player, body?: unknown) => {
+		const r = await fetch(p.base + "/api/admin/admins", body === undefined ? { headers: { cookie: p.cookie } } : { method: "POST", headers: { "content-type": "application/json", "x-mmo": "1", cookie: p.cookie }, body: JSON.stringify(body) });
+		return { status: r.status, body: await r.json() as any };
+	};
+	try {
+		// older than the first admin: who is first goes by who was made an admin by whom, not by the age of the account
+		const third = await player(srv.url, "Dritte"), first = await player(srv.url, "Chefin", "t"), sub = await player(srv.url, "Helfer");
+		const may = async (p: Player, name: string) => { const from = p.frames.length; p.send(`perm ${name} = Player`); const f = await p.until((x) => x.t === "msg" && (x.m.kind === "error" || /ist jetzt Player/.test(x.m.text)), 10_000, from); return (f as Extract<ServerFrame, { t: "msg" }>).m.kind !== "error"; };
+		assert.deepEqual((await admins(first.p)).body, { mayChange: true, admins: [{ name: "Chefin", first: true }] });
+		assert.deepEqual([(await admins(sub.p)).status, (await admins(sub.p, { name: "Helfer", admin: true })).status, await may(sub.p, "Dritte")], [403, 403, false], "a player neither sees nor makes admins");
+		assert.equal((await fetch(srv.url + "/api/admin/admins")).status, 403);
+
+		// made one, by the name it shows, however it is written
+		assert.equal((await sub.p.post("/api/alias", { alias: "Hilfe" })).status, 200);
+		const made = await admins(first.p, { name: " hilfe ", admin: true });
+		assert.deepEqual([made.status, made.body.admins], [200, [{ name: "Chefin", first: true }, { name: "Helfer", alias: "Hilfe", first: false }]]);
+		await sub.p.until((f) => f.t === "msg" && /Du bist jetzt Subadmin/.test(f.m.text), 10_000);
+		assert.equal((await sub.p.me()).account.admin, true);
+		assert.deepEqual([(await settings(sub.p)).status, await may(sub.p, "Dritte")], [200, true], "an admin's rights on the page and in the world");
+		assert.deepEqual([(await admins(sub.p)).status, (await admins(sub.p)).body.mayChange], [200, false]);
+		for (const body of [{ name: "Dritte", admin: true }, { name: "Chefin", admin: false }, { name: "Helfer", admin: false }]) assert.equal((await admins(sub.p, body)).status, 403, `a subadmin: ${JSON.stringify(body)}`);
+
+		// the first admin stays one; nonsense is refused
+		assert.equal((await admins(first.p, { name: "Chefin", admin: false })).status, 409);
+		assert.equal((await admins(first.p, { name: "Niemand", admin: true })).status, 404);
+		for (const body of [{ name: "Dritte" }, { name: "", admin: true }, { name: 5, admin: true }, { name: "Dritte", admin: "ja" }]) assert.equal((await admins(first.p, body)).status, 400, JSON.stringify(body));
+		assert.equal((await fetch(srv.url + "/api/admin/admins", { method: "POST", headers: { "content-type": "application/json", cookie: first.p.cookie }, body: JSON.stringify({ name: "Dritte", admin: true }) })).status, 403, "without the header another site cannot set");
+
+		// the operator's token makes a subadmin where there is a first admin already
+		assert.equal((await third.p.post("/api/login", { name: "Dritte", password: "geheim-123", setupToken: "t" })).status, 200);
+		assert.deepEqual((await admins(first.p)).body.admins.map((a: any) => [a.name, a.first]), [["Chefin", true], ["Dritte", false], ["Helfer", false]]);
+		assert.equal((await admins(third.p)).body.mayChange, false);
+
+		// the first admin on a ferry between two regions, its account in the order that carries it: it is the first all the same
+		const acc = (await srv.stack.space.take({ type: "Account", fields: { name: "Chefin" } }, 5_000))!;
+		await srv.stack.space.write({ type: "Handover", fields: { handoverId: "h-test", charId: "c-none", from: "a", to: "nowhere", character: {}, account: acc.fields, at: 0 } as never }, null, FOREVER);
+		assert.deepEqual((await admins(third.p)).body.admins.map((x: any) => [x.name, x.first]), [["Chefin", true], ["Dritte", false], ["Helfer", false]]);
+		await srv.stack.space.take({ type: "Handover", fields: { handoverId: "h-test" } }, 5_000);
+		await srv.stack.space.write({ type: "Account", fields: acc.fields }, null, FOREVER);
+
+		// taken back: at once, on the page and in the world, with the session and the socket still open
+		assert.equal((await admins(first.p, { name: "Helfer", admin: false })).status, 200);
+		await sub.p.until((f) => f.t === "msg" && /Du bist kein Subadmin mehr/.test(f.m.text), 10_000);
+		assert.deepEqual([(await settings(sub.p)).status, (await admins(sub.p)).status, await may(sub.p, "Dritte"), (await sub.p.me()).account.admin], [403, 403, false, false]);
+		assert.equal((await admins(first.p, { name: "Dritte", admin: false })).status, 200);
+		assert.deepEqual((await admins(first.p, { name: "Dritte", admin: false })).body.admins, [{ name: "Chefin", first: true }], "again: nothing changes");
+		assert.equal((await srv.stack.space.readAll({ type: "Account", fields: { name: "Helfer" } }))[0]!.fields.adminBy, undefined);
+		await Promise.all([first.p.leave(), sub.p.leave(), third.p.leave()]);
+	} finally { await srv.close(); }
 });

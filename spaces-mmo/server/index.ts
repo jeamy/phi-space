@@ -227,6 +227,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!(await accounts.resolve(cookieOf(req, COOKIE)))?.admin) return json(res, 403, { error: "Nur für Admins" });
 					return json(res, 200, { reports: await gateway.chatReports() });
 				}
+				if (p === "/api/admin/admins" && req.method === "GET") {
+					const me = await accounts.resolve(cookieOf(req, COOKIE));
+					if (!me?.admin) return json(res, 403, { error: "Nur für Admins" });
+					return json(res, 200, await accounts.admins(me));
+				}
 				if (req.method !== "POST") return json(res, 405, { error: "POST erwartet" });
 				if (req.headers["x-mmo"] !== "1") return json(res, 403, { error: "Header x-mmo fehlt" });
 				const b = await readBody(req);
@@ -253,6 +258,13 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					return json(res, 200, meView(await accounts.setAlias(me.accountId, String(b.alias ?? ""))));
 				}
 				if (p === "/api/admin/settings") return json(res, 200, await adminSettings(await accounts.resolve(cookieOf(req, COOKIE)), b));
+				if (p === "/api/admin/admins") {
+					const me = await accounts.resolve(cookieOf(req, COOKIE));
+					if (!me?.admin) return json(res, 403, { error: "Nur für Admins" });
+					if (typeof b.name !== "string" || !b.name.trim() || typeof b.admin !== "boolean") return json(res, 400, { error: "name und admin (true oder false) erwartet" });
+					await accounts.setAdmin(me, b.name, b.admin);
+					return json(res, 200, await accounts.admins(me));
+				}
 				if (p === "/api/logout") {
 					await accounts.closeSession(cookieOf(req, COOKIE));
 					return json(res, 200, meView(null), { "set-cookie": cookie(req, null) });

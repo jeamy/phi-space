@@ -14,11 +14,15 @@ import { FOREVER, NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
 import { cellKey, freeCellNear, occupiedIn } from "./engine/occupancy.ts";
 import { walkable, type WorldDef } from "./engine/world.ts";
 import { actorToken, asFields, fieldsOf, NAMES_LOCK, type AccountFields, type CharacterFields, type CredentialFields, type NameAliasFields, type WebSessionFields } from "./model.ts";
+import { toPlayer } from "./engine/context.ts";
 import { envMs, readExisting, StillHeld, peek } from "./space.ts";
 import { FREE_CELL_RADIUS, SPAWN_SCATTER_X, SPAWN_SCATTER_Y } from "../shared/rules.ts";
 
 const scrypt = (password: string, salt: Buffer): Promise<Buffer> =>
 	new Promise((ok, fail) => scryptCb(password, salt, 64, { N: 16384, r: 8, p: 1 }, (e, key) => (e ? fail(e) : ok(key))));
+
+/** An admin as the operator's window lists it; `first`: the one who makes and unmakes the others. */
+export type AdminView = { name: string; alias?: string; first: boolean };
 
 /** A refusal the web process answers with `status`. */
 export class AuthError extends Error {
@@ -33,8 +37,8 @@ export type AccountOptions = {
 	pendingMs?: number;
 	/** Lease of a web session, renewed on use (SPACES_MMO_WEB_SESSION_MS, 12 h). */
 	webSessionMs?: number;
-	/** The operator's token (SPACES_MMO_SETUP_TOKEN): registering with it makes the first account an admin, logging in
-	 *  with it makes that account one. */
+	/** The operator's token (SPACES_MMO_SETUP_TOKEN): registering with it makes the first account the first admin, logging in
+	 *  with it makes that account an admin: the first when there is none yet, else a subadmin. */
 	setupToken?: string;
 };
 
@@ -246,10 +250,54 @@ export class Accounts {
 		try {
 			const a = await world.take({ type: "Account", fields: { accountId, guest: false } }, 5_000, { txn });
 			if (!a) throw new AuthError(409, "Dieses Konto ist gerade nicht greifbar; bitte noch einmal");
-			const f: AccountFields = { ...fieldsOf<AccountFields>(a), admin: true };
+			const first = await this.#firstAdmin();
+			const f: AccountFields = { ...fieldsOf<AccountFields>(a), admin: true, ...(first ? { adminBy: first.accountId } : {}) };
 			await world.write({ type: "Account", fields: asFields(f) }, txn, FOREVER);
 			await world.commit(txn);
 			return f;
+		} catch (e) { await world.abort(txn).catch(() => {}); throw e; }
+	}
+
+	async #adminAccounts(): Promise<AccountFields[]> {
+		const all = await Promise.all(this.#regions.entries().map(([, s]) => s.readAll({ type: "Account", fields: { admin: true } })));
+		// one on a ferry is in no region for a moment: the order that carries it has the account (engine/handover.ts)
+		const crossing = (await Promise.all(this.#regions.entries().map(([, s]) => s.readAll({ type: "Handover" })))).flat().map((e) => e.fields.account as unknown as AccountFields | null).filter((a): a is AccountFields => !!a?.admin);
+		// an account may be read in both regions of its way
+		return [...new Map([...crossing, ...all.flat().map((e) => fieldsOf<AccountFields>(e))].map((a) => [a.accountId, a])).values()].sort((a, b) => a.createdAt - b.createdAt);
+	}
+	/** The first admin: the one nobody made (of several from before there were subadmins, the oldest account). */
+	async #firstAdmin(): Promise<AccountFields | null> { return (await this.#adminAccounts()).find((a) => !a.adminBy) ?? null; }
+
+	/** All admins, the first one in front, and whether `me` may make and unmake the others. */
+	async admins(me: Me): Promise<{ mayChange: boolean; admins: AdminView[] }> {
+		const all = await this.#adminAccounts(), first = all.find((a) => !a.adminBy), list = first ? [first, ...all.filter((a) => a !== first)] : all;
+		const admins = await Promise.all(list.map(async (a) => { const m = await this.#me(a).catch(() => null); return { name: a.name, ...(m?.alias ? { alias: m.alias } : {}), first: a === first }; }));
+		return { mayChange: !!first && first.accountId === me.accountId, admins };
+	}
+
+	/** Makes the registered player `name` (its login name or the name it shows) a subadmin, or takes that back. Only the first
+	 *  admin does either, and the first admin stays one. A subadmin has every right of an admin but this one; what it may do
+	 *  is looked up at each command and each call, so a right taken back ends at once. */
+	async setAdmin(me: Me, name: string, admin: boolean): Promise<void> {
+		const first = await this.#firstAdmin();
+		if (!first || first.accountId !== me.accountId) throw new AuthError(403, "Nur der erste Admin vergibt und entzieht Admin-Rechte");
+		const key = name.trim().toLowerCase();
+		const cred = await peek(this.store, { type: "Credential", fields: { key, state: "active" } }), alias = cred ? null : await peek(this.store, { type: "NameAlias", fields: { key } });
+		const accountId = cred ? fieldsOf<CredentialFields>(cred).accountId : alias ? fieldsOf<NameAliasFields>(alias).accountId : null;
+		if (!accountId) throw new AuthError(404, `Ein registriertes Konto „${name.trim().slice(0, 30)}“ gibt es nicht`);
+		if (accountId === first.accountId) throw new AuthError(409, "Der erste Admin bleibt immer Admin");
+		const world = await this.#spaceOf(accountId);
+		const txn = (await world.createTransaction(10_000)).id;
+		try {
+			const a = await world.take({ type: "Account", fields: { accountId, guest: false } }, 5_000, { txn });
+			if (!a) throw new AuthError(409, "Dieses Konto ist gerade nicht greifbar; bitte noch einmal");
+			const { adminBy: _by, ...had } = fieldsOf<AccountFields>(a);
+			if (had.admin === admin) { await world.abort(txn); return; }
+			await world.write({ type: "Account", fields: asFields<AccountFields>({ ...had, admin, ...(admin ? { adminBy: first.accountId } : {}) }) }, txn, FOREVER);
+			const c = (await world.readAll({ type: "Character", fields: { accountId } }, { txn }))[0];
+			if (c) await toPlayer(world, { room: String(c.fields.room), to: String(c.fields.charId), kind: "info", text: admin ? "Du bist jetzt Subadmin. Lade die Seite neu, dann findest du die Systemeinstellungen im Menü." : "Du bist kein Subadmin mehr.", from: "", fromId: "", at: Date.now() }, txn);
+			await world.commit(txn);
+			console.log(`[web] ${had.name} (${accountId}) ${admin ? "is a subadmin now" : "is no subadmin any more"}`);
 		} catch (e) { await world.abort(txn).catch(() => {}); throw e; }
 	}
 
