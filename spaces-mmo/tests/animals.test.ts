@@ -253,7 +253,7 @@ test("the butcher's trade (docs/schlachten.en.md): a butcher's knife first, a bu
 		const meat = (await s.readAll({ type: "Item", fields: { location: ole.me, proto: "schweinefleisch" } }))[0]!.fields as { itemId: string; turns?: boolean; turnsAtMs?: number };
 		const kept = await decayNowOf(s);
 		assert.equal(meat.turns, true);
-		assert.ok(Math.abs(meat.turnsAtMs! - kept - 3 * DAY) < 60_000, "raw meat keeps three days");
+		assert.ok(Math.abs(meat.turnsAtMs! - kept - 7 * DAY) < 60_000, "raw meat keeps seven days");
 		assert.equal((await s.readAll({ type: "Item", fields: { location: ole.me, proto: "speck" } })).length, 0);
 		await give(s, ole.me, "speck", 1);
 		assert.equal(((await s.readAll({ type: "Item", fields: { location: ole.me, proto: "speck" } }))[0]!.fields as { turns?: boolean }).turns, undefined, "bacon keeps");
@@ -266,7 +266,7 @@ test("the butcher's trade (docs/schlachten.en.md): a butcher's knife first, a bu
 		assert.equal(await pack(s, ole.me, "speckseite"), 2, "what is not yet due stays");
 		assert.equal((await s.readAll({ type: "Item", fields: { location: pen.buildId, proto: "ferkel" } })).length, 0);
 		assert.equal((await s.readAll({ type: "Item", fields: { location: pen.buildId, proto: "schwein" } })).length, 3, "the piglet is a pig now");
-		await ole.p.until((f) => f.t === "msg" && /Schweinefleisch ist verdorben; du wirfst es weg/.test(f.m.text), 10_000, from);
+		await ole.p.until((f) => f.t === "msg" && /Schweinefleisch ist verdorben, taugt aber noch für den Kompost/.test(f.m.text), 10_000, from);
 		// beside the butcher's shop: an animal one carries, no pair kept; nothing carried, it says where one comes from
 		const shop = (await s.readAll({ type: "Building", fields: { buildId: "metzgerei-1" } }))[0]!.fields as never;
 		await walkBeside(ole, s, shop, taken);
@@ -340,8 +340,10 @@ test("a coop: hens put in by the owner lay while fed, anyone feeds, the owner co
 		assert.match(await does(bert.p, "füttere", "satt für"), /Nachbar füttert die Hühner von Bäuerin mit 3 Tang; satt für etwa 32 Stunden/);
 		assert.equal(await pack(s, bert.me, "tang"), 9, "a day: one food for each hen");
 		assert.match(await does(bert.p, "füttere 2 tang", "satt für"), /mit 2 Tang; satt für etwa 2 Tage/);
-		assert.match(await does(bert.p, "füttere alle tang", "satt für"), /mit 3 Tang; satt für etwa 3 Tage/);
-		assert.equal(await pack(s, bert.me, "tang"), 4, "only what fits");
+		// two weeks ahead at most: 42 foods for three hens, six of them given
+		await give(s, bert.me, "tang", 50);
+		assert.match(await does(bert.p, "füttere alle tang", "satt für"), /mit 36 Tang; satt für etwa 14 Tage/);
+		assert.equal(await pack(s, bert.me, "tang"), 21, "only what fits");
 		assert.match(await does(bert.p, "füttere tang", "satt"), /Die Hühner sind satt/);
 		assert.match(await does(bert.p, "einsammeln", "sammelt"), /Was die Tiere von Bäuerin geben, sammelt Bäuerin/);
 

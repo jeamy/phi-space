@@ -171,6 +171,7 @@ test("a command that took a building and then did not understand leaves it stand
 		const me = (await s.readAll({ type: "Character", fields: { charId: a.me } }))[0]!.fields as { room: string; x: number; y: number; accountId: string };
 		// beside the figure, on cells nothing stands on (a fire's or the bay's scenery's cells would overlap)
 		const held = await heldCells(s, me.room);
+		for (const f of await s.readAll({ type: "Beacon", fields: { room: me.room } })) held.add(`${f.fields.x},${f.fields.y}`); // a fire has no footprint of its own
 		const at = [{ x: me.x + 1, y: me.y }, { x: me.x - 2, y: me.y - 1 }, { x: me.x + 1, y: me.y - 1 }, { x: me.x - 1, y: me.y + 1 }, { x: me.x - 1, y: me.y - 2 }].find((r) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([dx, dy]) => !held.has(`${r.x + dx!},${r.y + dy!}`)))!;
 		const hut = { buildId: "huette-truhe", plan: "huette", name: "Hütte", room: me.room, x: at.x, y: at.y, w: 2, h: 2, owner: a.me, ownerName: "Truhenfrau", accountId: me.accountId, beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: Number.MAX_SAFE_INTEGER, builtAt: 0 };
 		await placeFootprint(s, hut.room, hut.buildId, hut);

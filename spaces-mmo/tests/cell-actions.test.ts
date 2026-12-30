@@ -431,3 +431,15 @@ test("a fire and an exit of two by two cells (scale 2) answer on each of their c
 	assert.equal(feeds(22, 21), true);
 	assert.equal(feeds(23, 21), false);
 });
+
+test("crop rotation: a seed that would tire the fallow field is grey with the reason, another is not; rested, all are open; the bar leaves it out", () => {
+	const field = (until: number) => new Map([["f", { id: "f", kind: "field", name: "Acker", location: "r", x: 5, y: 5, w: 4, h: 4, ownerId: "me", owner: "Ich", fieldStage: "brach", resting: { group: "Getreide", until, seeds: ["Weizen", "Gerste", "Hafer"], suits: ["Kartoffel", "Flachs"] } } as unknown as ObjView],
+		...["Weizen", "Kartoffel"].map((name, i) => [`i${i}`, { id: `i${i}`, kind: "item", name, location: "me", x: -1, y: -1 } as unknown as ObjView] as const)]);
+	const input = (until: number) => ({ chars: new Map(), objs: field(until), self: { charId: "me", x: 4, y: 5 } as unknown as CharView, room: "r", me: "me", plans: [], guest: false, fuel: undefined, fed: { feedWorldMs: 1, fedMaxWorldMs: 1, houses: {}, now: 1000, patience: 1, rate: 1 } });
+	const at = (until: number) => cellEntries({ ...input(until), at: { x: 6, y: 6 }, onPlans: () => {} });
+	const sow = (until: number, n: string) => at(until).find((e) => e.label === `${n} säen`)!;
+	assert.match(sow(1000 + 48 * 3600_000, "Weizen").off ?? "", /Zuletzt wuchs hier Getreide.*noch 2 Tage Ruhe.*Kartoffel, Flachs/);
+	assert.equal(sow(1000 + 48 * 3600_000, "Kartoffel").off, undefined);
+	assert.equal(sow(900, "Weizen").off, undefined);
+	assert.deepEqual(hereEntries(input(9e9)).filter((e) => / säen$/.test(e.label)).map((e) => e.label), ["Kartoffel säen"]);
+});

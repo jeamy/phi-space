@@ -14,7 +14,7 @@ import { BESIDE, COMMAND_PATH } from "../shared/rules.ts";
 /** The literals the code had before the table (inventory section 1, and the NPC wander found with it). */
 const LEGACY: Record<RuleName, number> = {
 	BESIDE: 1, REACH_POINT: 1, FEED_FIRE: 1, FIRE_CLEARANCE: 1, PASSAGE: 1, SITE_REACH: 2, EXIT_REACH: 2, SETTLER_CLEARANCE: 2,
-	MOVE_BUILDING: 3, MOVE_WINDOW: 2, FLOWER_NEIGHBOUR: 1, FREE_CELL_RADIUS: 8, COMMAND_PATH: 40, SPAWN_SCATTER_X: 3,
+	MOVE_BUILDING: 3, MOVE_WINDOW: 2, FLOWER_NEIGHBOUR: 1, FREE_CELL_RADIUS: 8, COMMAND_PATH: 100, SPAWN_SCATTER_X: 3,
 	SPAWN_SCATTER_Y: 2, NPC_WANDER_X: 4, NPC_WANDER_Y: 3, ARENA_TRAIL_PATH: 400, ARENA_SUBGOAL_NEAR: 3, ARENA_MAX_TRAIL: 20_000,
 	MENU_NEAR: 2, TARGET_RINGS: 6, STEP_LENGTH: 1,
 };
@@ -33,9 +33,9 @@ test("the rule table at scale 1 is the literals it replaced, and its constants a
 	}
 	// the bindings an importer holds are live: a named import reads the current value
 	useGridScale(2);
-	assert.deepEqual([BESIDE, COMMAND_PATH], [2, 80]);
+	assert.deepEqual([BESIDE, COMMAND_PATH], [2, 200]);
 	useGridScale(1);
-	assert.deepEqual([BESIDE, COMMAND_PATH], [1, 40]);
+	assert.deepEqual([BESIDE, COMMAND_PATH], [1, 100]);
 	assert.throws(() => useGridScale(3), /gridScale 3/);
 	assert.equal(gridScale(), 1, "a refused scale changes nothing");
 });

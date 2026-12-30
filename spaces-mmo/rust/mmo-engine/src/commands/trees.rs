@@ -119,10 +119,11 @@ fn describe(d: &Json, t: &Json, now: f64) -> String {
 	let left = if due < FOREVER { span(0f64.max(due - now)) } else { String::new() };
 	let stage = j::n(t, "stage");
 	let cr = s.and_then(crop);
+	let bush = s.is_some_and(|s| j::b(s, "bush"));
 	let cut = cr.is_some_and(|x| j::b(x, "cut"));
 	let fruit = s.and_then(|s| j::so(s, "fruit")).filter(|f| !f.is_empty());
-	let state = if stage == 0.0 { format!("{}, ein junger Baum in etwa {left}", STAGES[0]) }
-		else if stage == 1.0 { format!("{}, ausgewachsen in etwa {left}", STAGES[1]) }
+	let state = if stage == 0.0 { format!("{}, ein junger {} in etwa {left}", STAGES[0], if bush { "Strauch" } else { "Baum" }) }
+		else if stage == 1.0 { format!("{}, ausgewachsen in etwa {left}", if bush { "junger Strauch" } else { STAGES[1] }) }
 		else if j::b(t, "ripe") { format!("ausgewachsen; {}", if cut { "die Ruten sind lang genug zum Schneiden".to_owned() } else { format!("{} hängen reif daran", fruit.unwrap_or("die Früchte")) }) }
 		else if cr.is_some() { format!("ausgewachsen; {} in etwa {left}", if cut { "die Ruten wachsen nach".to_owned() } else { format!("trägt wieder {}", fruit.unwrap_or("Früchte")) }) }
 		else { "ausgewachsen".to_owned() };

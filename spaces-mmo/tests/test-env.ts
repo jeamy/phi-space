@@ -1,5 +1,6 @@
 // Preloaded by `npm test`: keeps a developer's local .env out of the tests. server/env.ts never overrides variables
 // that are already set, so empty values here win.
+process.env.SPACES_MMO_BIND = "127.0.0.1"; // the local .env names the LAN address (AGENTS.md)
 process.env.SPACES_MMO_SPACE = ""; // tests/stack.ts starts spaces of its own for every test
 process.env.SPACES_MMO_ACCOUNTS = "";
 process.env.SPACES_MMO_LISTEN = "";
@@ -34,5 +35,7 @@ process.env.SPACES_MMO_NPCS = "ines,bo,fremder";
 process.env.SPACES_MMO_SETTLERS_MIN = "0";
 // nor the tide's staples (engine/fire.ts): the tests build on fixed cells and count what the tide brings
 process.env.SPACES_MMO_STAPLES = "0";
+// nor the rooms' growth to twice their size (engine/commands/growth.ts): the tests build on fixed cells; tests/growth.test.ts asks for it
+process.env.SPACES_MMO_LAND_MIN = "0";
 // a pack carries 40 load in the game (engine/pack.ts); the tests hand out dozens of things and then gather more: tests/pack.test.ts tests the limit
 process.env.SPACES_MMO_PACK_MAX = "100000";

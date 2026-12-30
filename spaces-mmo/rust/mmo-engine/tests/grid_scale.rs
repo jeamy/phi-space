@@ -8,15 +8,15 @@ use std::path::Path;
 #[test]
 fn the_values_follow_the_scale_and_a_refused_scale_changes_nothing() {
 	assert_eq!(grid_scale(), 1.0);
-	assert_eq!((beside(), command_path(), free_cell_radius()), (1.0, 40.0, 8.0));
+	assert_eq!((beside(), command_path(), free_cell_radius()), (1.0, 100.0, 8.0));
 	use_grid_scale(2.0).unwrap();
-	assert_eq!((beside(), command_path(), free_cell_radius()), (2.0, 80.0, 16.0));
+	assert_eq!((beside(), command_path(), free_cell_radius()), (2.0, 200.0, 16.0));
 	assert!(on_ring(2.0) && !on_ring(3.0) && is_flower_neighbour(2.0));
 	assert_eq!((bed_capacity(8.0, 6.0), bed_capacity(3.0, 3.0)), (12.0, 2.0), "a bed holds the plants of the same physical bed at scale 1");
 	assert!(use_grid_scale(3.0).unwrap_err().contains("gridScale 3"));
 	assert_eq!(grid_scale(), 2.0, "a refused scale changes nothing");
 	use_grid_scale(1.0).unwrap();
-	assert_eq!((beside(), command_path(), bed_capacity(4.0, 3.0)), (1.0, 40.0, 12.0));
+	assert_eq!((beside(), command_path(), bed_capacity(4.0, 3.0)), (1.0, 100.0, 12.0));
 
 	// load_world reads the definition of SPACES_MMO_GRID_SCALE and sets the scale to the world's
 	let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

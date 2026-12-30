@@ -53,7 +53,7 @@ pub fn flower_neighbour() -> f64 { length(1.0) }
 /// the nearest free cell is looked for within this (occupancy.ts freeCellNear and its callers)
 pub fn free_cell_radius() -> f64 { length(8.0) }
 /// the steps of a command-bound path (world.ts findPath: default.ts move, the step check, and the other callers)
-pub fn command_path() -> f64 { length(40.0) }
+pub fn command_path() -> f64 { length(100.0) }
 /// a new character starts this far beside the spawn, across (accounts.ts)
 pub fn spawn_scatter_x() -> f64 { length(3.0) }
 /// the same, down (accounts.ts)

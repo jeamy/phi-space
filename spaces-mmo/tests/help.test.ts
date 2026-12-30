@@ -16,6 +16,11 @@ import { WIND_COMMANDS } from "../server/engine/commands/wind.ts";
 import { CART_COMMANDS } from "../server/engine/commands/cart.ts";
 import { FOOD_COMMANDS } from "../server/engine/commands/food.ts";
 import { SHOP_COMMANDS } from "../server/engine/commands/shop.ts";
+import { CARE_COMMANDS } from "../server/engine/commands/care.ts";
+import { COMPOST_COMMANDS } from "../server/engine/commands/compost.ts";
+import { VILLAGE_COMMANDS } from "../server/engine/commands/village.ts";
+import { NATURE_COMMANDS } from "../server/engine/commands/nature.ts";
+import { DEPOT_COMMANDS } from "../server/engine/commands/depot.ts";
 import { SIGNAL_COMMANDS } from "../server/engine/commands/signal.ts";
 import { FISHING_COMMANDS } from "../server/engine/commands/fishing.ts";
 import { GARDEN_COMMANDS } from "../server/engine/commands/garden.ts";
@@ -64,7 +69,7 @@ test("help links point at existing articles and anchors", () => {
 });
 
 test("every command in the command tables exists in the engine, under its English and German names", () => {
-	const known = new Set([...SCENERY_COMMANDS, ...INTERIOR_COMMANDS, ...SLEEP_COMMANDS, ...TREE_COMMANDS, ...DEFAULT_COMMANDS, ...TRADE_COMMANDS, ...CLOCK_COMMANDS, ...BUILD_COMMANDS, ...SITE_ORDER_COMMANDS, ...CHAPEL_COMMANDS, ...TOWNHALL_COMMANDS, ...FESTIVAL_COMMANDS, ...WIND_COMMANDS, ...CART_COMMANDS, ...FOOD_COMMANDS, ...SHOP_COMMANDS, ...SIGNAL_COMMANDS, ...FISHING_COMMANDS, ...GARDEN_COMMANDS, ...FIELD_COMMANDS, ...MILL_COMMANDS, ...QUARRY_COMMANDS, ...ANIMAL_COMMANDS, ...WILD_COMMANDS, ...EPOCH_COMMANDS, ...BEAM_COMMANDS, ...SETTLEMENT_COMMANDS].flatMap((c) => [c.key, ...(c.aliases ?? [])].map((n) => n.toLowerCase())));
+	const known = new Set([...SCENERY_COMMANDS, ...INTERIOR_COMMANDS, ...SLEEP_COMMANDS, ...TREE_COMMANDS, ...DEFAULT_COMMANDS, ...TRADE_COMMANDS, ...CLOCK_COMMANDS, ...BUILD_COMMANDS, ...SITE_ORDER_COMMANDS, ...CHAPEL_COMMANDS, ...TOWNHALL_COMMANDS, ...FESTIVAL_COMMANDS, ...WIND_COMMANDS, ...CART_COMMANDS, ...FOOD_COMMANDS, ...SHOP_COMMANDS, ...DEPOT_COMMANDS, ...COMPOST_COMMANDS, ...CARE_COMMANDS, ...VILLAGE_COMMANDS, ...NATURE_COMMANDS, ...SIGNAL_COMMANDS, ...FISHING_COMMANDS, ...GARDEN_COMMANDS, ...FIELD_COMMANDS, ...MILL_COMMANDS, ...QUARRY_COMMANDS, ...ANIMAL_COMMANDS, ...WILD_COMMANDS, ...EPOCH_COMMANDS, ...BEAM_COMMANDS, ...SETTLEMENT_COMMANDS].flatMap((c) => [c.key, ...(c.aliases ?? [])].map((n) => n.toLowerCase())));
 	known.add("help"); known.add("hilfe"); known.add("?"); // helpCommand is built per room
 	// the chat's words never reach the engine: the gateway catches them (server/chat.ts)
 	for (const w of /\^\(([^)]+)\)/.exec(CHAT_LINE.source)![1]!.split("|")) known.add(w);

@@ -74,6 +74,9 @@ it (`items/tuch.png`, `items/decke.png`, `items/kaese.png`), the counting house'
 `items/maus.png`) and the guards against it (`items/hund.png`, `items/katze.png`, `items/mausefalle.png`), and stone and the workshop's things (`items/stein.png`, `items/spitzhacke.png`, `items/bohle.png`, `items/tauwerk.png`, `items/gehaeuse.png`) were drawn for this world in the
 same way, by the script `items-src/garden.py` (same license as this project).
 
+The plants of the nature book's update (tomato, chamomile, mint, chives, pea, bean, sea buckthorn, cornelian cherry), their seeds and what is cooked of them
+were drawn the same way, by the script `items-src/plants.py` (same license as this project).
+
 
 The harbour's things (`items/rind.png`, `items/leder.png`, `items/fisch.png`, `items/raeucherfisch.png`, `items/bier.png`, `items/sand.png`, `items/glas.png`, `items/ruderboot.png`, `items/segelboot.png`, `items/karren.png`) were drawn the same way, by the
 script `items-src/harbour.py` (same license as this project).

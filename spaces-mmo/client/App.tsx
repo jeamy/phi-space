@@ -14,6 +14,7 @@ import { abeam, chartOf, shipOn } from "./voyage.ts";
 import { HelpPanel } from "./HelpPanel.tsx";
 import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
+import { NaturePanel } from "./NaturePanel.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
@@ -280,7 +281,8 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 						<button type="submit">Entnehmen</button>
 					</form>
 				</li>}
-				{entries.map((e) => <li key={e.line} role="menuitem"><button onClick={() => { if (onWalk && e.line.startsWith("move ")) { onWalk(at); close(); } else if (e.run) { e.run(); if (!e.line.startsWith("#bau") && !e.line.startsWith("#plan") && !e.line.startsWith("#zurück") && !e.line.startsWith("#entnimm")) close(); } else if (e.confirm) { const line = e.line; close(); void ask(e.confirm).then((ok) => { if (ok) send(line); }); } else { send(e.line); close(); } }}>{e.label}</button></li>)}
+				{entries.map((e) => <li key={e.line} role="menuitem"><button disabled={!!e.off} aria-describedby={e.off ? `off-${e.line}` : undefined} onClick={() => { if (onWalk && e.line.startsWith("move ")) { onWalk(at); close(); } else if (e.run) { e.run(); if (!e.line.startsWith("#bau") && !e.line.startsWith("#plan") && !e.line.startsWith("#zurück") && !e.line.startsWith("#entnimm")) close(); } else if (e.confirm) { const line = e.line; close(); void ask(e.confirm).then((ok) => { if (ok) send(line); }); } else { send(e.line); close(); } }}>{e.label}</button>{e.off && <div className="menu-note" id={`off-${e.line}`}>{e.off}</div>}</li>)}
+				{onHelp && entries.some((e) => e.off) && <li role="menuitem"><button className="action-help" onClick={() => { close(); onHelp("help.game.fields#rotation"); }}>Fruchtfolge nachlesen</button></li>}
 				{sheet && about.desc && (told ? <li className="menu-note">{about.desc}</li> : <li role="menuitem"><button className="action-help" onClick={() => setTold(true)}>Was ist das?</button></li>)}
 				{sheet && about.article && onHelp && <li role="menuitem"><button className="action-help" onClick={() => { close(); onHelp(about.article!); }}>Was ist das?</button></li>}
 			</ul>
@@ -336,7 +338,7 @@ function NameMenu({ at, name, groups, talk, invite, ignore, close, sheet = false
 
 /** Trade as buttons: offers to and from the player, a form for a new offer, the order board and the market board when
  *  standing at them. Every button sends the text command the help names. */
-function TradePanel({ trade, chars, objs, me, guest, offerTo, setOfferTo, item, send }: { /** the thing a tap in the pack brought here */ item: { name: string } | null; trade: TradeView; chars: Map<string, CharView>; objs: Map<string, ObjView>; me: string; guest: boolean; offerTo: string | null; setOfferTo: (n: string | null) => void; send: (line: string, echo?: boolean, opensLog?: boolean) => void }) {
+function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, setOfferTo, item, send }: { /** what the village's stock takes (ItemUses.larder) */ larder: string[]; /** the thing a tap in the pack brought here */ item: { name: string } | null; trade: TradeView; chars: Map<string, CharView>; objs: Map<string, ObjView>; me: string; guest: boolean; offerTo: string | null; setOfferTo: (n: string | null) => void; send: (line: string, echo?: boolean, opensLog?: boolean) => void }) {
 	// the market board's and the order board's own lines keep them in front (a taken order is delivered from here): their lists change in place, the answer shows as the notice and in the log
 	const board = (line: string) => send(line, true, false);
 	const carried = [...objs.values()].filter((o) => o.kind === "item" && o.location === me);
@@ -358,6 +360,8 @@ function TradePanel({ trade, chars, objs, me, guest, offerTo, setOfferTo, item, 
 	const [want, setWant] = useState("");
 	const [sell, setSell] = useState(""), [price, setPrice] = useState("2"), [many, setMany] = useState("1");
 	const [seek, setSeek] = useState(""), [bid, setBid] = useState("2");
+	const [careDays, setCareDays] = useState("7"), [carePay, setCarePay] = useState("6"), [careWhat, setCareWhat] = useState(""), [gift, setGift] = useState("");
+	const [ware, setWare] = useState(""), [lots, setLots] = useState(""), [need, setNeed] = useState(""), [needs, setNeeds] = useState("1");
 	// things by kind with their count ("4× Münze für Perle"), as the server's messages say it
 	const counted = (xs: string[] | Array<{ name: string; count: number }>) => {
 		const m = new Map<string, number>();
@@ -366,7 +370,7 @@ function TradePanel({ trade, chars, objs, me, guest, offerTo, setOfferTo, item, 
 	};
 	const wants = (w: Array<{ name: string; count: number }>) => (w.length ? ` für ${counted(w)}` : " als Geschenk");
 	// a trade can be offered to anyone in the room, with or without a market here
-	const has = trade.offersIn.length || trade.offersOut.length || trade.orders || trade.myOrder || trade.listings || trade.wanted || offerTo !== null || (!guest && others.length > 0 && carried.length > 0);
+	const has = trade.offersIn.length || trade.offersOut.length || trade.orders || trade.myOrder || trade.listings || trade.wanted || trade.care.length > 0 || offerTo !== null || (!guest && others.length > 0 && carried.length > 0);
 	if (!has) return null;
 	return (
 		<div className="things trade">
@@ -423,6 +427,54 @@ function TradePanel({ trade, chars, objs, me, guest, offerTo, setOfferTo, item, 
 				</form>
 			)}
 			{!guest && <p className="muted" style={{ margin: "0 0 4px" }}>Deine Münzen liegen am Brett, bis jemand liefert; zurückgenommen oder abgelaufen bekommst du sie wieder.</p>}</>}
+			{/* what a village does together, and care for hire (server/engine/commands/village.ts, care.ts) */}
+			{trade.feast && <><h3>Große Bestellung</h3>
+				<p style={{ margin: "0 0 4px" }}>{trade.feast.text}</p>
+				<progress value={trade.feast.have} max={trade.feast.count} aria-label="Geliefert" style={{ width: "100%" }} />
+				<ul><li><span>{trade.feast.have} von {trade.feast.count} {trade.feast.name} – {trade.feast.pay} {trade.feast.pay === 1 ? "Münze" : "Münzen"} je Stück</span>{!guest && <button disabled={!carried.some((o) => o.name === trade.feast!.name)} title={carried.some((o) => o.name === trade.feast!.name) ? "" : `Du trägst nicht genug ${trade.feast.name}`} onClick={() => board("bestellung liefere alle")}>Liefern</button>}</li></ul></>}
+			{trade.stock && <><h3>Dorfvorrat</h3>
+				<progress value={trade.stock.points} max={trade.stock.goal} aria-label="Wie voll der Dorfvorrat ist" style={{ width: "100%" }} />
+				<p className="muted" style={{ margin: "0 0 4px" }}>{Math.floor((100 * trade.stock.points) / trade.stock.goal)} % voll. Ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten.</p>
+				{!guest && kinds.some(([n]) => larder.includes(n)) && <div className="row">
+					<select value={gift} onChange={(e) => setGift(e.target.value)} aria-label="Was spenden"><option value="">Lebensmittel spenden …</option>{kinds.filter(([n]) => larder.includes(n)).map(([n, k]) => <option key={n} value={n}>{n} ({k})</option>)}</select>
+					<button disabled={!gift} onClick={() => board(`vorrat gib alle ${gift}`)}>Alle spenden</button>
+				</div>}</>}
+			{(trade.listings || trade.care.length > 0) && <><h3>Pflege für Hof und Garten</h3>
+				{trade.care.length ? <ul>{trade.care.map((k, i) => (
+					<li key={i}><span>{k.mine ? "Dein Auftrag" : k.ownerName}: {k.what}<small className="wanted-note">{`noch ${k.left} ${k.left === 1 ? "Tag" : "Tage"} zu je ${k.pay} ${k.pay === 1 ? "Münze" : "Münzen"}`}{k.workerName && !k.taken ? ` · ${k.workerName}` : ""}</small></span>
+						{!guest && (k.mine ? <button onClick={() => board("pflegeauftrag ab")}>Beenden</button> : k.taken ? <><button onClick={() => board("pflegeauftrag arbeite")}>Hier versorgen</button><button onClick={() => send("pflegeauftrag")}>Wo?</button></> : <button onClick={() => board(`pflegeauftrag nimm ${k.nr}`)}>Übernehmen</button>)}</li>
+				))}</ul> : <p className="muted">Gerade sucht hier niemand Pflege.</p>}
+				{!guest && trade.listings && !trade.care.some((k) => k.mine) && (
+					<form onSubmit={(e) => { e.preventDefault(); board(`pflegeauftrag biete ${careDays} tage für ${carePay}${careWhat ? ` ${careWhat}` : ""}`); }}>
+						<p className="muted" style={{ margin: "0 0 4px" }}>Bist du eine Weile weg? Jemand gießt und füttert für dich, aus deinen Truhen.</p>
+						<div className="row">
+							<label>Tage <input type="number" min={1} max={14} value={careDays} onChange={(e) => setCareDays(e.target.value)} style={{ width: 52 }} /></label>
+							<label>Münzen am Tag <input type="number" min={1} max={200} value={carePay} onChange={(e) => setCarePay(e.target.value)} style={{ width: 56 }} /></label>
+							<select value={careWhat} onChange={(e) => setCareWhat(e.target.value)} aria-label="Was gepflegt wird"><option value="">alles</option><option value="nur beete">nur Beete</option><option value="nur tiere">nur Tiere</option><option value="nur hund">nur Hund und Katze</option></select>
+							<button>Pflege suchen</button>
+						</div>
+					</form>
+				)}</>}
+			{/* the winter store and the trade ship stand at every market board (server/engine/commands/depot.ts) */}
+			{trade.listings && <><h3>Winterlager und Handelsschiff</h3>
+				<p className="muted" style={{ margin: "0 0 4px" }}>Das Lager kauft immer alles. Das Schiff kommt einmal in der Woche und zahlt mehr.</p>
+				<div className="row"><button onClick={() => send("winterlager")}>Was zahlt das Lager?</button><button onClick={() => send("handelsschiff")}>Wann kommt das Schiff?</button></div>
+				{!guest && kinds.some(([n]) => n !== "Münze") && (
+					<div className="row">
+						<input type="number" min={1} value={lots} onChange={(e) => setLots(e.target.value)} placeholder="alle" aria-label="Wie viele verkaufen (leer: alle)" title="Wie viele verkaufen (leer: alle)" style={{ width: 64 }} />
+						<select value={ware} onChange={(e) => setWare(e.target.value)} aria-label="Was verkaufen"><option value="">verkaufen …</option>{kinds.filter(([n]) => n !== "Münze").map(([n, k]) => <option key={n} value={n}>{n} ({k})</option>)}</select>
+						<button disabled={!ware} onClick={() => board(`winterlager verkaufe ${lots || "alle"} ${ware}`)}>Ans Lager</button>
+						<button disabled={!ware} onClick={() => board(`handelsschiff verkaufe ${lots || "alle"} ${ware}`)}>Ans Schiff</button>
+					</div>
+				)}
+				{!guest && (
+					<form className="row" onSubmit={(e) => { e.preventDefault(); if (need.trim()) board(`winterlager kaufe ${Math.max(1, Number(needs) || 1)} ${need.trim()}`); }}>
+						<input type="number" min={1} max={50} value={needs} onChange={(e) => setNeeds(e.target.value)} aria-label="Wie viele kaufen" title="Wie viele kaufen" style={{ width: 64 }} />
+						<input value={need} onChange={(e) => setNeed(e.target.value)} placeholder="kaufen, z. B. Schaf" aria-label="Was kaufen" />
+						<button type="button" disabled={!need.trim()} onClick={() => board(`winterlager preis ${need.trim()}`)}>Preis</button>
+						<button disabled={!need.trim()}>Kaufen</button>
+					</form>
+				)}</>}
 		</div>
 	);
 }
@@ -441,7 +493,7 @@ function Glyph({ o, size = 16 }: { o: ObjView; size?: number }) {
 /** What the player carries and what lies within reach, as buttons (on a phone there is no keyboard to type with). */
 /** What the pack weighs against the most a figure carries, and one's chests (numbered as `verstaue … in <nr>` takes them). */
 type PackInfo = { max: number | null; chests: Array<{ nr: number; label: string }> };
-function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, send: sendLine, pick, pack, arrived }: { /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
+function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, send: sendLine, pick, pack, arrived }: { /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
 	// in the pack one stays where one is: what a thing does (make, store, name, lay down) answers as the notice and in the
 	// log without leaving the pack; only looking at a thing opens the log, where its description stands
 	const send = (line: string) => (part === "mine" && !line.startsWith("look ") ? sendLine(line, true, false) : sendLine(line));
@@ -659,7 +711,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const setTab = useCallback((k: string) => { tabRef.current = k; setTabState(k); if (k !== "log" && k !== "chats") setTalks((t) => readTalk(t, k)); }, []);
 	const [live, setLive] = useState(false);
 	const [line, setLine] = useState("");
-	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats">(null);
+	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature">(null);
 	const [help, setHelp] = useState(false);
 	// the answer of `help` laid out in a window like the help (CommandHelp); a topic keeps the list it came from
 	const [cmdHelp, setCmdHelp] = useState<HelpView | null>(null);
@@ -1362,8 +1414,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	// time): what is not ready (the tasks), an animal that does not eat yet, mending before a term's last days (the second
 	// clock); work while the figure rests from the last stays, marked „(müde)“
 	const shownNow = Date.now(), decayShown = worldTime ? shownDecayMs(worldTime.v, worldTime.at, shownNow) : null;
-	const barState: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account"> = {
-		...(atlasState?.todos ? { todos: atlasState.todos } : {}), ...(hello ? { feed: hello.world.uses.feed } : {}),
+	const barState: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor"> = {
+		...(atlasState?.todos ? { todos: atlasState.todos } : {}), ...(hello ? { feed: hello.world.uses.feed, ...(hello.world.uses.compost ? { compost: hello.world.uses.compost } : {}) } : {}), caresFor: (trade?.care ?? []).filter((k) => k.taken).map((k) => k.ownerName),
 		...(hello?.world.uses.feeding && worldTime && worldTime.v.patience ? { fed: { ...hello.world.uses.feeding, now: shownWorldMs(worldTime.v, worldTime.at, shownNow), patience: worldTime.v.patience, ...(worldTime.v.paused ? {} : { rate: worldTime.v.rate }) } } : {}),
 		...(decayShown !== null ? { decay: decayShown } : {}), tired: !!worldTime && (trade?.workRestUntilWorldMs ?? 0) > shownWorldMs(worldTime.v, worldTime.at, shownNow), ...(hello?.me.accountId ? { account: hello.me.accountId } : {}) };
 	// the epoch of the island the player stands on (the world map's state names each island's), for the header
@@ -1382,6 +1434,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		)}
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
+		{panel === "nature" && <NaturePanel guest={account.guest} send={send} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
 		{panel === "leave" && (
@@ -1399,7 +1452,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{...(trade?.listings && !account.guest ? { market: (name: string) => { setTradeItem({ name }); setBagPart("market"); } } : {})}
 		{...(account.guest ? {} : { offer: (to: string, name: string) => { setTradeItem({ name }); setOfferTo(to); setBagPart("market"); } })} />;
 	const marketView = <>
-		{trade && hello && <TradePanel trade={trade} chars={chars} objs={objs} me={me} guest={account.guest} offerTo={offerTo} setOfferTo={setOfferTo} item={tradeItem} send={send} />}
+		{trade && hello && <TradePanel larder={hello.world.uses.larder ?? []} trade={trade} chars={chars} objs={objs} me={me} guest={account.guest} offerTo={offerTo} setOfferTo={setOfferTo} item={tradeItem} send={send} />}
 		{!!trade && !trade.orders && !trade.listings && <p className="muted bag-note">Das Marktbrett und die Auftragstafel stehen in den Häfen und Dörfern. Stell dich daneben, dann erscheinen sie hier. Tauschen geht mit jedem, der am selben Ort ist.</p>}
 	</>;
 	const ordersHere = [...objs.values()].filter((o) => o.kind === "site" && o.location === hello?.room.roomId).reduce((n, o) => n + (o.orders?.length ?? 0), 0);
@@ -1534,6 +1587,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 						<button onClick={() => setFps({ running: false, fps: fps.fps })} aria-label="Messwerte schließen">{fps.detail.map((line) => <span key={line}>{line}</span>)}</button>
 						<button className="hud-fps-parts" onClick={startFpsParts}>Nach Teilen messen (45 s)</button>
 					</div>}
+					<button className="hud-btn" onClick={() => setPanel("nature")} aria-label="Naturbuch"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 3.2C6.4 2 4 1.6 1 1.8v11c3-.2 5.400.2 7 1.400 1.600-1.200 4-1.600 7-1.400v-11c-3-.2-5.400.2-7 1.400zm-.7 9.100C5.900 11.600 4.300 11.300 2.400 11.300V3.200c2 0 3.700.3 4.900 1.100zm6.300-1c-1.900 0-3.500.3-4.900 1V4.300c1.200-.8 2.900-1.100 4.900-1.100z" /></svg></button>
 					<button className="hud-btn" onClick={() => setPanel("stats")} aria-label="Statistik"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="2" y="8" width="3" height="6" rx="1" /><rect x="6.5" y="4" width="3" height="10" rx="1" /><rect x="11" y="1" width="3" height="13" rx="1" /></svg></button>
 					<button className="hud-btn" onClick={() => { setCmdHelp(null); setHelp(true); }} aria-label="Hilfe / Help">?</button>
 					<button className="hud-btn" onClick={() => setMore(true)} aria-label="Darstellung und Abmelden">⋯</button>

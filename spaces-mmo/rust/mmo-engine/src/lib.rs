@@ -34,6 +34,7 @@ pub mod source;
 pub mod space;
 pub mod stacks;
 pub mod sweep;
+pub mod tradeship;
 pub mod transfer;
 pub mod translate;
 pub mod travel;

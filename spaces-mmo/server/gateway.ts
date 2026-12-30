@@ -16,13 +16,17 @@ import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView 
 import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
-import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
+import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
 import { bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
-import { fieldView } from "./engine/commands/field.ts";
+import { fieldView, restingView } from "./engine/commands/field.ts";
 import { wildKinds } from "./engine/commands/wild.ts";
 import { envMs } from "./space.ts";
 import { RegionSpaces } from "./region-spaces.ts";
+import { islandOf } from "./engine/commands/epoch.ts";
+import { thirstOf } from "./engine/commands/garden.ts";
+import { stockGoal } from "./engine/commands/village.ts";
+import { basePrice } from "../shared/tradeship.ts";
 import { regionOfRoom } from "./engine/regions.ts";
 import { setting } from "./settings.ts";
 import type { WsConnection } from "phi-spaces/ws";
@@ -49,7 +53,9 @@ export function usesOf(w: WorldDef): ItemUses {
 		foods: Object.fromEntries(Object.entries(w.food?.foods ?? {}).map(([k, ms]) => [name(k), Math.round(ms / 3600_000)])),
 		recipes: w.recipes.map((r) => ({ key: r.key, name: r.name, needs: r.needs.map((n) => ({ name: name(n.proto), count: n.count })), ...(r.tool ? { tool: name(r.tool) } : {}), ...(r.at ? { at: r.at } : {}) })),
 		feed: Object.fromEntries([...(w.animals?.kinds ?? []), ...(w.wild?.keepers ?? [])].map((k) => [k.key, k.feed.map(name)])),
-		...(w.animals ? { feeding: { feedWorldMs: w.animals.feedWorldMs, fedMaxWorldMs: w.animals.fedMaxWorldMs, houses: w.animals.houses } } : {}),
+		...(w.animals ? { feeding: { feedWorldMs: w.animals.feedWorldMs, fedMaxWorldMs: w.animals.fedMaxWorldMs, houses: w.animals.houses, long: Object.fromEntries(Object.entries(w.animals.long ?? {}).map(([k, n]) => [name(k), n])) } } : {}),
+		...(w.village ? { larder: [...new Set([...Object.keys(w.food?.foods ?? {}), ...w.village.takes])].filter((p) => basePrice(w, p) > 0).map(name) } : {}),
+		...(w.compost ? { compost: Object.keys(w.compost.takes).map(name) } : {}),
 		offerings: (w.chapel?.offerings ?? []).map(name),
 		flowers: (w.garden?.sorts ?? []).filter((s) => s.kind === "zier").map((s) => name(s.yields.proto)),
 		// a seed by what grows of it (the pack keeps them side by side); a crop sown from itself (Weizen) is left out
@@ -156,6 +162,7 @@ export class Gateway {
 	readonly #orders = new Map<string, OrderFields>(); // entry id -> order
 	readonly #listings = new Map<string, ListingFields>(); // entry id -> listing
 	readonly #wanted = new Map<string, WantedFields>(); // entry id -> wanted notice
+	readonly #village = new Map<string, { type: string; f: Record<string, unknown> }>(); // entry id -> a care contract, a large order, an island's stock
 	readonly #notices = new Map<string, NoticeFields>(); // entry id (region:id) -> word for a player, kept 14 days (NOTICE_MS)
 	readonly #seedRests = new Map<string, SeedRestFields>(); // entry id -> the rest of a figure after a search for seeds
 	readonly #workRests = new Map<string, WorkRestFields>(); // entry id -> the rest of a figure after work (the page hides work until it ends)
@@ -461,7 +468,7 @@ export class Gateway {
 				if (rev < 0) {
 					rev = (await space.readPage({ type: "-" })).rev;
 					const msgs: MsgFields[] = [];
-					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
+					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
 					await this.#readPaged(region, space, { type: "Msg", fields: { to: "*" } }, msgs); // #put keeps the last RECENT of each room
 					this.#advance(region, rev);
 					ready();
@@ -488,8 +495,8 @@ export class Gateway {
 						if (op.op === "put" && this.#foreign(region, op.type, op.types, op.fields)) continue;
 						// a renewed session is the same session: the character did not change, nothing to announce
 						const id = key(op.id);
-						if (op.op === "put") { clock ||= op.type === "WorldClock"; if (!(op.type === "Session" && this.#sessions.has(id))) touch(op.id, op.fields, op.types); trade ||= ["Offer", "Order", "Listing", "Wanted"].includes(op.type); if (op.type === "SeedRest" || op.type === "WorkRest") seeking.add(String(op.fields.charId)); this.#put(id, op.type, op.types, op.fields, msgs); }
-						else { touch(op.id); trade ||= this.#offers.has(id) || this.#orders.has(id) || this.#listings.has(id) || this.#wanted.has(id); const sought = this.#seedRests.get(id) ?? this.#workRests.get(id); if (sought) seeking.add(sought.charId); this.#del(id); }
+						if (op.op === "put") { clock ||= op.type === "WorldClock"; if (!(op.type === "Session" && this.#sessions.has(id))) touch(op.id, op.fields, op.types); trade ||= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock"].includes(op.type); if (op.type === "SeedRest" || op.type === "WorkRest") seeking.add(String(op.fields.charId)); this.#put(id, op.type, op.types, op.fields, msgs); }
+						else { touch(op.id); trade ||= this.#offers.has(id) || this.#orders.has(id) || this.#listings.has(id) || this.#wanted.has(id) || this.#village.has(id); const sought = this.#seedRests.get(id) ?? this.#workRests.get(id); if (sought) seeking.add(sought.charId); this.#del(id); }
 					}
 					// first where everyone and everything is now (a client whose own room changed gets its hello), then what was said
 					for (const [charId, roomBefore] of chars) this.#announce(charId, roomBefore);
@@ -522,11 +529,11 @@ export class Gateway {
 		if (this.#regions.size === 1) {
 			this.#clock = null;
 			this.#deck.clear();
-			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds]) m.clear();
+			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#village, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds]) m.clear();
 			return;
 		}
 		const mine = (id: string) => id.startsWith(`${region}:`);
-		for (const m of [this.#charOf, this.#objOf, this.#sessions, this.#flameOf, this.#offers, this.#orders, this.#listings, this.#wanted, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#siteOrders, this.#millLoads] as Array<Map<string, unknown>>) for (const id of [...m.keys()]) if (mine(id)) this.#del(id);
+		for (const m of [this.#charOf, this.#objOf, this.#sessions, this.#flameOf, this.#offers, this.#orders, this.#listings, this.#wanted, this.#village, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#siteOrders, this.#millLoads] as Array<Map<string, unknown>>) for (const id of [...m.keys()]) if (mine(id)) this.#del(id);
 	}
 
 	/** Applies a put; a message is collected in `msgs` to be sent after the batch. */
@@ -614,11 +621,11 @@ export class Gateway {
 		}
 		else if (type === "Bed") {
 			const b = fields as unknown as BedFields;
-			this.#setObj(id, { id: b.bedId, kind: "bed", name: b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet", ...(b.kind ? { bedKind: b.kind } : {}), ...(b.fenced ? { fenced: true } : {}), location: b.room, x: b.x, y: b.y, w: b.w, h: b.h, owner: this.#shownName(b.owner, b.ownerName), ownerId: b.owner, plants: bedPlantsView(this.w, b), wateredWorldMs: b.wateredWorldMs, thirstMs: this.w.garden?.thirstWorldMs ?? 0, weedy: b.weedy, sponsors: b.sponsors.map((x) => this.#shownName(x.charId, x.name)), sponsorIds: b.sponsors.map((x) => x.charId) });
+			this.#setObj(id, { id: b.bedId, kind: "bed", name: b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet", ...(b.kind ? { bedKind: b.kind } : {}), ...(b.fenced ? { fenced: true } : {}), location: b.room, x: b.x, y: b.y, w: b.w, h: b.h, owner: this.#shownName(b.owner, b.ownerName), ownerId: b.owner, plants: bedPlantsView(this.w, b), wateredWorldMs: b.wateredWorldMs, thirstMs: this.w.garden ? thirstOf(this.w.garden, b) : 0, ...(b.dung ? { dunged: true } : {}), weedy: b.weedy, sponsors: b.sponsors.map((x) => this.#shownName(x.charId, x.name)), sponsorIds: b.sponsors.map((x) => x.charId) });
 		}
 		else if (type === "Field") {
-			const f = fields as unknown as FieldFields, v = fieldView(this.w, f);
-			this.#setObj(id, { id: f.fieldId, kind: "field", name: v.crop ? `Acker (${v.crop})` : "Acker", location: f.room, x: f.x, y: f.y, w: f.w, h: f.h, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, fieldStage: v.stage, progress: v.progress, ...(v.color ? { color: v.color } : {}), ...(v.model ? { cropModel: v.model } : {}), ...(f.open ? { open: true } : {}), ...(f.fenced ? { fenced: true } : {}) });
+			const f = fields as unknown as FieldFields, v = fieldView(this.w, f), resting = restingView(this.w, f);
+			this.#setObj(id, { id: f.fieldId, kind: "field", name: v.crop ? `Acker (${v.crop})` : "Acker", location: f.room, x: f.x, y: f.y, w: f.w, h: f.h, owner: this.#shownName(f.owner, f.ownerName), ownerId: f.owner, fieldStage: v.stage, progress: v.progress, ...(resting ? { resting } : {}), ...(v.color ? { color: v.color } : {}), ...(v.model ? { cropModel: v.model } : {}), ...(f.open ? { open: true } : {}), ...(f.fenced ? { fenced: true } : {}) });
 		}
 		else if (type === "Tree") {
 			const f = fields as unknown as TreeFields, v = treeView(this.w, f);
@@ -645,6 +652,7 @@ export class Gateway {
 		else if (type === "Order") this.#orders.set(id, fields as unknown as OrderFields);
 		else if (type === "Listing") this.#listings.set(id, fields as unknown as ListingFields);
 		else if (type === "Wanted") this.#wanted.set(id, fields as unknown as WantedFields);
+		else if (type === "Care" || type === "Feast" || type === "VillageStock") this.#village.set(id, { type, f: fields });
 		else if (type === "Notice") { const n = fields as unknown as NoticeFields; this.#notices.set(id, n); this.#tell(n.charId); }
 		else if (type === "SeedRest") this.#seedRests.set(id, fields as unknown as SeedRestFields);
 		else if (type === "WorkRest") this.#workRests.set(id, fields as unknown as WorkRestFields);
@@ -689,7 +697,7 @@ export class Gateway {
 		if (this.#millLoads.delete(id)) { this.#atlasChanged(); return; }
 		const order = this.#siteOrders.get(id);
 		if (order) { this.#siteOrders.delete(id); this.#showOrders(order.buildId); return; }
-		if (this.#offers.delete(id) || this.#orders.delete(id) || this.#listings.delete(id) || this.#wanted.delete(id) || this.#notices.delete(id) || this.#seedRests.delete(id) || this.#workRests.delete(id)) return;
+		if (this.#offers.delete(id) || this.#orders.delete(id) || this.#listings.delete(id) || this.#wanted.delete(id) || this.#village.delete(id) || this.#notices.delete(id) || this.#seedRests.delete(id) || this.#workRests.delete(id)) return;
 		if (this.#epochs.delete(id)) { this.#atlasChanged(); return; }
 		const beaconId = this.#flameOf.get(id);
 		if (beaconId) { this.#flameOf.delete(id); if (![...this.#flameOf.values()].includes(beaconId)) this.#flames.delete(beaconId); return; }
@@ -740,6 +748,20 @@ export class Gateway {
 			workRestUntilWorldMs: Math.max(0, ...[...this.#workRests.values()].filter((r) => r.charId === me).map((r) => r.untilWorldMs)) || null,
 			listings: c.room && this.w.market.rooms.includes(c.room) ? listings.filter((l) => l.room === c.room).map((l, i) => ({ nr: i + 1, itemName: l.itemName, count: l.count ?? 1, price: l.price, sellerName: l.sellerName, mine: l.seller === me })) : null,
 			wanted: c.room && this.w.market.rooms.includes(c.room) ? [...this.#wanted.values()].filter((w) => w.room === c.room).sort((a, b) => a.at - b.at || a.wantedId.localeCompare(b.wantedId)).map((w, i) => ({ nr: i + 1, protoName: w.protoName, count: w.count ?? 1, price: w.price, buyerName: w.buyerName, mine: w.buyer === me, replies: (w.replies ?? []).map((r) => ({ name: r.name, ask: r.ask })), traded: this.w.npcs.some((n) => (n.prices?.[w.proto]?.[1] ?? 0) > 0), until: this.#lapse(w.expiresWorldMs) })) : null,
+			...this.#together(c),
+		};
+	}
+
+	/** The care contracts, the large order and the stock as the player sees them here (care.ts, village.ts). */
+	#together(c: Client): Pick<TradeView, "care" | "feast" | "stock"> {
+		const at = c.room && this.w.market.rooms.includes(c.room) ? c.room : null, island = at ? islandOf(this.w, at) ?? "" : null, d = this.w.village;
+		const of = <T>(type: string) => [...this.#village.values()].filter((x) => x.type === type).map((x) => x.f as unknown as T);
+		const cares = of<CareFields>("Care").sort((a, b) => a.at - b.at || a.careId.localeCompare(b.careId)), open = cares.filter((k) => !k.worker && !k.helper && k.room === at);
+		const feast = of<FeastFields>("Feast").find((f) => f.room === at), stock = of<VillageStockFields>("VillageStock").find((v) => v.island === island), level = stock?.level ?? 0;
+		return {
+			care: cares.filter((k) => open.includes(k) || k.owner === c.me.charId || k.worker === c.me.charId).map((k) => ({ nr: open.includes(k) ? open.indexOf(k) + 1 : null, ownerName: k.ownerName, what: k.what, left: k.left, pay: k.pay, mine: k.owner === c.me.charId, taken: k.worker === c.me.charId, workerName: k.workerName ?? null })),
+			feast: feast ? { text: feast.text, name: feast.name, count: feast.count, have: feast.have, pay: feast.pay } : null,
+			stock: at && d ? { points: stock?.points ?? 0, goal: stockGoal(this.w, level), level } : null,
 		};
 	}
 

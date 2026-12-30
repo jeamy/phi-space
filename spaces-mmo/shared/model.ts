@@ -99,6 +99,9 @@ export type FireBuilderFields = { beaconId: string; accountId: string; atWorldMs
 /** A figure that has eaten, until when (engine/commands/food.ts). */
 export type SatedFields = { charId: string; untilWorldMs: number };
 /** A loan of a counting house (engine/commands/shop.ts): its pledge lies at `loanId`; `untilWorldMs` in the second clock. */
+/** What an account sold of a ware this week at a market, to the winter store or the trade ship (engine/commands/depot.ts): from a
+ *  number of pieces on they pay less. `week`: shared/tradeship.ts dayOf; its lease ends it. */
+export type WeekSaleFields = { accountId: string; room: string; where: "lager" | "schiff"; proto: string; week: number; count: number };
 /** A delivery order of a department store (shop.ts): `count` more of `proto` wanted, `reward` coins each from its till. */
 export type ShopOrderFields = { orderId: string; buildId: string; room: string; storeName: string; ownerName: string; proto: string; protoName: string; count: number; reward: number };
 export type LoanFields = { loanId: string; buildId: string; room: string; accountId: string; charId: string; charName: string; owed: number; untilWorldMs: number };
@@ -123,8 +126,9 @@ export type ShowEntryFields = { showId: string; accountId: string; charName: str
 export type ParkCareFields = { room: string; accountId: string; charName: string; points: number; lastWorldMs: number };
 /** A service to the community (engine/deeds.ts), one per account and kind in the region where it was done: `points` how
  *  often. "beet": planted, watered, weeded or harvested the community bed; "bau": repaired someone else's building;
- *  "tiere": fed someone else's animals. They count for the reputation beside the beacons and the parks. */
-export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff"; charName: string; points: number; lastAt: number };
+ *  "tiere": fed someone else's animals; "pflege", "lohn": days of care done and paid for (care.ts); "vorrat", "fest": gifts to the
+ *  village's stock and parts of large orders (village.ts), these four in points. They count for the reputation beside the beacons and the parks. */
+export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
 /** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
  *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
 export type ShipDebtFields = { charId: string; coins: number };
@@ -258,6 +262,8 @@ export type BuildingFields = { buildId: string; plan: string; name: string; room
 	water?: number; waterAtWorldMs?: number;
 	/** A mill's: when the last load waiting is ground (engine/commands/mill.ts); a new load starts there. */
 	busyUntilWorldMs?: number;
+	/** A compost heap's (engine/commands/compost.ts). */
+	compost?: CompostFields;
 	/** A coop's or pen's herd (engine/commands/animals.ts): the animals lie in it as things (location: the buildId); here
 	 *  their kind, how long they are fed, and since `atWorldMs` what they gave (`goods`) and how near a young one is
 	 *  (`bred`), both counted on when the herd is next touched. */
@@ -265,6 +271,25 @@ export type BuildingFields = { buildId: string; plan: string; name: string; room
 	/** A dog or cat left here as a guard (engine/commands/animals.ts; it lies in it as a thing, like a herd): its kind and
 	 *  how long it is fed. `fenced`: a coop with a fence round it (the foxes do not get in). */
 	keeper?: { kind: string; fedUntilWorldMs: number }; fenced?: boolean; /** Who the owner let into its inside (`einladen`). */ guests?: Array<{ charId: string; name: string }>; /** Coins a department store turned over (engine/commands/shop.ts). */ turnover?: number };
+/** What lies on a compost heap at `atWorldMs`: `raw` parts still ripening, `ready` pieces of fertiliser; counted on when it is next touched. */
+export type CompostFields = { raw: number; ready: number; atWorldMs: number };
+/** A care contract (engine/commands/care.ts), hung out at the board of `room`; the wage not paid yet lies at `careId`. `what`: what it
+ *  covers, in words; `slaughter`: how many of a kind are still to be slaughtered; `left` of `days` are unpaid, the last paid at
+ *  `lastDay`. `worker`: who took it, or `helper`: the world's helper does it. `dueWorldMs`: when an open one goes to the helper, or
+ *  one whose worker stays away hangs out again. All dates on the second clock. */
+export type CareFields = { careId: string; room: string; owner: string; ownerName: string; accountId: string; beds: boolean; herds: boolean; guards: boolean; slaughter?: { kind: string; count: number }; what: string; days: number; left: number; pay: number;
+	worker?: string; workerName?: string; workerAccount?: string; helper?: boolean; lastDay: number; dueWorldMs: number; untilWorldMs: number; at: number;
+	/** The worker's last visit after which nothing was left to do: its day is paid by the next command (`lohn`), and what is told of it. */ seen?: { at: number; did: string[]; lacks: string[] } };
+/** The pages of the nature book a figure has found (engine/commands/nature.ts), one entry a figure; it goes along to another region. */
+export type NatureBookFields = { charId: string; accountId: string; pages: string[] };
+/** One account's part in something given together. */
+export type GiftFields = { accountId: string; name: string; n: number };
+/** A large order of a market board (engine/commands/village.ts), one per room: `have` of `count` are in, `pay` coins a piece; `done`: what is said when it is full. */
+export type FeastFields = { feastId: string; room: string; text: string; done: string; proto: string; name: string; count: number; have: number; pay: number; by: GiftFields[]; untilWorldMs: number };
+/** A board rests from large orders until then (second clock). */
+export type FeastRestFields = { room: string; untilWorldMs: number };
+/** The stock of an island (engine/commands/village.ts): what this round's gifts are worth, how often it was full, until when (world time) the island celebrates. */
+export type VillageStockFields = { island: string; points: number; level: number; festUntilWorldMs: number; by: GiftFields[] };
 export type HerdFields = { kind: string; fedUntilWorldMs: number; atWorldMs: number; goods: number; bred: number };
 /** A load of grain at a mill (`buildId`, its place kept so it is found when the mill is gone): `count` of `from`, ground
  *  to `to` at `readyWorldMs` for the figure that brought it. A load whose mill fell before it was ground gives its grain
@@ -278,7 +303,7 @@ export type BedPlant = { x: number; y: number; sort: string; stage: 0 | 1 | 2 | 
  *  `untilWorldMs`: a bed nobody tends goes back to grass. `kind`: a flower bed ("zier": flowers only, and only there
  *  sorts cross) or a community bed ("gemein": everyone may tend it); without one a garden bed of the owner's.
  *  `fenced`: a fence keeps the hares out (engine/commands/wild.ts). */
-export type BedFields = { kind?: "zier" | "gemein"; fenced?: boolean; /** The building whose inside it lies in (interior.ts): laid with it, goes with it. */ of?: string; bedId: string; room: string; x: number; y: number; w: number; h: number; owner: string; ownerName: string; accountId: string; beaconId: string; points: number;
+export type BedFields = { kind?: "zier" | "gemein"; fenced?: boolean; /** Compost on it: for so many more harvested plants it is rich (garden.ts growNow, thirstOf). */ dung?: number; /** The building whose inside it lies in (interior.ts): laid with it, goes with it. */ of?: string; bedId: string; room: string; x: number; y: number; w: number; h: number; owner: string; ownerName: string; accountId: string; beaconId: string; points: number;
 	sponsors: Array<{ charId: string; name: string }>; plants: BedPlant[]; wateredWorldMs: number; weedy: boolean; dueWorldMs: number; untilWorldMs: number; at: number };
 /** A tree (docs/siedeln.en.md "Bäume", engine/commands/trees.ts): a footprint of `gridScale` × `gridScale` cells (one cell at
  *  scale 1; `w` and `h` both equal the world's gridScale, which the planting and the grid migration hold) in the light of a

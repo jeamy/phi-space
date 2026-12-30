@@ -25,6 +25,9 @@ import { pathToFileURL } from "node:url";
 import { FOREVER, NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
 import { CommandError, execute } from "./engine/commands.ts";
 import { AskModel, msg } from "./engine/context.ts";
+import { careTick } from "./engine/commands/care.ts";
+import { feastTick } from "./engine/commands/village.ts";
+import { shipCallTick } from "./engine/commands/depot.ts";
 import { marketTick, ordersTick } from "./engine/commands/trade.ts";
 import { chainTick, fireTick, floodTick, fogTick, stormTick } from "./engine/fire.ts";
 import { sweepTick } from "./engine/sweep.ts";
@@ -80,11 +83,11 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 		fog: job((live) => fogTick(space, live, msgLeaseMs)),
 		flood: job(async (live) => { if (await byPeoplesPace(space)) await floodTick(space, live, msgLeaseMs); }),
 		sweep: job(async (live) => { await syncRates(space); await sweepTick(space, live); }),
-		orders: job((live) => ordersTick(space, live)),
-		market: job((live) => marketTick(space, live)),
+		orders: job(async (live) => { await ordersTick(space, live); await feastTick(space, live); }),
+		market: job(async (live) => { await marketTick(space, live); await shipCallTick(space, live, msgLeaseMs); }),
 		storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 		wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
-		garden: job(async (live) => { await gardenTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); }),
+		garden: job(async (live) => { await gardenTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick(space, live); }),
 		wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); }),
 		epoch: async () => {
 			await job(async (live) => { await epochTick(space, live, msgLeaseMs); await settlementTick(space, live, msgLeaseMs); await roadTick(space, live, msgLeaseMs); await motionTick(space, live, msgLeaseMs); await showTick(space, live, msgLeaseMs); await loanTick(space, live, msgLeaseMs); await seasonTick(space, live, msgLeaseMs); })();

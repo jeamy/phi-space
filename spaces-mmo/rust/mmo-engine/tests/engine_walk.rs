@@ -948,6 +948,185 @@ fn shops() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 25 && said.iter().filter(|r| r.starts_with("refused")).count() > 30, "{said:?}");
 }
 
+/// The winter store and the trade ship (depot.ts, docs/handel-plan-2026-12-29.en.md): selling by count and all, the price that
+/// falls with a week's pieces, halves carried over, the cap of one sale, what is not bought, buying, prices, guests, no
+/// market here; the ship away, here, seeking, gone the next day, its arrival told once; a new week counts anew.
+#[test]
+fn winter_store_and_trade_ship() {
+	let mut w = Walk::new("depot", 47, START); // a Sunday
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let g = w.player(3, "graue-bucht", (4.0, 12.0), true);
+	let d = w.player_as(4, "anleger", (16.0, 4.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	let mut give = |w: &mut Walk, to: &str, proto: &str, k: usize| { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } };
+	for (proto, k) in [("muschel", 260), ("tang", 5), ("kuchen", 60), ("schaf", 2), ("muenze", 3), ("wasserkanne", 1), ("spaten", 1)] { give(&mut w, &a, proto, k); }
+	give(&mut w, &g, "muschel", 4);
+	give(&mut w, &d, "muschel", 4);
+	let mut worn = thing(&world, "t-worn", "muschelmesser", &a);
+	if let Json::Object(o) = &mut worn { let mut f = o.get("fields").unwrap().clone(); mmo_engine::j::set(&mut f, "wear", 1.0); o.insert("fields", f); }
+	w.write(worn);
+	w.compare("setup");
+	const DAY: f64 = 86_400_000.0;
+	let mut said = Vec::new();
+	for (day, lines) in [
+		(0.0, vec![(&a, "winterlager"), (&a, "winterlager verkaufe tang"), (&a, "winterlager verkaufe 3 tang"), (&a, "winterlager verkaufe tang"), (&a, "winterlager verkaufe alle muscheln"), (&a, "winterlager verkaufe 0 kuchen"), (&a, "winterlager verkaufe 70 kuchen"),
+			(&a, "winterlager verkaufe alle kuchen"), (&a, "winterlager verkaufe ein schaf"), (&a, "winterlager verkaufe münze"), (&a, "winterlager verkaufe wasserkanne"), (&a, "winterlager verkaufe muschelmesser"), (&a, "winterlager verkaufe spaten"),
+			(&a, "winterlager verkaufe xyzzy"), (&a, "winterlager verkaufe"), (&a, "winterlager preis schaf"), (&a, "winterlager preis scheit"), (&a, "winterlager preis xyzzy"), (&a, "winterlager kaufe 3 brot"), (&a, "winterlager kaufe schaf"), (&a, "winterlager kaufe 51 brot"),
+			(&a, "winterlager kaufe 5 segelboot"), (&a, "markt biete 100 muscheln für 150"), (&a, "markt biete 101 muscheln für 150"), (&a, "markt suche 101 muscheln für 1"), (&a, "markt biete schaf für 150"), (&a, "markt biete 7 kuchen für 300"), (&a, "markt"), (&a, "markt zurück 1"), (&a, "winterlager tanze"), (&g, "winterlager"), (&g, "winterlager verkaufe muschel"), (&g, "winterlager kaufe brot"), (&d, "winterlager"), (&d, "handelsschiff"), (&d, "handelsschiff verkaufe muschel"),
+			(&a, "handelsschiff"), (&a, "handelsschiff verkaufe muschel"), (&a, "inventory")]),
+		(1.0, vec![(&a, "handelsschiff"), (&a, "handelsschiff verkaufe 10 kuchen"), (&a, "handelsschiff verkaufe schaf"), (&a, "handelsschiff tanze"), (&a, "winterlager"), (&g, "handelsschiff"), (&a, "inventory")]),
+		(2.0, vec![(&a, "handelsschiff verkaufe kuchen"), (&a, "handelsschiff")]),
+		(8.0, vec![(&a, "handelsschiff"), (&a, "handelsschiff verkaufe alle kuchen"), (&a, "winterlager")]),
+	] {
+		w.at(START + day * DAY);
+		if day == 8.0 { give(&mut w, &a, "muschel", 100); }
+		w.tick("market");
+		w.compare(&format!("day {day}: the market's job"));
+		w.tick("market");
+		w.compare(&format!("day {day}: told once"));
+		for (i, (who, line)) in lines.into_iter().enumerate() {
+			w.at(START + day * DAY + (i as f64 + 1.0) * 9_000.0);
+			let r = w.cmd(who, line, None);
+			eprintln!("{who}: {line} -> {r}");
+			w.compare(&format!("day {day}: {line} -> {r}"));
+			said.push(r);
+		}
+	}
+	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
+}
+
+/// The nature book (nature.ts) and what stands past its term when an older world is loaded (loader.ts graceOverdue): pages by what
+/// one carries and keeps, by harvest and gathering, by a wild one scared off; a chapter filled; shrubs, and a field after peas.
+#[test]
+fn nature_book() {
+	let mut w = Walk::new("nature", 61, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let g = w.player(3, "graue-bucht", (4.0, 12.0), true);
+	let world = w.w.clone();
+	let now = world_now(&mut w, START);
+	let own = |id: &str, plan: &str, x: f64, y: f64, owner: usize, until: f64| obj! { "buildId" => id, "plan" => plan, "name" => plan, "room" => "graue-bucht", "x" => x, "y" => y, "w" => 1.0, "h" => 1.0, "owner" => format!("c-walk{owner}"), "ownerName" => "O", "accountId" => format!("a-walk{owner}"), "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => until, "builtAt" => 0.0 };
+	let with = |mut b: Json, k: &str, v: Json| { mmo_engine::j::set(&mut b, k, v); obj! { "type" => "Building", "fields" => b } };
+	w.write(with(own("coop", "huehnerstall", 13.0, 8.0, 1, 9e15), "herd", obj! { "kind" => "huhn", "fedUntilWorldMs" => now, "atWorldMs" => now, "goods" => 5.0, "bred" => 0.0 }));
+	w.write(with(own("dog", "vogelscheuche", 15.0, 10.0, 1, 9e15), "keeper", obj! { "kind" => "hund", "fedUntilWorldMs" => now }));
+	w.write(with(own("late", "huette", 17.0, 5.0, 2, 1.0), "points", Json::from(1.0)));
+	w.write(obj! { "type" => "Estate", "fields" => obj! { "estateId" => "est-x", "accountId" => "a-walk2", "ownerName" => "O", "room" => "graue-bucht", "name" => "Hütte", "untilWorldMs" => 1.0 } });
+	w.take(obj! { "type" => "WorldLoaded" });
+	w.write(obj! { "type" => "WorldLoaded", "fields" => obj! { "worldId" => "leuchtfeuer", "version" => 60.0, "at" => 1.0 } });
+	w.load(false);
+	w.compare("an older world loaded");
+	let owned = |ty: &str, id_key: &str, id: &str, x: f64, y: f64, size: f64| { let mut f = obj! { "room" => "graue-bucht", "x" => x, "y" => y, "w" => size, "h" => size, "owner" => "c-walk1", "ownerName" => "O", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "at" => now, "untilWorldMs" => 9e15 }; mmo_engine::j::set(&mut f, id_key, id); (ty.to_owned(), f) };
+	let write = |w: &mut Walk, (ty, mut f): (String, Json), more: Json| { for (k, v) in more.as_object().unwrap().iter() { mmo_engine::j::set(&mut f, k, v.clone()); } w.write(obj! { "type" => ty, "fields" => f }); };
+	let plants = ["tomate", "kamille", "minze", "schnittlauch"].iter().enumerate().map(|(i, s)| obj! { "x" => 5.0 + (i % 2) as f64, "y" => 14.0 + (i / 2) as f64, "sort" => *s, "stage" => 2.0, "dueWorldMs" => 9e15 }).collect();
+	write(&mut w, owned("Bed", "bedId", "bed1", 5.0, 14.0, 2.0), obj! { "sponsors" => Json::Array(vec![]), "plants" => Json::Array(plants), "wateredWorldMs" => now, "weedy" => false, "dueWorldMs" => 9e15 });
+	for (id, sort, stage, x) in [("t1", "sanddorn", 0.0, 4.0), ("t2", "kornelkirsche", 1.0, 6.0), ("t3", "sanddorn", 2.0, 5.0)] {
+		write(&mut w, owned("Tree", "treeId", id, x, 11.0, 1.0), if stage == 2.0 { obj! { "sort" => sort, "stage" => stage, "dueWorldMs" => 9e15, "ripe" => true } } else { obj! { "sort" => sort, "stage" => stage, "dueWorldMs" => now + 9e8 } });
+	}
+	write(&mut w, owned("Field", "fieldId", "f1", 7.0, 13.0, 4.0), obj! { "stage" => "brach", "crop" => Json::Null, "seeds" => 0.0, "seedNeed" => 0.0, "work" => 0.0, "workNeed" => 0.0, "yields" => Json::Array(vec![]), "soil" => 1.0, "by" => obj! {}, "human" => 0.0, "other" => 0.0, "lastGroup" => "Hülsenfrüchte", "tired" => 0.0, "lastHarvestWorldMs" => now, "dueWorldMs" => 9e15 });
+	let mut n = 0;
+	for (to, proto, k) in [(&a, "gerste", 4), (&a, "axt", 1), (&g, "tomate", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } }
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let run = |w: &mut Walk, who: &str, line: &str| {
+		at.set(at.get() + 3_700_000.0);
+		w.at(at.get());
+		let r = w.cmd(who, line, None);
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+	};
+	for (who, line) in [(&g, "naturbuch"), (&a, "scheuche hase"), (&a, "naturbuch aufschlagen"), (&a, "naturbuch"), (&a, "naturbuch huhn"), (&a, "naturbuch das reh"), (&a, "naturbuch xyzzy"), (&a, "ernte"), (&a, "baum"), (&a, "ernte baum"), (&a, "fälle"), (&a, "baum"), (&a, "flur"), (&a, "bestelle gerste"), (&a, "bestelle gerste"), (&a, "flur"), (&a, "sammle samen"), (&a, "sammle samen"), (&a, "naturbuch")] { run(&mut w, who, line); }
+	// the last page of a chapter: its gift and reputation, once
+	w.take(obj! { "type" => "NatureBook", "fields" => obj! { "charId" => a.as_str() } });
+	w.write(obj! { "type" => "NatureBook", "fields" => obj! { "charId" => a.as_str(), "accountId" => "a-walk1", "pages" => Json::Array(["reh", "fuchs", "maus", "moewe"].map(Json::from).to_vec()) } });
+	for i in 0..2 {
+		w.write(obj! { "type" => "Animal", "fields" => obj! { "animalId" => format!("hase-{i}"), "kind" => "hase", "name" => "Hase", "room" => "graue-bucht", "x" => 5.0, "y" => 13.0, "target" => "none", "eatsAtWorldMs" => 9e15, "at" => 0.0 } });
+		run(&mut w, &a, "scheuche hase");
+	}
+	for line in ["naturbuch", "ruf"] { run(&mut w, &a, line); }
+}
+
+/// Compost, care for hire, large orders and the village's stock (compost.ts, care.ts, village.ts): a heap filled by anyone and
+/// emptied by its owner, mowing, compost on a bed and a field, strong feed; a contract offered in all its forms, taken, worked,
+/// given back, taken over by the helper to its end, ended by the owner and by its time; orders posted, filled, lapsed; the
+/// stock filled to a festival; what spoils.
+#[test]
+fn village_life() {
+	let mut w = Walk::new("village", 53, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let b = w.player_as(2, "graue-bucht", (7.0, 13.0), true, false);
+	let g = w.player(3, "graue-bucht", (4.0, 12.0), true);
+	let d = w.player_as(4, "anleger", (16.0, 4.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	let mut give = |w: &mut Walk, to: &str, proto: &str, k: usize| { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } };
+	const DAY: f64 = 86_400_000.0;
+	let own = |id: &str, plan: &str, name: &str, x: f64, y: f64, wh: (f64, f64), owner: usize| obj! { "buildId" => id, "plan" => plan, "name" => name, "room" => "graue-bucht", "x" => x, "y" => y, "w" => wh.0, "h" => wh.1, "owner" => format!("c-walk{owner}"), "ownerName" => format!("Wanderer{owner}"), "accountId" => format!("a-walk{owner}"), "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 };
+	let with = |mut b: Json, k: &str, v: Json| { mmo_engine::j::set(&mut b, k, v); obj! { "type" => "Building", "fields" => b } };
+	let now = world_now(&mut w, START);
+	w.write(with(own("heap", "komposthaufen", "Komposthaufen", 6.0, 13.0, (1.0, 1.0), 1), "points", Json::from(1.0)));
+	w.write(with(own("hut", "huette", "Hütte", 10.0, 8.0, (2.0, 2.0), 1), "points", Json::from(1.0)));
+	w.write(with(own("coop", "huehnerstall", "Hühnerstall", 13.0, 8.0, (2.0, 1.0), 1), "herd", obj! { "kind" => "huhn", "fedUntilWorldMs" => now, "atWorldMs" => now, "goods" => 5.0, "bred" => 0.0 }));
+	w.write(with(own("dog", "vogelscheuche", "Vogelscheuche", 15.0, 10.0, (1.0, 1.0), 1), "keeper", obj! { "kind" => "hund", "fedUntilWorldMs" => now }));
+	let plant = |x: f64, y: f64, sort: &str, stage: f64| obj! { "x" => x, "y" => y, "sort" => sort, "stage" => stage, "dueWorldMs" => 9e15 };
+	let bed = |id: &str, x: f64, y: f64, plants: Vec<Json>| obj! { "type" => "Bed", "fields" => obj! { "bedId" => id, "room" => "graue-bucht", "x" => x, "y" => y, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "sponsors" => Json::Array(vec![]), "plants" => Json::Array(plants), "wateredWorldMs" => now - 1.0, "weedy" => true, "dueWorldMs" => 9e15, "untilWorldMs" => 9e15, "at" => 0.0 } };
+	w.write(bed("bed1", 5.0, 14.0, vec![plant(5.0, 14.0, "moehre", 2.0), plant(6.0, 14.0, "moehre", 1.0), plant(5.0, 15.0, "strandkohl", 3.0)]));
+	w.write(bed("bed2", 17.0, 12.0, vec![plant(17.0, 12.0, "moehre", 2.0), plant(18.0, 12.0, "strandkohl", 2.0), plant(17.0, 13.0, "moehre", 3.0)]));
+	for (to, proto, k) in [(a.as_str(), "tang", 9), (&a, "kohl", 3), (&a, "superduenger", 2), (&a, "muenze", 60), (&a, "kraftfutter", 6), (&a, "huehnchen", 1), (&b, "tang", 3), (&b, "ei", 30), (&b, "brot", 90), (&b, "muschel", 80), (&g, "tang", 1), ("coop", "huhn", 5), ("dog", "hund", 1), ("hut", "tang", 40), ("hut", "ei", 4), ("hut", "muschelmesser", 1)] { give(&mut w, to, proto, k); }
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let mut said: Vec<String> = Vec::new();
+	let mut run = |w: &mut Walk, who: &str, line: &str, later: f64| {
+		at.set(at.get() + 9_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for (who, line) in [
+		(&a, "kompost"), (&a, "kompost nimm"), (&a, "kompost fülle"), (&a, "kompost fülle xyzzy"), (&a, "kompost fülle 5 tang"), (&a, "kompost fülle alle kohl"), (&b, "kompost fülle alle tang"), (&b, "kompost nimm"), (&g, "kompost"), (&a, "kompost tanze"), (&d, "kompost"),
+		(&a, "mähe"), (&d, "mähe"), (&d, "mähe"), (&g, "mähe"),
+		(&a, "dünge"), (&a, "dünge beet"), (&a, "beet"), (&a, "ernte"), (&a, "jäte"), (&a, "jäte"), (&b, "dünge beet"), (&b, "dünge"), (&d, "dünge"), (&a, "iss kraftfutter"),
+	] { run(&mut w, who, line, 0.0); }
+	run(&mut w, &a, "kompost nimm", DAY);
+	stand(&mut w, 1, "graue-bucht", 12.0, 8.0);
+	for line in ["füttere", "füttere kraftfutter", "füttere alle kraftfutter", "stall"] { run(&mut w, &a, line, 0.0); }
+	for (who, line) in [
+		(&g, "pflegeauftrag"), (&g, "pflegeauftrag biete 3 tage für 6"), (&b, "pflegeauftrag biete 3 tage für 6"), (&a, "pflegeauftrag biete"), (&a, "pflegeauftrag biete 0 tage für 6"), (&a, "pflegeauftrag biete 14 tage für 20"), (&a, "pflegeauftrag biete 3 tage für 6 nur quatsch"),
+		(&a, "pflegeauftrag biete 3 tage für 6 schlachte 2 bienen"), (&a, "pflegeauftrag biete 14 tage für 14"), (&d, "pflegeauftrag"), (&d, "pflegeauftrag biete 3 tage für 6"),
+		(&a, "pflegeauftrag biete 4 tage für je 6 münzen schlachte 2 hühner"), (&a, "pflegeauftrag biete 3 tage für 6"), (&a, "pflegeauftrag"), (&b, "pflegeauftrag"), (&a, "pflegeauftrag nimm 1"), (&b, "pflegeauftrag nimm 2"), (&g, "pflegeauftrag nimm 1"), (&b, "pflegeauftrag arbeite"),
+		(&b, "pflegeauftrag nimm 1"), (&d, "pflegeauftrag nimm 1"), (&b, "pflegeauftrag"), (&b, "pflegeauftrag lohn"), (&b, "pflegeauftrag arbeite"), (&b, "pflegeauftrag lohn"), (&b, "pflegeauftrag arbeite"), (&b, "pflegeauftrag tanze"), (&b, "pflegeauftrag aufgeben"), (&b, "pflegeauftrag aufgeben"), (&b, "pflegeauftrag nimm 1"),
+	] { run(&mut w, who, line, 0.0); }
+	run(&mut w, &a, "tick garden", 0.8 * DAY);
+	run(&mut w, &b, "pflegeauftrag arbeite", 0.0);
+	run(&mut w, &b, "pflegeauftrag lohn", 0.0);
+	run(&mut w, &a, "tick garden", 2.0 * DAY); // the worker stayed away
+	for later in [0.0, 0.0, 1.1 * DAY, 1.1 * DAY] { run(&mut w, &a, "tick garden", later); }
+	run(&mut w, &a, "inventory", 0.0);
+	for (line, later) in [("pflegeauftrag biete 2 tage für 1 nur beete", 0.0), ("tick garden", DAY), ("tick garden", 9.0 * DAY), ("pflegeauftrag biete 2 tage für 6 nur hund sofort", 0.0), ("tick garden", 0.0), ("pflegeauftrag ab", 0.0), ("pflegeauftrag ab", 0.0)] { run(&mut w, &a, line, later); }
+	run(&mut w, &a, "tick sweep", 0.0); // the raw meat of the first day is waste
+	run(&mut w, &b, "bestellung", 0.0);
+	run(&mut w, &a, "tick orders", 0.0);
+	for (proto, count, pay) in [("ei", 40.0, 3.0), ("muschel", 80.0, 3.0)] {
+		let e = obj! { "type" => "Feast", "fields" => obj! { "room" => "graue-bucht" } };
+		w.take(e);
+		w.write(obj! { "type" => "Feast", "fields" => obj! { "feastId" => format!("fest-{proto}"), "room" => "graue-bucht", "text" => "Ein Fest.", "done" => "Schön war es.", "proto" => proto, "name" => proto, "count" => count, "have" => 0.0, "pay" => pay, "by" => Json::Array(vec![]), "untilWorldMs" => 9e15 } });
+		give(&mut w, &a, "ei", 12);
+		for (who, line) in [(&b, "bestellung"), (&g, "bestellung liefere"), (&b, "bestellung tanze"), (&b, "bestellung liefere 999"), (&d, "bestellung"), (&b, "bestellung liefere alle"), (&a, "bestellung liefere alle"), (&b, "bestellung"), (&b, "bestellung liefere alle"), (&a, "tick orders")] { run(&mut w, who, line, 0.0); }
+		run(&mut w, &a, "tick orders", 2.0 * DAY);
+	}
+	run(&mut w, &a, "tick orders", 6.0 * DAY);
+	for (who, line) in [(&b, "vorrat"), (&b, "vorrat gib"), (&b, "vorrat gib xyzzy"), (&b, "vorrat gib 200 brot"), (&g, "vorrat gib tang"), (&d, "vorrat"), (&b, "vorrat tanze"), (&b, "vorrat gib 7 brot"), (&b, "vorrat gib brot"), (&b, "vorrat"), (&a, "vorrat gib kraftfutter"), (&b, "vorrat gib alle brot"), (&b, "vorrat")] { run(&mut w, who, line, 0.0); }
+	give(&mut w, &a, "festessen", 40);
+	run(&mut w, &a, "vorrat gib alle festessen", 0.0);
+	give(&mut w, &a, "kaese", 10);
+	for (who, line) in [(&a, "vorrat gib alle käse"), (&a, "vorrat"), (&d, "mähe"), (&a, "reputation"), (&b, "reputation"), (&a, "umgraben")] { run(&mut w, who, line, 0.0); }
+	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 45 && said.iter().filter(|r| r.starts_with("refused")).count() > 25, "{said:?}");
+}
+
 /// Rooms that grow (growth.ts) in the epoch job with its ticks: a room not full yet, a full one growing east twice with
 /// everyone and everything in it moved (a figure, its spot, a building, a motion's zone, a thing on the ground, the arrival
 /// of an exit into it), then south when east is at its limit, and a room whose seams a building cuts everywhere.
@@ -998,9 +1177,9 @@ fn growing() {
 	w.tick("epoch");
 	w.compare("not full");
 	assert!(w.peek(obj! { "type" => "RoomGrowth" }).is_none());
-	fill(&mut w, "duenen", 0.6, &|_, _| false);
+	fill(&mut w, "duenen", 0.4, &|_, _| false);
 	w.tick("epoch");
-	w.compare("60 percent");
+	w.compare("40 percent");
 	assert!(w.peek(obj! { "type" => "RoomGrowth" }).is_none());
 	fill(&mut w, "duenen", 0.15, &|x, _| x < 13.0);
 	w.at(START + 60_000.0);
@@ -1028,6 +1207,50 @@ fn growing() {
 	assert!(w.peek(obj! { "type" => "RoomGrowth", "fields" => obj! { "roomId" => "salzwiesen" } }).is_none());
 	let g = w.peek(obj! { "type" => "RoomGrowth", "fields" => obj! { "roomId" => "duenen" } }).unwrap();
 	eprintln!("{}", g.to_json_text());
+}
+
+/// Every place grows to twice its size on its own when the operator lets it (land.min), and a road through the seams grows
+/// with its rooms, being built and finished (its Route, its two parts, its cells).
+#[test]
+fn islands_grow() {
+	let mut w = Walk::new("islands", 59, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (20.0, 12.0), true, false);
+	w.write(obj! { "type" => "Setting", "fields" => obj! { "key" => "land.min", "value" => 1.0 } });
+	let cells = |room: &str, list: &[(f64, f64)]| -> Vec<Json> { list.iter().map(|(x, y)| obj! { "room" => room, "x" => *x, "y" => *y }).collect() };
+	let row = |y: f64, from: usize, to: usize| -> Vec<(f64, f64)> { (from..=to).map(|x| (x as f64, y)).collect() };
+	let route = |id: &str, rooms: [&str; 2], cs: Vec<Json>, state: &str| obj! { "routeId" => id, "pair" => rooms.join(" "), "island" => "Graue Insel", "rooms" => Json::Array(rooms.iter().map(|r| Json::from(*r)).collect()), "names" => Json::Array(rooms.iter().map(|r| Json::from(*r)).collect()), "cells" => Json::Array(cs), "state" => state, "planner" => "c", "plannerName" => "C", "accountId" => "a", "voters" => Json::Array(vec![]), "yes" => Json::Array(vec![]), "no" => Json::Array(vec![]), "voteUntil" => 0.0, "needs" => Json::Array(vec![]), "work" => 3.0, "workNeed" => 7.0, "by" => obj! {}, "untilWorldMs" => 9e15, "at" => 0.0, "points" => 2.0 };
+	let mut east = cells("graue-bucht", &row(9.0, 12, 20));
+	east.extend(cells("graue-bucht", &row(8.0, 21, 23)));
+	east.extend(cells("klippenpfad", &row(8.0, 0, 18)));
+	// the other way round: from the door in the south up into the bay
+	let mut south: Vec<Json> = cells("duenen", &(0..6).rev().map(|y| (12.0, y as f64)).collect::<Vec<_>>());
+	south.extend(cells("graue-bucht", &(11..16).rev().map(|y| (12.0, y as f64)).collect::<Vec<_>>()));
+	for r in [route("r1", ["graue-bucht", "klippenpfad"], east, "built"), route("r2", ["duenen", "graue-bucht"], south, "build")] {
+		for e in mmo_engine::commands::road::road_cells_entries(&r) { w.write(e); }
+		w.write(obj! { "type" => "Route", "fields" => r });
+	}
+	w.compare("setup");
+	for i in 1..=6 {
+		w.at(START + f64::from(i) * 60_000.0);
+		w.tick("epoch");
+		w.compare(&format!("run {i}"));
+	}
+	let entries = |w: &Walk, ty: &str| w.run(w.space.read_all(&obj! { "type" => ty }, None)).unwrap();
+	let rooms = entries(&w, "Room");
+	let size = |e: &Json| { let g = e.get("fields").and_then(|f| f.get("ground")).and_then(Json::as_array).unwrap(); (g[0].as_str().unwrap().len(), g.len()) };
+	assert!(rooms.iter().filter(|e| size(e) == (32, 24)).count() >= 34, "{:?}", rooms.iter().map(size).collect::<Vec<_>>());
+	let all: Vec<Json> = ["Route", "Road", "RoadCells"].iter().flat_map(|t| entries(&w, t)).collect();
+	assert_eq!(mmo_engine::commands::road::road_report(&all), Vec::<String>::new());
+	for r in entries(&w, "Route") {
+		let cs = r.get("fields").and_then(|f| f.get("cells")).and_then(Json::as_array).unwrap().clone();
+		for p in cs.windows(2) {
+			if p[0].get("room") != p[1].get("room") { continue; }
+			let d = |k: &str| (p[0].get(k).and_then(Json::as_f64).unwrap() - p[1].get(k).and_then(Json::as_f64).unwrap()).abs();
+			assert!(d("x").max(d("y")) == 1.0, "a gap in the road: {} {}", p[0].to_json_text(), p[1].to_json_text());
+		}
+	}
+	for line in ["look", "move 29 20", "move 2 10"] { let r = w.cmd(&a, line, None); w.compare(&format!("{line} -> {r}")); assert_eq!(r, "ran", "{line}"); }
 }
 
 /// Builder and admin commands (builder.ts): digging rooms with a way back, opening exits into rooms by name and id,
@@ -1579,8 +1802,8 @@ fn keeping_animals() {
 	give(&mut w, &a, "hund", 1);
 	give(&mut w, &a, "ei", 2);
 	for line in ["einstallen huhn @19,12", "einstallen huhn @19,12", "füttere @19,12", "stall @19,12", "füttere alle weizen @19,12", "füttere weizen @19,12", "stall @19,12", "einstallen hund @19,12", "füttere hund ei", "füttere hund ei", "wache"] { run(&mut w, &a, line, 0.0); }
-	// the feeding and the second look at the coop; the dog's day is a real one, told once
-	assert_eq!(w.entries_with("(echt "), 2, "the times told in real time");
+	// both feedings and the looks after them: with two weeks ahead the second one still finds room; the dog's day is a real one
+	assert_eq!(w.entries_with("(echt "), 4, "the times told in real time");
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 25 && said.iter().filter(|r| r.starts_with("refused")).count() > 20, "{said:?}");
 }
 

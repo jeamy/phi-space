@@ -46,7 +46,7 @@ export const garden = (c: CommandCtx): GardenDef => {
 };
 export const sortOf = (g: GardenDef, key: string): SortDef | undefined => g.sorts.find((s) => s.key === key);
 export const protoName = (c: CommandCtx, key: string) => c.world.prototypes.find((p) => p.key === key)?.name ?? key;
-const mine = (c: CommandCtx, b: BedFields) => b.accountId === c.account?.accountId;
+export const mine = (c: CommandCtx, b: BedFields) => b.accountId === c.account?.accountId;
 /** The most plants one who did not dig a community bed takes from it at one harvest. */
 const COMMONS_TAKE = 2;
 /** Watering, weeding, harvesting: the owner, the sponsors, and everyone at a community bed. */
@@ -62,22 +62,27 @@ const hours = (ms: number) => { const h = Math.round(ms / 3600_000); return h >=
 
 /** How much slower things grow: fog (0 to 3) and weeds. Taken when the bed is written anyway. */
 export const growFactor = (fog: number, weedy: boolean) => (1 + 0.5 * Math.max(0, fog)) * (weedy ? 1.5 : 1);
+/** Compost on a bed (`dünge`): while it lasts things grow faster, need water half as often, and each plant gives one more. */
+const RICH_GROWTH = 0.75, RICH_THIRST = 2;
+export const growNow = (fog: number, b: Pick<BedFields, "weedy" | "dung">) => growFactor(fog, b.weedy) * (b.dung ? RICH_GROWTH : 1);
+/** How long a bed lasts from one watering (times the patience). */
+export const thirstOf = (g: GardenDef, b: Pick<BedFields, "dung">) => g.thirstWorldMs * (b.dung ? RICH_THIRST : 1);
 export const nextDue = (plants: BedPlant[]) => plants.reduce((m, p) => Math.min(m, p.dueWorldMs), FOREVER);
 
 /** The plants whose date has come move on (or wilt, dry or past their time); true when anything changed. Each plant that
  *  sprouts or ripens may bring weeds. */
 export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1, frozen: number | null = null): boolean {
 	let changed = false;
-	const weedy = b.weedy; // weeds of this round count from the next: plants that move on together keep one date
+	const factor = growNow(fog, b); // weeds of this round count from the next: plants that move on together keep one date
 	for (const p of b.plants) {
 		if (p.dueWorldMs > now) continue;
 		changed = true;
 		// winter: it stands still and is not lost; from the spring on it goes on, watered
 		if (frozen !== null) { if (p.stage < 3) { p.dueWorldMs = frozen; b.wateredWorldMs = frozen; } continue; }
 		const sort = sortOf(g, p.sort);
-		if (!sort || p.stage >= 2 || now - b.wateredWorldMs > g.thirstWorldMs * patient) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
+		if (!sort || p.stage >= 2 || now - b.wateredWorldMs > thirstOf(g, b) * patient) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
 		p.stage = (p.stage + 1) as 1 | 2;
-		p.dueWorldMs = now + (p.stage === 1 ? sort.grow[1] * growFactor(fog, weedy) : sort.ripeWorldMs * patient);
+		p.dueWorldMs = now + (p.stage === 1 ? sort.grow[1] * factor : sort.ripeWorldMs * patient);
 		if (!b.weedy && rnd() < 0.2) b.weedy = true;
 	}
 	b.dueWorldMs = nextDue(b.plants);
@@ -109,8 +114,8 @@ const describe = async (c: CommandCtx, g: GardenDef, b: BedFields, now: number) 
 	const ago = now - b.wateredWorldMs;
 	// only what still grows needs water (a bed of wilted plants wants planting, todos.ts)
 	const growing = b.plants.some((p) => p.stage < 2);
-	const water = growing && ago > g.thirstWorldMs * 0.75 * (await patienceOf(c.space, c.txn)) ? "braucht Wasser" : `gegossen vor ${hours(ago)}`;
-	return `${bedName(b)}${b.kind === "gemein" ? `, angelegt von ${b.ownerName}` : ""} (${b.w}×${b.h}): ${plants}; ${water}${b.weedy ? ", voller Unkraut" : ""}${b.sponsors.length ? `; Paten: ${b.sponsors.map((s) => s.name).join(", ")}` : ""}.`;
+	const water = growing && ago > thirstOf(g, b) * 0.75 * (await patienceOf(c.space, c.txn)) ? "braucht Wasser" : `gegossen vor ${hours(ago)}`;
+	return `${bedName(b)}${b.kind === "gemein" ? `, angelegt von ${b.ownerName}` : ""} (${b.w}×${b.h}): ${plants}; ${water}${b.weedy ? ", voller Unkraut" : ""}${b.dung ? ", gut gedüngt" : ""}${b.sponsors.length ? `; Paten: ${b.sponsors.map((s) => s.name).join(", ")}` : ""}.`;
 };
 
 /** The word that names a kind of bed: a flower bed or a community bed (none: a garden bed). */
@@ -249,10 +254,10 @@ const pflanze: Command = {
 		const bedWord = b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet";
 		if (targets.length < want) throw new CommandError(targets.length === 1 ? `Im ${bedWord} ist nur eine Zelle frei, nicht genug für ${label}.` : `Im ${bedWord} sind nur ${targets.length} Zellen frei, nicht genug für ${label}.`);
 		for (const seed of same.slice(0, want)) if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: seed.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Der Samen ist gerade nicht greifbar; bitte noch einmal.");
-		const now = await worldNowOf(c.space, c.txn), factor = growFactor(await fogOf(c.space, b.room), b.weedy);
+		const now = await worldNowOf(c.space, c.txn), factor = growNow(await fogOf(c.space, b.room), b);
 		for (const cell of targets) b.plants.push({ x: cell.x, y: cell.y, sort: sort.key, stage: 0, dueWorldMs: now + sort.grow[0] * factor, ...(hit.f.variety ? { variety: hit.f.variety } : {}) });
 		// planting waters the seed
-		b.wateredWorldMs = now;
+		b.wateredWorldMs = Math.max(b.wateredWorldMs, now); // in winter it is already set to the spring (advance)
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		b.dueWorldMs = nextDue(b.plants);
 		await writeBed(c, b);
@@ -273,7 +278,7 @@ const giesse: Command = {
 		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; gießen dürfen der Besitzer und seine Paten.`);
 		if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: can.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Die Kanne ist gerade nicht greifbar; bitte noch einmal.");
 		const now = await worldNowOf(c.space, c.txn);
-		b.wateredWorldMs = now;
+		b.wateredWorldMs = Math.max(b.wateredWorldMs, now); // in winter it is already set to the spring (advance)
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
@@ -290,6 +295,7 @@ const jaete: Command = {
 		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; jäten dürfen der Besitzer und seine Paten.`);
 		const wilted = b.plants.filter((p) => p.stage === 3).length;
 		if (!b.weedy && !wilted) throw new CommandError("Das Beet ist sauber; hier gibt es nichts zu jäten.");
+		const waste = wilted + (b.weedy ? 1 : 0);
 		b.weedy = false;
 		b.plants = b.plants.filter((p) => p.stage !== 3);
 		b.dueWorldMs = nextDue(b.plants);
@@ -297,6 +303,8 @@ const jaete: Command = {
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
 		await msg(c, "*", "emote", `${c.actor.name} jätet das Beet${wilted ? ` und zieht ${plural(wilted, "welke Pflanze", "welke Pflanzen")} heraus` : ""}.`);
+		// what is pulled out is good for the compost (compost.ts)
+		if (c.world.compost) await msg(c, c.actor.charId, "info", `Für den Kompost: ${(await giveBack(c, [{ proto: c.world.compost.waste, count: waste }])).join(", ")}.`);
 	},
 };
 
@@ -378,7 +386,9 @@ const ernte: Command = {
 			const sort = sortOf(g, p.sort);
 			if (!sort) continue;
 			const seeds = 1 + (randomInt(0, 10) < 3 ? 1 : 0), other = crossed.get(p);
-			got.push({ ...sort.yields, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
+			const more = b.dung ? 1 : 0;
+			if (b.dung) { b.dung--; if (!b.dung) delete b.dung; }
+			got.push({ ...sort.yields, count: sort.yields.count + more, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
 			if (other) {
 				got.push({ proto: sort.seed, count: 1, variety: { id: `var-${randomBytes(6).toString("hex")}`, name: "", color: mixColor(colorOf(g, p), colorOf(g, other)), breeder: c.actor.charId, breederName: c.actor.name } });
 				news.push(`${plantName(g, p)} und ${plantName(g, other)}`);

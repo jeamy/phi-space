@@ -3,10 +3,10 @@
 //! garden.rs); crop rotation tires the soil; `field_tick` (in the garden job) moves a field on when its date comes.
 use phi_json::{obj, Json};
 
-use super::build::{besides, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, site_reach};
+use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, site_reach};
 use super::epoch::need_epoch;
 use super::food::sated_factor;
-use super::garden::grow_factor;
+use super::garden::{bed_here, bed_name, grow_factor, may_tend, write_bed};
 use super::settlement::need_rank;
 use crate::clock::{decay_now_of, frozen_until, patience_of, world_now_of};
 use crate::context::{inventory, msg, msg_transient, room_of, Ctx, MsgOpts};
@@ -43,8 +43,11 @@ pub fn soil_for(d: &Json, f: &Json, crop: &Json, now: f64) -> (f64, f64) {
 	let tired = if j::at(f, "lastGroup") == j::at(crop, "group") && now - j::n(f, "lastHarvestWorldMs") < j::n(d, "fallowWorldMs") { j::n(f, "tired") + 1.0 } else { 0.0 };
 	let t = j::a(d, "tired");
 	let i = tired.min(t.len() as f64 - 1.0);
-	(tired, if i >= 0.0 { t.get(i as usize).and_then(Json::as_f64).unwrap_or(1.0) } else { 1.0 })
+	let factor = if i >= 0.0 { t.get(i as usize).and_then(Json::as_f64).unwrap_or(1.0) } else { 1.0 };
+	(tired, factor * if j::at(f, "lastGroup") == j::at(crop, "group") { 1.0 } else { richness(d, j::at(f, "lastGroup")) })
 }
+/// `richness`: how much more the next crop of another group gives after `group` (CropDef.enriches); 1 for all others.
+pub fn richness(d: &Json, group: &Json) -> f64 { j::a(d, "crops").iter().filter(|x| j::at(x, "group") == group).map(|x| j::no(x, "enriches").unwrap_or(1.0)).fold(1.0, f64::max) }
 /// `harvestOf`: what the whole harvest gives.
 pub fn harvest_of(crop: &Json, cells: f64, factor: f64) -> Json { Json::Array(j::a(crop, "yields").iter().map(|y| obj! { "proto" => j::at(y, "proto").clone(), "count" => (cells * j::n(y, "perCell") * factor).floor() }).collect()) }
 /// `shareOf`: the share of work point `i` of `need`; the shares add up to `total`, the points with something first.
@@ -107,9 +110,18 @@ fn describe(d: &Json, f: &Json, now: f64) -> String {
 		"waechst" => format!("{crop} wächst, reif in etwa {}", hours(j::n(f, "dueWorldMs") - now)),
 		_ => format!("{crop} ist {}: Ernte {}/{}{}", stage_name(stage), txt(j::at(f, "work")), txt(j::at(f, "workNeed")), if stage == "spaet" { ", jeder Anteil verliert schon".to_owned() } else { format!(", noch etwa {}", hours(j::n(f, "dueWorldMs") - now)) }),
 	};
+	let rich = if stage == "brach" && richness(d, j::at(f, "lastGroup")) > 1.0 { format!("; {} haben den Boden gedüngt, eine andere Frucht gibt jetzt mehr", txt(j::at(f, "lastGroup"))) } else { String::new() };
+	let advice = resting_soil(d, f).filter(|r| r.1 > now).map_or_else(String::new, |r| format!("; gut wären jetzt {}", r.3.iter().map(|x| txt(j::at(x, "name"))).collect::<Vec<_>>().join(", ")));
 	let grazed = if j::b(f, "grazed") && stage != "brach" { format!("; Rehe haben daran gefressen ({}×)", txt(j::at(f, "grazed"))) } else { String::new() };
 	let dunged = if j::b(f, "dunged") && stage != "brach" { "; gedüngt" } else { "" };
-	format!("{} ({}×{}{}{}): {what}{soil}{grazed}{dunged}.", field_name(f), txt(j::at(f, "w")), txt(j::at(f, "h")), if j::b(f, "open") { ", offen für alle" } else { "" }, if j::b(f, "fenced") { ", eingezäunt" } else { "" })
+	format!("{} ({}×{}{}{}): {what}{soil}{rich}{advice}{grazed}{dunged}.", field_name(f), txt(j::at(f, "w")), txt(j::at(f, "h")), if j::b(f, "open") { ", offen für alle" } else { "" }, if j::b(f, "fenced") { ", eingezäunt" } else { "" })
+}
+
+/// `restingSoil`: while the soil still remembers its last crop: its group, until when, the crops that would tire it, those that suit.
+pub fn resting_soil<'a>(d: &'a Json, f: &Json) -> Option<(String, f64, Vec<&'a Json>, Vec<&'a Json>)> {
+	let group = j::so(f, "lastGroup").filter(|g| !g.is_empty() && j::s(f, "stage") == "brach")?;
+	let (tires, suits) = j::a(d, "crops").iter().partition(|x| j::s(x, "group") == group);
+	Some((group.to_owned(), j::n(f, "lastHarvestWorldMs") + j::n(d, "fallowWorldMs"), tires, suits))
 }
 
 /// `around`: the rectangles that cover the cell, the one with its corner there first, then those shifted by the fewest.
@@ -167,7 +179,7 @@ pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 	match key {
 		"flur" => flur(c, arg).await,
 		"bestelle" => bestelle(c, arg).await,
-		"dünge" => duenge(c).await,
+		"dünge" => duenge(c, arg).await,
 		k => Err(Error::Other(format!("unported: field/{k}"))),
 	}
 }
@@ -344,34 +356,47 @@ pub async fn sow_on_field(c: &mut Ctx, said: &str) -> Result<bool> {
 }
 
 /// `dünge`: fertiliser on a growing field raises its harvest, once a crop.
-async fn duenge(c: &mut Ctx) -> Result<()> {
+async fn duenge(c: &mut Ctx, arg: &str) -> Result<()> {
 	let d = field_def(c)?;
 	let Some(dung) = j::opt(&d, "dung").cloned() else { return refuse("In dieser Welt düngt man nicht.") };
-	let f = field_here(c).await?;
+	let rich = j::opt(c.w(), "compost").cloned();
+	let inv: Vec<Json> = inventory(c).await?.iter().map(|i| fields(i).clone()).collect();
+	let good: Vec<Json> = rich.as_ref().map_or_else(Vec::new, |r| inv.iter().filter(|i| j::at(i, "proto") == j::at(r, "makes")).cloned().collect());
+	let me_at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
+	let near = |f: &Json| dist_to(me_at, Rect::of(f)) <= site_reach();
+	let wants = c.space.read_all(&tmpl("Field", obj! { "room" => c.room() }), None).await?.iter().any(|e| { let f = fields(e); near(f) && may_work(c, f) && j::s(f, "stage") == "waechst" && !j::b(f, "dunged") });
+	let bed_near = c.space.read_all(&tmpl("Bed", obj! { "room" => c.room() }), None).await?.iter().any(|e| near(fields(e)) && may_tend(c, fields(e)));
+	let a = js::trim(arg);
+	// a bed when it is named, or when no field near wants it
+	if let Some(r) = rich.as_ref().filter(|_| js::re(r"^(?:das\s+|mein\s+)?(?:beet|bed)$", "i").test(a) || (a.is_empty() && bed_near && !good.is_empty() && !wants)) { return dung_bed(c, r, &good).await; }
+	let mut f = field_here(c).await?;
 	if !may_work(c, &f) { return refuse(format!("Das ist der {}; düngen darf ihn, wer ihn angelegt hat (oder jeder, wenn er offen ist).", field_name(&f))); }
-	let crop = crop_of(&d, j::at(&f, "crop")).map(|x| txt(j::at(x, "name")));
-	match j::s(&f, "stage") {
-		"waechst" => {}
-		"brach" => return refuse("Auf dem Acker wächst nichts; gedüngt wird, während eine Frucht wächst."),
-		"saat" => return refuse("Der Acker wird erst bestellt; gedüngt wird, wenn die Frucht wächst."),
-		_ => return refuse(format!("{} ist schon reif; jetzt wird geerntet.", crop.clone().unwrap_or_else(|| "Die Frucht".into()))),
-	}
+	let name = crop_of(&d, j::at(&f, "crop")).map(|x| txt(j::at(x, "name")));
+	let stage = j::s(&f, "stage");
+	if stage != "waechst" { return refuse(match stage { "brach" => "Auf dem Acker wächst nichts; gedüngt wird, während eine Frucht wächst.".to_owned(), "saat" => "Der Acker wird erst bestellt; gedüngt wird, wenn die Frucht wächst.".to_owned(), _ => format!("{} ist schon reif; jetzt wird geerntet.", name.as_deref().unwrap_or("Die Frucht")) }); }
 	if j::b(&f, "dunged") { return refuse(format!("Der {} ist für diese Frucht schon gedüngt.", field_name(&f))); }
-	let proto = txt(j::at(&dung, "proto"));
-	let name = proto_name(c.w(), &proto);
 	let count = j::n(&dung, "count");
-	let have: Vec<Json> = inventory(c).await?.into_iter().map(|i| fields(&i).clone()).filter(|i| j::s(i, "proto") == proto).take(count.max(0.0) as usize).collect();
-	if (have.len() as f64) < count { return refuse(format!("Zum Düngen brauchst du {} {name}; du trägst {}.", nt(count), have.len())); }
-	let me = c.char_id().to_owned();
-	for it in &have {
-		if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => me.as_str() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{} ist gerade nicht greifbar; bitte noch einmal.", txt(j::at(it, "name")))); }
-	}
-	let mut g = f.clone();
-	j::set(&mut g, "dunged", true);
-	let factor = j::n(&dung, "factor");
-	j::set(&mut g, "yields", Json::Array(j::a(&f, "yields").iter().map(|y| { let mut y = y.clone(); let n = (j::n(&y, "count") * factor).ceil(); j::set(&mut y, "count", n); y }).collect()));
-	write_field(c, &g).await?;
-	msg(c, "*", "emote", &format!("{} streut {} {name} über den Acker; {} wird es danken.", txt(j::at(&c.actor, "name")), nt(count), crop.unwrap_or_else(|| "die Frucht".into())), MsgOpts::default()).await
+	let (proto, factor) = match rich.as_ref().filter(|_| good.len() as f64 >= count) { Some(r) => (j::s(r, "makes").to_owned(), j::n(r, "fieldFactor")), None => (j::s(&dung, "proto").to_owned(), j::n(&dung, "factor")) };
+	let what = proto_name(c.w(), &proto);
+	let have: Vec<&Json> = inv.iter().filter(|i| j::s(i, "proto") == proto).take(count as usize).collect();
+	if (have.len() as f64) < count { return refuse(format!("Zum Düngen brauchst du {} {what}; du trägst {}.", nt(count), have.len())); }
+	for it in &have { if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{} ist gerade nicht greifbar; bitte noch einmal.", txt(j::at(it, "name")))); } }
+	let yields: Vec<Json> = j::a(&f, "yields").iter().map(|y| { let mut z = y.clone(); j::set(&mut z, "count", (j::n(y, "count") * factor).ceil()); z }).collect();
+	j::set(&mut f, "dunged", true);
+	j::set(&mut f, "yields", Json::Array(yields));
+	write_field(c, &f).await?;
+	msg(c, "*", "emote", &format!("{} streut {} {what} über den Acker; {} wird es danken.", txt(j::at(&c.actor, "name")), nt(count), name.as_deref().unwrap_or("die Frucht")), MsgOpts::default()).await
+}
+/// `dungBed`: a piece of compost on the bed near: it lasts for `bedPlants` harvested plants.
+async fn dung_bed(c: &mut Ctx, rich: &Json, good: &[Json]) -> Result<()> {
+	let mut b = bed_here(c, false, Some(&|x: &Json| may_tend(c, x)), None).await?;
+	let name = proto_name(c.w(), j::s(rich, "makes"));
+	let Some(it) = good.first() else { return refuse(format!("Für ein Beet brauchst du {name}; er reift auf einem Komposthaufen („bau komposthaufen“).")) };
+	if j::b(&b, "dung") { return refuse("Dieses Beet ist noch gut gedüngt."); }
+	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{name} ist gerade nicht greifbar; bitte noch einmal.")); }
+	j::set(&mut b, "dung", j::n(rich, "bedPlants"));
+	write_bed(c, &b).await?;
+	msg(c, "*", "emote", &format!("{} streut {name} auf das {}: Es wächst schneller, braucht seltener Wasser und gibt mehr.", txt(j::at(&c.actor, "name")), bed_name(&b)), MsgOpts::default()).await
 }
 
 async fn tell(space: &Space, lease_ms: f64, room: &str, text: &str, txn: &str) -> Result<()> {

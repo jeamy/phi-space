@@ -56,7 +56,7 @@ export function scaleWorld(w: WorldDef, s: number): WorldDef {
 	if (w.garden) out.garden = { ...w.garden, bed: size(w.garden.bed, s), commons: size(w.garden.commons, s), ...(w.garden.greenhouse ? { greenhouse: { ...w.garden.greenhouse, reach: w.garden.greenhouse.reach * s } } : {}) };
 	if (w.wild) out.wild = { ...w.wild, scareReach: w.wild.scareReach * s, scarecrowReach: w.wild.scarecrowReach * s };
 	if (w.townhall) out.townhall = { ...w.townhall, zoneRadius: w.townhall.zoneRadius * s };
-	if (w.growth) out.growth = { ...w.growth, strip: w.growth.strip * s, maxW: w.growth.maxW * s, maxH: w.growth.maxH * s };
+	if (w.growth) out.growth = { ...w.growth, strip: w.growth.strip * s, maxW: w.growth.maxW * s, maxH: w.growth.maxH * s, ...(w.growth.minW !== undefined ? { minW: w.growth.minW * s } : {}), ...(w.growth.minH !== undefined ? { minH: w.growth.minH * s } : {}) };
 	if (w.fields) {
 		const a = s * s;
 		out.fields = { ...size(w.fields, s), seedPerCells: w.fields.seedPerCells * a, sowPerCells: w.fields.sowPerCells * a, harvestPerCells: w.fields.harvestPerCells * a, crops: w.fields.crops.map((c) => ({ ...c, yields: c.yields.map((y) => ({ ...y, perCell: y.perCell / a })) })) };

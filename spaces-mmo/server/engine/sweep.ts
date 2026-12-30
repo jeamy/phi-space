@@ -48,10 +48,12 @@ async function turnItem(space: SpaceLike, id: string, w?: WorldDef): Promise<voi
 			await space.commit(txn);
 			return;
 		}
-		const into = p?.turns?.into ? await resolvePrototype(space, p.turns.into) : null;
+		// what spoils in a player's pack or in a building is still good for the compost (commands/compost.ts), elsewhere it is gone; a young one grows into its kind
+		const kept = !!p?.turns?.into || !w?.compost || f.location.startsWith("npc-") ? false : (await space.count({ type: "Character", fields: { charId: f.location } }, txn)) + (await space.count({ type: "Building", fields: { buildId: f.location } }, txn)) > 0;
+		const rots = kept, into = p?.turns?.into ? await resolvePrototype(space, p.turns.into) : rots ? await resolvePrototype(space, w!.compost!.waste) : null;
 		if (into && w) await spawn(space, txn, w, into, { location: f.location, x: f.x, y: f.y });
 		const room = (await space.readAll({ type: "Character", fields: { charId: f.location } }, { txn }))[0]?.fields.room;
-		if (typeof room === "string") await toPlayer(space, { room, to: f.location, kind: "info", text: into ? `Dein ${f.name} ist herangewachsen: jetzt ${/e$/.test(into.name) ? "eine" : "ein"} ${into.name}.` : `${f.name} ist verdorben; du wirfst es weg. Geräuchert, gepökelt oder gekocht hält es länger.`, from: "", fromId: "", at: timeNow() }, txn);
+		if (typeof room === "string") await toPlayer(space, { room, to: f.location, kind: "info", text: into && !rots ? `Dein ${f.name} ist herangewachsen: jetzt ${/e$/.test(into.name) ? "eine" : "ein"} ${into.name}.` : rots ? `${f.name} ist verdorben, taugt aber noch für den Kompost. Geräuchert, gepökelt oder gekocht hält es länger.` : `${f.name} ist verdorben; du wirfst es weg. Geräuchert, gepökelt oder gekocht hält es länger.`, from: "", fromId: "", at: timeNow() }, txn);
 		await space.commit(txn);
 	} catch (err) { await space.abort(txn).catch(() => {}); throw err; }
 }

@@ -49,6 +49,8 @@ test("trees count towards the island's stock, eight an account in each place; a 
 		await give(s, me, "samen-birke", 2);
 		// eight trees in another place of the same island do not stand in the way here
 		for (let i = 0; i < w.trees!.maxTrees; i++) await s.write({ type: "Tree", fields: tree(`far-${i}`, elsewhere.roomId, c.accountId, i) as never }, null, FOREVER);
+		// what the tide left beside the figure may take the cells a tree would
+		for (const e of await s.readAll({ type: "Item", fields: { location: c.room } })) await s.takeIfExists({ id: e.id }, 0);
 		assert.match(await does(p, "pflanze birkensamen", /pflanzt|passt kein/), /pflanzt Birkensamen ein/);
 		const now = await decayNowOf(s);
 		const stock = (await islandPoints(s, w, now)).get(here.island!)!;

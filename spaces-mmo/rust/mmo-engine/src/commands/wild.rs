@@ -352,7 +352,8 @@ async fn scheuche(c: &mut Ctx, arg: &str) -> Result<()> {
 	let reach = j::n(&wd, "scareReach");
 	if gap(&c.actor, &a) > reach { return not_understood(format!("Geh näher heran: {} ist zu weit weg (höchstens {} Schritte).", the(&k), phi_json::number_text(reach))); }
 	if c.space.take_if_exists(&tmpl("Animal", obj! { "animalId" => j::at(&a, "animalId").clone() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{} ist schon fort.", cap(&the(&k)))); }
-	msg(c, "*", "emote", &format!("{} scheucht {} in den Nebel zurück.", txt(j::at(&c.actor, "name")), txt(j::at(&k, "acc"))), MsgOpts::default()).await
+	msg(c, "*", "emote", &format!("{} scheucht {} in den Nebel zurück.", txt(j::at(&c.actor, "name")), txt(j::at(&k, "acc"))), MsgOpts::default()).await?;
+	super::nature::note_nature(c, &[j::s(&k, "key")]).await
 }
 
 /// `payFence`: takes what a fence costs from the actor's pack; refuses (naming it) when something is missing.

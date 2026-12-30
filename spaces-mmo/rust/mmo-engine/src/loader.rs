@@ -105,6 +105,30 @@ async fn elsewhere(space: &Space, others: &[Space], item_id: &str) -> Result<boo
 	Ok(false)
 }
 
+/// `graceOverdue`: once, when a store of an older world is loaded (BuildingDef.grace), a player's building or estate whose
+/// term is over gets a new one.
+async fn grace_overdue(space: &Space, w: &Json, txn_ms: f64) -> Result<()> {
+	let Some(g) = j::opt(j::at(w, "building"), "grace") else { return Ok(()) };
+	let Some(marker) = space.peek(&tmpl("WorldLoaded", obj! { "worldId" => j::s(w, "id") }), None).await? else { return Ok(()) };
+	if j::n(fields(&marker), "version") >= j::n(g, "version") { return Ok(()); }
+	let now = crate::clock::decay_now_of(space, None).await?;
+	let mut late = space.read_all(&obj! { "type" => "Building" }, None).await?;
+	late.extend(space.read_all(&obj! { "type" => "Estate" }, None).await?);
+	late.retain(|e| j::n(fields(e), "untilWorldMs") <= now && !j::s(fields(e), "accountId").starts_with("npc-"));
+	for part in late.chunks(ROOMS_PER_TXN) {
+		under_lock!(space, txn_ms, |txn| {
+			for l in part {
+				let Some(e) = space.take_if_exists(&by_id(j::s(l, "type"), l), 5_000.0, Some(txn)).await? else { continue };
+				let mut f = fields(&e).clone();
+				j::set(&mut f, "untilWorldMs", now + j::n(g, "ms"));
+				space.write(&obj! { "type" => j::at(&e, "type").clone(), "types" => Json::Array(j::a(&e, "types").iter().skip(1).cloned().collect()), "fields" => f }, Some(txn), FOREVER).await?;
+			}
+		});
+	}
+	if !late.is_empty() { eprintln!("[world] {} overdue buildings and estates get a new term", late.len()); }
+	Ok(())
+}
+
 /// `loadIntoSpace`; `elsewhere` the other regions' spaces (None: nothing exists outside this space).
 pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<LoadResult> {
 	let txn_ms = o.txn_ms.unwrap_or(30_000.0);
@@ -225,6 +249,7 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 			}
 		});
 	}
+	grace_overdue(space, w, txn_ms).await?;
 	let txn = space.create_transaction(txn_ms).await?;
 	let last: Result<LoadResult> = async {
 		let txn = txn.as_str();

@@ -85,7 +85,7 @@ struct State {
 	deck: HashSet<String>,
 	flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
 	clock: Option<Json>,
-	offers: OMap<Json>, orders: OMap<Json>, listings: OMap<Json>, wanted: OMap<Json>, notices: OMap<Json>, notices_by_char: HashMap<String, OMap<()>>, seed_rests: OMap<Json>, work_rests: OMap<Json>, epochs: OMap<Json>, site_orders: OMap<Json>, mill_loads: OMap<Json>, herds: HashMap<String, Json>,
+	offers: OMap<Json>, orders: OMap<Json>, listings: OMap<Json>, wanted: OMap<Json>, village: OMap<(String, Json)>, notices: OMap<Json>, notices_by_char: HashMap<String, OMap<()>>, seed_rests: OMap<Json>, work_rests: OMap<Json>, epochs: OMap<Json>, site_orders: OMap<Json>, mill_loads: OMap<Json>, herds: HashMap<String, Json>,
 	applied: HashMap<String, f64>, char_region: HashMap<String, String>,
 }
 
@@ -623,7 +623,7 @@ impl Gateway {
 				if rev < 0.0 {
 					rev = j::n(&space.remote().read_page(&obj! { "type" => "-" }, None, None, None, None, None).await?, "rev");
 					let mut msgs: Vec<Json> = Vec::new();
-					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
+					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
 					self.read_paged(&region, &space, &tmpl("Msg", obj! { "to" => "*" }), &mut msgs).await?;
 					self.advance(&region, rev);
 					if !signalled { signalled = true; left.set(left.get() - 1); if left.get() == 0 { self.ready.send_replace(true); } }
@@ -680,12 +680,12 @@ impl Gateway {
 				clock |= ty == "WorldClock";
 				let renewed = ty == "Session" && self.st.borrow().sessions.contains_key(&id);
 				if !renewed { touch(&id, Some(j::at(op, "fields")), j::a(op, "types"), &mut chars, &mut objs, &mut fogs); }
-				trade |= ["Offer", "Order", "Listing", "Wanted"].contains(&ty);
+				trade |= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock"].contains(&ty);
 				if ty == "SeedRest" || ty == "WorkRest" { seeking.insert(txt(j::at(j::at(op, "fields"), "charId"))); }
 				self.put(&id, ty, j::a(op, "types"), j::at(op, "fields"), &mut msgs);
 			} else {
 				touch(&id, None, &[], &mut chars, &mut objs, &mut fogs);
-				{ let st = self.st.borrow(); trade |= st.offers.has(&id) || st.orders.has(&id) || st.listings.has(&id) || st.wanted.has(&id); if let Some(s) = st.seed_rests.get(&id).or_else(|| st.work_rests.get(&id)) { seeking.insert(j::s(s, "charId").to_owned()); } }
+				{ let st = self.st.borrow(); trade |= st.offers.has(&id) || st.orders.has(&id) || st.listings.has(&id) || st.wanted.has(&id) || st.village.has(&id); if let Some(s) = st.seed_rests.get(&id).or_else(|| st.work_rests.get(&id)) { seeking.insert(j::s(s, "charId").to_owned()); } }
 				self.del(&id);
 			}
 		}
@@ -722,7 +722,7 @@ impl Gateway {
 			let mut st = self.st.borrow_mut();
 			st.clock = None;
 			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.deck.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
-			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear();
+			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.village.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear();
 			// also what the stream's site orders and winds showed: an order or a wind that went while the stream was
 			// away would stay for good
 			st.site_orders.clear(); st.winds.clear();
@@ -732,7 +732,7 @@ impl Gateway {
 		let ids: Vec<String> = {
 			let st = self.st.borrow();
 			let mut v: Vec<String> = st.char_of.keys().chain(st.obj_of.keys()).chain(st.sessions.keys()).cloned().collect();
-			v.extend(st.flame_of.keys().chain(st.offers.keys()).chain(st.orders.keys()).chain(st.listings.keys()).chain(st.wanted.keys()).chain(st.notices.keys()).chain(st.seed_rests.keys()).chain(st.work_rests.keys()).chain(st.epochs.keys()).chain(st.site_orders.keys()).chain(st.mill_loads.keys()).map(str::to_owned));
+			v.extend(st.flame_of.keys().chain(st.offers.keys()).chain(st.orders.keys()).chain(st.listings.keys()).chain(st.wanted.keys()).chain(st.village.keys()).chain(st.notices.keys()).chain(st.seed_rests.keys()).chain(st.work_rests.keys()).chain(st.epochs.keys()).chain(st.site_orders.keys()).chain(st.mill_loads.keys()).map(str::to_owned));
 			v.into_iter().filter(|id| id.starts_with(&pre)).collect()
 		};
 		for id in ids { self.del(&id); }
@@ -861,7 +861,8 @@ impl Gateway {
 				put_some(&mut o, "ownerId", f.get("owner"));
 				o.insert("plants", bed_plants_view(&w, f));
 				put_some(&mut o, "wateredWorldMs", f.get("wateredWorldMs"));
-				o.insert("thirstMs", j::at(j::at(&w, "garden"), "thirstWorldMs").as_f64().map_or(Json::Number(0.0), Json::Number));
+				o.insert("thirstMs", Json::Number(j::opt(&w, "garden").map_or(0.0, |g| mmo_engine::commands::garden::thirst_of(g, f))));
+				if j::truthy(j::at(f, "dung")) { o.insert("dunged", Json::Bool(true)); }
 				put_some(&mut o, "weedy", f.get("weedy"));
 				let sponsors = j::a(f, "sponsors");
 				o.insert("sponsors", Json::Array(sponsors.iter().map(|x| self.shown_name(j::s(x, "charId"), j::at(x, "name"))).collect()));
@@ -889,6 +890,10 @@ impl Gateway {
 				put_some(&mut o, "ownerId", f.get("owner"));
 				o.insert("fieldStage", stage);
 				o.insert("progress", Json::Number(progress));
+				if let Some((group, until, tires, suits)) = mmo_engine::commands::field::resting_soil(j::at(&w, "fields"), f) {
+					let names = |l: &[&Json], seed: bool| Json::Array(l.iter().map(|c| if seed { let k = j::s(c, "seed"); Json::from(j::by(j::a(&w, "prototypes"), "key", k).map_or_else(|| k.to_owned(), |p| txt(j::at(p, "name")))) } else { j::at(c, "name").clone() }).collect());
+					o.insert("resting", obj! { "group" => group, "until" => until, "seeds" => names(&tires, true), "suits" => names(&suits, false) });
+				}
 				if let Some(c) = color.filter(j::truthy) { o.insert("color", c); }
 				if let Some(m) = model.filter(j::truthy) { o.insert("cropModel", m); }
 				if j::truthy(j::at(f, "open")) { o.insert("open", Json::Bool(true)); }
@@ -949,6 +954,7 @@ impl Gateway {
 			"Order" => self.st.borrow_mut().orders.set(id, f.clone()),
 			"Listing" => self.st.borrow_mut().listings.set(id, f.clone()),
 			"Wanted" => self.st.borrow_mut().wanted.set(id, f.clone()),
+			"Care" | "Feast" | "VillageStock" => self.st.borrow_mut().village.set(id, (ty.to_owned(), f.clone())),
 			"Notice" => {
 				{
 					let mut st = self.st.borrow_mut();
@@ -1019,7 +1025,7 @@ impl Gateway {
 		let order = self.st.borrow_mut().site_orders.delete(id);
 		if let Some(o) = order { self.show_orders(j::s(&o, "buildId")); return; }
 		let mut st = self.st.borrow_mut();
-		if st.offers.delete(id).is_some() || st.orders.delete(id).is_some() || st.listings.delete(id).is_some() || st.wanted.delete(id).is_some() || st.seed_rests.delete(id).is_some() || st.work_rests.delete(id).is_some() { return; }
+		if st.offers.delete(id).is_some() || st.orders.delete(id).is_some() || st.listings.delete(id).is_some() || st.wanted.delete(id).is_some() || st.village.delete(id).is_some() || st.seed_rests.delete(id).is_some() || st.work_rests.delete(id).is_some() { return; }
 		if let Some(n) = st.notices.delete(id) {
 			let cid = j::s(&n, "charId");
 			if let Some(m) = st.notices_by_char.get_mut(cid) { m.delete(id); if m.is_empty() { st.notices_by_char.remove(cid); } }
@@ -1125,7 +1131,29 @@ impl Gateway {
 					"replies" => Json::Array(j::a(x, "replies").iter().map(|r| obj! { "name" => j::at(r, "name").clone(), "ask" => j::at(r, "ask").clone() }).collect()), "traded" => traded, "until" => until }
 			}).collect())
 		} else { Json::Null };
-		obj! { "offersIn" => Json::Array(offers_in), "offersOut" => Json::Array(offers_out), "orders" => orders_v, "myOrder" => my_order, "seedRestUntilWorldMs" => seed, "workRestUntilWorldMs" => work, "listings" => listings_v, "wanted" => wanted_v }
+		// the care contracts, the large order and the stock as the player sees them here (care.rs, village.rs)
+		let at = room.as_deref().filter(|_| in_market);
+		let of = |ty: &str| st.village.values().filter(|x| x.0 == ty).map(|x| &x.1).collect::<Vec<&Json>>();
+		let mut cares = of("Care");
+		cares.sort_by(|a, b| j::n(a, "at").total_cmp(&j::n(b, "at")).then_with(|| js::locale_compare(j::s(a, "careId"), j::s(b, "careId"))));
+		let mut nr = 0.0;
+		let care_v: Vec<Json> = cares.iter().filter_map(|k| {
+			let open = !j::b(k, "worker") && !j::b(k, "helper") && at == Some(j::s(k, "room"));
+			if open { nr += 1.0; }
+			let (mine, taken) = (j::s(k, "owner") == me, j::so(k, "worker") == Some(me));
+			(open || mine || taken).then(|| obj! { "nr" => if open { Json::Number(nr) } else { Json::Null }, "ownerName" => j::at(k, "ownerName").clone(), "what" => j::at(k, "what").clone(), "left" => j::at(k, "left").clone(), "pay" => j::at(k, "pay").clone(), "mine" => mine, "taken" => taken, "workerName" => j::at(k, "workerName").clone() })
+		}).collect();
+		let feast_v = of("Feast").into_iter().find(|f| at == Some(j::s(f, "room"))).map_or(Json::Null, |f| obj! { "text" => j::at(f, "text").clone(), "name" => j::at(f, "name").clone(), "count" => j::at(f, "count").clone(), "have" => j::at(f, "have").clone(), "pay" => j::at(f, "pay").clone() });
+		let stock_v = match (at, j::opt(w, "village")) {
+			(Some(r), Some(d)) => {
+				let island = mmo_engine::commands::epoch::island_of(w, r).unwrap_or_default();
+				let v = of("VillageStock").into_iter().find(|v| j::s(v, "island") == island);
+				let level = v.map_or(0.0, |v| j::n(v, "level"));
+				obj! { "points" => v.map_or(0.0, |v| j::n(v, "points")), "goal" => mmo_engine::commands::village::stock_goal(d, level), "level" => level }
+			}
+			_ => Json::Null,
+		};
+		obj! { "care" => Json::Array(care_v), "feast" => feast_v, "stock" => stock_v, "offersIn" => Json::Array(offers_in), "offersOut" => Json::Array(offers_out), "orders" => orders_v, "myOrder" => my_order, "seedRestUntilWorldMs" => seed, "workRestUntilWorldMs" => work, "listings" => listings_v, "wanted" => wanted_v }
 	}
 	fn lapse_in(&self, st: &State, at: Option<f64>) -> Json {
 		let (Some(clock), Some(at)) = (&st.clock, at) else { return Json::Null };

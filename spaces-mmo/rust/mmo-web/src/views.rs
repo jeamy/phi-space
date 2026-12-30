@@ -155,7 +155,13 @@ pub fn uses_of(w: &Json) -> Json {
 	for k in j::a(j::at(w, "animals"), "kinds").iter().chain(j::a(j::at(w, "wild"), "keepers")) { feed.insert(j::s(k, "key"), Json::Array(j::a(k, "feed").iter().map(|f| Json::from(name(f.as_str().unwrap_or("")))).collect())); }
 	o.insert("feed", Json::Object(feed));
 	let animals = j::at(w, "animals");
-	if j::truthy(animals) { o.insert("feeding", obj! { "feedWorldMs" => j::at(animals, "feedWorldMs").clone(), "fedMaxWorldMs" => j::at(animals, "fedMaxWorldMs").clone(), "houses" => j::at(animals, "houses").clone() }); }
+	if j::truthy(animals) { o.insert("feeding", obj! { "feedWorldMs" => j::at(animals, "feedWorldMs").clone(), "fedMaxWorldMs" => j::at(animals, "fedMaxWorldMs").clone(), "houses" => j::at(animals, "houses").clone(), "long" => Json::Object({ let mut l = Object::new(); for (k, n) in j::entries(j::at(animals, "long")) { l.insert(name(k), n.clone()); } l }) }); }
+	if let Some(d) = j::opt(w, "village") {
+		let mut l: Vec<&str> = j::entries(j::at(j::at(w, "food"), "foods")).map(|(p, _)| p).collect();
+		for p in j::strs(j::a(d, "takes")) { if !l.contains(&p) { l.push(p); } }
+		o.insert("larder", Json::Array(l.into_iter().filter(|p| mmo_engine::tradeship::base_price(w, p) > 0.0).map(|p| Json::from(name(p))).collect()));
+	}
+	if let Some(d) = j::opt(w, "compost") { o.insert("compost", Json::Array(j::entries(j::at(d, "takes")).map(|(p, _)| Json::from(name(p))).collect())); }
 	o.insert("offerings", Json::Array(j::a(j::at(w, "chapel"), "offerings").iter().map(|f| Json::from(name(f.as_str().unwrap_or("")))).collect()));
 	let sorts = j::a(j::at(w, "garden"), "sorts");
 	let crops = j::a(j::at(w, "fields"), "crops");

@@ -36,10 +36,29 @@ impl Want {
 	fn json(&self) -> Json { obj! { "name" => self.name.as_str(), "count" => self.count } }
 }
 
+/// Pieces of one kind in one lot at most (`LOT_MAX`).
+const LOT_MAX: f64 = 100.0;
+/// A listing holds at most so many things and asks so many coins; a greater lot hangs as several.
+const PART_THINGS: f64 = 50.0;
+const PART_COINS: f64 = 140.0;
+/// `lotParts`: a lot of `count` things for `price` coins as listings that can each be bought.
+fn lot_parts(count: f64, price: f64) -> Vec<(f64, f64)> {
+	let parts = count.min(price).min((count / PART_THINGS).ceil().max((price / PART_COINS).ceil()));
+	let share = |n: f64, i: f64| ((n * (i + 1.0)) / parts).floor() - ((n * i) / parts).floor();
+	(0..parts as usize).map(|i| (share(count, i as f64), share(price, i as f64))).collect()
+}
+/// `refuseGreat`: a lot greater than LOT_MAX is refused, not cut.
+fn refuse_great(spec: &str) -> Result<()> {
+	let n = js::caps(&js::re(r"^\s*(\d+)\s*x?\s", "i"), spec).and_then(|m| m[1].clone()).map_or(1.0, |d| js::to_number(&d));
+	if n > LOT_MAX { return refuse(format!("Auf einmal gehen höchstens {} Stück ans Brett.", nt(LOT_MAX))); }
+	Ok(())
+}
+/// `listMsOf`: how long what the actor posts stays on the board.
+fn list_ms_of(c: &Ctx, market: &Json) -> f64 { Some(c.char_id()).filter(|id| id.starts_with("npc-")).and_then(|_| j::no(market, "npcListMs")).unwrap_or_else(|| j::n(market, "listMs")) }
 /// `parseSpec`: "2 muschel, treibholz".
 pub fn parse_spec(s: &str) -> Vec<Want> {
 	js::re(r",|\sund\s|\sand\s", "i").split(s).into_iter().map(|p| js::trim(p.unwrap_or("")).to_owned()).filter(|p| !p.is_empty()).map(|p| match js::caps(&js::re(r"^(\d+)\s*x?\s+(.+)$", "i"), &p) {
-		Some(m) => Want { name: js::trim(m[2].as_deref().unwrap_or("")).to_lowercase(), count: 50f64.min(1f64.max(js::to_number(m[1].as_deref().unwrap_or("")))) },
+		Some(m) => Want { name: js::trim(m[2].as_deref().unwrap_or("")).to_lowercase(), count: LOT_MAX.min(1f64.max(js::to_number(m[1].as_deref().unwrap_or("")))) },
 		None => Want { name: p.to_lowercase(), count: 1.0 },
 	}).collect()
 }
@@ -211,7 +230,7 @@ async fn board(space: &Space, ty: &str, id_key: &str, room: &str) -> Result<Vec<
 /// How many wanted notices one may have open on a board.
 const WANTED_MAX: usize = 5;
 /// `protoNamed`: a thing of the world by its name, key or alias, also in another form.
-fn proto_named<'a>(w: &'a Json, name: &str) -> Option<&'a Json> {
+pub fn proto_named<'a>(w: &'a Json, name: &str) -> Option<&'a Json> {
 	let n = js::re(r"^(?:eine?n?|eine[rs]?|a|an)\s+", "").replace(&js::trim(name).to_lowercase(), "");
 	let all = |p: &'a Json| std::iter::once(j::s(p, "name")).chain(j::strs(j::a(p, "aliases")));
 	let protos = j::a(w, "prototypes");
@@ -293,8 +312,9 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 		let Some(m) = js::caps(&js::re(PRICE, "i"), &rest.join(" ")) else { return not_understood("So geht es: markt suche <ding> für <n>, z. B. markt suche ziege für 5 oder markt suche 3 ziegen für 12") };
 		let price = number_of(m[2].as_deref());
 		if !(1.0..=1000.0).contains(&price) { return refuse("Ein Preis liegt zwischen 1 und 1000 Münzen."); }
+		refuse_great(m[1].as_deref().unwrap_or(""))?;
 		let Some(spec) = parse_spec(m[1].as_deref().unwrap_or("")).into_iter().next() else { return Err(Error::Other("Cannot read properties of undefined (reading 'count')".into())) };
-		let count = 50f64.min(1f64.max(spec.count));
+		let count = LOT_MAX.min(1f64.max(spec.count));
 		let Some(p) = proto_named(&w, &spec.name) else { return refuse(format!("Ein Ding namens „{}“ gibt es nicht.", js::slice16(&spec.name, 0, Some(30)))) };
 		if j::at(p, "key") == &coin { return refuse("Münzen gegen Münzen zu tauschen ergibt nichts; suche etwas anderes."); }
 		if sought.iter().filter(|x| j::s(f(x), "buyer") == me).count() >= WANTED_MAX { return refuse(format!("Du hast schon {WANTED_MAX} Gesuche an diesem Brett; nimm erst eines zurück („markt suche zurück <nr>“).")); }
@@ -312,7 +332,7 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 		wf.insert("price", Json::from(price));
 		wf.insert("room", Json::from(room.as_str()));
 		wf.insert("at", Json::from(time_now()));
-		wf.insert("expiresWorldMs", Json::from(decay_now_of(&c.space, c.txn()).await? + j::n(mk, "listMs")));
+		wf.insert("expiresWorldMs", Json::from(decay_now_of(&c.space, c.txn()).await? + list_ms_of(c, mk)));
 		c.space.write(&tmpl("Wanted", Json::Object(wf)), c.txn(), FOREVER).await?;
 		let pname = txt(j::at(p, "name"));
 		msg(c, "*", "info", &format!("$you() $conj(suchst|sucht) am Marktbrett {} und $conj(zahlst|zahlt) {}.", if count > 1.0 { format!("{}× {pname}", nt(count)) } else { pname.clone() }, coins(price)), templ()).await?;
@@ -388,31 +408,41 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 		let price = number_of(m[2].as_deref());
 		if !(1.0..=1000.0).contains(&price) { return refuse("Ein Preis liegt zwischen 1 und 1000 Münzen."); }
 		let what = m[1].clone().unwrap_or_default();
+		refuse_great(&what)?;
 		let from_chest = js::caps(&js::re(r"^(.+?)\s+(?:aus|from)\s+(.+)$", "i"), &what);
 		let chest = match &from_chest { Some(fc) => Some(chest_for_sale(c, fc[2].as_deref().unwrap_or("")).await?), None => None };
 		let source = match &chest { Some((_, items)) => items.clone(), None => inventory(c).await? };
 		let spec: Vec<Want> = parse_spec(from_chest.as_ref().map_or(what.as_str(), |fc| fc[1].as_deref().unwrap_or(""))).into_iter().take(1).collect();
 		let items = match pick(&source, &spec, &w) { Picked::Items(i) => i, Picked::Missing(t, u) => return Err(missing_error(u, if chest.is_some() { format!("In der Truhe ist nicht: {t}.") } else { format!("Du hast nicht: {t}.") })) };
 		let Some(item) = items.first().map(|i| f(i).clone()) else { return Err(Error::Other("Cannot read properties of undefined (reading 'f')".into())) };
-		let listing_id = format!("l-{}", hex(&random_bytes(5)));
 		if j::s(&item, "proto") == "muenze" { return refuse("Münzen gegen Münzen zu tauschen ergibt nichts; stelle etwas anderes ans Marktbrett."); }
 		refuse_loaded(c, &item).await?;
 		let from = chest.as_ref().map_or_else(|| me.clone(), |(b, _)| txt(j::at(b, "buildId")));
-		for i in &items { move_item(c, f(i), &from, "market", &[("listing", Json::from(listing_id.as_str())), ("seller", Json::from(me.as_str()))]).await?; }
-		let mut lot = Object::new();
-		lot.insert("listingId", Json::from(listing_id.as_str()));
-		lot.insert("seller", Json::from(me.as_str()));
-		lot.insert("sellerName", j::at(&c.actor, "name").clone());
-		lot.insert("itemId", j::at(&item, "itemId").clone());
-		lot.insert("itemName", j::at(&item, "name").clone());
-		if items.len() > 1 { lot.insert("count", Json::from(items.len() as f64)); }
-		lot.insert("price", Json::from(price));
-		lot.insert("room", Json::from(room.as_str()));
-		lot.insert("at", Json::from(time_now()));
-		lot.insert("expiresWorldMs", Json::from(decay_now_of(&c.space, c.txn()).await? + j::n(mk, "listMs")));
-		let lot = Json::Object(lot);
-		c.space.write(&tmpl("Listing", lot.clone()), c.txn(), FOREVER).await?;
-		return msg(c, "*", "info", &format!("$you() $conj(hängst|hängt) {} für {} ans Marktbrett{}.", lot_of(&lot), coins(price), if chest.is_some() { " (aus der Truhe)" } else { "" }), templ()).await;
+		let parts = lot_parts(items.len() as f64, price);
+		let expires = decay_now_of(&c.space, c.txn()).await? + list_ms_of(c, mk);
+		let mut next = 0;
+		for (count, part_price) in &parts {
+			let listing_id = format!("l-{}", hex(&random_bytes(5)));
+			let things = &items[next..next + *count as usize];
+			next += *count as usize;
+			for i in things { move_item(c, f(i), &from, "market", &[("listing", Json::from(listing_id.as_str())), ("seller", Json::from(me.as_str()))]).await?; }
+			let mut lot = Object::new();
+			lot.insert("listingId", Json::from(listing_id.as_str()));
+			lot.insert("seller", Json::from(me.as_str()));
+			lot.insert("sellerName", j::at(&c.actor, "name").clone());
+			lot.insert("itemId", j::at(f(&things[0]), "itemId").clone());
+			lot.insert("itemName", j::at(&item, "name").clone());
+			if *count > 1.0 { lot.insert("count", Json::from(*count)); }
+			lot.insert("price", Json::from(*part_price));
+			lot.insert("room", Json::from(room.as_str()));
+			lot.insert("at", Json::from(time_now()));
+			lot.insert("expiresWorldMs", Json::from(expires));
+			c.space.write(&tmpl("Listing", Json::Object(lot)), c.txn(), FOREVER).await?;
+		}
+		let whole = obj! { "itemName" => j::at(&item, "name").clone(), "count" => items.len() as f64 };
+		msg(c, "*", "info", &format!("$you() $conj(hängst|hängt) {} für {} ans Marktbrett{}.", lot_of(&whole), coins(price), if chest.is_some() { " (aus der Truhe)" } else { "" }), templ()).await?;
+		if parts.len() > 1 { msg(c, &me, "info", &format!("So viel auf einmal hängt in {} Teilen am Brett, jeder ist für sich zu kaufen.", parts.len()), info()).await?; }
+		return Ok(());
 	}
 	if js::re(r"^(kaufe|buy)$", "i").test(&verb) {
 		let said = rest.join(" ");

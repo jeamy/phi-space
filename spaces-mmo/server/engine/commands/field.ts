@@ -15,7 +15,7 @@ import { footprint, writeFootprint } from "../occupancy.ts";
 import { needRank } from "./settlement.ts";
 import { needEpoch } from "./epoch.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
-import { fieldsOf, type FieldFields, type WorkRestFields } from "../../model.ts";
+import { fieldsOf, type BedFields, type FieldFields, type WorkRestFields } from "../../model.ts";
 import { peek } from "../../space.ts";
 import { decayNowOf, frozenUntil, patienceOf, worldNowOf } from "../clock.ts";
 import { satedFactor } from "./food.ts";
@@ -23,10 +23,10 @@ import { workRestMs } from "../../settings.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, msg, msgOptions, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { fogOf } from "../fire.ts";
-import type { CropDef, FieldDef, WorldDef } from "../world.ts";
+import type { CompostDef, CropDef, FieldDef, WorldDef } from "../world.ts";
 import { blessed } from "./chapel.ts";
-import { ARTICLE, besides, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
-import { growFactor } from "./garden.ts";
+import { ARTICLE, besides, cells, distTo, freeCells, giveBack, human, lightFor, noteBuilder, plural, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
+import { bedHere, bedName, growFactor, mayTend, writeBed } from "./garden.ts";
 import { spendRested } from "./sleep.ts";
 import { randomBytes, timeNow } from "../source.ts";
 import { SITE_REACH } from "../../../shared/rules.ts";
@@ -52,7 +52,14 @@ const hours = (ms: number) => { const h = Math.round(ms / 3600_000); return h >=
  *  harvest heals it) and the yield's factor. */
 export function soilFor(d: FieldDef, f: Pick<FieldFields, "lastGroup" | "tired" | "lastHarvestWorldMs">, crop: CropDef, now: number): { tired: number; factor: number } {
 	const tired = f.lastGroup === crop.group && now - f.lastHarvestWorldMs < d.fallowWorldMs ? f.tired + 1 : 0;
-	return { tired, factor: d.tired[Math.min(tired, d.tired.length - 1)] ?? 1 };
+	return { tired, factor: (d.tired[Math.min(tired, d.tired.length - 1)] ?? 1) * (f.lastGroup === crop.group ? 1 : richness(d, f.lastGroup)) };
+}
+/** How much more the next crop of another group gives after `group` (peas and beans feed the soil: CropDef.enriches); 1 for all others. */
+export const richness = (d: FieldDef, group: string | null) => Math.max(1, ...d.crops.filter((x) => x.group === group).map((x) => x.enriches ?? 1));
+/** While the soil still remembers its last crop: until when, which seeds would tire it, and which crops suit it now. */
+export function restingSoil(d: FieldDef, f: Pick<FieldFields, "stage" | "lastGroup" | "lastHarvestWorldMs">): { group: string; until: number; tires: CropDef[]; suits: CropDef[] } | null {
+	if (f.stage !== "brach" || !f.lastGroup) return null;
+	return { group: f.lastGroup, until: f.lastHarvestWorldMs + d.fallowWorldMs, tires: d.crops.filter((x) => x.group === f.lastGroup), suits: d.crops.filter((x) => x.group !== f.lastGroup) };
 }
 /** What the whole harvest gives: per yield the cells times its count per cell times the soil's factor. */
 export const harvestOf = (crop: CropDef, cellCount: number, factor: number) => crop.yields.map((y) => ({ proto: y.proto, count: Math.floor(cellCount * y.perCell * factor) }));
@@ -97,13 +104,15 @@ const fresh = (f: FieldFields): FieldFields => ({ ...f, work: 0, workNeed: 0, hu
 const describe = (d: FieldDef, f: FieldFields, now: number) => {
 	const crop = cropOf(d, f.crop);
 	const soil = f.lastGroup && f.tired > 0 ? `; der Boden ist müde (${f.tired + 1}× ${f.lastGroup} hintereinander)` : f.lastGroup ? `; zuletzt ${f.lastGroup}` : "";
+	const rest = restingSoil(d, f), advice = rest && rest.until > now ? `; gut wären jetzt ${rest.suits.map((x) => x.name).join(", ")}` : "";
+	const rich = f.stage === "brach" && richness(d, f.lastGroup) > 1 ? `; ${f.lastGroup} haben den Boden gedüngt, eine andere Frucht gibt jetzt mehr` : "";
 	const what = f.stage === "brach" ? "liegt brach"
 		: f.stage === "saat" ? `wird mit ${crop?.name ?? f.crop} bestellt: ${f.seeds}/${f.seedNeed} Saatgut, ${f.work}/${f.workNeed} Arbeit`
 		: f.stage === "waechst" ? `${crop?.name ?? f.crop} wächst, reif in etwa ${hours(f.dueWorldMs - now)}`
 		: `${crop?.name ?? f.crop} ist ${STAGE[f.stage]}: Ernte ${f.work}/${f.workNeed}${f.stage === "spaet" ? ", jeder Anteil verliert schon" : `, noch etwa ${hours(f.dueWorldMs - now)}`}`;
 	const grazed = f.grazed && f.stage !== "brach" ? `; Rehe haben daran gefressen (${f.grazed}×)` : "";
 	const dunged = f.dunged && f.stage !== "brach" ? "; gedüngt" : "";
-	return `${fieldName(f)} (${f.w}×${f.h}${f.open ? ", offen für alle" : ""}${f.fenced ? ", eingezäunt" : ""}): ${what}${soil}${grazed}${dunged}.`;
+	return `${fieldName(f)} (${f.w}×${f.h}${f.open ? ", offen für alle" : ""}${f.fenced ? ", eingezäunt" : ""}): ${what}${soil}${rich}${advice}${grazed}${dunged}.`;
 };
 
 /** The rectangles that cover the cell (x, y), the one with its corner there first, then those shifted by the fewest cells, so a cell
@@ -271,26 +280,43 @@ export async function sowOnField(c: CommandCtx, said: string): Promise<boolean> 
 }
 
 /** Fertiliser (docs/schlachten.en.md): `dung.count` of `dung.proto` on a growing field raise its harvest by `dung.factor`, once
- *  a crop; the next fallow forgets it. No work point, no rest. */
+ *  a crop; the next fallow forgets it. No work point, no rest. Compost (`compost.makes`, compost.ts) does more on a field, and
+ *  it is the one that goes on a bed too: there it lasts for some harvested plants. */
 const duenge: Command = {
 	key: "dünge", aliases: ["duenge", "düngen", "duengen", "fertilise", "fertilize"],
-	help: "dünge – den Acker neben dir düngen, während die Frucht wächst (Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer",
-	async func(c) {
-		const d = fieldDef(c), dung = d.dung;
+	help: "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger: es wächst schneller, braucht seltener Wasser und gibt mehr",
+	async func(c, arg) {
+		const d = fieldDef(c), dung = d.dung, rich = c.world.compost;
 		if (!dung) throw new CommandError("In dieser Welt düngt man nicht.");
+		const inv = await inventory(c), good = rich ? inv.filter((i) => i.f.proto === rich.makes) : [];
+		const near = (await c.space.readAll({ type: "Field", fields: { room: c.actor.room } })).map((e) => fieldsOf<FieldFields>(e)).filter((f) => distTo(c.actor, f) <= SITE_REACH);
+		const bedNear = (await c.space.readAll({ type: "Bed", fields: { room: c.actor.room } })).some((e) => { const b = fieldsOf<BedFields>(e); return distTo(c.actor, b) <= SITE_REACH && mayTend(c, b); });
+		// a bed when it is named, or when no field near wants it
+		if (rich && (/^(?:das\s+|mein\s+)?(?:beet|bed)$/i.test(arg.trim()) || (!arg.trim() && bedNear && good.length > 0 && !near.some((f) => mayWork(c, f) && f.stage === "waechst" && !f.dunged)))) return dungBed(c, rich, good);
 		const f = await fieldHere(c);
 		if (!mayWork(c, f)) throw new CommandError(`Das ist der ${fieldName(f)}; düngen darf ihn, wer ihn angelegt hat (oder jeder, wenn er offen ist).`);
 		const crop = cropOf(d, f.crop);
 		if (f.stage !== "waechst") throw new CommandError(f.stage === "brach" ? "Auf dem Acker wächst nichts; gedüngt wird, während eine Frucht wächst." : f.stage === "saat" ? "Der Acker wird erst bestellt; gedüngt wird, wenn die Frucht wächst." : `${crop?.name ?? "Die Frucht"} ist schon reif; jetzt wird geerntet.`);
 		if (f.dunged) throw new CommandError(`Der ${fieldName(f)} ist für diese Frucht schon gedüngt.`);
-		const name = c.world.prototypes.find((p) => p.key === dung.proto)?.name ?? dung.proto;
-		const have = (await inventory(c)).filter((i) => i.f.proto === dung.proto).slice(0, dung.count);
+		const use = rich && good.length >= dung.count ? { proto: rich.makes, factor: rich.fieldFactor } : dung;
+		const name = c.world.prototypes.find((p) => p.key === use.proto)?.name ?? use.proto;
+		const have = inv.filter((i) => i.f.proto === use.proto).slice(0, dung.count);
 		if (have.length < dung.count) throw new CommandError(`Zum Düngen brauchst du ${dung.count} ${name}; du trägst ${have.length}.`);
 		for (const it of have) if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: it.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError(`${it.f.name} ist gerade nicht greifbar; bitte noch einmal.`);
-		await writeField(c, { ...f, dunged: true, yields: f.yields.map((y) => ({ ...y, count: Math.ceil(y.count * dung.factor) })) });
+		await writeField(c, { ...f, dunged: true, yields: f.yields.map((y) => ({ ...y, count: Math.ceil(y.count * use.factor) })) });
 		await msg(c, "*", "emote", `${c.actor.name} streut ${dung.count} ${name} über den Acker; ${crop?.name ?? "die Frucht"} wird es danken.`);
 	},
 };
+/** A piece of compost on the bed near: it lasts for `bedPlants` harvested plants. */
+async function dungBed(c: CommandCtx, rich: CompostDef, good: Awaited<ReturnType<typeof inventory>>): Promise<void> {
+	const b = await bedHere(c, { may: (x) => mayTend(c, x) });
+	const it = good[0], name = c.world.prototypes.find((p) => p.key === rich.makes)?.name ?? rich.makes;
+	if (!it) throw new CommandError(`Für ein Beet brauchst du ${name}; er reift auf einem Komposthaufen („bau komposthaufen“).`);
+	if (b.dung) throw new CommandError("Dieses Beet ist noch gut gedüngt.");
+	if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: it.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError(`${name} ist gerade nicht greifbar; bitte noch einmal.`);
+	await writeBed(c, { ...b, dung: rich.bedPlants });
+	await msg(c, "*", "emote", `${c.actor.name} streut ${name} auf das ${bedName(b)}: Es wächst schneller, braucht seltener Wasser und gibt mehr.`);
+}
 
 export const FIELD_COMMANDS: Command[] = [flur, bestelle, duenge];
 
@@ -345,3 +371,8 @@ export async function fieldTick(space: SpaceLike, w: WorldDef, leaseMs: number):
 
 /** A field as the page draws it: its crop's colour and the stage. */
 export const fieldView = (w: WorldDef, f: FieldFields) => ({ crop: cropOf(w.fields!, f.crop)?.name, color: cropOf(w.fields!, f.crop)?.color, model: cropOf(w.fields!, f.crop)?.model, stage: f.stage, progress: f.workNeed ? f.work / f.workNeed : 0 });
+/** What the page needs to grey out the seeds that would tire a fallow field (client/cellActions.ts), by their names. */
+export function restingView(w: WorldDef, f: FieldFields): { group: string; until: number; seeds: string[]; suits: string[] } | null {
+	const r = restingSoil(w.fields!, f);
+	return r && { group: r.group, until: r.until, seeds: r.tires.map((x) => w.prototypes.find((p) => p.key === x.seed)?.name ?? x.seed), suits: r.suits.map((x) => x.name) };
+}

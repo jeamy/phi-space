@@ -224,10 +224,11 @@ test("a dog and a cat as a player keeps them; scheuche reh; a fence round the ow
 		await give(s, a.me, "brot", 1);
 		assert.equal(await does(p, "füttere hund", "Womit"), "Womit füttern? Du trägst 4 Ei, 1 Brot: „füttere hund ei“ oder „füttere hund brot“.");
 		assert.match(await does(p, "füttere hund ei", "satt für"), /Ida füttert den Hund von Ida mit 1 Ei; satt für etwa 24 Stunden/);
-		assert.match(await does(p, "füttere hund alle ei", "satt für"), /Ida füttert den Hund von Ida mit 2 Ei; satt für etwa 3 Tage/);
+		await give(s, a.me, "ei", 11);
+		assert.match(await does(p, "füttere hund alle ei", "satt für"), /Ida füttert den Hund von Ida mit 13 Ei; satt für etwa 14 Tage/);
 		assert.equal(await pack(s, a.me, "ei"), 1, "only what fits");
 		assert.ok((await kept())!.fedUntilWorldMs > (await worldNowOf(s)) + 2 * DAY);
-		assert.match(await does(p, "wache", "Hier wachen"), /Hier wachen: der Hund von Ida am Bau \(Hütte\), satt noch 3 Tage/);
+		assert.match(await does(p, "wache", "Hier wachen"), /Hier wachen: der Hund von Ida am Bau \(Hütte\), satt noch 14 Tage/);
 		await give(s, a.me, "katze", 1);
 		assert.match(await does(p, "einstallen katze", "niemand wacht"), /Geh direkt neben einen Bau von dir, an dem noch niemand wacht/);
 		// a cat is no thing for the chest: in it, neither „truhe“ nor „entnimm“ would see it

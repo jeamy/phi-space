@@ -20,7 +20,7 @@ import { draftOf } from "../typeclasses.ts";
 import { walkable, type InteriorDef, type WorldDef } from "../world.ts";
 import { decayNowOf, worldNowOf } from "../clock.ts";
 import { describeRoom, dropOffers, placeIn, relocate } from "./default.ts";
-import { ARTICLE, atCell, distTo, planOf } from "./build.ts";
+import { ARTICLE, atCell, distTo, planOf, SWEEP_PART } from "./build.ts";
 import { wakeOutside } from "./sleep.ts";
 import { dropRoomLock, writeRoomLock } from "../room-lock.ts";
 import { areaCells, type Area } from "../../../shared/grid.ts";
@@ -113,9 +113,11 @@ export async function dropInterior(space: Space, txn: string, w: WorldDef, roomI
 	}
 	const floor = await space.readAll({ type: "Item", fields: { location: roomId } }, { txn });
 	if (floor.length && at) {
-		const est: EstateFields = { estateId: `est-${roomId}`, accountId: at.accountId, ownerName: at.ownerName, room: at.room, name: `${at.name} (drinnen)`, untilWorldMs: (await decayNowOf(space as SpaceLike, txn)) + (w.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
+		// more than one transaction moves stays where it lies: an estate of that very floor
+		const stays = floor.length > SWEEP_PART;
+		const est: EstateFields = { estateId: stays ? roomId : `est-${roomId}`, accountId: at.accountId, ownerName: at.ownerName, room: at.room, name: `${at.name} (drinnen)`, untilWorldMs: (await decayNowOf(space as SpaceLike, txn)) + (w.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
 		await space.write({ type: "Estate", fields: est as never }, txn, FOREVER);
-		for (const it of floor) {
+		if (!stays) for (const it of floor) {
 			const t = await space.takeIfExists({ id: it.id }, NO_WAIT, { txn });
 			if (t) await space.write({ type: t.type, types: t.types.slice(1), fields: { ...t.fields, location: est.estateId } as never }, txn, FOREVER);
 		}

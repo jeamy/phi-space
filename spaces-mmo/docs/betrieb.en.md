@@ -400,6 +400,24 @@ Install (once per host): `cp spaces-mmo/deploy/mmo-backup.{service,timer} ~/.con
 file: stop the container that holds it, unpack the copy over the file in the volume, delete its `-wal` and `-shm`, start it
 again.
 
+## What everyone owns, before and after
+
+A new version must take nothing from anybody. `npm run belongings -- <before> <after>` (`scripts/belongings.ts`) compares two
+copies of the stores account by account and names what is gone: things and coins wherever they lie for someone, animals,
+buildings, beds, fields, trees, reputation, open deals, rights and logins. It only reads. A side is a folder (one run of the
+hourly backup, packed as it is) or files separated by commas, always with all regions.
+
+1. Copy the stores as they are (a backup run, or the files of a stopped world) into two folders, `before` and `after`.
+2. On `after`, start only the new version's space and world processes, one pair a region, without the NPCs and the web:
+   nobody plays, so whatever is missing is the new version's doing. The log says `[world] ready`; let it run a minute, stop it.
+3. `npm run belongings -- before after`. Exit code 0: nothing lost. 1: something is, each line says what, whose, where it lay and
+   where it is now; or the stores hold a kind of entry the script does not know yet. 2: a file or the call is unusable.
+
+What went by its own date is listed with a dot and is no loss: food past its time, a listing, a bed or a house past its
+term. An old copy has many of those, since the clock goes on by the real time that passed. `--all` compares guests and the
+game's figures too, `--json` gives the result to a program. A new kind of entry that belongs to someone goes into `survey` of
+the script; until then the script names it and ends with 1.
+
 ## Not included
 
 - No backup of the help site's and the chat's Spaces here (their own projects).

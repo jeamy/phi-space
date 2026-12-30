@@ -23,11 +23,11 @@ export const TINTED = -1;
 
 export type PlantModel = "tree" | "conifer" | "bush" | "berrybush" | "flower" | "herb" | "grass" | "fern" | "palm" | TreeSortModel;
 /** The forms of the planted tree sorts (world trees.sorts[].model): each its own trunk and crown. */
-export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak";
-export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak"]);
+export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel";
+export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak", "buckthorn", "cornel"]);
 /** Where a ripe crop hangs on a grown tree of each form (MapView3D): how far out, from which height, and how much higher. */
 export const FRUIT_AT: Record<string, { out: number; low: number; step: number }> = {
-	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 },
+	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 }, buckthorn: { out: 0.36, low: 0.4, step: 0.2 }, cornel: { out: 0.38, low: 0.5, step: 0.2 },
 };
 /** How many shapes of each plant there are; a place picks one. */
 export const PLANT_VARIANTS = 3;
@@ -333,6 +333,18 @@ function treeSort(t: T, parts: Part[], model: TreeSortModel, variant: number, r:
 		crown(t, parts, balls, r, 0.11, [0x5a9a48, 0x4a8a3c, 0x62a250]);
 		return;
 	}
+	if (model === "buckthorn" || model === "cornel") {
+		// a shrub: several stems from the ground, spreading; the buckthorn narrow silver leaves, the cornel a round green crown
+		const silver = model === "buckthorn", green = silver ? [0x8fa58a, 0x9db396, 0x7f967c] : [0x4a8a42, 0x5a9a4c, 0x3f7c38], stems = 5 + (variant % 2), balls: Array<{ radius: number; c: number; p: V3 }> = [];
+		for (let i = 0; i < stems; i++) {
+			const a = (i / stems) * Math.PI * 2 + r() * 0.5, out = 0.18 + r() * 0.08, high = (silver ? 0.62 : 0.68) + r() * 0.2, to: V3 = [Math.cos(a) * out, high, Math.sin(a) * out];
+			limb(t, parts, [Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04], to, 0.03, 0.016, silver ? 0x6a5a48 : 0x7a6248, "bark");
+			balls.push({ radius: (silver ? 0.17 : 0.22) + r() * 0.05, c: green[(variant + i) % 3]!, p: to });
+		}
+		balls.push({ radius: silver ? 0.2 : 0.28, c: green[variant % 3]!, p: [0, silver ? 0.78 : 0.82, 0] });
+		crown(t, parts, balls, r, silver ? 0.07 : 0.1, green);
+		return;
+	}
 	// oak: thick and broad, big limbs, a heavy dark crown of many lumps
 	const fork = 0.55 + r() * 0.08;
 	limb(t, parts, [0, 0, 0], [0, fork, 0], 0.17, 0.13, 0x4e3e30, "bark");
@@ -473,7 +485,7 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 }
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
-export type CropModel = "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops";
+export type CropModel = "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives";
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
@@ -496,6 +508,27 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 			parts.push({ g: new t.BoxGeometry(0.36, 0.022, 0.022), c: WOOD, p: [0, 0.64, 0] }, { g: new t.CylinderGeometry(0.006, 0.006, 0.55, 4), c: 0x69734b, p: [0, 0.29, 0] });
 			for (let i = 0; i < 6; i++) { const a = i * 2.1 + r(), y = 0.1 + i * 0.08; leaf(t, parts, [Math.cos(a) * 0.03, y, Math.sin(a) * 0.03], a, 0.11, green, 0.4); }
 			for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(); parts.push({ g: new t.ConeGeometry(0.035, 0.08, 6), c: color, p: [Math.cos(a) * 0.07, 0.24 + i * 0.09, Math.sin(a) * 0.07], r: [Math.PI, 0, 0] }); }
+		} else if (model === "tomato") {
+			// a plant tied to its stake, red fruit between the leaves
+			parts.push({ g: new t.BoxGeometry(0.02, 0.6, 0.02), c: WOOD, p: [0, 0.3, 0] });
+			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.1 + i * 0.05, 0], i * 2.4 + r(), 0.18 - i * 0.008, i % 2 ? green : 0x5c9c42, 0.3);
+			for (let i = 0; i < 6; i++) { const a = i * 2.1 + r(); parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.042, 1)), c: color, p: [Math.cos(a) * 0.1, 0.14 + i * 0.065, Math.sin(a) * 0.1] }); }
+		} else if (model === "mint") {
+			// upright stems, their leaves in crossed pairs
+			for (let i = 0; i < 6; i++) {
+				const a = (i / 6) * 6.28 + r(), x = Math.cos(a) * 0.08, z = Math.sin(a) * 0.08, high = 0.22 + r() * 0.08;
+				stem(t, parts, x, z, high, a, 0.03, 0x4a7a3a, 0.01);
+				for (let k = 1; k < 5; k++) for (const side of [0, Math.PI]) leaf(t, parts, [x, (high * k) / 4, z], a + side + (k % 2) * 1.57, 0.09, k % 2 ? color : 0x6fb870, 0.3);
+			}
+		} else if (model === "chives") {
+			// a tuft of thin tubes, round heads of blossom on some
+			for (let i = 0; i < 22; i++) {
+				const a = i * 2.4, k = Math.sqrt(i / 22) * 0.09, tip = stem(t, parts, Math.cos(a) * k, Math.sin(a) * k, 0.24 + r() * 0.1, a, 0.05, i % 3 ? 0x4f9a48 : 0x3f8440, 0.007);
+				if (i % 4 === 0) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.032, 1)), c: color, p: tip });
+			}
+		} else if (model === "chamomile") {
+			// thin stems with little daisies
+			for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28 + r(), tip = stem(t, parts, Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.2 + r() * 0.12, a, 0.05, 0x6fa04a, 0.007); blossom(t, parts, tip, 0.034, color, r() * 6.28, 0xf0c020); }
 		} else if (model === "rose") {
 			for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + r(); leaf(t, parts, [0, 0.1 + r() * 0.15, 0], a, 0.15, 0x3f7d3a); }
 			for (let i = 0; i < 3; i++) {
@@ -523,12 +556,12 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 }
 
 /** What stands on a field: its form, by the crop (world.fields.crops[].model). */
-export type FieldModel = "grain" | "tuber" | "beet" | "flax";
+export type FieldModel = "grain" | "tuber" | "beet" | "flax" | "pea" | "bean";
 /** A field's crop w×d in rows along x: `grown` 0.4 for young plants, 1 ripe; `color` its colour then, `limp` when it stands too long. */
 export function fieldCropGeometry(t: T, model: FieldModel, w: number, d: number, grown: number, color: number, limp: boolean): Geo {
 	return cached(`field:${model}:${w}:${d}:${grown}:${color}:${limp}`, () => {
 		const r = rand(`field:${model}:${w}:${d}`), parts: Part[] = [], rows = Math.max(2, d * 2), each = model === "grain" || model === "flax" ? 6 : 3;
-		const c = grown < 1 ? 0x5f9a3a : color, high = (model === "grain" ? 0.5 : model === "flax" ? 0.46 : 0.26) * grown;
+		const pods = model === "pea" || model === "bean", c = grown < 1 || (pods && !limp) ? 0x5f9a3a : color, high = (model === "grain" ? 0.5 : model === "flax" ? 0.46 : model === "pea" ? 0.4 : model === "bean" ? 0.34 : 0.26) * grown;
 		for (let row = 0; row < rows; row++) for (let i = 0; i < w * each; i++) {
 			const x = -w / 2 + ((i + 0.5) / (w * each)) * w + (r() - 0.5) * 0.05, z = -d / 2 + ((row + 0.5) / rows) * d + (r() - 0.5) * 0.06;
 			if (model === "grain" || model === "flax") {
@@ -540,7 +573,13 @@ export function fieldCropGeometry(t: T, model: FieldModel, w: number, d: number,
 				}
 				if (grown === 1 && model === "grain" && modelLevel() === "near") for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.006, 0.07, 0.005), c: 0xe4c26e, p: [tip[0] + side * 0.018, tip[1] + 0.035, tip[2]], r: [0, 0, side * -0.4] });
 			} else {
-				for (let k = 0; k < 4; k++) leaf(t, parts, [x, 0.01, z], (k / 4) * 6.28 + r(), high * 1.1, c, limp ? 0.1 : 0.8);
+				for (let k = 0; k < 4; k++) leaf(t, parts, [x, 0.01, z], (k / 4) * 6.28 + r(), (pods ? 0.2 : high * 1.1), c, limp ? 0.1 : 0.8);
+				if (pods) {
+					// a stem with leaves up it (the pea at a twig), ripe with its pods hanging down
+					const tip = stem(t, parts, x, z, high, r() * 6.28, limp ? 0.12 : 0.03, model === "pea" ? 0x8a6a44 : c, 0.01);
+					for (let k = 0; k < 3; k++) leaf(t, parts, [x, high * (0.4 + k * 0.25), z], k * 2.1 + r(), 0.13, c, limp ? 0.1 : 0.4);
+					if (grown === 1) for (let k = 0; k < 3; k++) { const a = k * 2.1 + r(); parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.03, 0)), c: color, p: [tip[0] + Math.cos(a) * 0.05, high * (0.45 + k * 0.17), tip[2] + Math.sin(a) * 0.05], s: [0.5, 1.9, 0.5] }); }
+				}
 				if (model === "beet" && grown === 1) parts.push({ g: new t.IcosahedronGeometry(0.06, 0), c: 0xb8486a, p: [x, 0.03, z] });
 			}
 		}
@@ -844,10 +883,26 @@ function loom(t: T, w: number, variant: number): Geo {
 	});
 }
 
+/** The compost heap: a frame of slats round dark earth, green waste on top. */
+function compostHeap(t: T): Geo {
+	return cached("compost", () => {
+		const parts: Part[] = [
+			{ g: new t.IcosahedronGeometry(0.34, 1), c: 0x4a3424, p: [0, 0.2, 0], s: [1, 0.75, 1] },
+			{ g: new t.IcosahedronGeometry(0.13, 0), c: 0x7f9a4a, p: [0.1, 0.43, 0.06], s: [1.2, 0.5, 1] },
+			{ g: new t.IcosahedronGeometry(0.11, 0), c: 0x93b058, p: [-0.12, 0.42, -0.05], s: [1.1, 0.5, 1.2] },
+		];
+		for (const s of [-1, 1]) for (let i = 0; i < 3; i++) parts.push(
+			{ g: new t.BoxGeometry(0.84, 0.09, 0.03), c: i % 2 ? WOOD : WOOD_DARK, p: [0, 0.07 + i * 0.13, s * 0.4] },
+			{ g: new t.BoxGeometry(0.03, 0.09, 0.84), c: i % 2 ? WOOD : WOOD_DARK, p: [s * 0.4, 0.07 + i * 0.13, 0] });
+		for (const x of [-0.4, 0.4]) for (const z of [-0.4, 0.4]) parts.push({ g: new t.BoxGeometry(0.06, 0.44, 0.06), c: WOOD_DARK, p: [x, 0.22, z] });
+		return merge(t, parts, "compost");
+	});
+}
+
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
 export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
-	return plan === "regentonne" ? barrel(t) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
+	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 
 /** A hare, sitting up a little, its nose towards +z: body, haunches, head, long ears, a white scut. About 0.4 high. */

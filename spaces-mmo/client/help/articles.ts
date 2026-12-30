@@ -514,7 +514,7 @@ Ein Acker ist ein großes Feld für viele Hände. Ausführlich unter [Äcker](he
 | --- | --- | --- |
 | \`flur anlegen [x y]\` | \`acker anlegen\`, \`field\` | Mit einem Spaten im Licht einen Acker umbrechen (4×4); \`flur\` zeigt die Äcker hier, \`flur offen\`/\`flur zu\`, \`flur aufgeben\` |
 | \`bestelle [frucht]\` | \`pflüge\`, \`plough\` | Den Acker bestellen: Frucht wählen, Saatgut und einen Arbeitspunkt bringen |
-| \`dünge\` | \`duenge\`, \`fertilise\` | Den wachsenden Acker neben dir mit 2 Knochenmehl düngen: einmal je Frucht, die Hälfte mehr Ernte ([Knochenmehl](help.game.animals#bonemeal)) |
+| \`dünge\` | \`duenge\`, \`fertilise\` | Den wachsenden Acker neben dir düngen, mit 2 Knochenmehl (die Hälfte mehr Ernte) oder 2 Superdünger (doppelt so viel); \`dünge beet\` ein Beet mit 1 Superdünger ([Kompost](help.game.garden#compost)) |
 
 ## Mühle und Backhaus {#millcmds}
 
@@ -557,6 +557,14 @@ Eine Insel wächst durch das, was auf ihr steht. Ausführlich unter [Dorf und Si
 | --- | --- | --- |
 | \`siedlung rang\` | | Die Siedlungen der Gegend nach ihrem Bestand; ein Park wiegt am meisten, wer ihn zuletzt pflegte, zählt dazu |
 | \`laden\` | \`shop\` | Regal und Preise des Kaufhauses; \`laden kaufe\`, \`laden verkaufe\`, \`laden einlegen\`, \`laden entnehme\`; Lieferaufträge mit \`laden bestelle\`, \`laden liefere\`, \`laden storniere\` |
+| \`kompost\` | \`compost\` | Der Komposthaufen neben dir; \`kompost fülle alle tang\`, \`kompost nimm\` |
+| \`mähe\` | \`maehe\`, \`mow\` | Das Gras unter dir mähen: Grünabfall für den Kompost |
+| \`pflegeauftrag\` | \`betreuung\`, \`care\` | Pflege vergeben oder übernehmen: \`pflegeauftrag biete 7 tage für 6\`, \`pflegeauftrag nimm 1\`, beim Hof \`pflegeauftrag arbeite\` |
+| \`bestellung\` | \`feast\` | Die große Bestellung am Markt; \`bestellung liefere alle\` |
+| \`naturbuch\` | \`nature-book\` | Dein Buch der Pflanzen und Tiere ([Naturbuch](help.game.nature)) |
+| \`vorrat\` | \`dorfvorrat\`, \`larder\` | Der Dorfvorrat; \`vorrat gib 5 brot\` spendet |
+| \`winterlager\` | \`winterstore\` | Am Markt: verkauft und kauft jede Ware; \`winterlager verkaufe alle muscheln\`, \`winterlager kaufe 3 brot\`, \`winterlager preis schaf\` |
+| \`handelsschiff\` | \`tradeship\` | Wann das Handelsschiff wo liegt und was es sucht; liegt es hier: \`handelsschiff verkaufe alle muscheln\` |
 | \`kredit <n> gegen <ding>\`, \`tilge\` | \`credit\`, \`repay\` | Am Kontor gegen ein Pfand leihen und zurückzahlen |
 | \`wechsel <n>\`, \`wechsel einlösen\` | \`bill\` | Am Kontor Münzen in einen Wechsel legen, den man weitergeben kann; jedes Kontor zahlt ihn aus |
 | \`zug <ort>\` | \`train\` | Mit der Inselbahn von Bahnhof zu Bahnhof derselben Insel, wenn der Zug laut Fahrplan steht; \`zug sende [n\|alle] <ding> nach <ort>\` gibt Fracht auf, \`zug abholen\` holt sie am Ziel |
@@ -709,7 +717,7 @@ A field is a large plot for many hands. In detail under [Fields](help.game.field
 | --- | --- | --- |
 | \`flur anlegen [x y]\` | \`acker anlegen\`, \`field\` | Break a field (4×4) with a spade in the light; \`flur\` shows the fields here, \`flur offen\`/\`flur zu\`, \`flur aufgeben\` |
 | \`bestelle [crop]\` | \`pflüge\`, \`plough\` | Sow the field: choose the crop, bring seed and a work point |
-| \`dünge\` | \`duenge\`, \`fertilise\` | Fertilise the growing field beside you with 2 bone meal: once a crop, half again as much harvest ([bone meal](help.game.animals#bonemeal)) |
+| \`dünge\` | \`duenge\`, \`fertilise\` | Fertilise the growing field beside you, with 2 bone meal (half again as much harvest) or 2 super fertiliser (twice as much); \`fertilise bed\` a bed with 1 super fertiliser ([compost](help.game.garden#compost)) |
 
 ## Mill and bakery {#millcmds}
 
@@ -752,6 +760,14 @@ An island grows by what stands on it. In detail under [Village and settlement](h
 | --- | --- | --- |
 | \`siedlung rang\` | | The settlements of the region by what they hold; a park weighs most, and whoever tended it lately counts too |
 | \`laden\` | \`shop\` | Shelf and prices of the department store; \`laden kaufe\`, \`laden verkaufe\`, \`laden einlegen\`, \`laden entnehme\`; delivery orders with \`laden bestelle\`, \`laden liefere\`, \`laden storniere\` |
+| \`kompost\` | \`compost\` | The compost heap beside you; \`compost add all kelp\`, \`compost take\` |
+| \`mähe\` | \`maehe\`, \`mow\` | Mow the grass under you: green waste for the compost |
+| \`pflegeauftrag\` | \`betreuung\`, \`care\` | Hire care or take it on: \`care offer 7 days for 6\`, \`care take 1\`, at the yard \`care work\` |
+| \`bestellung\` | \`feast\` | The large order at the market; \`feast deliver all\` |
+| \`naturbuch\` | \`nature-book\` | Your book of plants and animals ([nature book](help.game.nature)) |
+| \`vorrat\` | \`dorfvorrat\`, \`larder\` | The village's stock; \`larder give 5 bread\` gives |
+| \`winterlager\` | \`winterstore\` | At the market: sells and buys any ware; \`winterstore sell all shells\`, \`winterstore buy 3 bread\`, \`winterstore price sheep\` |
+| \`handelsschiff\` | \`tradeship\` | When the trade ship calls where and what it seeks; when it lies here: \`tradeship sell all shells\` |
 | \`kredit <n> gegen <ding>\`, \`tilge\` | \`credit\`, \`repay\` | Borrow against a pledge at a counting house and pay it back |
 | \`wechsel <n>\`, \`wechsel einlösen\` | \`bill\` | Put coins into a bill of exchange at a counting house, to pass on; any counting house pays it out |
 | \`zug <ort>\` | \`train\` | By island railway from station to station of the same island, while the timetable has the train there; \`zug sende [n\|alle] <ding> nach <ort>\` sends freight, \`zug abholen\` fetches it at the other end |
@@ -934,6 +950,36 @@ Ein Tausch geht zwischen zwei Leuten am selben Ort. Du nennst, was du gibst und 
 
 Ein Angebot gilt zwei Minuten und endet, wenn einer den Ort verlässt. Mit \`offer zurück\` nimmst du es zurück. Bequemer geht es im Seitenfeld oder im Menü einer Figur: **Tausch anbieten** listet, was du trägst, je Art eine Zeile mit Anzahl; ein Klick legt eins zu „Du gibst“. Auch die Leute der Inseln tauschen: Sprich sie an, sie nennen dir ihre Preise.
 
+## Gemeinsam: Bestellungen und Dorfvorrat {#together}
+
+**Große Bestellungen:** An jedem Markt hängt oft eine große Bestellung, zum Beispiel 10 Kuchen für eine Hochzeit. Sie hängt fünf Tage, und alle dürfen einen Teil bringen: \`bestellung liefere alle\`. Bezahlt wird sofort, das Anderthalbfache des Warenwerts. Ist sie voll, dankt die Insel allen mit Namen, und jeder bekommt 5 bis 20 Punkte Ruf, je nach Anteil. Wird sie nicht voll, passiert nichts Schlimmes.
+
+**Dorfvorrat:** \`vorrat gib 5 brot\` spendet Lebensmittel für alle; je 10 Münzen Warenwert gibt es einen Punkt Ruf. Ist der Vorrat voll, feiert die ganze Insel ein **Dorffest**: Drei Tage lang ruht jeder nach der Arbeit nur halb so lange. Und das Dorf wächst: An jedem Feuer der Insel ist für immer Platz für mehr Bauten (5 Lichtpunkte, bis zu viermal). Der nächste Vorrat ist größer. Leerer wird er nie.
+
+## Winterlager und Handelsschiff {#store}
+
+Deine Waren wird man immer los. An jedem Markt steht das **Winterlager**: Es kauft jede Ware, so viel du bringst, zum halben Warenwert. Es verkauft dir auch, was du brauchst, zum doppelten.
+
+- \`winterlager\`: was es für die Dinge in deinem Rucksack zahlt
+- \`winterlager verkaufe alle muscheln\` oder \`winterlager verkaufe 20 muscheln\`: verkaufen
+- \`winterlager kaufe 3 brot\`: kaufen, bis zu 50 Stück auf einmal
+- \`winterlager preis schaf\`: was etwas kostet
+
+Das **Handelsschiff** zahlt den vollen Warenwert, und für drei gesuchte Waren das Anderthalbfache. Es kommt jede Woche einmal an jeden Markt, nach echter Zeit:
+
+| Tag | Markt |
+|---|---|
+| Montag | Graue Bucht |
+| Dienstag | Markt von Kupferhafen |
+| Mittwoch | Riffdorf |
+| Donnerstag | Schärenhafen |
+| Freitag | Rauchhafen |
+| Samstag | Krabbenbucht |
+
+\`handelsschiff\` zeigt, wann es kommt und was es als Nächstes sucht. Liegt es hier, verkaufst du mit \`handelsschiff verkaufe alle muscheln\`.
+
+Sehr viel vom Gleichen drückt den Preis: Je Ware, Markt und Woche zahlt das Schiff ab dem 51. Stück die Hälfte, das Lager ab dem 101. Benutztes Werkzeug und selbst gezüchtete Blumen kaufen beide nicht.
+
 ## Marktbrett {#market}
 
 Am Marktbrett kaufst und verkaufst du, auch wenn der andere gerade nicht da ist. Die Ware wartet am Brett, bis jemand sie kauft. Die Preise sind auf jeder Insel andere.
@@ -946,7 +992,7 @@ Marktbretter stehen an sechs Orten: Graue Bucht, Markt von Kupferhafen, Riffdorf
 - \`markt kaufe <ding>\`: das billigste Angebot dieser Sache kaufen (\`markt kaufe gans\`); \`markt kaufe 10 muscheln für 15\` nimmt genau diese Menge zu diesem Preis, so schickt es auch der Knopf „Kaufen“; \`markt kaufe <nr>\` kauft Angebot Nummer nr
 - \`markt zurück <nr>\`: eigenes Angebot zurücknehmen
 
-Ein Angebot bleibt einen Tag stehen, dann kommt die Ware zurück.
+Ein Angebot bleibt sieben Tage stehen, dann kommt die Ware zurück. Auf einmal gehen bis zu 100 Stück ans Brett; eine große Menge hängt in Teilen, die jeder für sich kaufen kann.
 
 Suchst du etwas, das gerade niemand anbietet, hängst du ein **Gesuch** aus. Deine Münzen liegen dann am Brett, und wer das Ding bringt, bekommt sie:
 
@@ -959,7 +1005,7 @@ Suchst du etwas, das gerade niemand anbietet, hängst du ein **Gesuch** aus. Dei
 
 Auch die **Händler** lesen die Gesuche, wenn sie am Brett stehen (Gesa in Kupferhafen, die Händler auf ihren Wegen). Bietet ein Gesuch mindestens ihren Preis und haben sie das Ding dabei, liefern sie und nehmen nur ihren Preis; den Rest bekommst du zurück. Bietet es zu wenig, antworten sie einmal mit ihrem Preis, etwa „Gesa: ab 8“. Das steht dann unter dem Gesuch, und du bekommst es als Nachricht. Bietet es genug, haben sie das Ding aber gerade nicht, sagen sie das einmal („Gesa: gerade keins“) und liefern, sobald wieder eins da ist: Händler bekommen jeden Welttag ein Stück von dem zurück, womit sie angefangen haben. Führt an diesem Brett kein Händler das Ding, hörst du gleich beim Aushängen, wer es wo verkauft, und am Gesuch steht „kein Händler führt es“: dann kann hier nur ein Spieler liefern. Läuft ein Gesuch ab, ohne dass jemand liefert, bekommst du eine Nachricht und deine Münzen zurück.
 
-Unter **Aktionen → Markt** stehen die Gesuche mit „Liefern“, den Antworten und der Zeit, die sie noch hängen, und ein Feld zum Suchen. Ein Gesuch bleibt wie ein Angebot einen Tag stehen; danach bekommst du deine Münzen zurück. Du kannst an jedem Brett bis zu fünf Gesuche aushängen.
+Unter **Aktionen → Markt** stehen die Gesuche mit „Liefern“, den Antworten und der Zeit, die sie noch hängen, und ein Feld zum Suchen. Ein Gesuch bleibt wie ein Angebot sieben Tage stehen; danach bekommst du deine Münzen zurück. Du kannst an jedem Brett bis zu fünf Gesuche aushängen.
 
 ## Preise {#prices}
 
@@ -980,11 +1026,13 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Birnenkompott | Marta (Markt von Kupferhafen) 4 | Marta 7 | 6 |
 | Birnensaft | Marta (Markt von Kupferhafen) 3 | Marta 5 | 4 |
 | Bohle | Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 5 |
+| Bohneneintopf | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
 | Bratwurst | Wilma (Markt von Kupferhafen) 2 | Wilma 4 | 3 |
 | Brot | Marta (Markt von Kupferhafen) 2 | Marta 4 | 3 |
 | Daunendecke | Marta (Markt von Kupferhafen) 22 | Marta 30 | 30 |
 | Eintopf | Wilma (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
 | Entenbraten | Wilma (Markt von Kupferhafen) 5 | – | 7 |
+| Erbsensuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
 | Fass | Marta (Markt von Kupferhafen) 14 | – | 24 |
 | Federkissen | Marta (Markt von Kupferhafen) 12 | Marta 16 | 16 |
 | Fensterläden | Marta (Markt von Kupferhafen) 8 | – | 13 |
@@ -1001,6 +1049,9 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Kerze | Marta (Markt von Kupferhafen) 4 | Marta 7 | 7 |
 | Kohlroulade | Kalle (Graue Bucht) 4, Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Kohlsuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
+| Kornelkonfitüre | Kalle (Graue Bucht) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
+| Kraftfutter | Gesa (Hafenviertel) 2 | Gesa 4 | 3 |
+| Kräutertee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Kuchen | Marta (Markt von Kupferhafen) 16, Hauke (Schärenhafen) 16, Bente (Rauchhafen) 16, Momme (Krabbenbucht) 16 | – | 23 |
 | Lammbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Leder | Wilma (Markt von Kupferhafen) 5, Gesa (Hafenviertel) 5 | Gesa 7 | 8 |
@@ -1019,6 +1070,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Rinderbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Ruderboot | Marta (Markt von Kupferhafen) 22 | – | 31 |
 | Rührei | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
+| Sanddornsaft | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Sauerkraut | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Wilma (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | Marta 5 | 4 |
 | Schinken | Marta (Markt von Kupferhafen) 10, Wilma (Markt von Kupferhafen) 10 | Marta 14, Wilma 14 | 14 |
 | Schlachtmesser | Marta (Markt von Kupferhafen) 9 | – | 13 |
@@ -1034,6 +1086,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Tangseil | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Piet (Werft) 2, Hauke (Schärenhafen) 3, Momme (Krabbenbucht) 3 | Jorin 3, Kalle 5, Marta 5, Hauke 5, Momme 5 | 3 |
 | Tauwerk | Marta (Markt von Kupferhafen) 8 | – | 12 |
 | Tisch | Marta (Markt von Kupferhafen) 12 | – | 20 |
+| Tomatensuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
 | Trockenfleisch | Marta (Markt von Kupferhafen) 6 | Marta 9 | 9 |
 | Tuch | Marta (Markt von Kupferhafen) 8 | Marta 12 | 12 |
 | Ziegel | Marta (Markt von Kupferhafen) 2 | – | 3 |
@@ -1076,6 +1129,36 @@ A swap happens between two people in the same place. You name what you give and 
 
 An offer lasts two minutes and ends when one of you leaves the place. \`offer withdraw\` takes it back. It is easier in the side panel or a figure's menu: **Tausch anbieten** lists what you carry, one line per kind with its count; a click adds one to “Du gibst”. The people of the islands swap too: speak to them and they name their prices.
 
+## Together: orders and the village's stock {#together}
+
+**Large orders:** At every market there often hangs a large order, say 10 cakes for a wedding. It hangs for five days, and everyone may bring a part: \`feast deliver all\`. You are paid at once, one and a half times the worth. When it is full, the island thanks everyone by name, and each gains 5 to 20 points of reputation by their share. If it is not filled, nothing bad happens.
+
+**The village's stock:** \`larder give 5 bread\` gives food for all; every 10 coins of worth are a point of reputation. When the stock is full, the whole island holds a **village festival**: for three days everyone rests only half as long after work. And the village grows: at each fire of the island there is room for more buildings for good (5 light points, up to four times). The next stock is larger. It never goes down.
+
+## Winter store and trade ship {#store}
+
+You can always sell your goods. At every market stands the **winter store**: it buys any ware, as much as you bring, at half its worth. It also sells you what you need, at twice its worth.
+
+- \`winterstore\`: what it pays for the things in your pack
+- \`winterstore sell all shells\` or \`winterstore sell 20 shells\`: sell
+- \`winterstore buy 3 bread\`: buy, up to 50 pieces at once
+- \`winterstore price sheep\`: what something costs
+
+The **trade ship** pays the full worth, and half as much again for three wares it seeks. It calls at every market once a week, in real time:
+
+| Day | Market |
+|---|---|
+| Monday | Graue Bucht |
+| Tuesday | Market of Kupferhafen |
+| Wednesday | Riffdorf |
+| Thursday | Schärenhafen |
+| Friday | Rauchhafen |
+| Saturday | Krabbenbucht |
+
+\`tradeship\` shows when it comes and what it seeks next. When it lies here, you sell with \`tradeship sell all shells\`.
+
+Very much of the same lowers the price: per ware, market and week the ship pays half from the 51st piece on, the store from the 101st. Neither buys used tools or flowers you bred yourself.
+
 ## Market board {#market}
 
 At the market board you buy and sell even when the other person is away. The goods wait at the board until someone buys them. Prices differ from island to island.
@@ -1088,7 +1171,7 @@ Market boards stand in six places: Graue Bucht, the market of Kupferhafen, Riffd
 - \`market buy <thing>\`: buy the cheapest offer of that thing (\`market buy gans\`); \`market buy 10 muscheln for 15\` takes exactly that count at that price, which is what the Buy button sends; \`market buy <nr>\` buys offer number nr
 - \`market withdraw <nr>\`: take your own offer back
 
-An offer stays up for a day, then the goods come back.
+An offer stays up for seven days, then the goods come back. Up to 100 pieces go up at once; a great lot hangs in parts, each to be bought by itself.
 
 If you are looking for something nobody offers right now, post a **wanted notice**. Your coins then wait at the board, and whoever brings the thing gets them:
 
@@ -1101,7 +1184,7 @@ If you are looking for something nobody offers right now, post a **wanted notice
 
 The **traders** read the notices too when they stand at the board (Gesa in Kupferhafen, the traders on their routes). If a notice offers at least their price and they carry the thing, they deliver and take only their price; you get the rest back. If it offers too little, they answer once with their price, say „Gesa: ab 8“. That stands under the notice, and you get it as a message. If it offers enough but they have none right now, they say so once („Gesa: gerade keins“) and deliver as soon as one is back: a trader gets back one piece of what it started with every world day. If no trader at this board deals in the thing, you hear at once when you post who sells it where, and the notice says „kein Händler führt es“: then only a player can deliver here. If a notice lapses without a delivery, you get a message and your coins back.
 
-Under **Actions → Market** the notices stand with „Deliver“, their answers and the time they still hang, and a field to seek something. A notice stays up for a day like an offer; then your coins come back. You can post up to five notices at each board.
+Under **Actions → Market** the notices stand with „Deliver“, their answers and the time they still hang, and a field to seek something. A notice stays up for seven days like an offer; then your coins come back. You can post up to five notices at each board.
 
 ## Prices {#prices}
 
@@ -1119,6 +1202,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Axe | Marta (Copper Harbour Market) 7 | – | 9 |
 | Bacon | Marta (Copper Harbour Market) 6, Wilma (Copper Harbour Market) 6 | Marta 9, Wilma 9 | 9 |
 | Barrel | Marta (Copper Harbour Market) 14 | – | 24 |
+| Bean stew | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Beer | Marta (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Bread | Marta (Copper Harbour Market) 2 | Marta 4 | 3 |
 | Brick | Marta (Copper Harbour Market) 2 | – | 3 |
@@ -1133,6 +1217,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Chicken soup | Wilma (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 5 |
 | Cloth | Marta (Copper Harbour Market) 8 | Marta 12 | 12 |
 | Cordage | Marta (Copper Harbour Market) 8 | – | 12 |
+| Cornelian jam | Kalle (Grey Bay) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Cured Meat | Marta (Copper Harbour Market) 5, Wilma (Copper Harbour Market) 5 | Marta 8, Wilma 8 | 8 |
 | Down Quilt | Marta (Copper Harbour Market) 22 | Marta 30 | 30 |
 | Dried Meat | Marta (Copper Harbour Market) 6 | Marta 9 | 9 |
@@ -1143,6 +1228,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Fruit crate | Marta (Copper Harbour Market) 9 | – | 15 |
 | Glass | Marta (Copper Harbour Market) 3 | – | 5 |
 | Ham | Marta (Copper Harbour Market) 10, Wilma (Copper Harbour Market) 10 | Marta 14, Wilma 14 | 14 |
+| Herbal tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Honey bread | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
 | Kelp Rope | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Piet (Shipyard) 2, Hauke (Skerry Harbour) 3, Momme (Crab Bay) 3 | Jorin 3, Kalle 5, Marta 5, Hauke 5, Momme 5 | 3 |
 | Leather | Wilma (Copper Harbour Market) 5, Gesa (Harbour Quarter) 5 | Gesa 7 | 8 |
@@ -1153,6 +1239,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Mousetrap | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8 | – | 12 |
 | Net | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8, Ruben (Harbour Quarter) 8, Hauke (Skerry Harbour) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
 | Pancake | Kalle (Grey Bay) 5, Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
+| Pea soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Pear juice | Marta (Copper Harbour Market) 3 | Marta 5 | 4 |
 | Pickaxe | Marta (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Plank | Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
@@ -1167,6 +1254,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Sauerkraut | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Wilma (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
 | Sausage | Wilma (Copper Harbour Market) 2 | Wilma 4 | 3 |
 | Scrambled eggs | Kalle (Grey Bay) 5, Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 8 |
+| Sea buckthorn juice | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Shell Knife | Kalle (Grey Bay) 5, Marta (Copper Harbour Market) 5 | Jorin 5 | 8 |
 | Shutters | Marta (Copper Harbour Market) 8 | – | 13 |
 | Smoked fish | Gesa (Harbour Quarter) 2 | Gesa 4 | 4 |
@@ -1177,7 +1265,9 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Stew | Wilma (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Stewed apples | Marta (Copper Harbour Market) 4 | Marta 7 | 6 |
 | Stewed pears | Marta (Copper Harbour Market) 4 | Marta 7 | 6 |
+| Strong feed | Gesa (Harbour Quarter) 2 | Gesa 4 | 3 |
 | Table | Marta (Copper Harbour Market) 12 | – | 20 |
+| Tomato soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Wood Bundle | Hinnerk (Grey Bay) 5, Kalle (Grey Bay) 4, Mats (Landing) 5, Svea (Old Watch) 5, Greta (Copper Harbour Market) 5, Marta (Copper Harbour Market) 4, Nele (Reef Village) 6, Arne (Skerry Harbour) 5, Frida (Smoke Harbour) 4, Bente (Smoke Harbour) 3, Thies (Crab Bay) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
 
 ## Crafting {#craft}
@@ -1472,7 +1562,14 @@ You can tear down what is yours at any time. You get part of the material back.
 | Hühnersuppe ×2 (\`craft huehnersuppe\`) | 1 Hähnchen, 1 Möhre, 1 Kohl, 1 Kanne Wasser | Hütte | satt 8 Std. |
 | Käse (\`craft kaese\`) | 3 Milch, 1 Treibholz | Hütte | satt 8 Std. |
 | Kerze ×2 (\`craft kerze\`) | 2 Wachs, 1 Leinen | Hütte |  |
+| Kraftfutter ×2 (\`craft kraftfutter\`) | 2 Hafer, 1 Rübe | überall | macht ein Tier 7 Tage satt |
 | Kohlroulade ×2 (\`craft kohlroulade\`) | 2 Kohl, 1 Schweinefleisch, 1 Treibholz | Hütte | satt 10 Std. |
+| Kräutertee ×2 (\`craft kraeutertee\`) | 1 Kamille, 1 Minze, 1 Kanne Wasser | Hütte | satt 4 Std. |
+| Tomatensuppe ×2 (\`craft tomatensuppe\`) | 3 Tomaten, 1 Schnittlauch, 1 Kanne Wasser | Hütte | satt 6 Std. |
+| Erbsensuppe ×2 (\`craft erbsensuppe\`) | 4 Erbsen, 1 Möhre, 1 Kanne Wasser | Hütte | satt 8 Std. |
+| Bohneneintopf ×2 (\`craft bohneneintopf\`) | 3 Buschbohnen, 2 Kartoffeln, 1 Kanne Wasser | Hütte | satt 8 Std. |
+| Sanddornsaft ×2 (\`craft sanddornsaft\`) | 3 Sanddornbeeren, 1 Kanne Wasser | Hütte | satt 3 Std. |
+| Kornelkonfitüre ×2 (\`craft kornelkonfituere\`) | 4 Kornelkirschen, 1 Honig, 1 Treibholz | Hütte | satt 4 Std. |
 | Kohlsuppe ×2 (\`craft kohlsuppe\`) | 1 Kohl, 1 Kartoffel, 1 Kanne Wasser | Hütte | satt 6 Std. |
 | Lammbraten (\`craft lammbraten\`) | 2 Lammfleisch, 1 Treibholz | Hütte | satt 12 Std. |
 | Pfannkuchen ×2 (\`craft pfannkuchen\`) | 2 Ei, 1 Mehl, 1 Milch, 1 Treibholz | Hütte | satt 6 Std. |
@@ -1545,7 +1642,14 @@ You can tear down what is yours at any time. You get part of the material back.
 | Hühnersuppe (chicken soup) ×2 (\`craft huehnersuppe\`) | 1 chicken meat, 1 carrot, 1 cabbage, 1 can of water | Hut | sated 8 h |
 | Käse (cheese) (\`craft kaese\`) | 3 milk, 1 driftwood | Hut | sated 8 h |
 | Kerze (candle) ×2 (\`craft kerze\`) | 2 wax, 1 linen | Hut |  |
+| Kraftfutter (strong feed) ×2 (\`craft kraftfutter\`) | 2 oats, 1 beet | anywhere | keeps an animal fed for 7 days |
 | Kohlroulade (cabbage roll) ×2 (\`craft kohlroulade\`) | 2 cabbage, 1 pork, 1 driftwood | Hut | sated 10 h |
+| Kräutertee (herbal tea) ×2 (\`craft kraeutertee\`) | 1 chamomile, 1 mint, 1 can of water | Hut | sated 4 h |
+| Tomatensuppe (tomato soup) ×2 (\`craft tomatensuppe\`) | 3 tomatoes, 1 chives, 1 can of water | Hut | sated 6 h |
+| Erbsensuppe (pea soup) ×2 (\`craft erbsensuppe\`) | 4 peas, 1 carrot, 1 can of water | Hut | sated 8 h |
+| Bohneneintopf (bean stew) ×2 (\`craft bohneneintopf\`) | 3 beans, 2 potatoes, 1 can of water | Hut | sated 8 h |
+| Sanddornsaft (sea buckthorn juice) ×2 (\`craft sanddornsaft\`) | 3 sea buckthorn berries, 1 can of water | Hut | sated 3 h |
+| Kornelkonfitüre (cornelian jam) ×2 (\`craft kornelkonfituere\`) | 4 cornelian cherries, 1 honey, 1 driftwood | Hut | sated 4 h |
 | Kohlsuppe (cabbage soup) ×2 (\`craft kohlsuppe\`) | 1 cabbage, 1 potato, 1 can of water | Hut | sated 6 h |
 | Lammbraten (roast lamb) (\`craft lammbraten\`) | 2 lamb, 1 driftwood | Hut | sated 12 h |
 | Pfannkuchen (pancake) ×2 (\`craft pfannkuchen\`) | 2 eggs, 1 flour, 1 milk, 1 driftwood | Hut | sated 6 h |
@@ -1711,8 +1815,14 @@ Samen findest du in der wilden Natur der Inseln, oder du kaufst sie bei Gesa. Ni
 | Strandkohl | wo Kräuter wachsen, überall | 2 Kohl |
 | Möhre | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 2 Möhren |
 | Hopfen | Nebelholm, Rauchholm, Schären | 2 Hopfen |
+| Tomate | nirgends, Samen hat Gesa | 2 Tomaten |
+| Kamille | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 Kamille |
+| Minze | Nebelholm, Rauchholm, Schären | 2 Minze |
+| Schnittlauch | Graue Insel, Schären, Rauchholm | 2 Schnittlauch |
 
 \`pflanze strandnelke\` setzt einen Samen in dein Beet, eine Pflanze je Feld (\`pflanze kohl <x> <y>\` in ein bestimmtes). Jede Ernte gibt neue Samen, manchmal zwei.
+
+Am Herd der Hütte wird aus **Kamille und Minze** Kräutertee (\`craft kräutertee\`), aus **Tomaten und Schnittlauch** Tomatensuppe (\`craft tomatensuppe\`).
 
 Aus **Kohl** macht man am Herd der Hütte Kohlsuppe (\`craft kohlsuppe\`: 1 Kohl, 1 Kartoffel, 1 Kanne Wasser, zwei Schüsseln), Kohlrouladen (\`craft kohlroulade\`: 2 Kohl, 1 Schweinefleisch, 1 Treibholz, zwei Stück) und Hühnersuppe, in der Metzgerei Sauerkraut (\`craft sauerkraut\`: 3 Kohl, 1 Salz, zwei Töpfe), das lange hält. Die Tiere fressen ihn auch ([Preise](help.game.trade#prices)).
 
@@ -1722,7 +1832,7 @@ Pflanzen brauchen Wasser, sonst welken sie. Du holst es aus einer Regentonne und
 
 Wasser kommt aus der **Regentonne** (\`bau regentonne\`: 3 Treibholz, 1 Tangseil, 4 Arbeit). \`schöpfe\` neben der Tonne füllt eine **Kanne Wasser**; die Tonne fasst sechs, bekommt alle acht Weltstunden eine dazu und ist nach einer Sturmflut auf ihrer Insel voll. \`gieße\` gießt mit einer Kanne das ganze Beet.
 
-Eine Pflanze wächst in Stufen: **Saat**, **Keim**, **reif**, **welk**. Steht sie beim nächsten Schritt länger als 16 Weltstunden ohne Wasser, welkt sie. Eine reife Pflanze welkt nach drei bis neun Tagen. **Nebel** und **Unkraut** lassen sie langsamer wachsen: ein brennendes Feuer hilft auch dem Garten. \`jäte\` zieht Unkraut und Welkes heraus.
+Eine Pflanze wächst in Stufen: **Saat**, **Keim**, **reif**, **welk**. Steht sie beim nächsten Schritt länger als 36 Weltstunden ohne Wasser, welkt sie. Eine reife Pflanze welkt nach drei bis neun Tagen. **Nebel** und **Unkraut** lassen sie langsamer wachsen: ein brennendes Feuer hilft auch dem Garten. \`jäte\` zieht Unkraut und Welkes heraus.
 
 ## Ernten {#harvest}
 
@@ -1780,6 +1890,8 @@ Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**
 | Apfelbaum | 4 Tagen | 3 Scheite | jeden Tag 4 Äpfel, manchmal Apfelkerne |
 | Birnbaum | 4 Tagen | 3 Scheite | jeden Tag 4 Birnen, manchmal Birnenkerne |
 | Eiche | 7 Tagen | 10 Scheite | alle 2 Tage 3 Eicheln |
+| Sanddorn (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 3 Sanddornbeeren, manchmal Kerne |
+| Kornelkirsche (Strauch) | 4 Tagen | 2 Scheite, treibt wieder aus | jeden Tag 3 Kornelkirschen, manchmal Kerne |
 
 \`fälle\` fällt deinen ausgewachsenen Baum neben dir mit einer **Axt** (\`craft axt\`: 2 Treibholz, 1 Stein, 1 Tangseil; sie nutzt sich ab), danach ruhst du wie nach der Arbeit. Ein **Scheit** zählt überall wie Treibholz: für Bauten, Rezepte und das Feuer, und die Hüter kaufen es wie Treibholz. \`ernte baum\` (oder einfach \`ernte\`, wenn kein Beet und kein Acker nah ist) holt, was dein Baum trägt; danach trägt er wieder. Nur wer einen Baum gepflanzt hat, erntet und fällt ihn.
 
@@ -1801,6 +1913,31 @@ In der Werkstatt gibt ein Scheit eine ganze **Bohle** (\`craft scheitbohle\`, mi
 Gesa hilft allen, die anfangen. Bei ihr gibt es Samen, Saatgut und Tiere.
 
 **Gesa** in Kupferhafen sammelt selbst Samen in der Flora des Hafens und verkauft sie am Markt; sie kauft Blumen und Gemüse. Ihre Suchaufträge hängen an der Tafel („Gesa sucht eine Nebelblume“). Wer sie anspricht, erfährt ihre Preise.
+
+## Kompost und Superdünger {#compost}
+
+Auf dem Hof wird nichts weggeworfen. \`bau komposthaufen\` (1×1, 3 Treibholz, 3 Arbeit) steckt einen Komposthaufen ab. Darauf legst du, was sonst verdirbt: \`kompost fülle alle tang\`. Es taugen **Grünabfall**, Tang, Gemüse, Obst, Korn, Blumen, Knochen und Federn. Füllen darf jeder, auch die Nachbarn.
+
+Aus je vier Teilen wird in sechs Stunden Weltzeit ein **Superdünger**; Gemüse, Obst und Knochen zählen doppelt. \`kompost nimm\` holt ihn.
+
+- **Im Beet:** \`dünge beet\` mit 1 Superdünger. Alles wächst ein Viertel schneller, braucht nur halb so oft Wasser, und jede Pflanze gibt eins mehr. Das hält für zwölf geerntete Pflanzen.
+- **Auf dem Acker:** \`dünge acker\` mit 2 Superdünger, während die Frucht wächst. Die Ernte verdoppelt sich.
+
+Grünabfall bekommst du beim \`jäten\`, aus verdorbenem Essen und wenn du mit \`mähe\` eine Wiese mähst.
+
+**Warum das so ist:** Pflanzen holen Nährstoffe aus dem Boden. Kompost bringt sie zurück, und seine lockere Erde hält das Wasser länger fest.
+
+## Pflegeauftrag {#hire}
+
+Bist du eine Weile weg, bezahlst du jemanden, der sich kümmert. An einem Markt:
+
+- \`pflegeauftrag biete 7 tage für 6\`: sieben Tage, 6 Münzen am Tag. Die Münzen liegen beim Auftrag.
+- Dazu, wenn du willst: \`nur beete\`, \`nur tiere\` oder \`nur hund\`, \`schlachte 2 hühner\` und \`sofort\`.
+- \`pflegeauftrag ab\` beendet ihn; was nicht verdient ist, bekommst du zurück.
+
+Wer ihn mit \`pflegeauftrag nimm 1\` übernimmt, geht einmal am Tag zu deinem Hof und tippt dort \`pflegeauftrag arbeite\`. Das gießt, jätet, erntet, sät nach, füttert und sammelt ein, alles auf einmal. Futter kommt aus deinen Truhen, Ernte und Erträge gehen hinein. Ist überall in der Gegend gegossen und gefüttert, gibt es den Lohn für den Tag. Beide Seiten bekommen dafür Ruf.
+
+Meldet sich niemand, übernimmt nach sechs Stunden **Geske, die Hofhelferin**, ab 5 Münzen am Tag; mit \`sofort\` gleich. Selbst gezüchtete Blumen lässt die Pflege für dich stehen, und das letzte Tierpaar wird nie geschlachtet. Der Auftrag gilt für eine Gegend; Äcker und Bäume gehören nicht dazu.
 
 ## Patenschaft {#sponsor}
 
@@ -1835,8 +1972,14 @@ You find seeds in the wild plants of the islands, or you buy them from Gesa. Not
 | Strandkohl (sea kale) | where herbs grow, everywhere | 2 cabbages |
 | Möhre (carrot) | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 2 carrots |
 | Hopfen (hops) | Nebelholm, Rauchholm, Schären | 2 hops |
+| Tomate (tomato) | nowhere, Gesa has the seed | 2 tomatoes |
+| Kamille (chamomile) | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 chamomile |
+| Minze (mint) | Nebelholm, Rauchholm, Schären | 2 mint |
+| Schnittlauch (chives) | Graue Insel, Schären, Rauchholm | 2 chives |
 
 \`pflanze strandnelke\` (\`plant\`) puts a seed into your bed, one plant per cell (\`pflanze kohl <x> <y>\` into a given one). Every harvest gives new seeds, sometimes two.
+
+At the hut's hearth **chamomile and mint** become herbal tea (\`craft kräutertee\`), **tomatoes and chives** tomato soup (\`craft tomatensuppe\`).
 
 From **cabbage** the hut's hearth makes cabbage soup (\`craft kohlsuppe\`: 1 cabbage, 1 potato, 1 can of water, two bowls), cabbage rolls (\`craft kohlroulade\`: 2 cabbage, 1 pork, 1 driftwood, two of them) and chicken soup, the butcher's shop sauerkraut (\`craft sauerkraut\`: 3 cabbage, 1 salt, two crocks), which keeps long. The animals eat it too ([prices](help.game.trade#prices)).
 
@@ -1846,7 +1989,7 @@ Plants need water or they wilt. You fetch it from a rain barrel and water the wh
 
 Water comes from the **rain barrel** (\`bau regentonne\`: 3 driftwood, 1 kelp rope, 4 work). \`schöpfe\` (\`fill\`) next to the barrel fills a **can of water**; the barrel holds six, gains one every eight world hours and is full after a storm surge on its island. \`gieße\` (\`water\`) waters the whole bed with one can.
 
-A plant grows in stages: **seed**, **sprout**, **ripe**, **wilted**. If it has gone without water for more than 16 world hours at its next step, it wilts. A ripe plant wilts after three to nine days. **Fog** and **weeds** slow it down: a burning fire helps the garden too. \`jäte\` (\`weed\`) pulls weeds and what has wilted.
+A plant grows in stages: **seed**, **sprout**, **ripe**, **wilted**. If it has gone without water for more than 36 world hours at its next step, it wilts. A ripe plant wilts after three to nine days. **Fog** and **weeds** slow it down: a burning fire helps the garden too. \`jäte\` (\`weed\`) pulls weeds and what has wilted.
 
 ## Harvest {#harvest}
 
@@ -1904,6 +2047,8 @@ Trees grow slowly, over days, but then they stand until someone fells them. They
 | Apple tree | 4 days | 3 logs | 4 apples every day, sometimes apple seeds |
 | Pear tree | 4 days | 3 logs | 4 pears every day, sometimes pear seeds |
 | Oak | 7 days | 10 logs | 3 acorns every 2 days |
+| Sanddorn (sea buckthorn, a shrub) | 3 days | 1 log, sprouts again | 3 sea buckthorn berries a day, sometimes seeds |
+| Kornelkirsche (cornelian cherry, a shrub) | 4 days | 2 logs, sprouts again | 3 cornelian cherries a day, sometimes stones |
 
 \`fälle\` fells your grown tree beside you with an **axe** (\`craft axt\`: 2 driftwood, 1 stone, 1 kelp rope; it wears), after which you rest as after work. A **log** counts as driftwood everywhere: for buildings, recipes and the fire, and the keepers buy it as driftwood. \`ernte baum\` (or just \`ernte\` when no bed or field is near) takes what your tree bears; then it bears again. Only who planted a tree harvests and fells it.
 
@@ -1926,6 +2071,31 @@ Gesa helps everyone who is starting out. She has seeds, seed grain and animals.
 
 **Gesa** in Kupferhafen gathers seeds herself in the harbour's flora and sells them at the market; she buys flowers and vegetables. Her search orders hang on the board ("Gesa sucht eine Nebelblume"). Speak to her to learn her prices.
 
+## Compost and super fertiliser {#compost}
+
+Nothing is thrown away on the farm. \`bau komposthaufen\` (1×1, 3 driftwood, 3 work) stakes out a compost heap. On it you lay what would spoil: \`compost add all kelp\`. It takes **green waste**, kelp, vegetables, fruit, grain, flowers, bones and feathers. Anyone may fill it, the neighbours too.
+
+Every four parts turn into one **super fertiliser** in six hours of world time; vegetables, fruit and bones count double. \`compost take\` fetches it.
+
+- **In a bed:** \`fertilise bed\` with 1 super fertiliser. Everything grows a quarter faster, needs water only half as often, and each plant gives one more. It lasts for twelve harvested plants.
+- **On a field:** \`fertilise\` with 2 super fertiliser while the crop grows. The harvest doubles.
+
+You get green waste from weeding, from spoiled food and when you \`mow\` a meadow.
+
+**Why it is so:** plants take nutrients out of the soil. Compost brings them back, and its loose earth holds water longer.
+
+## Care for hire {#hire}
+
+When you are away for a while, you pay someone to look after things. At a market:
+
+- \`care offer 7 days for 6\`: seven days, 6 coins a day. The coins lie with the contract.
+- With it, if you like: \`only beds\`, \`only animals\` or \`only dog\`, \`slaughter 2 hens\` and \`now\`.
+- \`care cancel\` ends it; what was not earned comes back to you.
+
+Whoever takes it with \`care take 1\` goes to your yard once a day and types \`care work\` there. That waters, weeds, harvests, sows again, feeds and collects, all at once. Feed comes from your chests, harvest and yields go into them. When everything in the region is watered and fed, the day's wage is paid. Both sides gain reputation.
+
+If nobody comes, **Geske, the farm helper**, takes over after six hours, from 5 coins a day; with \`now\` at once. Flowers you bred yourself are left standing for you, and the last pair of animals is never slaughtered. A contract covers one region; fields and trees are not part of it.
+
 ## Sponsorship {#sponsor}
 
 You need not be there every day. A sponsor looks after your bed while you are away.
@@ -1933,6 +2103,47 @@ You need not be there every day. A sponsor looks after your bed while you are aw
 \`pate <name>\` (\`sponsor\`) lets someone water, weed and harvest your bed without it being theirs, a guest too. That keeps it tended while you do not play for a few days. \`pate weg <name>\` ends it, \`pate\` alone shows the sponsors.
 
 Watering, weeding, harvesting and planting work from up to **two cells** away. The right-click menu on a bed offers what you can do there.`,
+		},
+	},
+	{
+		id: "help.game.nature",
+		section: "play",
+		title: { de: "Das Naturbuch", en: "The nature book" },
+		short: {
+			de: "Die Natur der Inseln entdecken, Seiten sammeln und Neues erfahren.",
+			en: "Discover the nature of the islands, collect pages and learn new things.",
+		},
+		body: {
+			de: `Im Naturbuch sammelst du die Pflanzen und Tiere der Inseln. Jede Seite hat ein Bild und erzählt etwas, das auch in echt stimmt.
+
+## Seiten finden {#pages}
+
+Du öffnest es mit dem **Buch oben am Bildschirm** oder mit \`naturbuch\`. Eine Seite findest du auf diesen Wegen:
+
+- eine Pflanze oder ihren Samen **ernten** oder **sammeln** (\`sammle samen\`),
+- ein Tier oder eine Pflanze **kaufen** oder geschenkt bekommen und dann das Buch öffnen,
+- ein wildes Tier **verscheuchen** (\`scheuche hase\`), denn dann hast du es aus der Nähe gesehen.
+
+Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck, zu deinen Beeten, Äckern, Bäumen und Tieren auf den Inseln dieser Gegend. Graue Seiten fehlen dir noch; über ihnen steht, wo du suchen kannst. \`naturbuch hase\` liest eine Seite vor.
+
+## Volle Kapitel {#chapters}
+
+Es gibt fünf Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Bäume und Sträucher, Tiere am Haus, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.`,
+			en: `In the nature book you collect the plants and animals of the islands. Each page has a picture and tells something that is true in real life too.
+
+## Finding pages {#pages}
+
+You open it with the **book at the top of the screen** or with \`nature-book\`. A page is found in these ways:
+
+- **harvest** or **gather** a plant or its seed (\`gather seeds\`),
+- **buy** an animal or a plant or get it as a gift, and then open the book,
+- **scare off** a wild animal (\`scare hase\`), for then you have seen it close up.
+
+What you have already counts at once: open the book, and it looks at your pack, your beds, fields, trees and animals on the islands of this region. Grey pages are still missing; above them it says where to look. \`nature-book hase\` reads a page out.
+
+## Full chapters {#chapters}
+
+There are five chapters: flowers and herbs, vegetables and crops, trees and shrubs, animals of the yard, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.`,
 		},
 	},
 	{
@@ -1966,6 +2177,8 @@ Wer den Acker anlegte, wählt die Frucht mit \`bestelle gerste\`. Dann braucht s
 | Kartoffeln | Kartoffel | Gesa | Hackfrucht | 24 Kartoffeln |
 | Rüben | Rübensamen | wild: Graue Insel, Kupferhafen, Krabbensand | Rüben | 16 Rüben, 8 Rübensamen |
 | Flachs | Leinsamen | wild, wo Blumen blühen | Flachs | 16 Flachs, 8 Leinsamen |
+| Erbsen | Erbse | wild: Graue Insel, Kupferhafen, Krabbensand | Hülsenfrüchte | 20 Erbsen |
+| Buschbohnen | Buschbohne | Gesa | Hülsenfrüchte | 20 Buschbohnen |
 
 ## Ernteeinsatz {#gang}
 
@@ -1979,7 +2192,21 @@ Nach zwei bis drei Tagen ist der Acker reif und bleibt es zwei Tage. Jedes \`ern
 
 Der Boden wird müde, wenn immer dasselbe auf ihm wächst. Wechselt die Frucht, gibt er wieder mehr.
 
-Dieselbe Art zweimal hintereinander macht den Boden müde, er gibt nur noch 60 %, beim dritten Mal 35 %. Eine andere Art oder drei Tage Brache heilen ihn: Getreide, dann Kartoffeln, dann Rüben oder Ruhe. \`flur\` zeigt den Boden. Ein Acker, an dem zwei Wochen niemand arbeitet, verwildert.
+| Art | Dazu gehören |
+|---|---|
+| Getreide | Weizen, Gerste, Hafer |
+| Hackfrucht | Kartoffel |
+| Rüben | Rübe |
+| Flachs | Flachs |
+| Hülsenfrüchte | Erbsen, Buschbohnen |
+
+Dieselbe Art zweimal hintereinander macht den Boden müde, er gibt nur noch 60 %, beim dritten Mal 35 %. Eine andere Art oder drei Tage Brache heilen ihn: Getreide, dann Kartoffeln, dann Rüben oder Ruhe. \`flur\` zeigt den Boden und was jetzt gut wäre. Im Menü des Ackers sind Samen, die ihn müde machen würden, grau, mit dem Grund darunter.
+
+**Erbsen und Bohnen düngen den Boden.** Was nach ihnen auf dem Acker wächst, gibt ein Viertel mehr, solange es eine andere Art ist.
+
+**Warum das so ist:** Jede Pflanze holt andere Nährstoffe aus der Erde, und jede hat ihre eigenen Schädlinge. Wächst immer dasselbe, fehlt bald etwas, und die Schädlinge bleiben. Bäuerinnen und Bauern wechseln deshalb seit Jahrhunderten ab. An den Wurzeln von Erbsen und Bohnen leben Bakterien, die Stickstoff aus der Luft holen, und davon wächst die nächste Pflanze besser.
+
+Ein Acker, an dem zwei Wochen niemand arbeitet, verwildert.
 
 ## Mühle und Backhaus {#mill}
 
@@ -2016,6 +2243,8 @@ Whoever made the field chooses the crop with \`plough gerste\` (\`plough\`). The
 | Potatoes | potato | Gesa | root crop | 24 potatoes |
 | Beets | beet seed | wild: Grey Island, Kupferhafen, Krabbensand | beets | 16 beets, 8 beet seed |
 | Flax | linseed | wild, where flowers bloom | flax | 16 flax, 8 linseed |
+| Erbsen (peas) | pea | wild: Graue Insel, Kupferhafen, Krabbensand | legumes | 20 peas |
+| Buschbohnen (beans) | bean | Gesa | legumes | 20 beans |
 
 ## Harvest gang {#gang}
 
@@ -2029,7 +2258,21 @@ After two to three days the field is ripe and stays so for two days. Every \`ern
 
 The soil tires when the same thing keeps growing on it. Change the crop and it gives more again.
 
-The same kind twice in a row tires the soil, it gives only 60 %, the third time 35 %. Another kind or three days of rest heal it: grain, then potatoes, then beets or rest. \`field\` shows the soil. A field nobody works for two weeks runs wild.
+| Kind | What belongs to it |
+|---|---|
+| Grain | wheat, barley, oats |
+| Root crop | potato |
+| Beets | beet |
+| Flax | flax |
+| Legumes | peas, beans |
+
+The same kind twice in a row tires the soil, it gives only 60 %, the third time 35 %. Another kind or three days of rest heal it: grain, then potatoes, then beets or rest. \`field\` shows the soil and what would suit it now. In the field's menu, seeds that would tire it are grey, with the reason below.
+
+**Peas and beans feed the soil.** What grows on the field after them gives a quarter more, as long as it is of another kind.
+
+**Why it is so:** every plant takes other nutrients from the earth, and each has its own pests. When the same grows again and again, something runs short and the pests stay. Farmers have rotated their crops for centuries. Bacteria live at the roots of peas and beans and fetch nitrogen from the air, and the next plant grows better for it.
+
+A field nobody works for two weeks runs wild.
 
 ## Mill and bakery {#mill}
 
@@ -2146,7 +2389,7 @@ In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Schweine
 
 ## Wie oft sie geben {#yields}
 
-Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Eine Fütterung reicht einen Tag; vorfüttern geht für bis zu drei Tage, die du fort bist (läuft die Welt schneller, sind das mehr Welttage). Je Tier sammeln sich höchstens **3 Stück** an, dann kommt nichts mehr dazu, bis du \`einsammeln\` machst. **Nachwuchs** kommt nur mit mindestens zwei Tieren im Stall und solange Platz ist. Die Zeiten sind Weltzeit, die normalerweise so schnell läuft wie die echte Uhr.
+Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Eine Fütterung reicht einen Tag; vorfüttern geht für bis zu zwei Wochen, die du fort bist (läuft die Welt schneller, sind das mehr Welttage). Je Tier sammeln sich höchstens **3 Stück** an, dann kommt nichts mehr dazu, bis du \`einsammeln\` machst. **Nachwuchs** kommt nur mit mindestens zwei Tieren im Stall und solange Platz ist. Die Zeiten sind Weltzeit, die normalerweise so schnell läuft wie die echte Uhr.
 
 | Tier | Stall (Platz) | gibt | wie oft | Nachwuchs alle |
 | --- | --- | --- | --- | --- |
@@ -2163,7 +2406,7 @@ Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Ein
 
 Tiere fressen, was auf Feldern und Beeten wächst. Füttern darf jeder, nicht nur der Besitzer.
 
-\`füttere hafer\` gibt Futter aus deiner Tasche, genug für einen Tag: ein Futter je Tier, denn ein Futter macht ein Tier einen Tag satt. Trägst du mehrere Sorten, fragt \`füttere\`, welche. Vorfüttern geht für bis zu drei Tage, die du fort bist: \`füttere 6 hafer\` gibt so viele, \`füttere alle hafer\` so viele, wie hineinpassen.
+\`füttere hafer\` gibt Futter aus deiner Tasche, genug für einen Tag: ein Futter je Tier, denn ein Futter macht ein Tier einen Tag satt. Trägst du mehrere Sorten, fragt \`füttere\`, welche. Vorfüttern geht für bis zu zwei Wochen, die du fort bist: \`füttere 6 hafer\` gibt so viele, \`füttere alle hafer\` so viele, wie hineinpassen. **Kraftfutter** (\`craft kraftfutter\` aus 2 Hafer und 1 Rübe, gibt 2) hält sieben Tage vor, für alle Tiere außer Bienen, Hund und Katze.
 
 | Tier | frisst | gibt, wenn es satt ist |
 | --- | --- | --- |
@@ -2265,7 +2508,7 @@ Was daraus wird (\`craft <name>\`):
 
 ## Verderb {#spoil}
 
-Frisches verdirbt: **rohes Fleisch** und Kohlsuppe nach drei Tagen, **Gekochtes** (Braten, die anderen Suppen, Eintopf, Bratwurst, Steak, Rührei, Pfannkuchen, Kuchen, Schmalz- und Honigbrot, Festessen) und Birnen nach fünf, Äpfel nach sieben, Saft nach zehn; gerechnet in echter Zeit ab dem Schlachten oder Kochen, wo immer es liegt, in der Tasche wie in der Truhe. Dann ist es fort, und wer es trägt, hört es. In einer Truhe hält ein Fass Saft, Suppen, Eintopf und rohes Fleisch doppelt so lange, eine Obstkiste das Obst, ein Speiseschrank das übrige Gekochte ([Rezepte](help.game.recipes)). **Geräuchertes** (Speck, Schinken, Räucherwurst, Trockenfleisch) und **Gepökeltes** hält, ebenso Felle, Leder, Talg und Knochen. Was am Marktbrett hängt, verdirbt nicht.
+Frisches verdirbt: **rohes Fleisch** und Kohlsuppe nach sieben Tagen, **Gekochtes** (Braten, die anderen Suppen, Eintopf, Bratwurst, Steak, Rührei, Pfannkuchen, Kuchen, Schmalz- und Honigbrot, Festessen) und Birnen nach vierzehn, Äpfel nach sieben, Saft nach zehn; gerechnet in echter Zeit ab dem Schlachten oder Kochen, wo immer es liegt, in der Tasche wie in der Truhe. Dann wird es zu **Grünabfall** für den [Kompost](help.game.garden#compost), und wer es trägt, hört es. In einer Truhe hält ein Fass Saft, Suppen, Eintopf und rohes Fleisch doppelt so lange, eine Obstkiste das Obst, ein Speiseschrank das übrige Gekochte ([Rezepte](help.game.recipes)). **Geräuchertes** (Speck, Schinken, Räucherwurst, Trockenfleisch) und **Gepökeltes** hält, ebenso Felle, Leder, Talg und Knochen. Was am Marktbrett hängt, verdirbt nicht.
 
 ## Salz und Salzgarten {#salt}
 
@@ -2349,7 +2592,7 @@ A pen holds one kind only: sheep, goats, ducks, geese, pigs or cows. \`stable hu
 
 ## How often they give {#yields}
 
-An animal gives only while it is **fed**; time without food does not count. One feeding lasts a day; you can feed ahead for up to three days you are away (more world days when the world runs faster). At most **3 pieces** gather per animal, then nothing more comes until you \`collect\`. **Young** come only with at least two animals in the house and while there is room. The times are world time, which normally runs as fast as the real clock.
+An animal gives only while it is **fed**; time without food does not count. One feeding lasts a day; you can feed ahead for up to two weeks you are away (more world days when the world runs faster). At most **3 pieces** gather per animal, then nothing more comes until you \`collect\`. **Young** come only with at least two animals in the house and while there is room. The times are world time, which normally runs as fast as the real clock.
 
 | Animal | House (room) | gives | how often | young every |
 | --- | --- | --- | --- | --- |
@@ -2366,7 +2609,7 @@ An animal gives only while it is **fed**; time without food does not count. One 
 
 Animals eat what grows on fields and beds. Anyone may feed them, not just the owner.
 
-\`fodder oats\` gives feed from your pack, enough for a day: one feed per animal, as one feed keeps one animal fed for a day. Carrying several kinds, \`fodder\` asks which. You can feed ahead for up to three days you are away: \`fodder 6 oats\` gives that many, \`fodder alle oats\` as many as fit.
+\`fodder oats\` gives feed from your pack, enough for a day: one feed per animal, as one feed keeps one animal fed for a day. Carrying several kinds, \`fodder\` asks which. You can feed ahead for up to two weeks you are away: \`fodder 6 oats\` gives that many, \`fodder alle oats\` as many as fit. **Strong feed** (\`craft kraftfutter\` from 2 oats and 1 beet, gives 2) lasts seven days, for all animals but bees, dogs and cats.
 
 | Animal | eats | gives while fed |
 | --- | --- | --- |
@@ -2468,7 +2711,7 @@ What becomes of it (\`craft <name>\`):
 
 ## Spoiling {#spoil}
 
-Fresh food spoils: **raw meat** and cabbage soup after three days, **cooked food** (roasts, the other soups, stew, sausages, steak, scrambled eggs, pancakes, cake, dripping and honey bread, the feast) and pears after five, apples after seven, juice after ten; counted in real time from the slaughtering or cooking, wherever it lies, in the pack or in a chest. Then it is gone, and whoever carries it hears so. In a chest, a barrel keeps juice, soups, stew and raw meat twice as long, a fruit crate fruit, a food cupboard the rest of what is cooked ([recipes](help.game.recipes)). **Smoked** food (bacon, ham, smoked sausage, dried meat) and **cured** meat keep, and so do skins, leather, tallow and bones. What hangs on a market board does not spoil.
+Fresh food spoils: **raw meat** and cabbage soup after seven days, **cooked food** (roasts, the other soups, stew, sausages, steak, scrambled eggs, pancakes, cake, dripping and honey bread, the feast) and pears after fourteen, apples after seven, juice after ten; counted in real time from the slaughtering or cooking, wherever it lies, in the pack or in a chest. Then it turns into **green waste** for the [compost](help.game.garden#compost), and whoever carries it hears so. In a chest, a barrel keeps juice, soups, stew and raw meat twice as long, a fruit crate fruit, a food cupboard the rest of what is cooked ([recipes](help.game.recipes)). **Smoked** food (bacon, ham, smoked sausage, dried meat) and **cured** meat keep, and so do skins, leather, tallow and bones. What hangs on a market board does not spoil.
 
 ## Salt and the salt garden {#salt}
 
@@ -2567,7 +2810,7 @@ Gegen jedes Tier hilft etwas anderes. Die Tabelle zeigt, was wogegen schützt.
 
 Hund und Katze wachen an einem deiner Bauten. Sie schützen den ganzen Ort, auch die Nachbarn.
 
-**Hund und Katze** verkauft Gesa. \`einstallen hund\` lässt ihn an einem deiner Bauten wachen (einer je Bau), \`ausstallen hund\` nimmt ihn wieder mit. Satt hält er sein Wild aus dem ganzen Raum fern, also auch von den Beeten und Fluren der Nachbarn. \`füttere hund\` (jeder darf) macht ihn mit einem Ei, Brot, Käse oder Milch einen Tag satt, bis zu drei Tage im Voraus; eine Katze frisst Milch, Eier und Käse. \`wache\` zeigt, wer im Raum wacht.`,
+**Hund und Katze** verkauft Gesa. \`einstallen hund\` lässt ihn an einem deiner Bauten wachen (einer je Bau), \`ausstallen hund\` nimmt ihn wieder mit. Satt hält er sein Wild aus dem ganzen Raum fern, also auch von den Beeten und Fluren der Nachbarn. \`füttere hund\` (jeder darf) macht ihn mit einem Ei, Brot, Käse oder Milch einen Tag satt, bis zu zwei Wochen im Voraus; eine Katze frisst Milch, Eier und Käse. \`wache\` zeigt, wer im Raum wacht.`,
 			en: `Where no fire burns, animals come out of the fog to what you grow and keep. They eat only after a while, so you have time to chase them off. Fences, scarecrows, traps and watchful animals help for good. A burning fire remains the best means.
 
 ## Hares from the fog {#hares}
@@ -2608,7 +2851,7 @@ Each animal has its own remedy. The table shows what protects against what.
 
 A dog or cat keeps watch at one of your buildings. They protect the whole place, the neighbours too.
 
-Gesa sells **dogs and cats**. \`stable hund\` leaves one on guard at a building of yours (one per building), \`unstall hund\` takes it along again. Fed, it keeps its wild from the whole room, the neighbours' beds and fields too. \`fodder hund\` (anyone may) feeds it for a day with an egg, bread, cheese or milk, up to three days ahead; a cat eats milk, eggs and cheese. \`wache\` shows who keeps watch in the room.`,
+Gesa sells **dogs and cats**. \`stable hund\` leaves one on guard at a building of yours (one per building), \`unstall hund\` takes it along again. Fed, it keeps its wild from the whole room, the neighbours' beds and fields too. \`fodder hund\` (anyone may) feeds it for a day with an egg, bread, cheese or milk, up to two weeks ahead; a cat eats milk, eggs and cheese. \`wache\` shows who keeps watch in the room.`,
 		},
 	},
 	{

@@ -23,6 +23,16 @@ function barrel(g: Graphics, x: number, y: number, ts: number): void {
 	g.ellipse(cx, top + 1, r - 3, ry - 2).fill({ color: "#4f8fb0" });
 }
 
+/** The compost heap: a low frame of slats, dark earth heaped in it, green on top and a sprout. */
+function compost(g: Graphics, x: number, y: number, ts: number): void {
+	const l = x + ts * 0.14, r = x + ts * 0.86, bottom = y + ts - 3, top = y + ts * 0.5;
+	shadow(g, x + ts / 2, bottom, ts * 0.42, ts * 0.09);
+	g.ellipse(x + ts / 2, top, ts * 0.34, ts * 0.2).fill({ color: "#4a3424" }).stroke(edge);
+	for (const [dx, c] of [[-0.18, "#7f9a4a"], [0.02, "#93b058"], [0.19, "#6d8a3c"]] as const) g.ellipse(x + ts * (0.5 + dx), top - ts * 0.13, ts * 0.11, ts * 0.06).fill({ color: c });
+	for (let i = 0; i < 3; i++) g.rect(l, top + ts * 0.06 + i * ts * 0.13, r - l, ts * 0.09).fill({ color: i % 2 ? "#8a5a30" : "#7a5c3a" }).stroke({ width: 0.8, color: WOOD_DARK });
+	for (const px of [l, r - 3]) g.rect(px, top - 1, 3, bottom - top + 1).fill({ color: WOOD_DARK });
+}
+
 /** The hive: a straw skep in rings on a little stand, its dark entrance at the foot. */
 function hive(g: Graphics, x: number, y: number, ts: number): void {
 	const cx = x + ts / 2, r = ts * 0.3, foot = y + ts * 0.78, top = y + ts * 0.22;
@@ -231,6 +241,7 @@ function pier(g: Graphics, x: number, y: number, w: number, h: number, ts: numbe
 }
 export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string): void {
 	if (plan === "regentonne") barrel(g, x, y, ts);
+	else if (plan === "komposthaufen") compost(g, x, y, ts);
 	else if (plan === "vogelscheuche") scarecrow(g, x, y, ts);
 	else if (plan === "windmuehle") windmill(g, x, y, w, h);
 	else if (plan === "backhaus") bakery(g, x, y, w, h, ts);

@@ -16,6 +16,9 @@ pub mod builder;
 pub mod chapel;
 pub mod clock;
 pub mod default;
+pub mod care;
+pub mod compost;
+pub mod depot;
 pub mod epoch;
 pub mod festival;
 pub mod field;
@@ -32,6 +35,8 @@ pub mod shop;
 pub mod signal;
 pub mod siteorder;
 pub mod townhall;
+pub mod nature;
+pub mod village;
 pub mod trade;
 pub mod wind;
 pub mod wild;
@@ -157,6 +162,11 @@ pub async fn run(c: &mut Ctx, cmd: &Command, arg: &str, merged: &Merged, exits: 
 		("garden", key) => garden::run(c, key, arg).await,
 		("trees", key) => trees::run(c, key, arg).await,
 		("shop", key) => shop::run(c, key, arg).await,
+		("compost", key) => compost::run(c, key, arg).await,
+		("care", "pflegeauftrag") => care::pflegeauftrag(c, arg).await,
+		("nature", key) => nature::run(c, key, arg).await,
+		("village", key) => village::run(c, key, arg).await,
+		("depot", key) => depot::run(c, key, arg).await,
 		("builder", key) => builder::run(c, key, arg).await,
 		("settlement", "siedlung") => settlement::siedlung(c, arg).await,
 		("epoch", "epoche") => epoch::epoche(c, arg).await,

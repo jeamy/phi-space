@@ -79,7 +79,19 @@ export type WorldDef = {
 	 *  has no limit (only the pack has one). */
 	pack?: { max: number; load: Record<string, number>; /** Things that raise what a figure carries while it carries one (each kind once): a leather bag. */ bags?: Record<string, number> };
 	/** Where market boards stand (each its own listings) and how long a listing stays. */
-	market: { rooms: string[]; listMs: number };
+	market: { rooms: string[]; listMs: number; /** The same for what a figure of the game posts, so its prices keep up with its stock (default listMs). */ npcListMs?: number };
+	/** The winter store at every market board (engine/commands/depot.ts): it buys and sells any ware that has a base price. */
+	depot?: DepotDef;
+	/** The trade ship that calls at each market on its own weekday (engine/commands/depot.ts, shared/tradeship.ts). */
+	tradeShip?: TradeShipDef;
+	/** Compost heaps (engine/commands/compost.ts). */
+	compost?: CompostDef;
+	/** Care for hire (engine/commands/care.ts). */
+	care?: CareDef;
+	/** Large orders and the village's stock (engine/commands/village.ts). */
+	village?: VillageDef;
+	/** The nature book (engine/commands/nature.ts). */
+	nature?: NatureDef;
 	/** Recipes: what goes in (used up), which tool is needed (it wears by one), what comes out (`count` of it, one without);
 	 *  `at`: only beside a building of that plan (the bakery's oven). */
 	recipes: Array<{ key: string; name: string; needs: Array<{ proto: string; count: number }>; tool?: string; makes: string; count?: number; at?: string }>;
@@ -118,7 +130,8 @@ export type WorldDef = {
 	/** Wind (engine/commands/wind.ts): each `stepMs` an island's level moves a step; `names` by level, the last a gale, `mill` how fast a mill grinds at it. */
 	wind?: { stepMs: number; names: string[]; mill: number[] };
 	/** Rooms grow (engine/commands/growth.ts): by `strip` cells of `tile` once `fullShare` of the land is taken, up to `maxW`×`maxH`. */
-	growth?: { strip: number; fullShare: number; maxW: number; maxH: number; tile: string };
+	/** `minW`×`minH`: a smaller room grows up to that without being full, a strip a run (the islands were made twice as large, 2026-12-30). */
+	growth?: { strip: number; fullShare: number; minW?: number; minH?: number; maxW: number; maxH: number; tile: string };
 	/** Food (engine/commands/food.ts): how long each thing keeps a figure sated, up to `maxWorldMs` ahead; sated, the rest after work is divided by `restFactor`. */
 	food?: { foods: Record<string, number>; maxWorldMs: number; restFactor: number; /** A table in the chest of the building one eats in: what one eats there sates `factor` times as long. */ table?: { proto: string; factor: number } };
 	/** Things that keep others fresh in a building's chest (sweep.ts turnItem): when a thing of `keeps` would turn there
@@ -178,6 +191,29 @@ export type InteriorDef = { ground: string[]; spawn: { x: number; y: number }; d
 	/** Beds laid with the inside (a greenhouse): the owner's garden or flower bed, or a community bed for whoever may come in.
 	 *  They take no light, do not count to the owner's beds, never freeze and stay as long as the building stands. */
 	beds?: Array<{ kind?: "zier" | "gemein"; x: number; y: number; w: number; h: number }> };
+/** The winter store: `prices` are base prices of what the department store has none for; it pays `buyShare` of a base price
+ *  for the first `fullPieces` of a ware a week (per account and market) and `lateShare` of that for more, at most `maxPay`
+ *  coins for `maxPieces` things a sale, and sells for `sellFactor` times the base price, up to `maxBuy` pieces and `maxSpend`
+ *  coins at once (every thing and coin is an entry, and a transaction holds 192 KiB: docs/handel-plan-2026-12-29.en.md). */
+export type DepotDef = { prices: Record<string, number>; buyShare: number; fullPieces: number; lateShare: number; sellFactor: number; maxPay: number; maxPieces: number; maxBuy: number; maxSpend: number };
+/** The trade ship: its `calls` (a market and a weekday of real time, 0 Monday … 6 Sunday). It pays the base price, for the
+ *  `wanted` things it seeks at a call (drawn in turn from `wants`) `wantedFactor` times that; the rest as in DepotDef. */
+export type TradeShipDef = { calls: Array<{ room: string; weekday: number }>; wants: string[]; wanted: number; wantedFactor: number; fullPieces: number; lateShare: number; maxPay: number; maxPieces: number };
+/** A heap of `plan` takes `takes` (parts by thing, up to `cap`); `per` parts ripen to one `makes` every `everyWorldMs`. `waste`: what weeding,
+ *  mowing (`mown` of it, on tiles `grass`) and spoiled food give. One `makes` lasts a bed for `bedPlants` harvested plants; on a field it
+ *  raises the harvest by `fieldFactor`, as many pieces as bone meal (FieldDef.dung). */
+export type CompostDef = { plan: string; takes: Record<string, number>; per: number; cap: number; everyWorldMs: number; makes: string; waste: string; mown: number; grass: string; bedPlants: number; fieldFactor: number };
+/** Care contracts: up to `maxDays` and `maxCoins` in all, `maxTaken` yards at once. All spans in ms of the second clock: an untaken one goes to
+ *  the `helper` after `waitMs` when it pays `helperPay` a day; a worker away for `missMs` loses it; a day is paid every `dayMs` at
+ *  most; feed is given `aheadMs` ahead; it ends `graceDays` after its days at the latest. */
+export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; helper: string; helperPay: number; waitMs: number; missMs: number; dayMs: number; aheadMs: number; graceDays: number };
+/** `feasts`: the large orders, `payFactor` times the base price a piece, hanging `feastMs`, then the board rests `restMs`. The stock takes food and
+ *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
+ *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
+export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+/** The nature book: a page is found with any thing or wild animal of `of`; a full chapter gives `gift` and `points` of reputation once. */
+export type NatureDef = { points: number; chapters: Array<{ key: string; name: string; hint: string; gift: { proto: string; count: number } }>; pages: NaturePage[] };
+export type NaturePage = { key: string; chapter: string; name: string; of: string[]; icon: string; fact: string };
 export type PlanDef = { /** Its inside, which the owner and its guests go into (`betrete`). */ interior?: InteriorDef; /** It must stand beside an exit (a road). */ atExit?: boolean; /** A room holds one of it at most, built or staked (a station). */ onePerRoom?: boolean; /** It must touch water. */ shore?: boolean; /** It lies on the water, one end at the shore (a jetty; engine/commands/build.ts waterRefusal). */ water?: boolean; /** Light points it adds to its fire (a lighthouse). */ lightBonus?: number; /** A signal fire: those in rooms one way apart form a chain, and the fires of a burning one share their light (fire.ts chainsOf). */ signal?: boolean; /** A lighthouse: its fire also covers the rooms up to this many ways from its room, on its island (fire.ts coversOf). */ lightRooms?: number; /** The admin's setting in world days that replaces `keepWorldMs` (server/settings.ts). */ keepSetting?: string; /** A green zone of a town hall admits it. */ green?: boolean; sparesTools?: boolean; store?: boolean; epoch?: number; dative?: string; key: string; name: string; aliases: string[]; w: number; h: number; needs: Array<{ proto: string; count: number }>; work: number; points: number; keepWorldMs: number; color: string; chest?: number; repair: Array<{ proto: string; count: number }> };
 /** `lightPoints`: what a fire's light carries; `siteWorldMs`: how long a site waits for progress; `maxSites`: open sites per
  *  account; `maxBuildings`: buildings and sites per account where no setting `build.max<epoch>` answers (the operator's,
@@ -186,7 +222,7 @@ export type PlanDef = { /** Its inside, which the owner and its guests go into (
 /** A sort that grows in a bed: from seed (`seed`, a prototype) to sprout after `grow[0]`, to ripe after `grow[1]`, ripe
  *  for `ripeWorldMs`, then it wilts. A harvest gives `yields` and a seed (sometimes two). `wild`: where its seeds are found
  *  in the wild flora (rooms whose decor has flowers or herbs, on these islands; without islands everywhere). */
-export type SortDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops"; key: string; name: string; aliases: string[]; kind: "nutz" | "zier"; seed: string; grow: [number, number]; ripeWorldMs: number; yields: { proto: string; count: number }; color: string;
+export type SortDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives"; key: string; name: string; aliases: string[]; kind: "nutz" | "zier"; seed: string; grow: [number, number]; ripeWorldMs: number; yields: { proto: string; count: number }; color: string;
 	wild?: { decor: "flowers" | "herbs"; islands?: string[] } };
 /** `bed`: the size of a bed, the light it takes, how long it stays without care; `spade`: the tool that digs one;
  *  `can`: a can of water (from the rain barrel, the building plan `barrel`, which holds `barrelCap` cans and gains one
@@ -201,7 +237,7 @@ export type GardenDef = { /** A bed this near a building of this plan grows thro
  *  time times the patience, so in the second clock), what felling it gives and whether its stump sprouts again (back to a
  *  young tree), and what it bears (`crop`: every `everyWorldMs` times the patience; `seedChance`: a seed comes along).
  *  `wild`: where its seed is found by „sammle samen“ (on the cells of the trees' decor, on these islands). */
-export type TreeSortDef = { key: string; name: string; /** "eine Birke", "ein Apfelbaum" */ a: string; /** "die Birke", "den Apfelbaum" (as one fells it) */ the: string; aliases: string[]; /** Its form on the 3D map (client/props3d.ts: a sort's own, else the plain tree or conifer). */ model: "tree" | "conifer" | "birch" | "willow" | "apple" | "pear" | "oak"; seed: string; grow: [number, number];
+export type TreeSortDef = { key: string; name: string; /** "eine Birke", "ein Apfelbaum" */ a: string; /** "die Birke", "den Apfelbaum" (as one fells it) */ the: string; aliases: string[]; /** Its form on the 3D map (client/props3d.ts: a sort's own, else the plain tree or conifer). */ model: "tree" | "conifer" | "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel"; /** A shrub: called so while it grows. */ bush?: boolean; seed: string; grow: [number, number];
 	fell: Array<{ proto: string; count: number }>; sprouts?: boolean; crop?: { yields: Array<{ proto: string; count: number }>; everyWorldMs: number; seedChance?: number; /** what one does to take it: picks fruit, cuts the rods */ cut?: boolean }; color: string; fruit?: string;
 	wild?: { islands?: string[] } };
 /** `points`: the light a tree takes, `maxTrees` per account in each place; `spade` plants, `axe` fells (a tool that wears); `decor`:
@@ -234,7 +270,7 @@ export type KeeperDef = { key: string; proto: string; name: string; the: string;
 /** A crop of a field: its seed (a prototype, for grain the grain itself), the `group` it rotates in (the same group
  *  twice in a row tires the soil), how long it grows once sown, what each cell gives (some of it the next seed), its
  *  colour when ripe, and where its seed is found in the wild flora (like a garden sort's). */
-export type CropDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "grain" | "tuber" | "beet" | "flax"; key: string; name: string; aliases: string[]; group: string; seed: string; growWorldMs: number; yields: Array<{ proto: string; perCell: number }>; color: string; wild?: SortDef["wild"] };
+export type CropDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "grain" | "tuber" | "beet" | "flax" | "pea" | "bean"; /** It feeds the soil: the next crop of another group gives so much more. */ enriches?: number; key: string; name: string; aliases: string[]; group: string; seed: string; growWorldMs: number; yields: Array<{ proto: string; perCell: number }>; color: string; wild?: SortDef["wild"] };
 /** A field of `w`×`h` cells takes `points` of a fire's light, at most `maxFields` per account, and goes back to grass
  *  after `keepWorldMs` without work. Sowing takes a seed per `seedPerCells` cells and a work point per `sowPerCells`,
  *  the harvest a work point per `harvestPerCells` (the same rest as on a site). It is ripe for `windowWorldMs`; after
@@ -251,12 +287,12 @@ export type MillDef = { plan: string; grinds: Array<{ from: string; to: string }
 export type AnimalKindDef = { /** One of this for every `per` yields, as it comes. */ also?: { proto: string; per: number }; /** From this epoch of the island on. */ epoch?: number; key: string; proto: string; name: string; plural: string; plan: string; yields: string; everyWorldMs: number; feed: string[]; breedWorldMs: number; /** What `schlachte` gives of one (engine/commands/animals.ts); none: it is not slaughtered. */ slaughter?: Array<{ proto: string; count: number }>; /** A young one of the kind (a chick, a piglet): it goes into the house like the kind, and grows up there (PrototypeFields.turns); until then it gives nothing. */ young?: string };
 /** `houses`: how many a building of each plan holds (one kind at a time); one thing of feed keeps one animal fed for
  *  `feedWorldMs`, up to `fedMaxWorldMs` ahead; yields wait in the house, at most `nestMax` per animal. */
-export type AnimalsDef = { /** Buildings of `houses` one account may own where the operator's setting `animals.houses` does not answer. */ maxHouses?: number; kinds: AnimalKindDef[]; houses: Record<string, number>; /** Slaughtering (`schlachte`): the tools it takes, the best first (worn by one each time), how many of a kind stay in the house, and a building of `shop`'s plan in the room that gives `bonus` more of the first thing an animal gives (the butcher's shop). */ butcher?: { tools: string[]; keep: number; shop?: { plan: string; bonus: number } }; feedWorldMs: number; fedMaxWorldMs: number; nestMax: number };
+export type AnimalsDef = { /** Buildings of `houses` one account may own where the operator's setting `animals.houses` does not answer. */ maxHouses?: number; kinds: AnimalKindDef[]; houses: Record<string, number>; /** Slaughtering (`schlachte`): the tools it takes, the best first (worn by one each time), how many of a kind stay in the house, and a building of `shop`'s plan in the room that gives `bonus` more of the first thing an animal gives (the butcher's shop). */ butcher?: { tools: string[]; keep: number; shop?: { plan: string; bonus: number } }; feedWorldMs: number; fedMaxWorldMs: number; nestMax: number; /** Feed that keeps an animal more than a day: how many (strong feed). */ long?: Record<string, number> };
 /** `store` (a plan whose chest a settlement shares, docs/siedeln.en.md "Siedlungen und Besitz"): `quota`: how many things a rank
  *  may take per world day; `logKeepMs`: how long a line of the log stays (real time, it must outlast the quota's day);
  *  `logShow`: how many lines `lager log` shows. */
 export type StoreDef = { quota: { fremder: number; helfer: number; siedler: number }; logKeepMs: number; logShow: number };
-export type BuildingDef = { /** Shutters in a building's chest (build.ts buildSweep): when its term runs out they are used up and it stands `share` of its term again. */ shutters?: { proto: string; share: number }; store?: StoreDef; plans: PlanDef[]; lightPoints: number; /** What each epoch of the fire's island above the first adds to its light (the setting light.epoch overrides it). */ lightPerEpoch?: number; /** `perPlayer` more points for each registered player who built here within `activeMs` (of the second clock), up to `max` in all. */ lightGrowth?: { perPlayer: number; max: number; activeMs: number }; siteWorldMs: number; maxSites: number; maxBuildings: number; uncounted?: string[]; ruinWorldMs: number; estateWorldMs: number };
+export type BuildingDef = { /** When a store of a world older than `version` is loaded, once: a player's building or estate whose term is over stands `ms` more (engine/loader.ts). */ grace?: { version: number; ms: number }; /** Shutters in a building's chest (build.ts buildSweep): when its term runs out they are used up and it stands `share` of its term again. */ shutters?: { proto: string; share: number }; store?: StoreDef; plans: PlanDef[]; lightPoints: number; /** What each epoch of the fire's island above the first adds to its light (the setting light.epoch overrides it). */ lightPerEpoch?: number; /** `perPlayer` more points for each registered player who built here within `activeMs` (of the second clock), up to `max` in all. */ lightGrowth?: { perPlayer: number; max: number; activeMs: number }; siteWorldMs: number; maxSites: number; maxBuildings: number; uncounted?: string[]; ruinWorldMs: number; estateWorldMs: number };
 export type NpcDef = {
 	npcId: string; name: string; skin: number; room: string; x: number; y: number; script: string; beacon?: string;
 	/** In world hours: the NPC is there from `presentFromHour` to `presentUntilHour` (over midnight too), else away. */

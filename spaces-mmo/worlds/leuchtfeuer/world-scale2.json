@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 58,
+	"version": 61,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -5120,7 +5120,7 @@
 			},
 			"icon": "items/kohlsuppe.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5142,7 +5142,7 @@
 			},
 			"icon": "items/kohlroulade.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5644,7 +5644,7 @@
 			},
 			"icon": "items/huehnchen.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5664,7 +5664,7 @@
 			},
 			"icon": "items/entenfleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5685,7 +5685,7 @@
 			},
 			"icon": "items/gaensefleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5706,7 +5706,7 @@
 			},
 			"icon": "items/lammfleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5725,7 +5725,7 @@
 			},
 			"icon": "items/ziegenfleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5745,7 +5745,7 @@
 			},
 			"icon": "items/schweinefleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5766,7 +5766,7 @@
 			},
 			"icon": "items/speckseite.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5786,7 +5786,7 @@
 			},
 			"icon": "items/rindfleisch.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5808,7 +5808,7 @@
 			},
 			"icon": "items/rinderfilet.png",
 			"turns": {
-				"afterMs": 259200000
+				"afterMs": 604800000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5935,7 +5935,7 @@
 			},
 			"icon": "items/grillhaehnchen.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5957,7 +5957,7 @@
 			},
 			"icon": "items/huehnersuppe.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -5995,7 +5995,7 @@
 			},
 			"icon": "items/fischsuppe.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6014,7 +6014,7 @@
 			},
 			"icon": "items/entenbraten.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6034,7 +6034,7 @@
 			},
 			"icon": "items/gaensebraten.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6055,7 +6055,7 @@
 			},
 			"icon": "items/lammbraten.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6075,7 +6075,7 @@
 			},
 			"icon": "items/eintopf.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6094,7 +6094,7 @@
 			},
 			"icon": "items/schweinebraten.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6119,7 +6119,7 @@
 			},
 			"icon": "items/bratwurst.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6138,7 +6138,7 @@
 			},
 			"icon": "items/steak.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6157,7 +6157,7 @@
 			},
 			"icon": "items/rinderbraten.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6232,7 +6232,7 @@
 			},
 			"icon": "items/schmalzbrot.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6253,7 +6253,7 @@
 			},
 			"icon": "items/ruehrei.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6274,7 +6274,7 @@
 			},
 			"icon": "items/pfannkuchen.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6295,7 +6295,7 @@
 			},
 			"icon": "items/kuchen.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6315,7 +6315,7 @@
 			},
 			"icon": "items/honigbrot.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6500,6 +6500,63 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "gruenabfall",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Grünabfall",
+			"desc": "Gras, Unkraut und welkes Grün. Auf dem Kompost wird guter Dünger daraus.",
+			"aliases": [
+				"grünabfälle",
+				"gruenabfall",
+				"grasschnitt",
+				"abfall",
+				"green waste",
+				"grass cuttings"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7f9a4a"
+			},
+			"icon": "items/gruenabfall.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "superduenger",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Superdünger",
+			"desc": "Reifer, dunkler Kompost, der nach Wald riecht. Auf dem Beet wächst alles schneller und braucht seltener Wasser, auf dem Acker verdoppelt er die Ernte.",
+			"aliases": [
+				"superduenger",
+				"komposterde",
+				"super fertiliser",
+				"ripe compost"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4a3424"
+			},
+			"icon": "items/superduenger.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kraftfutter",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kraftfutter",
+			"desc": "Hafer und Rüben, geschrotet und gemischt. Ein Stück macht ein Tier sieben Tage satt.",
+			"aliases": [
+				"strong feed",
+				"tierfutter"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c89a5a"
+			},
+			"icon": "items/kraftfutter.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "ferkel",
 			"parent": "ding",
 			"typeclass": "Livestock",
@@ -6539,7 +6596,7 @@
 			},
 			"icon": "items/festessen.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -6864,7 +6921,7 @@
 			"parent": "ding",
 			"typeclass": "Livestock",
 			"name": "Hund",
-			"desc": "Ein zotteliger Hofhund. Er wacht über den ganzen Raum: Solange er satt ist, kommen kein Hase an die Beete, kein Reh an die Äcker und kein Fuchs in den Hühnerstall. Neben einem deiner Bauten lässt „einstallen hund“ ihn dort wachen, „ausstallen hund“ nimmt ihn wieder mit. Er frisst Eier, Brot, Käse und Milch; „füttere hund“ (jeder darf) macht ihn einen Tag satt, bis zu drei Tage im Voraus. „wache“ zeigt, wer im Raum wacht.",
+			"desc": "Ein zotteliger Hofhund. Er wacht über den ganzen Raum: Solange er satt ist, kommen kein Hase an die Beete, kein Reh an die Äcker und kein Fuchs in den Hühnerstall. Neben einem deiner Bauten lässt „einstallen hund“ ihn dort wachen, „ausstallen hund“ nimmt ihn wieder mit. Er frisst Eier, Brot, Käse und Milch; „füttere hund“ (jeder darf) macht ihn einen Tag satt, bis zu zwei Wochen im Voraus. „wache“ zeigt, wer im Raum wacht.",
 			"aliases": [
 				"hunde",
 				"hofhund",
@@ -6882,7 +6939,7 @@
 			"parent": "ding",
 			"typeclass": "Livestock",
 			"name": "Katze",
-			"desc": "Eine getigerte Katze. Sie hält die Mäuse von jeder Truhe im Raum fern, solange sie satt ist: Korn, Mehl, Brot und Käse bleiben dann ganz. Neben einem deiner Bauten lässt „einstallen katze“ sie dort wachen, „ausstallen katze“ nimmt sie wieder mit. Sie frisst Milch, Eier und Käse; „füttere katze“ (jeder darf) macht sie einen Tag satt, bis zu drei Tage im Voraus. „wache“ zeigt, wer im Raum wacht.",
+			"desc": "Eine getigerte Katze. Sie hält die Mäuse von jeder Truhe im Raum fern, solange sie satt ist: Korn, Mehl, Brot und Käse bleiben dann ganz. Neben einem deiner Bauten lässt „einstallen katze“ sie dort wachen, „ausstallen katze“ nimmt sie wieder mit. Sie frisst Milch, Eier und Käse; „füttere katze“ (jeder darf) macht sie einen Tag satt, bis zu zwei Wochen im Voraus. „wache“ zeigt, wer im Raum wacht.",
 			"aliases": [
 				"katzen",
 				"kater",
@@ -7349,7 +7406,7 @@
 			},
 			"icon": "items/birne.png",
 			"turns": {
-				"afterMs": 432000000
+				"afterMs": 1209600000
 			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
@@ -7391,6 +7448,383 @@
 			"turns": {
 				"afterMs": 864000000
 			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-tomate",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Tomatensamen",
+			"desc": "Flache, blasse Samen mit feinen Härchen.",
+			"aliases": [
+				"tomato seeds",
+				"tomatensame"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d8a0"
+			},
+			"icon": "items/samen-tomate.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "tomate",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Tomate",
+			"desc": "Eine rote, reife Tomate. Sie duftet nach Sommer.",
+			"aliases": [
+				"tomaten",
+				"tomato",
+				"tomatoes"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d83a2a"
+			},
+			"icon": "items/tomate.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-kamille",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Kamillensamen",
+			"desc": "Samen, so fein wie Staub.",
+			"aliases": [
+				"chamomile seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0e8c0"
+			},
+			"icon": "items/samen-kamille.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kamille",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kamille",
+			"desc": "Kleine weiße Blüten mit gelber Mitte. Man trinkt sie als Tee.",
+			"aliases": [
+				"kamillen",
+				"kamillenblüten",
+				"chamomile"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4f0e0"
+			},
+			"icon": "items/kamille.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-minze",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Minzsamen",
+			"desc": "Winzige braune Samen der Minze.",
+			"aliases": [
+				"minzesamen",
+				"mint seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a5a3a"
+			},
+			"icon": "items/samen-minze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "minze",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Minze",
+			"desc": "Ein Bund Minze. Zerreibt man ein Blatt, riecht die ganze Hand danach.",
+			"aliases": [
+				"minzen",
+				"pfefferminze",
+				"mint"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5aa860"
+			},
+			"icon": "items/minze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-schnittlauch",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Schnittlauchsamen",
+			"desc": "Kleine schwarze, kantige Samen.",
+			"aliases": [
+				"chive seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a3a40"
+			},
+			"icon": "items/samen-schnittlauch.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "schnittlauch",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Schnittlauch",
+			"desc": "Ein Bund dünner grüner Röhren, scharf und frisch.",
+			"aliases": [
+				"chives"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4f9a48"
+			},
+			"icon": "items/schnittlauch.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "erbse",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Erbse",
+			"desc": "Eine Schote voll runder grüner Erbsen. Man isst sie, oder man sät sie.",
+			"aliases": [
+				"erbsen",
+				"pea",
+				"peas"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7cc054"
+			},
+			"icon": "items/erbse.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "bohne",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Buschbohne",
+			"desc": "Eine lange grüne Bohne. Man kocht sie, oder man lässt sie reifen und sät sie.",
+			"aliases": [
+				"buschbohnen",
+				"bohne",
+				"bohnen",
+				"bean",
+				"beans"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5a9a3c"
+			},
+			"icon": "items/bohne.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sanddornkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Sanddornkerne",
+			"desc": "Glänzende braune Kerne. Gepflanzt wächst daraus ein Sanddorn.",
+			"aliases": [
+				"sanddornkern",
+				"sea buckthorn seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5a3a24"
+			},
+			"icon": "items/sanddornkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sanddorn",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Sanddornbeeren",
+			"desc": "Leuchtend orange Beeren, sehr sauer und sehr gesund.",
+			"aliases": [
+				"sanddorn",
+				"sanddornbeere",
+				"sea buckthorn",
+				"sea buckthorn berries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f08a1c"
+			},
+			"icon": "items/sanddorn.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kornelkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Kornelkerne",
+			"desc": "Harte längliche Kerne. Gepflanzt wächst daraus eine Kornelkirsche.",
+			"aliases": [
+				"kornelkern",
+				"kornelkirschkern",
+				"kornelkirschkerne",
+				"cornel stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8a878"
+			},
+			"icon": "items/kornelkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kornelkirsche",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kornelkirsche",
+			"desc": "Eine längliche dunkelrote Frucht. Reif schmeckt sie süß und sauer zugleich.",
+			"aliases": [
+				"kornelkirschen",
+				"kornelle",
+				"cornelian cherry",
+				"cornelian cherries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a81c2c"
+			},
+			"icon": "items/kornelkirsche.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kraeutertee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kräutertee",
+			"desc": "Eine Kanne heißer Tee aus Kamille und Minze.",
+			"aliases": [
+				"kräutertee",
+				"tee",
+				"herbal tea",
+				"tea"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8b04a"
+			},
+			"icon": "items/kraeutertee.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "tomatensuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Tomatensuppe",
+			"desc": "Eine Schüssel Tomatensuppe mit Schnittlauch darauf.",
+			"aliases": [
+				"tomatensuppen",
+				"tomato soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8502c"
+			},
+			"icon": "items/tomatensuppe.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "erbsensuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Erbsensuppe",
+			"desc": "Eine Schüssel dicke grüne Erbsensuppe. Sie macht lange satt.",
+			"aliases": [
+				"erbsensuppen",
+				"pea soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8aa848"
+			},
+			"icon": "items/erbsensuppe.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "bohneneintopf",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Bohneneintopf",
+			"desc": "Bohnen und Kartoffeln, lange im Topf gekocht.",
+			"aliases": [
+				"bohneneintöpfe",
+				"bean stew"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a9a4a"
+			},
+			"icon": "items/bohneneintopf.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sanddornsaft",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Sanddornsaft",
+			"desc": "Ein Krug orangeroter Saft, so sauer, dass man die Augen zukneift.",
+			"aliases": [
+				"sea buckthorn juice"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0962c"
+			},
+			"icon": "items/sanddornsaft.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kornelkonfituere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kornelkonfitüre",
+			"desc": "Ein Glas dunkelrote Konfitüre aus Kornelkirschen. Sie hält sich lange.",
+			"aliases": [
+				"konfitüre",
+				"marmelade",
+				"cornelian jam",
+				"jam"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a1828"
+			},
+			"icon": "items/kornelkonfituere.png",
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
@@ -10241,7 +10675,7 @@
 		{
 			"key": "tiere",
 			"category": "Allgemein",
-			"text": "Tiere leben in einem Stall, Gehege oder Bienenstock, der dir gehört. Du fütterst sie, und sie geben Eier, Milch, Wolle, Daunen, Trüffel oder Honig. Hühner wohnen im Hühnerstall („bau hühnerstall“: 2×1, 4 Treibholz, 1 Tangseil, 6 Arbeit, bis 6 Hühner), Schafe, Ziegen, Enten, Gänse oder Schweine im Gehege („bau gehege“, erst im Dorf: 3×3, 8 Treibholz, 4 Tangseil, 8 Arbeit, bis 4 Tiere einer Art), ab der Stadt auch Rinder (Kühe), Bienenvölker im Bienenstock („bau bienenstock“: 1×1, 2 Treibholz, 2 Tangseil, 4 Arbeit, bis 3 Völker). Bienen fressen Blumen (Strandnelke, Dünenrose und Nebelblume aus dem Zier- oder Gartenbeet, Hopfen aus dem Gartenbeet); satt geben sie alle zwei Tage einen Topf Honig und auf drei Töpfe einen Klumpen Wachs. Honig macht satt, aus 2 Wachs und 1 Leinen zieht „craft kerze“ am Herd einer Hütte zwei Kerzen. Du hast bis zu fünf Ställe. Tiere verkauft Gesa am Markt von Kupferhafen; „einstallen huhn“ bringt eines, das du trägst, in deinen Stall, „ausstallen“ holt eins heraus. „füttere“ (jeder darf) gibt Futter aus deiner Tasche: ein Futter macht ein Tier einen Tag satt; vorfüttern geht für bis zu drei Tage, die du fort bist (läuft die Welt schneller, sind das mehr Welttage). Hühner fressen Tang, Kohl, Möhren und Korn, Enten Tang, Kohl und Korn, Schafe und Gänse Rüben, Hafer, Gerste, Kohl und Tang, Ziegen dazu Möhren, Rinder Hafer, Gerste, Rüben und Kohl, Schweine Kartoffeln, Rüben, Möhren, Kohl, Hafer, Gerste, Eicheln und Äpfel. Satt legen Hühner und Enten jeden Tag ein Ei, eine Ziege gibt jeden Tag Milch, ein Rind zweimal am Tag und auf vier Kannen ein Stück Leder, ein Schaf alle zwei Tage Wolle, eine Gans alle drei Tage Daunen, ein Schwein wühlt alle drei Tage eine Trüffel aus dem Boden; hungrige geben nichts, bis wieder gefüttert wird. Satte Gänse halten Wache: in ihrem Raum kommt kein Hase an die Beete und kein Fuchs in den Stall. Was sonst aus dem Nebel kommt und wer davor schützt: „help wild“. Bis zu drei je Tier warten im Stall: „einsammeln“ (auch „sammle eier“, „melke“, „schere“) holt sie. Zwei satte Tiere einer Art bekommen ab und zu ein Junges, bis der Stall voll ist; bei Hühnern schlüpft ein Küken, bei Schweinen kommt ein Ferkel, die erst heranwachsen. „stall“ zeigt, wie es den Tieren neben dir geht. Was daraus wird: am Webstuhl („bau webstuhl“: 2×1, 6 Treibholz, 2 Tangseil, 8 Arbeit) webt „craft tuch“ aus 3 Wolle mit einer Spindel ein Tuch, „craft decke“ aus 2 Tuch und 3 Daunen eine Daunendecke, „craft kissen“ aus 1 Tuch und 4 Federn (vom Schlachten eines Huhns oder einer Ente) ein Federkissen; am Herd einer Hütte macht „craft käse“ aus 3 Milch und einem Scheit Treibholz einen Käse. Eier, Wolle, Milch und Daunen kauft Gesa, Tuch, Decken, Kissen, Käse und Trüffel Marta, Trüffel auch Kalle (Graue Bucht und Kupferhafen) und Momme in der Krabbenbucht; die Auftragstafeln fragen danach. Schlachten: „schlachte“ neben deinem Stall oder Gehege (mit einem Schlachtmesser aus der Werkstatt oder einem Muschelmesser; das letzte Paar bleibt) gibt Fleisch, Felle, Talg, Schmalz und Knochen, mit einer Metzgerei im Ort ein Stück Fleisch mehr; am Herd einer Hütte und in der Räucherei werden daraus Braten, Suppen, Würste, Speck und Schinken („craft grillhähnchen“, „craft schinken“). Rohes Fleisch verdirbt nach drei Tagen, Gekochtes nach fünf; Geräuchertes und Gepökeltes (mit Salz aus dem Salzgarten, „harke“) hält. Felle gerbt die Gerberei zu Leder, Knochen mahlt die Windmühle zu Knochenmehl, das einen Acker düngt („dünge“). Gesa verkauft Küken und Ferkel, die im Stall in drei Tagen heranwachsen. Wilma am Markt von Kupferhafen kauft Fleisch und verkauft Wurst, Speck und Salz. Mehr im Hilfe-Artikel Tiere."
+			"text": "Tiere leben in einem Stall, Gehege oder Bienenstock, der dir gehört. Du fütterst sie, und sie geben Eier, Milch, Wolle, Daunen, Trüffel oder Honig. Hühner wohnen im Hühnerstall („bau hühnerstall“: 2×1, 4 Treibholz, 1 Tangseil, 6 Arbeit, bis 6 Hühner), Schafe, Ziegen, Enten, Gänse oder Schweine im Gehege („bau gehege“, erst im Dorf: 3×3, 8 Treibholz, 4 Tangseil, 8 Arbeit, bis 4 Tiere einer Art), ab der Stadt auch Rinder (Kühe), Bienenvölker im Bienenstock („bau bienenstock“: 1×1, 2 Treibholz, 2 Tangseil, 4 Arbeit, bis 3 Völker). Bienen fressen Blumen (Strandnelke, Dünenrose und Nebelblume aus dem Zier- oder Gartenbeet, Hopfen aus dem Gartenbeet); satt geben sie alle zwei Tage einen Topf Honig und auf drei Töpfe einen Klumpen Wachs. Honig macht satt, aus 2 Wachs und 1 Leinen zieht „craft kerze“ am Herd einer Hütte zwei Kerzen. Du hast bis zu fünf Ställe. Tiere verkauft Gesa am Markt von Kupferhafen; „einstallen huhn“ bringt eines, das du trägst, in deinen Stall, „ausstallen“ holt eins heraus. „füttere“ (jeder darf) gibt Futter aus deiner Tasche: ein Futter macht ein Tier einen Tag satt; vorfüttern geht für bis zu zwei Wochen, die du fort bist (läuft die Welt schneller, sind das mehr Welttage). Hühner fressen Tang, Kohl, Möhren und Korn, Enten Tang, Kohl und Korn, Schafe und Gänse Rüben, Hafer, Gerste, Kohl und Tang, Ziegen dazu Möhren, Rinder Hafer, Gerste, Rüben und Kohl, Schweine Kartoffeln, Rüben, Möhren, Kohl, Hafer, Gerste, Eicheln und Äpfel. Satt legen Hühner und Enten jeden Tag ein Ei, eine Ziege gibt jeden Tag Milch, ein Rind zweimal am Tag und auf vier Kannen ein Stück Leder, ein Schaf alle zwei Tage Wolle, eine Gans alle drei Tage Daunen, ein Schwein wühlt alle drei Tage eine Trüffel aus dem Boden; hungrige geben nichts, bis wieder gefüttert wird. Satte Gänse halten Wache: in ihrem Raum kommt kein Hase an die Beete und kein Fuchs in den Stall. Was sonst aus dem Nebel kommt und wer davor schützt: „help wild“. Bis zu drei je Tier warten im Stall: „einsammeln“ (auch „sammle eier“, „melke“, „schere“) holt sie. Zwei satte Tiere einer Art bekommen ab und zu ein Junges, bis der Stall voll ist; bei Hühnern schlüpft ein Küken, bei Schweinen kommt ein Ferkel, die erst heranwachsen. „stall“ zeigt, wie es den Tieren neben dir geht. Was daraus wird: am Webstuhl („bau webstuhl“: 2×1, 6 Treibholz, 2 Tangseil, 8 Arbeit) webt „craft tuch“ aus 3 Wolle mit einer Spindel ein Tuch, „craft decke“ aus 2 Tuch und 3 Daunen eine Daunendecke, „craft kissen“ aus 1 Tuch und 4 Federn (vom Schlachten eines Huhns oder einer Ente) ein Federkissen; am Herd einer Hütte macht „craft käse“ aus 3 Milch und einem Scheit Treibholz einen Käse. Eier, Wolle, Milch und Daunen kauft Gesa, Tuch, Decken, Kissen, Käse und Trüffel Marta, Trüffel auch Kalle (Graue Bucht und Kupferhafen) und Momme in der Krabbenbucht; die Auftragstafeln fragen danach. Schlachten: „schlachte“ neben deinem Stall oder Gehege (mit einem Schlachtmesser aus der Werkstatt oder einem Muschelmesser; das letzte Paar bleibt) gibt Fleisch, Felle, Talg, Schmalz und Knochen, mit einer Metzgerei im Ort ein Stück Fleisch mehr; am Herd einer Hütte und in der Räucherei werden daraus Braten, Suppen, Würste, Speck und Schinken („craft grillhähnchen“, „craft schinken“). Rohes Fleisch verdirbt nach drei Tagen, Gekochtes nach fünf; Geräuchertes und Gepökeltes (mit Salz aus dem Salzgarten, „harke“) hält. Felle gerbt die Gerberei zu Leder, Knochen mahlt die Windmühle zu Knochenmehl, das einen Acker düngt („dünge“). Gesa verkauft Küken und Ferkel, die im Stall in drei Tagen heranwachsen. Wilma am Markt von Kupferhafen kauft Fleisch und verkauft Wurst, Speck und Salz. Mehr im Hilfe-Artikel Tiere."
 		},
 		{
 			"key": "wild",
@@ -10356,7 +10790,7 @@
 		{
 			"key": "handel",
 			"category": "Welt",
-			"text": "Ihr tauscht direkt oder kauft und verkauft am Marktbrett, bezahlt wird in Münzen. Tauschen: offer <dinge> an <person> [für <dinge>] (z. B. offer 3 treibholz an Jorin für 2 münzen, nach Art und Anzahl); das Angebot gilt zwei Minuten, solange beide am Ort sind. Die andere Seite nimmt mit accept an oder lehnt mit decline ab. Auch die Leute der Inseln tauschen: sprich sie an, sie sagen dir, was sie kaufen und verkaufen, und manche bieten dir von selbst etwas an. Märkte stehen in der Grauen Bucht, in Kupferhafen, im Riffdorf, in Schärenhafen, Rauchhafen und der Krabbenbucht: markt zeigt die Angebote, markt biete <ding> für <n>, markt kaufe <nr>, markt zurück <nr>; die Preise sind auf jeder Insel andere. Handwerk: craft zeigt die Rezepte, craft <rezept> stellt her. Aufträge hängen an denselben Orten, je nach Epoche der Insel: auftrag, auftrag nimm <nr>, auftrag liefere, auftrag aufgeben gibt ihn zurück. Gäste können nicht tauschen oder handeln."
+			"text": "Ihr tauscht direkt oder kauft und verkauft am Marktbrett, bezahlt wird in Münzen. Tauschen: offer <dinge> an <person> [für <dinge>] (z. B. offer 3 treibholz an Jorin für 2 münzen, nach Art und Anzahl); das Angebot gilt zwei Minuten, solange beide am Ort sind. Die andere Seite nimmt mit accept an oder lehnt mit decline ab. Auch die Leute der Inseln tauschen: sprich sie an, sie sagen dir, was sie kaufen und verkaufen, und manche bieten dir von selbst etwas an. Märkte stehen in der Grauen Bucht, in Kupferhafen, im Riffdorf, in Schärenhafen, Rauchhafen und der Krabbenbucht: markt zeigt die Angebote, markt biete <ding> für <n>, markt kaufe <nr>, markt zurück <nr>; die Preise sind auf jeder Insel andere. Ein Angebot hängt sieben Tage. Am Markt steht auch das Winterlager: Es kauft immer alles, so viel du bringst („winterlager verkaufe alle muscheln“), und verkauft dir, was du brauchst („winterlager kaufe 3 brot“). Einmal in der Woche kommt das Handelsschiff an jeden Markt und zahlt mehr; „handelsschiff“ zeigt, wann und was es sucht. Handwerk: craft zeigt die Rezepte, craft <rezept> stellt her. Aufträge hängen an denselben Orten, je nach Epoche der Insel: auftrag, auftrag nimm <nr>, auftrag liefere, auftrag aufgeben gibt ihn zurück. Gäste können nicht tauschen oder handeln."
 		},
 		{
 			"key": "sturmflut",
@@ -11185,6 +11619,30 @@
 					3,
 					0
 				],
+				"kraeutertee": [
+					2,
+					0
+				],
+				"tomatensuppe": [
+					2,
+					0
+				],
+				"erbsensuppe": [
+					2,
+					0
+				],
+				"bohneneintopf": [
+					2,
+					0
+				],
+				"sanddornsaft": [
+					2,
+					0
+				],
+				"kornelkonfituere": [
+					3,
+					0
+				],
 				"kohlsuppe": [
 					2,
 					0
@@ -11959,6 +12417,10 @@
 			],
 			"market": "kupferhafen-markt",
 			"prices": {
+				"kraftfutter": [
+					2,
+					4
+				],
 				"samen-strandnelke": [
 					1,
 					3
@@ -12038,6 +12500,54 @@
 				"weidensteckling": [
 					1,
 					3
+				],
+				"samen-tomate": [
+					1,
+					3
+				],
+				"samen-kamille": [
+					1,
+					2
+				],
+				"samen-minze": [
+					1,
+					2
+				],
+				"samen-schnittlauch": [
+					1,
+					2
+				],
+				"bohne": [
+					1,
+					2
+				],
+				"erbse": [
+					1,
+					2
+				],
+				"tomate": [
+					1,
+					2
+				],
+				"kamille": [
+					1,
+					2
+				],
+				"minze": [
+					1,
+					2
+				],
+				"schnittlauch": [
+					1,
+					2
+				],
+				"sanddorn": [
+					1,
+					2
+				],
+				"kornelkirsche": [
+					1,
+					2
 				],
 				"huhn": [
 					2,
@@ -12180,6 +12690,14 @@
 				{
 					"proto": "huhn",
 					"count": 4
+				},
+				{
+					"proto": "samen-tomate",
+					"count": 4
+				},
+				{
+					"proto": "bohne",
+					"count": 8
 				},
 				{
 					"proto": "schaf",
@@ -12575,6 +13093,30 @@
 					5,
 					0
 				],
+				"kraeutertee": [
+					2,
+					0
+				],
+				"tomatensuppe": [
+					2,
+					0
+				],
+				"erbsensuppe": [
+					2,
+					0
+				],
+				"bohneneintopf": [
+					2,
+					0
+				],
+				"sanddornsaft": [
+					2,
+					0
+				],
+				"kornelkonfituere": [
+					3,
+					0
+				],
 				"kohlsuppe": [
 					2,
 					0
@@ -12756,6 +13298,30 @@
 				],
 				"met": [
 					5,
+					0
+				],
+				"kraeutertee": [
+					2,
+					0
+				],
+				"tomatensuppe": [
+					2,
+					0
+				],
+				"erbsensuppe": [
+					2,
+					0
+				],
+				"bohneneintopf": [
+					2,
+					0
+				],
+				"sanddornsaft": [
+					2,
+					0
+				],
+				"kornelkonfituere": [
+					3,
 					0
 				],
 				"kohlsuppe": [
@@ -12951,6 +13517,30 @@
 				],
 				"met": [
 					5,
+					0
+				],
+				"kraeutertee": [
+					2,
+					0
+				],
+				"tomatensuppe": [
+					2,
+					0
+				],
+				"erbsensuppe": [
+					2,
+					0
+				],
+				"bohneneintopf": [
+					2,
+					0
+				],
+				"sanddornsaft": [
+					2,
+					0
+				],
+				"kornelkonfituere": [
+					3,
 					0
 				],
 				"kohlsuppe": [
@@ -14419,6 +15009,15 @@
 			"apfelkern": 0.5,
 			"birnenkern": 0.5,
 			"eichel": 0.5,
+			"samen-tomate": 0.5,
+			"samen-kamille": 0.5,
+			"samen-minze": 0.5,
+			"samen-schnittlauch": 0.5,
+			"sanddornkern": 0.5,
+			"kornelkern": 0.5,
+			"kamille": 0.5,
+			"minze": 0.5,
+			"schnittlauch": 0.5,
 			"treibholz": 2,
 			"tangseil": 2,
 			"stein": 2,
@@ -14461,7 +15060,8 @@
 			"rauchhafen",
 			"krabbenbucht"
 		],
-		"listMs": 86400000
+		"listMs": 604800000,
+		"npcListMs": 86400000
 	},
 	"building": {
 		"shutters": {
@@ -14487,8 +15087,13 @@
 		"siteWorldMs": 604800000,
 		"maxSites": 1,
 		"maxBuildings": 10,
+		"grace": {
+			"version": 61,
+			"ms": 1209600000
+		},
 		"uncounted": [
 			"regentonne",
+			"komposthaufen",
 			"vogelscheuche",
 			"huehnerstall",
 			"gehege",
@@ -15822,6 +16427,35 @@
 				]
 			},
 			{
+				"key": "komposthaufen",
+				"name": "Komposthaufen",
+				"dative": "einem Komposthaufen",
+				"aliases": [
+					"kompost",
+					"compost",
+					"compost heap"
+				],
+				"w": 2,
+				"h": 2,
+				"needs": [
+					{
+						"proto": "treibholz",
+						"count": 3
+					}
+				],
+				"work": 3,
+				"points": 1,
+				"keepWorldMs": 3456000000,
+				"keepSetting": "keep.bau",
+				"color": "#6b4f32",
+				"repair": [
+					{
+						"proto": "treibholz",
+						"count": 1
+					}
+				]
+			},
+			{
 				"key": "regentonne",
 				"name": "Regentonne",
 				"dative": "einer Regentonne",
@@ -15879,7 +16513,7 @@
 		"barrel": "regentonne",
 		"barrelCap": 6,
 		"barrelFillWorldMs": 28800000,
-		"thirstWorldMs": 57600000,
+		"thirstWorldMs": 129600000,
 		"seedRestWorldMs": 600000,
 		"seedChance": 0.5,
 		"decor": {
@@ -16049,6 +16683,113 @@
 						"Nebelholm",
 						"Rauchholm",
 						"Schären"
+					]
+				}
+			},
+			{
+				"key": "tomate",
+				"model": "tomato",
+				"name": "Tomate",
+				"aliases": [
+					"tomaten",
+					"tomato"
+				],
+				"kind": "nutz",
+				"seed": "samen-tomate",
+				"grow": [
+					43200000,
+					108000000
+				],
+				"ripeWorldMs": 345600000,
+				"yields": {
+					"proto": "tomate",
+					"count": 2
+				},
+				"color": "#d83a2a"
+			},
+			{
+				"key": "kamille",
+				"model": "chamomile",
+				"name": "Kamille",
+				"aliases": [
+					"chamomile"
+				],
+				"kind": "nutz",
+				"seed": "samen-kamille",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "kamille",
+					"count": 2
+				},
+				"color": "#f8f4ea",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Kupferhafen",
+						"Krabbensand",
+						"Möwenfels"
+					]
+				}
+			},
+			{
+				"key": "minze",
+				"model": "mint",
+				"name": "Minze",
+				"aliases": [
+					"pfefferminze",
+					"mint"
+				],
+				"kind": "nutz",
+				"seed": "samen-minze",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "minze",
+					"count": 2
+				},
+				"color": "#5aa860",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Nebelholm",
+						"Rauchholm",
+						"Schären"
+					]
+				}
+			},
+			{
+				"key": "schnittlauch",
+				"model": "chives",
+				"name": "Schnittlauch",
+				"aliases": [
+					"chives"
+				],
+				"kind": "nutz",
+				"seed": "samen-schnittlauch",
+				"grow": [
+					21600000,
+					50400000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "schnittlauch",
+					"count": 2
+				},
+				"color": "#b88ad8",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Schären",
+						"Rauchholm"
 					]
 				}
 			}
@@ -16221,6 +16962,58 @@
 				"wild": {
 					"decor": "flowers"
 				}
+			},
+			{
+				"key": "erbse",
+				"model": "pea",
+				"name": "Erbsen",
+				"aliases": [
+					"erbse",
+					"pea",
+					"peas"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "erbse",
+				"growWorldMs": 172800000,
+				"yields": [
+					{
+						"proto": "erbse",
+						"perCell": 0.3125
+					}
+				],
+				"color": "#7cc054",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Kupferhafen",
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "bohne",
+				"model": "bean",
+				"name": "Buschbohnen",
+				"aliases": [
+					"buschbohne",
+					"bohne",
+					"bohnen",
+					"bean",
+					"beans"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "bohne",
+				"growWorldMs": 216000000,
+				"yields": [
+					{
+						"proto": "bohne",
+						"perCell": 0.3125
+					}
+				],
+				"color": "#4f8a34"
 			}
 		]
 	},
@@ -16432,6 +17225,94 @@
 				"wild": {
 					"islands": [
 						"Nebelholm",
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "sanddorn",
+				"model": "buckthorn",
+				"bush": true,
+				"name": "Sanddorn",
+				"a": "ein Sanddorn",
+				"the": "den Sanddorn",
+				"aliases": [
+					"sanddornstrauch",
+					"sea buckthorn"
+				],
+				"seed": "sanddornkern",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "sanddorn",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#f08a1c",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Krabbensand",
+						"Schären",
+						"Möwenfels"
+					]
+				}
+			},
+			{
+				"key": "kornelkirsche",
+				"model": "cornel",
+				"bush": true,
+				"name": "Kornelkirsche",
+				"a": "eine Kornelkirsche",
+				"the": "die Kornelkirsche",
+				"aliases": [
+					"kornelkirschen",
+					"kornelle",
+					"cornelian cherry"
+				],
+				"seed": "kornelkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 2
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "kornelkirsche",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Kornelkirschen",
+				"color": "#a81c2c",
+				"wild": {
+					"islands": [
+						"Nebelholm",
+						"Kupferhafen",
 						"Rauchholm"
 					]
 				}
@@ -16737,13 +17618,495 @@
 	},
 	"growth": {
 		"strip": 8,
-		"fullShare": 0.7,
-		"maxW": 72,
-		"maxH": 48,
+		"fullShare": 0.5,
+		"minW": 64,
+		"minH": 48,
+		"maxW": 96,
+		"maxH": 64,
 		"tile": ","
+	},
+	"nature": {
+		"points": 10,
+		"chapters": [
+			{
+				"key": "blumen",
+				"name": "Blumen und Kräuter",
+				"hint": "Suche mit „sammle samen“ zwischen wilden Blumen und Kräutern, auf jeder Insel wächst etwas anderes.",
+				"gift": {
+					"proto": "samen-nebelblume",
+					"count": 3
+				}
+			},
+			{
+				"key": "feld",
+				"name": "Gemüse und Feldfrüchte",
+				"hint": "Manches wächst wild, Tomatensamen, Weizen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 3
+				}
+			},
+			{
+				"key": "baum",
+				"name": "Bäume und Sträucher",
+				"hint": "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.",
+				"gift": {
+					"proto": "kornelkern",
+					"count": 2
+				}
+			},
+			{
+				"key": "hof",
+				"name": "Tiere am Haus",
+				"hint": "Gesa verkauft Tiere; das Rind kommt erst in die Stadt.",
+				"gift": {
+					"proto": "kraftfutter",
+					"count": 6
+				}
+			},
+			{
+				"key": "wild",
+				"name": "Wilde Tiere",
+				"hint": "Sie kommen aus dem Nebel. Wer eines verscheucht, hat es aus der Nähe gesehen.",
+				"gift": {
+					"proto": "samen-nebelblume",
+					"count": 3
+				}
+			}
+		],
+		"pages": [
+			{
+				"key": "strandnelke",
+				"chapter": "blumen",
+				"name": "Strandnelke",
+				"of": [
+					"strandnelke",
+					"samen-strandnelke"
+				],
+				"icon": "items/strandnelke.png",
+				"fact": "Sie wächst am Meer, wo andere Pflanzen am Salz eingehen. Über feine Drüsen in den Blättern scheidet sie das Salz wieder aus."
+			},
+			{
+				"key": "duenenrose",
+				"chapter": "blumen",
+				"name": "Dünenrose",
+				"of": [
+					"duenenrose",
+					"samen-duenenrose"
+				],
+				"icon": "items/duenenrose.png",
+				"fact": "Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C."
+			},
+			{
+				"key": "nebelblume",
+				"chapter": "blumen",
+				"name": "Nebelblume",
+				"of": [
+					"nebelblume",
+					"samen-nebelblume"
+				],
+				"icon": "items/nebelblume.png",
+				"fact": "Diese Blume gibt es nur in dieser Welt. Echte Pflanzen in Nebelgebieten trinken aber wirklich Tropfen aus der Luft."
+			},
+			{
+				"key": "kamille",
+				"chapter": "blumen",
+				"name": "Kamille",
+				"of": [
+					"kamille",
+					"samen-kamille"
+				],
+				"icon": "items/kamille.png",
+				"fact": "Schneidet man das gelbe Köpfchen der Echten Kamille auf, ist es innen hohl. Daran erkennt man sie."
+			},
+			{
+				"key": "minze",
+				"chapter": "blumen",
+				"name": "Minze",
+				"of": [
+					"minze",
+					"samen-minze"
+				],
+				"icon": "items/minze.png",
+				"fact": "Sie breitet sich mit Ausläufern unter der Erde aus. Das Kühle auf der Zunge kommt vom Menthol: Es reizt die Nerven, die Kälte melden."
+			},
+			{
+				"key": "schnittlauch",
+				"chapter": "blumen",
+				"name": "Schnittlauch",
+				"of": [
+					"schnittlauch",
+					"samen-schnittlauch"
+				],
+				"icon": "items/schnittlauch.png",
+				"fact": "Er ist mit Zwiebel und Knoblauch verwandt. Lässt man ihn blühen, freuen sich die Bienen über seine lila Kugeln."
+			},
+			{
+				"key": "hopfen",
+				"chapter": "blumen",
+				"name": "Hopfen",
+				"of": [
+					"hopfen",
+					"samen-hopfen"
+				],
+				"icon": "items/hopfen.png",
+				"fact": "Er klettert immer rechtsherum an seiner Stange hoch und schafft an einem warmen Tag bis zu 30 Zentimeter."
+			},
+			{
+				"key": "strandkohl",
+				"chapter": "feld",
+				"name": "Meerkohl",
+				"of": [
+					"kohl",
+					"samen-strandkohl"
+				],
+				"icon": "items/kohl.png",
+				"fact": "Der echte Meerkohl wächst an Nord- und Ostsee. Seine Früchte schwimmen und kommen mit den Wellen zu neuen Stränden."
+			},
+			{
+				"key": "moehre",
+				"chapter": "feld",
+				"name": "Möhre",
+				"of": [
+					"moehre",
+					"samen-moehre"
+				],
+				"icon": "items/moehre.png",
+				"fact": "Wilde Möhren sind weiß und dünn. Die orangen wurden erst von Menschen gezüchtet."
+			},
+			{
+				"key": "tomate",
+				"chapter": "feld",
+				"name": "Tomate",
+				"of": [
+					"tomate",
+					"samen-tomate"
+				],
+				"icon": "items/tomate.png",
+				"fact": "Sie kommt aus Südamerika. Viele Leute in Europa hielten sie lange für giftig und zogen sie nur als Zierpflanze."
+			},
+			{
+				"key": "erbse",
+				"chapter": "feld",
+				"name": "Erbse",
+				"of": [
+					"erbse"
+				],
+				"icon": "items/erbse.png",
+				"fact": "An ihren Wurzeln leben Bakterien, die Stickstoff aus der Luft holen. So düngt die Erbse den Boden für die nächste Pflanze."
+			},
+			{
+				"key": "bohne",
+				"chapter": "feld",
+				"name": "Buschbohne",
+				"of": [
+					"bohne"
+				],
+				"icon": "items/bohne.png",
+				"fact": "Rohe Bohnen sind giftig, erst durch Kochen werden sie essbar. Auch Bohnen machen den Boden fruchtbar."
+			},
+			{
+				"key": "kartoffel",
+				"chapter": "feld",
+				"name": "Kartoffel",
+				"of": [
+					"kartoffel"
+				],
+				"icon": "items/kartoffel.png",
+				"fact": "Die Knolle ist keine Wurzel, sondern ein verdickter Stängel unter der Erde. Die Menschen in den Anden bauen sie seit Jahrtausenden an."
+			},
+			{
+				"key": "ruebe",
+				"chapter": "feld",
+				"name": "Rübe",
+				"of": [
+					"ruebe",
+					"samen-ruebe"
+				],
+				"icon": "items/ruebe.png",
+				"fact": "Im ersten Jahr sammelt sie Vorrat in ihrer Wurzel, erst im zweiten blüht sie."
+			},
+			{
+				"key": "weizen",
+				"chapter": "feld",
+				"name": "Weizen",
+				"of": [
+					"weizen"
+				],
+				"icon": "items/weizen.png",
+				"fact": "Er stammt von wilden Gräsern ab. Vor rund 10.000 Jahren begannen Menschen im Nahen Osten, ihn auszusäen."
+			},
+			{
+				"key": "gerste",
+				"chapter": "feld",
+				"name": "Gerste",
+				"of": [
+					"gerste"
+				],
+				"icon": "items/gerste.png",
+				"fact": "An ihren langen Grannen erkennt man sie von weitem. Sie verträgt mehr Salz im Boden als Weizen."
+			},
+			{
+				"key": "hafer",
+				"chapter": "feld",
+				"name": "Hafer",
+				"of": [
+					"hafer"
+				],
+				"icon": "items/hafer.png",
+				"fact": "Seine Körner hängen einzeln an einer lockeren Rispe, nicht dicht in einer Ähre. Haferflocken sind gewalzte Haferkörner."
+			},
+			{
+				"key": "flachs",
+				"chapter": "feld",
+				"name": "Flachs",
+				"of": [
+					"flachs",
+					"leinsamen"
+				],
+				"icon": "items/flachs.png",
+				"fact": "Jede blaue Blüte ist nur einen Vormittag lang offen. Aus den Fasern der Stängel wird Leinen."
+			},
+			{
+				"key": "birke",
+				"chapter": "baum",
+				"name": "Birke",
+				"of": [
+					"samen-birke"
+				],
+				"icon": "items/samen-birke.png",
+				"fact": "Die weiße Rinde wirft das Sonnenlicht zurück, so heizt sich der Stamm im Winter nicht auf. Als einer der ersten Bäume wächst sie auf kahlem Boden."
+			},
+			{
+				"key": "kopfweide",
+				"chapter": "baum",
+				"name": "Kopfweide",
+				"of": [
+					"weidensteckling"
+				],
+				"icon": "items/weidensteckling.png",
+				"fact": "Ein Ast in feuchter Erde genügt, und es wächst ein neuer Baum. In den Höhlen alter Kopfweiden wohnt gern der Steinkauz."
+			},
+			{
+				"key": "apfelbaum",
+				"chapter": "baum",
+				"name": "Apfelbaum",
+				"of": [
+					"apfel",
+					"apfelkern"
+				],
+				"icon": "items/apfel.png",
+				"fact": "Aus dem Kern wächst fast nie wieder derselbe Apfel. Deshalb setzt man einen Zweig der guten Sorte auf einen anderen Baum: Das heißt Veredeln."
+			},
+			{
+				"key": "birnbaum",
+				"chapter": "baum",
+				"name": "Birnbaum",
+				"of": [
+					"birne",
+					"birnenkern"
+				],
+				"icon": "items/birne.png",
+				"fact": "Birnen reifen von innen nach außen. Man pflückt sie besser etwas zu früh und lässt sie liegen."
+			},
+			{
+				"key": "eiche",
+				"chapter": "baum",
+				"name": "Eiche",
+				"of": [
+					"eichel"
+				],
+				"icon": "items/eichel.png",
+				"fact": "Der Eichelhäher vergräbt im Herbst Tausende Eicheln. Aus denen, die er nicht wiederfindet, wachsen neue Eichen."
+			},
+			{
+				"key": "sanddorn",
+				"chapter": "baum",
+				"name": "Sanddorn",
+				"of": [
+					"sanddorn",
+					"sanddornkern"
+				],
+				"icon": "items/sanddorn.png",
+				"fact": "Es gibt männliche und weibliche Sträucher, nur die weiblichen tragen Beeren. Seine Wurzeln halten den Sand der Dünen fest."
+			},
+			{
+				"key": "kornelkirsche",
+				"chapter": "baum",
+				"name": "Kornelkirsche",
+				"of": [
+					"kornelkirsche",
+					"kornelkern"
+				],
+				"icon": "items/kornelkirsche.png",
+				"fact": "Sie ist gar keine Kirsche, sondern ein Hartriegel. Schon im Februar oder März blüht sie gelb und füttert die ersten Bienen."
+			},
+			{
+				"key": "huhn",
+				"chapter": "hof",
+				"name": "Huhn",
+				"of": [
+					"huhn",
+					"kueken"
+				],
+				"icon": "items/huhn.png",
+				"fact": "Hühner können viele Artgenossen am Gesicht unterscheiden. Im Staub baden sie, um Milben loszuwerden."
+			},
+			{
+				"key": "ente",
+				"chapter": "hof",
+				"name": "Ente",
+				"of": [
+					"ente"
+				],
+				"icon": "items/ente.png",
+				"fact": "Ihr Gefieder ist gefettet, Wasser perlt einfach ab. Das Fett verteilt sie mit dem Schnabel."
+			},
+			{
+				"key": "gans",
+				"chapter": "hof",
+				"name": "Gans",
+				"of": [
+					"gans"
+				],
+				"icon": "items/gans.png",
+				"fact": "Gänse bleiben ihrem Partner meist ein Leben lang treu. Kommt ein Fremder, schnattern sie lauter als mancher Wachhund."
+			},
+			{
+				"key": "schaf",
+				"chapter": "hof",
+				"name": "Schaf",
+				"of": [
+					"schaf"
+				],
+				"icon": "items/schaf.png",
+				"fact": "Schafe merken sich die Gesichter von mindestens 50 anderen Schafen, und das über Jahre."
+			},
+			{
+				"key": "ziege",
+				"chapter": "hof",
+				"name": "Ziege",
+				"of": [
+					"ziege"
+				],
+				"icon": "items/ziege.png",
+				"fact": "Ihre Pupillen sind waagerechte Schlitze. So sieht sie fast rundum, wenn sich ein Feind anschleicht."
+			},
+			{
+				"key": "schwein",
+				"chapter": "hof",
+				"name": "Schwein",
+				"of": [
+					"schwein",
+					"ferkel"
+				],
+				"icon": "items/schwein.png",
+				"fact": "Schweine sind sehr klug und reinlich. Sie wälzen sich im Schlamm, weil sie kaum schwitzen können und sich so kühlen."
+			},
+			{
+				"key": "rind",
+				"chapter": "hof",
+				"name": "Rind",
+				"of": [
+					"rind"
+				],
+				"icon": "items/rind.png",
+				"fact": "Es kaut sein Futter zweimal. Sein Magen hat vier Teile, und darin helfen winzige Lebewesen beim Verdauen von Gras."
+			},
+			{
+				"key": "biene",
+				"chapter": "hof",
+				"name": "Honigbiene",
+				"of": [
+					"bienenvolk"
+				],
+				"icon": "items/bienenvolk.png",
+				"fact": "Hat eine Biene gute Blüten gefunden, tanzt sie im Stock. Der Tanz zeigt den anderen Richtung und Entfernung."
+			},
+			{
+				"key": "hund",
+				"chapter": "hof",
+				"name": "Hund",
+				"of": [
+					"hund"
+				],
+				"icon": "items/hund.png",
+				"fact": "Ein Hund riecht viel feiner als ein Mensch. Er stammt vom Wolf ab und lebt seit weit über 10.000 Jahren bei uns."
+			},
+			{
+				"key": "katze",
+				"chapter": "hof",
+				"name": "Katze",
+				"of": [
+					"katze"
+				],
+				"icon": "items/katze.png",
+				"fact": "Ihre Schnurrhaare sind so empfindlich, dass sie damit im Dunkeln fühlt, ob sie durch eine Lücke passt."
+			},
+			{
+				"key": "hase",
+				"chapter": "wild",
+				"name": "Hase",
+				"of": [
+					"hase"
+				],
+				"icon": "items/hase.png",
+				"fact": "Der Feldhase gräbt keinen Bau, er drückt sich in eine flache Mulde. Seine Jungen kommen mit Fell und offenen Augen zur Welt."
+			},
+			{
+				"key": "reh",
+				"chapter": "wild",
+				"name": "Reh",
+				"of": [
+					"reh"
+				],
+				"icon": "items/reh.png",
+				"fact": "Das Reh ist nicht die Frau vom Hirsch, sondern eine eigene Art. Kitze liegen still im Gras und haben fast keinen Geruch."
+			},
+			{
+				"key": "fuchs",
+				"chapter": "wild",
+				"name": "Fuchs",
+				"of": [
+					"fuchs"
+				],
+				"icon": "items/fuchs.png",
+				"fact": "Er hört eine Maus sogar unter dem Schnee. Dann springt er hoch und stößt mit der Nase voran hinein."
+			},
+			{
+				"key": "maus",
+				"chapter": "wild",
+				"name": "Maus",
+				"of": [
+					"maus"
+				],
+				"icon": "items/maus.png",
+				"fact": "Eine Maus passt durch ein Loch, das kaum breiter ist als ein Finger. Untereinander singen Mäuse so hoch, dass wir es nicht hören."
+			},
+			{
+				"key": "moewe",
+				"chapter": "wild",
+				"name": "Möwe",
+				"of": [
+					"moewe"
+				],
+				"icon": "items/moewe.png",
+				"fact": "Sie kann Meerwasser trinken: Drüsen über den Augen scheiden das Salz wieder aus. Mit den Füßen trampelt sie auf dem Boden, damit Würmer hochkommen."
+			}
+		]
 	},
 	"food": {
 		"foods": {
+			"kraeutertee": 14400000,
+			"tomatensuppe": 21600000,
+			"erbsensuppe": 28800000,
+			"bohneneintopf": 28800000,
+			"sanddornsaft": 10800000,
+			"kornelkonfituere": 14400000,
+			"tomate": 7200000,
+			"erbse": 3600000,
+			"sanddorn": 3600000,
+			"kornelkirsche": 3600000,
 			"grillhaehnchen": 28800000,
 			"huehnersuppe": 28800000,
 			"zwieback": 14400000,
@@ -16798,8 +18161,13 @@
 		{
 			"proto": "fass",
 			"keeps": [
+				"kraeutertee",
 				"apfelsaft",
 				"birnensaft",
+				"sanddornsaft",
+				"tomatensuppe",
+				"erbsensuppe",
+				"bohneneintopf",
 				"kohlsuppe",
 				"huehnersuppe",
 				"fischsuppe",
@@ -16820,7 +18188,10 @@
 			"proto": "obstkiste",
 			"keeps": [
 				"apfel",
-				"birne"
+				"birne",
+				"tomate",
+				"sanddorn",
+				"kornelkirsche"
 			],
 			"factor": 2
 		},
@@ -16943,6 +18314,13 @@
 			"kette": 17,
 			"honigbrot": 4,
 			"met": 7,
+			"kraftfutter": 3,
+			"kraeutertee": 3,
+			"tomatensuppe": 4,
+			"erbsensuppe": 4,
+			"bohneneintopf": 4,
+			"sanddornsaft": 3,
+			"kornelkonfituere": 4,
 			"kohlsuppe": 3,
 			"kohlroulade": 5,
 			"sauerkraut": 4,
@@ -16971,6 +18349,283 @@
 			"birnenkern": 2,
 			"eichel": 2
 		}
+	},
+	"depot": {
+		"buyShare": 0.5,
+		"fullPieces": 100,
+		"lateShare": 0.5,
+		"sellFactor": 2,
+		"maxPay": 250,
+		"maxPieces": 100,
+		"maxBuy": 50,
+		"maxSpend": 350,
+		"prices": {
+			"tomate": 2,
+			"kamille": 2,
+			"minze": 2,
+			"schnittlauch": 2,
+			"erbse": 2,
+			"bohne": 2,
+			"sanddorn": 2,
+			"kornelkirsche": 2,
+			"kohl": 2,
+			"moehre": 2,
+			"hopfen": 2,
+			"gerste": 2,
+			"hafer": 2,
+			"ruebe": 2,
+			"flachs": 3,
+			"leinsamen": 2,
+			"strandnelke": 3,
+			"duenenrose": 4,
+			"nebelblume": 8,
+			"huhn": 5,
+			"schaf": 10,
+			"ziege": 8,
+			"rind": 24,
+			"schwein": 12,
+			"ente": 6,
+			"gans": 9,
+			"kueken": 3,
+			"ferkel": 6,
+			"bienenvolk": 8,
+			"hund": 12,
+			"katze": 6,
+			"huehnchen": 3,
+			"entenfleisch": 3,
+			"gaensefleisch": 4,
+			"lammfleisch": 4,
+			"ziegenfleisch": 3,
+			"schweinefleisch": 4,
+			"speckseite": 3,
+			"rindfleisch": 4,
+			"rinderfilet": 8,
+			"federn": 2,
+			"schaffell": 5,
+			"ziegenfell": 4,
+			"talg": 2,
+			"schmalz": 3,
+			"borsten": 2,
+			"honig": 4,
+			"wachs": 3,
+			"daunen": 3,
+			"superduenger": 4,
+			"knochen": 1,
+			"knochenmehl": 2,
+			"lehm": 1,
+			"tran": 6,
+			"trueffel": 10,
+			"samen-strandnelke": 2,
+			"samen-duenenrose": 2,
+			"samen-nebelblume": 8,
+			"samen-strandkohl": 2,
+			"samen-moehre": 2,
+			"samen-hopfen": 2,
+			"samen-ruebe": 2
+		}
+	},
+	"tradeShip": {
+		"calls": [
+			{
+				"room": "graue-bucht",
+				"weekday": 0
+			},
+			{
+				"room": "kupferhafen-markt",
+				"weekday": 1
+			},
+			{
+				"room": "riffdorf",
+				"weekday": 2
+			},
+			{
+				"room": "schaerenhafen",
+				"weekday": 3
+			},
+			{
+				"room": "rauchhafen",
+				"weekday": 4
+			},
+			{
+				"room": "krabbenbucht",
+				"weekday": 5
+			}
+		],
+		"wants": [
+			"muschel",
+			"ei",
+			"tuch",
+			"holzbuendel",
+			"milch",
+			"kerze",
+			"tangseil",
+			"wolle",
+			"kaese",
+			"bernstein",
+			"brot",
+			"leinen",
+			"apfel",
+			"honig",
+			"kuchen",
+			"perle",
+			"raeucherfisch"
+		],
+		"wanted": 3,
+		"wantedFactor": 1.5,
+		"fullPieces": 50,
+		"lateShare": 0.5,
+		"maxPay": 250,
+		"maxPieces": 100
+	},
+	"compost": {
+		"plan": "komposthaufen",
+		"per": 4,
+		"cap": 80,
+		"everyWorldMs": 21600000,
+		"makes": "superduenger",
+		"waste": "gruenabfall",
+		"mown": 2,
+		"grass": ",",
+		"bedPlants": 12,
+		"fieldFactor": 2,
+		"takes": {
+			"gruenabfall": 1,
+			"tang": 1,
+			"tomate": 2,
+			"erbse": 1,
+			"bohne": 1,
+			"kamille": 1,
+			"minze": 1,
+			"schnittlauch": 1,
+			"sanddorn": 1,
+			"kornelkirsche": 1,
+			"kohl": 2,
+			"moehre": 2,
+			"ruebe": 2,
+			"kartoffel": 2,
+			"apfel": 2,
+			"birne": 2,
+			"weizen": 1,
+			"gerste": 1,
+			"hafer": 1,
+			"flachs": 1,
+			"hopfen": 1,
+			"strandnelke": 1,
+			"duenenrose": 1,
+			"knochen": 2,
+			"federn": 1
+		}
+	},
+	"care": {
+		"maxDays": 14,
+		"maxCoins": 200,
+		"maxTaken": 3,
+		"helper": "Geske, die Hofhelferin,",
+		"helperPay": 5,
+		"waitMs": 21600000,
+		"missMs": 129600000,
+		"dayMs": 64800000,
+		"aheadMs": 172800000,
+		"graceDays": 7
+	},
+	"village": {
+		"payFactor": 1.5,
+		"feastMs": 432000000,
+		"restMs": 86400000,
+		"maxPieces": 100,
+		"maxPay": 250,
+		"goal": 300,
+		"maxGoal": 10,
+		"festMs": 259200000,
+		"light": 5,
+		"maxLight": 4,
+		"takes": [
+			"bohne",
+			"schnittlauch",
+			"minze",
+			"kamille",
+			"kohl",
+			"kartoffel",
+			"ruebe",
+			"apfel",
+			"birne",
+			"mehl",
+			"weizen",
+			"gerste",
+			"hafer",
+			"milch",
+			"salz"
+		],
+		"feasts": [
+			{
+				"key": "netze",
+				"proto": "tangseil",
+				"count": 30,
+				"text": "Die Fischer flicken vor dem Winter alle Netze und brauchen Tangseile.",
+				"done": "Die Netze sind dicht, die Boote können hinaus."
+			},
+			{
+				"key": "muschelweg",
+				"proto": "muschel",
+				"count": 80,
+				"text": "Das Dorf streut einen weißen Muschelweg zum Hafen.",
+				"done": "Der Muschelweg leuchtet sogar im Nebel."
+			},
+			{
+				"key": "fruehstueck",
+				"proto": "ei",
+				"count": 40,
+				"text": "Für das große Frühstück am Hafen werden Eier gesucht.",
+				"done": "Der ganze Hafen sitzt an einem langen Tisch."
+			},
+			{
+				"key": "winterholz",
+				"proto": "holzbuendel",
+				"count": 15,
+				"text": "Die Alten im Dorf brauchen Holz für ihre Öfen.",
+				"done": "In jedem Haus brennt ein warmes Feuer."
+			},
+			{
+				"key": "schulbrot",
+				"proto": "brot",
+				"count": 40,
+				"epoch": 2,
+				"text": "Die Schule am Hafen braucht Brot für die Kinder.",
+				"done": "Alle Kinder sind satt und singen ein Danklied."
+			},
+			{
+				"key": "hochzeit",
+				"proto": "kuchen",
+				"count": 10,
+				"epoch": 2,
+				"text": "Zwei aus dem Dorf heiraten und wünschen sich Kuchen für alle Gäste.",
+				"done": "Die Hochzeit war ein Fest, von dem man noch lange erzählt."
+			},
+			{
+				"key": "kaesemarkt",
+				"proto": "kaese",
+				"count": 15,
+				"epoch": 2,
+				"text": "Für den Käsemarkt fehlen noch Laibe.",
+				"done": "Der Käsemarkt war gut besucht."
+			},
+			{
+				"key": "segel",
+				"proto": "tuch",
+				"count": 12,
+				"epoch": 2,
+				"text": "Ein altes Schiff bekommt neue Segel aus Tuch.",
+				"done": "Das alte Schiff fährt wieder unter vollen Segeln."
+			},
+			{
+				"key": "lichterfest",
+				"proto": "kerze",
+				"count": 25,
+				"epoch": 2,
+				"text": "Zum Lichterfest soll in jedem Fenster eine Kerze stehen.",
+				"done": "In jedem Fenster steht ein Licht."
+			}
+		]
 	},
 	"bank": {
 		"plan": "kontor",
@@ -17209,8 +18864,11 @@
 			}
 		},
 		"feedWorldMs": 86400000,
-		"fedMaxWorldMs": 259200000,
+		"fedMaxWorldMs": 1209600000,
 		"nestMax": 3,
+		"long": {
+			"kraftfutter": 7
+		},
 		"kinds": [
 			{
 				"key": "huhn",
@@ -17226,7 +18884,8 @@
 					"moehre",
 					"weizen",
 					"gerste",
-					"hafer"
+					"hafer",
+					"kraftfutter"
 				],
 				"breedWorldMs": 345600000,
 				"slaughter": [
@@ -17254,7 +18913,8 @@
 					"hafer",
 					"gerste",
 					"kohl",
-					"tang"
+					"tang",
+					"kraftfutter"
 				],
 				"breedWorldMs": 518400000,
 				"slaughter": [
@@ -17289,7 +18949,8 @@
 					"kohl",
 					"weizen",
 					"gerste",
-					"hafer"
+					"hafer",
+					"kraftfutter"
 				],
 				"breedWorldMs": 345600000,
 				"slaughter": [
@@ -17316,7 +18977,8 @@
 					"hafer",
 					"kohl",
 					"ruebe",
-					"tang"
+					"tang",
+					"kraftfutter"
 				],
 				"breedWorldMs": 518400000,
 				"slaughter": [
@@ -17351,7 +19013,8 @@
 					"hafer",
 					"gerste",
 					"ruebe",
-					"kohl"
+					"kohl",
+					"kraftfutter"
 				],
 				"breedWorldMs": 2592000000,
 				"slaughter": [
@@ -17413,7 +19076,8 @@
 					"hafer",
 					"gerste",
 					"eichel",
-					"apfel"
+					"apfel",
+					"kraftfutter"
 				],
 				"breedWorldMs": 432000000,
 				"slaughter": [
@@ -17454,7 +19118,8 @@
 					"gerste",
 					"kohl",
 					"moehre",
-					"tang"
+					"tang",
+					"kraftfutter"
 				],
 				"breedWorldMs": 432000000,
 				"slaughter": [
@@ -18115,6 +19780,144 @@
 				}
 			],
 			"makes": "huehnersuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "kraftfutter",
+			"name": "Kraftfutter",
+			"needs": [
+				{
+					"proto": "hafer",
+					"count": 2
+				},
+				{
+					"proto": "ruebe",
+					"count": 1
+				}
+			],
+			"makes": "kraftfutter",
+			"count": 2
+		},
+		{
+			"key": "kraeutertee",
+			"name": "Kräutertee",
+			"needs": [
+				{
+					"proto": "kamille",
+					"count": 1
+				},
+				{
+					"proto": "minze",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "kraeutertee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "tomatensuppe",
+			"name": "Tomatensuppe",
+			"needs": [
+				{
+					"proto": "tomate",
+					"count": 3
+				},
+				{
+					"proto": "schnittlauch",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "tomatensuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "erbsensuppe",
+			"name": "Erbsensuppe",
+			"needs": [
+				{
+					"proto": "erbse",
+					"count": 4
+				},
+				{
+					"proto": "moehre",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "erbsensuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "bohneneintopf",
+			"name": "Bohneneintopf",
+			"needs": [
+				{
+					"proto": "bohne",
+					"count": 3
+				},
+				{
+					"proto": "kartoffel",
+					"count": 2
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "bohneneintopf",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "sanddornsaft",
+			"name": "Sanddornsaft",
+			"needs": [
+				{
+					"proto": "sanddorn",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "sanddornsaft",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "kornelkonfituere",
+			"name": "Kornelkonfitüre",
+			"needs": [
+				{
+					"proto": "kornelkirsche",
+					"count": 4
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "kornelkonfituere",
 			"count": 2,
 			"at": "huette"
 		},

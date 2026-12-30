@@ -26,7 +26,7 @@ export const RULE_TABLE = {
 	MOVE_WINDOW: { value: 2, kind: "length", places: "the window around the old place the move candidates are looked for in (build.ts moveCandidates)" },
 	FLOWER_NEIGHBOUR: { value: 1, kind: "length", places: "a flower crosses with a plant within this, Manhattan, not on its cell (garden.ts)" },
 	FREE_CELL_RADIUS: { value: 8, kind: "length", places: "the nearest free cell is looked for within this (occupancy.ts freeCellNear and its callers)" },
-	COMMAND_PATH: { value: 40, kind: "length", places: "the steps of a command-bound path (world.ts findPath: default.ts move, the step check, and the other callers)" },
+	COMMAND_PATH: { value: 100, kind: "length", places: "the steps of a command-bound path (world.ts findPath: default.ts move, the step check, and the other callers)" },
 	SPAWN_SCATTER_X: { value: 3, kind: "length", places: "a new character starts this far beside the spawn, across (accounts.ts)" },
 	SPAWN_SCATTER_Y: { value: 2, kind: "length", places: "the same, down (accounts.ts)" },
 	NPC_WANDER_X: { value: 4, kind: "length", places: "an idle NPC wanders this far across (npc/economy.ts; its target stays within the room's inner edge, taken from the room's ground, inventory 1.3)" },

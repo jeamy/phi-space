@@ -109,7 +109,7 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 function describe(d: TreesDef, t: TreeFields, now: number): string {
 	const s = sortOfTree(d, t.sort);
 	const left = t.dueWorldMs < FOREVER ? span(Math.max(0, t.dueWorldMs - now)) : "";
-	const state = t.stage === 0 ? `${STAGES[0]}, ein junger Baum in etwa ${left}` : t.stage === 1 ? `${STAGES[1]}, ausgewachsen in etwa ${left}`
+	const state = t.stage === 0 ? `${STAGES[0]}, ein junger ${s?.bush ? "Strauch" : "Baum"} in etwa ${left}` : t.stage === 1 ? `${s?.bush ? "junger Strauch" : STAGES[1]}, ausgewachsen in etwa ${left}`
 		: t.ripe ? `ausgewachsen; ${s?.crop?.cut ? "die Ruten sind lang genug zum Schneiden" : `${s?.fruit ?? "die Früchte"} hängen reif daran`}`
 		: s?.crop ? `ausgewachsen; ${s.crop.cut ? "die Ruten wachsen nach" : `trägt wieder ${s.fruit ?? "Früchte"}`} in etwa ${left}` : "ausgewachsen";
 	return `${sortName(d, t)} von ${t.ownerName} (${t.x} ${t.y}): ${state}.`;

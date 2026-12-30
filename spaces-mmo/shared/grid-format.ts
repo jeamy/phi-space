@@ -71,13 +71,13 @@ export const GRID_CLASSES: Record<string, Record<string, GridClass>> = {
 	Notice: { text: "text" },
 	// no coordinates
 	...Object.fromEntries([
-		"Account", "ActorToken", "BeamRest", "BedCommons", "Blessing", "ChatBlock", "ChatGroup", "ChatInvite", "ChatKey", "ChatMember",
-		"ChatMsg", "ChatReport", "ChatWait", "Contribution", "Courier", "Credential", "Deed", "Epoch", "Estate", "FireBuilder",
+		"Account", "ActorToken", "BeamRest", "BedCommons", "Blessing", "Care", "ChatBlock", "ChatGroup", "ChatInvite", "ChatKey", "ChatMember",
+		"ChatMsg", "ChatReport", "ChatWait", "Contribution", "Courier", "Credential", "Deed", "Epoch", "Estate", "Feast", "FeastRest", "FireBuilder",
 		"FireChain", "Flame", "Fog", "Freight", "GridFormat", "GrowthTurn", "HelpEntry", "LightUse", "Listing", "LlmCount", "LlmStatus", "Loan",
-		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",
+		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NatureBook", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",
 		"Passage", "Process", "Prototype", "Rested", "Restock", "RoomLock", "Sated", "SceneryGone", "Season", "SeedRest", "Session",
-		"Setting", "Settlement", "SettlementName", "ShipDebt", "ShopOrder", "Show", "ShowEntry", "Sleep", "Stack", "StoreLog", "Tag", "Think",
-		"Thought", "Translate", "Travel", "Variety", "Vote", "Wanted", "WebSession", "Wind", "WorkRest", "WorldClock",
+		"Setting", "Settlement", "SettlementName", "ShipCall", "ShipDebt", "ShopOrder", "Show", "ShowEntry", "Sleep", "Stack", "StoreLog", "Tag", "Think",
+		"Thought", "Translate", "Travel", "Variety", "VillageStock", "Vote", "Wanted", "WebSession", "WeekSale", "Wind", "WorkRest", "WorldClock",
 		"WorldEvent", "WorldLoaded", "WorldSchedule",
 	].map((t) => [t, {}])),
 };

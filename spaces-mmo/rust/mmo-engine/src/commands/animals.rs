@@ -60,6 +60,9 @@ pub fn herd_now(k: &Json, d: &Json, h: &Json, n: f64, max: f64, now: f64) -> (Js
 	(out, born)
 }
 
+/// `feedDays`: how many days one piece of feed keeps an animal (strong feed more than one).
+pub fn feed_days(d: &Json, proto: &str) -> f64 { j::no(j::at(d, "long"), proto).unwrap_or(1.0) }
+
 /// A coop or pen with its herd brought up to now.
 pub struct House { pub b: Json, pub k: Option<Json>, pub n: f64, pub max: f64, pub now: f64, pub small: f64, pub born: f64 }
 
@@ -266,7 +269,7 @@ async fn fuettere(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	let offer: Vec<Json> = if word.is_empty() { feed } else { let p0 = fit.first().map(|x| j::at(fields(x), "proto").clone()); fit.iter().filter(|i| Some(j::at(fields(i), "proto")) == p0.as_ref()).cloned().collect() };
 	if offer.is_empty() { return refuse(format!("Du hast kein Futter. {} fressen {}.", txt(j::at(&k, "plural")), feeds(c, &kf))); }
-	let per = j::n(&d, "feedWorldMs") / n;
+	let per = j::n(&d, "feedWorldMs") * feed_days(&d, j::s(fields(&offer[0]), "proto")) / n;
 	let from = now.max(j::n(&herd, "fedUntilWorldMs"));
 	// a food is a world day for one animal (they eat by the life rate); fed ahead as far as a dog, for people who are away
 	let room = now + j::n(&d, "fedMaxWorldMs") * patience_of(&c.space, c.txn()).await? - from;
@@ -341,7 +344,7 @@ async fn feed_keeper(c: &mut Ctx, kp: Option<&Json>, arg: &str) -> Result<()> {
 	let offer: Vec<Json> = if m2.is_empty() { named } else { let p0 = named.first().map(|x| j::at(fields(x), "proto").clone()); named.iter().filter(|i| Some(j::at(fields(i), "proto")) == p0.as_ref()).cloned().collect() };
 	if offer.is_empty() { return refuse(format!("Du hast kein Futter für {}: {}.", txt(j::at(&k, "acc")), feeds(c, &kf))); }
 	let patient = patience_of(&c.space, c.txn()).await?;
-	let feed_ms = j::n(&d, "feedWorldMs") * patient;
+	let feed_ms = j::n(&d, "feedWorldMs") * feed_days(&d, j::s(fields(&offer[0]), "proto")) * patient;
 	let from = now.max(j::n(&keeper, "fedUntilWorldMs"));
 	let room = now + j::n(&d, "fedMaxWorldMs") * patient - from;
 	let rate = real_rate_of(&c.space, c.txn()).await?;

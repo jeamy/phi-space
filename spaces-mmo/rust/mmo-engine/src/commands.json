@@ -495,6 +495,83 @@
 			"help": "wechsel <n> – am Kontor neben dir n Münzen in einen Wechsel legen, den du weitergeben kannst; „wechsel einlösen“ zahlt jeden Wechsel, den du trägst, an einem Kontor aus; „wechsel“ allein zeigt deine"
 		},
 		{
+			"module": "depot",
+			"key": "winterlager",
+			"aliases": [
+				"winterstore"
+			],
+			"help": "winterlager – am Markt: Es kauft jede Ware in jeder Menge zu einem festen kleinen Preis und verkauft sie teurer (winterlager verkaufe [n|alle] <ding>; winterlager kaufe [n] <ding>; winterlager preis <ding>)"
+		},
+		{
+			"module": "depot",
+			"key": "handelsschiff",
+			"aliases": [
+				"tradeship"
+			],
+			"help": "handelsschiff – wann das Handelsschiff an welchem Markt liegt und was es sucht; liegt es hier, kauft es alle Waren zum vollen Preis, Gesuchtes teurer (handelsschiff verkaufe [n|alle] <ding>)"
+		},
+		{
+			"module": "compost",
+			"key": "kompost",
+			"aliases": [
+				"komposthaufen",
+				"compost"
+			],
+			"help": "kompost – der Komposthaufen neben dir: was fertig ist (kompost fülle [n|alle] <ding>: Grünabfall, Tang, Gemüse, Obst oder Knochen darauf legen; kompost nimm: den Superdünger mitnehmen)"
+		},
+		{
+			"module": "compost",
+			"key": "mähe",
+			"aliases": [
+				"maehe",
+				"mähen",
+				"maehen",
+				"mow"
+			],
+			"help": "mähe – das Gras, auf dem du stehst, mähen: gibt Grünabfall für den Kompost oder für einen Auftrag (danach ruhst du eine Weile)"
+		},
+		{
+			"module": "care",
+			"key": "pflegeauftrag",
+			"aliases": [
+				"pflegeaufträge",
+				"pflegeauftraege",
+				"betreuung",
+				"care"
+			],
+			"help": "pflegeauftrag – jemanden bezahlen, der deine Beete gießt und deine Tiere füttert, oder das für andere tun (am Markt: pflegeauftrag biete <n> tage für <n> [nur beete|nur tiere|nur hund] [schlachte <n> <tier>] [sofort]; pflegeauftrag nimm <nr>; beim Hof: pflegeauftrag arbeite; pflegeauftrag aufgeben; pflegeauftrag ab: deinen beenden)"
+		},
+		{
+			"module": "village",
+			"key": "bestellung",
+			"aliases": [
+				"bestellungen",
+				"großbestellung",
+				"grossbestellung",
+				"feast"
+			],
+			"help": "bestellung – die große Bestellung am Marktbrett, die alle gemeinsam erfüllen, z. B. Kuchen für eine Hochzeit (bestellung liefere [n|alle]: deinen Teil bringen, bezahlt wird sofort je Stück)"
+		},
+		{
+			"module": "village",
+			"key": "vorrat",
+			"aliases": [
+				"dorfvorrat",
+				"larder"
+			],
+			"help": "vorrat – der Vorrat des Dorfs am Markt: wie voll er ist (vorrat gib [n|alle] <ding>: Lebensmittel spenden); ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten"
+		},
+		{
+			"module": "nature",
+			"key": "naturbuch",
+			"aliases": [
+				"naturheft",
+				"nature-book",
+				"naturebook"
+			],
+			"help": "naturbuch – dein Buch der Pflanzen und Tiere: welche Seiten du gefunden hast (naturbuch <name>: eine Seite lesen); neue Seiten findest du beim Ernten, Sammeln und Tierehalten und wenn du ein wildes Tier verscheuchst"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [
@@ -814,7 +891,7 @@
 				"fertilise",
 				"fertilize"
 			],
-			"help": "dünge – den Acker neben dir düngen, während die Frucht wächst (Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer"
+			"help": "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger: es wächst schneller, braucht seltener Wasser und gibt mehr"
 		},
 		{
 			"module": "beam",

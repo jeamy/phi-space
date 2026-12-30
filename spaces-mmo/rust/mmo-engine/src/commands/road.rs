@@ -128,7 +128,7 @@ fn names_of(r: &Json) -> (String, String) { let a = j::a(r, "names"); (txt(&a[0]
 fn other_name(r: &Json, from: &str) -> String { let (a, _) = rooms_of(r); let (n0, n1) = names_of(r); if a == from { n1 } else { n0 } }
 
 /// `roadSave`: the road written back with its two parts (the old ones taken in the transaction).
-async fn road_save(space: &Space, txn: &str, r: &Json) -> Result<()> { road_save_as(space, txn, r, false).await }
+pub async fn road_save(space: &Space, txn: &str, r: &Json) -> Result<()> { road_save_as(space, txn, r, false).await }
 /// `fresh`: a road just planned, written as the only one of its pair.
 async fn road_save_as(space: &Space, txn: &str, r: &Json, fresh: bool) -> Result<()> {
 	if fresh { space.write_unique(&tmpl("Route", r.clone()), Some(txn), FOREVER, &["pair"]).await?; } else { space.write(&tmpl("Route", r.clone()), Some(txn), FOREVER).await?; }

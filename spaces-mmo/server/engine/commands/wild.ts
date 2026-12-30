@@ -12,6 +12,7 @@
 // - Shelter: a fence round a bed, field or coop (`zäune`), a scarecrow near a bed or field, a mousetrap in the chest, and
 //   the guards: fed, the geese keep hares and foxes from their room, a dog hares, deer and foxes, a cat the mice.
 // - Gulls (step 7) come by day to the rack of a smokehouse (its chest) for fish; a net laid on it keeps them off.
+import { noteNature } from "./nature.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { claimedIn } from "../occupancy.ts";
 import { fieldsOf, type AnimalFields, type BedFields, type BedPlant, type BuildingFields, type FieldFields, type ItemFields } from "../../model.ts";
@@ -300,6 +301,7 @@ const scheuche: Command = {
 		if (gap(c.actor, a) > wd.scareReach) throw new NotUnderstood(`Geh näher heran: ${k.the} ist zu weit weg (höchstens ${wd.scareReach} Schritte).`);
 		if (!(await c.space.takeIfExists({ type: "Animal", fields: { animalId: a.animalId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError(`${cap(k.the)} ist schon fort.`);
 		await msg(c, "*", "emote", `${c.actor.name} scheucht ${k.acc} in den Nebel zurück.`);
+		await noteNature(c, [k.key]);
 	},
 };
 

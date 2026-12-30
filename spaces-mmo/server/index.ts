@@ -15,6 +15,7 @@
 //
 // Every POST must carry the header `x-mmo: 1`: a cross-site form cannot set it, and the cookie is SameSite=Strict.
 import http from "node:http";
+import { natureView } from "./engine/commands/nature.ts";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROOT } from "./env.ts";
@@ -95,6 +96,8 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	try { for (const [, s] of regions.entries()) await awaitGridFormat(s, w); } catch (e) { regions.close(); throw e; }
 	const stats = statsCache(regions, w);
 	const store = connectSpace(o.accounts ?? (process.env.SPACES_MMO_ACCOUNTS || DEFAULT_ACCOUNTS));
+	/** The nature book of a figure lies in the region it stands in (engine/commands/nature.ts). */
+	const naturePages = async (charId: string): Promise<string[]> => (await Promise.all(regions.entries().map(([, s]) => s.readAll({ type: "NatureBook", fields: { charId } }).catch(() => [])))).flat().flatMap((e) => (e.fields as { pages: string[] }).pages);
 	const accounts = new Accounts(regions, store.space, w, o.accountOptions);
 	// the build of the pages (the export writes out/BUILD_ID, Next .next/BUILD_ID): a page from an older build reloads when
 	// it meets a newer one (SPACES_MMO_BUILD_ID names it instead, empty for none: a test that starts the web as a process)
@@ -214,6 +217,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!(await accounts.resolve(cookieOf(req, COOKIE)))) throw new AuthError(401, "Bitte erst anmelden");
 					return json(res, 200, await stats());
 				}
+				if (p === "/api/naturbuch" && req.method === "GET") {
+					const me = await accounts.resolve(cookieOf(req, COOKIE));
+					if (!me) throw new AuthError(401, "Bitte erst anmelden");
+					return json(res, 200, natureView(w, await naturePages(me.charId)));
+				}
 				if (p === "/api/admin/settings" && req.method === "GET") return json(res, 200, await adminSettings(await accounts.resolve(cookieOf(req, COOKIE)), null));
 				if (p === "/api/admin/reports" && req.method === "GET") {
 					if (!(await accounts.resolve(cookieOf(req, COOKIE)))?.admin) return json(res, 403, { error: "Nur für Admins" });
@@ -286,8 +294,10 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 	await new Promise<void>((ok, fail) => { server.once("error", fail); server.listen(port, bind, () => ok()); });
 	const addr = server.address();
 	const actual = typeof addr === "object" && addr ? addr.port : port;
+	// the link the start shows must open from other machines too: the address it is bound to (all of them: loopback)
+	const host = bind === "0.0.0.0" || bind === "::" ? "127.0.0.1" : bind.includes(":") ? `[${bind}]` : bind;
 	return {
-		url: `http://127.0.0.1:${actual}`, port: actual, accounts, gateway,
+		url: `http://${host}:${actual}`, port: actual, accounts, gateway,
 		async close() { await proc.stop(); await gateway.close(); await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections?.(); for (const s of conns) s.destroy(); }); world.close(); store.close(); },
 	};
 }

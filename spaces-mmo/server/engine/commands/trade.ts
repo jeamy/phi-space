@@ -22,11 +22,22 @@ const OFFER_MS = 120_000;
 type Inv = Array<{ e: Taken; f: ItemFields }>;
 const names = (f: ItemFields) => [f.name, ...f.aliases].map((s) => s.toLowerCase());
 
+/** Pieces of one kind in one lot at most (an offer, a listing, a wanted notice). */
+const LOT_MAX = 100;
+/** A listing holds at most so many things and asks so many coins; a greater lot hangs as several. Each thing and coin that
+ *  changes hands is an entry of one transaction, which holds about 200 of them (docs/handel-plan-2026-12-29.en.md). */
+const PART_THINGS = 50, PART_COINS = 140;
+/** A lot of `count` things for `price` coins as listings that can each be bought: even parts, every one with a thing and a coin. */
+export function lotParts(count: number, price: number): Array<{ count: number; price: number }> {
+	const parts = Math.min(count, price, Math.max(Math.ceil(count / PART_THINGS), Math.ceil(price / PART_COINS)));
+	const share = (n: number, i: number) => Math.floor((n * (i + 1)) / parts) - Math.floor((n * i) / parts);
+	return Array.from({ length: parts }, (_, i) => ({ count: share(count, i), price: share(price, i) }));
+}
 /** "2 muschel, treibholz" → [{ name: "muschel", count: 2 }, { name: "treibholz", count: 1 }]. */
 export function parseSpec(s: string): Array<{ name: string; count: number }> {
 	return s.split(/,|\sund\s|\sand\s/i).map((p) => p.trim()).filter(Boolean).map((p) => {
 		const m = /^(\d+)\s*x?\s+(.+)$/i.exec(p);
-		return m ? { name: m[2]!.trim().toLowerCase(), count: Math.min(50, Math.max(1, Number(m[1]))) } : { name: p.toLowerCase(), count: 1 };
+		return m ? { name: m[2]!.trim().toLowerCase(), count: Math.min(LOT_MAX, Math.max(1, Number(m[1]))) } : { name: p.toLowerCase(), count: 1 };
 	});
 }
 
@@ -160,10 +171,16 @@ async function listings(space: SpaceLike, room: string): Promise<Array<{ e: Take
 async function wanteds(space: SpaceLike, room: string): Promise<Array<{ e: Taken; f: WantedFields }>> {
 	return (await space.readAll({ type: "Wanted", fields: { room } })).map((e) => ({ e, f: fieldsOf<WantedFields>(e) })).sort((a, b) => a.f.at - b.f.at || a.f.wantedId.localeCompare(b.f.wantedId));
 }
+/** A lot greater than LOT_MAX is refused, not cut: its price was meant for all of it. */
+function refuseGreat(spec: string): void {
+	if (Number(/^\s*(\d+)\s*x?\s/i.exec(spec)?.[1] ?? 1) > LOT_MAX) throw new CommandError(`Auf einmal gehen höchstens ${LOT_MAX} Stück ans Brett.`);
+}
+/** How long what the actor posts stays on the board. */
+const listMsOf = (c: CommandCtx) => (c.actor.charId.startsWith("npc-") ? c.world.market.npcListMs : undefined) ?? c.world.market.listMs;
 /** How many wanted notices one may have open on a board. */
 const WANTED_MAX = 5;
 /** A thing of the world by its name, key or alias, also in another form ("ziegen" is the "Ziege"). */
-function protoNamed(w: WorldDef, name: string): WorldDef["prototypes"][number] | undefined {
+export function protoNamed(w: WorldDef, name: string): WorldDef["prototypes"][number] | undefined {
 	const n = name.trim().toLowerCase().replace(/^(?:eine?n?|eine[rs]?|a|an)\s+/, "");
 	return w.prototypes.find((p) => p.key === n || [p.name, ...(p.aliases ?? [])].some((a) => a.toLowerCase() === n))
 		?? w.prototypes.find((p) => [p.name, ...(p.aliases ?? [])].some((a) => stem(a) === stem(n)));
@@ -258,7 +275,8 @@ const market: Command = {
 			if (!m) throw new NotUnderstood("So geht es: markt suche <ding> für <n>, z. B. markt suche ziege für 5 oder markt suche 3 ziegen für 12");
 			const price = Number(m[2]);
 			if (price < 1 || price > 1000) throw new CommandError("Ein Preis liegt zwischen 1 und 1000 Münzen.");
-			const spec = parseSpec(m[1]!)[0]!, count = Math.min(50, Math.max(1, spec.count));
+			refuseGreat(m[1]!);
+			const spec = parseSpec(m[1]!)[0]!, count = Math.min(LOT_MAX, Math.max(1, spec.count));
 			const p = protoNamed(c.world, spec.name);
 			if (!p) throw new CommandError(`Ein Ding namens „${spec.name.slice(0, 30)}“ gibt es nicht.`);
 			if (p.key === coin) throw new CommandError("Münzen gegen Münzen zu tauschen ergibt nichts; suche etwas anderes.");
@@ -267,7 +285,7 @@ const market: Command = {
 			if (!pay) throw new CommandError(`Dafür brauchst du ${coins(price)}; sie liegen am Brett, bis jemand liefert.`);
 			const wantedId = `w-${randomBytes(5).toString("hex")}`;
 			for (const i of pay) await move(c, i.f, c.actor.charId, "market", { listing: wantedId, seller: c.actor.charId });
-			await c.space.write({ type: "Wanted", fields: { wantedId, buyer: c.actor.charId, buyerName: c.actor.name, proto: p.key, protoName: p.name, ...(count > 1 ? { count } : {}), price, room: c.actor.room, at: timeNow(), expiresWorldMs: (await decayNowOf(c.space, c.txn)) + c.world.market.listMs } satisfies WantedFields as never }, c.txn, FOREVER);
+			await c.space.write({ type: "Wanted", fields: { wantedId, buyer: c.actor.charId, buyerName: c.actor.name, proto: p.key, protoName: p.name, ...(count > 1 ? { count } : {}), price, room: c.actor.room, at: timeNow(), expiresWorldMs: (await decayNowOf(c.space, c.txn)) + listMsOf(c) } satisfies WantedFields as never }, c.txn, FOREVER);
 			await msg(c, "*", "info", `$you() $conj(suchst|sucht) am Marktbrett ${count > 1 ? `${count}× ${p.name}` : p.name} und $conj(zahlst|zahlt) ${coins(price)}.`, { templ: true });
 			const hint = sellerHint(c.world, p.key, p.name, c.actor.room);
 			if (hint) await msg(c, c.actor.charId, "info", hint);
@@ -322,18 +340,26 @@ const market: Command = {
 			if (!m) throw new NotUnderstood("So geht es: markt biete <ding> für <n>, auch markt biete 10 muscheln für 15");
 			const price = Number(m[2]);
 			if (price < 1 || price > 1000) throw new CommandError("Ein Preis liegt zwischen 1 und 1000 Münzen.");
+			refuseGreat(m[1]!);
 			// "… aus truhe 2", "… aus der hütte": from a chest of one's own in this region, wherever one stands
 			const fromChest = /^(.+?)\s+(?:aus|from)\s+(.+)$/i.exec(m[1]!);
 			const chest = fromChest ? await chestForSale(c, fromChest[2]!) : null;
 			const got = pick(chest ? chest.items : await inventory(c), parseSpec(fromChest ? fromChest[1]! : m[1]!).slice(0, 1), c.world);
 			if ("missing" in got) throw new (got.unknown ? NotUnderstood : CommandError)(chest ? `In der Truhe ist nicht: ${got.missing}.` : `Du hast nicht: ${got.missing}.`);
-			const item = got.items[0]!.f, listingId = `l-${randomBytes(5).toString("hex")}`;
+			const item = got.items[0]!.f;
 			if (item.proto === "muenze") throw new CommandError("Münzen gegen Münzen zu tauschen ergibt nichts; stelle etwas anderes ans Marktbrett.");
 			await refuseLoaded(c, item);
-			for (const i of got.items) await move(c, i.f, chest ? chest.b.buildId : c.actor.charId, "market", { listing: listingId, seller: c.actor.charId });
-			const lot: ListingFields = { listingId, seller: c.actor.charId, sellerName: c.actor.name, itemId: item.itemId, itemName: item.name, ...(got.items.length > 1 ? { count: got.items.length } : {}), price, room: c.actor.room, at: timeNow(), expiresWorldMs: (await decayNowOf(c.space, c.txn)) + c.world.market.listMs };
-			await c.space.write({ type: "Listing", fields: lot as never }, c.txn, FOREVER);
-			return msg(c, "*", "info", `$you() $conj(hängst|hängt) ${lotOf(lot)} für ${price} Münze${price === 1 ? "" : "n"} ans Marktbrett${chest ? " (aus der Truhe)" : ""}.`, { templ: true });
+			const parts = lotParts(got.items.length, price), expiresWorldMs = (await decayNowOf(c.space, c.txn)) + listMsOf(c);
+			let next = 0;
+			for (const part of parts) {
+				const listingId = `l-${randomBytes(5).toString("hex")}`, things = got.items.slice(next, next += part.count);
+				for (const i of things) await move(c, i.f, chest ? chest.b.buildId : c.actor.charId, "market", { listing: listingId, seller: c.actor.charId });
+				const lot: ListingFields = { listingId, seller: c.actor.charId, sellerName: c.actor.name, itemId: things[0]!.f.itemId, itemName: item.name, ...(part.count > 1 ? { count: part.count } : {}), price: part.price, room: c.actor.room, at: timeNow(), expiresWorldMs };
+				await c.space.write({ type: "Listing", fields: lot as never }, c.txn, FOREVER);
+			}
+			await msg(c, "*", "info", `$you() $conj(hängst|hängt) ${lotOf({ itemName: item.name, count: got.items.length })} für ${price} Münze${price === 1 ? "" : "n"} ans Marktbrett${chest ? " (aus der Truhe)" : ""}.`, { templ: true });
+			if (parts.length > 1) await msg(c, c.actor.charId, "info", `So viel auf einmal hängt in ${parts.length} Teilen am Brett, jeder ist für sich zu kaufen.`);
+			return;
 		}
 		if (/^(kaufe|buy)$/i.test(verb)) {
 			const l = /^\d+$/.test(rest.join(" ").trim()) ? nr(rest[0]) : byLot(rest.join(" "));

@@ -6,9 +6,12 @@ import assert from "node:assert/strict";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { pinTerrain } from "../server/engine/room-growth.ts";
 import { freeSide, grownDecor, grownGround, growthTick } from "../server/engine/commands/growth.ts";
-import { loadWorld } from "../server/engine/world.ts";
+import { loadIntoSpace } from "../server/engine/loader.ts";
+import { roadCellsEntries, roadEntries, roadReport } from "../server/engine/commands/road.ts";
+import { saveSettings } from "../server/settings.ts";
+import { loadWorld, walkable } from "../server/engine/world.ts";
 import { initialClock } from "../server/engine/worldtime.ts";
-import type { CharacterFields, RoomFields, RoomGrowthFields } from "../server/model.ts";
+import { WORLD_LOCK, type CharacterFields, type RoomFields, type RoomGrowthFields, type RouteFields } from "../server/model.ts";
 import type { ServerFrame } from "../server/gateway.ts";
 import { eventually, lightFire, placeFootprint, Player, startServer, startStack, arrived } from "./stack.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
@@ -25,8 +28,8 @@ test("a room grows east first, then south, respecting limits and extending paths
 	assert.equal(freeSide(w, room(grass(24, 16)), []), "east");
 	assert.equal(freeSide(w, room(grass(24, 16)), [{ x: 23, y: 5 }]), "east");
 	assert.equal(freeSide(w, room(grass(24, 16)), [{ x: 23, y: 5 }, { x: 4, y: 15 }]), "east");
-	assert.equal(freeSide(w, room(grass(36, 16)), []), "south");
-	assert.equal(freeSide(w, room(grass(36, 24)), []), null, "the largest a room gets");
+	assert.equal(freeSide(w, room(grass(48, 16)), []), "south");
+	assert.equal(freeSide(w, room(grass(48, 32)), []), null, "the largest a room gets");
 	assert.equal(freeSide(w, room(Array.from({ length: 16 }, () => ",".repeat(23) + "~")), []), "east", "inserts land before the coast");
 });
 
@@ -38,13 +41,13 @@ test("a full room grows once, what it grew stays in its entry, and the next coun
 		await s.write({ type: "Room", fields: room(grass(24, 16)) as never }, null, FOREVER);
 		await writeRoomLock(s, null, "r");
 		assert.equal(await growthTick(s, w, 60_000), 0, "empty: nothing grows");
-		for (let i = 0; i < 270; i++) await placeFootprint(s, "r", `b-${i}`, { x: i % 24, y: Math.floor(i / 24) });
+		for (let i = 0; i < 200; i++) await placeFootprint(s, "r", `b-${i}`, { x: i % 24, y: Math.floor(i / 24) });
 		const both = await Promise.all([growthTick(s, w, 60_000), growthTick(s, w, 60_000)]);
 		assert.equal(both[0]! + both[1]!, 1, "two workers grow it once");
 		const r = (await s.readAll({ type: "Room", fields: { roomId: "r" } }))[0]!.fields as unknown as RoomFields;
 		assert.equal(r.ground[0]!.length, 28);
 		assert.equal(((await s.readAll({ type: "RoomGrowth" }))[0]!.fields as unknown as RoomGrowthFields).east, 4);
-		assert.equal(await growthTick(s, w, 60_000), 0, "now less than 70 % is taken");
+		assert.equal(await growthTick(s, w, 60_000), 0, "now less than half is taken");
 	} finally { await stack.close(); }
 });
 
@@ -54,7 +57,7 @@ test("the worst case (tests/growth-worst.ts): every room full, every seam tried,
 		const s = stack.space;
 		await s.write({ type: "WorldClock", fields: initialClock(w.id, 12, Date.now(), 1) as never }, null, FOREVER);
 		const worst = await writeWorstGrowth(s, w, 2);
-		assert.deepEqual([worst.width, worst.height, worst.candidates], [w.growth!.maxW - w.growth!.strip, w.growth!.maxH - w.growth!.strip, 28]);
+		assert.deepEqual([worst.width, worst.height, worst.candidates], [w.growth!.maxW - w.growth!.strip, w.growth!.maxH - w.growth!.strip, 38]);
 		assert.equal(await growthTick(s, w, 60_000), 0, "no seam is valid");
 		assert.equal((await s.readAll({ type: "RoomGrowth" })).length, 0);
 		// the first row free to the east edge: the outermost x seam reaches the free part, and that room grows
@@ -130,4 +133,35 @@ test("room growth refreshes the open map and atlas with the persisted fire posit
 		const atlas = await p.until((f) => f.t === "atlas" && !!f.atlas.rooms.find((r) => r.roomId === roomId && r.ground[0]!.length > width), 10_000, from) as Extract<ServerFrame, { t: "atlas" }>;
 		assert.ok(atlas.atlas.rooms.find((r) => r.roomId === roomId)!.fires.some((f) => f.x === width - 1 + w.growth!.strip));
 	} finally { await p.leave().catch(() => {}); await srv.close(); }
+});
+
+test("every place grows to twice its size on its own, a strip a run, and a road through the seam stays one way; the operator can keep that off", { timeout: 180_000 }, async () => {
+	const stack = await startStack({ worlds: 0 });
+	try {
+		const s = stack.space, cells = (room: string, y: number, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => ({ room, x: from + i, y }));
+		await s.write({ type: "WorldClock", fields: initialClock(w.id, 12, Date.now(), 1) as never }, null, FOREVER);
+		await s.write({ type: WORLD_LOCK.type, fields: WORLD_LOCK.fields }, null, FOREVER);
+		await loadIntoSpace(s, w);
+		// a road out of the bay's east door into the next room, bent at the door
+		const r: RouteFields = { routeId: "r1", pair: "graue-bucht klippenpfad", island: "Graue Insel", rooms: ["graue-bucht", "klippenpfad"], names: ["Graue Bucht", "Klippenpfad"], cells: [...cells("graue-bucht", 9, 12, 20), ...cells("graue-bucht", 8, 21, 23), ...cells("klippenpfad", 8, 0, 18)], state: "built", planner: "c", plannerName: "C", accountId: "a", voters: [], yes: [], no: [], voteUntil: 0, needs: [], work: 5, workNeed: 5, by: {}, untilWorldMs: FOREVER, at: 0, points: 2 };
+		for (const e of [...roadEntries(r), ...roadCellsEntries(r)]) await s.write(e as never, null, FOREVER);
+		await placeFootprint(s, "graue-bucht", "hut", { x: 18, y: 13, w: 2, h: 2 });
+		const all = async (type: string) => (await s.readAll({ type })).map((e) => e.fields as Record<string, any>);
+		assert.equal(await growthTick(s, w, 60_000), 0, "switched off, nothing full: nothing grows");
+		await saveSettings(s, { "land.min": 1 });
+		for (let i = 0; i < 6; i++) await growthTick(s, w, 60_000);
+		const rooms = await all("Room");
+		assert.ok(rooms.every((x) => x.ground[0].length === 32), "all as wide as they are to be");
+		assert.ok(rooms.filter((x) => x.ground.length === 24).length >= 34, "and high, but for those the sea leaves no meadow to the south");
+		assert.equal(await growthTick(s, w, 60_000), 0, "then they rest");
+		const route = (await all("Route"))[0] as RouteFields;
+		assert.deepEqual(roadReport((await Promise.all(["Route", "Road", "RoadCells"].map((type) => s.readAll({ type })))).flat() as never), []);
+		for (const id of r.rooms) {
+			const way = route.cells.filter((c) => c.room === id), ground = rooms.find((x) => x.roomId === id)!.ground;
+			way.forEach((c, i) => { if (i) assert.ok(Math.abs(c.x - way[i - 1]!.x) + Math.abs(c.y - way[i - 1]!.y) <= 2 && Math.max(Math.abs(c.x - way[i - 1]!.x), Math.abs(c.y - way[i - 1]!.y)) === 1, `${id}: a gap at ${JSON.stringify(c)}`); assert.ok(walkable(w, ground, c.x, c.y), `${id}: ${JSON.stringify(c)} is no land`); });
+		}
+		// it still ends at the door
+		const door = (await all("Exit")).find((e) => e.location === "graue-bucht" && e.destination === "klippenpfad")!, last = route.cells.filter((c) => c.room === "graue-bucht").at(-1)!;
+		assert.ok(Math.max(Math.abs(door.x - last.x), Math.abs(door.y - last.y)) <= 1, `the road ends at ${last.x},${last.y}, the door is at ${door.x},${door.y}`);
+	} finally { await stack.close(); }
 });

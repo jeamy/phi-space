@@ -18,7 +18,7 @@ import { blessed } from "./chapel.ts";
 import { zoneRefusal } from "./townhall.ts";
 import { satedFactor } from "./food.ts";
 import { closeOrders, keptUntil, orderLine, ordersOfSite, payFor } from "./siteorder.ts";
-import { FOREVER, NO_WAIT, StillHeld, takeExisting, type SpaceLike, type Taken } from "phi-spaces";
+import { FOREVER, NO_WAIT, StillHeld, takeExisting, type SpaceLike, type Taken, type Template } from "phi-spaces";
 import { fieldsOf, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
 import { peek } from "../../space.ts";
@@ -34,6 +34,8 @@ import { chestOrder, fmtLoad, loadAt, loadOf, loadOfAll, packMax } from "../pack
 import type { CourierFields } from "../courier.ts";
 import { randomBytes, timeNow } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
+import { noteNature } from "./nature.ts";
+import { villageLight } from "./village.ts";
 import { baysOf, berth, SHIP_LENGTH } from "../liner.ts";
 import { roadCellsIn, routeDeliver, routeNear, routeWork } from "./road.ts";
 import { spendRested } from "./sleep.ts";
@@ -121,7 +123,8 @@ async function lightBase(c: CommandCtx, beaconId: string): Promise<{ base: numbe
 	const def = c.world.building, base: number = (await setting(c.space, "light.base").catch(() => undefined)) ?? def?.lightPoints ?? 0;
 	const per: number = (await setting(c.space, "light.epoch").catch(() => undefined)) ?? def?.lightPerEpoch ?? 0;
 	const room = c.world.beacons.find((b) => b.beaconId === beaconId)?.room ?? c.actor.room;
-	return { base, epoch: per ? per * ((await epochOf(c.space, islandOf(c.world, room), c.txn)) - 1) : 0 };
+	const grown = await villageLight(c.space, c.world, islandOf(c.world, room) ?? "", c.txn); // the village's full stocks
+	return { base, epoch: (per ? per * ((await epochOf(c.space, islandOf(c.world, room), c.txn)) - 1) : 0) + grown };
 }
 /** What a fire's light carries: more with each registered player who built here lately, so a busy island is not stuck and a
  *  deserted one holds no place; more with each epoch of the island. */
@@ -659,7 +662,7 @@ const storeArg = (arg: string): { what: string; target: string } => {
  *  (192 KiB; 500 driftwood in one went round and round, 2026-11-08). More follows as the same command again. */
 export const MOVES_PER_COMMAND = 100;
 /** The rest of a command that moved MOVES_PER_COMMAND things: the character's next intent, written with this one. */
-const goOn = (c: CommandCtx, line: string) => c.space.write({ type: "Intent", fields: { intentId: randomBytes(8).toString("hex"), charId: c.actor.charId, line, at: timeNow(), ...(c.lang ? { lang: c.lang } : {}) } satisfies IntentFields as never }, c.txn, 30_000);
+export const goOn = (c: CommandCtx, line: string) => c.space.write({ type: "Intent", fields: { intentId: randomBytes(8).toString("hex"), charId: c.actor.charId, line, at: timeNow(), ...(c.lang ? { lang: c.lang } : {}) } satisfies IntentFields as never }, c.txn, 30_000);
 const restOf = (n: number | null, left: number) => (n === null ? "alle" : String(left));
 const goingOn = " Den Rest legst du gleich nach.";
 
@@ -787,6 +790,7 @@ export async function giveBack(c: CommandCtx, what: Array<{ proto: string; count
 		for (let i = 0; i < w.count; i++) await spawn(c.space, c.txn, c.world, p, { location: c.actor.charId, x: -1, y: -1 });
 		out.push(`${w.count} ${p.name}`);
 	}
+	await noteNature(c, what.filter((w) => w.count > 0).map((w) => w.proto));
 	return out;
 }
 /** Gives a fire back the light a site or building took. */
@@ -832,12 +836,16 @@ const abriss: Command = {
 		// half of the material comes back; what lay in the chest goes into the pack
 		const back = await giveBack(c, (plan?.needs ?? []).map((n) => ({ proto: n.proto, count: Math.floor(n.count / 2) })));
 		let kept = 0;
-		for (const it of await c.space.readAll({ type: "Item", fields: { location: b.buildId } })) if (await moveItem(c.space, c.txn, String(it.fields.itemId), b.buildId, c.actor.charId)) kept++;
+		const inside = await c.space.readAll({ type: "Item", fields: { location: b.buildId } });
+		// more than one transaction moves stays where it lies: an estate of that very place, nothing changes hands
+		const waits = inside.length > SWEEP_PART ? inside.length : 0;
+		if (waits) await c.space.write({ type: "Estate", fields: estateOf(b, b.buildId, await keptUntil(c)) as never }, c.txn, FOREVER);
+		else for (const it of inside) if (await moveItem(c.space, c.txn, String(it.fields.itemId), b.buildId, c.actor.charId)) kept++;
 		await freeCells(c.space, c.txn, b.room, b.buildId);
 		await releaseLight(c.space, c.txn, b.beaconId, b.points ?? 1);
 		const stopped = await stopLoads(c.space, c.txn, b.buildId, await worldNowOf(c.space, c.txn));
 		logGone(b, `torn down by ${c.actor.name}`);
-		await msg(c, "*", "info", `${c.actor.name} reißt die ${b.name} ab; die Fläche ist frei.${back.length ? ` Zurück: ${back.join(", ")}.` : ""}${kept ? ` Aus der Truhe: ${kept} Dinge.` : ""}${stopped ? " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." : ""}`);
+		await msg(c, "*", "info", `${c.actor.name} reißt die ${b.name} ab; die Fläche ist frei.${back.length ? ` Zurück: ${back.join(", ")}.` : ""}${waits ? ` Was in der Truhe lag, wartet hier auf ${c.actor.name} („nachlass“): ${waits} Dinge.` : kept ? ` Aus der Truhe: ${kept} Dinge.` : ""}${stopped ? " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." : ""}`);
 	},
 };
 
@@ -847,7 +855,7 @@ const nachlass: Command = {
 	async func(c) {
 		const mine = (await c.space.readAll({ type: "Estate", fields: { room: c.actor.room } })).filter((e) => e.fields.accountId === c.account?.accountId);
 		if (!mine.length) throw new CommandError("Hier liegt kein Nachlass von dir.");
-		let got = 0, left = 0;
+		let got = 0, left = 0, later = false;
 		// as much as the pack still takes (pack.ts): the rest waits in the estate
 		let free = c.world.pack ? (await packMax(c.space, c.world, c.actor.charId, c.txn)) - (await loadAt(c.space, c.world, c.actor.charId, c.txn)) : Infinity;
 		for (const e of mine) {
@@ -857,11 +865,14 @@ const nachlass: Command = {
 			for (const it of await c.space.readAll({ type: "Item", fields: { location: String(est.fields.estateId) } })) {
 				const each = c.world.pack ? loadOf(c.world, String(it.fields.proto)) : 0;
 				if (each > free + 1e-9) { rest++; continue; }
+				// coins weigh nothing: what is more than a transaction moves comes with the next one
+				if (got >= MOVES_PER_COMMAND) { rest++; later = true; continue; }
 				if (await moveItem(c.space, c.txn, String(it.fields.itemId), String(est.fields.estateId), c.actor.charId)) { got++; free -= each; }
 			}
 			if (rest) { left += rest; await c.space.write({ type: "Estate", fields: est.fields as never }, c.txn, FOREVER); }
 		}
-		await msg(c, c.actor.charId, "info", got ? `Du holst deinen Nachlass ab: ${got} Dinge.${left ? ` ${left} Dinge bleiben hier, mehr trägst du nicht.` : ""}` : left ? `Das trägst du nicht mehr: ${left} Dinge warten hier weiter im Nachlass.` : "Der Nachlass war leer.");
+		if (later) await goOn(c, "nachlass");
+		await msg(c, c.actor.charId, "info", got ? `Du holst deinen Nachlass ab: ${got} Dinge.${left && !later ? ` ${left} Dinge bleiben hier, mehr trägst du nicht.` : ""}` : left ? `Das trägst du nicht mehr: ${left} Dinge warten hier weiter im Nachlass.` : "Der Nachlass war leer.");
 	},
 };
 
@@ -871,6 +882,42 @@ export const BUILD_COMMANDS: Command[] = [bau, liefere, arbeite, baustelle, truh
  *  cells and give their light back; a building nobody kept becomes a ruin (its light goes back, what lay in its chest
  *  waits as an estate for its owner); a ruin whose time is up goes with its cells; an estate nobody fetched goes with its
  *  things; rests that are over go. */
+/** How many things one transaction of the sweep moves at most: a thing that changes its place takes about a kilobyte, and a
+ *  transaction holds 192 KiB. What holds more goes in parts, each a transaction of its own. */
+export const SWEEP_PART = 60;
+/** Who gets the things of a place that lapses: an estate (written with each part), the open at a building's place, or nobody. */
+type Lapse = { estate: EstateFields } | { open: BuildingFields } | null;
+async function lapseThings(space: SpaceLike, txn: string, from: string, things: Taken[], to: Lapse): Promise<void> {
+	if (to && "estate" in to) {
+		// an earlier part's estate goes on with this one; held (its owner fetches right now): an error, the next sweep
+		const key = { type: "Estate", fields: { estateId: to.estate.estateId } };
+		if (await space.readIfExists(key, NO_WAIT, { txn })) await space.takeIfExists(key, NO_WAIT, { txn });
+		await space.write({ type: "Estate", fields: to.estate as never }, txn, FOREVER);
+		for (const it of things) await moveItem(space, txn, String(it.fields.itemId), from, to.estate.estateId);
+	} else for (const it of things) {
+		const t = await space.takeIfExists({ id: it.id }, NO_WAIT, { txn });
+		if (t && to) await space.write({ type: t.type, types: t.types.slice(1), fields: { ...t.fields, location: to.open.room, x: to.open.x, y: to.open.y } as never }, txn, FOREVER);
+	}
+}
+/** Moves what lies at `from` until a last part is left, which goes with `holder` itself in the caller's transaction. While
+ *  a part goes, `holder` is held in its transaction, so nobody changes it meanwhile, and it must still be what the sweep
+ *  saw (`until`): a house its owner mends between two parts stays, and what went waits in the estate. False: the caller
+ *  leaves it for the next sweep. */
+async function lapseAhead(space: SpaceLike, inTxn: (run: (txn: string) => Promise<boolean>) => Promise<void>, from: string, holder: Template, until: number, to: Lapse): Promise<boolean> {
+	for (;;) {
+		const inside = await space.readAll({ type: "Item", fields: { location: from } });
+		if (inside.length <= SWEEP_PART) return true;
+		let went = false;
+		await inTxn(async (txn) => {
+			const e = await space.takeIfExists(holder, NO_WAIT, { txn });
+			if (e?.fields.untilWorldMs !== until) return false;
+			await space.write({ type: e.type, types: e.types.slice(1), fields: e.fields }, txn, FOREVER);
+			await lapseThings(space, txn, from, inside.slice(0, SWEEP_PART), to);
+			return (went = true);
+		});
+		if (!went) return false;
+	}
+}
 /** The spaces whose jetties of old were looked at since the start (buildSweep). */
 const jettiesMoved = new WeakSet<SpaceLike>();
 export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> {
@@ -929,26 +976,21 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 			return (held = true);
 		});
 		if (held) continue;
+		// what a settlement laid into its warehouse is not its owner's (as with `abriss` and a vote): when the warehouse
+		// falls it lies in the open at its place, for whoever of the settlement comes by
+		const est: EstateFields = { estateId: `est-${b.buildId}`, accountId: b.accountId, ownerName: b.ownerName, room: b.room, name: b.name, untilWorldMs: now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
+		const to: Lapse = w && planOf(w, b.plan)?.store && (await settlementIn(space, b.room)) ? { open: b } : { estate: est };
+		if (!(await lapseAhead(space, inTxn, b.buildId, { type: "Building", fields: { buildId: b.buildId } }, b.untilWorldMs, to))) continue;
 		await inTxn(async (txn) => {
-			if (!(await space.takeIfExists({ type: "Building", fields: { buildId: b.buildId } }, NO_WAIT, { txn }))) return false;
+			// held, or mended since the sweep read it: it stays
+			if ((await space.takeIfExists({ type: "Building", fields: { buildId: b.buildId } }, NO_WAIT, { txn }))?.fields.untilWorldMs !== b.untilWorldMs) return false;
 			logGone(b, "fell to a ruin (its term ran out)");
 			const ruin: RuinFields = { buildId: b.buildId, plan: b.plan, name: b.name, room: b.room, x: b.x, y: b.y, w: b.w, h: b.h, owner: b.owner, ownerName: b.ownerName, accountId: b.accountId, untilWorldMs: now + (w?.building?.ruinWorldMs ?? 10 * 24 * 3600_000) };
 			await space.write({ type: "Ruin", fields: ruin as never }, txn, FOREVER);
 			await releaseLight(space, txn, b.beaconId, b.points ?? 1);
 			await stopLoads(space, txn, b.buildId, life);
 			const inside = await space.readAll({ type: "Item", fields: { location: b.buildId } });
-			// what a settlement laid into its warehouse is not its owner's (as with `abriss` and a vote): when the warehouse
-			// falls it lies in the open at its place, for whoever of the settlement comes by
-			if (inside.length && w && planOf(w, b.plan)?.store && (await settlementIn(space, b.room, txn))) {
-				for (const it of inside) {
-					const t = await space.takeIfExists({ id: it.id }, NO_WAIT, { txn });
-					if (t) await space.write({ type: t.type, types: t.types.slice(1), fields: { ...t.fields, location: b.room, x: b.x, y: b.y } as never }, txn, FOREVER);
-				}
-			} else if (inside.length) {
-				const est: EstateFields = { estateId: `est-${b.buildId}`, accountId: b.accountId, ownerName: b.ownerName, room: b.room, name: b.name, untilWorldMs: now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
-				await space.write({ type: "Estate", fields: est as never }, txn, FOREVER);
-				for (const it of inside) await moveItem(space, txn, String(it.fields.itemId), b.buildId, est.estateId);
-			}
+			if (inside.length) await lapseThings(space, txn, b.buildId, inside, to);
 			return true;
 		});
 	}
@@ -958,11 +1000,11 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 	for (const e of await space.readAll({ type: "Freight" })) {
 		const f = fieldsOf<FreightFields>(e);
 		if (f.untilWorldMs > life && (await space.readIfExists({ type: "Building", fields: { buildId: f.buildId } }, 1_000))) continue;
+		const est: EstateFields = { estateId: `est-${f.freightId}`, accountId: f.accountId, ownerName: f.ownerName, room: f.room, name: "Fracht", untilWorldMs: now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
+		if (!(await lapseAhead(space, inTxn, f.freightId, { type: "Freight", fields: { freightId: f.freightId } }, f.untilWorldMs, { estate: est }))) continue;
 		await inTxn(async (txn) => {
 			if (!(await space.takeIfExists({ type: "Freight", fields: { freightId: f.freightId } }, NO_WAIT, { txn }))) return false;
-			const est: EstateFields = { estateId: `est-${f.freightId}`, accountId: f.accountId, ownerName: f.ownerName, room: f.room, name: "Fracht", untilWorldMs: now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
-			await space.write({ type: "Estate", fields: est as never }, txn, FOREVER);
-			for (const it of await space.readAll({ type: "Item", fields: { location: f.freightId } }, { txn })) await moveItem(space, txn, String(it.fields.itemId), f.freightId, est.estateId);
+			await lapseThings(space, txn, f.freightId, await space.readAll({ type: "Item", fields: { location: f.freightId } }, { txn }), { estate: est });
 			return true;
 		});
 	}
@@ -978,8 +1020,9 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 	for (const e of await space.readAll({ type: "Estate" })) {
 		const est = fieldsOf<EstateFields>(e);
 		if (est.untilWorldMs > now) continue;
+		if (!(await lapseAhead(space, inTxn, est.estateId, { type: "Estate", fields: { estateId: est.estateId } }, est.untilWorldMs, null))) continue;
 		await inTxn(async (txn) => {
-			if (!(await space.takeIfExists({ id: e.id }, NO_WAIT, { txn }))) return false;
+			if (!(await space.takeIfExists({ type: "Estate", fields: { estateId: est.estateId } }, NO_WAIT, { txn }))) return false; // written anew by its parts
 			for (const it of await space.readAll({ type: "Item", fields: { location: est.estateId } })) await space.takeIfExists({ id: it.id }, NO_WAIT, { txn });
 			return true;
 		});
@@ -992,15 +1035,19 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 	// flour (or grain back) nobody fetched
 	for (const e of await space.readAll({ type: "MillLoad" })) if (Number(e.fields.untilWorldMs) <= now) await space.takeIfExists({ id: e.id }, NO_WAIT);
 }
+/** What a building leaves its owner, waiting at its place until `untilWorldMs`; what belongs to it lies at `estateId`. */
+const estateOf = (b: BuildingFields, estateId: string, untilWorldMs: number): EstateFields => ({ estateId, accountId: b.accountId, ownerName: b.ownerName, room: b.room, name: b.name, untilWorldMs });
 /** A building a town hall voted away, in the transaction of the count: the area and the light are free at once, and half of
  *  the material with what lay in the chest waits for the owner as an estate on the spot. */
 export async function demolishByVote(space: SpaceLike, txn: string, w: WorldDef, b: BuildingFields, now: number): Promise<void> {
 	await freeCells(space, txn, b.room, b.buildId);
 	await releaseLight(space, txn, b.beaconId, b.points ?? 1);
 	await stopLoads(space, txn, b.buildId, await worldNowOf(space));
-	const est: EstateFields = { estateId: `est-${b.buildId}`, accountId: b.accountId, ownerName: b.ownerName, room: b.room, name: b.name, untilWorldMs: now + (w.building?.estateWorldMs ?? 30 * 24 * 3600_000) };
+	const inside = await space.readAll({ type: "Item", fields: { location: b.buildId } });
+	// more than one transaction moves stays where it lies: an estate of that very place
+	const stays = inside.length > SWEEP_PART, est = estateOf(b, stays ? b.buildId : `est-${b.buildId}`, now + (w.building?.estateWorldMs ?? 30 * 24 * 3600_000));
 	await space.write({ type: "Estate", fields: est as never }, txn, FOREVER);
-	for (const it of await space.readAll({ type: "Item", fields: { location: b.buildId } })) await moveItem(space, txn, String(it.fields.itemId), b.buildId, est.estateId);
+	if (!stays) for (const it of inside) await moveItem(space, txn, String(it.fields.itemId), b.buildId, est.estateId);
 	for (const n of planOf(w, b.plan)?.needs ?? []) {
 		const proto = await resolvePrototype(space, n.proto);
 		if (proto) for (let i = 0; i < Math.floor(n.count / 2); i++) await spawn(space, txn, w, proto, { location: est.estateId, x: -1, y: -1 });

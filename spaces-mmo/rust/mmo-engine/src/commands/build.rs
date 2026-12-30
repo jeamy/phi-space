@@ -280,7 +280,8 @@ async fn light_base(c: &Ctx, beacon_id: &str) -> Result<(f64, f64)> {
 	let per = light_per_epoch(c).await;
 	let room = j::by(j::a(c.w(), "beacons"), "beaconId", beacon_id).map_or_else(|| c.room().to_owned(), |b| j::s(b, "room").to_owned());
 	let epoch = if per != 0.0 { per * (epoch_of(&c.space, island_of(c.w(), &room).as_deref(), c.txn()).await? - 1.0) } else { 0.0 };
-	Ok((base, epoch))
+	let grown = super::village::village_light(&c.space, c.w(), &island_of(c.w(), &room).unwrap_or_default(), c.txn()).await?; // the village's full stocks
+	Ok((base, epoch + grown))
 }
 
 async fn light_per_epoch(c: &Ctx) -> f64 {
@@ -927,7 +928,7 @@ fn store_arg(arg: &str) -> (String, String) {
 /// At most this many things move in one command; more follows as the same command again.
 pub const MOVES_PER_COMMAND: f64 = 100.0;
 /// `goOn`: the rest of a command that moved MOVES_PER_COMMAND things, as the character's next intent.
-async fn go_on(c: &Ctx, line: &str) -> Result<()> {
+pub async fn go_on(c: &Ctx, line: &str) -> Result<()> {
 	let id = hex(&random_bytes(8));
 	let mut f = obj! { "intentId" => id, "charId" => c.char_id(), "line" => line, "at" => time_now() };
 	if let Some(l) = &c.lang { j::set(&mut f, "lang", l.as_str()); }
@@ -1078,6 +1079,7 @@ pub async fn give_back(c: &Ctx, what: &[(String, f64)]) -> Result<Vec<String>> {
 		for _ in 0..(*count as usize) { spawn(&c.space, c.txn(), c.w(), &p, At { location: c.char_id().to_owned(), x: -1.0, y: -1.0, ..Default::default() }, &Json::Null).await?; }
 		out.push(format!("{} {}", nt(*count), txt(j::at(&p, "name"))));
 	}
+	super::nature::note_nature(c, &what.iter().filter(|w| w.1 > 0.0).map(|w| w.0.as_str()).collect::<Vec<_>>()).await?;
 	Ok(out)
 }
 /// `releaseLight`: gives a fire back the light a site or building took.
@@ -1127,13 +1129,19 @@ async fn abriss(c: &mut Ctx, arg: &str) -> Result<()> {
 	let bid = txt(j::at(&b, "buildId"));
 	let who = c.char_id().to_owned();
 	let mut kept = 0;
-	for it in c.space.read_all(&tmpl("Item", obj! { "location" => bid.as_str() }), None).await? { if move_item(&c.space, c.txn(), j::at(fields(&it), "itemId"), &bid, &who).await? { kept += 1; } }
+	let inside = c.space.read_all(&tmpl("Item", obj! { "location" => bid.as_str() }), None).await?;
+	// more than one transaction moves stays where it lies: an estate of that very place, nothing changes hands
+	let waits = if inside.len() > SWEEP_PART { inside.len() } else { 0 };
+	if waits > 0 {
+		let until = kept_until(c).await?;
+		c.space.write(&tmpl("Estate", estate_of(&b, &bid, until)), c.txn(), FOREVER).await?;
+	} else { for it in &inside { if move_item(&c.space, c.txn(), j::at(fields(it), "itemId"), &bid, &who).await? { kept += 1; } } }
 	free_cells(&c.space, &c.txn, j::s(&b, "room"), j::at(&b, "buildId")).await?;
 	release_light(&c.space, &c.txn, j::at(&b, "beaconId"), points_of(&b)).await?;
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let stopped = stop_loads(&c.space, &c.txn, j::at(&b, "buildId"), now).await?;
 	log_gone(&b, &format!("torn down by {actor}"));
-	let text = format!("{actor} reißt die {} ab; die Fläche ist frei.{}{}{}", txt(j::at(&b, "name")), if back.is_empty() { String::new() } else { format!(" Zurück: {}.", back.join(", ")) }, if kept > 0 { format!(" Aus der Truhe: {kept} Dinge.") } else { String::new() }, if stopped > 0 { " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." } else { "" });
+	let text = format!("{actor} reißt die {} ab; die Fläche ist frei.{}{}{}", txt(j::at(&b, "name")), if back.is_empty() { String::new() } else { format!(" Zurück: {}.", back.join(", ")) }, if waits > 0 { format!(" Was in der Truhe lag, wartet hier auf {actor} („nachlass“): {waits} Dinge.") } else if kept > 0 { format!(" Aus der Truhe: {kept} Dinge.") } else { String::new() }, if stopped > 0 { " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." } else { "" });
 	msg(c, "*", "info", &text, info()).await
 }
 
@@ -1142,7 +1150,7 @@ async fn nachlass(c: &mut Ctx) -> Result<()> {
 	let mine_e: Vec<&Json> = all.iter().filter(|e| c.account.as_ref().is_some_and(|a| j::at(a, "accountId") == j::at(fields(e), "accountId"))).collect();
 	if mine_e.is_empty() { return refuse("Hier liegt kein Nachlass von dir."); }
 	let who = c.char_id().to_owned();
-	let (mut got, mut left) = (0, 0);
+	let (mut got, mut left, mut later) = (0, 0, false);
 	let pack = j::opt(c.w(), "pack").is_some();
 	let mut free = if pack { pack_max(&c.space, c.w(), Some(&who), c.txn()).await? - load_at(&c.space, c.w(), &who, c.txn()).await? } else { f64::INFINITY };
 	for e in mine_e {
@@ -1152,11 +1160,14 @@ async fn nachlass(c: &mut Ctx) -> Result<()> {
 		for it in c.space.read_all(&tmpl("Item", obj! { "location" => eid.as_str() }), None).await? {
 			let each = if pack { load_of(c.w(), j::so(fields(&it), "proto")) } else { 0.0 };
 			if each > free + 1e-9 { rest += 1; continue; }
+			// coins weigh nothing: what is more than a transaction moves comes with the next one
+			if f64::from(got) >= MOVES_PER_COMMAND { rest += 1; later = true; continue; }
 			if move_item(&c.space, c.txn(), j::at(fields(&it), "itemId"), &eid, &who).await? { got += 1; free -= each; }
 		}
 		if rest > 0 { left += rest; c.space.write(&tmpl("Estate", fields(&est).clone()), c.txn(), FOREVER).await?; }
 	}
-	let text = if got > 0 { format!("Du holst deinen Nachlass ab: {got} Dinge.{}", if left > 0 { format!(" {left} Dinge bleiben hier, mehr trägst du nicht.") } else { String::new() }) } else if left > 0 { format!("Das trägst du nicht mehr: {left} Dinge warten hier weiter im Nachlass.") } else { "Der Nachlass war leer.".to_owned() };
+	if later { go_on(c, "nachlass").await?; }
+	let text = if got > 0 { format!("Du holst deinen Nachlass ab: {got} Dinge.{}", if left > 0 && !later { format!(" {left} Dinge bleiben hier, mehr trägst du nicht.") } else { String::new() }) } else if left > 0 { format!("Das trägst du nicht mehr: {left} Dinge warten hier weiter im Nachlass.") } else { "Der Nachlass war leer.".to_owned() };
 	msg(c, &who, "info", &text, info()).await
 }
 
@@ -1174,18 +1185,21 @@ pub async fn stop_loads(space: &Space, txn: &str, build_id: &Json, now: f64) -> 
 	}
 	Ok(n)
 }
+/// What a building leaves its owner, waiting at its place until `until`; what belongs to it lies at `id`.
+fn estate_of(b: &Json, id: &str, until: f64) -> Json { obj! { "estateId" => id, "accountId" => j::at(b, "accountId").clone(), "ownerName" => j::at(b, "ownerName").clone(), "room" => j::at(b, "room").clone(), "name" => j::at(b, "name").clone(), "untilWorldMs" => until } }
 /// `demolishByVote`: a building a motion took down (its cells free, its light back, its loads stopped); half its material
 /// and what lay in its chest wait for the owner as an estate.
 pub async fn demolish_by_vote(space: &Space, txn: &str, w: &Json, b: &Json, now: f64) -> Result<()> {
 	free_cells(space, txn, j::s(b, "room"), j::at(b, "buildId")).await?;
 	release_light(space, txn, j::at(b, "beaconId"), j::no(b, "points").unwrap_or(1.0)).await?;
 	stop_loads(space, txn, j::at(b, "buildId"), world_now_of(space, None).await?).await?;
-	let estate_id = format!("est-{}", key_text(j::at(b, "buildId")));
-	let est = obj! { "estateId" => estate_id.as_str(), "accountId" => j::at(b, "accountId").clone(), "ownerName" => j::at(b, "ownerName").clone(), "room" => j::at(b, "room").clone(), "name" => j::at(b, "name").clone(), "untilWorldMs" => now + j::no(j::at(w, "building"), "estateWorldMs").unwrap_or(30.0 * 24.0 * 3_600_000.0) };
-	space.write(&tmpl("Estate", est), Some(txn), FOREVER).await?;
-	for it in space.read_all(&tmpl("Item", obj! { "location" => j::at(b, "buildId").clone() }), None).await? {
-		move_item(space, Some(txn), &Json::from(key_text(j::at(fields(&it), "itemId"))), &key_text(j::at(b, "buildId")), &estate_id).await?;
-	}
+	let bid = key_text(j::at(b, "buildId"));
+	let inside = space.read_all(&tmpl("Item", obj! { "location" => bid.as_str() }), None).await?;
+	// more than one transaction moves stays where it lies: an estate of that very place
+	let stays = inside.len() > SWEEP_PART;
+	let estate_id = if stays { bid.clone() } else { format!("est-{bid}") };
+	space.write(&tmpl("Estate", estate_of(b, &estate_id, now + estate_ms(w))), Some(txn), FOREVER).await?;
+	if !stays { for it in &inside { move_item(space, Some(txn), &Json::from(key_text(j::at(fields(it), "itemId"))), &bid, &estate_id).await?; } }
 	for n in plan_of(w, j::s(b, "plan")).map(|p| j::a(p, "needs")).unwrap_or(&[]) {
 		let Some(proto) = resolve_prototype(space, j::s(n, "proto")).await? else { continue };
 		for _ in 0..(j::n(n, "count") / 2.0).floor().max(0.0) as usize { spawn(space, Some(txn), w, &proto, At { location: estate_id.clone(), x: -1.0, y: -1.0, ..Default::default() }, &Json::Null).await?; }
@@ -1199,6 +1213,53 @@ pub(crate) async fn in_txn<'a, F, Fut>(space: &'a Space, run: F) -> Result<()> w
 		Ok(true) => space.commit(&txn).await,
 		Ok(false) => space.abort(&txn).await,
 		Err(e) => { let _ = space.abort(&txn).await; Err(e) }
+	}
+}
+/// How many things one transaction of the sweep moves at most: a thing that changes its place takes about a kilobyte, and a
+/// transaction holds 192 KiB. What holds more goes in parts, each a transaction of its own.
+pub(crate) const SWEEP_PART: usize = 60;
+/// Who gets the things of a place that lapses.
+enum Lapse<'a> { /// an estate, written with each part
+	Estate(&'a Json), /// the open, at this building's place
+	Open(&'a Json), /// nobody: they go
+	Gone }
+async fn lapse_things(space: &Space, txn: &str, from: &str, things: &[Json], to: &Lapse<'_>) -> Result<()> {
+	match to {
+		Lapse::Estate(est) => {
+			// an earlier part's estate goes on with this one; held (its owner fetches right now): an error, the next sweep
+			let key = tmpl("Estate", obj! { "estateId" => j::at(est, "estateId").clone() });
+			if space.read_if_exists(&key, NO_WAIT, Some(txn)).await?.is_some() { space.take_if_exists(&key, NO_WAIT, Some(txn)).await?; }
+			space.write(&tmpl("Estate", (*est).clone()), Some(txn), FOREVER).await?;
+			for it in things { move_item(space, Some(txn), &Json::from(key_text(j::at(fields(it), "itemId"))), from, j::s(est, "estateId")).await?; }
+		}
+		Lapse::Open(b) => for it in things {
+			let Some(t) = space.take_if_exists(&obj! { "id" => j::at(it, "id").clone() }, NO_WAIT, Some(txn)).await? else { continue };
+			let mut f = fields(&t).clone();
+			for (k, v) in [("location", j::at(b, "room").clone()), ("x", j::at(b, "x").clone()), ("y", j::at(b, "y").clone())] { j::set(&mut f, k, v); }
+			space.write(&anew(&t, f), Some(txn), FOREVER).await?;
+		},
+		Lapse::Gone => for it in things { space.take_if_exists(&obj! { "id" => j::at(it, "id").clone() }, NO_WAIT, Some(txn)).await?; },
+	}
+	Ok(())
+}
+/// Moves what lies at `from` until a last part is left, which goes with `holder` itself in the caller's transaction. While
+/// a part goes, `holder` is held in its transaction, so nobody changes it meanwhile, and it must still be what the sweep
+/// saw (`until`): a house its owner mends between two parts stays, and what went waits in the estate. False: the caller
+/// leaves it for the next sweep.
+async fn lapse_ahead(space: &Space, from: &str, holder: &Json, until: &Json, to: &Lapse<'_>) -> Result<bool> {
+	loop {
+		let inside = space.read_all(&tmpl("Item", obj! { "location" => from }), None).await?;
+		if inside.len() <= SWEEP_PART { return Ok(true); }
+		let went = std::cell::Cell::new(false);
+		in_txn(space, |txn| { let (inside, went) = (&inside, &went); async move {
+			let Some(e) = space.take_if_exists(holder, NO_WAIT, Some(&txn)).await? else { return Ok(false) };
+			if j::at(fields(&e), "untilWorldMs") != until { return Ok(false); }
+			space.write(&anew(&e, fields(&e).clone()), Some(&txn), FOREVER).await?;
+			lapse_things(space, &txn, from, &inside[..SWEEP_PART], to).await?;
+			went.set(true);
+			Ok(true)
+		} }).await?;
+		if !went.get() { return Ok(false); }
 	}
 }
 /// `Number(e.fields.untilWorldMs)`: NaN when missing.
@@ -1268,8 +1329,16 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 			} }).await?;
 			if held.get() { continue; }
 		}
-		in_txn(space, |txn| { let b = &b; async move {
-			if space.take_if_exists(&tmpl("Building", obj! { "buildId" => j::at(b, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+		// what a settlement laid into its warehouse is not its owner's (as with `abriss` and a vote): when the warehouse
+		// falls it lies in the open at its place, for whoever of the settlement comes by
+		let id = key_text(j::at(&b, "buildId"));
+		let est = obj! { "estateId" => format!("est-{id}"), "accountId" => j::at(&b, "accountId").clone(), "ownerName" => j::at(&b, "ownerName").clone(), "room" => j::at(&b, "room").clone(), "name" => j::at(&b, "name").clone(), "untilWorldMs" => estate };
+		let open = plan_of(w, j::s(&b, "plan")).is_some_and(|p| j::truthy(j::at(p, "store"))) && settlement_in(space, j::s(&b, "room"), None).await?.is_some();
+		let to = if open { Lapse::Open(&b) } else { Lapse::Estate(&est) };
+		if !lapse_ahead(space, &id, &tmpl("Building", obj! { "buildId" => j::at(&b, "buildId").clone() }), j::at(&b, "untilWorldMs"), &to).await? { continue; }
+		in_txn(space, |txn| { let (b, id, to) = (&b, &id, &to); async move {
+			// held, or mended since the sweep read it: it stays
+			if !space.take_if_exists(&tmpl("Building", obj! { "buildId" => j::at(b, "buildId").clone() }), NO_WAIT, Some(&txn)).await?.is_some_and(|e| j::at(fields(&e), "untilWorldMs") == j::at(b, "untilWorldMs")) { return Ok(false); }
 			log_gone(b, "fell to a ruin (its term ran out)");
 			let mut ruin = Object::new();
 			for k in ["buildId", "plan", "name", "room", "x", "y", "w", "h", "owner", "ownerName", "accountId"] { if let Some(v) = b.get(k) { ruin.insert(k, v.clone()); } }
@@ -1277,22 +1346,8 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 			space.write(&tmpl("Ruin", Json::Object(ruin)), Some(&txn), FOREVER).await?;
 			release_light(space, &txn, j::at(b, "beaconId"), j::no(b, "points").unwrap_or(1.0)).await?;
 			stop_loads(space, &txn, j::at(b, "buildId"), life).await?;
-			let id = key_text(j::at(b, "buildId"));
 			let inside = space.read_all(&tmpl("Item", obj! { "location" => id.as_str() }), None).await?;
-			// what a settlement laid into its warehouse is not its owner's (as with `abriss` and a vote): when the warehouse
-			// falls it lies in the open at its place, for whoever of the settlement comes by
-			if !inside.is_empty() && plan_of(w, j::s(b, "plan")).is_some_and(|p| j::truthy(j::at(p, "store"))) && settlement_in(space, j::s(b, "room"), Some(&txn)).await?.is_some() {
-				for it in &inside {
-					let Some(t) = space.take_if_exists(&obj! { "id" => j::at(it, "id").clone() }, NO_WAIT, Some(&txn)).await? else { continue };
-					let mut f = fields(&t).clone();
-					for (k, v) in [("location", j::at(b, "room").clone()), ("x", j::at(b, "x").clone()), ("y", j::at(b, "y").clone())] { j::set(&mut f, k, v); }
-					space.write(&anew(&t, f), Some(&txn), FOREVER).await?;
-				}
-			} else if !inside.is_empty() {
-				let estate_id = format!("est-{id}");
-				space.write(&tmpl("Estate", obj! { "estateId" => estate_id.as_str(), "accountId" => j::at(b, "accountId").clone(), "ownerName" => j::at(b, "ownerName").clone(), "room" => j::at(b, "room").clone(), "name" => j::at(b, "name").clone(), "untilWorldMs" => estate }), Some(&txn), FOREVER).await?;
-				for it in &inside { move_item(space, Some(&txn), &Json::from(key_text(j::at(fields(it), "itemId"))), &id, &estate_id).await?; }
-			}
+			if !inside.is_empty() { lapse_things(space, &txn, id, &inside, to).await?; }
 			Ok(true)
 		} }).await?;
 	}
@@ -1301,12 +1356,14 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	// freight the railway carried and nobody fetched, or whose station fell: the sender's estate on the spot
 	for (_, f) in all_of(space.read_all(&obj! { "type" => "Freight" }, None).await?) {
 		if j::n(&f, "untilWorldMs") > life && space.read_if_exists(&tmpl("Building", obj! { "buildId" => j::at(&f, "buildId").clone() }), 1_000.0, None).await?.is_some() { continue; }
-		in_txn(space, |txn| { let f = &f; async move {
-			let id = key_text(j::at(f, "freightId"));
-			if space.take_if_exists(&tmpl("Freight", obj! { "freightId" => id.as_str() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
-			let estate_id = format!("est-{id}");
-			space.write(&tmpl("Estate", obj! { "estateId" => estate_id.as_str(), "accountId" => j::at(f, "accountId").clone(), "ownerName" => j::at(f, "ownerName").clone(), "room" => j::at(f, "room").clone(), "name" => "Fracht", "untilWorldMs" => estate }), Some(&txn), FOREVER).await?;
-			for it in space.read_all(&tmpl("Item", obj! { "location" => id.as_str() }), Some(&txn)).await? { move_item(space, Some(&txn), &Json::from(key_text(j::at(fields(&it), "itemId"))), &id, &estate_id).await?; }
+		let id = key_text(j::at(&f, "freightId"));
+		let (est, key) = (obj! { "estateId" => format!("est-{id}"), "accountId" => j::at(&f, "accountId").clone(), "ownerName" => j::at(&f, "ownerName").clone(), "room" => j::at(&f, "room").clone(), "name" => "Fracht", "untilWorldMs" => estate }, tmpl("Freight", obj! { "freightId" => id.as_str() }));
+		let to = Lapse::Estate(&est);
+		if !lapse_ahead(space, &id, &key, j::at(&f, "untilWorldMs"), &to).await? { continue; }
+		in_txn(space, |txn| { let (id, key, to) = (&id, &key, &to); async move {
+			if space.take_if_exists(key, NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+			let inside = space.read_all(&tmpl("Item", obj! { "location" => id.as_str() }), Some(&txn)).await?;
+			lapse_things(space, &txn, id, &inside, to).await?;
 			Ok(true)
 		} }).await?;
 	}
@@ -1318,10 +1375,11 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 			Ok(true)
 		} }).await?;
 	}
-	for (e, est) in all_of(space.read_all(&obj! { "type" => "Estate" }, None).await?) {
+	for (_, est) in all_of(space.read_all(&obj! { "type" => "Estate" }, None).await?) {
 		if j::n(&est, "untilWorldMs") > now { continue; }
-		in_txn(space, |txn| { let (e, est) = (&e, &est); async move {
-			if space.take_if_exists(&obj! { "id" => j::at(e, "id").clone() }, NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
+		if !lapse_ahead(space, j::s(&est, "estateId"), &tmpl("Estate", obj! { "estateId" => j::at(&est, "estateId").clone() }), j::at(&est, "untilWorldMs"), &Lapse::Gone).await? { continue; }
+		in_txn(space, |txn| { let est = &est; async move {
+			if space.take_if_exists(&tmpl("Estate", obj! { "estateId" => j::at(est, "estateId").clone() }), NO_WAIT, Some(&txn)).await?.is_none() { return Ok(false); }
 			for it in space.read_all(&tmpl("Item", obj! { "location" => j::at(est, "estateId").clone() }), None).await? { space.take_if_exists(&obj! { "id" => j::at(&it, "id").clone() }, NO_WAIT, Some(&txn)).await?; }
 			Ok(true)
 		} }).await?;

@@ -27,7 +27,7 @@ pub fn pin_env() {
 	static ONCE: Once = Once::new();
 	ONCE.call_once(|| {
 		for (k, v) in std::env::vars() { if k.starts_with("SPACES_MMO_") && k != "SPACES_MMO_GRID_SCALE" { std::env::remove_var(&k); let _ = v; } }
-		for (k, v) in [("SPACES_MMO_MSG_TRANSIENT", "0"), ("SPACES_MMO_LLM", ""), ("SPACES_MMO_TICK_FLOORS", "0"), ("SPACES_MMO_WORLD", "leuchtfeuer"), ("SPACES_MMO_SETTINGS_MS", "1")] { std::env::set_var(k, v); }
+		for (k, v) in [("SPACES_MMO_MSG_TRANSIENT", "0"), ("SPACES_MMO_LLM", ""), ("SPACES_MMO_TICK_FLOORS", "0"), ("SPACES_MMO_WORLD", "leuchtfeuer"), ("SPACES_MMO_SETTINGS_MS", "1"), ("SPACES_MMO_LAND_MIN", "0")] { std::env::set_var(k, v); }
 	});
 }
 

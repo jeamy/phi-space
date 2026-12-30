@@ -4,7 +4,7 @@ import type { CharView, ItemUses, ObjView, PlanView, Todo } from "../shared/fram
 import { BESIDE, FEED_FIRE, REACH_POINT, SITE_REACH, MENU_NEAR, bedCapacity } from "../shared/rules.ts";
 import { distToArea } from "../shared/grid.ts";
 
-export type CellEntry = { label: string; line: string; run?: () => void; /** asked before the line is sent (what cannot be undone) */ confirm?: string };
+export type CellEntry = { label: string; line: string; run?: () => void; /** asked before the line is sent (what cannot be undone) */ confirm?: string; /** why it cannot be chosen now: shown grey, with this below it */ off?: string };
 export type CellInput = {
 	at: { x: number; y: number }; chars: Map<string, CharView>; objs: Map<string, ObjView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean;
 	/** The player's account: a road's vote is offered only to its voters. */ account?: string;
@@ -19,6 +19,7 @@ export type CellInput = {
 	/** The player's tasks (AtlasState.todos): a mill offers "Mehl abholen" only with flour of one's own ready there (unknown: offered). */ todos?: Todo[];
 	/** The second clock now (WorldTimeView.decayMs): mending a building or a road is offered only in its last days (MEND_WITHIN; unknown: offered). */ decay?: number;
 	/** The figure rests from its last work (TradeView.workRestUntilWorldMs): the work that waits for it is offered marked „(müde)“, and the server answers „Du bist noch müde …“ with the minutes (TIRING). */ tired?: boolean;
+	/** What a compost heap takes (ItemUses.compost), and the owners whose yards the player looks after (TradeView.care). */ compost?: string[]; caresFor?: string[];
 	/** The trade offers made to the player (TradeView.offersIn): a figure with one gets "accept" and "decline" first. */ offersIn?: Array<{ fromName: string; giveNames: string[]; want: Array<{ name: string; count: number }> }>;
 	/** Chat with a player (not an NPC), and invite them into one of `groups` (none for a guest). */ chat?: { talk: (name: string) => void; invite: (name: string, group: string) => void; groups: string[] };
 	/** Whether wild plants grow in the room (wildHere); without it seeds are offered anyway and the command answers. */ wild?: boolean;
@@ -68,7 +69,7 @@ export function hereEntries(input: Omit<CellInput, "at" | "onPlans">): CellEntry
 			if (tree && e.label.endsWith(" hier pflanzen (ein Baum)")) e = { label: `${e.label.slice(0, -" hier pflanzen (ein Baum)".length)} pflanzen (ein Baum, neben dir)`, line: `pflanze ${tree[1]}` };
 			// what is done on a cell of one's choice is offered once, for the cell one stands on
 			if ((dx || dy) && e.line.startsWith("flur anlegen ")) continue;
-			if (e.run || e.line.startsWith("#") || e.line.startsWith("move ") || e.line.startsWith("umgraben ") || INFO.test(e.line) || /ansehen$/.test(e.label)) continue;
+			if (e.off || e.run || e.line.startsWith("#") || e.line.startsWith("move ") || e.line.startsWith("umgraben ") || INFO.test(e.line) || /ansehen$/.test(e.label)) continue;
 			if (!seen.has(e.line)) seen.set(e.line, e);
 		}
 	}
@@ -210,10 +211,12 @@ function split(objs: Map<string, ObjView>, me: string): { pack: ObjView[]; aroun
 	return made;
 }
 
-function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account }: CellInput): CellEntry[] {
+function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account, compost, caresFor }: CellInput): CellEntry[] {
 	const { pack, around } = split(objs, me);
 	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= REACH_POINT;
 	const entries: CellEntry[] = [];
+	/** A yard one looks after for hire (server: care.ts): one line does everything of its owner's in the room. */
+	const careEntry = (o: ObjView) => { if (o.ownerId !== me && o.owner && caresFor?.includes(o.owner)) entries.push({ label: `Den Hof von ${o.owner} versorgen`, line: "pflegeauftrag arbeite" }); };
 	/** The recipes made at a building of `plan`: what one carries enough for, and the whole list (server: trade.ts "craft hier"). */
 	const made = (plan: string | undefined) => {
 		const here = (recipes ?? []).filter((r) => r.at === plan);
@@ -341,12 +344,14 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// there needs an account (server: garden.ts)
 			const commons = o.bedKind === "gemein";
 			entries.push({ label: commons ? "Gemeinschaftsbeet ansehen" : `${o.name} von ${o.owner ?? ""} ansehen`, line: `beet ansehen ${o.x} ${o.y}` });
+			careEntry(o);
 			const mine = o.ownerId === me || (commons && !guest), mayTend = commons || mine || (!!self && (o.sponsorIds ?? []).includes(me));
 			if (nearSite && mayTend) {
 				const carried = pack.map((i) => i.name);
 				if (carried.includes("Kanne Wasser")) entries.push({ label: "Gießen", line: "gieße" });
 				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: "jäte" });
 				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: "ernte" });
+				if (carried.includes("Superdünger") && !o.dunged) entries.push({ label: "Düngen (1 Superdünger)", line: "dünge beet" });
 				if (beside && !o.fenced) entries.push({ label: "Zaun setzen (2 Treibholz, 1 Tangseil oder 2 Bohlen)", line: "zäune" });
 				if (mine && (o.plants ?? []).length < bedCapacity({ w: o.w ?? 1, h: o.h ?? 1 })) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: `pflanze ${n}` });
 			}
@@ -361,13 +366,16 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (nearSite && may) {
 				if (o.fieldStage === "brach" && mine) {
 					const seeds = [...new Set(pack.filter((i) => SOWN[i.name]).map((i) => i.name))];
-					for (const n of seeds) entries.push({ label: `${n} säen`, line: `bestelle ${SOWN[n]}` });
+					// crop rotation: what would tire the soil is grey, with the reason (server: field.ts restingSoil)
+					const rest = o.resting && fed && fed.now < o.resting.until ? o.resting : null;
+					for (const n of seeds) entries.push({ label: `${n} säen`, line: `bestelle ${SOWN[n]}`, ...(rest?.seeds.includes(n) ? { off: `Zuletzt wuchs hier ${rest.group}. Der Boden braucht etwas anderes oder noch ${spanHours((rest.until - fed!.now) / (fed!.rate ?? 1))} Ruhe. Gut wären jetzt: ${rest.suits.join(", ")}.` } : {}) });
 					if (!seeds.length) entries.push({ label: "Bestellen …", line: "bestelle" });
 				}
 				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: "bestelle" });
 				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: "Ernten", line: "ernte flur" });
 				// bone meal on a growing field, once a crop (server: field.ts dünge)
-				if (o.fieldStage === "waechst" && pack.some((i) => i.name === "Knochenmehl")) entries.push({ label: "Düngen (2 Knochenmehl)", line: "dünge" });
+				const dung = o.fieldStage === "waechst" ? ["Superdünger", "Knochenmehl"].find((n) => pack.filter((i) => i.name === n).length >= 2) : undefined;
+				if (dung) entries.push({ label: `Düngen (2 ${dung})`, line: "dünge acker" });
 			}
 			if (nearSite && mine) entries.push(o.open ? { label: "Acker für Fremde schließen", line: "flur zu" } : { label: "Acker für alle öffnen", line: "flur offen" });
 			// one laid out by mistake goes back to grass, its light back to the fire (server: field.ts "flur aufgeben")
@@ -385,7 +393,9 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// none is named); without the lists one entry, and the server asks
 		// a day's feed in real time, where it reads otherwise than a day (server: animals.ts span): a herd's day is a world day,
 		// a dog's or cat's one of the second clock
-		const realDay = (worldMs: number) => { if (!fed?.rate) return ""; const real = spanHours(worldMs / fed.rate); return real === spanHours(fed.feedWorldMs) ? "" : ` (echt ${real})`; };
+		const realDay = (worldMs: number) => { if (!fed?.rate) return ""; const real = spanHours(worldMs / fed.rate); return real === spanHours(fed.feedWorldMs) || real === spanHours(worldMs) ? "" : ` (echt ${real})`; };
+		/** How long a piece of a feed lasts, as the entry says it (strong feed longer than a day). */
+		const fedDays = (n: string) => { const d = fed?.long?.[n] ?? 1; return d === 1 ? "einen Tag" : `${d} Tage`; };
 		const feedWith = (kind: string, label: (n: string) => string, line: (n: string) => string, bare: CellEntry) =>
 			feed ? (feed[kind] ?? []).filter((n) => carriedNames.has(n)).map((n) => ({ label: label(n), line: line(n) })) : [bare];
 		// this one, not all in the room: the command takes its cell
@@ -394,6 +404,13 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// beside several buildings (two hives and a coop) a command is for this one: its cell after the line (server:
 			// commands.ts execute, build.ts atCell)
 			const here = (line: string) => `${line} @${o.x},${o.y}`;
+			// a compost heap: anyone lays on it what rots, its owner takes what is ripe (server: compost.ts)
+			if (o.plan === "komposthaufen") {
+				entries.push({ label: "Kompost: was ist fertig?", line: here("kompost") });
+				for (const n of [...new Set(pack.filter((i) => (compost ?? ["Grünabfall"]).includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} auf den Kompost legen`, line: here(`kompost fülle alle ${n}`) });
+				if (o.ownerId === me) entries.push({ label: "Superdünger mitnehmen", line: here("kompost nimm") });
+			}
+			if (HOUSES[o.plan ?? ""] || o.keeper) careEntry(o);
 			if (o.name === "Regentonne") entries.push({ label: "Wasser schöpfen", line: here("schöpfe") });
 			// anyone grinds at a mill and bakes at a bakery (server: mill.ts, the recipes "at" a plan)
 			if (o.plan === "windmuehle") {
@@ -412,7 +429,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {
 				// the house carries its herd while an animal is in it: nothing to feed in an empty one
-				if (o.herd && canFeed(o.herd, o.fedUntil, fed ? fed.feedWorldMs / (fed.houses[o.plan ?? ""] ?? 1) : 0)) { const who = HERD_NAME[o.herd] ?? "Tiere"; entries.push(...feedWith(o.herd, (n) => `${who} einen Tag mit ${n} füttern${fed ? realDay(fed.feedWorldMs) : ""}`, (n) => here(`füttere ${n}`), { label: `${who} füttern`, line: here("füttere") })); }
+				if (o.herd && canFeed(o.herd, o.fedUntil, fed ? fed.feedWorldMs / (fed.houses[o.plan ?? ""] ?? 1) : 0)) { const who = HERD_NAME[o.herd] ?? "Tiere"; entries.push(...feedWith(o.herd, (n) => `${who} ${fedDays(n)} mit ${n} füttern${fed ? realDay(fed.feedWorldMs * (fed.long?.[n] ?? 1)) : ""}`, (n) => here(`füttere ${n}`), { label: `${who} füttern`, line: here("füttere") })); }
 				if (o.ownerId === me) {
 					const yields: Record<string, string> = { huhn: "Eier", ente: "Eier", schaf: "Wolle", ziege: "Milch", rind: "Milch", schwein: "Trüffel", gans: "Daunen", biene: "Honig" };
 					// this house, not the neighbour beside it; only with something ready (todos.ts "<house>:ertrag")
@@ -430,7 +447,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (o.plan === "metzgerei") slaughterEntries();
 			// a dog or cat on guard: anyone feeds it; at an own building one leaves one or takes it along (server: animals.ts)
 			const keeperName: Record<string, string> = { hund: "Hund", katze: "Katze" };
-			if (o.keeper && canFeed(o.keeper, o.keeperFedUntil, fed ? fed.feedWorldMs * fed.patience : 0)) { const who = keeperName[o.keeper] ?? "Tier"; entries.push(...feedWith(o.keeper, (n) => `${who} einen Tag mit ${n} füttern${fed ? realDay(fed.feedWorldMs * fed.patience) : ""}`, (n) => here(`füttere ${o.keeper} ${n}`), { label: `${who} füttern`, line: here(`füttere ${o.keeper}`) })); }
+			if (o.keeper && canFeed(o.keeper, o.keeperFedUntil, fed ? fed.feedWorldMs * fed.patience : 0)) { const who = keeperName[o.keeper] ?? "Tier"; entries.push(...feedWith(o.keeper, (n) => `${who} ${fedDays(n)} mit ${n} füttern${fed ? realDay(fed.feedWorldMs * fed.patience * (fed.long?.[n] ?? 1)) : ""}`, (n) => here(`füttere ${o.keeper} ${n}`), { label: `${who} füttern`, line: here(`füttere ${o.keeper}`) })); }
 			if (o.keeper) entries.push({ label: "Wer wacht hier?", line: "wache" });
 			if (o.ownerId === me) {
 				if (o.keeper) entries.push({ label: `${keeperName[o.keeper] ?? "Tier"} mitnehmen`, line: here(`ausstallen ${o.keeper}`) });
@@ -532,7 +549,7 @@ export function tapTarget(at: { x: number; y: number }, chars: Map<string, CharV
 
 /** The help article (with its section) for a kind of thing; a building has its plan's article first (HELP_OF_PLAN). */
 export const HELP_OF_KIND: Record<string, string> = { site: "help.game.build#stake", building: "help.game.build", ruin: "help.game.build#decay", bed: "help.game.garden#bed", tree: "help.game.garden#trees", field: "help.game.fields#fields", beacon: "help.game.fire#beacon", animal: "help.game.wild#hares", exit: "help.game.controls#map", liner: "help.game.village#travel", cart: "help.game.village#travel" };
-export const HELP_OF_PLAN: Record<string, string> = { windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
+export const HELP_OF_PLAN: Record<string, string> = { komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
 
 /** A name for the sheet's head and the help article about what stands on a cell (help/articles.ts). */
 export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string): { title?: string; article?: string; desc?: string } {

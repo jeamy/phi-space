@@ -7,6 +7,9 @@ use crate::commands::mill::storm_turns_mills;
 use crate::commands::wind::storm_raises_wind;
 use crate::sweep::sweep_tick;
 use crate::commands::cart::cart_tick;
+use crate::commands::care::care_tick;
+use crate::commands::depot::ship_call_tick;
+use crate::commands::village::feast_tick;
 use crate::commands::epoch::epoch_tick;
 use crate::commands::field::field_tick;
 use crate::commands::garden::{garden_tick, storm_fills_barrels};
@@ -39,8 +42,8 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 			"fog" => fog_tick(space, &live, msg_lease_ms).await,
 			"flood" => { if by_peoples_pace(space).await? { flood_tick(space, &live, msg_lease_ms).await } else { Ok(()) } }
 			"sweep" => { sync_rates(space).await?; sweep_tick(space, &live).await }
-			"orders" => orders_tick(space, &live).await,
-			"market" => market_tick(space, &live).await,
+			"orders" => { orders_tick(space, &live).await?; feast_tick(space, &live).await?; Ok(()) }
+			"market" => { market_tick(space, &live).await?; ship_call_tick(space, &live, msg_lease_ms).await?; Ok(()) }
 			"storm" => {
 				if !by_peoples_pace(space).await? { return Ok(()); }
 				let room = storm_tick(space, &live, msg_lease_ms).await?;
@@ -55,6 +58,7 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 				field_tick(space, &live, msg_lease_ms).await?;
 				cart_tick(space, &live, msg_lease_ms).await?;
 				passage_tick(space, msg_lease_ms).await?;
+				care_tick(space, &live).await?;
 				Ok(())
 			}
 			"wild" => { wild_tick(space, &live, msg_lease_ms).await?; Ok(()) }

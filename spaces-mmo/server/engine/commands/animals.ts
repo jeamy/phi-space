@@ -49,6 +49,9 @@ export function herdNow(k: AnimalKindDef, d: AnimalsDef, h: HerdFields, n: numbe
 	return { ...h, goods, bred, atWorldMs: Math.max(h.atWorldMs, now), born };
 }
 
+/** How many days one piece of feed keeps an animal (strong feed more than one: AnimalsDef.long). */
+export const feedDays = (d: AnimalsDef, proto: string): number => d.long?.[proto] ?? 1;
+
 type House = { b: BuildingFields; k: AnimalKindDef | undefined; n: number; max: number; now: number; /** young ones growing up in it (they give nothing yet) */ small: number };
 /** A coop or pen `b` (taken in `txn`) with its herd brought up to `now`: young born meanwhile are put in it, as the kind's
  *  young one where it has one (a chick, a piglet, growing up on the second clock), else grown. Shared by
@@ -188,7 +191,7 @@ const fuettere: Command = {
 		const offer = word ? fit.filter((i) => i.f.proto === fit[0]!.f.proto) : feed;
 		if (!offer.length) throw new CommandError(`Du hast kein Futter. ${k.plural} fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 		// a food is a world day for one animal (they eat by the life rate); fed ahead as far as a dog, for people who are away
-		const per = d.feedWorldMs / n, from = Math.max(now, b.herd.fedUntilWorldMs);
+		const per = (d.feedWorldMs * feedDays(d, offer[0]!.f.proto)) / n, from = Math.max(now, b.herd.fedUntilWorldMs);
 		const room = now + d.fedMaxWorldMs * (await patienceOf(c.space, c.txn)) - from;
 		const rate = await realRateOf(c.space, c.txn);
 		if (room < per) throw new CommandError(`Die ${k.plural} sind satt (noch ${span(from - now, 1, rate)}).`);
@@ -265,7 +268,7 @@ async function feedKeeper(c: CommandCtx, kp: KeeperDef | null, arg: string): Pro
 	if (m[2] && named.length && !k.feed.includes(named[0]!.f.proto)) throw new CommandError(`${cap(k.the)} mag ${named[0]!.f.name} nicht; ${k.the.startsWith("die ") ? "sie" : "er"} frisst ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 	const offer = m[2] ? named.filter((i) => i.f.proto === named[0]!.f.proto) : named;
 	if (!offer.length) throw new CommandError(`Du hast kein Futter für ${k.acc}: ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
-	const patient = await patienceOf(c.space, c.txn), feedMs = d.feedWorldMs * patient; // it keeps the beds for people who are away
+	const patient = await patienceOf(c.space, c.txn), feedMs = d.feedWorldMs * feedDays(d, offer[0]!.f.proto) * patient; // it keeps the beds for people who are away
 	const from = Math.max(now, b.keeper.fedUntilWorldMs), room = now + d.fedMaxWorldMs * patient - from, rate = await realRateOf(c.space, c.txn);
 	if (room < feedMs) throw new CommandError(`${cap(k.the)} ist satt (noch ${span(from - now, patient, rate)}).`);
 	const ask = m[2] ? null : whichFeed(c, k.feed, named, (name) => `füttere ${k.key} ${name}`);

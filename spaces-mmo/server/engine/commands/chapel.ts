@@ -9,10 +9,12 @@ import { CommandError, inventory, itemsNamed, msg, NotUnderstood, type CommandCt
 import { peek } from "../../space.ts";
 import { distTo, planOf } from "./build.ts";
 import { consume } from "./trade.ts";
+import { celebrates } from "./village.ts";
 import { BESIDE } from "../../../shared/rules.ts";
 
 /** The blessing of a figure, when it still holds. */
 export async function blessed(c: CommandCtx, now: number): Promise<boolean> {
+	if (await celebrates(c.space, c.world, c.actor.room, now)) return true; // a village festival (village.ts)
 	if (!c.world.chapel) return false;
 	const e = await peek(c.space, { type: "Blessing", fields: { charId: c.actor.charId } });
 	return !!e && fieldsOf<BlessingFields>(e).untilWorldMs > now;

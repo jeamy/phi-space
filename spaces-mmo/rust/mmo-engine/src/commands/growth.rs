@@ -40,8 +40,14 @@ fn cell_at(ground: &[String], row: usize, col: usize) -> Json {
 	match ground.get(row) { Some(r) if col < js::len16(r) => Json::from(js::slice16(r, col as isize, Some(col as isize + 1))), _ => Json::Null }
 }
 
-/// `candidates`: the steps a room could grow by, east first, then south, the outermost safe seam first.
-fn candidates(w: &Json, ground: &[String], exits: &[Json]) -> Vec<Json> {
+/// `small`: whether a room is still smaller along `axis` than every room is to be (minW, minH).
+fn small(w: &Json, ground: &[String], axis: &str) -> bool {
+	let d = j::at(w, "growth");
+	if axis == "x" { (ground.first().map_or(0, |r| js::len16(r)) as f64) < j::no(d, "minW").unwrap_or(0.0) } else { (ground.len() as f64) < j::no(d, "minH").unwrap_or(0.0) }
+}
+
+/// `candidates`: (`small_only`: only along an axis the room is still too small on) the steps a room could grow by, east first, then south, the outermost safe seam first.
+fn candidates(w: &Json, ground: &[String], exits: &[Json], small_only: bool) -> Vec<Json> {
 	let d = j::at(w, "growth");
 	let tile = Json::from(j::s(d, "tile"));
 	let path = Json::from(PATH);
@@ -50,7 +56,7 @@ fn candidates(w: &Json, ground: &[String], exits: &[Json]) -> Vec<Json> {
 	let mut out = Vec::new();
 	for axis in ["x", "y"] {
 		let (length, across) = if axis == "x" { (width, height) } else { (height, width) };
-		if length as f64 + j::n(d, "strip") > j::n(d, if axis == "x" { "maxW" } else { "maxH" }) { continue; }
+		if length as f64 + j::n(d, "strip") > j::n(d, if axis == "x" { "maxW" } else { "maxH" }) || (small_only && !small(w, ground, axis)) { continue; }
 		let cell = |along: usize, cross: usize| if axis == "x" { cell_at(ground, cross, along) } else { cell_at(ground, along, cross) };
 		let near_exit = exits.iter().any(|e| j::n(e, axis) >= length as f64 - 2.0);
 		let first = if near_exit { length as isize - 2 } else { length as isize };
@@ -73,7 +79,7 @@ fn candidates(w: &Json, ground: &[String], exits: &[Json]) -> Vec<Json> {
 
 /// `freeSide`: where a room would grow, by its geometry alone.
 pub fn free_side(w: &Json, room: &Json, exits: &[Json]) -> Option<&'static str> {
-	candidates(w, &rows(j::at(room, "ground")), exits).first().map(|s| if j::s(s, "axis") == "x" { "east" } else { "south" })
+	candidates(w, &rows(j::at(room, "ground")), exits, false).first().map(|s| if j::s(s, "axis") == "x" { "east" } else { "south" })
 }
 
 /// The cells of the footprints among `entries` (model.ts FootprintFields).
@@ -157,6 +163,50 @@ fn moved(e: &Json, room: &str, before: &Json, step: &Json) -> Json {
 	f
 }
 
+/// `grownRoad`: a road's cells in the grown room: what lies beyond the seam moves, and where the road crossed it the strip is
+/// filled in between, so it stays one way.
+pub fn grown_road(cells: &[Json], room: &str, s: &Json) -> Vec<Json> {
+	let axis = j::s(s, "axis");
+	let cross = if axis == "x" { "y" } else { "x" };
+	let (at, size) = (j::n(s, "at"), j::n(s, "size"));
+	let mut out: Vec<Json> = Vec::new();
+	for (i, c) in cells.iter().enumerate() {
+		let here = j::s(c, "room") == room;
+		if let Some(p) = i.checked_sub(1).map(|k| &cells[k]).filter(|p| here && j::s(p, "room") == room && (j::n(p, axis) < at) != (j::n(c, axis) < at)) {
+			let forth = j::n(p, axis) < at;
+			let side = j::n(if forth { p } else { c }, cross);
+			for k in 0..size as usize {
+				let along = at + if forth { k as f64 } else { size - 1.0 - k as f64 };
+				let (x, y) = if axis == "x" { (along, side) } else { (side, along) };
+				out.push(obj! { "room" => room, "x" => x, "y" => y });
+			}
+		}
+		let mut n = c.clone();
+		if here && j::n(c, axis) >= at { j::set(&mut n, axis, j::n(c, axis) + size); }
+		out.push(n);
+	}
+	out
+}
+/// `growRoads`: the roads through a room that grew, written anew: the Route, its two parts and its cells in this room.
+async fn grow_roads(space: &Space, txn: &str, room_id: &str, step: &Json) -> Result<()> {
+	for e in space.read_all(&obj! { "type" => "Route" }, Some(txn)).await? {
+		let r = fields(&e).clone();
+		if !j::strs(j::a(&r, "rooms")).contains(&room_id) { continue; }
+		let cells = Json::Array(grown_road(j::a(&r, "cells"), room_id, step));
+		if cells.to_json_text() == j::at(&r, "cells").to_json_text() { continue; }
+		let route_id = j::at(&r, "routeId").clone();
+		let mut next = r.clone();
+		j::set(&mut next, "cells", cells);
+		let mut old = vec![e.clone()];
+		old.extend(space.read_all(&tmpl("Road", obj! { "routeId" => route_id.clone() }), Some(txn)).await?);
+		old.extend(space.read_all(&tmpl("RoadCells", obj! { "routeId" => route_id.clone(), "room" => room_id }), Some(txn)).await?);
+		for x in &old { if space.take_if_exists(&obj! { "id" => j::at(x, "id").clone() }, NO_WAIT, Some(txn)).await?.is_none() { return Err(Error::Other(format!("the road {} is held while its room grows", key_text(&route_id)))); } }
+		super::road::road_save(space, txn, &next).await?;
+		for x in super::road::road_cells_entries(&next) { if j::s(fields(&x), "room") == room_id { space.write(&x, Some(txn), FOREVER).await?; } }
+	}
+	Ok(())
+}
+
 /// `rectanglesOf`: the rectangles a seam may not cross (what has one in the room, and a Motion's zone).
 fn rectangles_of(room_id: &str, entries: &[Json]) -> Vec<Json> {
 	entries.iter().filter(|x| j::so(fields(x), "room") == Some(room_id)).filter_map(|x| {
@@ -180,11 +230,15 @@ pub fn growth_step(w: &Json, room: &Json, entries: &[Json]) -> Option<Json> {
 			if walkable(w, &ground, xf, yf) && js::slice16(row, x as isize, Some(x as isize + 1)) != PATH && !is_passage(&exits, xf, yf) { land.insert(key(xf, yf)); }
 		}
 	}
-	let occupied: HashSet<String> = claimed(entries).into_iter().filter(|k| land.contains(k)).collect();
-	if land.is_empty() || (occupied.len() as f64) < land.len() as f64 * j::n(d, "fullShare") { return None; }
+	// a road takes land from what is built like a building does
+	let roads = entries.iter().filter(|e| is(e, "RoadCells")).flat_map(|e| j::a(fields(e), "cells").iter().map(|c| key(j::n(c, "x"), j::n(c, "y"))));
+	let occupied: HashSet<String> = claimed(entries).into_iter().chain(roads).filter(|k| land.contains(k)).collect();
+	if land.is_empty() { return None; }
+	let full = occupied.len() as f64 >= land.len() as f64 * j::n(d, "fullShare");
+	if !full && !small(w, &ground, "x") && !small(w, &ground, "y") { return None; }
 	let rects = rectangles_of(room_id, entries);
 	let safe = seam_check(w, room, &ground, entries);
-	candidates(w, &ground, &exits).into_iter().find(|s| !rects.iter().any(|r| crosses(r, s)) && safe(s))
+	candidates(w, &ground, &exits, !full).into_iter().find(|s| !rects.iter().any(|r| crosses(r, s)) && safe(s))
 }
 
 /// `growthKey`: everything `growth_step` reads of a room, as one text: the lock's version, the Room entry's id, and as
@@ -195,6 +249,7 @@ pub fn growth_key(room_entry: &Json, version: f64, entries: &[Json]) -> String {
 	for e in entries {
 		let f = fields(e);
 		let (x, y) = (key_text(j::at(f, "x")), key_text(j::at(f, "y")));
+		if is(e, "RoadCells") { parts.push(format!("c{}", j::a(f, "cells").iter().map(|c| key(j::n(c, "x"), j::n(c, "y"))).collect::<Vec<_>>().join(";"))); }
 		if is(e, "Beacon") { parts.push(format!("b{x},{y}")); } else if is(e, "Exit") { parts.push(format!("e{x},{y}")); }
 		if j::so(f, "room") != Some(room_id) { continue; }
 		if is(e, "Motion") && j::opt(f, "zone").is_some_and(j::truthy) {
@@ -220,6 +275,11 @@ thread_local! {
 /// is made again on what the transaction reads.
 pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -> Result<f64> {
 	let Some(d) = j::opt(w, "growth") else { return Ok(0.0) };
+	// the operator may keep the rooms from growing before they are full
+	let least = crate::settings::setting(space, "land.min").await? > 0.0;
+	let held = if least { None } else { let mut g = d.clone(); j::set(&mut g, "minW", 0.0); j::set(&mut g, "minH", 0.0); let mut x = w.clone(); j::set(&mut x, "growth", g); Some(x) };
+	let w = held.as_ref().unwrap_or(w);
+	let d = j::at(w, "growth");
 	let strip = j::n(d, "strip");
 	if strip.fract() != 0.0 || strip.is_nan() || strip < 1.0 { return Err(Error::Other("growth.strip must be a positive integer".into())); }
 	view.fresh().await?;
@@ -231,13 +291,14 @@ pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -
 		let version = crate::room_lock::lock_version(fields(&lock));
 		let mut templates: Vec<Json> = POSITIONED.iter().map(|ty| tmpl(ty, obj! { "room" => rid.as_str() })).collect();
 		templates.push(tmpl("Exit", obj! { "location" => rid.as_str() }));
+		templates.push(tmpl("RoadCells", obj! { "room" => rid.as_str() }));
 		let reads = templates.iter().map(|t| Box::pin(view.read_all(t, None)) as std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<Json>>> + '_>>).collect();
 		let mut seen: Vec<Json> = Vec::new();
 		for group in join_all(reads).await { seen.extend(group?); }
-		let k = growth_key(&entry, version, &seen);
+		let k = format!("{}{}", if least { "+" } else { "" }, growth_key(&entry, version, &seen));
 		let slot = (space.key(), rid.clone());
 		if NO_STEP.with(|m| m.borrow().get(&slot) == Some(&k)) { continue; }
-		if growth_step(w, fields(&entry), &seen).is_none() { NO_STEP.with(|m| m.borrow_mut().insert(slot, k)); continue; }
+		if growth_step(w, fields(&entry), &seen).is_none() { NO_STEP.with(|m| m.borrow_mut().insert(slot.clone(), k.clone())); continue; }
 		NO_STEP.with(|m| m.borrow_mut().remove(&slot));
 		// the turn first (growth.ts): with it visible no new command starts, the open ones run out and the take gets the lock
 		let turn = space.write(&obj! { "type" => "GrowthTurn", "fields" => obj! { "roomId" => rid.as_str() } }, None, GROWTH_TURN_MS).await?;
@@ -260,6 +321,7 @@ pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -
 				let mut templates: Vec<Json> = POSITIONED.iter().map(|ty| tmpl(ty, obj! { "room" => room_id.as_str() })).collect();
 				templates.push(tmpl("Item", obj! { "location" => room_id.as_str() }));
 				templates.push(obj! { "type" => "Exit" });
+				templates.push(tmpl("RoadCells", obj! { "room" => room_id.as_str() }));
 				let reads = templates.iter().map(|t| Box::pin(space.read_all(t, Some(&txn))) as std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<Json>>> + '_>>).collect();
 				for group in join_all(reads).await { entries.extend(group?); }
 				let Some(step) = growth_step(w, &room, &entries) else { return Ok(Some(false)) };
@@ -285,6 +347,7 @@ pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -
 					let entry = obj! { "type" => j::at(&old, "type").clone(), "types" => Json::Array(types), "fields" => f };
 					if is(&old, "Spot") { space.write_unique(&entry, Some(&txn), FOREVER, &["room", "x", "y"]).await?; } else { space.write(&entry, Some(&txn), FOREVER).await?; }
 				}
+				grow_roads(space, &txn, &room_id, &step).await?;
 				space.write(&tmpl("RoomGrowth", after), Some(&txn), FOREVER).await?;
 				let g = obj! { "east" => 0.0, "south" => 0.0, "steps" => Json::Array(vec![step.clone()]) };
 				let mut rf = room.clone();
@@ -303,7 +366,14 @@ pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -
 			Ok(Some(true)) => { space.commit(&txn).await?; grew += 1.0; Ok(false) }
 			Ok(Some(false)) => { space.abort(&txn).await?; Ok(false) }
 			Ok(None) => { space.abort(&txn).await?; Ok(true) }
-			Err(e) => { let _ = space.abort(&txn).await; Err(e) }
+			Err(e) => {
+				let _ = space.abort(&txn).await;
+				// more stands beyond the seam than one transaction carries: this room stays as it is until something in it changes, the others go on
+				if !e.to_string().contains(" bytes; the limit is ") { return Err(e); }
+				eprintln!("[world] {rid} cannot grow: {e}");
+				NO_STEP.with(|m| m.borrow_mut().insert(slot.clone(), k.clone()));
+				Ok(false)
+			}
 		}
 		}.await;
 		// else it lapses with its lease

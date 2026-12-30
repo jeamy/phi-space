@@ -60,15 +60,22 @@ async fn turn_item(space: &Space, e: &Json, w: &Json) -> Result<()> {
 			}
 		}
 		let into_key = p.as_ref().and_then(|p| j::so(j::at(p, "turns"), "into")).map(str::to_owned);
-		let into = match into_key { Some(k) if !k.is_empty() => resolve_prototype(space, &k).await?, _ => None };
+		// what spoils in a player's pack or in a building is still good for the compost (commands/compost.rs), elsewhere it is gone; a young one grows into its kind
+		let grows = into_key.filter(|k| !k.is_empty());
+		let at = j::at(&f, "location");
+		let found = grows.is_none() && j::opt(w, "compost").is_some() && !txt(at).starts_with("npc-")
+			&& space.count(&tmpl("Character", obj! { "charId" => at.clone() }), Some(&txn)).await? + space.count(&tmpl("Building", obj! { "buildId" => at.clone() }), Some(&txn)).await? > 0.0;
+		let rots = found;
+		let into = match grows.or_else(|| j::opt(w, "compost").filter(|_| rots).map(|d| j::s(d, "waste").to_owned())) { Some(k) => resolve_prototype(space, &k).await?, None => None };
 		let loc = txt(j::at(&f, "location"));
 		if let Some(i) = &into { spawn(space, Some(&txn), w, i, At { location: loc.clone(), x: j::n(&f, "x"), y: j::n(&f, "y"), ..Default::default() }, &Json::Null).await?; }
 		let ch = space.read_all(&tmpl("Character", obj! { "charId" => loc.as_str() }), Some(&txn)).await?;
 		if let Some(Json::String(room)) = ch.first().map(|c| j::at(fields(c), "room")) {
 			let name = txt(j::at(&f, "name"));
 			let text = match &into {
-				Some(i) => { let n = txt(j::at(i, "name")); format!("Dein {name} ist herangewachsen: jetzt {} {n}.", if js::re("e$", "").test(&n) { "eine" } else { "ein" }) }
-				None => format!("{name} ist verdorben; du wirfst es weg. Geräuchert, gepökelt oder gekocht hält es länger."),
+				Some(i) if !rots => { let n = txt(j::at(i, "name")); format!("Dein {name} ist herangewachsen: jetzt {} {n}.", if js::re("e$", "").test(&n) { "eine" } else { "ein" }) }
+				_ if rots => format!("{name} ist verdorben, taugt aber noch für den Kompost. Geräuchert, gepökelt oder gekocht hält es länger."),
+				_ => format!("{name} ist verdorben; du wirfst es weg. Geräuchert, gepökelt oder gekocht hält es länger."),
 			};
 			to_player(space, &obj! { "room" => room.as_str(), "to" => loc.as_str(), "kind" => "info", "text" => text, "from" => "", "fromId" => "", "at" => time_now() }, Some(&txn)).await?;
 		}

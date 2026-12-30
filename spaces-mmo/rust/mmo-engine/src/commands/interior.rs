@@ -164,11 +164,13 @@ pub async fn drop_interior(space: &Space, txn: &str, w: &Json, room_id: &str, at
 	let floor = space.read_all(&tmpl("Item", obj! { "location" => room_id }), Some(txn)).await?;
 	match at {
 		Some(a) if !floor.is_empty() => {
-			let estate_id = format!("est-{room_id}");
+			// more than one transaction moves stays where it lies: an estate of that very floor
+			let stays = floor.len() > super::build::SWEEP_PART;
+			let estate_id = if stays { room_id.to_owned() } else { format!("est-{room_id}") };
 			let until = decay_now_of(space, Some(txn)).await? + j::no(j::at(w, "building"), "estateWorldMs").unwrap_or(30.0 * 24.0 * 3_600_000.0);
 			let est = obj! { "estateId" => estate_id.as_str(), "accountId" => j::at(a, "accountId").clone(), "ownerName" => j::at(a, "ownerName").clone(), "room" => j::at(a, "room").clone(), "name" => format!("{} (drinnen)", txt(j::at(a, "name"))), "untilWorldMs" => until };
 			space.write(&tmpl("Estate", est), Some(txn), FOREVER).await?;
-			for it in &floor {
+			for it in floor.iter().filter(|_| !stays) {
 				if let Some(t) = space.take_if_exists(&obj! { "id" => j::at(it, "id").clone() }, NO_WAIT, Some(txn)).await? {
 					let mut f = fields(&t).clone();
 					j::set(&mut f, "location", estate_id.as_str());

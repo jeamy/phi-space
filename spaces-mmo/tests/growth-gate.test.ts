@@ -18,7 +18,9 @@ import { WORLD_LOCK, type RoomFields, type RoomGrowthFields } from "../shared/mo
 import { worstOf, writeWorstGrowth } from "./growth-worst.ts";
 import { startStack } from "./stack.ts";
 
-const w = await loadWorld();
+// every cell of these rooms has a footprint of its own, over a thousand at the largest size the world allows, more than a
+// transaction moves: the rooms of the decisions compared here end at the size of before
+const world = await loadWorld(), w = { ...world, growth: { ...world.growth!, maxW: 36, maxH: 24 } };
 
 async function withSpace(f: (space: PhiSpaces) => Promise<void>): Promise<void> {
 	const host = openOwnMemoryHost(), space = new PhiSpaces(host, ctx);

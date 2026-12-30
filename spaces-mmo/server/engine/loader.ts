@@ -8,6 +8,7 @@ import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { timeScale } from "./time.ts";
 import { ensureSchedule } from "./schedule.ts";
 import { worldSchedules } from "./worldevents.ts";
+import { decayNowOf } from "./clock.ts";
 import { DEFAULT_START_HOUR, initialClock, worldNow } from "./worldtime.ts";
 import { ensureIslandLock, ensureRoomLock, holdRoom } from "./room-lock.ts";
 import { cellKey, claimedIn, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
@@ -55,6 +56,23 @@ async function underLock<T>(space: SpaceLike, txnMs: number, fn: (txn: string) =
 		await space.commit(txn);
 		return v;
 	} catch (e) { await space.abort(txn).catch(() => {}); throw e; }
+}
+
+/** Once, when a store of an older world is loaded (BuildingDef.grace): a player's building or estate whose term is over gets a
+ *  new one, so nothing a stuck sweep left standing falls with the update that mends the sweep. A load cut off half way does it
+ *  again: what has its new term is not overdue then. */
+async function graceOverdue(space: SpaceLike, w: WorldDef, txnMs: number): Promise<void> {
+	const g = w.building?.grace, marker = await peek(space, { type: "WorldLoaded", fields: { worldId: w.id } });
+	if (!g || !marker || fieldsOf<WorldLoadedFields>(marker).version >= g.version) return;
+	const now = await decayNowOf(space);
+	const late = [...(await space.readAll({ type: "Building" })), ...(await space.readAll({ type: "Estate" }))].filter((e) => Number(e.fields.untilWorldMs) <= now && !String(e.fields.accountId).startsWith("npc-"));
+	for (let i = 0; i < late.length; i += ROOMS_PER_TXN) await underLock(space, txnMs, async (txn) => {
+		for (const l of late.slice(i, i + ROOMS_PER_TXN)) {
+			const e = await space.takeIfExists({ type: l.type, id: l.id }, 5_000, { txn });
+			if (e) await space.write({ type: e.type, types: e.types.slice(1), fields: { ...e.fields, untilWorldMs: now + g.ms } as never }, txn, FOREVER);
+		}
+	});
+	if (late.length) console.warn(`[world] ${late.length} overdue buildings and estates get a new term`);
 }
 
 /** `elsewhere`: whether a thing exists outside this space (in a region: in another region's space, or in a character
@@ -148,6 +166,7 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			}
 		}
 	});
+	await graceOverdue(space, w, txnMs);
 	const txn = (await space.createTransaction(txnMs)).id;
 	try {
 		if (!(await space.take(WORLD_LOCK, 20_000, { txn }))) throw new Error("the world lock stayed taken");

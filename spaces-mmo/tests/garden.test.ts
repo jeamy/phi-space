@@ -36,8 +36,8 @@ test("garden rules: stages in their times, slower in fog and weeds, wilting when
 	advance(g, foggy, 0, 3, () => 0.9);
 	assert.equal(foggy.plants[0]!.dueWorldMs, nelke.grow[1] * 3.75);
 	// dry for longer than the thirst: the next stage finds it wilted
-	const dry = bed({ wateredWorldMs: 0, plants: [{ x: 0, y: 0, sort: "strandnelke", stage: 1, dueWorldMs: 20 * H }] });
-	advance(g, dry, 20 * H, 0);
+	const dry = bed({ wateredWorldMs: 0, plants: [{ x: 0, y: 0, sort: "strandnelke", stage: 1, dueWorldMs: 40 * H }] });
+	advance(g, dry, 40 * H, 0);
 	assert.equal(dry.plants[0]!.stage, 3);
 	assert.equal(dry.dueWorldMs, FOREVER, "a wilted plant has no date");
 	// ripe: wilts after its time

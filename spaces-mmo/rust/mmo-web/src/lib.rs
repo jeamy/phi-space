@@ -275,6 +275,15 @@ impl Web {
 					if self.accounts.resolve(sid.as_deref()).await?.is_none() { return Err(WebError::Auth(401, "Bitte erst anmelden".into())); }
 					return Ok(json(200, &self.stats.get().await, &[]));
 				}
+				"/api/naturbuch" => {
+					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
+					// the book of a figure lies in the region it stands in
+					let mut found = Vec::new();
+					for (_, s) in self.regions.entries() {
+						for e in s.read_all(&mmo_engine::space::tmpl("NatureBook", obj! { "charId" => me.char_id.as_str() }), None).await.unwrap_or_default() { found.extend(j::strs(j::a(mmo_engine::space::fields(&e), "pages")).into_iter().map(str::to_owned)); }
+					}
+					return Ok(json(200, &mmo_engine::commands::nature::nature_view(&self.w, &found), &[]));
+				}
 				"/api/admin/settings" => {
 					if !self.accounts.resolve(sid.as_deref()).await?.is_some_and(|m| m.admin) { return Err(WebError::Auth(403, "Nur für Admins".into())); }
 					return Ok(json(200, &admin::admin_settings(&self.regions, None).await?, &[]));
@@ -421,7 +430,9 @@ pub async fn run_web(root: PathBuf, ready: impl FnOnce(&str), mut halt: watch::R
 	let bind = std::env::var("SPACES_MMO_BIND").ok().unwrap_or_else(|| "127.0.0.1".into());
 	let listener = tokio::net::TcpListener::bind((bind.as_str(), port)).await.map_err(|e| format!("listen on {bind}:{port}: {e}"))?;
 	let actual = listener.local_addr().map_err(|e| e.to_string())?.port();
-	ready(&format!("http://127.0.0.1:{actual}"));
+	// the link the start shows must open from other machines too: the address it is bound to (all of them: loopback)
+	let host = match bind.as_str() { "0.0.0.0" | "::" => "127.0.0.1".to_string(), b if b.contains(':') => format!("[{b}]"), b => b.to_string() };
+	ready(&format!("http://{host}:{actual}"));
 	loop {
 		tokio::select! {
 			a = listener.accept() => {

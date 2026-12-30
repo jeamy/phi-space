@@ -77,7 +77,7 @@ test("planks: a log makes a whole plank, driftwood goes first; a barrel and a cr
 		await sweepTick(s, w);
 		const juice = await eventually(async () => (await items(s, "h-tisch")).find((i) => i.itemId === keptJuice!.itemId && i.kept), 10_000, "the juice kept");
 		assert.equal(juice!.turnsAtMs, now - 1 + after, "it turns once its time again later");
-		assert.equal((await items(s, "h-leer")).length, 0, "without a barrel it spoils");
+		assert.deepEqual((await items(s, "h-leer")).map((i) => i.proto), ["gruenabfall"], "without a barrel it spoils and is good for the compost");
 		assert.equal((await items(s, me)).filter((i) => i.proto === "apfelsaft").length, 0, "carried, a barrel elsewhere does not keep it");
 		await due(s, keptJuice!.itemId, now - 1);
 		await sweepTick(s, w);

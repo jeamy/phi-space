@@ -1,29 +1,47 @@
 //! Services to the community (`server/engine/deeds.ts`): one Deed per account and kind, for the reputation.
-use phi_json::obj;
+use phi_json::{obj, Json};
 
 use crate::context::Ctx;
 use crate::j;
 use crate::space::{fields, tmpl, Result, Space, FOREVER, NO_WAIT};
 
+/// The most points a real day gives an account for these together (in a region).
+const DAY_MOST: f64 = 15.0;
+const CAPPED: [&str; 3] = ["pflege", "lohn", "vorrat"];
+/// `creditFor`: `n` more of `kind` for an account, whoever's command or job it is.
+pub async fn credit_for(space: &Space, txn: Option<&str>, account_id: &str, char_name: &Json, kind: &str, mut n: f64) -> Result<()> {
+	let day = crate::tradeship::day_of(crate::source::time_now()).day;
+	let of_today = |d: &Json| if j::no(d, "day") == Some(day) { j::no(d, "today").unwrap_or(0.0) } else { 0.0 };
+	let capped = CAPPED.contains(&kind);
+	if capped {
+		let today: f64 = space.read_all(&tmpl("Deed", obj! { "accountId" => account_id }), txn).await?.iter().map(|e| of_today(fields(e))).sum();
+		n = n.min(DAY_MOST - today);
+		if n <= 0.0 { return Ok(()); }
+	}
+	let held = space.take_if_exists(&tmpl("Deed", obj! { "accountId" => account_id, "kind" => kind }), NO_WAIT, txn).await?;
+	let points = held.as_ref().map_or(0.0, |e| j::no(fields(e), "points").unwrap_or(0.0));
+	let mut f = obj! { "accountId" => account_id, "kind" => kind, "charName" => char_name.clone(), "points" => points + n, "lastAt" => crate::source::time_now() };
+	if capped { j::set(&mut f, "day", day); j::set(&mut f, "today", held.as_ref().map_or(0.0, |e| of_today(fields(e))) + n); }
+	space.write(&obj! { "type" => "Deed", "fields" => f }, txn, FOREVER).await?;
+	Ok(())
+}
 /// `creditDeed`: one more of `kind` for the actor's account.
 pub async fn credit_deed(c: &Ctx, kind: &str) -> Result<()> {
 	let Some(a) = &c.account else { return Ok(()) };
-	let account_id = j::at(a, "accountId").clone();
-	let held = c.space.take_if_exists(&tmpl("Deed", obj! { "accountId" => account_id.clone(), "kind" => kind }), NO_WAIT, c.txn()).await?;
-	let points = held.as_ref().map_or(0.0, |e| j::no(fields(e), "points").unwrap_or(0.0));
-	let f = obj! { "accountId" => account_id, "kind" => kind, "charName" => j::at(&c.actor, "name").clone(), "points" => points + 1.0, "lastAt" => crate::source::time_now() };
-	c.space.write(&obj! { "type" => "Deed", "fields" => f }, c.txn(), FOREVER).await?;
-	Ok(())
+	credit_for(&c.space, c.txn(), j::s(a, "accountId"), j::at(&c.actor, "name"), kind, 1.0).await
 }
 
-/// `deedsOf`: an account's deeds by kind (beet, bau, tiere, schiff), summed over the spaces.
-pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 4]> {
-	let mut out = [0.0; 4];
+/// The kinds of deeds, in the order they are told, with their words.
+const KINDS: [(&str, &str); 9] = [("beet", "× am Gemeinschaftsbeet"), ("bau", "× fremde Bauten ausgebessert"), ("tiere", "× fremde Tiere gefüttert"), ("schiff", "× an Bord des großen Schiffs gearbeitet"), ("pflege", " Punkte für gepflegte Höfe"), ("lohn", " Punkte für vergebene Arbeit"), ("vorrat", " Punkte für den Dorfvorrat"), ("fest", " Punkte für große Bestellungen"), ("natur", " Punkte für das Naturbuch")];
+
+/// `deedsOf`: an account's deeds by kind (KINDS), summed over the spaces.
+pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 9]> {
+	let mut out = [0.0; 9];
 	for space in spaces {
 		let rows = space.read_all(&tmpl("Deed", obj! { "accountId" => account_id }), None).await.unwrap_or_default();
 		for e in rows {
 			let d = fields(&e);
-			let i = match j::s(d, "kind") { "beet" => 0, "bau" => 1, "tiere" => 2, "schiff" => 3, _ => continue };
+			let Some(i) = KINDS.iter().position(|(k, _)| *k == j::s(d, "kind")) else { continue };
 			let n = j::number(j::at(d, "points"));
 			out[i] += if n.is_nan() || n == 0.0 { 0.0 } else { n };
 		}
@@ -32,8 +50,7 @@ pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 4]> {
 }
 
 /// `deedText`.
-pub fn deed_text(d: [f64; 4]) -> String {
-	let n = |x: f64| phi_json::number_text(x);
-	[(d[0], "× am Gemeinschaftsbeet"), (d[1], "× fremde Bauten ausgebessert"), (d[2], "× fremde Tiere gefüttert"), (d[3], "× an Bord des großen Schiffs gearbeitet")].iter().filter(|(k, _)| *k != 0.0).map(|(k, t)| format!("{}{t}", n(*k))).collect::<Vec<_>>().join(", ")
+pub fn deed_text(d: [f64; 9]) -> String {
+	KINDS.iter().zip(d).filter(|(_, k)| *k != 0.0).map(|((_, t), k)| format!("{}{t}", phi_json::number_text(k))).collect::<Vec<_>>().join(", ")
 }
 
