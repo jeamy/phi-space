@@ -47,6 +47,7 @@ import { indexOf, walkGrid } from "../shared/grid.ts";
 import { roadBeds } from "./road-beds.ts";
 import { plantSpot } from "./bed-spots.ts";
 import { isTouch } from "./useShell.ts";
+import { showNow } from "./newyear.ts";
 import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type T = typeof import("three");
@@ -1376,7 +1377,7 @@ const TOUCH_NIGHT = { moon: 1.6, hemi: 2, nightLift: 2.2 };
 const NOON = 0xfff4e0, MOON = 0x8fa6d8, DUSK = 0xff9a4e;
 let daylightTone: import("three").Color | null = null;
 function daylight(s: Scene3D, clock: { v: import("../shared/worldtime.ts").WorldTimeView; at: number } | null): void {
-	const hour = s.hourProbe != null ? s.hourProbe : clock ? calendar(shownWorldMs(clock.v, clock.at, Date.now())).millisOfDay / WORLD_HOUR_MS : 13;
+	const hour = s.hourProbe != null ? s.hourProbe : showNow() ? 22 : clock ? calendar(shownWorldMs(clock.v, clock.at, Date.now())).millisOfDay / WORLD_HOUR_MS : 13;
 	const key = `${hour.toFixed(2)}|${s.level}`;
 	if (key === s.lightFor) return;
 	s.lightFor = key;

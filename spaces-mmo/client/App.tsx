@@ -32,6 +32,8 @@ import { forgetDeviceKeys, useChat } from "./useChat.ts";
 import { closedExits, strayExit } from "./exits.ts";
 import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from "./walk.ts";
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
+import { Fireworks } from "./Fireworks.tsx";
+import { showNow } from "./newyear.ts";
 import { cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
 import { hintsFor, type Hint } from "./hints.ts";
 import { canFullscreen, enterFullscreen, homeSteps, isShort, isTouch, useKeyboardInset, useLandscapeFullscreen, usePageHeld } from "./useShell.ts";
@@ -1454,6 +1456,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const epochHere = islandHere && atlasState?.epochs ? atlasState.epochs[islandHere] ?? 1 : null;
 	const seasonWind = (() => { const i = worldTime ? seasonIndex(shownWorldMs(worldTime.v, worldTime.at, Date.now()), worldTime.v.yearDays ?? 0) : null; return [i === null ? "" : tr(SEASONS[i]!), wind ? tr(wind) : ""].filter(Boolean).join(" · "); })();
 	const menus = <>
+		{hello && showNow() && <Fireworks show={showNow()!} />}
 		{menu && hello && <CellMenu at={menu} latin={hello.world.uses.latin} admin={!!account.admin} {...barState} beachAt={hello.world.uses.sandTile ? (x: number, y: number) => hello.room.ground[y]?.[x] === hello.world.uses.sandTile : undefined} recipes={hello.world.uses.recipes} grinds={hello.world.uses.grinds} beds={hello.world.uses.beds} wild={wildNow(hello.world.decor, hello.room.decor)} travel={atlas && atlasState ? { rooms: atlas.rooms, stops: atlasState.stops, epochs: atlasState.epochs, ...(hello.world.uses.roadEpoch ? { roadEpoch: hello.world.uses.roadEpoch } : {}) } : undefined} sail={[...new Set((hello.world.liner?.routes ?? []).map((r) => r.island))].filter((i) => i !== hello.world.liner?.island)} sheet onWalk={walkTo} sailWith={(island, mode) => { sailMode.current = mode; try { localStorage.setItem("mmo.sail.mode", mode); } catch { /* private window */ } send(`segle ${island}`); }} onOrders={() => { setBag(true); setBagPart("orders"); setDetent("half"); }} onHelp={(a) => { setCmdHelp(null); setHelpArticle(a); setHelp(true); }} chars={chars} objs={shownObjs} self={chars.get(me)} room={hello.room.roomId} me={me} plans={hello.world.plans ?? []} guest={account.guest} send={send} close={() => setMenu(null)} offersIn={trade?.offersIn} offer={account.guest ? undefined : (name) => { setPanel(null); setBag(true); setBagPart("market"); setDetent("half"); setOfferTo(name); }}
 			chat={{ talk: (name) => send(`chat ${name}`, false), invite: (name, g) => send(`gruppe lade ${name} in ${g}`), groups: account.guest ? [] : (chatState?.groups.map((g) => g.name) ?? []) }} />}
 		{nameMenu && <NameMenu at={nameMenu} sheet name={nameMenu.name} groups={account.guest ? [] : (chatState?.groups.map((g) => g.name) ?? [])} close={() => setNameMenu(null)}

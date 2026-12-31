@@ -5,6 +5,24 @@
 Numbers are marked **[M]** measured, **[D]** derived from measurements or code, **[E]** estimated. Paths are relative to
 `spaces-mmo/`; `E/` is `rust/mmo-engine/src/`, `W/` is `rust/mmo-web/src/`.
 
+## Measured on big on 31 December: optimise first
+
+**This section comes later than the rest of the plan and overrides it where they differ.** Phase 0 was run on big in a
+separate test world (commit `4479e63`, copy of the live world, no model process; raw data
+`~/phi-load/2026-12-31-big/`). 200 players and more were not run, because people were playing.
+
+- **The disk is not the main limit on big.** 100 players in full play: p50 155 to 170 ms on disk, 119 to 128 ms on
+  tmpfs; p95 no better on tmpfs [M]. The assumption below holds for the development machine only.
+- **CPU is.** About 66 ms per command: Space 67 %, world 23 %, web 8 % [D]. Space ost used up to 79 % of a core. The
+  world needs 15 to 18 ms per command, not the 47 ms derived below from the run of November.
+- **Single steps are limited by the web process.** 20 figures walking all the time fill its thread to 97 %, with 2.2 s to
+  the confirmation [M]. The cause is a loop over all things of the world at every step (`W/gateway.rs:799-813`). No
+  database changes that.
+- **1000 players would need about 29 cores with today's code** [E, simply scaled up]; big has 8, shared.
+
+The stop condition of phase 0 ("tmpfs and disk do not clearly differ") is met for the slow answers. The order is
+therefore: fix the expensive loops with phi-spaces, measure again, then decide about the database.
+
 ## The answer
 
 **It can be done, and PostgreSQL is the right system for it. But translating each Space operation into an SQL statement
@@ -15,7 +33,7 @@ would probably make the game slower.** The gain comes from a different layout:
   batch one transaction.
 - Whoever did something of value gets the answer once that batch is committed.
 
-**Measure first (phase 0).** The assumed main cause of today's latency is that a command waits for the disk several times
+**Measure first (phase 0; done, see above).** The assumed main cause of today's latency is that a command waits for the disk several times
 in a row. That is well supported on the development machine and unmeasured on big. Part of the gain could also be had
 without changing the database, by making fewer calls per command.
 
@@ -44,7 +62,7 @@ promises 1000.
 
 ### Recommendation
 
-1. **Do phase 0 now.** It is cheap, changes nothing in the game and decides whether the rest is weighted correctly.
+1. **Phase 0 is done** (above). Its result puts optimising the present solution before phases 1 to 7.
 2. **Then phase 1 and, whenever you like, phase 5.** Both are useful with any storage, phi-spaces included.
 3. **Choose between PostgreSQL and SQLite before phase 2.** Until then nothing depends on it. My recommendation is one
    PostgreSQL 18 beside the engine, with a WAL archive (its change log, copied away continuously) and an asynchronous
@@ -405,9 +423,8 @@ DELETE FROM chat_msg WHERE msg_id IN (
 
 ## What nobody knows yet
 
-- The disk's `fsync` time on big, and with it how much of the latency there it explains.
+- How big behaves from 200 players on, and with many figures in one room.
 - How real players behave: the share walking, how they spread over rooms. All load comes from bots.
-- Load on big since 14 November: no later load run there was found, so newer changes to the world are untested under load.
 - How many entries of each kind production holds, and how many thing IDs are duplicated.
 - How much of the engine's CPU is rules and how much is Space calls and world copy.
 - Combat: planned, not in any load script.

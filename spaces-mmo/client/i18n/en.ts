@@ -3807,4 +3807,6 @@ export const EN: Record<string, string> = {
 	"Wie viele spenden": "How many to give",
 	"Spenden": "Donate",
 	"Wie viele geben": "How many to give",
+	"Ein frohes neues Jahr {0}!": "Happy New Year {0}!",
+	"Feuerwerk ausblenden": "Hide the fireworks",
 };

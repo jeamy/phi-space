@@ -641,3 +641,12 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 
 .goal-need .give { display: inline-flex; gap: 6px; align-items: center; }
 .goal-need .give input { width: 58px; min-height: 40px; }
+
+/* fireworks on New Year's Eve (Fireworks.tsx): over the map, under everything one reads or taps */
+.fireworks { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; background: linear-gradient(rgba(4, 8, 28, 0.62), rgba(4, 8, 28, 0.3) 55%, transparent 80%); }
+.fireworks canvas { position: absolute; inset: 0 0 auto 0; width: 100%; height: 72%; }
+.fireworks p { position: absolute; left: 0; right: 0; top: 22%; margin: 0; padding: 0 16px; text-align: center; color: #fff6dc; font: 800 clamp(26px, 5vw, 52px)/1.15 var(--font-sans); text-shadow: 0 0 18px rgba(255, 190, 80, 0.85), 0 2px 8px #000; }
+/* beside the small world map, which lies at the left on a wide screen */
+@media (min-width: 761px) { .fireworks p { left: 280px; right: 24px; } }
+.fireworks .fireworks-count { font-size: clamp(80px, 22vw, 190px); }
+.fireworks button { position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top)); pointer-events: auto; opacity: 0.85; min-height: 40px; }
