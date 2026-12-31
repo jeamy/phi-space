@@ -137,3 +137,8 @@ female of cattle; the game's "Rind" answers to "kuh" already and gives the milk:
   (*Vaccinium vitis-idaea*) and Heidelbeere (*Vaccinium myrtillus*), the last two on sour soil: at home in the moor and wood.
 
 Order: first the plants, mushrooms and animals noted above (with the glow-worms), then the Schilfsee, then this list.
+
+**The last wishes of the year (imgrid):** Damask rose (*Rosa × damascena*) and rose jelly from its petals; quince (*Cydonia oblonga*) and quince jelly; pectin, drawn
+from quinces and apples, as what makes a jelly set (rose petals have next to none, so rose jelly needs it; quinces bring their own); red cabbage (*Brassica oleracea*
+var. *capitata* f. *rubra*) and Rotkraut; Jerusalem artichoke, Topinambur (*Helianthus tuberosus*, a sunflower with tubers that comes again every year).
+Sauerkraut is there already (`craft sauerkraut` at the butcher's shop: 3 cabbages, 1 salt, two pots).
