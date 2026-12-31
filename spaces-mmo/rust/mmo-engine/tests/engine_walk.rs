@@ -1896,7 +1896,7 @@ fn keeping_animals() {
 	for line in ["einstallen ferkel", "einstallen ziege", "stall"] { run(&mut w, &a, line, 0.0); }
 	assert!(w.peek(obj! { "type" => "Item", "fields" => obj! { "proto" => "ziege", "location" => "p-9" } }).is_none(), "a goat among the piglets");
 	assert!(w.peek(obj! { "type" => "Item", "fields" => obj! { "proto" => "ferkel", "location" => "p-9" } }).is_some(), "the piglet is not in the pen");
-	// the rates of big (life 24, decay 1): a herd's time told in real time too, a dog's day of the second clock a real one
+	// the rates of big (life 24, decay 1): a food is a real day for a herd and a dog alike
 	let real = at.get();
 	let mut clock = w.peek(obj! { "type" => "WorldClock" }).unwrap().get("fields").cloned().unwrap();
 	let n = |k: &str| clock.get(k).and_then(Json::as_f64);
@@ -1911,8 +1911,8 @@ fn keeping_animals() {
 	give(&mut w, &a, "hund", 1);
 	give(&mut w, &a, "ei", 2);
 	for line in ["einstallen huhn @19,12", "einstallen huhn @19,12", "füttere @19,12", "stall @19,12", "füttere alle weizen @19,12", "füttere weizen @19,12", "stall @19,12", "einstallen hund @19,12", "füttere hund ei", "füttere hund ei", "wache"] { run(&mut w, &a, line, 0.0); }
-	// both feedings and the looks after them: with two weeks ahead the second one still finds room; the dog's day is a real one
-	assert_eq!(w.entries_with("(echt "), 4, "the times told in real time");
+	// a herd's food keeps it a real day, as a dog's does: no second time is told
+	assert_eq!(w.entries_with("(echt "), 0, "the times told are real ones");
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 25 && said.iter().filter(|r| r.starts_with("refused")).count() > 20, "{said:?}");
 }
 

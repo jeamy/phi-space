@@ -412,7 +412,7 @@ test("a coop: hens put in by the owner lay while fed, anyone feeds, the owner co
 	} finally { await srv.close(); }
 });
 
-test("with the second clock slower (patience 24, as on big: life 24, decay 1) a herd can be fed ahead for three of its days, a food still a world day; a dog's food is told in its time; both in real time too where that reads otherwise", { timeout: 300_000 }, async () => {
+test("with the second clock slower (patience 24, as on big: life 24, decay 1) a food keeps a hen a real day, not a real hour, as it does a dog; ahead for two weeks", { timeout: 300_000 }, async () => {
 	const srv = await startServer();
 	try {
 		const s = srv.stack.space;
@@ -427,11 +427,10 @@ test("with the second clock slower (patience 24, as on big: life 24, decay 1) a 
 		await give(s, anna.me, "huhn", 1);
 		await does(anna.p, "einstallen huhn", "(1 Huhn)");
 		await give(s, anna.me, "tang", 30);
-		// one hen, a food a world day: a day without a count, then all the other 29 (three days of the second clock are
-		// 72 world days), before only 3; a world day is a real hour
-		assert.match(await does(anna.p, "füttere", "satt für"), /mit 1 Tang; satt für etwa 24 Stunden \(echt 1 Stunde\)\./);
-		assert.match(await does(anna.p, "füttere alle", "satt für"), /mit 29 Tang; satt für etwa 30 Tage \(echt 30 Stunden\)\./);
-		assert.match(await does(anna.p, "stall", "Hühnerstall von"), /satt noch 30 Tage \(echt 30 Stunden\)/);
+		// one hen, a food a day of the second clock, which is a real day there: a day without a count, then 13 more, two weeks at most
+		assert.match(await does(anna.p, "füttere", "satt für"), /mit 1 Tang; satt für etwa 24 Stunden\./);
+		assert.match(await does(anna.p, "füttere alle", "satt für"), /mit 13 Tang; satt für etwa 14 Tage\./);
+		assert.match(await does(anna.p, "stall", "Hühnerstall von"), /satt noch 14 Tage/);
 		await give(s, anna.me, "hund", 1);
 		await does(anna.p, "einstallen hund", "wachen");
 		await give(s, anna.me, "ei", 1);

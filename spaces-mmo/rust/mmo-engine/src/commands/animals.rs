@@ -110,8 +110,8 @@ async fn house_here(c: &Ctx, d: &Json, prefer: &dyn Fn(&Json) -> bool) -> Result
 	Ok(h)
 }
 fn mine(c: &Ctx, b: &Json) -> bool { c.account.as_ref().is_some_and(|a| j::at(a, "accountId") == j::at(b, "accountId")) }
-fn fed_text(h: Option<&Json>, now: f64, rate: Option<f64>) -> String {
-	match h { Some(h) if j::n(h, "fedUntilWorldMs") > now => format!("satt noch {}", span(j::n(h, "fedUntilWorldMs") - now, 1.0, rate)), _ => "hungrig („füttere“)".into() }
+fn fed_text(h: Option<&Json>, now: f64, per: f64, rate: Option<f64>) -> String {
+	match h { Some(h) if j::n(h, "fedUntilWorldMs") > now => format!("satt noch {}", span(j::n(h, "fedUntilWorldMs") - now, per, rate)), _ => "hungrig („füttere“)".into() }
 }
 const EMPTY_HINT: &str = "„einstallen <tier>“ bringt ein Tier hinein; Tiere verkauft Gesa am Markt von Kupferhafen.";
 
@@ -134,17 +134,18 @@ async fn stall(c: &mut Ctx) -> Result<()> {
 	let House { b, k, n, max, now, small, .. } = house_here(c, &d, &|h| herd_of(h).is_some()).await?;
 	put_back(c, &b).await?;
 	let rate = real_rate_of(&c.space, c.txn()).await?;
+	let patient = patience_of(&c.space, c.txn()).await?;
 	let me = c.char_id().to_owned();
 	let head = format!("{} von {}", txt(j::at(&b, "name")), txt(j::at(&b, "ownerName")));
 	if let (Some(k), true) = (&k, small != 0.0 && n == 0.0) {
-		return msg(c, &me, "info", &format!("{head}: {} {} ({}), die heranwachsen (Platz für {}), {}.", nt(small), young_word(small), proto_name(c, j::s(k, "young")), nt(max), fed_text(herd_of(&b), now, rate)), MsgOpts::default()).await;
+		return msg(c, &me, "info", &format!("{head}: {} {} ({}), die heranwachsen (Platz für {}), {}.", nt(small), young_word(small), proto_name(c, j::s(k, "young")), nt(max), fed_text(herd_of(&b), now, patient, rate)), MsgOpts::default()).await;
 	}
 	let Some(k) = k.filter(|_| n != 0.0) else {
 		return msg(c, &me, "info", js::trim(&format!("{head}: leer (Platz für {}). {}", nt(max), if mine(c, &b) { EMPTY_HINT } else { "" })), MsgOpts::default()).await;
 	};
 	let ready = herd_of(&b).and_then(|h| j::no(h, "goods")).unwrap_or(0.0).floor();
 	let y = proto_name(c, j::s(&k, "yields"));
-	let text = format!("{head}: {}{} (Platz für {}), {}. {} Sie fressen {}.", few(&k, n), if small != 0.0 { format!(" und {} {}", nt(small), young_word(small)) } else { String::new() }, nt(max), fed_text(herd_of(&b), now, rate),
+	let text = format!("{head}: {}{} (Platz für {}), {}. {} Sie fressen {}.", few(&k, n), if small != 0.0 { format!(" und {} {}", nt(small), young_word(small)) } else { String::new() }, nt(max), fed_text(herd_of(&b), now, patient, rate),
 		if ready != 0.0 { format!("Bereit: {} {y} („einsammeln“).", nt(ready)) } else { format!("Noch kein {y} bereit.") }, feeds(c, j::a(&k, "feed")));
 	msg(c, &me, "info", &text, MsgOpts::default()).await
 }
@@ -269,12 +270,13 @@ async fn fuettere(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	let offer: Vec<Json> = if word.is_empty() { feed } else { let p0 = fit.first().map(|x| j::at(fields(x), "proto").clone()); fit.iter().filter(|i| Some(j::at(fields(i), "proto")) == p0.as_ref()).cloned().collect() };
 	if offer.is_empty() { return refuse(format!("Du hast kein Futter. {} fressen {}.", txt(j::at(&k, "plural")), feeds(c, &kf))); }
-	let per = j::n(&d, "feedWorldMs") * feed_days(&d, j::s(fields(&offer[0]), "proto")) / n;
+	let patient = patience_of(&c.space, c.txn()).await?;
+	let per = j::n(&d, "feedWorldMs") * feed_days(&d, j::s(fields(&offer[0]), "proto")) * patient / n;
 	let from = now.max(j::n(&herd, "fedUntilWorldMs"));
-	// a food is a world day for one animal (they eat by the life rate); fed ahead as far as a dog, for people who are away
-	let room = now + j::n(&d, "fedMaxWorldMs") * patience_of(&c.space, c.txn()).await? - from;
+	// a food is a day of the second clock for one animal, as for a dog (animals.ts); fed ahead for people who are away
+	let room = now + j::n(&d, "fedMaxWorldMs") * patient - from;
 	let rate = real_rate_of(&c.space, c.txn()).await?;
-	if room < per { return refuse(format!("Die {} sind satt (noch {}).", txt(j::at(&k, "plural")), span(from - now, 1.0, rate))); }
+	if room < per { return refuse(format!("Die {} sind satt (noch {}).", txt(j::at(&k, "plural")), span(from - now, patient, rate))); }
 	if m2.is_empty() { if let Some(ask) = which_feed(c, &kf, &offer, &|name| format!("füttere {name}")) { return refuse(ask); } }
 	// without a count one day for the house (a food for each animal), with one that many, "alle" as far ahead as it goes
 	let want = (room / per).floor().min(offer.len() as f64).min(feed_count(m1.as_deref(), n));
@@ -295,7 +297,7 @@ async fn fuettere(c: &mut Ctx, arg: &str) -> Result<()> {
 	j::set(&mut nb, "herd", h);
 	put_back(c, &nb).await?;
 	if !mine(c, &b) { credit_deed(c, "tiere").await?; }
-	msg(c, "*", "emote", &format!("{} füttert die {} von {} mit {}; satt für etwa {}.", txt(j::at(&c.actor, "name")), txt(j::at(&k, "plural")), txt(j::at(&b, "ownerName")), used.iter().map(|(nm, x)| format!("{} {nm}", nt(*x))).collect::<Vec<_>>().join(" und "), span(until - now, 1.0, rate)), MsgOpts::default()).await
+	msg(c, "*", "emote", &format!("{} füttert die {} von {} mit {}; satt für etwa {}.", txt(j::at(&c.actor, "name")), txt(j::at(&k, "plural")), txt(j::at(&b, "ownerName")), used.iter().map(|(nm, x)| format!("{} {nm}", nt(*x))).collect::<Vec<_>>().join(" und "), span(until - now, patient, rate)), MsgOpts::default()).await
 }
 
 async fn keep_at(c: &mut Ctx, it: &Json, kp: &Json) -> Result<()> {
@@ -382,7 +384,7 @@ async fn wache(c: &mut Ctx) -> Result<()> {
 		let hk = herd_of(b).map(|h| j::at(h, "kind").clone()).unwrap_or(Json::Null);
 		let g = guards.iter().find(|x| *j::at(x, "by") == hk);
 		let k = g.and_then(|g| j::opt(c.w(), "animals").and_then(|a| kind_by(a, j::at(g, "by"))));
-		if let (Some(_), Some(k), Some(h)) = (g, k, herd_of(b)) { out.push(format!("die {} von {}, {}", txt(j::at(k, "plural")), txt(j::at(b, "ownerName")), fed(j::n(h, "fedUntilWorldMs"), 1.0))); }
+		if let (Some(_), Some(k), Some(h)) = (g, k, herd_of(b)) { out.push(format!("die {} von {}, {}", txt(j::at(k, "plural")), txt(j::at(b, "ownerName")), fed(j::n(h, "fedUntilWorldMs"), patient))); }
 	}
 	let me = c.char_id().to_owned();
 	msg(c, &me, "info", &if out.is_empty() { "Hier wacht niemand. Hunde und Katzen verkauft Gesa am Markt von Kupferhafen („einstallen hund“ an einem deiner Bauten).".to_owned() } else { format!("Hier wachen: {}. Nur satt halten sie das Wild fern.", out.join("; ")) }, MsgOpts::default()).await

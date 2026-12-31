@@ -83,7 +83,7 @@ async function houseHere(c: CommandCtx, d: AnimalsDef, prefer?: (b: BuildingFiel
 	return h;
 }
 const mine = (c: CommandCtx, b: BuildingFields) => b.accountId === c.account?.accountId;
-const fedText = (h: HerdFields | undefined, now: number, rate: number | null) => !h || h.fedUntilWorldMs <= now ? "hungrig („füttere“)" : `satt noch ${span(h.fedUntilWorldMs - now, 1, rate)}`;
+const fedText = (h: HerdFields | undefined, now: number, per: number, rate: number | null) => !h || h.fedUntilWorldMs <= now ? "hungrig („füttere“)" : `satt noch ${span(h.fedUntilWorldMs - now, per, rate)}`;
 
 const stall: Command = {
 	key: "stall", aliases: ["ställe", "staelle", "gehege", "coop", "pen"],
@@ -93,10 +93,10 @@ const stall: Command = {
 		const h0 = await houseHere(c, d, (h) => !!h.herd), { b, k, n, max, now } = h0;
 		await putBack(c, b);
 		const { small } = h0, rate = await realRateOf(c.space, c.txn);
-		if (k && small && !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${small} ${small === 1 ? "Jungtier" : "Jungtiere"} (${protoName(c, k.young!)}), die heranwachsen (Platz für ${max}), ${fedText(b.herd, now, rate)}.`);
+		if (k && small && !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${small} ${small === 1 ? "Jungtier" : "Jungtiere"} (${protoName(c, k.young!)}), die heranwachsen (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}.`);
 		if (!k || !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: leer (Platz für ${max}). ${mine(c, b) ? "„einstallen <tier>“ bringt ein Tier hinein; Tiere verkauft Gesa am Markt von Kupferhafen." : ""}`.trim());
 		const ready = Math.floor(b.herd?.goods ?? 0);
-		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, rate)}. ${ready ? `Bereit: ${ready} ${protoName(c, k.yields)} („einsammeln“).` : `Noch kein ${protoName(c, k.yields)} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
+		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}. ${ready ? `Bereit: ${ready} ${protoName(c, k.yields)} („einsammeln“).` : `Noch kein ${protoName(c, k.yields)} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 	},
 };
 
@@ -190,11 +190,12 @@ const fuettere: Command = {
 		}
 		const offer = word ? fit.filter((i) => i.f.proto === fit[0]!.f.proto) : feed;
 		if (!offer.length) throw new CommandError(`Du hast kein Futter. ${k.plural} fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
-		// a food is a world day for one animal (they eat by the life rate); fed ahead as far as a dog, for people who are away
-		const per = (d.feedWorldMs * feedDays(d, offer[0]!.f.proto)) / n, from = Math.max(now, b.herd.fedUntilWorldMs);
-		const room = now + d.fedMaxWorldMs * (await patienceOf(c.space, c.txn)) - from;
+		// a food is a day of the second clock for one animal, a real day where that runs in real time, as for a dog: nobody has to
+		// come by every hour because the world lives faster; fed ahead for people who are away
+		const patient = await patienceOf(c.space, c.txn), per = (d.feedWorldMs * feedDays(d, offer[0]!.f.proto) * patient) / n, from = Math.max(now, b.herd.fedUntilWorldMs);
+		const room = now + d.fedMaxWorldMs * patient - from;
 		const rate = await realRateOf(c.space, c.txn);
-		if (room < per) throw new CommandError(`Die ${k.plural} sind satt (noch ${span(from - now, 1, rate)}).`);
+		if (room < per) throw new CommandError(`Die ${k.plural} sind satt (noch ${span(from - now, patient, rate)}).`);
 		const ask = m[2] ? null : whichFeed(c, k.feed, feed, (name) => `füttere ${name}`);
 		if (ask) throw new CommandError(ask);
 		// without a count one day for the house (a food for each animal), with one that many, "alle" as far ahead as it goes
@@ -209,7 +210,7 @@ const fuettere: Command = {
 		const until = from + count * per;
 		await putBack(c, { ...b, herd: { ...b.herd, fedUntilWorldMs: until } });
 		if (!mine(c, b)) await creditDeed(c, "tiere");
-		await msg(c, "*", "emote", `${c.actor.name} füttert die ${k.plural} von ${b.ownerName} mit ${[...used].map(([nm, x]) => `${x} ${nm}`).join(" und ")}; satt für etwa ${span(until - now, 1, rate)}.`);
+		await msg(c, "*", "emote", `${c.actor.name} füttert die ${k.plural} von ${b.ownerName} mit ${[...used].map(([nm, x]) => `${x} ${nm}`).join(" und ")}; satt für etwa ${span(until - now, patient, rate)}.`);
 	},
 };
 
@@ -294,7 +295,7 @@ const wache: Command = {
 			const kp = keeperOf(c, b);
 			if (kp && b.keeper) out.push(`${kp.the} von ${b.ownerName} am Bau (${b.name}), ${b.keeper.fedUntilWorldMs > now ? `satt noch ${span(b.keeper.fedUntilWorldMs - now, patient, rate)}` : "hungrig"}`);
 			const g = wd?.guards?.find((x) => x.by === b.herd?.kind), k = c.world.animals?.kinds.find((x) => x.key === g?.by);
-			if (g && k && b.herd) out.push(`die ${k.plural} von ${b.ownerName}, ${b.herd.fedUntilWorldMs > now ? `satt noch ${span(b.herd.fedUntilWorldMs - now, 1, rate)}` : "hungrig"}`);
+			if (g && k && b.herd) out.push(`die ${k.plural} von ${b.ownerName}, ${b.herd.fedUntilWorldMs > now ? `satt noch ${span(b.herd.fedUntilWorldMs - now, patient, rate)}` : "hungrig"}`);
 		}
 		await msg(c, c.actor.charId, "info", out.length ? `Hier wachen: ${out.join("; ")}. Nur satt halten sie das Wild fern.` : "Hier wacht niemand. Hunde und Katzen verkauft Gesa am Markt von Kupferhafen („einstallen hund“ an einem deiner Bauten).");
 	},

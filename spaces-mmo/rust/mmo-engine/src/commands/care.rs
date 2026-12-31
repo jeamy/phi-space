@@ -177,7 +177,7 @@ async fn care_room(space: &Space, txn: &str, w: &Json, k: &mut Json, room: &str)
 		let h = settle_herd(space, txn, w, fields(&t), now).await?;
 		let mut b = h.b.clone();
 		if let (Some(kind), Some(mut herd)) = (h.k.as_ref().filter(|_| h.n > 0.0), j::opt(&b, "herd").cloned()) {
-			let per = j::n(j::at(w, "animals"), "feedWorldMs") / h.n;
+			let per = j::n(j::at(w, "animals"), "feedWorldMs") * patient / h.n;
 			let from = now.max(j::n(&herd, "fedUntilWorldMs"));
 			let need = ((ahead - from) / per).ceil();
 			let many = txt(j::at(kind, "plural"));

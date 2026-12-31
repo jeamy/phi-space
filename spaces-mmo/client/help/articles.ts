@@ -2572,7 +2572,7 @@ In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Schweine
 
 ## Wie oft sie geben {#yields}
 
-Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Eine Fütterung reicht einen Tag; vorfüttern geht für bis zu zwei Wochen, die du fort bist (läuft die Welt schneller, sind das mehr Welttage). Je Tier sammeln sich höchstens **3 Stück** an, dann kommt nichts mehr dazu, bis du \`einsammeln\` machst. **Nachwuchs** kommt nur mit mindestens zwei Tieren im Stall und solange Platz ist. Die Zeiten sind Weltzeit, die normalerweise so schnell läuft wie die echte Uhr.
+Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Eine Fütterung reicht einen **echten Tag**, auch wenn die Welt schneller läuft; vorfüttern geht für bis zu zwei Wochen, die du fort bist. Je Tier sammeln sich höchstens **3 Stück** an, dann kommt nichts mehr dazu, bis du \`einsammeln\` machst. **Nachwuchs** kommt nur mit mindestens zwei Tieren im Stall und solange Platz ist. Die Zeiten sind Weltzeit, die normalerweise so schnell läuft wie die echte Uhr.
 
 | Tier | Stall (Platz) | gibt | wie oft | Nachwuchs alle |
 | --- | --- | --- | --- | --- |
@@ -2775,7 +2775,7 @@ A pen holds one kind only: sheep, goats, ducks, geese, pigs or cows. \`stable hu
 
 ## How often they give {#yields}
 
-An animal gives only while it is **fed**; time without food does not count. One feeding lasts a day; you can feed ahead for up to two weeks you are away (more world days when the world runs faster). At most **3 pieces** gather per animal, then nothing more comes until you \`collect\`. **Young** come only with at least two animals in the house and while there is room. The times are world time, which normally runs as fast as the real clock.
+An animal gives only while it is **fed**; time without food does not count. One feeding lasts a **real day**, even when the world runs faster; you can feed ahead for up to two weeks you are away. At most **3 pieces** gather per animal, then nothing more comes until you \`collect\`. **Young** come only with at least two animals in the house and while there is room. The times are world time, which normally runs as fast as the real clock.
 
 | Animal | House (room) | gives | how often | young every |
 | --- | --- | --- | --- | --- |

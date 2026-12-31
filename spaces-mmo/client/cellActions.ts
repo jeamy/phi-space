@@ -397,8 +397,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		const canFeed = (kind: string, until: number | undefined, share: number) => (!feed || (feed[kind] ?? []).some((n) => carriedNames.has(n))) && eats(until, share);
 		// a day's feed, one entry for each kind carried (server: animals.ts füttere feeds a day and asks which kind when
 		// none is named); without the lists one entry, and the server asks
-		// a day's feed in real time, where it reads otherwise than a day (server: animals.ts span): a herd's day is a world day,
-		// a dog's or cat's one of the second clock
+		// a day's feed in real time, where it reads otherwise than a day (server: animals.ts span): it is a day of
+		// the second clock, a real day where that runs in real time
 		const realDay = (worldMs: number) => { if (!fed?.rate) return ""; const real = spanHours(worldMs / fed.rate); return real === spanHours(fed.feedWorldMs) || real === spanHours(worldMs) ? "" : ` (echt ${real})`; };
 		/** How long a piece of a feed lasts, as the entry says it (strong feed longer than a day). */
 		const fedDays = (n: string) => { const d = fed?.long?.[n] ?? 1; return d === 1 ? "einen Tag" : `${d} Tage`; };
@@ -435,7 +435,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {
 				// the house carries its herd while an animal is in it: nothing to feed in an empty one
-				if (o.herd && canFeed(o.herd, o.fedUntil, fed ? fed.feedWorldMs / (fed.houses[o.plan ?? ""] ?? 1) : 0)) { const who = HERD_NAME[o.herd] ?? "Tiere"; entries.push(...feedWith(o.herd, (n) => `${who} ${fedDays(n)} mit ${n} füttern${fed ? realDay(fed.feedWorldMs * (fed.long?.[n] ?? 1)) : ""}`, (n) => here(`füttere ${n}`), { label: `${who} füttern`, line: here("füttere") })); }
+				if (o.herd && canFeed(o.herd, o.fedUntil, fed ? (fed.feedWorldMs * fed.patience) / (fed.houses[o.plan ?? ""] ?? 1) : 0)) { const who = HERD_NAME[o.herd] ?? "Tiere"; entries.push(...feedWith(o.herd, (n) => `${who} ${fedDays(n)} mit ${n} füttern${fed ? realDay(fed.feedWorldMs * fed.patience * (fed.long?.[n] ?? 1)) : ""}`, (n) => here(`füttere ${n}`), { label: `${who} füttern`, line: here("füttere") })); }
 				if (o.ownerId === me) {
 					const yields: Record<string, string> = { huhn: "Eier", ente: "Eier", schaf: "Wolle", ziege: "Milch", rind: "Milch", schwein: "Trüffel", gans: "Daunen", biene: "Honig" };
 					// this house, not the neighbour beside it; only with something ready (todos.ts "<house>:ertrag")

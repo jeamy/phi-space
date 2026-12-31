@@ -114,7 +114,7 @@ export async function careRoom(space: SpaceLike, txn: string, w: WorldDef, k: Ca
 		if (!t) continue;
 		const h = await settleHerd(space, txn, w, fieldsOf<BuildingFields>(t), now), b = { ...h.b }, kind = h.k, d = w.animals!;
 		if (kind && h.n && b.herd) {
-			const per = d.feedWorldMs / h.n, from = Math.max(now, b.herd.fedUntilWorldMs), need = Math.ceil((ahead - from) / per);
+			const per = (d.feedWorldMs * patient) / h.n, from = Math.max(now, b.herd.fedUntilWorldMs), need = Math.ceil((ahead - from) / per);
 			if (need > 0) {
 				const got = await feed(kind.feed, need);
 				if (got) { b.herd = { ...b.herd, fedUntilWorldMs: from + got * per }; did.push(`${kind.plural} gefüttert`); }
