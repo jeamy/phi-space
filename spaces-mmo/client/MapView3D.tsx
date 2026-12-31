@@ -23,9 +23,10 @@ import { headsOut, isFerry } from "./exits.ts";
 import { FLIERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
+import { Blooms, type BloomPlace } from "./bloom3d.ts";
 import { POST } from "./post3d.ts";
 import { AO, aoHider, createAoBaker, installAo, tuneAo } from "./ao3d.ts";
-import { MOVING_LAYER, splitShadows } from "./shadow3d.ts";
+import { MOVING_LAYER, splitShadows, steadyLight } from "./shadow3d.ts";
 import { setWaterTime, waterMaterial } from "./water3d.ts";
 import { GROUND, groundLooks } from "./ground3d.ts";
 import { START_VIEW } from "./viewPreferences.ts";
@@ -209,8 +210,8 @@ export function MapView3D(props: MapRendererProps) {
 				const fog = new t.FogExp2(0xb8c1c7, 0); scene.fog = fog;
 				const camera = new t.PerspectiveCamera(38, 1, 0.1, 160); camera.layers.enable(1); camera.layers.enable(MOVING_LAYER);
 				const post = createPost(renderer, scene, camera), air = createAtmosphere(t, renderer, scene, fog); renderer.info.autoReset = false;
-				const hemi = new t.HemisphereLight(0xd9edff, 0x3a4a2a, 0.2); scene.add(hemi);
-				const sun = new t.DirectionalLight(0xfff1cf, 2.2);
+				const hemi = steadyLight(new t.HemisphereLight(0xd9edff, 0x3a4a2a, 0.2)); scene.add(hemi);
+				const sun = steadyLight(new t.DirectionalLight(0xfff1cf, 2.2));
 				sun.position.set(-6, 12, 8); scene.add(sun); scene.add(sun.target);
 				// the sun casts shadows (v2): one map fitted to the room (lightRoom)
 				renderer.shadowMap.enabled = true; renderer.shadowMap.type = t.PCFShadowMap;
@@ -246,7 +247,7 @@ export function MapView3D(props: MapRendererProps) {
 					// on the island level the fish are too small to see: neither moved nor drawn
 					if (s.school) { s.school.group.visible = s.zoom > 0.3; if (s.school.group.visible) { swimFish(s.fish, now / 1000); s.school.draw(); } }
 					if (now - s.lightAt > 500) { s.lightAt = now; daylight(s, latest.current.worldTime ?? null); }
-					if (now - s.detailAt >= 150) { updateModelDetails(t, s.scene, s.camera, s.zoom); s.detailAt = now; }
+					if (now - s.detailAt >= 150) { updateModelDetails(t, s.scene, s.camera, s.zoom); (s.plants?.userData.blooms as Blooms | undefined)?.place(s.camera, s.size.h / (2 * Math.tan((s.camera.fov * Math.PI) / 360))); s.detailAt = now; }
 					// the occlusion anew when the room's things or plants changed, at most once a second
 					if (s.aoDue && s.ground && now - s.aoAt >= 1000) { s.aoDue = false; s.aoAt = now; const { W, H } = extent(s.room); s.ao.bake(s.scene, { x0: -W / 2, z0: -H / 2, w: W, d: H }, s.aoHide); }
 					// the shadow map only when a caster moved; what stands still is drawn into it once a second (a model's
@@ -489,16 +490,16 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 	const materials = new Map<string, import("three").SpriteMaterial>();
 	const wx = (x: number) => toWorld(x, w, e), wz = (y: number) => toWorld(y, h, e);
 	// trees and bushes as models (props3d.ts), one instanced mesh per shape; turn and size come from the cell
-	// A mesh covers a patch of cells, not the room: the close level of detail is set per mesh by its distance and a
-	// budget of triangles (modelDetail3d.ts), so only the plants near the camera get their fine leaves. Trees and bushes
-	// in patches of 4×4 cells; the small plants (a few triangles each) in 8×8, and flowers of every colour in one mesh,
+	// A mesh covers a patch of 4×4 cells, not the room: the close level of detail is set per mesh by its distance and a
+	// budget of triangles (modelDetail3d.ts), so only the trees and bushes near the camera get their fine leaves. The small
+	// plants have a mesh a level of detail for the whole room (bloom3d.ts), and flowers of every colour are in one mesh,
 	// the blossom's colour being the instance's (props3d.ts, TINTED).
 	const models = new Map<string, Array<{ x: number; y: number; turn: number; size: number; colour?: number }>>();
 	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
 		const key = room.decor?.[y]?.[x] ?? " ", d = world.decor?.[key];
 		if (!d?.model || covered.has(`${x},${y}`)) continue;
 		// the patches cover the same ground at every scale (cells of scale 1)
-		const look = placeLook(`${room.roomId}:${x}:${y}`), flower = d.model === "flower", patch = (SMALL_PLANTS.has(d.model) ? 8 : 4) * g;
+		const look = placeLook(`${room.roomId}:${x}:${y}`), flower = d.model === "flower", patch = 4 * g;
 		const at = `${d.model}:${look.variant}:${flower ? "" : d.tint ?? ""}:${Math.floor(x / patch)},${Math.floor(y / patch)}`;
 		const list = models.get(at) ?? []; list.push({ x, y, turn: look.turn, size: look.size, ...(flower ? { colour: d.tint ?? FLOWER_COLOUR } : {}) }); models.set(at, list);
 	}
@@ -534,30 +535,35 @@ function buildPlants(s: Scene3D, covered: Set<string>, free: Set<string>): impor
 			add(`palm:${(roll >>> 8) % PLANT_VARIANTS}`, { x, y, turn: ((roll >>> 11) % 628) / 100, size: 0.85 + ((roll >>> 20) % 30) / 100, dx: 0, dz: 0 });
 		}
 	}
+	// the small plants each as finely as it is large on the screen (bloom3d.ts), one kind's in the room together
+	const blooms = new Blooms(t), small = new Map<string, { geo: import("three").BufferGeometry; places: BloomPlace[] }>();
+	const up = new t.Vector3(0, 1, 0), q = new t.Quaternion();
+	const placeOfPlant = (c: { x: number; y: number; turn: number; size: number; dx?: number; dz?: number; colour?: number }): BloomPlace => ({
+		matrix: new t.Matrix4().compose(new t.Vector3(wx(c.x) + (c.dx ?? 0) * e, surface(room, world, c.x, c.y), wz(c.y) + (c.dz ?? 0) * e), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)),
+		...(c.colour !== undefined ? { colour: new t.Color().setHex(c.colour) } : {}),
+	});
+	const addSmall = (kind: string, geo: import("three").BufferGeometry, places: BloomPlace[]) => { const had = small.get(kind); if (had) had.places.push(...places); else small.set(kind, { geo, places }); };
 	for (const [key, cells] of extra) {
-		const [sort, variant] = key.split(":") as [string, string];
-		const geo = sort === "palm" ? plantGeometry(t, "palm", Number(variant)) : sort === "flower" ? plantGeometry(t, "flower", Number(variant), TINTED) : cropGeometry(t, sort as "rose" | "mist", 2, TINTED);
-		const mesh = new t.InstancedMesh(geo, propMaterial(t), cells.length);
-		const matrix = new t.Matrix4(), q = new t.Quaternion(), up = new t.Vector3(0, 1, 0), colour = new t.Color();
-		cells.forEach((c, i) => {
-			matrix.compose(new t.Vector3(wx(c.x) + c.dx * e, surface(room, world, c.x, c.y), wz(c.y) + c.dz * e), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
-			if (c.colour !== undefined) mesh.setColorAt(i, colour.setHex(c.colour));
-		});
-		mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
-		if (sort === "palm") for (const c of cells) shadow(c, 1);
+		const [sort, variant] = key.split(":") as [string, string], places = cells.map(placeOfPlant);
+		if (sort === "flower") addSmall(`flower:${variant}:`, plantGeometry(t, "flower", Number(variant), TINTED), places);
+		else if (sort !== "palm") addSmall(`${sort}::`, cropGeometry(t, sort as "rose" | "mist", 2, TINTED), places);
+		else {
+			const mesh = new t.InstancedMesh(plantGeometry(t, "palm", Number(variant)), propMaterial(t, "many"), cells.length);
+			places.forEach((p, i) => mesh.setMatrixAt(i, p.matrix)); mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
+			for (const c of cells) shadow(c, 1);
+		}
 	}
 	for (const [at, cells] of models) {
-		const [model, variant, tint] = at.split(":") as [PlantModel, string, string];
-		const mesh = new t.InstancedMesh(plantGeometry(t, model, Number(variant) % PLANT_VARIANTS, model === "flower" ? TINTED : tint ? Number(tint) : undefined), propMaterial(t), cells.length);
-		const matrix = new t.Matrix4(), q = new t.Quaternion(), up = new t.Vector3(0, 1, 0), colour = new t.Color();
-		cells.forEach((c, i) => {
-			matrix.compose(new t.Vector3(wx(c.x), surface(room, world, c.x, c.y), wz(c.y)), q.setFromAxisAngle(up, c.turn), new t.Vector3(c.size, c.size, c.size)); mesh.setMatrixAt(i, matrix);
-			if (c.colour !== undefined) mesh.setColorAt(i, colour.setHex(c.colour));
-		});
-		mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
+		const [model, variant, tint] = at.split(":") as [PlantModel, string, string], v = Number(variant) % PLANT_VARIANTS;
+		const geo = plantGeometry(t, model, v, model === "flower" ? TINTED : tint ? Number(tint) : undefined), places = cells.map(placeOfPlant);
+		if (SMALL_PLANTS.has(model)) { addSmall(`${model}:${v}:${model === "flower" ? "" : tint}`, geo, places); continue; }
+		const mesh = new t.InstancedMesh(geo, propMaterial(t, "many"), cells.length);
+		places.forEach((p, i) => mesh.setMatrixAt(i, p.matrix)); mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
 		const tall = model === "tree" || model === "conifer";
 		if (model === "tree" || model === "conifer" || model === "bush" || model === "berrybush") for (const c of cells) shadow(c, tall ? 1.1 : 0.8);
 	}
+	for (const { geo, places } of small.values()) group.add(...blooms.add(geo, propMaterial(t, places[0]!.colour ? "tinted" : "many"), places));
+	group.userData.blooms = blooms;
 	if (shadows.length) group.add(propShadows(t, shadows));
 	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
 		const key = room.decor?.[y]?.[x] ?? " ", d = world.decor?.[key], map = plants.get(key);
@@ -676,7 +682,7 @@ function lookAtIsland(s: Scene3D, boat: import("three").Vector3, share: number):
  *  every change of rooms: unlit spares make up the number. A room with more lights than this counts them all. */
 const POINT_LIGHTS = 3;
 function spareLights(t: T, scene: import("three").Scene): import("three").PointLight[] {
-	return Array.from({ length: POINT_LIGHTS }, () => { const light = new t.PointLight(0x000000, 0, 1); scene.add(light); return light; });
+	return Array.from({ length: POINT_LIGHTS }, () => { const light = steadyLight(new t.PointLight(0x000000, 0, 1)); scene.add(light); return light; });
 }
 function padLights(s: Scene3D): void {
 	let lit = 0;
@@ -740,7 +746,7 @@ function glassPanes(t: T, geometry: import("three").BufferGeometry): import("thr
  *  is; by day it is out. The light is there from the start (at 0), so lighting it compiles no shader anew. */
 function lantern(s: Scene3D, e: Entry, time: number): void {
 	if (!e.lantern) {
-		const t = s.t, light = new t.PointLight(0xffb45a, 0, 5, 1.6);
+		const t = s.t, light = steadyLight(new t.PointLight(0xffb45a, 0, 5, 1.6));
 		light.position.set(0.28, 0.75, 0.12);
 		const glow = new t.Mesh(new t.BoxGeometry(0.09, 0.13, 0.09), new t.MeshBasicMaterial({ color: 0xffd08a }));
 		glow.position.set(0.28, 0.5, 0.12); glow.visible = false;
@@ -813,7 +819,7 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 	const key = `${[...covered].sort().join(";")}|${[...free].sort().join(";")}`;
 	if (key !== s.plantsFor) {
 		if (s.plants) { s.scene.remove(s.plants); dispose(s.plants); }
-		s.plants = buildPlants(s, covered, free); shade(s.plants, false); s.scene.add(s.plants); s.plantsFor = key;
+		s.plants = buildPlants(s, covered, free); s.detailAt = -Infinity; shade(s.plants, false); s.scene.add(s.plants); s.plantsFor = key;
 		// no tuft where something stands or a plant with a crown grows; added after `shade`: grass casts no shadow
 		const { room, world } = s, height = (k: string) => tile3d(k, !!world.tiles[k]?.walk).height;
 		const upright = (x: number, y: number) => { const m = world.decor?.[room.decor?.[y]?.[x] ?? " "]?.model; return !!m && (UPRIGHT.has(m) || TREE_SORT_MODELS.has(m)); };
@@ -1070,7 +1076,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 	if (obj.kind === "beacon") {
 		group.add(propShadow(t, 1.1, 1.1), propMesh(t, fireGeometry(t)));
 		const cone = new t.Mesh(new t.ConeGeometry(0.17, 0.5, 7), new t.MeshStandardMaterial({ color: 0xffa23a, emissive: 0xff7a14, emissiveIntensity: 1.6, transparent: true, opacity: 0.92, flatShading: true })); cone.position.y = 0.6; group.add(cone);
-		const light = new t.PointLight(0xff9d32, 0, 4); light.position.y = 0.85; group.add(light);
+		const light = steadyLight(new t.PointLight(0xff9d32, 0, 4)); light.position.y = 0.85; group.add(light);
 		e.flame = { light, cone };
 	} else if (obj.kind === "scenery") {
 		const w = obj.w ?? 1, d = obj.h ?? 1;

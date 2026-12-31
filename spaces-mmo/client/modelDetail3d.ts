@@ -59,7 +59,7 @@ export function updateModelDetails(t: T, root: Object3D, camera: Camera, zoom: n
 	root.updateMatrixWorld(); camera.getWorldPosition(position);
 	const visit = (object: Object3D): void => {
 		const mesh = object as import("three").Mesh, variants = mesh.geometry?.userData.modelVariant as ((level: ModelLevel) => BufferGeometry) | undefined;
-		if (variants && (mesh.visible || mesh.userData.detailOnly)) {
+		if (variants && !mesh.userData.ownDetail && (mesh.visible || mesh.userData.detailOnly)) {
 			const sphere = (mesh as import("three").InstancedMesh).isInstancedMesh ? (mesh as import("three").InstancedMesh).boundingSphere : mesh.geometry.boundingSphere;
 			if (sphere) at.copy(sphere.center).applyMatrix4(mesh.matrixWorld); else at.setFromMatrixPosition(mesh.matrixWorld);
 			const distance = at.distanceTo(position), current = (mesh.userData.modelLevel ?? "room") as ModelLevel;

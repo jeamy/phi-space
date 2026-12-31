@@ -2,6 +2,7 @@
 // the ground round the tower and two beams turn over the land and the sea, brighter the darker it is; by day it is out.
 // Visual only: what the lighthouse does in the game (20 light points for its fire, its light in the rooms beside it) is
 // the server's (engine/commands/build.ts, engine/fire.ts).
+import { steadyLight } from "./shadow3d.ts";
 import type { T } from "./props3d.ts";
 
 type Geo = import("three").BufferGeometry;
@@ -30,7 +31,7 @@ function beamGeo(t: T): Geo {
 /** The lamp of a lighthouse, added to its group: the light is there from the start (at 0), so lighting it compiles no
  *  shader anew; the beams cast no shadow and take no tap. */
 export function lighthouseLamp(t: T, group: import("three").Object3D): LighthouseLamp {
-	const light = new t.PointLight(0xffd79a, 0, BEAM.reach, 1.4); light.position.y = LANTERN_Y;
+	const light = steadyLight(new t.PointLight(0xffd79a, 0, BEAM.reach, 1.4)); light.position.y = LANTERN_Y;
 	const glow = new t.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: t.AdditiveBlending, depthWrite: false, side: t.DoubleSide, fog: false });
 	const rays = new t.Group(); rays.position.y = LANTERN_Y; rays.visible = false;
 	for (const turn of [0, Math.PI]) {

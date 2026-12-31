@@ -6,6 +6,7 @@
 // comes closer or goes farther. Visual only: what the passenger does still goes through its commands.
 import { outfitKey } from "./clothes2d.ts";
 import { useEffect, useRef } from "react";
+import { steadyLight } from "./shadow3d.ts";
 import type { AtlasState, AtlasView, CharView } from "../shared/frames.ts";
 import { makeFigure } from "./figure3d.ts";
 import type { Timetable } from "../shared/liner.ts";
@@ -182,8 +183,8 @@ export function VoyageView3D(props: VoyageProps) {
 				const scene = new t.Scene(), fog = new t.FogExp2(0xb8c1c7, 0.006); scene.fog = fog;
 				const camera = new t.PerspectiveCamera(42, 1, 0.1, 1200);
 				const air = createAtmosphere(t, renderer, scene, fog);
-				const hemi = new t.HemisphereLight(0xd9edff, 0x2a3a4a, 0.3); scene.add(hemi);
-				const sun = new t.DirectionalLight(0xfff1cf, 2.2); scene.add(sun); scene.add(sun.target);
+				const hemi = steadyLight(new t.HemisphereLight(0xd9edff, 0x2a3a4a, 0.3)); scene.add(hemi);
+				const sun = steadyLight(new t.DirectionalLight(0xfff1cf, 2.2)); scene.add(sun); scene.add(sun.target);
 
 				// the sea over the whole chart and well beyond it, deep everywhere (no shore of its own: the islands rise through it)
 				const water = waterMaterial(t, ["~"], () => true, 1);

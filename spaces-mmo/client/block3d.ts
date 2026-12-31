@@ -206,7 +206,7 @@ export function fishSchool(t: T, fish: Fish[]): { group: import("three").Group; 
 	const group = new t.Group(); group.renderOrder = 2;
 	const kinds = [...new Set(fish.map((f) => f.kind))].map((kind) => {
 		const members = fish.filter((f) => f.kind === kind);
-		const body = new t.InstancedMesh(fishBody(t, kind), propMaterial(t), members.length), tail = new t.InstancedMesh(fishTail(t, kind), propMaterial(t), members.length);
+		const body = new t.InstancedMesh(fishBody(t, kind), propMaterial(t, "many"), members.length), tail = new t.InstancedMesh(fishTail(t, kind), propMaterial(t, "many"), members.length);
 		// under water nothing casts or takes the sun's shadow (MapView3D shade)
 		body.userData.unshaded = tail.userData.unshaded = true;
 		group.add(body, tail);

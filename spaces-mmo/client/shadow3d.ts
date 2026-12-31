@@ -11,6 +11,12 @@ type T = typeof import("three");
 
 /** The layer of what moves often: the figures. The view's camera sees it with layer 0. */
 export const MOVING_LAYER = 2;
+/** The layer of what is drawn over the finished picture: the names. */
+export const NAMES_LAYER = 1;
+/** Makes a light part of the names' pass too. The names are not lit, but without it that pass has no lights, and three takes
+ *  a scene whose lights changed for one whose every material must be looked at anew: twice a frame, for all of them. */
+export function steadyLight<L extends import("three").Light>(light: L): L { light.layers.enable(NAMES_LAYER); return light; }
+
 const STILL = 1 << 0, MOVING = 1 << MOVING_LAYER;
 
 export function splitShadows(t: T, renderer: WebGLRenderer, sun: DirectionalLight) {

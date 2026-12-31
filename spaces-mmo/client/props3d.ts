@@ -133,14 +133,18 @@ float modelGrainAt( vec3 p, float px ) {
 	return 0.62 * modelNoise( p * 9.0 ) + 0.38 * ( fine > 0.0 ? mix( 0.5, modelNoise( p * 23.0 + 5.0 ), fine ) : 0.5 );
 }`;
 
-let material: import("three").MeshStandardMaterial | null = null;
+const propMaterials: Partial<Record<PropUse, import("three").MeshStandardMaterial>> = {};
 /** How dark it is, 0 by day to 1 at night: the lamplit faces of every model glow by it (setNight). */
 const night = { value: 0 };
-/** The one material of every model: the colours are in the vertices, and faces marked `glow` (merge) shine at night with
+/** Three works out a material's program anew when a mesh of another make uses it, at every change from one to the other: so a
+ *  single mesh, an instanced one and one with a colour an instance have a material each, alike in all else. */
+export type PropUse = "one" | "many" | "tinted";
+/** The material of every model: the colours are in the vertices, and faces marked `glow` (merge) shine at night with
  *  their own colour, so windows, lanterns and kiln mouths light up without a light per house. */
-export function propMaterial(t: T): import("three").MeshStandardMaterial {
+export function propMaterial(t: T, use: PropUse = "one"): import("three").MeshStandardMaterial {
+	let material = propMaterials[use];
 	if (!material) {
-		material = new t.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
+		material = propMaterials[use] = new t.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
 		material.onBeforeCompile = (shader) => {
 			shader.uniforms.uNight = night; Object.assign(shader.uniforms, surfaceUniforms(t));
 			shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float glow;\nattribute float surface;\nattribute float tint;\nvarying float vGlow;\nvarying float vSurface;\nvarying vec3 vModelPos;\nvarying vec3 vModelNormal;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow = glow;\nvSurface = surface;\nvModelPos = position;\nvModelNormal = normal;")
@@ -445,7 +449,7 @@ export function plantGeometry(t: T, model: PlantModel, variant: number, color = 
 
 /** A stem from the ground, leaning `lean` towards `a`, with its tip returned. */
 export function stem(t: T, parts: Part[], x: number, z: number, high: number, a: number, lean: number, c: number, thick = 0.014): V3 {
-	parts.push({ g: fixed(t, new t.CylinderGeometry(thick * 0.7, thick, high, modelLevel() === "near" ? 6 : 4)), c, p: [x + (Math.cos(a) * lean) / 2, high / 2, z + (Math.sin(a) * lean) / 2], r: [Math.sin(a) * lean / high, 0, -Math.cos(a) * lean / high] });
+	parts.push({ g: fixed(t, new t.CylinderGeometry(thick * 0.7, thick, high, modelLevel() === "near" ? 6 : modelLevel() === "far" ? 3 : 4, 1, modelLevel() === "far")), c, p: [x + (Math.cos(a) * lean) / 2, high / 2, z + (Math.sin(a) * lean) / 2], r: [Math.sin(a) * lean / high, 0, -Math.cos(a) * lean / high] });
 	return [x + Math.cos(a) * lean, high, z + Math.sin(a) * lean];
 }
 /** A geometry the level of detail leaves as it is (modelPrimitive refines only what still carries its parameters): for
@@ -454,6 +458,11 @@ export function stem(t: T, parts: Part[], x: number, z: number, high: number, a:
 export function fixed(t: T, g: Geo): Geo { const out = new t.BufferGeometry().copy(g); g.dispose(); return out; }
 /** A blossom at `p`: five petals round a yellow eye. */
 function blossom(t: T, parts: Part[], p: V3, size: number, c: number, turn: number, eye = 0xe8c23a): void {
+	if (modelLevel() === "far") {
+		// a few pixels large: the petals as one disc
+		parts.push({ g: fixed(t, new t.OctahedronGeometry(size * 1.35, 0)), c, p, r: [0, turn, 0], s: [1, 0.35, 1] }, { g: fixed(t, new t.OctahedronGeometry(size * 0.5, 0)), c: eye, p: [p[0], p[1] + size * 0.35, p[2]] });
+		return;
+	}
 	for (let i = 0; i < 5; i++) {
 		const a = turn + (i / 5) * Math.PI * 2;
 		parts.push({ g: fixed(t, new t.IcosahedronGeometry(size * 0.6, 0)), c, p: [p[0] + Math.cos(a) * size, p[1], p[2] + Math.sin(a) * size], s: [1, 0.4, 1] });
@@ -462,7 +471,7 @@ function blossom(t: T, parts: Part[], p: V3, size: number, c: number, turn: numb
 }
 /** A leaf: a flat lens from `p` towards `a`. */
 export function leaf(t: T, parts: Part[], p: V3, a: number, len: number, c: number, tilt = 0.5): void {
-	parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.5, modelLevel() === "near" ? 1 : 0)), c, p: [p[0] + (Math.cos(a) * len) / 2, p[1] + (tilt * len) / 2, p[2] + (Math.sin(a) * len) / 2], r: [0, -a, tilt], s: [len, 0.03, len * 0.4] });
+	parts.push({ g: fixed(t, modelLevel() === "far" ? new t.OctahedronGeometry(0.5, 0) : new t.IcosahedronGeometry(0.5, modelLevel() === "near" ? 1 : 0)), c, p: [p[0] + (Math.cos(a) * len) / 2, p[1] + (tilt * len) / 2, p[2] + (Math.sin(a) * len) / 2], r: [0, -a, tilt], s: [len, 0.03, len * 0.4] });
 	if (modelLevel() === "near") parts.push({ g: fixed(t, new t.BoxGeometry(len * 0.78, 0.004, 0.006)), c: 0x386b2e, p: [p[0] + Math.cos(a) * len / 2, p[1] + tilt * len / 2 + 0.012, p[2] + Math.sin(a) * len / 2], r: [0, -a, Math.atan(tilt)] });
 }
 /** The small plants of the ground, about 0.3 units high, a few to a cell. */
@@ -547,11 +556,11 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 				parts.push({ g: new t.IcosahedronGeometry(0.04, 0), c: 0xffffff, p: [tip[0], tip[1] + 0.05, tip[2]] });
 			}
 		} else if (model === "mist") {
-			const count = modelLevel() === "near" ? 14 : modelLevel() === "far" ? 4 : 8;
+			const count = modelLevel() === "near" ? 14 : 8;
 			for (let i = 0; i < count; i++) {
 				const angle = i * 2.4, radius = 0.04 + (i % 3) * 0.035;
 				const tip = stem(t, parts, Math.cos(angle) * radius, Math.sin(angle) * radius, 0.25 + r() * 0.14, angle, 0.025, 0x7fa89a, 0.007);
-				parts.push({ g: new t.IcosahedronGeometry(0.021, 0), c: color, p: tip });
+				parts.push({ g: modelLevel() === "far" ? fixed(t, new t.OctahedronGeometry(0.026, 0)) : new t.IcosahedronGeometry(0.021, 0), c: color, p: tip });
 			}
 			leaf(t, parts, [0, 0.05, 0], 1, 0.16, 0x7fa89a); leaf(t, parts, [0, 0.05, 0], 4, 0.16, 0x7fa89a);
 		} else {
