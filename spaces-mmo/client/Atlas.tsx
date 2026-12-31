@@ -7,26 +7,46 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView } from "../shared/frames.ts";
 import type { Timetable } from "../shared/liner.ts";
 import { chartOf, ROOM_H as H, ROOM_W as W, shipOn } from "./voyage.ts";
+import { marksOf, type MineKind } from "./atlasMarks.ts";
 import { tr } from "./i18n/index.ts";
 
 const COLORS: Record<string, string> = { "~": "#1b3a52", ".": "#cdb57e", ",": "#4d7a3c", ":": "#8b8f95" };
 const SEA = "#12283a";
 
-/** The marks of what the player owns, and their words below the map. */
-const MINE: Record<AtlasState["mine"][number]["kind"], { color: string; label: string }> = {
-	building: { color: "#7fd4ff", label: "Bau" }, site: { color: "#ffb02e", label: "Baustelle" }, bed: { color: "#ff7fb5", label: "Beet" }, field: { color: "#ffe066", label: "Acker" }, ruin: { color: "#b8bec6", label: "Ruine" },
+/** The marks of what the player owns: a small picture each (a path in a 16×16 box, for the map and the legend alike, so
+ *  they are told apart without their colours) and their words below the map. */
+const MINE: Record<MineKind, { color: string; label: string; path: string }> = {
+	building: { color: "#7fd4ff", label: "Bau", path: "M8 1L15 7.5H13V15H9.7V10H6.3V15H3V7.5H1Z" },
+	site: { color: "#ffb02e", label: "Baustelle", path: "M2 2H11L14 5V7H9.5V15H6.5V7H2Z" },
+	bed: { color: "#ff7fb5", label: "Beet", path: "M8 1A2.4 2.4 0 0 1 10.3 3A2.4 2.4 0 0 1 11 7.4A2.4 2.4 0 0 1 8.8 9V15H7.2V9A2.4 2.4 0 0 1 5 7.4A2.4 2.4 0 0 1 5.7 3A2.4 2.4 0 0 1 8 1Z" },
+	field: { color: "#ffe066", label: "Acker", path: "M8 0L10 3L8.8 5L12 3.5V6.5L8.8 8.5L12 7.5V10.5L8.8 12.5V16H7.2V12.5L4 10.5V7.5L7.2 8.5L4 6.5V3.5L7.2 5L6 3Z" },
+	ruin: { color: "#b8bec6", label: "Ruine", path: "M2 15V4L4.5 6.5L6 3L8 8L10.5 6V10L14 9V15Z" },
 };
+const KINDS = Object.keys(MINE) as MineKind[];
+/** The island the player is on: its rim and its name. */
+const HERE = "#ffd76a";
+
+/** One mark's picture around a point, light rimmed on dark so it holds on any ground. */
+function drawMark(g: CanvasRenderingContext2D, kind: MineKind, x: number, y: number, size: number) {
+	const path = new Path2D(MINE[kind].path);
+	g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 16, size / 16); g.lineJoin = "round";
+	g.lineWidth = 4.5; g.strokeStyle = "#10151c"; g.stroke(path); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke(path);
+	g.fillStyle = MINE[kind].color; g.fill(path); g.restore();
+}
 
 /** The round marks of the map, with the colours they are drawn in (below). */
 const DOTS = [["#AED83C", "Du"], ["#ffb02e", "Feuer brennt"], ["#5a3b2a", "Feuer aus"], ["#fff7e0", "Personen"], ["#2c2f36", "NPCs"], ["#e0281e", "Markt"]] as const;
 
-/** What the colours on the map mean: the round marks (the player, the fires, who is in a room) and the squares of the
- *  player's own things, each kind with how many it has (dimmed the kinds it has none of yet). */
-function Legend({ mine }: { mine: AtlasState["mine"] }) {
+/** What the marks on the map mean: the round ones (the player, the fires, who is in a room) and the pictures of the
+ *  player's own things, each kind with how many it has (dimmed the kinds it has none of yet); a tap on one makes them stand out. */
+function Legend({ mine, focus, onFocus }: { mine: AtlasState["mine"]; focus: MineKind | null; onFocus: (k: MineKind | null) => void }) {
 	return (
 		<div className="atlas-legend" aria-label="Legende">
 			{DOTS.map(([color, label]) => <span key={label}><i className="dot" style={{ background: color }} />{label}</span>)}
-			{(Object.keys(MINE) as Array<keyof typeof MINE>).map((k) => { const n = mine.filter((m) => m.kind === k).length; return <span key={k} className={n ? "" : "none"}><i style={{ background: MINE[k].color }} />{MINE[k].label}{n ? ` (${n})` : null}</span>; })}
+			{KINDS.map((k) => {
+				const n = mine.filter((m) => m.kind === k).length, icon = <svg viewBox="-1 -1 18 18" aria-hidden="true"><path d={MINE[k].path} fill={MINE[k].color} /></svg>;
+				return n ? <button key={k} type="button" aria-pressed={focus === k} title="Auf der Karte zeigen" onClick={() => onFocus(focus === k ? null : k)}>{icon}{MINE[k].label} ({n})</button> : <span key={k} className="none">{icon}{MINE[k].label}</span>;
+			})}
 		</div>
 	);
 }
@@ -43,6 +63,10 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 	const [picked, setPicked] = useState<string | null>(null);
 	const [big, setBig] = useState(false);
 	const [hover, setHover] = useState<string | null>(null);
+	// the kind of the player's own things that is to stand out, and its beat (steady for whoever wants no movement)
+	const [focus, setFocus] = useState<MineKind | null>(null);
+	const [beat, setBeat] = useState(true);
+	useEffect(() => { setBeat(true); if (!focus || !open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const id = setInterval(() => setBeat((b) => !b), 550); return () => clearInterval(id); }, [focus, open]);
 	// the ship moves on the map: redrawn every few seconds
 	const [shipTick, setShipTick] = useState(0);
 	useEffect(() => { if (!ship || !open) return; const id = setInterval(() => setShipTick((n) => n + 1), 3000); return () => clearInterval(id); }, [!!ship, open]);
@@ -77,6 +101,17 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 		g.drawImage(src, 0, 0, c.width, c.height);
 		const byId = new Map(atlas.rooms.map((r) => [r.roomId, r]));
 		let here: { x: number; y: number } | null = null;
+		// the island the player is on: the others a little darker, and a golden rim round its places
+		const home = byId.get(state?.here ?? "")?.island;
+		if (home) {
+			// a place that has grown is drawn wider than its field of the map: the rim goes round what is drawn
+			const area = (of: typeof atlas.rooms, by: number) => { g.beginPath(); for (const r of of) { const { px, py } = at(r); g.rect(px * s - by, py * s - by, (r.ground[0]?.length ?? W) * s + 2 * by, r.ground.length * s + 2 * by); } g.fill(); };
+			const own = atlas.rooms.filter((r) => r.island === home);
+			g.fillStyle = "rgba(10,18,28,0.38)"; area(atlas.rooms.filter((r) => r.island !== home), 0);
+			g.fillStyle = "rgba(255,215,106,0.35)"; area(own, 12);
+			g.fillStyle = HERE; area(own, 6);
+			for (const r of own) { const { px, py } = at(r), rw = r.ground[0]?.length ?? W, rh = r.ground.length; g.drawImage(src, px, py, rw, rh, px * s, py * s, rw * s, rh * s); }
+		}
 		// ferries: links between rooms that are not side by side
 		g.save(); g.setLineDash([6, 5]); g.strokeStyle = "rgba(230,230,240,0.55)"; g.lineWidth = 2;
 		for (const [a, b] of atlas.links) {
@@ -128,13 +163,15 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 				here = { x: (px + (me ? img(r, me.x) : W / 2)) * s, y: (py + (me ? img(r, me.y) : H / 2)) * s };
 			}
 		}
-		// what the player owns: a small square each, on its cell, without a frame (many side by side stay apart)
-		for (const m of state?.mine ?? []) {
-			const r = byId.get(m.room);
-			if (!r) continue;
-			const { px, py } = at(r);
-			g.fillStyle = MINE[m.kind].color;
-			g.fillRect((px + img(r, m.x)) * s - 5, (py + img(r, m.y)) * s - 5, 10, 10);
+		// what the player owns: a picture each, those side by side as one with their number; the kind picked in the legend stands out
+		const size = page || big ? 24 : 34, placed = (state?.mine ?? []).flatMap((m) => { const r = byId.get(m.room); if (!r) return []; const { px, py } = at(r); return [{ kind: m.kind, x: (px + img(r, m.x)) * s, y: (py + img(r, m.y)) * s }]; });
+		for (const m of marksOf(placed, size)) {
+			const on = focus === m.kind;
+			g.globalAlpha = focus && !on ? 0.3 : 1;
+			if (on && beat) { g.beginPath(); g.arc(m.x, m.y, size, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,0.45)"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#ffffff"; g.stroke(); }
+			drawMark(g, m.kind, m.x, m.y, size);
+			if (m.n > 1) { g.font = `bold ${Math.round(size * 0.62)}px system-ui, sans-serif`; g.textAlign = "left"; g.textBaseline = "middle"; g.lineWidth = 4; g.strokeStyle = "#10151c"; g.strokeText(String(m.n), m.x + size * 0.38, m.y + size * 0.4); g.fillStyle = "#ffffff"; g.fillText(String(m.n), m.x + size * 0.38, m.y + size * 0.4); }
+			g.globalAlpha = 1;
 		}
 		// the picked target: outlined, and a dashed line to it from where the player stands (beaming goes this way)
 		const target = picked ? byId.get(picked) : null;
@@ -152,15 +189,24 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			pin.current = here;
 		}
 		// the islands' names, above each island
-		g.font = "bold 16px system-ui, sans-serif"; g.textAlign = "center";
+		g.font = "bold 16px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
 		const islands = new Map<string, { x0: number; x1: number; y0: number }>();
 		for (const r of atlas.rooms) { const i = islands.get(r.island); const { px, py } = at(r); islands.set(r.island, i ? { x0: Math.min(i.x0, px), x1: Math.max(i.x1, px + W), y0: Math.min(i.y0, py) } : { x0: px, x1: px + W, y0: py }); }
 		for (const [name, b] of islands) {
 			if (!name) continue;
 			const x = ((b.x0 + b.x1) / 2) * s, y = b.y0 * s + 14;
-			g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,0.75)"; const shown = tr(name); g.strokeText(shown, x, y); g.fillStyle = "#f2efe6"; g.fillText(shown, x, y);
+			g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,0.75)"; const shown = tr(name); g.font = `bold ${name === home ? 22 : 16}px system-ui, sans-serif`; g.strokeText(shown, x, y); g.fillStyle = name === home ? HERE : "#f2efe6"; g.fillText(shown, x, y);
+			// what one has on it, counted over the name
+			const count = page || big ? KINDS.map((k) => [k, (state?.mine ?? []).filter((m) => m.kind === k && byId.get(m.room)?.island === name).length] as const).filter(([, n]) => n) : [];
+			if (count.length) {
+				const step = 42, wide = count.length * step + 6, top = Math.max(0, b.y0 * s - 30), left = Math.max(0, Math.min(c.width - wide, x - wide / 2));
+				g.fillStyle = "rgba(16,21,28,0.88)"; g.fillRect(left, top, wide, 26);
+				g.font = "bold 16px system-ui, sans-serif"; g.textAlign = "left"; g.fillStyle = "#ffffff";
+				count.forEach(([k, n], i) => { drawMark(g, k, left + 15 + i * step, top + 13, 16); g.fillStyle = "#ffffff"; g.fillText(String(n), left + 27 + i * step, top + 19); });
+				g.textAlign = "center";
+			}
 		}
-	}, [ground, state, open, atlas, me?.x, me?.y, picked, ship?.t, shipTick, ways]);
+	}, [ground, state, open, atlas, me?.x, me?.y, picked, ship?.t, shipTick, ways, focus, beat, big, page]);
 	// the page opens on the player
 	useEffect(() => {
 		const b = scroller.current, c = canvas.current, p = pin.current;
@@ -202,7 +248,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 					<button onClick={() => setBig((b) => !b)}>{big ? "Kleiner" : "Größer"}</button>
 					{shown && beamButton(shown)}
 				</div>
-				<Legend mine={mine} />
+				<Legend mine={mine} focus={focus} onFocus={setFocus} />
 			</div>
 		);
 	}
@@ -215,7 +261,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 					onClick={(e) => { if (!big) setBig(true); else setPicked(roomAt(e as unknown as React.PointerEvent<HTMLCanvasElement>)?.roomId ?? null); }}
 					onPointerMove={(e) => setHover(roomAt(e)?.roomId ?? null)} onPointerLeave={() => setHover(null)} />
 				{label && !(big && picked) && <div className="atlas-label">{label.name} · {label.island}</div>}
-				{(big || (state?.mine.length ?? 0) > 0) && <Legend mine={state?.mine ?? []} />}
+				{(big || (state?.mine.length ?? 0) > 0) && <Legend mine={state?.mine ?? []} focus={focus} onFocus={setFocus} />}
 				{big && picked && (() => { const r = atlas.rooms.find((x) => x.roomId === picked); return r ? <div className="atlas-info"><div><b>{r.name} · {r.island}</b><small>{state?.lit.includes(r.roomId) ? "Feuer brennt" : "Das Feuer ist aus"}</small></div>{beamButton(r)}<button onClick={() => setBig(false)}>Kleiner</button></div> : null; })()}
 			</>}
 		</div>

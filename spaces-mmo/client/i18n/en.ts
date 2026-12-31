@@ -3734,4 +3734,13 @@ export const EN: Record<string, string> = {
 	"{0}: {1} von {2}": "{0}: {1} of {2}",
 	"Danke! Für den Teil „{0}“ fehlen noch: {1}.{2}": "Thank you! For the part “{0}” still missing: {1}.{2}",
 	"Was gibst du? Gebraucht werden: {0}. Zum Beispiel: ziel gib 10 {1}": "What do you give? Needed: {0}. For example: goal give 10 {1}",
+	"Auf der Karte zeigen": "Show on the map",
+	"Hier leben Hühner.": "Hens live here.",
+	"Hier leben Enten.": "Ducks live here.",
+	"Hier leben Gänse.": "Geese live here.",
+	"Hier leben Schafe.": "Sheep live here.",
+	"Hier leben Ziegen.": "Goats live here.",
+	"Hier leben Schweine.": "Pigs live here.",
+	"Hier leben Rinder.": "Cattle live here.",
+	"Hier leben Bienen.": "Bees live here.",
 };

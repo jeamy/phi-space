@@ -273,6 +273,7 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 			<div className={`menu-backdrop${sheet ? " dim" : ""}`} onClick={dismiss} onContextMenu={(e) => { e.preventDefault(); dismiss(); }} />
 			<ul className={sheet ? `cell-menu action-sheet${side}` : "cell-menu"} role="menu" style={sheet ? undefined : { left, top }} onPointerDown={() => { pressed.current = true; }} onClickCapture={(e) => { if (!mayClick(e)) { e.preventDefault(); e.stopPropagation(); } }}>
 				{sheet && about.title && <li className="action-title">{about.title}</li>}
+				{sheet && about.lives && <li className="menu-note">{about.lives}</li>}
 				{step && typeof step === "object" && !taking && "w" in step && <li className="menu-note">{step.name} ({step.w}×{step.h}) ab hier nach rechts unten: {step.needs}, {step.work} Arbeit</li>}
 				{taking && <li className="menu-take">
 					{/* how many: a number, at most what lies there; empty: one */}

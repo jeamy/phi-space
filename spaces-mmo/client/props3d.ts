@@ -759,9 +759,9 @@ function henParts(t: T, x: number, z: number, turn: number): Part[] {
 	];
 }
 
-/** The hen house w×1: a little plank shed on legs, a pent roof, a ramp to its hatch towards +z, and hens about it. */
-function coop(t: T, w: number, variant: number): Geo {
-	return cached(`coop:${w}:${variant}`, () => {
+/** The hen house w×1: a little plank shed on legs, a pent roof, a ramp to its hatch towards +z, and hens about it (none while it is empty). */
+function coop(t: T, w: number, variant: number, hens: boolean): Geo {
+	return cached(`coop:${w}:${variant}:${hens}`, () => {
 		const ww = w * 0.55, parts: Part[] = [
 			...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ g: new t.BoxGeometry(0.06, 0.22, 0.06), c: WOOD_DARK, p: [-w * 0.18 + sx! * ww * 0.45, 0.11, sz! * 0.25] as V3 })),
 			{ g: new t.BoxGeometry(ww, 0.4, 0.6), c: WOOD, p: [-w * 0.18, 0.42, 0] },
@@ -770,7 +770,7 @@ function coop(t: T, w: number, variant: number): Geo {
 			{ g: new t.BoxGeometry(0.14, 0.03, 0.42), c: WOOD_DARK, p: [-w * 0.18, 0.18, 0.48], r: [0.55, 0, 0] },
 		];
 		const r = rand(`coop:${variant}`);
-		for (let i = 0; i < 3; i++) parts.push(...henParts(t, w * 0.12 + r() * w * 0.3, -0.25 + r() * 0.5, r() * Math.PI * 2));
+		if (hens) for (let i = 0; i < 3; i++) parts.push(...henParts(t, w * 0.12 + r() * w * 0.3, -0.25 + r() * 0.5, r() * Math.PI * 2));
 		return merge(t, parts, `coop:${variant}`);
 	});
 }
@@ -912,7 +912,7 @@ function compostHeap(t: T): Geo {
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
 export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
-	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
+	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn") : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 
 /** A hare, sitting up a little, its nose towards +z: body, haunches, head, long ears, a white scut. About 0.4 high. */

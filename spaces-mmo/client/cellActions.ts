@@ -558,12 +558,15 @@ export function tapTarget(at: { x: number; y: number }, chars: Map<string, CharV
 export const HELP_OF_KIND: Record<string, string> = { site: "help.game.build#stake", building: "help.game.build", ruin: "help.game.build#decay", bed: "help.game.garden#bed", tree: "help.game.garden#trees", field: "help.game.fields#fields", beacon: "help.game.fire#beacon", animal: "help.game.wild#hares", exit: "help.game.controls#map", liner: "help.game.village#travel", cart: "help.game.village#travel" };
 export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#meadow", komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
 
+/** Who lives in a coop, pen or hive, for whoever taps it and wonders what they see. */
+const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Rinder.", biene: "Hier leben Bienen." };
+
 /** A name for the sheet's head and the help article about what stands on a cell (help/articles.ts). */
-export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string): { title?: string; article?: string; desc?: string } {
+export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string): { title?: string; article?: string; desc?: string; lives?: string } {
 	const area = [...objs.values()].find((o) => o.location === room && AREA.has(o.kind) && !o.through && covers(o, at));
 	// a piece of scenery says itself what it is; the rest has its article
 	if (area?.kind === "scenery") return { title: area.name, ...(area.desc ? { desc: area.desc } : {}) };
-	if (area) return { title: area.owner ? `${area.name} von ${area.owner}` : area.name, article: (area.plan && HELP_OF_PLAN[area.plan]) || HELP_OF_KIND[area.kind] };
+	if (area) return { ...(area.herd && LIVES[area.herd] ? { lives: LIVES[area.herd] } : {}), title: area.owner ? `${area.name} von ${area.owner}` : area.name, article: (area.plan && HELP_OF_PLAN[area.plan]) || HELP_OF_KIND[area.kind] };
 	const figure = [...chars.values()].find((c) => c.x === at.x && c.y === at.y);
 	if (figure) return { title: figure.name };
 	const o = [...objs.values()].find((o) => o.location === room && (o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y));

@@ -1047,6 +1047,8 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, w, d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
 		// a jetty's deck stands above the water: a tap on it is its cell (pointer, cell), not the water the ray meets behind it
 		if (obj.kind === "building" && obj.plan === "steg") body.userData.deck = true;
+		// likewise a house of animals: a tap on a hen is the coop, not the grass seen behind the hen
+		if (obj.kind === "building" && ["huehnerstall", "gehege", "bienenstock"].includes(obj.plan ?? "")) body.userData.deck = true;
 		group.add(body);
 		// one's own site says so above it
 		if (obj.kind === "site" && obj.ownerId === me) { const mark = label(t, "Deine Baustelle", "#dfff73"); mark.position.y = 1.3; group.add(mark); }
