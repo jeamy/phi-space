@@ -145,3 +145,12 @@ Sauerkraut is there already (`craft sauerkraut` at the butcher's shop: 3 cabbage
 
 **For outdoors (imgrid, just before midnight):** a sun lounger, a parasol and a small table to set up in the open and lie down on, to watch the sky from: the
 fireworks, the stars, the glow-worms. Things of one's own that others may use too; cloth from the loom, planks from the workshop.
+
+## For 1 January 2027, first
+
+- **Balance on the islands:** see the end of [vogelinsel-plan](vogelinsel-plan-2026-12-31.en.md).
+- **Fish pond:** a pond says why no fish go in and is turned into a fish pond by its owner ("Zum Fischteich machen"); fish ponds do not count among the five
+  houses for animals (imgrid has five pens on the west islands and could not build one there).
+- **Presents by post** (imgrid): send a thing to a player who is elsewhere or not playing, with a few words; the parcel waits until they come, and they are told.
+  To settle: registered players only; a parcel never lapses, it goes back to the sender when it is not fetched for long; live animals travel safely; a small
+  number a day; nothing for sale by it (that is the market's); across regions like the couriers (`server/engine/courier.ts`).
