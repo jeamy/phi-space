@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { toEnglish } from "../client/i18n/index.ts";
 import { gridScale, useGridScale } from "../shared/rules.ts";
 import type { WorldDef } from "../shared/world-def.ts";
-import { cellAbout, cellEntries, commonsLabel, fieldLabel, hereEntries, itemEntries, tapTarget } from "../client/cellActions.ts";
+import { answersIn, cellAbout, cellEntries, commonsLabel, fieldLabel, hereEntries, itemEntries, tapTarget } from "../client/cellActions.ts";
 import { nextStep } from "../client/walk.ts";
 import { sentences } from "../client/sentences.ts";
 import type { CharView, ObjView } from "../server/gateway.ts";
@@ -462,4 +462,15 @@ test("the menus name a field and a community bed with the size they get, at both
 			assert.equal(toEnglish(commonsLabel()), `Lay out a community bed (${c.w}×${c.h}, one per fire)`);
 		}
 	} finally { useGridScale(before); }
+});
+
+test("where one can row or sail to are buttons: under the answer, and at the boat in the pack beside a jetty", () => {
+	assert.deepEqual(answersIn("Stege gibt es in: Tangstrand, Riffdorf.\nZum anderen Steg in diesem Ort: „rudere hier“.").map((e) => e.line), ["rudere Tangstrand", "rudere Riffdorf", "rudere hier"]);
+	assert.deepEqual(answersIn("Du kannst segeln nach: Schären, Nebelholm.").map((e) => e.label), ["Nach Schären segeln", "Nach Nebelholm segeln"]);
+	assert.deepEqual(answersIn("Der Steg ist nass."), []);
+	const travel = { rooms: [{ roomId: "r", name: "Wrackbucht", island: "T" }, { roomId: "a", name: "Tangstrand", island: "T" }, { roomId: "b", name: "Riffdorf", island: "T" }], stops: { jetties: ["r", "a", "b"], stations: [], trainFare: 1, roads: [] } };
+	const boat = obj({ id: "boat", kind: "item", name: "Ruderboot", location: "me", x: -1, y: -1 }), jetty = obj({ id: "j", kind: "building", name: "Steg", plan: "steg", x: 6, y: 5, w: 2, h: 1 });
+	const uses = { npcs: [], grinds: [], foods: {}, recipes: [], feed: {}, offerings: [], flowers: [], seeds: {}, beds: { flowers: [], plants: [], field: [] }, chests: [], stores: [], steps: [] };
+	const lines = itemEntries("Ruderboot", { ...input, travel, objs: new Map([["boat", boat], ["j", jetty]]) }, uses as never, { fuels: [] }).map((e) => e.line);
+	assert.deepEqual(lines.filter((l) => l.startsWith("rudere")), ["rudere Tangstrand", "rudere Riffdorf"]);
 });

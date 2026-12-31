@@ -34,7 +34,7 @@ import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
 import { Fireworks } from "./Fireworks.tsx";
 import { showNow } from "./newyear.ts";
-import { cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
+import { answersIn, cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
 import { hintsFor, type Hint } from "./hints.ts";
 import { canFullscreen, enterFullscreen, homeSteps, isShort, isTouch, useKeyboardInset, useLandscapeFullscreen, usePageHeld } from "./useShell.ts";
 import { useBack } from "./useBack.ts";
@@ -502,7 +502,7 @@ function Glyph({ o, size = 16 }: { o: ObjView; size?: number }) {
 /** What the player carries and what lies within reach, as buttons (on a phone there is no keyboard to type with). */
 /** What the pack weighs against the most a figure carries, and one's chests (numbered as `verstaue … in <nr>` takes them). */
 type PackInfo = { max: number | null; chests: Array<{ nr: number; label: string }> };
-function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, send: sendLine, pick, pack, arrived }: { /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
+function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, send: sendLine, pick, pack, arrived }: { /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor" | "travel" | "sail">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
 	// in the pack one stays where one is: what a thing does (make, store, name, lay down) answers as the notice and in the
 	// log without leaving the pack; only looking at a thing opens the log, where its description stands
 	const send = (line: string) => (part === "mine" && !line.startsWith("look ") ? sendLine(line, true, false) : sendLine(line));
@@ -1447,7 +1447,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	// time): what is not ready (the tasks), an animal that does not eat yet, mending before a term's last days (the second
 	// clock); work while the figure rests from the last stays, marked „(müde)“
 	const shownNow = Date.now(), decayShown = worldTime ? shownDecayMs(worldTime.v, worldTime.at, shownNow) : null;
-	const barState: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor"> = {
+	const barState: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor" | "travel" | "sail"> = {
+		// where the boat goes from the jetty one stands at, in the bar and at the boat in the pack as in the menu of the map
+		...(atlas && atlasState ? { travel: { rooms: atlas.rooms, stops: atlasState.stops } } : {}), sail: [...new Set((hello?.world.liner?.routes ?? []).map((r) => r.island))].filter((i) => i !== hello?.world.liner?.island),
 		...(atlasState?.todos ? { todos: atlasState.todos } : {}), ...(hello ? { feed: hello.world.uses.feed, ...(hello.world.uses.compost ? { compost: hello.world.uses.compost } : {}) } : {}), caresFor: (trade?.care ?? []).filter((k) => k.taken).map((k) => k.ownerName),
 		...(hello?.world.uses.feeding && worldTime && worldTime.v.patience ? { fed: { ...hello.world.uses.feeding, now: shownWorldMs(worldTime.v, worldTime.at, shownNow), patience: worldTime.v.patience, ...(worldTime.v.paused ? {} : { rate: worldTime.v.rate }) } } : {}),
 		...(decayShown !== null ? { decay: decayShown } : {}), tired: !!worldTime && (trade?.workRestUntilWorldMs ?? 0) > shownWorldMs(worldTime.v, worldTime.at, shownNow), ...(hello?.me.accountId ? { account: hello.me.accountId } : {}) };
@@ -1499,7 +1501,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	);
 	const logView = (
 		<div className="log" role="log" aria-live="polite" ref={logBox} onScroll={(e) => { const b = e.currentTarget; atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 24; if (atEnd.current) setBehind(false); }}>
-			{shownLog.map((l, i) => <div key={i} className={`${l.kind}${"toMe" in l && l.toMe ? " to-me" : ""}`}><LogText l={l} self={chars.get(me)?.name ?? account.name} onName={(name, left, top) => setNameMenu({ name, left, top })} onCommand={insertCommand} />{"ai" in l && l.ai ? <span className="ai-badge" title="Diese Figur spielt ein Sprachmodell">KI</span> : null}</div>)}
+			{shownLog.map((l, i) => <div key={i} className={`${l.kind}${"toMe" in l && l.toMe ? " to-me" : ""}`}><LogText l={l} self={chars.get(me)?.name ?? account.name} onName={(name, left, top) => setNameMenu({ name, left, top })} onCommand={insertCommand} />{i >= shownLog.length - 6 && answersIn(l.text).map((a) => <button key={a.line} className="log-answer" onClick={() => send(a.line)}>{a.label}</button>)}{"ai" in l && l.ai ? <span className="ai-badge" title="Diese Figur spielt ein Sprachmodell">KI</span> : null}</div>)}
 		</div>
 	);
 	const chatView = tab === "chats" || !talks.get(tab) ? (

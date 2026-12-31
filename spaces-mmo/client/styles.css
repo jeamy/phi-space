@@ -650,3 +650,5 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 @media (min-width: 761px) { .fireworks p { left: 280px; right: 24px; } }
 .fireworks .fireworks-count { font-size: clamp(80px, 22vw, 190px); }
 .fireworks button { position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top)); pointer-events: auto; opacity: 0.85; min-height: 40px; }
+
+.log-answer { display: inline-flex; margin: 6px 8px 2px 0; min-height: 40px; }

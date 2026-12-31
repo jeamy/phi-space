@@ -132,6 +132,8 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	const here = hereEntries(input);
 	for (const e of here) {
 		const [head = "", price] = e.label.split(/ \((.*)\)$/);
+		// beside a jetty: where the boat goes, each place a button of its own
+		if ((name === "Ruderboot" && e.line.startsWith("rudere ")) || (name === "Segelboot" && e.line.startsWith("segle "))) { add(e); continue; }
 		if (word.test(head) || NEEDS[name]?.includes(e.line) || (e.line === "pflege" && uses.flowers.includes(name))) { add(e); continue; }
 		const costs = price?.split(", ").map((p) => /^(?:(\d+) )?(.+)$/.exec(p)!) ?? [];
 		if (costs.some((c) => c[2] === name || c[2] === as) && costs.every((c) => (count.get(c[2]!) ?? 0) >= Number(c[1] ?? 1))) add(e);
@@ -159,8 +161,9 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	if (name === "Kanne Wasser") add({ label: "Gießen", line: "gieße" });
 	if (name === "Schlachtmesser" || name === "Muschelmesser") add({ label: "Ein Tier schlachten", line: "schlachte" });
 	// a boat sets off from a jetty; alone the command says where it goes (fishing.ts rudere, segle; luke)
-	if (name === "Ruderboot") add({ label: "Rudern: wohin?", line: "rudere" });
-	if (name === "Segelboot") add({ label: "Segeln: wohin?", line: "segle" });
+	const goes = (verb: string) => [...out.values()].some((e) => e.line.startsWith(`${verb} `));
+	if (name === "Ruderboot" && !goes("rudere")) add({ label: "Rudern: wohin?", line: "rudere" });
+	if (name === "Segelboot" && !goes("segle")) add({ label: "Segeln: wohin?", line: "segle" });
 	if (name === "Ruderboot" || name === "Segelboot") add({ label: "Was liegt in der Luke?", line: "luke" });
 	// a bill of exchange is paid out at a counting house (shop.ts wechsel)
 	if (name === "Wechsel") { add({ label: "Wechsel einlösen", line: "wechsel einlösen" }); add({ label: "Meine Wechsel", line: "wechsel" }); }
@@ -210,6 +213,15 @@ export function cellEntries(input: CellInput): CellEntry[] {
 
 /** A jetty boats lie at: one somebody built, or one of the world's own that stays (server: fishing.ts quaysOf). */
 const isQuay = (o: ObjView) => (o.kind === "building" && o.plan === "steg") || (o.kind === "scenery" && o.model === "steg" && !!o.fixed);
+/** The places an answer of the server's names to row or sail to, as buttons under it in the log (server: fishing.ts rudere, segle). */
+export function answersIn(text: string): CellEntry[] {
+	const row = /^Stege gibt es in: (.+)\.$/m.exec(text), sail = /^Du kannst segeln nach: (.+)\.$/m.exec(text);
+	return [
+		...(row ? row[1]!.split(", ").map((n) => ({ label: `Nach ${n} rudern`, line: `rudere ${n}` })) : []),
+		...(/„rudere hier“/.test(text) ? [{ label: "Zum anderen Steg hier rudern", line: "rudere hier" }] : []),
+		...(sail ? sail[1]!.split(", ").map((n) => ({ label: `Nach ${n} segeln`, line: `segle ${n}` })) : []),
+	];
+}
 /** A span in hours as the server tells it (animals.ts hours): days from two days on, minutes under an hour. */
 function spanHours(ms: number): string { const h = Math.round(ms / 3600_000); return h >= 48 ? `${Math.round(h / 24)} Tage` : h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; }
 /** The objects apart: what the figure carries and everything else. The bar asks for the entries of every cell round the
