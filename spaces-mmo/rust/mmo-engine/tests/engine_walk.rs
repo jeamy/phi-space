@@ -997,6 +997,26 @@ fn winter_store_and_trade_ship() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
 }
 
+/// Clothes (clothes.ts): worn, swapped, taken off and dyed in all their forms, a crossing's figure aside.
+#[test]
+fn clothes() {
+	let mut w = Walk::new("clothes", 71, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let g = w.player(3, "graue-bucht", (4.0, 12.0), true);
+	let world = w.w.clone();
+	let mut n = 0;
+	for (to, proto, k) in [(&a, "leinenkleid", 2), (&a, "leinenhemd", 1), (&a, "leinenhose", 1), (&a, "farbe-blau", 3), (&a, "farbe-rot", 2), (&a, "farbe-gelb", 1), (&g, "leinenhemd", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } }
+	w.compare("setup");
+	for (i, (who, line)) in [(&a, "trage"), (&a, "ausziehen"), (&a, "trage xyzzy"), (&a, "trage farbe-blau"), (&a, "trage kleid"), (&a, "trage"), (&a, "färbe"), (&a, "färbe kleid"), (&a, "färbe kleid bunt"), (&a, "färbe kleid blau"), (&a, "färbe kleid blau"), (&a, "trage blaues leinenkleid"), (&a, "färbe das leinenkleid in grün"),
+		(&a, "färbe grünes leinenkleid mit violett"), (&a, "färbe hose orange"), (&a, "färbe hemd rot"), (&a, "färbe xyzzy rot"), (&a, "zieh die hose an"), (&a, "trage hemd an"), (&a, "trage"), (&a, "zieh das hemd aus"), (&a, "ausziehen kleid"), (&a, "ausziehen hose"), (&a, "trage kleid"), (&a, "drop hemd"), (&a, "ausziehen alles"), (&a, "inventory"), (&g, "trage hemd"), (&g, "trage"), (&g, "zieh aus")].into_iter().enumerate() {
+		w.at(START + 9_000.0 * (i + 1) as f64);
+		let r = w.cmd(who, line, None);
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+	}
+}
+
 /// The meadow's animals (meadow.ts): every kind's home laid, the job until they are there, `wiese` and `beobachte` in all their forms,
 /// the harvest with pollinators, the garden job's weeds, a mouse that meets the little owl, homes gone and back, and the leaving.
 #[test]

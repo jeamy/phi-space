@@ -137,3 +137,16 @@ World version 62. `server/engine/commands/meadow.ts`, `rust/mmo-engine/src/comma
 - `wiese` tells who lives here and what the others look for, `beobachte` watches one from four cells and finds its page in the nature
   book (chapter "Tiere der Wiese"). An animal is an object of kind `animal` with `friend`; the scarecrow, the guards and `scheuche` leave it alone.
 - Making a home for a new animal and planting a tree give a point of reputation each (deed `wiese`), bounded a day with care and the stock.
+
+## Clothes, as built
+
+World version 63. `server/engine/commands/clothes.ts`, `rust/mmo-engine/src/commands/clothes.rs`, `clothes` in the world definition. Tests:
+`tests/clothes.test.ts`, the walk `clothes`.
+
+- **Garments:** linen dress, shirt and trousers from the loom. A garment is a thing; its colour is the field `dye`, with a name and a picture of its own.
+- **Worn** it is part of the figure (`Character.worn`, by slot `top` and `legs`, with the thing's id): it weighs nothing, cannot be sold or
+  dropped, crosses to other regions with the figure, and comes back into the pack as the same thing. `belongings` counts it.
+- **Dyes:** woad, madder and dyer's chamomile (beds, wild, seed from Gesa) become blue, red and yellow dye at a hut's hearth; `färbe` mixes green,
+  orange and purple of two. The nature book has a chapter for the three.
+- **Seen by all** (`CharView.worn`): the 3D figure takes cut and colours (`client/figure3d.ts`), the flat map paints the sprite's cloth on a copy
+  of its sheet (`client/clothes2d.ts`). The panel "Figur" and the pack have buttons.

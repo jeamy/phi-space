@@ -20,6 +20,8 @@ export type AccountFields = { accountId: string; /** The name one logs in with; 
 export type CharacterFields = { charId: string; accountId: string; name: string; room: string; x: number; y: number; skin: number; guest: boolean; ack?: { conn: string; seq: number };
 	/** What the player chose for the figure in 3D (engine/appearance.ts, the `avatar` command); none: drawn from its id. */
 	look?: Appearance;
+	/** What it wears (engine/commands/clothes.ts): each the thing it was in the pack, by its id. */
+	worn?: { top?: WornFields; legs?: WornFields };
 	/** Why the last step was not taken (engine/commands/default.ts: told once per reason); gone with the next move. */
 	refused?: string;
 	/** On board of the large ship, on its way to `island` (its bay `to`, landing at `spot`) until the world time `arriveWorldMs`: hidden from the rooms, no walking (engine/commands/passage.ts). */
@@ -29,6 +31,7 @@ export type CharacterFields = { charId: string; accountId: string; name: string;
 /** A passenger of the large ship, scanned by the tick that sends the landing when the time has come. */
 export type PassageFields = { charId: string; to: string; arriveWorldMs: number };
 
+export type WornFields = { itemId: string; proto: string; dye?: string };
 /** How an object looks on the map until it has a sprite (no item graphics are licensed yet). */
 export type Glyph = { shape: "circle" | "square" | "diamond"; color: string };
 /** A thing: on the ground of a room (`location` = roomId, at x/y) or carried (`location` = charId, x/y = -1). The entry
@@ -38,6 +41,7 @@ export type ItemFields = { itemId: string; name: string; aliases: string[]; desc
 	/** A thing that turns (PrototypeFields.turns): it spoils or grows up when the second clock reaches `turnsAtMs` (engine/sweep.ts); `turns` lets the sweep find it. */ turns?: true; turnsAtMs?: number;
 	/** On the market board: `location` is "market", these name the listing and who gets it back. */ listing?: string; seller?: string;
 	/** A bred sort (garden.ts): seeds and flowers of a crossing carry it, so it travels with them to other regions. */ variety?: Variety;
+	/** The colour of a dyed garment (world.clothes.colours). */ dye?: string;
 	/** Its own icon, of a prototype that stands for another (PrototypeFields.stands): a log keeps its look. */ icon?: string;
 	/** The prototype it is of its own when it stands for another: a log is driftwood (`proto`) and a log (`of`), so a recipe
 	 *  can ask for logs only (trade.ts craft). */ of?: string;

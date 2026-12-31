@@ -1449,7 +1449,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
 		{panel === "nature" && <NaturePanel guest={account.guest} send={send} />}
-		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} send={send} onDone={() => setPanel(null)} />}
+		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
 		{panel === "leave" && (
 			<div className="panel">

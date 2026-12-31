@@ -4,6 +4,7 @@
 // it carries, and messages to the room or to it, rendered for it (FuncParser: $you(), $conj()).
 // A character is online while a Session entry for it lives; the gateway holds one per open WebSocket and renews its
 // lease, so a web process that dies takes its players offline within the lease.
+import { wornView } from "./engine/commands/clothes.ts";
 import { randomBytes } from "node:crypto";
 import { cutText, NO_WAIT, RevisionAhead, SnapshotExpired, type SpaceLike } from "phi-spaces";
 import type { Me } from "./accounts.ts";
@@ -55,6 +56,7 @@ export function usesOf(w: WorldDef): ItemUses {
 		feed: Object.fromEntries([...(w.animals?.kinds ?? []), ...(w.wild?.keepers ?? [])].map((k) => [k.key, k.feed.map(name)])),
 		...(w.animals ? { feeding: { feedWorldMs: w.animals.feedWorldMs, fedMaxWorldMs: w.animals.fedMaxWorldMs, houses: w.animals.houses, long: Object.fromEntries(Object.entries(w.animals.long ?? {}).map(([k, n]) => [name(k), n])) } } : {}),
 		...(w.village ? { larder: [...new Set([...Object.keys(w.food?.foods ?? {}), ...w.village.takes])].filter((p) => basePrice(w, p) > 0).map(name) } : {}),
+		...(w.clothes ? { clothes: { garments: w.clothes.garments.flatMap((g) => [name(g.proto), ...w.clothes!.colours.map((k) => `${k.adjective}${g.ending} ${name(g.proto)}`)]), colours: w.clothes.colours.map((k) => ({ name: k.name, needs: k.needs.map(name) })) } } : {}),
 		...(w.compost ? { compost: Object.keys(w.compost.takes).map(name) } : {}),
 		offerings: (w.chapel?.offerings ?? []).map(name),
 		flowers: (w.garden?.sorts ?? []).filter((s) => s.kind === "zier").map((s) => name(s.yields.proto)),
@@ -102,7 +104,7 @@ type Client = { ws: WsConnection; me: Me; /** its page takes like things gathere
 const ATLAS_MS = 1_000;
 
 /** The characters a model plays (docs/modell-npcs.en.md: marked as AI wherever they appear). */
-const charView = (c: CharacterFields, modelChars: ReadonlySet<string>): CharView => ({ charId: c.charId, name: c.name, x: c.x, y: c.y, skin: c.skin, ...(c.look ? { look: c.look } : {}), ...(c.aboard ? { aboard: { island: c.aboard.island, arriveWorldMs: c.aboard.arriveWorldMs, to: c.aboard.to, ...(c.aboard.from ? { from: c.aboard.from } : {}), ...(c.aboard.crew ? { crew: c.aboard.crew } : {}) } } : {}), ...(c.shipOrder ? { shipOrder: c.shipOrder } : {}), ...(modelChars.has(c.charId) ? { ai: true as const } : {}), ...(c.charId.startsWith("npc-siedler-") ? { settler: true as const } : {}), ...(c.guest ? { guest: true as const } : {}) });
+const charView = (c: CharacterFields, modelChars: ReadonlySet<string>, w: WorldDef): CharView => ({ charId: c.charId, name: c.name, x: c.x, y: c.y, skin: c.skin, ...(c.look ? { look: c.look } : {}), ...(c.worn ? { worn: wornView(w, c.worn) } : {}), ...(c.aboard ? { aboard: { island: c.aboard.island, arriveWorldMs: c.aboard.arriveWorldMs, to: c.aboard.to, ...(c.aboard.from ? { from: c.aboard.from } : {}), ...(c.aboard.crew ? { crew: c.aboard.crew } : {}) } } : {}), ...(c.shipOrder ? { shipOrder: c.shipOrder } : {}), ...(modelChars.has(c.charId) ? { ai: true as const } : {}), ...(c.charId.startsWith("npc-siedler-") ? { settler: true as const } : {}), ...(c.guest ? { guest: true as const } : {}) });
 const itemView = (f: ItemFields, protoIcons: ReadonlyMap<string, string>, w: WorldDef): ObjView => ({ id: f.itemId, kind: "item", name: f.name, location: f.location, x: f.x, y: f.y, glyph: f.glyph, ...(f.icon ? { icon: `/assets/${w.id}/${f.icon}` } : protoIcons.has(f.proto) ? { icon: protoIcons.get(f.proto)! } : {}), ...(w.pack ? { load: loadOf(w, f.proto) } : {}), ...(w.pack?.bags?.[f.proto] ? { bag: w.pack.bags[f.proto] } : {}), ...(f.variety && !f.variety.name ? { cross: { id: f.variety.id, from: w.garden?.sorts.find((s) => s.seed === f.proto || s.yields.proto === f.proto)?.name ?? "", breeder: f.variety.breeder } } : {}) });
 /** The area of an exit or a fire where it covers more than one cell (at scale 2; one cell has none, shared/grid.ts Area). */
 const areaOf = (f: { w?: number; h?: number }) => (f.w !== undefined || f.h !== undefined ? { w: f.w ?? 1, h: f.h ?? 1 } : {});
@@ -410,7 +412,7 @@ export class Gateway {
 		c.room = self.room; c.aboard = !!self.aboard;
 		// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded in
 		// (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
-		const chars = [...this.#chars.values()].filter((ch) => self.aboard ? ch.charId === self.charId || (!!this.#online.get(ch.charId) && !!ch.aboard) : ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars));
+		const chars = [...this.#chars.values()].filter((ch) => self.aboard ? ch.charId === self.charId || (!!this.#online.get(ch.charId) && !!ch.aboard) : ch.room === self.room && (ch.charId === self.charId || (this.#online.get(ch.charId) && !ch.aboard))).map((ch) => charView(ch, this.#modelChars, this.w));
 		const objs = [...this.#objs.values()].filter((o) => o.location === self.room || o.location === self.charId || this.#inOwnChest(o.location, self.charId, self.room)).map((o) => this.#view(o));
 		// the word for this player of the last 14 days that it was told already comes with the room's lines (the page's
 		// first hello fills its log with them; what is new comes right after as a message of its own, #tell)
@@ -424,7 +426,7 @@ export class Gateway {
 			if (!c.atlas) { c.atlas = true; c.ws.send({ t: "atlas", atlas: this.#atlas() } satisfies ServerFrame); }
 			c.ws.send({ t: "atlasState", state: this.#atlasState(c) } satisfies ServerFrame);
 		});
-		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...[...(this.w.wild ? wildKinds(this.w.wild) : []), ...(this.w.meadow?.kinds ?? [])].map((k) => `/assets/${this.w.id}/${k.icon}`)])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs: c.packs ? packObjs(objs, self.room) : objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
+		c.ws.send({ t: "hello", wind: this.#windIn(self.room), build: this.build, gridScale: gridScale(), protocol: PROTOCOL, world: { id: this.w.id, title: this.w.title, tileSize: this.w.tileSize, tiles: this.w.tiles, skins: this.w.skins, ...(this.w.decor ? { decor: this.w.decor } : {}), fuels: Object.keys(this.w.fire.fuel).map((k) => this.w.prototypes.find((p) => p.key === k)?.name ?? k), icons: [...new Set([...this.#protoIcons.values(), ...[...(this.w.wild ? wildKinds(this.w.wild) : []), ...(this.w.meadow?.kinds ?? []), ...(this.w.clothes?.garments ?? []).flatMap((g) => this.w.clothes!.colours.map((k) => ({ icon: `items/${g.proto}-${k.key}.png` })))].map((k) => `/assets/${this.w.id}/${k.icon}`)])], plans: this.#plans(), uses: this.#uses(), ...(this.w.liner ? { liner: { ...(() => { const t = linerOf(this.w)!; return { stops: t.stops, stayMs: t.stayMs, legMs: t.legMs, cycleMs: t.cycleMs }; })(), island: this.#rooms.get(self.room)?.island ?? "", fare: this.w.liner.fare, routes: [...baysOf(this.w.allRooms ?? this.w.rooms)].map(([island, r]) => ({ island, room: r.roomId })) } } : {}), ...(this.w.rail ? { rail: { plan: this.w.rail.plan, ...(this.w.rail.everyWorldMs ? { everyWorldMs: this.w.rail.everyWorldMs } : {}) } } : {}) }, me: { charId: self.charId, accountId: c.me.accountId, name: self.name, guest: c.me.guest, admin: c.me.admin }, room, chars, objs: c.packs ? packObjs(objs, self.room) : objs, log, fog: this.#fog.get(self.room) ?? 0, now: Date.now(), worldTime: this.#worldTime() } satisfies ServerFrame);
 	}
 
 	/** Tells a player the word waiting for it (model.ts NoticeFields), if one of its pages is in the world, and marks it
@@ -725,12 +727,12 @@ export class Gateway {
 			// its own room changed, or it went aboard or ashore (a client not greeted yet gets its hello from attach)
 			if (cl.me.charId === charId && c && (cl.awaitsHello || (cl.room !== null && (cl.room !== c.room || !!cl.aboard !== !!c.aboard)))) { this.#hello(cl); continue; }
 			if (cl.aboard) {
-				if (onDeck) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
+				if (onDeck) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars, this.w), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
 				else if (wasOnDeck) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);
 				continue;
 			}
 			// a passenger of the large ship is gone from the room for the others
-			if (visible && cl.room === c!.room && (!c!.aboard || cl.me.charId === charId)) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
+			if (visible && cl.room === c!.room && (!c!.aboard || cl.me.charId === charId)) cl.ws.send({ t: "char", c: charView(c!, this.#modelChars, this.w), ...(cl.me.charId === charId && c!.ack?.conn === cl.ws.id ? { ack: c!.ack.seq } : {}) } satisfies ServerFrame);
 			else if (cl.room !== null && (cl.room === roomBefore || cl.room === c?.room)) cl.ws.send({ t: "gone", charId } satisfies ServerFrame);
 		}
 	}

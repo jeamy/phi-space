@@ -485,7 +485,7 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 }
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
-export type CropModel = "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives";
+export type CropModel = "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder";
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
@@ -520,6 +520,16 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 				stem(t, parts, x, z, high, a, 0.03, 0x4a7a3a, 0.01);
 				for (let k = 1; k < 5; k++) for (const side of [0, Math.PI]) leaf(t, parts, [x, (high * k) / 4, z], a + side + (k % 2) * 1.57, 0.09, k % 2 ? color : 0x6fb870, 0.3);
 			}
+		} else if (model === "woad" || model === "madder") {
+			// woad: blue-green leaves round tall stems with a cloud of yellow blossom; madder: low whorls of leaves, the red root showing
+			const wd = model === "woad";
+			for (let i = 0; i < 7; i++) leaf(t, parts, [0, 0.03, 0], (i / 7) * 6.28 + r(), wd ? 0.22 : 0.15, wd ? 0x5a8a7a : 0x4f8a3a, wd ? 0.5 : 0.25);
+			for (let i = 0; i < 4; i++) {
+				const a = i * 1.57 + r(), high = wd ? 0.36 + r() * 0.08 : 0.2 + r() * 0.05, tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, high, a, 0.05, wd ? 0x6a9a5a : 0x5a8a44, 0.009);
+				if (wd) for (let k = 0; k < 6; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.018, 0)), c: color, p: [tip[0] + (r() - 0.5) * 0.09, tip[1] + (r() - 0.6) * 0.07, tip[2] + (r() - 0.5) * 0.09] });
+				else for (let k = 1; k < 4; k++) for (let q = 0; q < 4; q++) leaf(t, parts, [tip[0], (high * k) / 3.3, tip[2]], q * 1.57 + k * 0.7, 0.07, 0x6aa04e, 0.2);
+			}
+			if (!wd) for (let i = 0; i < 3; i++) parts.push({ g: fixed(t, new t.ConeGeometry(0.018, 0.12, 5)), c: color, p: [Math.cos(i * 2.1) * 0.1, 0.02, Math.sin(i * 2.1) * 0.1], r: [Math.PI / 2, i * 2.1, 0] });
 		} else if (model === "chives") {
 			// a tuft of thin tubes, round heads of blossom on some
 			for (let i = 0; i < 22; i++) {

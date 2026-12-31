@@ -18,6 +18,7 @@ import type { MapRendererProps } from "./MapRenderer.tsx";
 import { pinch } from "./pinch.ts";
 import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
+import { outfitKey } from "./clothes2d.ts";
 import { FLIERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
@@ -594,7 +595,7 @@ function rowTick(s: Scene3D, now: number, props: MapRendererProps): boolean {
 				const sea = tile3d(key, !!s.world.tiles[key]?.walk).height;
 				// the paths are in cells (rowing3d.ts, sailing3d.ts), points on the grid's lines and between them
 				const v = (p: { x: number; y: number }) => new s.t.Vector3((p.x - w / 2) * e, sea, (p.y - h / 2) * e);
-				const fig = makeFigure(s.t, { id: me, skin: c.skin, own: true, ai: false, ...(c.look ? { style: c.look } : {}) });
+				const fig = makeFigure(s.t, { id: me, skin: c.skin, own: true, ai: false, ...(c.look ? { style: c.look } : {}), ...(c.worn ? { worn: c.worn } : {}) });
 				if (sail) {
 					// out past the jetty's way to the open sea; in from the sea to the jetty or the shore (sailPlan: how long, how far)
 					const plan = sailPlan(want.mode, want.kind);
@@ -766,11 +767,11 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 	for (const [id, c] of chars) {
 		let e = s.chars.get(id);
 		// an alias or a new look shows at once: the figure is made anew (the same look object is the same look)
-		const sig = e && e.look === c.look ? e.sig ?? "" : c.look ? JSON.stringify(c.look) : "";
+		const sig = `${c.look ? JSON.stringify(c.look) : ""}${outfitKey(c.worn)}`;
 		let heading: number | undefined; // a figure made anew keeps facing where it faced
 		if (e && (e.shown !== c.name || (e.sig ?? "") !== sig)) { heading = e.fig?.heading; remove(s, s.chars, id); e = undefined; }
 		if (!e) {
-			const fig = makeFigure(s.t, { id, skin: c.skin, own: id === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}) });
+			const fig = makeFigure(s.t, { id, skin: c.skin, own: id === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}), ...(c.worn ? { worn: c.worn } : {}) });
 			if (heading !== undefined) fig.heading = heading;
 			fig.group.add(label(s.t, c.settler ? `${c.name} (Siedler)` : c.name, id === me ? "#dfff73" : c.ai ? "#9fd3ff" : "#ffffff"));
 			e = { obj: fig.group, target: at(s, c.x, c.y, 0), fig, shown: c.name, sig }; e.obj.position.copy(e.target); shade(e.obj, false);

@@ -37,6 +37,7 @@ pub mod siteorder;
 pub mod townhall;
 pub mod nature;
 pub mod meadow;
+pub mod clothes;
 pub mod village;
 pub mod trade;
 pub mod wind;
@@ -165,6 +166,7 @@ pub async fn run(c: &mut Ctx, cmd: &Command, arg: &str, merged: &Merged, exits: 
 		("shop", key) => shop::run(c, key, arg).await,
 		("compost", key) => compost::run(c, key, arg).await,
 		("care", "pflegeauftrag") => care::pflegeauftrag(c, arg).await,
+		("clothes", key) => clothes::run(c, key, arg).await,
 		("meadow", key) => meadow::run(c, key, arg).await,
 		("nature", key) => nature::run(c, key, arg).await,
 		("village", key) => village::run(c, key, arg).await,

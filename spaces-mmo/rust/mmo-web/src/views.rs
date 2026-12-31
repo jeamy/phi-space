@@ -17,10 +17,11 @@ pub fn obj_of(v: Json) -> Object { match v { Json::Object(o) => o, _ => Object::
 pub fn proto_name(w: &Json, k: &str) -> String { j::by(j::a(w, "prototypes"), "key", k).map_or_else(|| k.to_owned(), |p| txt(j::at(p, "name"))) }
 
 /// The characters a model plays, marked as AI wherever they appear.
-pub fn char_view(c: &Json, model_chars: &HashSet<String>) -> Json {
+pub fn char_view(c: &Json, model_chars: &HashSet<String>, w: &Json) -> Json {
 	let id = j::s(c, "charId");
 	let mut o = obj_of(obj! { "charId" => id, "name" => j::at(c, "name").clone(), "x" => j::at(c, "x").clone(), "y" => j::at(c, "y").clone(), "skin" => j::at(c, "skin").clone() });
 	if j::truthy(j::at(c, "look")) { o.insert("look", j::at(c, "look").clone()); }
+	if let Some(x) = j::opt(c, "worn").and_then(|x| mmo_engine::commands::clothes::worn_view(w, x)) { o.insert("worn", x); }
 	if let Some(a) = j::opt(c, "aboard").filter(|a| j::truthy(a)) {
 		let mut b = obj_of(obj! { "island" => j::at(a, "island").clone(), "arriveWorldMs" => j::at(a, "arriveWorldMs").clone() });
 		put_some(&mut b, "to", a.get("to"));
@@ -160,6 +161,11 @@ pub fn uses_of(w: &Json) -> Json {
 		let mut l: Vec<&str> = j::entries(j::at(j::at(w, "food"), "foods")).map(|(p, _)| p).collect();
 		for p in j::strs(j::a(d, "takes")) { if !l.contains(&p) { l.push(p); } }
 		o.insert("larder", Json::Array(l.into_iter().filter(|p| mmo_engine::tradeship::base_price(w, p) > 0.0).map(|p| Json::from(name(p))).collect()));
+	}
+	if let Some(d) = j::opt(w, "clothes") {
+		let colours = j::a(d, "colours");
+		let garments: Vec<Json> = j::a(d, "garments").iter().flat_map(|g| { let n = name(j::s(g, "proto")); std::iter::once(n.clone()).chain(colours.iter().map(|k| format!("{}{} {n}", j::s(k, "adjective"), j::s(g, "ending"))).collect::<Vec<_>>()).map(Json::from).collect::<Vec<_>>() }).collect();
+		o.insert("clothes", obj! { "garments" => Json::Array(garments), "colours" => Json::Array(colours.iter().map(|k| obj! { "name" => j::at(k, "name").clone(), "needs" => Json::Array(j::strs(j::a(k, "needs")).into_iter().map(|p| Json::from(name(p))).collect()) }).collect()) });
 	}
 	if let Some(d) = j::opt(w, "compost") { o.insert("compost", Json::Array(j::entries(j::at(d, "takes")).map(|(p, _)| Json::from(name(p))).collect())); }
 	o.insert("offerings", Json::Array(j::a(j::at(w, "chapel"), "offerings").iter().map(|f| Json::from(name(f.as_str().unwrap_or("")))).collect()));

@@ -50,7 +50,7 @@ export const newItemId = () => `i-${randomBytes(6).toString("hex")}`;
  *  that (flotsam), else it stays; `lease` is a real-time lifetime of the entry itself; `own`: what this thing has of its
  *  own instead of its prototype's (a bred variety: its name, words, colour). A prototype that stands for another (a log
  *  for driftwood) is written as that one under its own name, words, look and icon. */
-export async function spawn(space: SpaceLike, txn: string | null, w: WorldDef, p: PrototypeFields, at: { itemId?: string; location: string; x: number; y: number; flotsam?: boolean; lease?: number; expiresWorldMs?: number }, own?: Partial<Pick<ItemFields, "name" | "aliases" | "desc" | "glyph" | "variety">>): Promise<ItemFields> {
+export async function spawn(space: SpaceLike, txn: string | null, w: WorldDef, p: PrototypeFields, at: { itemId?: string; location: string; x: number; y: number; flotsam?: boolean; lease?: number; expiresWorldMs?: number }, own?: Partial<Pick<ItemFields, "name" | "aliases" | "desc" | "glyph" | "variety" | "icon" | "dye">>): Promise<ItemFields> {
 	// a thing that spoils or grows up carries the moment it turns, on the second clock (engine/sweep.ts turns it); what the
 	// loader hands out before the world has its clock (an NPC's stock) keeps
 	const kept = p.turns ? await decayNowOf(space, txn).catch(() => null) : null;

@@ -7,7 +7,8 @@
 // `onMenu`; the map never changes the world by itself. pixi.js is imported in the browser only; without WebGL `onFail` says so and the page plays as text.
 import { building2d } from "./buildings2d.ts";
 import { useEffect, useRef, useState } from "react";
-import type { CharView, ObjView, ServerFrame } from "../shared/frames.ts";
+import type { CharView, ObjView, ServerFrame, WornView } from "../shared/frames.ts";
+import { outfitKey, paintClothes } from "./clothes2d.ts";
 import { pinch } from "./pinch.ts";
 import { tr } from "./i18n/index.ts";
 import { WALK_MS } from "./walk.ts";
@@ -20,7 +21,7 @@ import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type Hello = Extract<ServerFrame, { t: "hello" }>;
 type Px = typeof import("pixi.js");
-type Sp = { body: InstanceType<Px["Sprite"]>; label: InstanceType<Px["Text"]>; tx: number; ty: number; px: number; py: number; row: number; skin: number; movedAt?: number };
+type Sp = { body: InstanceType<Px["Sprite"]>; label: InstanceType<Px["Text"]>; tx: number; ty: number; px: number; py: number; row: number; skin: number; worn?: WornView; movedAt?: number };
 type Scene = {
 	pixi: Px; app: InstanceType<Px["Application"]>; cam: InstanceType<Px["Container"]>;
 	water: Array<InstanceType<Px["Container"]>>; waterMs: number;
@@ -375,6 +376,26 @@ function bake(pixi: Px, a: InstanceType<Px["Application"]>, layer: InstanceType<
 	return out;
 }
 
+/** The sheet of a skin, with the clothes of an outfit painted on (made once an outfit; the plain sheet where the browser gives no pixels). */
+const outfits = new WeakMap<object, Map<string, InstanceType<Px["TextureSource"]>>>();
+function sheetOf(s: Scene, index: number, skin: { frameW: number; frameH: number }, worn: WornView | undefined, outfit: string): InstanceType<Px["TextureSource"]> {
+	const plain = s.skins[index]!.source;
+	if (!worn) return plain;
+	const made = outfits.get(plain) ?? new Map<string, InstanceType<Px["TextureSource"]>>(); outfits.set(plain, made);
+	let out = made.get(outfit);
+	if (!out) {
+		out = plain;
+		try {
+			const c = document.createElement("canvas"); c.width = plain.pixelWidth; c.height = plain.pixelHeight;
+			const g = c.getContext("2d")!; g.drawImage(plain.resource as CanvasImageSource, 0, 0);
+			const px = g.getImageData(0, 0, c.width, c.height); paintClothes(px.data, c.width, skin.frameW, skin.frameH, worn); g.putImageData(px, 0, 0);
+			out = s.pixi.Texture.from(c).source; out.scaleMode = "nearest";
+		} catch { /* no pixels: the sprite as it is */ }
+		made.set(outfit, out);
+	}
+	return out;
+}
+
 /** One frame: glide and animate the characters, move the waves, let the fire flicker, follow the own character with
  *  the camera, redraw the fog's clearings when something moved. */
 function frame(s: Scene, world: Hello["world"], me: string, roomId: string, objs: Map<string, ObjView>, t: number, dt: number): void {
@@ -388,9 +409,9 @@ function frame(s: Scene, world: Hello["world"], me: string, roomId: string, objs
 		else if (moving) { const k = Math.min(1, (SPEED * dt) / 1000 / dist); sp.px += dx * k; sp.py += dy * k; if (id === me) s.fogDirty = true; }
 		if (moving) sp.movedAt = t;
 		const col = moving || t - (sp.movedAt ?? -Infinity) < WALK_GRACE_MS ? Math.floor(t / STEP_MS) % 4 : 0;
-		const fk = `${sp.skin % s.skins.length}:${sp.row}:${col}`;
+		const outfit = outfitKey(sp.worn), fk = `${sp.skin % s.skins.length}:${sp.row}:${col}:${outfit}`;
 		let tex = s.frames.get(fk);
-		if (!tex) { tex = new s.pixi.Texture({ source: s.skins[sp.skin % s.skins.length]!.source, frame: new s.pixi.Rectangle(col * skin.frameW, sp.row * skin.frameH, skin.frameW, skin.frameH) }); s.frames.set(fk, tex); }
+		if (!tex) { tex = new s.pixi.Texture({ source: sheetOf(s, sp.skin % s.skins.length, skin, sp.worn, outfit), frame: new s.pixi.Rectangle(col * skin.frameW, sp.row * skin.frameH, skin.frameW, skin.frameH) }); s.frames.set(fk, tex); }
 		sp.body.texture = tex;
 		sp.body.position.set(sp.px + (ts - skin.frameW) / 2, sp.py + ts - skin.frameH);
 		sp.body.zIndex = sp.py * 2;
@@ -810,7 +831,7 @@ function draw(s: Scene, chars: Map<string, CharView>, me: string): void {
 			s.sprites.set(c.charId, sp);
 		}
 		if (c.x !== sp.tx || c.y !== sp.ty) sp.row = c.x > sp.tx ? ROW.right : c.x < sp.tx ? ROW.left : c.y < sp.ty ? ROW.up : ROW.down;
-		Object.assign(sp, { tx: c.x, ty: c.y, skin: c.skin });
+		Object.assign(sp, { tx: c.x, ty: c.y, skin: c.skin, worn: c.worn });
 		sp.label.text = c.ai ? `${c.name} (KI)` : c.settler ? `${c.name} (Siedler)` : c.name; // a model or a script plays it: always marked
 	}
 	s.fogDirty = true;

@@ -117,6 +117,12 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	// something to eat: sated, one rests less after work (server: food.ts iss); first, it is what the thing is for
 	const sated = uses.foods?.[name];
 	if (sated) add({ label: `Essen (satt ${sated} Std., kürzere Ruhe nach der Arbeit)`, line: `iss ${name}` });
+	// clothes: put on, and dyed with the colours carried (server: clothes.ts)
+	if (uses.clothes?.garments.includes(name)) {
+		add({ label: `${name} anziehen`, line: `trage ${name}` });
+		const own = name.split(" ")[0]!.toLowerCase();
+		for (const k of uses.clothes.colours) if (k.needs.every((n) => count.has(n)) && !own.startsWith(k.name.toLowerCase())) add({ label: `Färben: ${k.name} (${k.needs.map((n) => `1 ${n}`).join(", ")})`, line: `färbe ${name} ${k.name.toLowerCase()}` });
+	}
 	const here = hereEntries(input);
 	for (const e of here) {
 		const [head = "", price] = e.label.split(/ \((.*)\)$/);

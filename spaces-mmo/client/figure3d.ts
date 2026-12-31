@@ -9,6 +9,7 @@ import { cached, merge } from "./props3d.ts";
 import { loftGeometry, type Ring } from "./loft3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 import { COATS, HAIRS, SKINS, type Appearance } from "../shared/appearance.ts";
+import type { WornView } from "../shared/frames.ts";
 
 type T = typeof import("three");
 type G = import("three").Object3D;
@@ -25,7 +26,7 @@ const AI_TUNIC = 0x4aa3d8, OWN_TUNIC = 0x86ad34;
 const HAT = [0x4a3a2c, 0x5a4a3a, 0x2f3a4a, 0x7a3426, 0x3f4f3a];
 
 /** `style`: what the player chose (none: from the id and skin number). */
-export type Look = { id: string; skin: number; own: boolean; ai: boolean; style?: Appearance };
+export type Look = { id: string; skin: number; own: boolean; ai: boolean; style?: Appearance; /** the clothes it wears (engine/commands/clothes.ts) */ worn?: WornView };
 /** Proportions of the figure types (appearance.ts FIGURES): width, height, dress (a long skirt instead of trousers), long hair. */
 const BUILD = [
 	{ wide: 1, tall: 1, dress: false, long: false },
@@ -156,9 +157,11 @@ export function makeFigure(t: T, look: Look): Figure {
 	const h = stableHash(look.id), s = Math.abs(look.skin), st = look.style;
 	const skin = st ? SKINS[st.skin]!.color : SKIN[(h >>> 3) % SKIN.length]!, hair = st ? HAIRS[st.hair]!.color : HAIR[(h >>> 7) % HAIR.length]!;
 	// a chosen colour shows on one's own figure too (the ring and the label mark it); a figure a model plays stays blue
-	const tunic = look.ai ? AI_TUNIC : st ? COATS[st.coat]!.color : look.own ? OWN_TUNIC : TUNIC[s % TUNIC.length]!;
-	const trousers = TROUSERS[(st ? st.coat : s) % TROUSERS.length]!;
-	const build = BUILD[st?.body ?? 0]!;
+	const worn = look.worn, dyed = (c: string) => Number.parseInt(c.slice(1), 16);
+	const tunic = worn?.top ? dyed(worn.top.color) : look.ai ? AI_TUNIC : st ? COATS[st.coat]!.color : look.own ? OWN_TUNIC : TUNIC[s % TUNIC.length]!;
+	const trousers = worn?.legs ? dyed(worn.legs.color) : TROUSERS[(st ? st.coat : s) % TROUSERS.length]!;
+	// a dress or a shirt decides the cut; trousers of one's own show, so no skirt hides them
+	const build = { ...BUILD[st?.body ?? 0]!, ...(worn?.top ? { dress: !!worn.top.dress } : worn?.legs ? { dress: false } : {}) };
 	const trim = darker(tunic, 0.62), boots = 0x33261b, sole = 0x1c1611, leather = 0x4a3423;
 	const wear = st ? [-1, 0, 1, 2][st.hat]! : [0, 1, -1, -1][(h >>> 11) % 4]!, felt = HAT[(st ? st.coat : h >>> 13) % HAT.length]!;
 	const cloths = new Set([tunic, trim, trousers, felt, darker(felt, 0.8)]);
@@ -268,7 +271,7 @@ export function makeFigure(t: T, look: Look): Figure {
 	const bones = [body, legL, legR, torso, armL, armR, head, shinL, shinR, foreL, foreR];
 	group.updateMatrixWorld(true);
 	const rest = bones.map((b) => b.matrixWorld.clone());
-	const key = `figure:skin:${st?.body ?? 0}:${specs.map((p) => `${p.bone}${p.fine ? "f" : ""}=${shapesKey(p.shapes)}`).join("/")}`;
+	const key = `figure:skin:${st?.body ?? 0}${build.dress ? "d" : ""}:${specs.map((p) => `${p.bone}${p.fine ? "f" : ""}=${shapesKey(p.shapes)}`).join("/")}`;
 	const mesh = new t.SkinnedMesh(cached(key, () => skinned(t, specs, rest)), figureMaterial(t));
 	mesh.frustumCulled = false; // its bounds move with the bones; a handful of figures
 	group.add(mesh); group.updateMatrixWorld(true);

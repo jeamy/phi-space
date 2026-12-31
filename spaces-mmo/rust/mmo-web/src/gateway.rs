@@ -163,6 +163,9 @@ fn build_world_base(w: &Json, proto_icons: &[(String, String)]) -> Object {
 	for (_, i) in proto_icons { if !icons.contains(i) { icons.push(i.clone()); } }
 	let wild = if j::truthy(j::at(w, "wild")) { wild_kinds(j::at(w, "wild")) } else { Vec::new() };
 	for k in wild.iter().chain(j::a(j::at(w, "meadow"), "kinds")) { let i = format!("/assets/{}/{}", j::s(w, "id"), txt(j::at(k, "icon"))); if !icons.contains(&i) { icons.push(i); } }
+	for g in j::a(j::at(w, "clothes"), "garments") { for k in j::a(j::at(w, "clothes"), "colours") {
+		let i = format!("/assets/{}/items/{}-{}.png", j::s(w, "id"), j::s(g, "proto"), j::s(k, "key")); if !icons.contains(&i) { icons.push(i); }
+	} }
 	world.insert("icons", Json::Array(icons.into_iter().map(Json::from).collect()));
 	world.insert("plans", plans_of(w));
 	world.insert("uses", uses_of(w));
@@ -504,7 +507,7 @@ impl Gateway {
 			// aboard the large ship the page shows the deck: every figure aboard and online, from whichever region it boarded
 			// in (docs/schiff-plan-2026-12-07.en.md step 2); else the room, without the passengers hidden in it
 			let online = |ch: &Json| st.online.get(j::s(ch, "charId")).copied().unwrap_or(0.0) > 0.0;
-			let chars: Vec<Json> = st.chars.values().filter(|ch| if my_aboard { j::s(ch, "charId") == my_id || (online(ch) && j::truthy(j::at(ch, "aboard"))) } else { j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (online(ch) && !j::truthy(j::at(ch, "aboard")))) }).map(|ch| char_view(ch, &self.model_chars)).collect();
+			let chars: Vec<Json> = st.chars.values().filter(|ch| if my_aboard { j::s(ch, "charId") == my_id || (online(ch) && j::truthy(j::at(ch, "aboard"))) } else { j::s(ch, "room") == my_room && (j::s(ch, "charId") == my_id || (online(ch) && !j::truthy(j::at(ch, "aboard")))) }).map(|ch| char_view(ch, &self.model_chars, &self.w)).collect();
 			let mut seen_oids: HashSet<&str> = HashSet::new();
 			let mut oids: Vec<&str> = Vec::new();
 			let mut push_loc = |loc: &str| {
@@ -1062,7 +1065,7 @@ impl Gateway {
 		// on the deck of the large ship now, and before: the passengers' pages see it come aboard, move and leave
 		let on_deck = visible && c.as_ref().is_some_and(|c| j::truthy(j::at(c, "aboard")));
 		let was_on_deck = { let mut st = self.st.borrow_mut(); let was = st.deck.contains(char_id); if on_deck { st.deck.insert(char_id.to_owned()); } else { st.deck.remove(char_id); } was };
-		let view = c.as_ref().filter(|_| visible).map(|c| char_view(c, &self.model_chars));
+		let view = c.as_ref().filter(|_| visible).map(|c| char_view(c, &self.model_chars, &self.w));
 		let view_text = view.as_ref().map(|v| obj! { "t" => "char", "c" => v.clone() }.to_json_text());
 		let gone_text = obj! { "t" => "gone", "charId" => char_id }.to_json_text();
 		let clients: Vec<Rc<Client>> = self.clients.borrow().clone();

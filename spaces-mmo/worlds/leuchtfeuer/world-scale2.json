@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 62,
+	"version": 63,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -6458,6 +6458,214 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "leinenkleid",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Leinenkleid",
+			"desc": "Ein langes Kleid aus Leinen, leicht und fest. Man kann es färben.",
+			"aliases": [
+				"kleid",
+				"linen dress",
+				"dress"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#e6dcc4"
+			},
+			"icon": "items/leinenkleid.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "leinenhemd",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Leinenhemd",
+			"desc": "Ein weites Hemd aus Leinen. Man kann es färben.",
+			"aliases": [
+				"hemd",
+				"linen shirt",
+				"shirt"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#e6dcc4"
+			},
+			"icon": "items/leinenhemd.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "leinenhose",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Leinenhose",
+			"desc": "Eine feste Hose aus Leinen. Man kann sie färben.",
+			"aliases": [
+				"hose",
+				"linen trousers",
+				"trousers",
+				"pants"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#e6dcc4"
+			},
+			"icon": "items/leinenhose.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-waid",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Waidsamen",
+			"desc": "Dunkle Schoten mit den Samen des Färberwaids.",
+			"aliases": [
+				"woad seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a3a5a"
+			},
+			"icon": "items/samen-waid.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "waid",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Färberwaid",
+			"desc": "Bläulich grüne Blätter mit gelben Blüten. Daraus wird blaue Farbe.",
+			"aliases": [
+				"waid",
+				"woad"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a9a8a"
+			},
+			"icon": "items/waid.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-krapp",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Krappsamen",
+			"desc": "Kleine runde, dunkle Samen des Färberkrapps.",
+			"aliases": [
+				"madder seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4a2a2a"
+			},
+			"icon": "items/samen-krapp.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "krapp",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Färberkrapp",
+			"desc": "Lange rote Wurzeln. Daraus wird rote Farbe.",
+			"aliases": [
+				"krapp",
+				"madder"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a8402a"
+			},
+			"icon": "items/krapp.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-faerberkamille",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Färberkamillensamen",
+			"desc": "Feine helle Samen der Färberkamille.",
+			"aliases": [
+				"färberkamillensamen",
+				"dyer's chamomile seeds",
+				"dyers chamomile seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d890"
+			},
+			"icon": "items/samen-faerberkamille.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "faerberkamille",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Färberkamille",
+			"desc": "Leuchtend gelbe Blüten. Daraus wird gelbe Farbe.",
+			"aliases": [
+				"färberkamillen",
+				"dyer's chamomile",
+				"dyers chamomile"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0c020"
+			},
+			"icon": "items/faerberkamille.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "farbe-blau",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Blaue Farbe",
+			"desc": "Ein Topf blaue Farbe aus Färberwaid. Damit färbt man Kleidung.",
+			"aliases": [
+				"blaue farbe",
+				"blue dye"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a5fa8"
+			},
+			"icon": "items/farbe-blau.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "farbe-rot",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Rote Farbe",
+			"desc": "Ein Topf rote Farbe aus Färberkrapp. Damit färbt man Kleidung.",
+			"aliases": [
+				"rote farbe",
+				"red dye"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b03a2c"
+			},
+			"icon": "items/farbe-rot.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "farbe-gelb",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Gelbe Farbe",
+			"desc": "Ein Topf gelbe Farbe aus Färberkamille. Damit färbt man Kleidung.",
+			"aliases": [
+				"gelbe farbe",
+				"yellow dye"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0b030"
+			},
+			"icon": "items/farbe-gelb.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "lederstiefel",
 			"parent": "ding",
 			"typeclass": "Gear",
@@ -11860,6 +12068,30 @@
 				"kupferhafen-markt"
 			],
 			"prices": {
+				"leinenkleid": [
+					26,
+					0
+				],
+				"leinenhemd": [
+					17,
+					0
+				],
+				"leinenhose": [
+					17,
+					0
+				],
+				"farbe-blau": [
+					3,
+					0
+				],
+				"farbe-rot": [
+					3,
+					0
+				],
+				"farbe-gelb": [
+					3,
+					0
+				],
 				"perle": [
 					5,
 					8
@@ -12505,6 +12737,30 @@
 					1,
 					3
 				],
+				"samen-waid": [
+					1,
+					2
+				],
+				"samen-krapp": [
+					1,
+					2
+				],
+				"samen-faerberkamille": [
+					1,
+					2
+				],
+				"waid": [
+					1,
+					2
+				],
+				"krapp": [
+					1,
+					2
+				],
+				"faerberkamille": [
+					1,
+					2
+				],
 				"samen-kamille": [
 					1,
 					2
@@ -12694,6 +12950,18 @@
 				{
 					"proto": "samen-tomate",
 					"count": 4
+				},
+				{
+					"proto": "samen-waid",
+					"count": 3
+				},
+				{
+					"proto": "samen-krapp",
+					"count": 3
+				},
+				{
+					"proto": "samen-faerberkamille",
+					"count": 3
 				},
 				{
 					"proto": "bohne",
@@ -15010,6 +15278,12 @@
 			"birnenkern": 0.5,
 			"eichel": 0.5,
 			"samen-tomate": 0.5,
+			"samen-waid": 0.5,
+			"samen-krapp": 0.5,
+			"samen-faerberkamille": 0.5,
+			"waid": 0.5,
+			"krapp": 0.5,
+			"faerberkamille": 0.5,
 			"samen-kamille": 0.5,
 			"samen-minze": 0.5,
 			"samen-schnittlauch": 0.5,
@@ -16827,6 +17101,92 @@
 						"Rauchholm"
 					]
 				}
+			},
+			{
+				"key": "waid",
+				"model": "woad",
+				"name": "Färberwaid",
+				"aliases": [
+					"waid",
+					"woad"
+				],
+				"kind": "nutz",
+				"seed": "samen-waid",
+				"grow": [
+					28800000,
+					79200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "waid",
+					"count": 2
+				},
+				"color": "#e8d040",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Rauchholm",
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "krapp",
+				"model": "madder",
+				"name": "Färberkrapp",
+				"aliases": [
+					"krapp",
+					"madder"
+				],
+				"kind": "nutz",
+				"seed": "samen-krapp",
+				"grow": [
+					43200000,
+					108000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "krapp",
+					"count": 2
+				},
+				"color": "#a8402a",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Kupferhafen",
+						"Nebelholm",
+						"Tangriff"
+					]
+				}
+			},
+			{
+				"key": "faerberkamille",
+				"model": "chamomile",
+				"name": "Färberkamille",
+				"aliases": [
+					"dyers chamomile"
+				],
+				"kind": "nutz",
+				"seed": "samen-faerberkamille",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "faerberkamille",
+					"count": 2
+				},
+				"color": "#f0c020",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Möwenfels",
+						"Schären",
+						"Graue Insel"
+					]
+				}
 			}
 		]
 	},
@@ -17777,7 +18137,9 @@
 							"kamille",
 							"minze",
 							"schnittlauch",
-							"tomate"
+							"tomate",
+							"faerberkamille",
+							"waid"
 						]
 					}
 				],
@@ -17909,6 +18271,107 @@
 			}
 		]
 	},
+	"clothes": {
+		"plain": "#e6dcc4",
+		"garments": [
+			{
+				"proto": "leinenkleid",
+				"slot": "top",
+				"dress": true,
+				"ending": "es"
+			},
+			{
+				"proto": "leinenhemd",
+				"slot": "top",
+				"ending": "es"
+			},
+			{
+				"proto": "leinenhose",
+				"slot": "legs",
+				"ending": "e"
+			}
+		],
+		"colours": [
+			{
+				"key": "blau",
+				"name": "Blau",
+				"adjective": "Blau",
+				"color": "#3f6fb0",
+				"needs": [
+					"farbe-blau"
+				],
+				"words": [
+					"blue"
+				]
+			},
+			{
+				"key": "rot",
+				"name": "Rot",
+				"adjective": "Rot",
+				"color": "#b5402f",
+				"needs": [
+					"farbe-rot"
+				],
+				"words": [
+					"red"
+				]
+			},
+			{
+				"key": "gelb",
+				"name": "Gelb",
+				"adjective": "Gelb",
+				"color": "#e0b63a",
+				"needs": [
+					"farbe-gelb"
+				],
+				"words": [
+					"yellow"
+				]
+			},
+			{
+				"key": "gruen",
+				"name": "Grün",
+				"adjective": "Grün",
+				"color": "#4f8f4a",
+				"needs": [
+					"farbe-blau",
+					"farbe-gelb"
+				],
+				"words": [
+					"grün",
+					"green"
+				]
+			},
+			{
+				"key": "orange",
+				"name": "Orange",
+				"adjective": "Orangefarben",
+				"color": "#d9782c",
+				"needs": [
+					"farbe-rot",
+					"farbe-gelb"
+				],
+				"words": [
+					"orangefarben"
+				]
+			},
+			{
+				"key": "violett",
+				"name": "Violett",
+				"adjective": "Violett",
+				"color": "#7f5aa6",
+				"needs": [
+					"farbe-blau",
+					"farbe-rot"
+				],
+				"words": [
+					"lila",
+					"purple",
+					"violet"
+				]
+			}
+		]
+	},
 	"nature": {
 		"points": 10,
 		"chapters": [
@@ -17928,6 +18391,15 @@
 				"gift": {
 					"proto": "superduenger",
 					"count": 3
+				}
+			},
+			{
+				"key": "farben",
+				"name": "Färberpflanzen",
+				"hint": "Sie wachsen wild, jede auf anderen Inseln. Gesa am Markt von Kupferhafen hat ein paar Samen.",
+				"gift": {
+					"proto": "leinen",
+					"count": 2
 				}
 			},
 			{
@@ -18159,6 +18631,39 @@
 				],
 				"icon": "items/flachs.png",
 				"fact": "Jede blaue Blüte ist nur einen Vormittag lang offen. Aus den Fasern der Stängel wird Leinen."
+			},
+			{
+				"key": "waid",
+				"chapter": "farben",
+				"name": "Färberwaid",
+				"of": [
+					"waid",
+					"samen-waid"
+				],
+				"icon": "items/waid.png",
+				"fact": "Er blüht gelb und färbt trotzdem blau. Der Stoff kommt grünlich aus dem Farbbad und wird erst an der Luft blau."
+			},
+			{
+				"key": "krapp",
+				"chapter": "farben",
+				"name": "Färberkrapp",
+				"of": [
+					"krapp",
+					"samen-krapp"
+				],
+				"icon": "items/krapp.png",
+				"fact": "Die Farbe steckt in den Wurzeln, und die brauchen etwa drei Jahre. Schon im alten Ägypten färbte man damit rot."
+			},
+			{
+				"key": "faerberkamille",
+				"chapter": "farben",
+				"name": "Färberkamille",
+				"of": [
+					"faerberkamille",
+					"samen-faerberkamille"
+				],
+				"icon": "items/faerberkamille.png",
+				"fact": "Ihre Blüten färben Wolle und Leinen goldgelb. Mit blauem Waid überfärbt wird daraus Grün."
 			},
 			{
 				"key": "birke",
@@ -18640,6 +19145,12 @@
 		"orders": 3,
 		"orderMax": 20,
 		"prices": {
+			"leinenkleid": 36,
+			"leinenhemd": 24,
+			"leinenhose": 24,
+			"farbe-blau": 4,
+			"farbe-rot": 4,
+			"farbe-gelb": 4,
 			"treibholz": 2,
 			"tang": 1,
 			"muschel": 2,
@@ -18753,6 +19264,9 @@
 		"maxBuy": 50,
 		"maxSpend": 350,
 		"prices": {
+			"waid": 2,
+			"krapp": 2,
+			"faerberkamille": 2,
 			"tomate": 2,
 			"kamille": 2,
 			"minze": 2,
@@ -18884,6 +19398,9 @@
 		"takes": {
 			"gruenabfall": 1,
 			"tang": 1,
+			"waid": 1,
+			"krapp": 1,
+			"faerberkamille": 1,
 			"tomate": 2,
 			"erbse": 1,
 			"bohne": 1,
@@ -19625,6 +20142,93 @@
 			"tool": "spindel",
 			"makes": "tuch",
 			"at": "webstuhl"
+		},
+		{
+			"key": "leinenkleid",
+			"name": "Leinenkleid",
+			"needs": [
+				{
+					"proto": "leinen",
+					"count": 3
+				}
+			],
+			"makes": "leinenkleid",
+			"at": "webstuhl"
+		},
+		{
+			"key": "leinenhemd",
+			"name": "Leinenhemd",
+			"needs": [
+				{
+					"proto": "leinen",
+					"count": 2
+				}
+			],
+			"makes": "leinenhemd",
+			"at": "webstuhl"
+		},
+		{
+			"key": "leinenhose",
+			"name": "Leinenhose",
+			"needs": [
+				{
+					"proto": "leinen",
+					"count": 2
+				}
+			],
+			"makes": "leinenhose",
+			"at": "webstuhl"
+		},
+		{
+			"key": "farbe-blau",
+			"name": "Blaue Farbe",
+			"needs": [
+				{
+					"proto": "waid",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "farbe-blau",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "farbe-rot",
+			"name": "Rote Farbe",
+			"needs": [
+				{
+					"proto": "krapp",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "farbe-rot",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "farbe-gelb",
+			"name": "Gelbe Farbe",
+			"needs": [
+				{
+					"proto": "faerberkamille",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "farbe-gelb",
+			"count": 2,
+			"at": "huette"
 		},
 		{
 			"key": "decke",

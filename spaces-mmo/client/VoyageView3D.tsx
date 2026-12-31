@@ -4,6 +4,7 @@
 // places (a cell of the atlas preview a world unit, as the chart of voyage.ts). The ship sails its way by the world time, so
 // the islands pass as it goes; it rolls a little on the swell. Dragging turns the view round the ship, a pinch or the wheel
 // comes closer or goes farther. Visual only: what the passenger does still goes through its commands.
+import { outfitKey } from "./clothes2d.ts";
 import { useEffect, useRef } from "react";
 import type { AtlasState, AtlasView, CharView } from "../shared/frames.ts";
 import { makeFigure } from "./figure3d.ts";
@@ -67,13 +68,13 @@ function nameTag(t: T, text: string, color: string): import("three").Sprite {
 function sync(t: T, ship: import("three").Group, deck: CharView[], me: string, fit: (o: import("three").Object3D) => void): void {
 	const old = ship.children.find((o) => o.userData.passengers);
 	const order = [...deck].sort((a, b) => Number(b.charId === me) - Number(a.charId === me) || a.charId.localeCompare(b.charId));
-	const sig = order.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}`).join("|");
+	const sig = order.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}:${outfitKey(c.worn)}`).join("|");
 	if (old?.userData.sig === sig) return;
 	if (old) { ship.remove(old); old.traverse((o) => { const s = o as import("three").Sprite; if (s.isSprite) { s.material.map?.dispose(); s.material.dispose(); } }); }
 	const group = new t.Group(); group.userData.passengers = true; group.userData.sig = sig;
 	order.forEach((c, i) => {
 		const [x, z] = PLACES[i % PLACES.length]!;
-		const fig = makeFigure(t, { id: c.charId, skin: c.skin, own: c.charId === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}) });
+		const fig = makeFigure(t, { id: c.charId, skin: c.skin, own: c.charId === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}), ...(c.worn ? { worn: c.worn } : {}) });
 		fig.group.scale.setScalar(ON_DECK);
 		fig.group.position.set(x, DECK_Y, z);
 		// looking out over the rail of its side
@@ -155,7 +156,7 @@ export function VoyageView3D(props: VoyageProps) {
 	latest.current = props;
 	// the scene's hook for the passengers on deck: set when the scene stands, called when they change
 	const live = useRef<{ sync: () => void } | null>(null);
-	const deckSig = props.deck.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}`).join("|");
+	const deckSig = props.deck.map((c) => `${c.charId}:${c.name}:${c.look ? JSON.stringify(c.look) : c.skin}:${outfitKey(c.worn)}`).join("|");
 	useEffect(() => { live.current?.sync(); }, [deckSig, props.me]);
 
 	useEffect(() => {

@@ -592,6 +592,36 @@
 			"help": "wiese – welche Tiere der Wiese hier leben und was die anderen suchen (Bäume, Sträucher, Blumen, einen Teich …); wer hier lebt, hilft den Beeten"
 		},
 		{
+			"module": "clothes",
+			"key": "trage",
+			"aliases": [
+				"anziehen",
+				"zieh",
+				"ziehe",
+				"wear"
+			],
+			"help": "trage <kleidung> – ein Kleid, ein Hemd oder eine Hose aus deinem Gepäck anziehen; alle sehen es an deiner Figur (trage allein: was du anhast; ausziehen: wieder ins Gepäck)"
+		},
+		{
+			"module": "clothes",
+			"key": "ausziehen",
+			"aliases": [
+				"undress"
+			],
+			"help": "ausziehen [kleidung] – was du trägst, wieder ins Gepäck legen (ohne Namen: alles)"
+		},
+		{
+			"module": "clothes",
+			"key": "färbe",
+			"aliases": [
+				"faerbe",
+				"färben",
+				"faerben",
+				"dye"
+			],
+			"help": "färbe <kleidung> <farbe> – Kleidung in deinem Gepäck färben: Blau, Rot und Gelb aus je einer Farbe, Grün (Blau und Gelb), Orange (Rot und Gelb) und Violett (Blau und Rot) aus zweien"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

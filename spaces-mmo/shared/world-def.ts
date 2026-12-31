@@ -90,6 +90,8 @@ export type WorldDef = {
 	care?: CareDef;
 	/** Large orders and the village's stock (engine/commands/village.ts). */
 	village?: VillageDef;
+	/** Clothes and their colours (engine/commands/clothes.ts). */
+	clothes?: ClothesDef;
 	/** The meadow's animals (engine/commands/meadow.ts). */
 	meadow?: MeadowDef;
 	/** The nature book (engine/commands/nature.ts). */
@@ -213,6 +215,10 @@ export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; hel
  *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
  *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
 export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+/** `plain`: the colour of undyed linen. A garment covers a `slot` (`dress`: it reaches to the boots); `ending`: of the colour's adjective before
+ *  its name ("Blau" + "es" Leinenkleid). A colour takes one of each of `needs`; `words`: its other names. */
+export type ClothesDef = { plain: string; garments: GarmentDef[]; colours: Array<{ key: string; name: string; adjective: string; color: string; needs: string[]; words: string[] }> };
+export type GarmentDef = { proto: string; slot: "top" | "legs"; dress?: true; ending: "es" | "e" };
 /** The meadow's animals: at each check (with the wild) a kind whose needs are met in a place comes by `chance`; without its home it stays
  *  `stayMs` (second clock) more. One watches from `reach` cells. Each kind that pollinates gives a ripe plant `harvest` chance of one more
  *  (`harvestMost` in all), each that keeps the beds healthy takes `weeds` of the weeds' chance (`weedsMost` in all). */
@@ -233,7 +239,7 @@ export type PlanDef = { /** Its inside, which the owner and its guests go into (
 /** A sort that grows in a bed: from seed (`seed`, a prototype) to sprout after `grow[0]`, to ripe after `grow[1]`, ripe
  *  for `ripeWorldMs`, then it wilts. A harvest gives `yields` and a seed (sometimes two). `wild`: where its seeds are found
  *  in the wild flora (rooms whose decor has flowers or herbs, on these islands; without islands everywhere). */
-export type SortDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives"; key: string; name: string; aliases: string[]; kind: "nutz" | "zier"; seed: string; grow: [number, number]; ripeWorldMs: number; yields: { proto: string; count: number }; color: string;
+export type SortDef = { /** Its form on the 3D map (client/props3d.ts). */ model?: "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder"; key: string; name: string; aliases: string[]; kind: "nutz" | "zier"; seed: string; grow: [number, number]; ripeWorldMs: number; yields: { proto: string; count: number }; color: string;
 	wild?: { decor: "flowers" | "herbs"; islands?: string[] } };
 /** `bed`: the size of a bed, the light it takes, how long it stays without care; `spade`: the tool that digs one;
  *  `can`: a can of water (from the rain barrel, the building plan `barrel`, which holds `barrelCap` cans and gains one

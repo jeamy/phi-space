@@ -3,6 +3,7 @@
 // small preview before it goes out as one `avatar` command (one command, not one per click: the command bucket).
 import { useEffect, useRef, useState } from "react";
 import { appearanceLine, COATS, DEFAULT_APPEARANCE, FIGURES, HAIRS, HATS, SKINS, type Appearance } from "../shared/appearance.ts";
+import type { WornView } from "../shared/frames.ts";
 import { makeFigure, animateFigure, type Figure } from "./figure3d.ts";
 
 type T = typeof import("three");
@@ -10,7 +11,7 @@ type Preview = { t: T; renderer: import("three").WebGLRenderer; scene: import("t
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
-export function AvatarPanel({ charId, look, send, onDone }: { charId: string; look: Appearance | undefined; send: (line: string, echo?: boolean) => void; onDone: () => void }) {
+export function AvatarPanel({ charId, look, worn, garments, send, onDone }: { charId: string; look: Appearance | undefined; /** the clothes it wears, and the names of those in the pack */ worn: WornView | undefined; garments: string[]; send: (line: string, echo?: boolean) => void; onDone: () => void }) {
 	const [a, setA] = useState<Appearance>(look ?? DEFAULT_APPEARANCE);
 	const canvas = useRef<HTMLCanvasElement>(null), view = useRef<Preview | null>(null), [failed, setFailed] = useState(false);
 	const set = <K extends keyof Appearance>(k: K, v: Appearance[K]) => setA((x) => ({ ...x, [k]: v }));
@@ -40,7 +41,7 @@ export function AvatarPanel({ charId, look, send, onDone }: { charId: string; lo
 				v.frame = requestAnimationFrame(tick);
 			};
 			v.frame = requestAnimationFrame(tick);
-			build(v, charId, a);
+			build(v, charId, a, worn);
 		}).catch(() => setFailed(true));
 		return () => {
 			gone = true;
@@ -52,7 +53,7 @@ export function AvatarPanel({ charId, look, send, onDone }: { charId: string; lo
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-	useEffect(() => { if (view.current) build(view.current, charId, a); }, [a, charId]);
+	useEffect(() => { if (view.current) build(view.current, charId, a, worn); }, [a, charId, worn]);
 
 	const row = (label: string, names: readonly string[], value: number, pick: (i: number) => void, colors?: readonly number[]) => (
 		<div className="avatar-row">
@@ -77,8 +78,15 @@ export function AvatarPanel({ charId, look, send, onDone }: { charId: string; lo
 		<div className="panel avatar">
 			<h2>Deine Figur</h2>
 			{failed ? <p className="muted" style={{ margin: 0, fontSize: "max(13px, var(--min-font))" }}>Die Vorschau braucht WebGL; die Wahl gilt trotzdem.</p> : <canvas ref={canvas} className="avatar-preview" aria-label="Vorschau der Figur" />}
+			{(worn || garments.length > 0) && <div className="avatar-row">
+				<span>Eigene Kleidung</span>
+				<div className="avatar-choices" role="group" aria-label="Eigene Kleidung">
+					{[worn?.top, worn?.legs].map((x) => x && <button key={x.name} type="button" aria-pressed={true} onClick={() => send(`ausziehen ${x.name}`, false)}><span>{x.name}</span> <small>ausziehen</small></button>)}
+					{[...new Set(garments)].filter((n) => n !== worn?.top?.name && n !== worn?.legs?.name).map((n) => <button key={n} type="button" aria-pressed={false} onClick={() => send(`trage ${n}`, false)}><span>{n}</span> <small>anziehen</small></button>)}
+				</div>
+			</div>}
 			{row("Figur", FIGURES, a.body, (i) => set("body", i))}
-			{row("Kleidung", COATS.map((c) => c.name), a.coat, (i) => set("coat", i), COATS.map((c) => c.color))}
+			{!worn?.top && row("Kleidung", COATS.map((c) => c.name), a.coat, (i) => set("coat", i), COATS.map((c) => c.color))}
 			{row("Haarfarbe", HAIRS.map((c) => c.name), a.hair, (i) => set("hair", i), HAIRS.map((c) => c.color))}
 			{row("Haut", SKINS.map((c) => c.name), a.skin, (i) => set("skin", i), SKINS.map((c) => c.color))}
 			{row("Kopf", HATS.map((h, i) => (i === 0 ? "Ohne" : h)), a.hat, (i) => set("hat", i))}
@@ -93,9 +101,9 @@ export function AvatarPanel({ charId, look, send, onDone }: { charId: string; lo
 	);
 }
 
-function build(v: Preview, charId: string, a: Appearance): void {
+function build(v: Preview, charId: string, a: Appearance, worn: WornView | undefined): void {
 	if (v.fig) { v.scene.remove(v.fig.group); drop(v.fig.group); }
-	const fig = makeFigure(v.t, { id: charId, skin: 0, own: false, ai: false, style: a });
+	const fig = makeFigure(v.t, { id: charId, skin: 0, own: false, ai: false, style: a, ...(worn ? { worn } : {}) });
 	// up close: the details the map shows only near (eyebrows, ears, buckle) are on here
 	fig.mesh.geometry = fig.mesh.geometry.userData.modelVariant("near");
 	fig.group.children.filter((o) => (o as import("three").Mesh).isMesh && o !== fig.mesh).forEach((o) => { o.visible = false; }); // no shadow disc in the air

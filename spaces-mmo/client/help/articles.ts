@@ -236,6 +236,20 @@ Mit **Alias** (am Handy unter **⋯**) wählst du, unter welchem Namen dich alle
 
 Unter **Figur** (am Handy unter **⋯**) wählst du, wie deine Figur auf der 3D-Karte aussieht: eine von vier Figuren (Wanderer, Seefahrerin, Kräftig, Schlaksig), die Farbe der Kleidung, Haarfarbe und Haut, dazu Hut, Mütze oder Kapitänsmütze, Brille und Handschuhe. Eine Vorschau dreht sich dabei; **Übernehmen** zeigt sie allen. Getippt geht es auch: \`avatar figur 2 farbe 5 hut 4 brille ja\` (Zahlen ab 1, nur was sich ändern soll), \`avatar\` allein sagt, wie die Figur jetzt aussieht, \`avatar zurück\` macht sie wieder wie zu Beginn. Die 2D-Karte zeigt weiter das Bild der Figur.
 
+### Eigene Kleidung {#clothes}
+
+Am **Webstuhl** wird aus Leinen Kleidung: ein **Leinenkleid** (3 Leinen), ein **Leinenhemd** (2) oder eine **Leinenhose** (2). \`trage leinenkleid\` zieht es an, \`ausziehen\` legt alles wieder ins Gepäck. Im Gepäck und unter **Figur** gibt es dafür Knöpfe. Alle sehen deine Kleidung, auf der 3D-Karte und auf der flachen. Was du trägst, wiegt nichts und kann nicht aus Versehen verkauft werden.
+
+**Färben:** Drei Pflanzen aus dem [Beet](help.game.garden#seeds) geben Farbe. Am Herd der Hütte werden aus 3 Pflanzen und einer Kanne Wasser zwei Töpfe Farbe.
+
+| Pflanze | Farbtopf |
+| --- | --- |
+| Färberwaid | Blaue Farbe (\`craft farbe-blau\`) |
+| Färberkrapp | Rote Farbe (\`craft farbe-rot\`) |
+| Färberkamille | Gelbe Farbe (\`craft farbe-gelb\`) |
+
+\`färbe leinenkleid blau\` braucht einen Topf. Aus zwei Töpfen mischst du **Grün** (Blau und Gelb), **Orange** (Rot und Gelb) und **Violett** (Blau und Rot). Umfärben geht jederzeit.
+
 ## Statistik {#stats}
 
 Der Knopf mit den drei Balken links neben **?** öffnet die Statistik: wie viele spielen (registriert, Gäste, gerade online), wie oft gebeamt und mit dem Großen Schiff, dem Segelboot, dem Ruderboot und dem Zug gefahren wurde, und wie viele Häuser, Bauten, Felder, Beete, Baustellen und Siedlungen es gibt. Darunter stehen alle Spieler, dann die Siedler und die Figuren, die ein Sprachmodell spielt (KI-Figuren); ein Tipp auf einen Namen zeigt, wo die Figur steht (wer gerade nicht spielt: wo sie zuletzt stand; wer auf dem Großen Schiff fährt: nur „an Bord“), seit wann sie registriert ist, ihren Ruf über alle Leuchtfeuer, ihre Reisen und was ihr gehört. Gezählt werden Reisen seit Einführung der Statistik; die Zahlen sind höchstens eine halbe Minute alt.
@@ -344,6 +358,20 @@ An order ("Aushang") always belongs to a site. Its owner offers a wage there for
 ## Figure {#avatar}
 
 **Figure** (on a phone under **⋯**) sets how your figure looks on the 3D map: one of four figures (Wanderer, Seafarer, Sturdy, Lanky), the colour of the clothes, hair and skin, and a hat, cap or captain's cap, glasses and gloves. A preview turns while you choose; **Apply** shows it to everyone. Typed it works too: \`avatar figure 2 color 5 hat 4 glasses yes\` (numbers from 1, only what should change), \`avatar\` alone says how the figure looks now, \`avatar reset\` makes it as at the start again. The 2D map keeps showing the figure's picture.
+
+### Clothes of your own {#clothes}
+
+At the **loom** linen becomes clothes: a **linen dress** (\`craft leinenkleid\`, 3 linen), a **linen shirt** (\`craft leinenhemd\`, 2) or **linen trousers** (\`craft leinenhose\`, 2). \`wear leinenkleid\` puts it on, \`undress\` lays everything back into the pack. The pack and **Figure** have buttons for it. Everyone sees your clothes, on the 3D map and on the flat one. What you wear weighs nothing and cannot be sold by mistake.
+
+**Dyeing:** three plants from the [bed](help.game.garden#seeds) give dye. At a hut's hearth 3 plants and a can of water become two pots.
+
+| Plant | Pot |
+| --- | --- |
+| Färberwaid (woad) | blue dye (\`craft farbe-blau\`) |
+| Färberkrapp (madder) | red dye (\`craft farbe-rot\`) |
+| Färberkamille (dyer's chamomile) | yellow dye (\`craft farbe-gelb\`) |
+
+\`dye leinenkleid blue\` takes one pot. Of two pots you mix **green** (blue and yellow), **orange** (red and yellow) and **purple** (blue and red). You can dye again at any time.
 
 ## Statistics {#stats}
 
@@ -600,6 +628,8 @@ Handel braucht ein Konto. Ausführlich unter [Handel und Handwerk](help.game.tra
 | \`order\` | \`auftrag\`, \`aufträge\` | Auftragstafel: ansehen, nehmen, liefern, zurückgeben |
 | \`reputation\` | \`ruf\` | Was du in die Leuchtfeuer gelegt, an Parks gepflegt und für die Gemeinschaft getan hast |
 | \`avatar\` | \`aussehen\` | Wie deine Figur in 3D aussieht (siehe Figur) |
+| \`trage\` | \`anziehen\`, \`wear\` | Kleidung aus dem Gepäck anziehen; \`ausziehen\` legt sie zurück |
+| \`färbe\` | \`dye\` | Kleidung färben: \`färbe leinenkleid blau\` |
 
 ## Hilfe {#helpcmds}
 
@@ -804,6 +834,8 @@ Trade needs an account. In detail under [Trade and crafting](help.game.trade).
 | \`order\` | \`auftrag\`, \`aufträge\` | Job board: see, take, deliver, give back |
 | \`reputation\` | \`ruf\` | What you put into the beacons, the parks you tended and what you did for the community |
 | \`avatar\` | \`aussehen\` | How your figure looks in 3D (see Figure) |
+| \`trage\` | \`wear\` | Put on clothes from the pack; \`undress\` lays them back |
+| \`färbe\` | \`dye\` | Dye clothes: \`dye leinenkleid blue\` |
 
 ## Help {#helpcmds}
 
@@ -1027,6 +1059,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Bier | Marta (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Birnenkompott | Marta (Markt von Kupferhafen) 4 | Marta 7 | 6 |
 | Birnensaft | Marta (Markt von Kupferhafen) 3 | Marta 5 | 4 |
+| Blaue Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Bohle | Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 5 |
 | Bohneneintopf | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
 | Bratwurst | Wilma (Markt von Kupferhafen) 2 | Wilma 4 | 3 |
@@ -1041,6 +1074,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Festessen | Wilma (Markt von Kupferhafen) 38 | – | 55 |
 | Gänsebraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Gehäuse | Marta (Markt von Kupferhafen) 17 | – | 25 |
+| Gelbe Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Glas | Marta (Markt von Kupferhafen) 3 | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
 | Holzbündel | Hinnerk (Graue Bucht) 5, Kalle (Graue Bucht) 4, Mats (Anleger) 5, Svea (Alte Warte) 5, Greta (Markt von Kupferhafen) 5, Marta (Markt von Kupferhafen) 4, Nele (Riffdorf) 6, Arne (Schärenhafen) 5, Frida (Rauchhafen) 4, Bente (Rauchhafen) 3, Thies (Krabbenbucht) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
@@ -1060,6 +1094,9 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Lederstiefel | Marta (Markt von Kupferhafen) 14 | Marta 16 | 19 |
 | Ledertasche | Marta (Markt von Kupferhafen) 12 | Marta 14 | 17 |
 | Leinen | Marta (Markt von Kupferhafen) 8 | Marta 11 | 11 |
+| Leinenhemd | Marta (Markt von Kupferhafen) 17 | – | 24 |
+| Leinenhose | Marta (Markt von Kupferhafen) 17 | – | 24 |
+| Leinenkleid | Marta (Markt von Kupferhafen) 26 | – | 36 |
 | Mausefalle | Kalle (Graue Bucht) 8, Marta (Markt von Kupferhafen) 8 | – | 12 |
 | Met | Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Muschelmesser | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5 | Jorin 5 | 8 |
@@ -1070,6 +1107,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Räucherfisch | Gesa (Hafenviertel) 2 | Gesa 4 | 4 |
 | Räucherwurst | Marta (Markt von Kupferhafen) 4, Wilma (Markt von Kupferhafen) 3 | Marta 7, Wilma 6 | 6 |
 | Rinderbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
+| Rote Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Ruderboot | Marta (Markt von Kupferhafen) 22 | – | 31 |
 | Rührei | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
 | Sanddornsaft | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
@@ -1206,6 +1244,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Barrel | Marta (Copper Harbour Market) 14 | – | 24 |
 | Bean stew | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Beer | Marta (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
+| Blue dye | Marta (Copper Harbour Market) 3 | – | 4 |
 | Bread | Marta (Copper Harbour Market) 2 | Marta 4 | 3 |
 | Brick | Marta (Copper Harbour Market) 2 | – | 3 |
 | Butcher's Knife | Marta (Copper Harbour Market) 9 | – | 13 |
@@ -1237,6 +1276,9 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Leather Bag | Marta (Copper Harbour Market) 12 | Marta 14 | 17 |
 | Leather Boots | Marta (Copper Harbour Market) 14 | Marta 16 | 19 |
 | Linen | Marta (Copper Harbour Market) 8 | Marta 11 | 11 |
+| Linen dress | Marta (Copper Harbour Market) 26 | – | 36 |
+| Linen shirt | Marta (Copper Harbour Market) 17 | – | 24 |
+| Linen trousers | Marta (Copper Harbour Market) 17 | – | 24 |
 | Mead | Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Mousetrap | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8 | – | 12 |
 | Net | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8, Ruben (Harbour Quarter) 8, Hauke (Skerry Harbour) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
@@ -1245,6 +1287,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Pear juice | Marta (Copper Harbour Market) 3 | Marta 5 | 4 |
 | Pickaxe | Marta (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Plank | Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
+| Red dye | Marta (Copper Harbour Market) 3 | – | 4 |
 | Roast beef | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Roast chicken | Wilma (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | Wilma 7 | 5 |
 | Roast duck | Wilma (Copper Harbour Market) 5 | – | 7 |
@@ -1271,6 +1314,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Table | Marta (Copper Harbour Market) 12 | – | 20 |
 | Tomato soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Wood Bundle | Hinnerk (Grey Bay) 5, Kalle (Grey Bay) 4, Mats (Landing) 5, Svea (Old Watch) 5, Greta (Copper Harbour Market) 5, Marta (Copper Harbour Market) 4, Nele (Reef Village) 6, Arne (Skerry Harbour) 5, Frida (Smoke Harbour) 4, Bente (Smoke Harbour) 3, Thies (Crab Bay) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
+| Yellow dye | Marta (Copper Harbour Market) 3 | – | 4 |
 
 ## Crafting {#craft}
 
@@ -1609,6 +1653,12 @@ You can tear down what is yours at any time. You get part of the material back.
 | Fensterläden (\`craft fensterlaeden\`) | 2 Bohle, 1 Tangseil | Werkstatt | in der Truhe: halten den Bau noch einmal halb so lange |
 | Gehäuse (\`craft gehaeuse\`) | 4 Bohle, 2 Stein, 1 Tangseil, mit Muschelmesser | Werkstatt | noch ohne Nutzen: ein Teil der Automaten, die noch kommen |
 | Karren (\`craft karren\`) | 4 Bohle, 1 Tauwerk | Werkstatt |  |
+| Leinenkleid (\`craft leinenkleid\`) | 3 Leinen | Webstuhl |  |
+| Leinenhemd (\`craft leinenhemd\`) | 2 Leinen | Webstuhl |  |
+| Leinenhose (\`craft leinenhose\`) | 2 Leinen | Webstuhl |  |
+| Blaue Farbe ×2 (\`craft farbe-blau\`) | 3 Färberwaid, 1 Kanne Wasser | Hütte |  |
+| Rote Farbe ×2 (\`craft farbe-rot\`) | 3 Färberkrapp, 1 Kanne Wasser | Hütte |  |
+| Gelbe Farbe ×2 (\`craft farbe-gelb\`) | 3 Färberkamille, 1 Kanne Wasser | Hütte |  |
 | Lederstiefel (\`craft lederstiefel\`) | 3 Leder, mit Muschelmesser | Werkstatt |  |
 | Ledertasche (\`craft ledertasche\`) | 2 Leder, 1 Tangseil, mit Muschelmesser | Werkstatt |  |
 | Obstkiste (\`craft obstkiste\`) | 3 Bohle, mit Muschelmesser | Werkstatt | in der Truhe: Äpfel und Birnen halten doppelt so lange |
@@ -1689,6 +1739,12 @@ You can tear down what is yours at any time. You get part of the material back.
 | Fensterläden (shutters) (\`craft fensterlaeden\`) | 2 plank, 1 kelp rope | Workshop | in the chest: hold the building half as long again |
 | Gehäuse (casing) (\`craft gehaeuse\`) | 4 plank, 2 stone, 1 kelp rope, with shell knife | Workshop | no use yet: a part of the automatons still to come |
 | Karren (cart) (\`craft karren\`) | 4 plank, 1 cordage | Workshop |  |
+| Leinenkleid (linen dress) (\`craft leinenkleid\`) | 3 linen | Loom |  |
+| Leinenhemd (linen shirt) (\`craft leinenhemd\`) | 2 linen | Loom |  |
+| Leinenhose (linen trousers) (\`craft leinenhose\`) | 2 linen | Loom |  |
+| Blaue Farbe (blue dye) ×2 (\`craft farbe-blau\`) | 3 woad, 1 can of water | Hut |  |
+| Rote Farbe (red dye) ×2 (\`craft farbe-rot\`) | 3 madder, 1 can of water | Hut |  |
+| Gelbe Farbe (yellow dye) ×2 (\`craft farbe-gelb\`) | 3 dyer's chamomile, 1 can of water | Hut |  |
 | Lederstiefel (leather boots) (\`craft lederstiefel\`) | 3 leather, with shell knife | Workshop |  |
 | Ledertasche (leather bag) (\`craft ledertasche\`) | 2 leather, 1 kelp rope, with shell knife | Workshop |  |
 | Obstkiste (fruit crate) (\`craft obstkiste\`) | 3 plank, with shell knife | Workshop | in the chest: apples and pears keep twice as long |
@@ -1823,6 +1879,9 @@ Samen findest du in der wilden Natur der Inseln, oder du kaufst sie bei Gesa. Ni
 | Kamille | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 Kamille |
 | Minze | Nebelholm, Rauchholm, Schären | 2 Minze |
 | Schnittlauch | Graue Insel, Schären, Rauchholm | 2 Schnittlauch |
+| Färberwaid | Graue Insel, Rauchholm, Krabbensand | 2 Färberwaid (blaue Farbe) |
+| Färberkrapp | Kupferhafen, Nebelholm, Tangriff | 2 Färberkrapp (rote Farbe) |
+| Färberkamille | Möwenfels, Schären, Graue Insel | 2 Färberkamille (gelbe Farbe) |
 
 \`pflanze strandnelke\` setzt einen Samen in dein Beet, eine Pflanze je Feld (\`pflanze kohl <x> <y>\` in ein bestimmtes). Jede Ernte gibt neue Samen, manchmal zwei.
 
@@ -1980,6 +2039,9 @@ You find seeds in the wild plants of the islands, or you buy them from Gesa. Not
 | Kamille (chamomile) | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 chamomile |
 | Minze (mint) | Nebelholm, Rauchholm, Schären | 2 mint |
 | Schnittlauch (chives) | Graue Insel, Schären, Rauchholm | 2 chives |
+| Färberwaid (woad) | Graue Insel, Rauchholm, Krabbensand | 2 woad (blue dye) |
+| Färberkrapp (madder) | Kupferhafen, Nebelholm, Tangriff | 2 madder (red dye) |
+| Färberkamille (dyer's chamomile) | Möwenfels, Schären, Graue Insel | 2 dyer's chamomile (yellow dye) |
 
 \`pflanze strandnelke\` (\`plant\`) puts a seed into your bed, one plant per cell (\`pflanze kohl <x> <y>\` into a given one). Every harvest gives new seeds, sometimes two.
 
@@ -2133,7 +2195,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt sechs Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt sieben Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Tiere der Wiese {#meadow}
 
@@ -2170,7 +2232,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are six chapters: flowers and herbs, vegetables and crops, trees and shrubs, animals of the yard, animals of the meadow, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are seven chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Animals of the meadow {#meadow}
 
