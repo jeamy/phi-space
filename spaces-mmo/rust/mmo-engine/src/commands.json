@@ -1042,9 +1042,10 @@
 			"aliases": [
 				"stalle",
 				"einstellen",
+				"einsetzen",
 				"stable"
 			],
-			"help": "einstallen <tier> – ein Tier, das du trägst, in deinen Hühnerstall, dein Gehege oder deinen Bienenstock neben dir bringen; einen Hund oder eine Katze an einen deiner Bauten, wo sie wachen"
+			"help": "einstallen <tier> – ein Tier, das du trägst, in deinen Hühnerstall, dein Gehege, deinen Bienenstock oder deinen Fischteich neben dir bringen; einen Hund oder eine Katze an einen deiner Bauten, wo sie wachen"
 		},
 		{
 			"module": "animals",
@@ -1071,6 +1072,8 @@
 			"module": "animals",
 			"key": "einsammeln",
 			"aliases": [
+				"angle",
+				"angeln",
 				"melke",
 				"melken",
 				"schere",
@@ -1078,7 +1081,7 @@
 				"eier",
 				"collect"
 			],
-			"help": "einsammeln – Eier, Wolle, Milch oder Honig deiner Tiere im Stall, Gehege oder Bienenstock neben dir (auch: sammle eier, sammle honig, melke, schere)"
+			"help": "einsammeln – Eier, Wolle, Milch oder Honig deiner Tiere im Stall, Gehege oder Bienenstock neben dir, Fische aus deinem Fischteich (auch: angle, sammle eier, sammle honig, melke, schere)"
 		},
 		{
 			"module": "animals",

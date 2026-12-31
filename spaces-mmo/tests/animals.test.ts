@@ -119,6 +119,35 @@ test("a hive: bee colonies eat flowers, give honey every other day and wax with 
 	} finally { await srv.close(); }
 });
 
+test("a fish pond: young carp are put in, eat grain, and what grows is angled for and grilled; one kind a pond, and no frog comes to it", { timeout: 300_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, ina = await player(srv.url, "Anglerin");
+		const accountId = String((await s.readAll({ type: "Character", fields: { charId: ina.me } }))[0]!.fields.accountId);
+		const pond = await building(s, { buildId: "fischteich-1", plan: "fischteich", name: "Fischteich", x: 16, y: 12, w: 2, h: 2, owner: ina.me, ownerName: ina.name, accountId });
+		await walkBeside(ina, s, pond, new Set());
+		await give(s, ina.me, "setzkarpfen", 2); await give(s, ina.me, "setzforelle", 1); await give(s, ina.me, "huhn", 1);
+		assert.match(await does(ina.p, "einstallen huhn", "wohnen"), /Hühner wohnen im Hühnerstall, nicht im Fischteich/);
+		assert.match(await does(ina.p, "einsetzen setzkarpfen", "Teich"), /setzt einen Karpfen in den Teich \(1 Karpfen\)/);
+		await does(ina.p, "einstallen setzkarpfen", "(2 Karpfen)");
+		assert.match(await does(ina.p, "einstallen setzforelle", "eine Art"), /Hier stehen schon Karpfen; eine Art je Teich/);
+		await give(s, ina.me, "muschel", 1); await give(s, ina.me, "weizen", 2);
+		assert.match(await does(ina.p, "füttere muschel", "mögen"), /Muschel mögen Karpfen nicht; sie fressen Weizen/);
+		assert.match(await does(ina.p, "füttere weizen", "satt für"), /mit 2 Weizen; satt für/);
+		assert.match(await does(ina.p, "angle", "bereit"), /Noch kein Fisch bereit; das nächste in etwa/);
+		await timePasses(s, pond.buildId, 3 * DAY);
+		assert.match(await does(ina.p, "angle", "angelst"), /Du angelst 2 Karpfen aus dem Teich/);
+		assert.equal(await pack(s, ina.me, "karpfen"), 2);
+		assert.equal(await s.count({ type: "Item", fields: { location: pond.buildId, proto: "setzkarpfen" } }), 2, "the stock stays");
+		await give(s, ina.me, "muschelmesser", 1);
+		assert.match(await does(ina.p, "schlachte", "schlachtet"), /Fische schlachtet man nicht am Teich/);
+		assert.match(await does(ina.p, "ausstallen", "Teich"), /nimmt einen Karpfen aus dem Teich/);
+		assert.ok(w.recipes.some((r) => r.key === "grillkarpfen" && r.at === "huette") && w.food!.foods.grillkarpfen && !w.food!.foods.karpfen);
+		assert.ok(!w.meadow!.kinds.some((k) => k.needs.some((n) => n.of?.includes("fischteich"))));
+		await ina.p.leave();
+	} finally { await srv.close(); }
+});
+
 test("beside two hives and a coop, a line with a building's cell (a menu entry) is for that building, no neighbour stands in", { timeout: 300_000 }, async () => {
 	const srv = await startServer();
 	try {
@@ -294,7 +323,7 @@ test("a coop: hens put in by the owner lay while fed, anyone feeds, the owner co
 		const anna = await player(srv.url, "Bäuerin"), bert = await player(srv.url, "Nachbar");
 		const accountId = String((await s.readAll({ type: "Character", fields: { charId: anna.me } }))[0]!.fields.accountId);
 		const coop = await building(s, { buildId: "stall-1", plan: "huehnerstall", name: "Hühnerstall", x: 16, y: 12, w: 2, h: 1, owner: anna.me, ownerName: anna.name, accountId });
-		assert.match(await does(anna.p, "stall", "Stall"), /Geh direkt neben einen Stall \(Hühnerstall oder Gehege oder Bienenstock\)/);
+		assert.match(await does(anna.p, "stall", "Stall"), /Geh direkt neben einen Stall \(Hühnerstall oder Gehege oder Bienenstock oder Fischteich\)/);
 		const taken = new Set<string>();
 		await walkBeside(anna, s, coop, taken);
 		await walkBeside(bert, s, coop, taken);

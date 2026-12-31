@@ -1023,6 +1023,33 @@ fn last_access() {
 	assert_eq!(said[2], "ran");
 }
 
+/// The fish pond (animals.ts `ponds`): carp put in, fed, angled for, young ones born, taken out; the wrong kind, the wrong feed, slaughter.
+#[test]
+fn fish_pond() {
+	let mut w = Walk::new("fish_pond", 75, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 14.0), true, false);
+	let b = w.player_as(2, "graue-bucht", (5.0, 11.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	for (proto, k) in [("setzkarpfen", 7), ("setzforelle", 1), ("weizen", 9), ("muschel", 1), ("muschelmesser", 1), ("huhn", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, &a)); } }
+	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "f-1", "plan" => "fischteich", "name" => "Fischteich", "room" => "graue-bucht", "x" => 5.0, "y" => 12.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } });
+	w.compare("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let day = 86_400_000.0;
+	for (who, line, later) in [(&a, "stall", 0.0), (&a, "angle", 0.0), (&a, "ausstallen", 0.0), (&a, "einstallen huhn", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&b, "ausstallen", 0.0), (&b, "angle", 0.0), (&a, "einsetzen setzkarpfen", 0.0), (&a, "einstallen setzforelle", 0.0), (&a, "füttere muschel", 0.0),
+		(&a, "stall", 0.0), (&a, "füttere alle weizen", 0.0), (&a, "angle", 0.0), (&a, "schlachte", 0.0), (&a, "stall", 2.0 * day), (&a, "angle", 2.0 * day), (&a, "ausstallen", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&a, "stall", 6.0 * day), (&a, "einstallen setzkarpfen", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&a, "einstallen setzkarpfen", 0.0), (&a, "sammle karpfen", 0.0), (&a, "naturbuch karpfen", 0.0)] {
+		at += 9_000.0 + later;
+		w.at(at);
+		let r = w.cmd(who, line, None);
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	}
+	assert!(said.iter().any(|r| r.contains("Der Teich ist voll (6)")) && said.iter().any(|r| r.contains("eine Art je Teich")), "{said:?}");
+}
+
 /// The common goal (goal.ts): told and given in all forms, by two and a guest, the day's most, the way closed and open, the job that
 /// frees a part, and the birds that live there.
 #[test]

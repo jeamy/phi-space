@@ -15,7 +15,7 @@ export const SCENERY_ABOUT: Record<string, string> = {
 	"Hoher Stein": "Ein aufrechter Stein, höher als ein Mann, von Flechten bewachsen. Niemand weiß mehr, wer ihn hier aufgestellt hat.",
 	"Schiefe Hütte": "Eine verlassene Fischerhütte, die sich zur Seite neigt. Das Holz taugt noch.",
 	"Netzgestell": "Ein Gestell, auf dem Fischer ihre Netze zum Trocknen aufhängen.",
-	"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt.",
+	"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt. Zum Fahren brauchst du ein eigenes Ruderboot oder Segelboot; damit legst du an einem gebauten Steg ab.",
 	"Teerfässer": "Alte Fässer mit Resten von Bootsteer.",
 	"Steg": "Ein Holzsteg aufs Wasser hinaus. Man geht einfach darüber.",
 	"Felsbrocken": "Ein schwerer Brocken, von der Klippe gefallen oder vom Meer herangerollt.",

@@ -1047,8 +1047,8 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, w, d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
 		// a jetty's deck stands above the water: a tap on it is its cell (pointer, cell), not the water the ray meets behind it
 		if (obj.kind === "building" && obj.plan === "steg") body.userData.deck = true;
-		// likewise a house of animals: a tap on a hen is the coop, not the grass seen behind the hen
-		if (obj.kind === "building" && ["huehnerstall", "gehege", "bienenstock"].includes(obj.plan ?? "")) body.userData.deck = true;
+		// likewise every building: a tap on the scarecrow's hat, a roof or a hen is that building, not the grass seen behind it
+		else if (obj.kind === "building") Object.assign(body.userData, { deck: true, of: obj.id });
 		group.add(body);
 		// one's own site says so above it
 		if (obj.kind === "site" && obj.ownerId === me) { const mark = label(t, "Deine Baustelle", "#dfff73"); mark.position.y = 1.3; group.add(mark); }
@@ -1521,7 +1521,10 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 			// a point on a wall lies on the line between two cells: a hair into the face it hit is the cell it belongs to
 			const p = first.point.clone(), n = first.face?.normal;
 			if (n) p.addScaledVector(n, -0.01);
-			const x = toCell(p.x, w), y = toCell(p.z, h);
+			let x = toCell(p.x, w), y = toCell(p.z, h);
+			// what sticks out over its cells (an arm, a roof) still is the building
+			const own = first.object.userData.of ? latest.current.objs.get(first.object.userData.of as string) : undefined;
+			if (own) { x = Math.min(own.x + (own.w ?? 1) - 1, Math.max(own.x, x)); y = Math.min(own.y + (own.h ?? 1) - 1, Math.max(own.y, y)); }
 			if (x >= 0 && y >= 0 && x < w && y < h) return { x, y };
 		}
 		if (!ground(e.clientX, e.clientY)) return null;

@@ -21,6 +21,7 @@ use phi_json::{obj, Json};
 use phi_spaces_client::Opts;
 use tokio::sync::watch;
 
+use crate::grid::Area;
 use crate::j;
 use crate::js;
 use crate::model::actor_token;
@@ -126,14 +127,39 @@ pub struct Npc {
 	/// `clockOf(space)`: the clock without a world id.
 	pub clock: Rc<ClockCache>,
 	pub boarding: RefCell<Boarding>,
+	/// It moved since it was last seen standing clear of the exits (`step_aside`).
+	pub moved: Cell<bool>,
 }
 
 impl Npc {
 	pub fn def(&self) -> Json { self.def.borrow().clone() }
 	pub fn w(&self) -> Rc<Json> { self.world.borrow().clone() }
 	pub fn halted(&self) -> bool { *self.halt.borrow() }
-	/// Sleeps `ms` real milliseconds, or until the process stops.
+	/// `sleep` of npc-host.ts: a pause of a script. Before it the NPC steps out of a doorway when it moved into one.
 	pub async fn sleep(&self, ms: f64) {
+		if self.moved.get() && self.is_online() && self.session.lease.borrow().is_some() && !self.halted() {
+			// an error: the space is away, the next pause tries again
+			if let Ok(clear) = self.step_aside().await { self.moved.set(!clear); }
+		}
+		self.nap(ms).await;
+	}
+	/// `stepAside` (npc/aside.ts): whoever came through an exit or walked to one takes a few steps into the room before it
+	/// rests; true when it stands clear.
+	async fn step_aside(&self) -> Result<bool> {
+		let Some(e) = self.space.peek(&tmpl("Character", obj! { "charId" => self.char_id.as_str() }), None).await? else { return Ok(true) };
+		let me = fields(&e);
+		if j::truthy(j::at(me, "aboard")) { return Ok(true); }
+		let (w, room) = (self.w(), j::s(me, "room"));
+		let exits: Vec<Area> = j::a(&w, "exits").iter().filter(|x| j::s(x, "room") == room).map(Area::of).collect();
+		let at = (j::n(me, "x"), j::n(me, "y"));
+		if !in_doorway(&exits, at) { return Ok(true); }
+		let ground: Vec<String> = j::by(j::a(&w, "rooms"), "roomId", room).map(|r| j::strs(j::a(r, "ground")).into_iter().map(str::to_owned).collect()).unwrap_or_default();
+		let Some((x, y)) = pick(&aside_cells(&ground, &exits, at)) else { return Ok(true) };
+		self.act(&format!("move {} {}", x as i64, y as i64)).await?;
+		Ok(false)
+	}
+	/// Sleeps `ms` real milliseconds, or until the process stops.
+	async fn nap(&self, ms: f64) {
 		let mut h = self.halt.clone();
 		tokio::select! { _ = tokio::time::sleep(Duration::from_millis(ms.max(0.0) as u64)) => {}, _ = h.wait_for(|x| *x) => {} }
 	}
@@ -158,6 +184,7 @@ impl Npc {
 	/// Types a command (an intent) and waits until a world worker has run it: until the intent is taken, then until its
 	/// transaction is over (the token), and once more, for a refused command that is put back and consumed again.
 	pub async fn act(&self, line: &str) -> Result<()> {
+		if ["go", "move", "arrive", "zug", "ausschiffen", "rudere", "segle"].contains(&line.split(' ').next().unwrap_or("")) { self.moved.set(true); }
 		let intent = obj! { "intentId" => hex(&random_bytes(8)), "charId" => self.char_id.as_str(), "line" => line, "at" => time_now() };
 		self.space.write(&tmpl("Intent", intent), None, 30_000.0).await?;
 		let mine = tmpl("Intent", obj! { "charId" => self.char_id.as_str() });
@@ -171,11 +198,29 @@ impl Npc {
 				self.wait_for(&token).await;
 				return Ok(());
 			}
-			self.sleep(250f64.min(50.0 * 2f64.powi(i.min(3)))).await;
+			self.nap(250f64.min(50.0 * 2f64.powi(i.min(3)))).await;
 			i += 1;
 		}
 		Ok(())
 	}
+}
+
+/// `inDoorway`, `asideCells` (npc/aside.ts): how near an exit nobody rests, and the cells of grass or sand near `me` clear of that.
+pub fn in_doorway(exits: &[Area], at: (f64, f64)) -> bool { exits.iter().any(|e| e.dist(at.0, at.1) <= 2.0 * crate::rules::passage()) }
+pub fn aside_cells(ground: &[String], exits: &[Area], me: (f64, f64)) -> Vec<(f64, f64)> {
+	let far = 4.0 * crate::rules::passage() + 2.0;
+	let (h, w) = (ground.len() as f64, ground.first().map_or(0, |r| js::len16(r)) as f64);
+	let mut out = Vec::new();
+	let mut y = 1f64.max(me.1 - far);
+	while y <= (h - 2.0).min(me.1 + far) {
+		let mut x = 1f64.max(me.0 - far);
+		while x <= (w - 2.0).min(me.0 + far) {
+			if matches!(economy::tile(ground, x, y).as_str(), "," | ".") && !in_doorway(exits, (x, y)) { out.push((x, y)); }
+			x += 1.0;
+		}
+		y += 1.0;
+	}
+	out
 }
 
 /// `pick`: one of `xs` at random (None when it is empty).

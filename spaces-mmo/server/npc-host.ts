@@ -21,6 +21,7 @@ import { loadWorld, type WorldDef } from "./engine/world.ts";
 import { awaitGridFormat } from "./engine/grid-format.ts";
 import { presentAt } from "./engine/worldtime.ts";
 import { claimRole } from "./npc/minds.ts";
+import { stepAside } from "./npc/aside.ts";
 import { scriptFor, type Npc } from "./npc/scripts.ts";
 import { actorToken, asFields, type IntentFields, type SessionFields } from "./model.ts";
 import { abortableSleep } from "./abort-sleep.ts";
@@ -81,13 +82,23 @@ export async function startNpcs(o: { space?: string; world?: WorldDef } = {}) {
 				lease = (await space.write({ type: "Session", fields: asFields<SessionFields>({ sessionId: `npc-${randomBytes(4).toString("hex")}`, charId, accountId: charId }) }, null, SESSION_LEASE_MS)).id;
 			} catch { /* the space is not reachable now: the next beat tries again */ }
 		};
+		// it moved since it was last seen standing clear of the exits: before it pauses it steps out of a doorway (npc/aside.ts)
+		let moved = true, aside = false;
 		const npc: Npc = {
-			def, charId, space, world: w, halt: halt.signal, sleep,
+			def, charId, space, world: w, halt: halt.signal,
+			async sleep(ms) {
+				if (moved && !aside && online && lease && !halt.signal.aborted) {
+					aside = true;
+					try { if (await stepAside(npc)) moved = false; } catch { /* the space is away: the next pause tries again */ } finally { aside = false; }
+				}
+				await sleep(ms);
+			},
 			async setOnline(on) { online = on; await keep(); if (on) await npc.act("arrive"); },
 			isOnline: () => online,
 			now: () => decayNowMs(space), // what a role times, it times for people
 			pace: (worldMs, minMs) => paceMs(space, worldMs, minMs),
 			async act(line) {
+				if (!aside && /^(?:go|move|arrive|zug|ausschiffen|rudere|segle)\b/.test(line)) moved = true;
 				// waits while a transaction holds it; a read that waits is a commit even when there is nothing to wait for
 				const waitFor = async (t: Template) => { if (!(await peek(space, t).catch(() => null))) await space.readIfExists(t, 5_000).catch(() => null); };
 				const intent: IntentFields = { intentId: randomBytes(8).toString("hex"), charId, line, at: Date.now() };

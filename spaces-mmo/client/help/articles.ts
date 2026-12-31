@@ -1082,7 +1082,9 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Gehäuse | Marta (Markt von Kupferhafen) 17 | – | 25 |
 | Gelbe Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Glas | Marta (Markt von Kupferhafen) 3 | – | 5 |
+| Grillforelle | – | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
+| Grillkarpfen | – | – | 5 |
 | Holzbündel | Hinnerk (Graue Bucht) 5, Kalle (Graue Bucht) 4, Mats (Anleger) 5, Svea (Alte Warte) 5, Greta (Markt von Kupferhafen) 5, Marta (Markt von Kupferhafen) 4, Nele (Riffdorf) 6, Arne (Schärenhafen) 5, Frida (Rauchhafen) 4, Bente (Rauchhafen) 3, Thies (Krabbenbucht) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
 | Honigbrot | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | Marta 5 | 4 |
 | Hühnersuppe | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
@@ -1274,6 +1276,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Food cupboard | Marta (Copper Harbour Market) 21 | – | 36 |
 | Fruit crate | Marta (Copper Harbour Market) 9 | – | 15 |
 | Glass | Marta (Copper Harbour Market) 3 | – | 5 |
+| Grillforelle | – | – | 5 |
+| Grillkarpfen | – | – | 5 |
 | Ham | Marta (Copper Harbour Market) 10, Wilma (Copper Harbour Market) 10 | Marta 14, Wilma 14 | 14 |
 | Herbal tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Honey bread | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
@@ -1612,6 +1616,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Festessen (\`craft festessen\`) | 1 Gänsebraten, 1 Schweinebraten, 2 Brot, 2 Bier | Hütte | satt 24 Std. |
 | Gänsebraten (\`craft gaensebraten\`) | 2 Gänsefleisch, 1 Treibholz | Hütte | satt 14 Std. |
 | Grillhähnchen (\`craft grillhaehnchen\`) | 1 Hähnchen, 1 Treibholz | Hütte | satt 8 Std. |
+| Grillkarpfen (\`craft grillkarpfen\`) | 1 Karpfen, 1 Treibholz | Hütte | satt 9 Std. |
+| Grillforelle (\`craft grillforelle\`) | 1 Forelle, 1 Treibholz | Hütte | satt 8 Std. |
 | Honigbrot ×2 (\`craft honigbrot\`) | 1 Honig, 1 Brot | Hütte | satt 8 Std. |
 | Hühnersuppe ×2 (\`craft huehnersuppe\`) | 1 Hähnchen, 1 Möhre, 1 Kohl, 1 Kanne Wasser | Hütte | satt 8 Std. |
 | Käse (\`craft kaese\`) | 3 Milch, 1 Treibholz | Hütte | satt 8 Std. |
@@ -1698,6 +1704,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Festessen (feast) (\`craft festessen\`) | 1 roast goose, 1 roast pork, 2 bread, 2 beer | Hut | sated 24 h |
 | Gänsebraten (roast goose) (\`craft gaensebraten\`) | 2 goose meat, 1 driftwood | Hut | sated 14 h |
 | Grillhähnchen (roast chicken) (\`craft grillhaehnchen\`) | 1 chicken meat, 1 driftwood | Hut | sated 8 h |
+| Grillkarpfen (grilled carp) (\`craft grillkarpfen\`) | 1 carp, 1 driftwood | Hut | sated 9 h |
+| Grillforelle (grilled trout) (\`craft grillforelle\`) | 1 trout, 1 driftwood | Hut | sated 8 h |
 | Honigbrot (honey bread) ×2 (\`craft honigbrot\`) | 1 honey, 1 bread | Hut | sated 8 h |
 | Hühnersuppe (chicken soup) ×2 (\`craft huehnersuppe\`) | 1 chicken meat, 1 carrot, 1 cabbage, 1 can of water | Hut | sated 8 h |
 | Käse (cheese) (\`craft kaese\`) | 3 milk, 1 driftwood | Hut | sated 8 h |
@@ -1775,6 +1783,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Bau | ab | Größe und Material | Licht | hält Tage | wozu |
 | --- | --- | --- | --- | --- | --- |
 | Bienenstock (\`bau bienenstock\`) | Fischerdorf | 1×1, 2 Treibholz, 2 Tangseil, 4 Arbeit | 1 | 40 | bis 3 Bienenvölker: Honig und Wachs |
+| Fischteich (\`bau fischteich\`) | Fischerdorf | 2×2, 6 Stein, 2 Tang, 8 Arbeit | 1 | 40 | bis 6 Karpfen oder Forellen zum Angeln |
 | Hühnerstall (\`bau hühnerstall\`) | Fischerdorf | 2×1, 4 Treibholz, 1 Tangseil, 6 Arbeit | 1 | 40 | bis 6 Hühner oder Küken |
 | Hütte (\`bau hütte\`) | Fischerdorf | 2×2, 6 Treibholz, 2 Tangseil, 20 Arbeit | 1 | 40 | Truhe für dich; am Herd kochen (Käse, Kerzen, alle Braten und Suppen, Festessen) |
 | Räucherei (\`bau räucherei\`) | Fischerdorf | 2×2, 10 Treibholz, 2 Tangseil, 12 Arbeit | 2 | 40 | räuchert Fisch und Fleisch; Truhe als Räuchergestell |
@@ -1812,6 +1821,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Building | from | size and material | light | lasts days | what for |
 | --- | --- | --- | --- | --- | --- |
 | Hive (\`bau bienenstock\`) | Fishing Village | 1×1, 2 driftwood, 2 kelp rope, 4 work | 1 | 40 | up to 3 bee colonies: honey and wax |
+| Fish pond (\`bau fischteich\`) | Fishing Village | 2×2, 6 stone, 2 kelp, 8 work | 1 | 40 | up to 6 carp or trout to angle for |
 | Chicken Coop (\`bau hühnerstall\`) | Fishing Village | 2×1, 4 driftwood, 1 kelp rope, 6 work | 1 | 40 | up to 6 hens or chicks |
 | Hut (\`bau hütte\`) | Fishing Village | 2×2, 6 driftwood, 2 kelp rope, 20 work | 1 | 40 | a chest of your own; cooking at the hearth (cheese, candles, every roast and soup, the feast) |
 | Smokehouse (\`bau räucherei\`) | Fishing Village | 2×2, 10 driftwood, 2 kelp rope, 12 work | 2 | 40 | smokes fish and meat; its chest is the rack |
@@ -2268,7 +2278,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt acht Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt neun Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Tiere der Wiese {#meadow}
 
@@ -2305,7 +2315,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are eight chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are nine chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Animals of the meadow {#meadow}
 
@@ -2552,6 +2562,7 @@ Es gibt drei Arten von Tieren: Hoftiere, die du hältst, Wächter, die deinen Or
 | [Schwein](help.game.animals#pig) | Hoftier | Gehege | Dorf | Trüffel |
 | [Rind (Kuh)](help.game.animals#cow) | Hoftier | Gehege | Stadt | Milch, Leder |
 | [Bienenvolk](help.game.animals#bees) | Hoftier | Bienenstock | Anfang | Honig, Wachs |
+| [Karpfen, Forelle](help.game.animals#fish) | Hoftier | Fischteich | Anfang | Fische zum Angeln |
 | [Hund](help.game.animals#guards) | Wächter | an einem deiner Bauten | Anfang | hält Hasen, Rehe und Füchse fern |
 | [Katze](help.game.animals#guards) | Wächter | an einem deiner Bauten | Anfang | hält Mäuse fern |
 | [Hase, Reh, Fuchs, Maus, Möwe](help.game.animals#wild) | Wild | kommen aus dem Nebel | – | fressen, was du anbaust und hältst |
@@ -2567,6 +2578,7 @@ Jedes Hoftier braucht ein Zuhause, das dir gehört. Stall, Gehege und Bienenstoc
 | Hühnerstall | \`bau hühnerstall\` | 2×1 | 4 Treibholz, 1 Tangseil | 6 | 6 Hühner |
 | Gehege | \`bau gehege\` | 3×3 | 8 Treibholz, 4 Tangseil | 8 | 4 Tiere einer Art |
 | Bienenstock | \`bau bienenstock\` | 1×1 | 2 Treibholz, 2 Tangseil | 4 | 3 Völker |
+| Fischteich | \`bau fischteich\` | 2×2 | 6 Stein, 2 Tang | 8 | 6 Fische einer Art |
 
 In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Schweine oder Rinder. \`einstallen huhn\` bringt ein Tier, das du trägst, in deinen Stall, \`ausstallen\` nimmt eins heraus. \`stall\` zeigt, wie es ihnen geht. Du hältst bis zu fünf Ställe, Gehege und Bienenstöcke zusammen (der Betreiber kann es ändern).
 
@@ -2584,6 +2596,7 @@ Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Ein
 | Gans | Gehege (4) | 1 Daunen | alle 3 Tage | 6 Tage |
 | Schwein | Gehege (4) | 1 Trüffel | alle 3 Tage | 5 Tage |
 | Bienenvolk | Bienenstock (3) | 1 Honig, auf 3 Honig 1 Wachs | alle 2 Tage | 10 Tage (ein Schwarm) |
+| Karpfen, Forelle | Fischteich (6) | 1 Fisch | alle 3 Tage | 6 Tage |
 
 ## Füttern {#feed}
 
@@ -2601,6 +2614,8 @@ Tiere fressen, was auf Feldern und Beeten wächst. Füttern darf jeder, nicht nu
 | Schwein | Kartoffeln, Rüben, Möhren, Kohl, Hafer, Gerste, Eicheln, Äpfel | eine Trüffel alle drei Tage |
 | Rind | Hafer, Gerste, Rüben, Kohl | Milch zweimal am Tag, auf vier Kannen ein Leder |
 | Bienenvolk | Strandnelke, Dünenrose, Nebelblume, Hopfen | Honig alle zwei Tage, auf drei Töpfe ein Wachs |
+| Karpfen | Weizen, Gerste, Hafer, Kartoffeln, Erbsen | einen Fisch alle drei Tage |
+| Forelle | Muscheln, Fisch | einen Fisch alle drei Tage |
 
 ## Was Tiere geben {#yield}
 
@@ -2635,6 +2650,18 @@ Das **Schwein** lebt im Gehege und frisst vor allem **Kartoffeln** und Rüben, d
 ## Rind (Kuh) {#cow}
 
 Das **Rind** (auch \`kuh\`) kommt erst, wenn deine Insel eine Stadt ist. Es ist schwer (Last 8) und will Hafer, Gerste, Rüben oder Kohl. Dafür gibt es zweimal am Tag **Milch**, doppelt so viel wie eine Ziege, und auf vier Kannen kommt ein Stück **Leder** dazu. Junge bekommt ein Rind nur selten.
+
+## Fischteich: Karpfen und Forellen {#fish}
+
+Karpfen und Forellen sind **Süßwasserfische**. Im Meer könnten sie nicht leben, darum brauchen sie einen eigenen Teich. Der **Fischteich** (\`bau fischteich\`) geht von Anfang an.
+
+1. Kauf bei Gesa am Markt von Kupferhafen **Setzkarpfen** oder **Setzforellen**. Das sind junge Fische im Eimer.
+2. \`einstallen setzkarpfen\` (oder „Setzkarpfen einsetzen“ im Menü) setzt sie in deinen Teich, höchstens sechs von einer Art. Mit zweien gibt es Nachwuchs.
+3. **Füttere** sie wie andere Tiere: Karpfen fressen Korn, Kartoffeln und Erbsen, Forellen sind Jäger und mögen Muscheln und kleine Fische.
+4. \`angle\` holt heraus, was herangewachsen ist. Die Fische, die du eingesetzt hast, bleiben im Teich.
+5. Am Herd einer **Hütte** wird daraus mit einem Treibholz ein **Grillkarpfen** (satt 9 Std.) oder eine **Grillforelle** (8 Std.).
+
+**Und die Frösche?** Fische fressen Froschlaich und die Larven der Libellen. Deshalb ziehen Frosch und Libelle nur an den anderen [Teich](help.game.nature#meadow) (\`bau teich\`), in dem keine Fische sind. Du kannst beide haben.
 
 ## Bienen {#bees}
 
@@ -2755,6 +2782,7 @@ There are three sorts of animals: farm animals you keep, guards that protect you
 | [Pig](help.game.animals#pig) | farm animal | pen | village | truffles |
 | [Cow](help.game.animals#cow) | farm animal | pen | town | milk, leather |
 | [Bee colony](help.game.animals#bees) | farm animal | hive | start | honey, wax |
+| [Carp, trout](help.game.animals#fish) | farm animal | fish pond | start | fish to angle for |
 | [Dog](help.game.animals#guards) | guard | at one of your buildings | start | keeps hares, deer and foxes away |
 | [Cat](help.game.animals#guards) | guard | at one of your buildings | start | keeps mice away |
 | [Hare, deer, fox, mouse, gull](help.game.animals#wild) | wild | come out of the fog | – | eat what you grow and keep |
@@ -2770,6 +2798,7 @@ Every farm animal needs a home that belongs to you. You build a coop, pen or hiv
 | hen house | \`bau hühnerstall\` | 2×1 | 4 driftwood, 1 kelp rope | 6 | 6 hens |
 | pen | \`bau gehege\` | 3×3 | 8 driftwood, 4 kelp rope | 8 | 4 of one kind |
 | hive | \`bau bienenstock\` | 1×1 | 2 driftwood, 2 kelp rope | 4 | 3 colonies |
+| fish pond | \`bau fischteich\` | 2×2 | 6 stone, 2 kelp | 8 | 6 fish of one kind |
 
 A pen holds one kind only: sheep, goats, ducks, geese, pigs or cows. \`stable huhn\` puts an animal you carry into your house, \`unstall\` takes one out. \`stall\` shows how they are. You keep up to five coops, pens and hives together (the operator can change it).
 
@@ -2787,6 +2816,7 @@ An animal gives only while it is **fed**; time without food does not count. One 
 | Goose | pen (4) | 1 down | every 3 days | 6 days |
 | Pig | pen (4) | 1 truffle | every 3 days | 5 days |
 | Bee colony | hive (3) | 1 honey, 1 wax per 3 honey | every 2 days | 10 days (a swarm) |
+| Carp, trout | fish pond (6) | 1 fish | every 3 days | 6 days |
 
 ## Feeding {#feed}
 
@@ -2804,6 +2834,8 @@ Animals eat what grows on fields and beds. Anyone may feed them, not just the ow
 | Pig | potatoes, beets, carrots, cabbage, oats, barley, acorns, apples | a truffle every three days |
 | Cow | oats, barley, beets, cabbage | milk twice a day, a piece of leather for every four jugs |
 | Bee colony | sea pink, dune rose, fog flower, hops | honey every other day, a lump of wax for every three pots |
+| Carp | wheat, barley, oats, potatoes, peas | a fish every three days |
+| Trout | mussels, fish | a fish every three days |
 
 ## What animals give {#yield}
 
@@ -2838,6 +2870,18 @@ The **pig** lives in the pen and eats **potatoes** and beets above all, carrots,
 ## Cow {#cow}
 
 The **cow** (\`rind\` or \`kuh\`) comes only once your island is a town. It is heavy (load 8) and wants oats, barley, beets or cabbage. In return it gives **milk** twice a day, twice as much as a goat, and a piece of **leather** comes with every four jugs. A cow rarely has a calf.
+
+## Fish pond: carp and trout {#fish}
+
+Carp and trout are **freshwater fish**. They could not live in the sea, so they need a pond of their own. The **fish pond** (\`bau fischteich\`) works from the start.
+
+1. Buy **young carp** or **young trout** from Gesa at the market of Kupferhafen. They come in a bucket.
+2. \`stable setzkarpfen\` (or “put in” in the menu) puts them into your pond, six of one kind at most. Two of them have young.
+3. **Feed** them like other animals: carp eat grain, potatoes and peas, trout are hunters and like mussels and small fish.
+4. \`collect\` angles for what has grown. The fish you put in stay in the pond.
+5. At the hearth of a **hut**, with one driftwood, they become a **grilled carp** (keeps you fed for 9 hrs) or a **grilled trout** (8 hrs).
+
+**And the frogs?** Fish eat frogspawn and the larvae of dragonflies. So frog and dragonfly only come to the other [pond](help.game.nature#meadow) (\`bau teich\`), which has no fish. You can have both.
 
 ## Bees {#bees}
 

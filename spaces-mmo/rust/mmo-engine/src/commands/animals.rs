@@ -63,6 +63,12 @@ pub fn herd_now(k: &Json, d: &Json, h: &Json, n: f64, max: f64, now: f64) -> (Js
 /// `feedDays`: how many days one piece of feed keeps an animal (strong feed more than one).
 pub fn feed_days(d: &Json, proto: &str) -> f64 { j::no(j::at(d, "long"), proto).unwrap_or(1.0) }
 
+/// Whether a house holds water (`ponds`), and what one calls it in a sentence: every one is a "Stall" but a pond.
+fn is_pond(d: &Json, b: &Json) -> bool { j::a(d, "ponds").iter().any(|p| p == j::at(b, "plan")) }
+fn home_of(d: &Json, b: &Json) -> &'static str { if is_pond(d, b) { "Teich" } else { "Stall" } }
+/// `accOf`: one of a kind as an object ("einen Karpfen").
+fn acc_of(k: &Json) -> String { if j::truthy(j::at(k, "acc")) { txt(j::at(k, "acc")) } else { one_of(k) } }
+
 /// A coop or pen with its herd brought up to now.
 pub struct House { pub b: Json, pub k: Option<Json>, pub n: f64, pub max: f64, pub now: f64, pub small: f64, pub born: f64 }
 
@@ -99,7 +105,8 @@ async fn house_here(c: &Ctx, d: &Json, prefer: &dyn Fn(&Json) -> bool) -> Result
 	let h = settle_herd(&c.space, c.txn().unwrap_or(""), c.w(), &b, now).await?;
 	if h.born > 0.0 {
 		if let Some(k) = &h.k {
-			msg(c, "*", "emote", &format!("Im Stall von {} {} dazugekommen.", txt(j::at(&h.b, "ownerName")), match j::opt(k, "young") {
+			msg(c, "*", "emote", &format!("Im {} von {} {} dazugekommen.", home_of(d, &h.b), txt(j::at(&h.b, "ownerName")), match j::opt(k, "young") {
+				_ if is_pond(d, &h.b) => if h.born == 1.0 { "ist ein junger Fisch".to_owned() } else { format!("sind {} junge Fische", nt(h.born)) },
 				// a young one by its name, the same in the plural (Küken, Ferkel)
 				Some(y) => { let name = proto_name(c, &txt(y)); if h.born == 1.0 { format!("ist ein {name}") } else { format!("sind {} {name}", nt(h.born)) } }
 				None if h.born == 1.0 => format!("ist ein junges {}", txt(j::at(k, "name"))),
@@ -146,7 +153,7 @@ async fn stall(c: &mut Ctx) -> Result<()> {
 	let ready = herd_of(&b).and_then(|h| j::no(h, "goods")).unwrap_or(0.0).floor();
 	let y = proto_name(c, j::s(&k, "yields"));
 	let text = format!("{head}: {}{} (Platz für {}), {}. {} Sie fressen {}.", few(&k, n), if small != 0.0 { format!(" und {} {}", nt(small), young_word(small)) } else { String::new() }, nt(max), fed_text(herd_of(&b), now, patient, rate),
-		if ready != 0.0 { format!("Bereit: {} {y} („einsammeln“).", nt(ready)) } else { format!("Noch kein {y} bereit.") }, feeds(c, j::a(&k, "feed")));
+		if ready != 0.0 { format!("Bereit: {} {y} („einsammeln“).", nt(ready)) } else { format!("Noch kein {} bereit.", if is_pond(&d, &b) { "Fisch" } else { y.as_str() }) }, feeds(c, j::a(&k, "feed")));
 	msg(c, &me, "info", &text, MsgOpts::default()).await
 }
 
@@ -185,11 +192,11 @@ async fn einstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	let k = j::a(&d, "kinds").iter().find(|x| j::at(x, "proto") == j::at(&it, "proto") || (j::opt(x, "young").is_some() && j::at(x, "young") == j::at(&it, "proto"))).cloned().unwrap_or(Json::Null);
 	let young = j::opt(&k, "young").is_some() && j::at(&k, "young") == j::at(&it, "proto");
 	let House { b, k: has, n, max, now, small, .. } = house_here(c, &d, &|h| mine(c, h) && j::at(h, "plan") == j::at(&k, "plan") && herd_of(h).is_none_or(|x| j::at(x, "kind") == j::at(&k, "key"))).await?;
-	if !mine(c, &b) { return refuse(format!("Der Stall gehört {}; einstallen darf nur der Besitzer.", txt(j::at(&b, "ownerName")))); }
+	if !mine(c, &b) { return refuse(format!("Der {} gehört {}; einstallen darf nur der Besitzer.", home_of(&d, &b), txt(j::at(&b, "ownerName")))); }
 	need_epoch(c, j::no(&k, "epoch"), &txt(j::at(&k, "plural"))).await?;
 	if j::at(&b, "plan") != j::at(&k, "plan") { return refuse(format!("{} wohnen im {}, nicht im {}.", txt(j::at(&k, "plural")), plan_of(c.w(), j::s(&k, "plan")).map_or_else(|| txt(j::at(&k, "plan")), |p| txt(j::at(p, "name"))), txt(j::at(&b, "name")))); }
-	if let Some(has) = has.as_ref().filter(|h| n + small != 0.0 && j::at(h, "key") != j::at(&k, "key")) { return refuse(format!("Hier stehen schon {}; eine Art je Stall.", txt(j::at(has, "plural")))); }
-	if n + small >= max { return refuse(format!("Der Stall ist voll ({}).", nt(max))); }
+	if let Some(has) = has.as_ref().filter(|h| n + small != 0.0 && j::at(h, "key") != j::at(&k, "key")) { return refuse(format!("Hier stehen schon {}; eine Art je {}.", txt(j::at(has, "plural")), home_of(&d, &b))); }
+	if n + small >= max { return refuse(format!("Der {} ist voll ({}).", home_of(&d, &b), nt(max))); }
 	let me = c.char_id().to_owned();
 	let Some(e) = c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(&it, "itemId").clone(), "location" => me.as_str() }), NO_WAIT, c.txn()).await? else { return refuse(format!("{} ist gerade nicht greifbar; bitte noch einmal.", txt(j::at(&it, "name")))) };
 	c.space.write(&anew_at(&e, j::s(&b, "buildId")), c.txn(), FOREVER).await?;
@@ -199,7 +206,7 @@ async fn einstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	put_back(c, &nb).await?;
 	let name = txt(j::at(&c.actor, "name"));
 	if young { msg(c, "*", "emote", &format!("{name} bringt {} in den Stall ({}, {} {}); es wächst dort heran.", txt(j::at(&it, "name")), few(&k, n), nt(small + 1.0), if small != 0.0 { "Jungtiere" } else { "Jungtier" }), MsgOpts::default()).await?; }
-	else { msg(c, "*", "emote", &format!("{name} bringt {} in den Stall ({}{}).", one_of(&k), few(&k, n + 1.0), if small != 0.0 { format!(", {} {}", nt(small), young_word(small)) } else { String::new() }), MsgOpts::default()).await?; }
+	else { msg(c, "*", "emote", &format!("{name} {} {} in den {} ({}{}).", if is_pond(&d, &b) { "setzt" } else { "bringt" }, acc_of(&k), home_of(&d, &b), few(&k, n + 1.0), if small != 0.0 { format!(", {} {}", nt(small), young_word(small)) } else { String::new() }), MsgOpts::default()).await?; }
 	if j::n(&herd, "fedUntilWorldMs") <= now { msg(c, &me, "info", &format!("Sie sind hungrig: „füttere“ mit {}.", feeds(c, j::a(&k, "feed"))), MsgOpts::default()).await?; }
 	Ok(())
 }
@@ -208,8 +215,8 @@ async fn ausstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	let d = animals_of(c)?;
 	if let Some((kp, _)) = keeper_named(c, arg) { return keeper_out(c, &kp).await; }
 	let House { b, k, n, small, .. } = house_here(c, &d, &|h| mine(c, h) && herd_of(h).is_some()).await?;
-	if !mine(c, &b) { return refuse(format!("Der Stall gehört {}.", txt(j::at(&b, "ownerName")))); }
-	let Some(k) = k.filter(|_| n + small != 0.0) else { return refuse("Im Stall ist kein Tier.") };
+	if !mine(c, &b) { return refuse(format!("Der {} gehört {}.", home_of(&d, &b), txt(j::at(&b, "ownerName")))); }
+	let Some(k) = k.filter(|_| n + small != 0.0) else { return refuse(format!("Im {} ist kein Tier.", home_of(&d, &b))) };
 	// a grown one first; a young one when there is none (or when it is named)
 	let wants_young = j::opt(&k, "young").is_some() && (n == 0.0 || {
 		let y = j::s(&k, "young");
@@ -225,7 +232,7 @@ async fn ausstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	c.space.write(&anew_at(&e, &me), c.txn(), FOREVER).await?;
 	// the last one out: the house is empty again
 	if n + small == 1.0 { put_back(c, &j::without(&b, "herd")).await?; } else { put_back(c, &b).await?; }
-	msg(c, "*", "emote", &format!("{} nimmt {} aus dem Stall.", txt(j::at(&c.actor, "name")), if wants_young { txt(j::at(fields(&e), "name")) } else { one_of(&k) }), MsgOpts::default()).await
+	msg(c, "*", "emote", &format!("{} nimmt {} aus dem {}.", txt(j::at(&c.actor, "name")), if wants_young { txt(j::at(fields(&e), "name")) } else { acc_of(&k) }, home_of(&d, &b)), MsgOpts::default()).await
 }
 
 /// `FEED_LINE`: what "füttere" takes, a count or "alle", then the feed (both may be missing).
@@ -409,13 +416,13 @@ pub async fn collect(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	let House { b, k, n, now, .. } = house_here(c, &d, &|h| mine(c, h) && herd_of(h).is_some() && named(h)).await?;
 	if !mine(c, &b) { let o = txt(j::at(&b, "ownerName")); return refuse(format!("Was die Tiere von {o} geben, sammelt {o}.")); }
-	let (Some(k), Some(herd)) = (k.filter(|_| n != 0.0), herd_of(&b).cloned()) else { return refuse("Im Stall ist kein Tier.") };
+	let (Some(k), Some(herd)) = (k.filter(|_| n != 0.0), herd_of(&b).cloned()) else { return refuse(format!("Im {} ist kein Tier.", home_of(&d, &b))) };
 	let goods = j::n(&herd, "goods");
 	let whole = goods.floor();
 	let y = proto_name(c, j::s(&k, "yields"));
 	if whole == 0.0 {
 		let next = if j::n(&herd, "fedUntilWorldMs") <= now { "sie sind hungrig („füttere“)".to_owned() } else { format!("das nächste in etwa {}", hours(((1.0 - goods % 1.0) * j::n(&k, "everyWorldMs")) / n)) };
-		return refuse(format!("Noch kein {y} bereit; {next}."));
+		return refuse(format!("Noch kein {} bereit; {next}.", if is_pond(&d, &b) { "Fisch" } else { y.as_str() }));
 	}
 	let mut h = herd.clone();
 	j::set(&mut h, "goods", goods - whole);
@@ -428,7 +435,7 @@ pub async fn collect(c: &mut Ctx, arg: &str) -> Result<()> {
 	if let Some(a) = also.as_ref().filter(|_| extra != 0.0) { what.push((txt(j::at(a, "proto")), extra)); }
 	let got = give_back(c, &what).await?;
 	let me = c.char_id().to_owned();
-	msg(c, &me, "info", &format!("Du sammelst {} im Stall.", got.join(", ")), MsgOpts::default()).await
+	msg(c, &me, "info", &if is_pond(&d, &b) { format!("Du angelst {} aus dem Teich.", got.join(", ")) } else { format!("Du sammelst {} im Stall.", got.join(", ")) }, MsgOpts::default()).await
 }
 
 /// `meansYield`: whether "sammle <arg>" means a yield of the animals.
@@ -479,6 +486,7 @@ async fn schlachte(c: &mut Ctx, arg: &str) -> Result<()> {
 	if !mine(c, &b) { return refuse(format!("Die Tiere gehören {}; schlachten darf nur, wem der Stall gehört.", txt(j::at(&b, "ownerName")))); }
 	let Some(k) = k.filter(|_| n != 0.0) else { return refuse("Im Stall ist kein Tier.") };
 	if !said.is_empty() && !kind_named(c, &k, &said) { return refuse(format!("Im Stall leben {}.", txt(j::at(&k, "plural")))); }
+	if is_pond(&d, &b) { return refuse("Fische schlachtet man nicht am Teich: „angle“ holt sie heraus."); }
 	if j::a(&k, "slaughter").is_empty() { return refuse(format!("{} werden nicht geschlachtet; sie geben, was sie sammeln.", txt(j::at(&k, "plural")))); }
 	let keep = j::n(&bt, "keep");
 	if n <= keep { return refuse(format!("{} im Stall; {}, damit die Herde weiterlebt. Warte, bis ein Junges dazukommt.", if n == 1.0 { format!("Es lebt nur {}", one_of(&k)) } else { format!("Es leben nur {}", few(&k, n)) }, if keep == 2.0 { "das letzte Paar bleibt".to_owned() } else { format!("{} bleiben", nt(keep)) })); }

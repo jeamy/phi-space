@@ -105,7 +105,7 @@ pub async fn run_npcs(root: PathBuf, ready: impl FnOnce(), halt: watch::Receiver
 		let char_id = format!("npc-{npc_id}");
 		let online = !j::truthy(j::at(def, "wanderer")) && !j::truthy(j::at(def, "settler")) && !j::truthy(j::at(def, "villager"));
 		let session = Rc::new(Session { char_id: char_id.clone(), regional, online: Cell::new(online), lease: RefCell::new(None) });
-		let n = Rc::new(Npc { def: RefCell::new(def.clone()), world: RefCell::new(full.clone()), char_id, space: space.clone(), halt: halt.clone(), session, clock: clock.clone(), boarding: RefCell::new(None) });
+		let n = Rc::new(Npc { def: RefCell::new(def.clone()), world: RefCell::new(full.clone()), char_id, space: space.clone(), halt: halt.clone(), session, clock: clock.clone(), boarding: RefCell::new(None), moved: Cell::new(true) });
 		waiting.set(waiting.get() + 1);
 		let done = Rc::new(Cell::new(false));
 		let signal: Rc<dyn Fn()> = { let (waiting, all_ready, done) = (waiting.clone(), all_ready.clone(), done.clone()); Rc::new(move || { if !done.replace(true) { waiting.set(waiting.get() - 1); if waiting.get() == 0 { all_ready.notify_one(); } } }) };

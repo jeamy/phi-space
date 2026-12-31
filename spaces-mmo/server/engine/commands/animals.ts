@@ -52,6 +52,11 @@ export function herdNow(k: AnimalKindDef, d: AnimalsDef, h: HerdFields, n: numbe
 /** How many days one piece of feed keeps an animal (strong feed more than one: AnimalsDef.long). */
 export const feedDays = (d: AnimalsDef, proto: string): number => d.long?.[proto] ?? 1;
 
+/** What one calls a house in a sentence: every one is a "Stall" but a pond. */
+const homeOf = (d: AnimalsDef, plan: string) => (d.ponds?.includes(plan) ? "Teich" : "Stall");
+/** One of a kind as an object ("einen Karpfen"). */
+const accOf = (k: AnimalKindDef) => k.acc ?? oneOf(k);
+
 type House = { b: BuildingFields; k: AnimalKindDef | undefined; n: number; max: number; now: number; /** young ones growing up in it (they give nothing yet) */ small: number };
 /** A coop or pen `b` (taken in `txn`) with its herd brought up to `now`: young born meanwhile are put in it, as the kind's
  *  young one where it has one (a chick, a piglet, growing up on the second clock), else grown. Shared by
@@ -79,7 +84,7 @@ async function houseHere(c: CommandCtx, d: AnimalsDef, prefer?: (b: BuildingFiel
 	if (!("f" in r)) throw new NotUnderstood(`Geh direkt neben einen Stall (${houseNames(c, d)}).`);
 	const { born, ...h } = await settleHerd(c.space, c.txn, c.world, r.f, await worldNowOf(c.space, c.txn));
 	// a young one by its name, the same in the plural (Küken, Ferkel)
-	if (born && h.k) await msg(c, "*", "emote", `Im Stall von ${h.b.ownerName} ${h.k.young ? (born === 1 ? `ist ein ${protoName(c, h.k.young)}` : `sind ${born} ${protoName(c, h.k.young)}`) : born === 1 ? `ist ein junges ${h.k.name}` : `sind ${born} junge ${h.k.plural}`} dazugekommen.`);
+	if (born && h.k) await msg(c, "*", "emote", `Im ${homeOf(d, h.b.plan)} von ${h.b.ownerName} ${d.ponds?.includes(h.b.plan) ? `${born === 1 ? "ist ein junger Fisch" : `sind ${born} junge Fische`}` : h.k.young ? (born === 1 ? `ist ein ${protoName(c, h.k.young)}` : `sind ${born} ${protoName(c, h.k.young)}`) : born === 1 ? `ist ein junges ${h.k.name}` : `sind ${born} junge ${h.k.plural}`} dazugekommen.`);
 	return h;
 }
 const mine = (c: CommandCtx, b: BuildingFields) => b.accountId === c.account?.accountId;
@@ -96,13 +101,13 @@ const stall: Command = {
 		if (k && small && !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${small} ${small === 1 ? "Jungtier" : "Jungtiere"} (${protoName(c, k.young!)}), die heranwachsen (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}.`);
 		if (!k || !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: leer (Platz für ${max}). ${mine(c, b) ? "„einstallen <tier>“ bringt ein Tier hinein; Tiere verkauft Gesa am Markt von Kupferhafen." : ""}`.trim());
 		const ready = Math.floor(b.herd?.goods ?? 0);
-		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}. ${ready ? `Bereit: ${ready} ${protoName(c, k.yields)} („einsammeln“).` : `Noch kein ${protoName(c, k.yields)} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
+		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}. ${ready ? `Bereit: ${ready} ${protoName(c, k.yields)} („einsammeln“).` : `Noch kein ${d.ponds?.includes(b.plan) ? "Fisch" : protoName(c, k.yields)} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 	},
 };
 
 const einstallen: Command = {
-	key: "einstallen", aliases: ["stalle", "einstellen", "stable"],
-	help: "einstallen <tier> – ein Tier, das du trägst, in deinen Hühnerstall, dein Gehege oder deinen Bienenstock neben dir bringen; einen Hund oder eine Katze an einen deiner Bauten, wo sie wachen",
+	key: "einstallen", aliases: ["stalle", "einstellen", "einsetzen", "stable"],
+	help: "einstallen <tier> – ein Tier, das du trägst, in deinen Hühnerstall, dein Gehege, deinen Bienenstock oder deinen Fischteich neben dir bringen; einen Hund oder eine Katze an einen deiner Bauten, wo sie wachen",
 	async func(c, arg) {
 		const d = animalsOf(c);
 		const carried = (await inventory(c)).filter((i) => d.kinds.some((k) => k.proto === i.f.proto || k.young === i.f.proto) || keepers(c).some((k) => k.proto === i.f.proto));
@@ -112,18 +117,18 @@ const einstallen: Command = {
 		if (kp) return keepAt(c, it, kp);
 		const k = d.kinds.find((x) => x.proto === it.proto || x.young === it.proto)!, young = k.young === it.proto;
 		const { b, k: has, n, max, now, small } = await houseHere(c, d, (h) => mine(c, h) && h.plan === k.plan && (!h.herd || h.herd.kind === k.key));
-		if (!mine(c, b)) throw new CommandError(`Der Stall gehört ${b.ownerName}; einstallen darf nur der Besitzer.`);
+		if (!mine(c, b)) throw new CommandError(`Der ${homeOf(d, b.plan)} gehört ${b.ownerName}; einstallen darf nur der Besitzer.`);
 		await needEpoch(c, k.epoch, k.plural);
 		if (b.plan !== k.plan) throw new CommandError(`${k.plural} wohnen im ${planOf(c.world, k.plan)?.name ?? k.plan}, nicht im ${b.name}.`);
-		if (has && n + small && has.key !== k.key) throw new CommandError(`Hier stehen schon ${has.plural}; eine Art je Stall.`);
-		if (n + small >= max) throw new CommandError(`Der Stall ist voll (${max}).`);
+		if (has && n + small && has.key !== k.key) throw new CommandError(`Hier stehen schon ${has.plural}; eine Art je ${homeOf(d, b.plan)}.`);
+		if (n + small >= max) throw new CommandError(`Der ${homeOf(d, b.plan)} ist voll (${max}).`);
 		const e = await c.space.takeIfExists({ type: "Item", fields: { itemId: it.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn });
 		if (!e) throw new CommandError(`${it.name} ist gerade nicht greifbar; bitte noch einmal.`);
 		await c.space.write({ type: e.type, types: e.types.slice(1), fields: { ...e.fields, location: b.buildId, x: -1, y: -1 } as never }, c.txn, FOREVER);
 		const herd: HerdFields = b.herd && (n || small) ? { ...b.herd, kind: k.key } : { kind: k.key, fedUntilWorldMs: now, atWorldMs: now, goods: 0, bred: 0 };
 		await putBack(c, { ...b, herd });
 		if (young) await msg(c, "*", "emote", `${c.actor.name} bringt ${it.name} in den Stall (${few(k, n)}, ${small + 1} ${small ? "Jungtiere" : "Jungtier"}); es wächst dort heran.`);
-		else await msg(c, "*", "emote", `${c.actor.name} bringt ${oneOf(k)} in den Stall (${few(k, n + 1)}${small ? `, ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""}).`);
+		else await msg(c, "*", "emote", `${c.actor.name} ${d.ponds?.includes(b.plan) ? "setzt" : "bringt"} ${accOf(k)} in den ${homeOf(d, b.plan)} (${few(k, n + 1)}${small ? `, ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""}).`);
 		if (herd.fedUntilWorldMs <= now) await msg(c, c.actor.charId, "info", `Sie sind hungrig: „füttere“ mit ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 	},
 };
@@ -136,8 +141,8 @@ const ausstallen: Command = {
 		const kn = keeperNamed(c, arg);
 		if (kn) return keeperOut(c, kn.kp);
 		const { b, k, n, small } = await houseHere(c, d, (h) => mine(c, h) && !!h.herd);
-		if (!mine(c, b)) throw new CommandError(`Der Stall gehört ${b.ownerName}.`);
-		if (!k || !(n + small)) throw new CommandError("Im Stall ist kein Tier.");
+		if (!mine(c, b)) throw new CommandError(`Der ${homeOf(d, b.plan)} gehört ${b.ownerName}.`);
+		if (!k || !(n + small)) throw new CommandError(`Im ${homeOf(d, b.plan)} ist kein Tier.`);
 		// a grown one first; a young one when there is none (or when it is named)
 		const wantsYoung = !!k.young && (!n || itemsNamed(c.world, [{ e: null as never, f: { name: protoName(c, k.young), aliases: c.world.prototypes.find((p) => p.key === k.young)?.aliases ?? [], proto: k.young } }], arg.replace(ARTICLE, "")).length > 0 && !!arg.trim());
 		const one = (await c.space.readAll({ type: "Item", fields: { location: b.buildId, proto: wantsYoung ? k.young! : k.proto } }))[0];
@@ -147,7 +152,7 @@ const ausstallen: Command = {
 		// the last one out: the house is empty again (the map shows no animals, another kind may come in)
 		if (n + small === 1) { const { herd: _, ...empty } = b; await putBack(c, empty); }
 		else await putBack(c, b);
-		await msg(c, "*", "emote", `${c.actor.name} nimmt ${wantsYoung ? String(e.fields.name) : oneOf(k)} aus dem Stall.`);
+		await msg(c, "*", "emote", `${c.actor.name} nimmt ${wantsYoung ? String(e.fields.name) : accOf(k)} aus dem ${homeOf(d, b.plan)}.`);
 	},
 };
 
@@ -314,21 +319,21 @@ export async function collect(c: CommandCtx, arg = ""): Promise<void> {
 	}
 	const { b, k, n, now } = await houseHere(c, d, (h) => mine(c, h) && !!h.herd && named(h));
 	if (!mine(c, b)) throw new CommandError(`Was die Tiere von ${b.ownerName} geben, sammelt ${b.ownerName}.`);
-	if (!k || !n || !b.herd) throw new CommandError("Im Stall ist kein Tier.");
+	if (!k || !n || !b.herd) throw new CommandError(`Im ${homeOf(d, b.plan)} ist kein Tier.`);
 	const whole = Math.floor(b.herd.goods);
 	if (!whole) {
 		const next = b.herd.fedUntilWorldMs <= now ? "sie sind hungrig („füttere“)" : `das nächste in etwa ${hours(((1 - (b.herd.goods % 1)) * k.everyWorldMs) / n)}`;
-		throw new CommandError(`Noch kein ${protoName(c, k.yields)} bereit; ${next}.`);
+		throw new CommandError(`Noch kein ${d.ponds?.includes(b.plan) ? "Fisch" : protoName(c, k.yields)} bereit; ${next}.`);
 	}
 	await putBack(c, { ...b, herd: { ...b.herd, goods: b.herd.goods - whole } });
 	const extra = k.also ? Math.floor(whole / k.also.per) + (randomInt(0, k.also.per) < whole % k.also.per ? 1 : 0) : 0;
 	const got = await giveBack(c, [{ proto: k.yields, count: whole }, ...(k.also && extra ? [{ proto: k.also.proto, count: extra }] : [])]);
-	await msg(c, c.actor.charId, "info", `Du sammelst ${got.join(", ")} im Stall.`);
+	await msg(c, c.actor.charId, "info", d.ponds?.includes(b.plan) ? `Du angelst ${got.join(", ")} aus dem Teich.` : `Du sammelst ${got.join(", ")} im Stall.`);
 }
 
 const einsammeln: Command = {
-	key: "einsammeln", aliases: ["melke", "melken", "schere", "scheren", "eier", "collect"],
-	help: "einsammeln – Eier, Wolle, Milch oder Honig deiner Tiere im Stall, Gehege oder Bienenstock neben dir (auch: sammle eier, sammle honig, melke, schere)",
+	key: "einsammeln", aliases: ["angle", "angeln", "melke", "melken", "schere", "scheren", "eier", "collect"],
+	help: "einsammeln – Eier, Wolle, Milch oder Honig deiner Tiere im Stall, Gehege oder Bienenstock neben dir, Fische aus deinem Fischteich (auch: angle, sammle eier, sammle honig, melke, schere)",
 	async func(c, arg) { await collect(c, arg); },
 };
 
@@ -371,6 +376,7 @@ const schlachte: Command = {
 		if (!k || !n) throw new CommandError("Im Stall ist kein Tier.");
 		const p = c.world.prototypes.find((x) => x.key === k.proto);
 		if (said && ![k.key, k.name, k.plural, ...(p?.aliases ?? [])].some((a) => a.toLowerCase() === said)) throw new CommandError(`Im Stall leben ${k.plural}.`);
+		if (d.ponds?.includes(b.plan)) throw new CommandError("Fische schlachtet man nicht am Teich: „angle“ holt sie heraus.");
 		if (!k.slaughter?.length) throw new CommandError(`${k.plural} werden nicht geschlachtet; sie geben, was sie sammeln.`);
 		if (n <= d.butcher.keep) throw new CommandError(`${n === 1 ? `Es lebt nur ${oneOf(k)}` : `Es leben nur ${few(k, n)}`} im Stall; ${d.butcher.keep === 2 ? "das letzte Paar bleibt" : `${d.butcher.keep} bleiben`}, damit die Herde weiterlebt. Warte, bis ein Junges dazukommt.`);
 		const one = (await c.space.readAll({ type: "Item", fields: { location: b.buildId, proto: k.proto } }))[0];

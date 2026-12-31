@@ -32,7 +32,7 @@ import { forgetDeviceKeys, useChat } from "./useChat.ts";
 import { closedExits, strayExit } from "./exits.ts";
 import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from "./walk.ts";
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
-import { cellAbout, cellEntries, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
+import { cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
 import { hintsFor, type Hint } from "./hints.ts";
 import { canFullscreen, enterFullscreen, homeSteps, isShort, isTouch, useKeyboardInset, useLandscapeFullscreen, usePageHeld } from "./useShell.ts";
 import { useBack } from "./useBack.ts";
@@ -261,7 +261,6 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 	// on the desktop the list stays on the screen and scrolls when it is taller than the room there is
 	const left = Math.min(at.left, window.innerWidth - 220), top = Math.max(8, Math.min(at.top, window.innerHeight - 40 * (entries.length + 1)));
 	const known = cellAbout(at, chars, objs, room, latin), about = sheet || known.latin ? known : {};
-	const [told, setTold] = useState(false);
 	// the tap that opened it ends with a click on what now lies under the finger: a button counts only after a press inside
 	// the menu (a key's click has detail 0)
 	const pressed = useRef(false);
@@ -274,7 +273,9 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 			<ul className={sheet ? `cell-menu action-sheet${side}` : "cell-menu"} role="menu" style={sheet ? undefined : { left, top }} onPointerDown={() => { pressed.current = true; }} onClickCapture={(e) => { if (!mayClick(e)) { e.preventDefault(); e.stopPropagation(); } }}>
 				{about.title && <li className="action-title">{about.title}</li>}
 				{about.latin && <li className="menu-note latin" lang="la" data-no-tr>{about.latin}</li>}
+				{sheet && about.desc && <li className="menu-note">{about.desc}</li>}
 				{about.lives && <li className="menu-note">{about.lives}</li>}
+				{sheet && fedNotes(at, objs, room, fed).map((l) => <li key={l} className="menu-note">{l}</li>)}
 				{step && typeof step === "object" && !taking && "w" in step && <li className="menu-note">{step.name} ({step.w}×{step.h}) ab hier nach rechts unten: {step.needs}, {step.work} Arbeit</li>}
 				{taking && <li className="menu-take">
 					{/* how many: a number, at most what lies there; empty: one */}
@@ -287,7 +288,7 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 				</li>}
 				{entries.map((e) => <li key={e.line} role="menuitem"><button disabled={!!e.off} aria-describedby={e.off ? `off-${e.line}` : undefined} onClick={() => { if (onWalk && e.line.startsWith("move ")) { onWalk(at); close(); } else if (e.run) { e.run(); if (!e.line.startsWith("#bau") && !e.line.startsWith("#plan") && !e.line.startsWith("#zurück") && !e.line.startsWith("#entnimm")) close(); } else if (e.confirm) { const line = e.line; close(); void ask(e.confirm).then((ok) => { if (ok) send(line); }); } else { send(e.line); close(); } }}>{e.label}</button>{e.off && <div className="menu-note" id={`off-${e.line}`}>{e.off}</div>}</li>)}
 				{onHelp && entries.some((e) => e.off) && <li role="menuitem"><button className="action-help" onClick={() => { close(); onHelp("help.game.fields#rotation"); }}>Fruchtfolge nachlesen</button></li>}
-				{sheet && about.desc && (told ? <li className="menu-note">{about.desc}</li> : <li role="menuitem"><button className="action-help" onClick={() => setTold(true)}>Was ist das?</button></li>)}
+				
 				{sheet && about.article && onHelp && <li role="menuitem"><button className="action-help" onClick={() => { close(); onHelp(about.article!); }}>Was ist das?</button></li>}
 			</ul>
 		</>

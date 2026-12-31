@@ -151,5 +151,8 @@ The models' surfaces (`client/surfaces3d.ts`) come from Poly Haven as well, CC0,
 The meadow's animals (blackbird, robin, skylark, little owl, peacock butterfly, bumblebee, ladybird, hedgehog, frog, dragonfly) were drawn the same way, by the
 script `items-src/meadow.py` (same license as this project).
 
+The fish of the fish pond (carp and brown trout, the young ones in a bucket, grilled) were drawn the same way, by the script `items-src/fishpond.py` (same
+license as this project).
+
 The clothes (a linen dress, shirt and trousers, each also in six colours), the dyers' plants with their seeds and the pots of dye were drawn the same way,
 by the script `items-src/clothes.py` (same license as this project).

@@ -254,7 +254,7 @@ function pier(g: Graphics, x: number, y: number, w: number, h: number, ts: numbe
 export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string): void {
 	if (plan === "regentonne") barrel(g, x, y, ts);
 	else if (plan === "komposthaufen") compost(g, x, y, ts);
-	else if (plan === "teich") pond(g, x, y, w, h, ts);
+	else if (plan === "teich" || plan === "fischteich") pond(g, x, y, w, h, ts);
 	else if (plan === "vogelscheuche") scarecrow(g, x, y, ts);
 	else if (plan === "windmuehle") windmill(g, x, y, w, h);
 	else if (plan === "backhaus") bakery(g, x, y, w, h, ts);

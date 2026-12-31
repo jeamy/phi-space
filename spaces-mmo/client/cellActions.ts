@@ -49,7 +49,7 @@ const restful = (entries: CellEntry[], tired: boolean | undefined): CellEntry[] 
 /** How near its end a building or a road is offered for mending (server/todos.ts warns as early): before, `repariere`
  *  takes the material and gives a term it nearly had. */
 /** Who eats at a coop, pen or hive, by its kind (world.animals.kinds[].key), named on its feeding entries as a dog is. */
-const HERD_NAME: Record<string, string> = { huhn: "Hühner", ente: "Enten", gans: "Gänse", schaf: "Schafe", ziege: "Ziegen", schwein: "Schweine", rind: "Rinder", biene: "Bienen" };
+const HERD_NAME: Record<string, string> = { huhn: "Hühner", ente: "Enten", gans: "Gänse", schaf: "Schafe", ziege: "Ziegen", schwein: "Schweine", rind: "Rinder", biene: "Bienen", karpfen: "Karpfen", forelle: "Forellen" };
 export const MEND_WITHIN = 5 * 24 * 3_600_000;
 /** Whether a term on the second clock is near its end, or unknown. */
 const worn = (term: number | undefined, decay: number | undefined) => term === undefined || decay === undefined || term - decay < MEND_WITHIN;
@@ -180,7 +180,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer: "hafer", Kartoffel: "kartoffel", "Rübensamen": "rüben", Leinsamen: "flachs" };
 /** The houses of animals by plan, with the animals (as their things are named) each takes in (server: world animals). */
 // with the young ones that grow up in them (Küken, Ferkel)
-const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"] };
+const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
@@ -439,10 +439,10 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				if (o.ownerId === me) {
 					const yields: Record<string, string> = { huhn: "Eier", ente: "Eier", schaf: "Wolle", ziege: "Milch", rind: "Milch", schwein: "Trüffel", gans: "Daunen", biene: "Honig" };
 					// this house, not the neighbour beside it; only with something ready (todos.ts "<house>:ertrag")
-					if (o.herd && (!todos || todos.some((t) => t.id === `${o.id}:ertrag`))) entries.push({ label: `${yields[o.herd] ?? "Ertrag"} einsammeln`, line: `einsammeln ${o.x} ${o.y}` });
+					if (o.herd && (!todos || todos.some((t) => t.id === `${o.id}:ertrag`))) entries.push({ label: o.plan === "fischteich" ? `${HERD_NAME[o.herd] ?? "Fische"} angeln` : `${yields[o.herd] ?? "Ertrag"} einsammeln`, line: `einsammeln ${o.x} ${o.y}` });
 					const fits = HOUSES[o.plan ?? ""]!;
-					for (const n of [...new Set(pack.filter((i) => fits.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} einstallen`, line: here(`einstallen ${n}`) });
-					if (o.herd) entries.push({ label: o.plan === "bienenstock" ? "Ein Volk herausnehmen" : "Ein Tier herausnehmen", line: here("ausstallen") });
+					for (const n of [...new Set(pack.filter((i) => fits.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} ${o.plan === "fischteich" ? "einsetzen" : "einstallen"}`, line: here(`einstallen ${n}`) });
+					if (o.herd) entries.push({ label: o.plan === "bienenstock" ? "Ein Volk herausnehmen" : o.plan === "fischteich" ? "Einen Fisch lebend herausnehmen" : "Ein Tier herausnehmen", line: here("ausstallen") });
 					// slaughtering takes a knife; bees are not slaughtered (server: animals.ts schlachte, which keeps the last pair)
 					if (o.herd && o.herd !== "biene" && pack.some((i) => (i.name === "Schlachtmesser" || i.name === "Muschelmesser"))) entries.push({ label: "Ein Tier schlachten", line: here("schlachte") });
 					if (o.plan === "huehnerstall" && !o.fenced) entries.push({ label: "Zaun mit Tür setzen (3 Treibholz, 1 Tangseil oder 3 Bohlen)", line: here("zäune") });
@@ -558,10 +558,19 @@ export function tapTarget(at: { x: number; y: number }, chars: Map<string, CharV
 
 /** The help article (with its section) for a kind of thing; a building has its plan's article first (HELP_OF_PLAN). */
 export const HELP_OF_KIND: Record<string, string> = { site: "help.game.build#stake", building: "help.game.build", ruin: "help.game.build#decay", bed: "help.game.garden#bed", tree: "help.game.garden#trees", field: "help.game.fields#fields", beacon: "help.game.fire#beacon", animal: "help.game.wild#hares", exit: "help.game.controls#map", liner: "help.game.village#travel", cart: "help.game.village#travel" };
-export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#meadow", komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
+export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#meadow", fischteich: "help.game.animals#fish", komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
 
 /** Who lives in a coop, pen or hive, for whoever taps it and wonders what they see. */
-const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Rinder.", biene: "Hier leben Bienen." };
+const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Rinder.", biene: "Hier leben Bienen.", karpfen: "Hier leben Karpfen.", forelle: "Hier leben Forellen." };
+
+/** How long the animals of a house, and its dog or cat, are still fed, for the sheet's head: seen without walking there. */
+export function fedNotes(at: { x: number; y: number }, objs: Map<string, ObjView>, room: string, fed: CellInput["fed"]): string[] {
+	const o = fed && [...objs.values()].find((x) => x.location === room && x.kind === "building" && covers(x, at));
+	if (!o || !fed) return [];
+	const line = (until: number | undefined) => (until === undefined ? null : until <= fed.now ? "hungrig" : `noch satt für ${spanHours((until - fed.now) / fed.patience)}`);
+	const herd = o.herd ? line(o.fedUntil) : null, keeper = o.keeper ? line(o.keeperFedUntil) : null, who: Record<string, string> = { hund: "Der Hund", katze: "Die Katze" };
+	return [...(herd ? [`Die Tiere sind ${herd}.`] : []), ...(keeper ? [`${who[o.keeper!] ?? "Das Tier"} ist ${keeper}.`] : [])];
+}
 
 /** A name for the sheet's head and the help article about what stands on a cell (help/articles.ts). */
 export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string, latin?: Record<string, string>): { title?: string; article?: string; desc?: string; lives?: string; latin?: string } {
