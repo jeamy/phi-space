@@ -193,7 +193,7 @@ test("every Leuchtfeuer room can gain its first strip without breaking an exit o
 		await loadIntoSpace(s, definition);
 		// Force only the fullness threshold; terrain, exits, scenery and characters are the real world definition.
 		const full = { ...definition, growth: { ...definition.growth!, fullShare: 0 } };
-		assert.equal(await growthTick(s, full, 60_000), definition.rooms.length);
+		assert.equal(await growthTick(s, full, 60_000), definition.rooms.filter((r) => !r.goal).length);
 		const rooms = new Map((await s.readAll({ type: "Room" })).map((e) => { const r = fieldsOf<RoomFields>(e); return [r.roomId, r] as const; }));
 		for (const e of await s.readAll({ type: "Exit" })) {
 			const exit = fieldsOf<ExitFields>(e);

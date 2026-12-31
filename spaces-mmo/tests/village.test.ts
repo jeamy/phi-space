@@ -220,14 +220,14 @@ test("care does no harm and is always paid: winter, a high wage with much to do,
 		advance(g, bed, spring, 0, () => 1);
 		assert.equal(bed.plants[0]!.stage, 2);
 		// contract after contract the same day: the wage each time, the reputation up to the day's most
-		for (let i = 0; i < 9; i++) {
+		for (let i = 0; i < 11; i++) {
 			await give(s, a.me, "muenze", 1);
 			await does(a.p, "pflegeauftrag biete 1 tage für 1", "Futter kommt aus deinen Truhen");
 			await does(b.p, "pflegeauftrag nimm 1", "Du pflegst ab jetzt");
 			await does(b.p, "pflegeauftrag arbeite", "Du bekommst 1 Münze");
 		}
 		const deeds = (await s.readAll({ type: "Deed" })).map((x) => x.fields as unknown as DeedFields);
-		assert.deepEqual([deeds.find((d) => d.kind === "pflege")!.points, deeds.find((d) => d.kind === "lohn")!.points], [15, 15]);
+		assert.deepEqual([deeds.find((d) => d.kind === "pflege")!.points, deeds.find((d) => d.kind === "lohn")!.points], [20, 20]);
 		await Promise.all([a.p.leave(), b.p.leave()]);
 	} finally { await srv.close(); }
 });

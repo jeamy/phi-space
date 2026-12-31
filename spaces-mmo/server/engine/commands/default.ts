@@ -14,6 +14,7 @@ import { blockedIn, cellKey, claimedIn, claimSpot, freeCellNear, isPassage, occu
 import { findPath, sceneryText, walkable, wayTo, type WorldDef } from "../world.ts";
 import { handOff } from "../handover.ts";
 import { deedsOf, deedText } from "../deeds.ts";
+import { refuseVeiled } from "./goal.ts";
 import { regionOfRoom } from "../regions.ts";
 import { DEFAULT_APPEARANCE, describeAppearance, parseAppearance } from "../appearance.ts";
 import { REACH_POINT, FEED_FIRE, FREE_CELL_RADIUS, COMMAND_PATH, STEP_LENGTH } from "../../../shared/rules.ts";
@@ -132,6 +133,7 @@ export function crossing(w: CommandCtx["world"], room: string): string | null {
 }
 
 export async function traverse(c: CommandCtx, exit: ExitFields): Promise<void> {
+	await refuseVeiled(c, exit.destination);
 	await check(c, exit.locks, "traverse", `Der Weg nach ${whereTo(c.world, exit)} ist dir versperrt.`);
 	if (exit.fogMax !== undefined && (await fogOf(c.space, c.actor.room)) > exit.fogMax) await throughFog(c, exit);
 	// a ferry into another region: the character leaves this space and a world worker brings it over (handover.ts)

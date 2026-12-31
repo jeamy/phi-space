@@ -361,12 +361,14 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 	if !may_tend(c, &b) { return refuse(format!("Das ist das {}; gießen dürfen der Besitzer und seine Paten.", bed_name(&b))); }
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(fields(&can), "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse("Die Kanne ist gerade nicht greifbar; bitte noch einmal."); }
 	let now = world_now_of(&c.space, c.txn()).await?;
+	// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
+	let dry = now - j::n(&b, "wateredWorldMs") >= thirst_of(&g, &b) * patience_of(&c.space, c.txn()).await? / 3.0;
 	let watered = now.max(j::n(&b, "wateredWorldMs")); // in winter it is already set to the spring (advance)
 	j::set(&mut b, "wateredWorldMs", watered);
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	j::set(&mut b, "untilWorldMs", until);
 	write_bed(c, &b).await?;
-	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; }
+	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if dry && !mine(c, &b) { credit_deed(c, "garten").await?; }
 	let me = txt(j::at(&c.actor, "name"));
 	msg(c, "*", "emote", &if mine(c, &b) { format!("{me} gießt das {}.", if kind(&b) == "gemein" { "Gemeinschaftsbeet" } else { "Beet" }) } else { format!("{me} gießt das {}.", bed_name(&b)) }, MsgOpts::default()).await
 }
@@ -383,7 +385,7 @@ async fn jaete(c: &mut Ctx) -> Result<()> {
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	for (k, v) in [("weedy", Json::Bool(false)), ("plants", Json::Array(plants)), ("dueWorldMs", Json::from(due)), ("untilWorldMs", Json::from(until))] { j::set(&mut b, k, v); }
 	write_bed(c, &b).await?;
-	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; }
+	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if !mine(c, &b) { credit_deed(c, "garten").await?; }
 	msg(c, "*", "emote", &format!("{} jätet das Beet{}.", txt(j::at(&c.actor, "name")), if wilted != 0.0 { format!(" und zieht {} heraus", plural(wilted, "welke Pflanze", "welke Pflanzen")) } else { String::new() }), MsgOpts::default()).await?;
 	// what is pulled out is good for the compost (compost.rs)
 	let Some(proto) = j::opt(c.w(), "compost").map(|d| j::s(d, "waste").to_owned()) else { return Ok(()) };

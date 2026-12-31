@@ -1,0 +1,97 @@
+# The players' list of birds, plants and animals
+
+31 December 2026 · The wishes for the nature book as the players sent them (German names, those of the game), and how they are to be used. Nothing of it
+is built but what stands under "Already there". Facts about rare and regional kinds are checked against a source before they become a page.
+
+## Three ways into the game
+
+1. **To look at** (most of them): it grows or lives wild in its place and season; whoever watches it finds its page. Protected kinds are only looked at, never
+   picked: that is their lesson (Edelweiß, Frauenschuh, Enzian, Knabenkräuter, Türkenbund-Lilie, Wulfenie and the like).
+2. **To use:** a few of each group are grown or gathered and become food, tea, dye, wood or feed.
+3. **Poisonous ones** say so on their page and are never food: Maiglöckchen, Herbstzeitlose, Eibe, Pfaffenhütchen, Schöllkraut, Roter Holunder raw, Pestwurz. Bärlauch gets
+   the warning that Maiglöckchen and Herbstzeitlose look alike.
+
+Already there: Amsel, Rotkehlchen, Steinkauz, Feldlerche, Möwe; Kamille, Minze, Schnittlauch, Hopfen; Birke, Kopfweide, Apfelbaum, Birnbaum, Eiche, Sanddorn, Kornelkirsche.
+
+## Birds
+
+- Garden and settlement: Kohlmeise, Blaumeise, Buchfink, Haussperling, Feldsperling, Zaunkönig, Star, Mönchsgrasmücke, Stieglitz, Elster, Eichelhäher, Rabenkrähe, Dohle,
+  Ringeltaube, Türkentaube, Mauersegler, Rauchschwalbe, Mehlschwalbe, Hausrotschwanz, Turmfalke
+- Wood and mountain: Buntspecht, Schwarzspecht, Grünspecht, Dreizehenspecht, Kleiber, Waldbaumläufer, Gartenbaumläufer, Haubenmeise, Tannenmeise, Fichtenkreuzschnabel, Waldkauz,
+  Haselhuhn, Felsenschwalbe
+- Water, meadow, passage: Stockente (Wildente), Wildgans, Blässhuhn, Eisvogel, Gänsesäger, Gebirgsstelze, Flussuferläufer, Flussregenpfeifer, Weißstorch, Wachtel, Fasan,
+  Braunkehlchen, Nachtigall
+- Swimming and diving (fresh water): Stockente, Reiherente, Tafelente, Gänsesäger, Höckerschwan, Nilgans, Haubentaucher, Zwergtaucher, Kormoran, Blässhuhn, Teichralle
+- Bank and wading: Graureiher, Silberreiher, Weißstorch, Schwarzstorch, Flussuferläufer, Flussregenpfeifer, Kiebitz, Großer Brachvogel
+- Brook and reeds: Wasseramsel (walks under water), Eisvogel (dives like an arrow, needs a steep clay bank), Gebirgsstelze, Rohrdommel (stands like a reed), Teichrohrsänger
+- Birds of prey at the water: Fischadler, Seeadler, Rohrweihe
+- Kept at home: Wellensittich, Nymphensittich, Zebrafink, Kanarienvogel; large parrots: Graupapagei, Kakadu
+
+Animals of fresh water and of the sea are told apart. What each bird can do (the cormorant dries its wings, the bittern hides, the kingfisher dives) is
+what one sees when watching it.
+
+## Trees and shrubs
+
+- Broadleaved: Rotbuche, Stieleiche, Traubeneiche, Flaumeiche, Zerreiche, Bergahorn, Spitzahorn, Feldahorn, Sommerlinde, Winterlinde, Hänge-Birke, Moor-Birke, Schwarz-Erle,
+  Grau-Erle, Grün-Erle, Gemeine Esche, Blumen-Esche, Hainbuche, Berg-Ulme, Feld-Ulme, Flatter-Ulme, Zitter-Pappel (Espe), Schwarz-Pappel, Silber-Pappel, Silber-Weide,
+  Sal-Weide, Bruch-Weide, Vogel-Kirsche, Trauben-Kirsche, Wildapfel, Wildbirne, Elsbeere, Speierling, Mehlbeere, Vogelbeere (Eberesche), Edelkastanie, Walnuss
+- Conifers: Gemeine Fichte, Weiß-Tanne, Rot-Kiefer (Föhre), Schwarz-Kiefer, Berg-Kiefer (Latsche), Europäische Lärche, Zirbe, Eibe, Gemeiner Wacholder
+- Shrubs: Schwarzer Holunder, Roter Holunder, Haselnuss, Weißdorn, Schlehe (Schwarzdorn), Hunds-Rose, Kornelkirsche (Dirndlstrauch), Pfaffenhütchen, Roter Hartriegel,
+  Schneeball, Faulbaum, Kreuzdorn, Sanddorn, Berberitze, Besenginster
+- For the inn: Weinrebe
+
+## Flowers and wild perennials
+
+- Early and wood flowers: Schneeglöckchen, Märzenbecher, Leberblümchen, Buschwindröschen, Gelbes Windröschen, Hohe Schlüsselblume, Echte Schlüsselblume, Lungenkraut,
+  März-Veilchen, Wald-Veilchen, Maiglöckchen, Salomonssiegel, Wald-Sauerklee, Türkenbund-Lilie, Frauenschuh, Knabenkräuter, Nestwurz, Springkraut, Weidenröschen
+- Meadow and field: Gänseblümchen, Löwenzahn, Scharfer Hahnenfuß, Kriechender Hahnenfuß, Sumpfdotterblume, Wiesenschaumkraut, Kuckucks-Lichtnelke, Rote Lichtnelke, Weiße
+  Lichtnelke, Wiesen-Margerite, Wiesen-Flockenblume, Kornblume, Klatschmohn, Acker-Rittersporn, Kamille, Wiesenglockenblume, Rundblättrige Glockenblume, Wegwarte, Wilde
+  Möhre, Rainfarn, Königskerze, Natternkopf, Taubnessel, Günsel, Ehrenpreis, Vergissmeinnicht, Rotklee, Weißklee, Hornklee, Wiesen-Bocksbart, Herbstzeitlose
+- Alpine: Edelweiß, Clusius-Enzian, Frühlings-Enzian, Gelber Enzian, Rostblättrige Alpenrose (Almrausch), Bewimperte Alpenrose, Arnika, Silberdistel, Trollblume,
+  Alpen-Anemone, Küchenschelle, Steinbrech-Arten, Hauswurz, Alpen-Aster, Kohlröschen, Männertreu, Soldanelle (Alpenglöckchen), Silberwurz, Alpen-Mannstreu
+
+## Herbs
+
+- Edible: Große Brennnessel, Kleine Brennnessel, Bärlauch, Giersch, Löwenzahn, Vogelmiere, Sauerampfer, Kleiner Sauerampfer, Scharbockskraut (before it blooms), Knoblauchsrauke,
+  Brunnenkresse, Bitteres Schaumkraut, Waldmeister, Guter Heinrich, Melde, Wilde Malve, Weg-Malve
+- Healing: Spitzwegerich, Breitwegerich, Schafgarbe, Echtes Johanniskraut, Echte Kamille, Strahlenlose Kamille, Huflattich, Pestwurz, Beinwell, Echter Baldrian, Echtes Mädesüß,
+  Frauenmantel, Odermennig, Blutwurz, Schöllkraut, Augentrost, Tausendgüldenkraut, Goldrute, Zinnkraut (Ackerschachtelhalm), Mistel, Lungenkraut, Eibisch, Königskerze
+- Spice and scent: Feld-Thymian (Quendel), Echter Dost (Wilder Majoran), Wiesen-Salbei, Kleiner Wiesenknopf (Pimpinelle), Kümmel, Wilde Pastinake, Bärwurz, Meisterwurz,
+  Liebstöckel, Wasserminze, Rossminze, Acker-Minze, Zitronenmelisse, Gundermann, Kalmus, Wacholderbeeren
+
+## The second island: a mountain of rare plants
+
+Its parts are the heights, freed from below upwards; most of what grows there is protected and only looked at.
+
+- **Subalpine (about 1,500 to 2,000 m, the edge of the wood):** Gelber Frauenschuh, Feuer-Lilie, Türkenbund-Lilie, Zwerg-Alpenrose, Alpen-Waldrebe
+- **Alpine (about 2,000 to 2,500 m):** Alpen-Edelweiß, Clusius-Enzian, Pannonischer Enzian, Schwarzes Kohlröschen, Alpen-Mannstreu, Wulfenie (Kärntner Kuhtritt)
+- **Snow and rock (above 2,500 m):** Gletscher-Hahnenfuß, Himmelsherold, Stängelloses Leimkraut, Schweizer Mannsschild
+- **By region:** Kärnten and Osttirol: Wulfenie, Karawanken-Enzian, Zois-Glockenblume, Männertreu. Steiermark and Niederösterreich: Schneeberg-Nelke, Ostalpen-Nelke,
+  Austro-Soldanelle, Clusius-Primel. Tirol and Vorarlberg: Tiroler Knabenkraut, Traunsteiners Knabenkraut, Rätischer Mohn, Gletscher-Mannsschild. Salzburg and Oberösterreich:
+  Dachstein-Scharfkraut, Traunsee-Labkraut, Rudolph-Steinbrech
+
+## Animals of the water
+
+Grasfrosch and Libelle are there already; the sea of the game gives only "Fisch", without a kind.
+
+**Fresh water** (ponds, the Schilfsee and the brook of the island of birds)
+
+- Fish: Bachforelle, Regenbogenforelle, Karpfen, Hecht, Zander, Flussbarsch, Wels, Schleie, Elritze, Koi
+- Amphibians: Laubfrosch, Erdkröte, Feuersalamander, Bergmolch, Axolotl
+- Reptiles: Europäische Sumpfschildkröte, Ringelnatter, Würfelnatter, Krokodil
+- Mammals: Biber, Fischotter, Wasserspitzmaus, Bisamratte, Flussdelfin
+- Small ones: Edelkrebs, Teichmuschel, Süßwassergarnele, Wasserfloh, Rückenschwimmer, Blutegel
+
+**Sea**
+
+- Fish: Clownfisch, Doktorfisch, Thunfisch, Kabeljau, Hering, Scholle, Seepferdchen, Kugelfisch, Muräne
+- Sharks and rays: Weißer Hai, Hammerhai, Manta-Rochen, Stachelrochen
+- Mammals: Blauwal, Buckelwal, Orca, Großer Tümmler, Seehund, Kegelrobbe, Walross, Seekuh, Seeotter
+- Reptiles: Grüne Meeresschildkröte, Unechte Karettschildkröte, Seeschlange, Meerechse
+- Others: Krake, Kalmar, Qualle, Koralle, Seeanemone, Seestern, Seeigel, Hummer, Krabbe, Miesmuschel, Auster
+
+**Between both:** Lachs, Europäischer Aal, Stör, Flunder. They are met in the sea at one season and in the brook at another.
+
+How they come into the game: common fish are caught with the net, by kind and season; protected and large ones (whales, turtles, seahorse, sturgeon, eel, crayfish) are only
+seen, from the jetty, a boat or the large ship, and never caught. Those of warm waters and far countries (Clownfisch, Koralle, Krokodil, Axolotl, Flussdelfin, Meerechse) keep for a
+later warm island. A swimmer is never attacked.

@@ -20,6 +20,10 @@ export type CharView = { charId: string; name: string; x: number; y: number; ski
 /** `icon`: the URL of a thing's picture (from its prototype); the map draws the glyph without one. */
 /** A building plan as the page offers it (key for `bau <key> <x> <y>`, what it needs as text). */
 /** What the page needs to say what a carried thing can do (client/cellActions.ts itemEntries), by the names shown. */
+/** The common goal as the book shows it (GET /api/ziel): `left`: how many pieces one may still give today. */
+export type GoalView = { name: string; text: string; perDay: number; left: number; parts: Array<{ name: string; desc: string; state: "done" | "now" | "later"; needs: Array<{ name: string; icon: string; have: number; count: number }>; helpers: Array<{ name: string; n: number }> }> };
+/** One's own page of the book (GET /api/ich). `help`: the points of help a day counts at most and what is left of them. */
+export type MeView = { name: string; guest: boolean; total: number; points: Array<{ label: string; n: number }>; rank?: string; next?: { name: string; missing: number }; help: { most: number; left: number }; pages: { found: number; of: number } };
 /** Clothes by the part of the body: their name and colour ("#rrggbb"); a `dress` reaches to the boots. */
 export type WornView = { top?: { name: string; color: string; dress?: true }; legs?: { name: string; color: string } };
 /** The nature book as the page shows it (GET /api/naturbuch, engine/commands/nature.ts); `fact` only on a page found. */
@@ -56,7 +60,7 @@ export type AtlasView = { rooms: Array<{ roomId: string; name: string; island: s
 	/** The preview: one tile per `sample` × `sample` cells (shared/grid.ts previewGround). */
 	ground: string[];
 	/** The fires in game cells, with their area where it is more than one cell. */
-	fires: Array<{ x: number; y: number; w?: number; h?: number }>; /** a market board stands here */ market?: true }>; links: Array<[string, string]> };
+	fires: Array<{ x: number; y: number; w?: number; h?: number }>; /** a market board stands here */ market?: true; /** it lies in the fog until the common goal frees it */ veiled?: true }>; links: Array<[string, string]> };
 /** What changes on the overview: where the player is, the fog of each room, the rooms whose fire burns, and how many
  *  people and NPCs are online in each room. */
 /** What a player owns, for the marks on the overview. */

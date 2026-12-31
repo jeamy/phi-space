@@ -85,6 +85,8 @@ struct State {
 	deck: HashSet<String>,
 	flames: HashMap<String, f64>, flame_of: OMap<String>, fog: OMap<f64>,
 	clock: Option<Json>,
+	/// the parts of the common goal that are freed (goal.rs); they stay so
+	freed: HashSet<String>,
 	offers: OMap<Json>, orders: OMap<Json>, listings: OMap<Json>, wanted: OMap<Json>, village: OMap<(String, Json)>, notices: OMap<Json>, notices_by_char: HashMap<String, OMap<()>>, seed_rests: OMap<Json>, work_rests: OMap<Json>, epochs: OMap<Json>, site_orders: OMap<Json>, mill_loads: OMap<Json>, herds: HashMap<String, Json>,
 	applied: HashMap<String, f64>, char_region: HashMap<String, String>,
 }
@@ -627,7 +629,7 @@ impl Gateway {
 				if rev < 0.0 {
 					rev = j::n(&space.remote().read_page(&obj! { "type" => "-" }, None, None, None, None, None).await?, "rev");
 					let mut msgs: Vec<Json> = Vec::new();
-					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
+					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
 					self.read_paged(&region, &space, &tmpl("Msg", obj! { "to" => "*" }), &mut msgs).await?;
 					self.advance(&region, rev);
 					if !signalled { signalled = true; left.set(left.get() - 1); if left.get() == 0 { self.ready.send_replace(true); } }
@@ -964,6 +966,7 @@ impl Gateway {
 			"Order" => self.st.borrow_mut().orders.set(id, f.clone()),
 			"Listing" => self.st.borrow_mut().listings.set(id, f.clone()),
 			"Wanted" => self.st.borrow_mut().wanted.set(id, f.clone()),
+			"GoalDone" => { self.st.borrow_mut().freed.insert(j::s(f, "part").to_owned()); self.atlas_changed(true); }
 			"Care" | "Feast" | "VillageStock" => self.st.borrow_mut().village.set(id, (ty.to_owned(), f.clone())),
 			"Notice" => {
 				{
@@ -1187,6 +1190,7 @@ impl Gateway {
 				"w" => gw as f64, "h" => gh as f64, "sample" => grid_scale(), "ground" => preview_ground(ground, grid_scale()),
 				"fires" => Json::Array(st.atlas_objs.keys().filter_map(|id| st.objs.get(id)).filter(|o| j::s(o, "kind") == "beacon" && j::s(o, "location") == rid).map(|o| { let mut f = obj! { "x" => j::at(o, "x").clone(), "y" => j::at(o, "y").clone() }; with_area(&mut f, o); f }).collect()) });
 			if market.iter().any(|m| m.as_str() == Some(rid)) { o.insert("market", Json::Bool(true)); }
+			if j::by(j::a(w, "rooms"), "roomId", rid).and_then(|r| j::so(r, "goal")).is_some_and(|g| !st.freed.contains(g)) { o.insert("veiled", Json::Bool(true)); }
 			Json::Object(o)
 		}).collect();
 		let placed: HashSet<String> = rooms.iter().map(|r| j::s(r, "roomId").to_owned()).collect();

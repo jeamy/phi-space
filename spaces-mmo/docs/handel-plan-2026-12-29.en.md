@@ -180,4 +180,9 @@ Decided on 31 December 2026:
 - **Every prize is useful or beautiful and belongs to the winner:** it can be used, placed, given away and sold. No prize that only takes up room.
   Everyone shapes their own home as they like.
 
+- **The first new island is an island of birds.** It is freed piece by piece by everyone together, teams and single players alike, and belongs to all.
+- **An inn of a team** (idea of the same day, for a later level): the team agrees on an hour to meet there. Whoever treats the others to a drink or a
+  dish gains reputation; for each other member who takes it the team gains points. It is open at any hour, so nobody who cannot come at the agreed one loses
+  anything. Bounded a day like the other deeds. Watering the bed of another as a sponsor gives no reputation yet (only the community bed does) and should.
+
 Open: whether the trades are counted from now on or from what the stores show, and what may be seen of a player who does not want to be in the book.

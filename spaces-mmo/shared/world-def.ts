@@ -15,7 +15,7 @@ export type SkinDef = { sheet: string; frameW: number; frameH: number };
 /** `map`: where the room lies on the overview of the world (one unit per room; rooms of one island side by side),
  *  `island`: the island it belongs to (the overview groups and names them). */
 /** `decor`: the same grid as `ground`, a key of the world's `decor` or a space per cell. */
-export type RoomDef = { roomId: string; name: string; desc: string; ground: string[]; decor?: string[]; spawn: { x: number; y: number }; map?: { x: number; y: number }; island?: string };
+export type RoomDef = { roomId: string; name: string; desc: string; ground: string[]; decor?: string[]; spawn: { x: number; y: number }; map?: { x: number; y: number }; island?: string; /** The part of the common goal this place is: closed and in the fog until it is freed (engine/commands/goal.ts). */ goal?: string };
 export type ExitDef = Omit<ExitFields, "location" | "locks"> & { room: string; locks?: string };
 /** An item the world places once: spawned only while no item with its itemId exists anywhere. */
 export type PlacedDef = { itemId: string; proto: string; room: string; x: number; y: number };
@@ -92,6 +92,10 @@ export type WorldDef = {
 	village?: VillageDef;
 	/** Clothes and their colours (engine/commands/clothes.ts). */
 	clothes?: ClothesDef;
+	/** What everybody works for together (engine/commands/goal.ts). */
+	goal?: GoalDef;
+	/** The ranks of the reputation, from the lowest: from how many points on (goal.ts meView). */
+	ranks?: Array<{ name: string; points: number }>;
 	/** The meadow's animals (engine/commands/meadow.ts). */
 	meadow?: MeadowDef;
 	/** The nature book (engine/commands/nature.ts). */
@@ -215,6 +219,9 @@ export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; hel
  *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
  *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
 export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+/** The island `name` in the fog, freed part by part; a day takes at most `perDay` pieces from one account. A part without `needs` cannot be freed yet; `done`: told to all when it is. */
+export type GoalDef = { name: string; text: string; perDay: number; parts: GoalPart[] };
+export type GoalPart = { key: string; name: string; desc: string; needs?: Array<{ proto: string; count: number }>; done?: string };
 /** `plain`: the colour of undyed linen. A garment covers a `slot` (`dress`: it reaches to the boots); `ending`: of the colour's adjective before
  *  its name ("Blau" + "es" Leinenkleid). A colour takes one of each of `needs`; `words`: its other names. */
 export type ClothesDef = { plain: string; garments: GarmentDef[]; colours: Array<{ key: string; name: string; adjective: string; color: string; needs: string[]; words: string[] }> };
@@ -224,8 +231,8 @@ export type GarmentDef = { proto: string; slot: "top" | "legs"; dress?: true; en
  *  (`harvestMost` in all), each that keeps the beds healthy takes `weeds` of the weeds' chance (`weedsMost` in all). */
 export type MeadowDef = { chance: number; stayMs: number; reach: number; harvest: number; harvestMost: number; weeds: number; weedsMost: number; kinds: MeadowKind[] };
 /** `count` of `what` in the place: grown trees or shrubs (of the sorts `of`), blooming flowers of the ornamental sorts, living plants in beds (of the
- *  sorts `of`), buildings of the plans `of`, fields that lie fallow. */
-export type MeadowNeed = { what: "tree" | "shrub" | "flower" | "plant" | "building" | "fallow"; count: number; of?: string[] };
+ *  sorts `of`), buildings of the plans `of`, fields that lie fallow; "place": it lives in the rooms `of` by itself. */
+export type MeadowNeed = { what: "tree" | "shrub" | "flower" | "plant" | "building" | "fallow" | "place"; count: number; of?: string[] };
 /** `the`: "die Amsel", `none`: "keine Amsel"; `wish`: its needs in words; `comes`, `look`: what is told when it settles and when one watches it. */
 export type MeadowKind = { key: string; name: string; the: string; none: string; aliases: string[]; icon: string; needs: MeadowNeed[]; wish: string; comes: string; look: string; helps?: "weeds" | "harvest" | "mice" };
 /** The nature book: a page is found with any thing or wild animal of `of`; a full chapter gives `gift` and `points` of reputation once. */

@@ -11,7 +11,7 @@ import { FOREVER, type SpaceLike } from "phi-spaces";
 import { advance, barrelWater, crossings, gardenTick, growFactor, mixColor } from "../server/engine/commands/garden.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
 import { loadWorld } from "../server/engine/world.ts";
-import { readClock } from "../server/engine/clock.ts";
+import { patienceOf, readClock } from "../server/engine/clock.ts";
 import { initialClock, worldNow } from "../server/engine/worldtime.ts";
 import type { BedFields, BedPlant, BuildingFields, ItemFields } from "../server/model.ts";
 import type { ServerFrame } from "../server/gateway.ts";
@@ -161,6 +161,14 @@ test("a bed with a spade in the light; seeds grow when watered; a sponsor waters
 		const tended = (await bedOf(s, anna.me))!;
 		assert.equal(tended.owner, anna.me, "the bed is still Anna's");
 		assert.equal(await pack(s, bert.me, "wasserkanne"), 1);
+		// help with another's bed counts for the reputation, but not a can on a bed that is still wet
+		const helped = async () => (await s.readAll({ type: "Deed", fields: { kind: "garten" } })).reduce((n, e) => n + Number(e.fields.points), 0);
+		assert.equal(await helped(), 0);
+		const e = (await s.take({ type: "Bed", fields: { bedId: tended.bedId } }, 5_000))!;
+		await s.write({ type: "Bed", fields: { ...e.fields, wateredWorldMs: tended.wateredWorldMs - g.thirstWorldMs * (await patienceOf(s)) * 0.5 } as never }, null, FOREVER);
+		await does(bert.p, "gieße", "gießt");
+		assert.equal(await helped(), 1);
+		await give(s, bert.me, "wasserkanne", 1);
 
 		// it grows: sprouts, then ripe (water it once more on the way, before the thirst runs out)
 		await eventually(async () => (await bedOf(s, anna.me)).plants.every((p) => p.stage >= 1), 30_000, "the seeds sprout");

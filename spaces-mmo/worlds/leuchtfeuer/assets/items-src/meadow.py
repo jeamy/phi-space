@@ -113,7 +113,35 @@ def dragonfly():
     return outline(img)
 
 
+def heron(back, front, beak, crest):
+    img = new(); px = img.load(); b, f = rgb(back), rgb(front)
+    for x in (13, 17): line(px, x, 21, x, 30, rgb("#8a7a4a" if crest else "#3a3a38"))
+    oval(px, 13, 17, 8, 4.5, b); line(px, 3, 19, 8, 17, b, 2)
+    line(px, 19, 15, 22, 11, f, 3); line(px, 21, 11, 19, 6, f, 2); oval(px, 21.5, 5, 3.4, 2.4, f)
+    line(px, 25, 5, 31, 6, rgb(beak)); line(px, 25, 4, 29, 5, rgb(beak))
+    if crest: line(px, 15, 3, 21, 3, rgb("#22262a"))
+    px[22, 4] = (17, 17, 17, 255)
+    return outline(img)
+
+
+def cormorant():
+    img = new(); px = img.load(); b, w = rgb("#2a3034"), rgb("#3c464a")
+    for s in (-1, 1):
+        for i in range(12): line(px, 16 + s * (3 + i), 12 + abs(i - 5) * 0.4, 16 + s * (3 + i), 21 - i * 0.35, w if i % 3 else b)
+    oval(px, 16, 19, 5, 8, b); line(px, 15, 12, 16, 5, b, 3); oval(px, 17.5, 4.5, 3.2, 2.5, b)
+    line(px, 20, 4, 25, 5, rgb("#d8b868"), 1); rect(px, 19, 6, 20, 7, rgb("#f0c848")); px[18, 4] = rgb("#2ac8a0")
+    for x in (13, 18): rect(px, x, 27, x + 2, 29, rgb("#4a4a48"))
+    return outline(img)
+
+
+def plover(back, ring):
+    img = songbird(back, "#f4f0e6", "#3a3028"); px = img.load()
+    if ring: line(px, 18, 15, 24, 16, (28, 22, 26, 255), 2); line(px, 20, 6, 24, 7, (28, 22, 26, 255), 2); px[21, 9] = px[24, 9] = px[22, 8] = rgb("#f0c030")
+    return img
+
+
 out = sys.argv[1]
 for key, img in {"amsel": songbird("#2a282e", "#36343c", "#f0a020"), "rotkehlchen": songbird("#8a7250", "#e0662c", "#4a3c30"), "lerche": songbird("#a8865a", "#ece0c4", "#8a6a44", True), "steinkauz": owl(),
-                 "schmetterling": butterfly(), "hummel": bumblebee(), "marienkaefer": ladybird(), "igel": hedgehog(), "frosch": frog(), "libelle": dragonfly()}.items():
+                 "schmetterling": butterfly(), "hummel": bumblebee(), "marienkaefer": ladybird(), "igel": hedgehog(), "frosch": frog(), "libelle": dragonfly(),
+                 "flussregenpfeifer": plover("#a88a62", True), "flussuferlaeufer": plover("#7a6a50", False), "kormoran": cormorant(), "graureiher": heron("#8c98a4", "#eef0f0", "#e0a030", True), "silberreiher": heron("#ecece6", "#ffffff", "#f0b830", False)}.items():
     img.save(f"{out}/{key}.png")

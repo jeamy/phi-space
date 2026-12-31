@@ -125,7 +125,7 @@ async fn segle(c: &mut Ctx, arg: &str) -> Result<()> {
 	let rooms = rooms_of(c.w()).to_vec();
 	let mine = j::by(&rooms, "roomId", c.room()).map(|r| j::s(r, "island").to_owned());
 	let mut islands: Vec<String> = Vec::new();
-	for r in &rooms { let i = j::s(r, "island"); if !i.is_empty() && Some(i) != mine.as_deref() && !islands.iter().any(|x| x == i) { islands.push(i.to_owned()); } }
+	for r in &rooms { let i = j::s(r, "island"); if !i.is_empty() && !j::truthy(j::at(r, "goal")) && Some(i) != mine.as_deref() && !islands.iter().any(|x| x == i) { islands.push(i.to_owned()); } }
 	let word = js::lower(js::trim(arg));
 	let Some(to) = islands.iter().find(|i| js::lower(i) == word).cloned() else {
 		if !word.is_empty() { return not_understood(format!("Eine Insel „{}“ kennt niemand. Es gibt: {}.", js::slice16(js::trim(arg), 0, Some(30)), islands.join(", "))); }

@@ -1046,6 +1046,17 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 			{ g: new t.CylinderGeometry(0.006 * size, 0.006 * size, 0.08 * size, 4), c: 0x6a4a30, p: [s * 0.03 * size, 0.04 * size, 0] });
 		return parts;
 	};
+	/** A heron on its long legs, the neck in an S. */
+	const heron = (back: number, front: number, beak: number, grey: boolean): Part[] => {
+		const parts: Part[] = [
+			{ g: new t.IcosahedronGeometry(0.13, 1), c: back, p: [0, 0.48, -0.03], s: [0.8, 0.8, 1.45], r: [-0.2, 0, 0] }, { g: new t.BoxGeometry(0.1, 0.03, 0.14), c: back, p: [0, 0.45, -0.22], r: [0.2, 0, 0] },
+			{ g: new t.CylinderGeometry(0.03, 0.045, 0.2, 7), c: front, p: [0, 0.6, 0.13], r: [0.75, 0, 0] }, { g: new t.CylinderGeometry(0.024, 0.03, 0.2, 7), c: front, p: [0, 0.75, 0.15], r: [-0.45, 0, 0] },
+			{ g: new t.IcosahedronGeometry(0.045, 1), c: front, p: [0, 0.86, 0.14], s: [0.85, 0.85, 1.35] }, { g: new t.ConeGeometry(0.018, 0.2, 5), c: beak, p: [0, 0.855, 0.29], r: [Math.PI / 2, 0, 0] },
+		];
+		for (const s of [-1, 1]) parts.push({ g: new t.CylinderGeometry(0.01, 0.01, 0.4, 4), c: grey ? 0x9a8a5a : 0x2a2a28, p: [s * 0.04, 0.2, 0] }, { g: new t.IcosahedronGeometry(0.009, 0), c: 0x111111, p: [s * 0.035, 0.87, 0.18] });
+		if (grey) parts.push({ g: new t.BoxGeometry(0.03, 0.014, 0.15), c: 0x1e2226, p: [0, 0.885, 0.05], r: [0.25, 0, 0] });
+		return parts;
+	};
 	const wings = (c: number, spots: number, w: number): Part[] => [-1, 1].flatMap((s) => [
 		{ g: new t.CylinderGeometry(w, w, 0.008, 9), c, p: [s * w * 0.95, 0.03, w * 0.35], s: [1, 1, 0.8], r: [0, 0, s * 0.45] } as Part,
 		{ g: new t.CylinderGeometry(w * 0.75, w * 0.75, 0.008, 9), c, p: [s * w * 0.75, 0.02, -w * 0.7], s: [1, 1, 0.8], r: [0, 0, s * 0.4] } as Part,
@@ -1084,6 +1095,19 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 				{ g: new t.IcosahedronGeometry(0.05, 0), c: 0x6a7a34, p: [s * 0.09, 0.05, -0.05], s: [0.6, 0.7, 1.5] }, { g: new t.BoxGeometry(0.02, 0.07, 0.02), c: 0x6a7a34, p: [s * 0.065, 0.035, 0.08] });
 			return parts;
 		},
+		flussregenpfeifer: () => [...songbird(0xa88a62, 0xf4f0e6, 0x2a2420, 0.85), { g: new t.CylinderGeometry(0.05, 0.055, 0.022, 9), c: 0x1a1618, p: [0, 0.18, 0.06], r: [0.5, 0, 0] }, { g: new t.TorusGeometry(0.013, 0.005, 5, 10), c: 0xf0c030, p: [0.04, 0.235, 0.105], r: [0, 1.2, 0] }, { g: new t.TorusGeometry(0.013, 0.005, 5, 10), c: 0xf0c030, p: [-0.04, 0.235, 0.105], r: [0, -1.2, 0] }],
+		flussuferlaeufer: () => songbird(0x7a6a50, 0xf2eee2, 0x4a3c2c, 0.95),
+		kormoran: () => {
+			const black = 0x1e2224, parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.14, 1), c: black, p: [0, 0.3, 0], s: [0.85, 1.35, 0.9], r: [0.25, 0, 0] }, { g: new t.CylinderGeometry(0.035, 0.055, 0.26, 7), c: black, p: [0, 0.54, 0.05], r: [0.12, 0, 0] },
+				{ g: new t.IcosahedronGeometry(0.055, 1), c: black, p: [0, 0.68, 0.08], s: [0.9, 0.85, 1.2] }, { g: new t.ConeGeometry(0.018, 0.13, 5), c: 0xc8b070, p: [0, 0.675, 0.18], r: [Math.PI / 2, 0, 0] }, { g: new t.IcosahedronGeometry(0.03, 0), c: 0xf0c848, p: [0, 0.65, 0.12] },
+			];
+			// its wings spread to dry
+			for (const s of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.34, 0.2, 0.02), c: 0x2a3032, p: [s * 0.27, 0.4, -0.02], r: [0, s * 0.25, s * 0.22] }, { g: new t.BoxGeometry(0.2, 0.15, 0.018), c: 0x1a1e20, p: [s * 0.5, 0.42, -0.08], r: [0, s * 0.4, s * -0.25] }, { g: new t.IcosahedronGeometry(0.011, 0), c: 0x2ac8a0, p: [s * 0.04, 0.69, 0.11] }, { g: new t.CylinderGeometry(0.014, 0.014, 0.12, 4), c: 0x1a1a1a, p: [s * 0.045, 0.06, 0] });
+			return parts;
+		},
+		graureiher: () => heron(0x8c98a4, 0xe8ecee, 0xe0a030, true),
+		silberreiher: () => heron(0xf6f6f2, 0xffffff, 0xe8b830, false),
 		schmetterling: () => [...wings(0xb8402a, 0x3a5ab8, 0.075), { g: new t.CylinderGeometry(0.01, 0.012, 0.16, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
 		hummel: () => [
 			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0x201a18, p: [0, 0, 0], s: [1, 0.95, 1.3] }, { g: new t.CylinderGeometry(0.05, 0.05, 0.022, 10), c: 0xf0b820, p: [0, 0, 0.035], r: [Math.PI / 2, 0, 0] },

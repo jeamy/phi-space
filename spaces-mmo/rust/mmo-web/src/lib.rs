@@ -275,6 +275,12 @@ impl Web {
 					if self.accounts.resolve(sid.as_deref()).await?.is_none() { return Err(WebError::Auth(401, "Bitte erst anmelden".into())); }
 					return Ok(json(200, &self.stats.get().await, &[]));
 				}
+				"/api/ich" | "/api/ziel" => {
+					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
+					let spaces: Vec<_> = self.regions.entries().iter().map(|(_, s)| s.clone()).collect();
+					let view = if p == "/api/ziel" { mmo_engine::commands::goal::goal_view(&self.w, &spaces, &me.account_id).await? } else { mmo_engine::commands::goal::me_view(&self.w, &spaces, &me.char_id, &me.account_id, me.alias.as_deref().unwrap_or(&me.name), me.guest).await };
+					return Ok(json(200, &view, &[]));
+				}
 				"/api/naturbuch" => {
 					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
 					// the book of a figure lies in the region it stands in

@@ -151,7 +151,7 @@ test("every place grows to twice its size on its own, a strip a run, and a road 
 		await saveSettings(s, { "land.min": 1 });
 		for (let i = 0; i < 6; i++) await growthTick(s, w, 60_000);
 		const rooms = await all("Room");
-		assert.ok(rooms.every((x) => x.ground[0].length === 32), "all as wide as they are to be");
+		assert.ok(rooms.every((x) => x.ground[0].length === (w.rooms.find((r) => r.roomId === x.roomId)!.goal ? 24 : 32)), "all as wide as they are to be, but the islands for nature");
 		assert.ok(rooms.filter((x) => x.ground.length === 24).length >= 34, "and high, but for those the sea leaves no meadow to the south");
 		assert.equal(await growthTick(s, w, 60_000), 0, "then they rest");
 		const route = (await all("Route"))[0] as RouteFields;

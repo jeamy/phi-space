@@ -14,7 +14,7 @@ import { abeam, chartOf, shipOn } from "./voyage.ts";
 import { HelpPanel } from "./HelpPanel.tsx";
 import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
-import { NaturePanel } from "./NaturePanel.tsx";
+import { BookPanel } from "./BookPanel.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
@@ -1460,7 +1460,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		)}
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
-		{panel === "nature" && <NaturePanel guest={account.guest} send={send} />}
+		{panel === "nature" && <BookPanel guest={account.guest} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
 		{panel === "leave" && (
@@ -1614,7 +1614,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 						<button onClick={() => setFps({ running: false, fps: fps.fps })} aria-label="Messwerte schließen">{fps.detail.map((line) => <span key={line}>{line}</span>)}</button>
 						<button className="hud-fps-parts" onClick={startFpsParts}>Nach Teilen messen (45 s)</button>
 					</div>}
-					<button className="hud-btn" onClick={() => setPanel("nature")} aria-label="Naturbuch"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 3.2C6.4 2 4 1.6 1 1.8v11c3-.2 5.400.2 7 1.400 1.600-1.200 4-1.600 7-1.400v-11c-3-.2-5.400.2-7 1.400zm-.7 9.100C5.900 11.600 4.300 11.300 2.400 11.300V3.200c2 0 3.700.3 4.900 1.100zm6.300-1c-1.900 0-3.500.3-4.900 1V4.300c1.200-.8 2.900-1.100 4.900-1.100z" /></svg></button>
+					<button className="hud-btn" onClick={() => setPanel("nature")} aria-label="Mein Buch"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 3.2C6.4 2 4 1.6 1 1.8v11c3-.2 5.400.2 7 1.400 1.600-1.200 4-1.600 7-1.400v-11c-3-.2-5.400.2-7 1.400zm-.7 9.100C5.900 11.600 4.300 11.300 2.400 11.300V3.200c2 0 3.700.3 4.900 1.100zm6.300-1c-1.900 0-3.500.3-4.900 1V4.300c1.200-.8 2.900-1.100 4.900-1.100z" /></svg></button>
 					<button className="hud-btn" onClick={() => setPanel("stats")} aria-label="Statistik"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="2" y="8" width="3" height="6" rx="1" /><rect x="6.5" y="4" width="3" height="10" rx="1" /><rect x="11" y="1" width="3" height="13" rx="1" /></svg></button>
 					<button className="hud-btn" onClick={() => { setCmdHelp(null); setHelp(true); }} aria-label="Hilfe / Help">?</button>
 					<button className="hud-btn" onClick={() => setMore(true)} aria-label="Darstellung und Abmelden">⋯</button>

@@ -34,6 +34,8 @@ export const ARTICLES: Article[] = [
 
 Leuchtfeuer ist ein Spiel im Browser, das viele Leute zugleich spielen. Ihr lebt auf kleinen Inseln im Nebel und haltet gemeinsam die Feuer am Brennen. Wo Licht ist, kann man sammeln, handeln, bauen und Gärten anlegen. Du musst nichts installieren und kannst sofort als Gast anfangen.
 
+**Euer gemeinsames Ziel:** Im Nebel liegt noch eine Insel, die **Vogelinsel**. Ihr holt sie zusammen heraus, Teil für Teil, und alle dürfen vom ersten Tag an mithelfen ([So geht es](help.game.vogelinsel)).
+
 Der Archipel hat acht Inseln mit 37 Orten und neun Leuchtfeuern. Wo ein Feuer brennt, ist der Nebel licht. Wo es erlischt, rückt der Nebel vor und verschluckt die Wege.
 
 Du spielst eine Figur auf einer **Karte**, flach in 2D oder als Modell in 3D, oder nur mit **Text**, wie in einem MUD. Alles, was du tust, ist ein Textbefehl: ein Klick auf die Karte ist ein \`step\`, „Hierhin gehen“ im Menü ist \`move x y\`, ein Druck auf die Leertaste ist \`get …\`. Wer lieber tippt, kommt mit denselben Befehlen zum selben Ergebnis.
@@ -58,6 +60,8 @@ Die Welt ist in **vier Regionen** geteilt, jede mit eigenem Space und eigenen Pr
 			en: `## Overview {#overview}
 
 Leuchtfeuer is a browser game that many people play at once. You live on small islands in the fog and keep the fires burning together. Where there is light you can gather, trade, build and lay out gardens. You install nothing and can start at once as a guest.
+
+**Your common goal:** one more island lies in the fog, the **Island of Birds**. You free it together, part by part, and everyone may help from the first day ([how it works](help.game.vogelinsel)).
 
 The archipelago has eight islands with 37 places and nine beacons. Where a beacon burns, the fog lifts. Where it goes out, the fog advances and swallows the paths.
 
@@ -589,6 +593,7 @@ Eine Insel wächst durch das, was auf ihr steht. Ausführlich unter [Dorf und Si
 | \`mähe\` | \`maehe\`, \`mow\` | Das Gras unter dir mähen: Grünabfall für den Kompost |
 | \`pflegeauftrag\` | \`betreuung\`, \`care\` | Pflege vergeben oder übernehmen: \`pflegeauftrag biete 7 tage für 6\`, \`pflegeauftrag nimm 1\`, beim Hof \`pflegeauftrag arbeite\` |
 | \`bestellung\` | \`feast\` | Die große Bestellung am Markt; \`bestellung liefere alle\` |
+| \`ziel\` | \`goal\` | Das gemeinsame Ziel; \`ziel gib 10 treibholz\` hilft mit ([So geht es](help.game.vogelinsel)) |
 | \`wiese\` | \`meadow\` | Welche Tiere der Wiese hier leben; \`beobachte\` sieht einem zu ([Naturbuch](help.game.nature#meadow)) |
 | \`naturbuch\` | \`nature-book\` | Dein Buch der Pflanzen und Tiere ([Naturbuch](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | Der Dorfvorrat; \`vorrat gib 5 brot\` spendet |
@@ -795,6 +800,7 @@ An island grows by what stands on it. In detail under [Village and settlement](h
 | \`mähe\` | \`maehe\`, \`mow\` | Mow the grass under you: green waste for the compost |
 | \`pflegeauftrag\` | \`betreuung\`, \`care\` | Hire care or take it on: \`care offer 7 days for 6\`, \`care take 1\`, at the yard \`care work\` |
 | \`bestellung\` | \`feast\` | The large order at the market; \`feast deliver all\` |
+| \`ziel\` | \`goal\` | The common goal; \`goal give 10 driftwood\` helps ([how it works](help.game.vogelinsel)) |
 | \`wiese\` | \`meadow\` | Which animals of the meadow live here; \`watch\` looks at one ([nature book](help.game.nature#meadow)) |
 | \`naturbuch\` | \`nature-book\` | Your book of plants and animals ([nature book](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | The village's stock; \`larder give 5 bread\` gives |
@@ -2008,6 +2014,8 @@ Du musst nicht jeden Tag da sein. Ein Pate kümmert sich um dein Beet, solange d
 
 \`pate <name>\` lässt jemanden dein Beet gießen, jäten und ernten, ohne dass es ihm gehört; auch einen Gast. So bleibt es gepflegt, wenn du ein paar Tage nicht spielst. \`pate weg <name>\` beendet es, \`pate\` allein zeigt die Paten.
 
+**Punkte für Helfende:** Wer ein fremdes Beet gießt, das schon wieder Wasser vertragen kann, oder es jätet, bekommt einen Punkt Ruf. Für alle Hilfe zusammen (Beete, Tiere, Bauten, Pflege, Dorfvorrat) gibt es höchstens 20 Punkte am Tag. \`ruf\` zeigt deine Punkte.
+
 Gießen, jäten, ernten und pflanzen gehen aus bis zu **zwei Feldern** Abstand. Die rechte Maustaste auf einem Beet bietet an, was du dort tun kannst.`,
 			en: `A garden grows over time and wants looking after. You dig a bed, plant seeds, water and harvest. Gardens move an island forward just as buildings do. You need a spade, water and a fire's light.
 
@@ -2168,7 +2176,72 @@ You need not be there every day. A sponsor looks after your bed while you are aw
 
 \`pate <name>\` (\`sponsor\`) lets someone water, weed and harvest your bed without it being theirs, a guest too. That keeps it tended while you do not play for a few days. \`pate weg <name>\` ends it, \`pate\` alone shows the sponsors.
 
+**Points for helpers:** whoever waters another's bed that can take water again, or weeds it, gets a point of reputation. All help together (beds, animals, buildings, care, the village's stock) gives at most 20 points a day. \`reputation\` shows your points.
+
 Watering, weeding, harvesting and planting work from up to **two cells** away. The right-click menu on a bed offers what you can do there.`,
+		},
+	},
+	{
+		id: "help.game.vogelinsel",
+		section: "play",
+		title: { de: "Das gemeinsame Ziel: die Vogelinsel", en: "The common goal: the Island of Birds" },
+		short: {
+			de: "Zusammen eine Insel aus dem Nebel holen, Teil für Teil.",
+			en: "Free an island from the fog together, part by part.",
+		},
+		body: {
+			de: `Westlich vom Möwennest liegt eine Insel im Nebel. Auf der Weltkarte siehst du dort nur einen Schatten mit einem Fragezeichen. Gemeinsam holt ihr sie heraus.
+
+## So hilfst du mit {#help}
+
+Öffne dein **Buch** oben am Bildschirm und wähle **Ziel**. Dort steht, welcher Teil gerade an der Reihe ist und was dafür fehlt. Mit **Geben** schickst du etwas hin, von jedem Ort aus. Getippt geht es auch: \`ziel gib 10 treibholz\`.
+
+- **Alle dürfen helfen**, vom ersten Tag an, ohne Rang und ohne Beruf. Nur ein Konto brauchst du.
+- Der Kahn nimmt von jedem **höchstens 30 Stück am Tag** mit. So bleibt für alle etwas zu tun.
+- Du bekommst **Punkte für deinen Ruf**, je 10 Münzen Warenwert einen.
+- Es gibt **keine Frist**, und nichts, was ihr gegeben habt, geht verloren.
+
+## Die fünf Teile {#parts}
+
+| Teil | Was dort wartet |
+| --- | --- |
+| Kiesstrand | Regenpfeifer, Uferläufer, Reiher und Kormoran |
+| Schilfsee | Schwäne, Enten und Taucher |
+| Storchenwiese | Störche und Kiebitze |
+| Alter Wald | Spechte, Eisvogel und Wasseramsel |
+| Falkenfels | ein alter Leuchtturm, der die nächste Insel zeigt |
+
+Zuerst kommt der **Kiesstrand**, die anderen Teile folgen nach und nach. Ist ein Teil voll, reißt dort der Nebel auf. Vom Möwennest setzt dann ein Kahn über, für alle und für immer.
+
+## Dein Buch {#book}
+
+Das Buch hat drei Seiten: **Ich** zeigt deine Punkte, woher sie kommen und deinen Rang, **Natur** ist das [Naturbuch](help.game.nature), **Ziel** zeigt die Insel und wer geholfen hat. Ränge gibt es ab 50 Punkten (Bekannt), 150 (Geachtet) und 400 (Ehrenbürger_in).`,
+			en: `West of the Möwennest an island lies in the fog. On the world map you see only a shadow with a question mark there. Together you free it.
+
+## How you help {#help}
+
+Open your **book** at the top of the screen and choose **Goal**. It says which part is next and what is missing for it. **Give** sends something there, from any place. Typed it works too: \`goal give 10 driftwood\`.
+
+- **Everyone may help**, from the first day, without a rank or a trade. You only need an account.
+- The ferry takes **30 pieces a day at most** from each. That way there is something left to do for all.
+- You get **points for your reputation**, one for every 10 coins of worth.
+- There is **no date** by which it must be done, and nothing you gave is lost.
+
+## The five parts {#parts}
+
+| Part | What waits there |
+| --- | --- |
+| Kiesstrand (pebble beach) | plover, sandpiper, herons and cormorant |
+| Schilfsee (reed lake) | swans, ducks and grebes |
+| Storchenwiese (stork meadow) | storks and lapwings |
+| Alter Wald (old wood) | woodpeckers, kingfisher and dipper |
+| Falkenfels (falcon rock) | an old lighthouse that shows the next island |
+
+First comes the **pebble beach**, the other parts follow bit by bit. When a part is full, the fog tears open there. Then a ferry crosses from the Möwennest, for everybody and for good.
+
+## Your book {#book}
+
+The book has three pages: **Me** shows your points, where they come from and your rank, **Nature** is the [nature book](help.game.nature), **Goal** shows the island and who helped. Ranks begin at 50 points (Known), 150 (Respected) and 400 (Honorary citizen).`,
 		},
 	},
 	{
@@ -2184,7 +2257,7 @@ Watering, weeding, harvesting and planting work from up to **two cells** away. T
 
 ## Seiten finden {#pages}
 
-Du öffnest es mit dem **Buch oben am Bildschirm** oder mit \`naturbuch\`. Eine Seite findest du auf diesen Wegen:
+Du öffnest es mit dem **Buch oben am Bildschirm** (Seite **Natur**) oder mit \`naturbuch\`. Eine Seite findest du auf diesen Wegen:
 
 - eine Pflanze oder ihren Samen **ernten** oder **sammeln** (\`sammle samen\`),
 - ein Tier oder eine Pflanze **kaufen** oder geschenkt bekommen und dann das Buch öffnen,
@@ -2195,7 +2268,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt sieben Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt acht Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Tiere der Wiese {#meadow}
 
@@ -2216,12 +2289,12 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 
 Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
 
-Einen **Teich** legst du mit \`bau teich\` an (2×2, 4 Steine, 2 Tang, 8 Arbeit). Wer einem Tier ein Zuhause schafft oder einen Baum pflanzt, bekommt einen Punkt Ruf, höchstens 15 am Tag zusammen mit Pflege und Dorfvorrat.`,
+Einen **Teich** legst du mit \`bau teich\` an (2×2, 4 Steine, 2 Tang, 8 Arbeit). Wer einem Tier ein Zuhause schafft oder einen Baum pflanzt, bekommt einen Punkt Ruf, höchstens 20 am Tag zusammen mit aller anderen Hilfe.`,
 			en: `In the nature book you collect the plants and animals of the islands. Each page has a picture and tells something that is true in real life too.
 
 ## Finding pages {#pages}
 
-You open it with the **book at the top of the screen** or with \`nature-book\`. A page is found in these ways:
+You open it with the **book at the top of the screen** (page **Nature**) or with \`nature-book\`. A page is found in these ways:
 
 - **harvest** or **gather** a plant or its seed (\`gather seeds\`),
 - **buy** an animal or a plant or get it as a gift, and then open the book,
@@ -2232,7 +2305,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are seven chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are eight chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Animals of the meadow {#meadow}
 
@@ -2253,7 +2326,7 @@ Birds, insects, hedgehogs and frogs come **by themselves** when a place has what
 
 They take nothing from anybody. The more kinds live in a place, the more they help. When their home is gone they stay two more days and then move on. \`meadow\` shows who lives here and what the others look for. Beside an animal \`watch\` shows what it is doing.
 
-You lay out a **pond** with \`bau teich\` (2×2, 4 stone, 2 kelp, 8 work). Whoever makes a home for an animal or plants a tree gets a point of reputation, at most 15 a day together with care and the village's stock.`,
+You lay out a **pond** with \`bau teich\` (2×2, 4 stone, 2 kelp, 8 work). Whoever makes a home for an animal or plants a tree gets a point of reputation, at most 20 a day together with all other help.`,
 		},
 	},
 	{

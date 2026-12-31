@@ -167,6 +167,7 @@ pub fn crossing(w: &Json, room: &str) -> Result<Option<String>> {
 
 /// `traverse`: through an exit.
 pub async fn traverse(c: &mut Ctx, exit: &Json) -> Result<()> {
+	super::goal::refuse_veiled(c, j::s(exit, "destination")).await?;
 	let whereto = where_to(c.w(), exit);
 	check(c, j::s(exit, "locks"), "traverse", &format!("Der Weg nach {whereto} ist dir versperrt.")).await?;
 	if let Some(max) = exit.get("fogMax") { if fog_of(&c.space, c.room()).await? > j::number(max) { through_fog(c, exit).await?; } }

@@ -90,7 +90,7 @@ const segle: Command = {
 		const here = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
 		if (!here) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		const rooms = c.world.allRooms ?? c.world.rooms, mine = rooms.find((r) => r.roomId === c.actor.room)?.island;
-		const islands = [...new Set(rooms.flatMap((r) => (r.island && r.island !== mine ? [r.island] : [])))];
+		const islands = [...new Set(rooms.flatMap((r) => (r.island && !r.goal && r.island !== mine ? [r.island] : [])))];
 		const word = arg.trim().toLowerCase(), to = islands.find((i) => i.toLowerCase() === word);
 		if (!to) { if (word) throw new NotUnderstood(`Eine Insel „${arg.trim().slice(0, 30)}“ kennt niemand. Es gibt: ${islands.join(", ")}.`); return msg(c, c.actor.charId, "info", `Du kannst segeln nach: ${islands.join(", ")}.`); }
 		// the first room of the island that has a spawn: a bay; the world's bays are written first

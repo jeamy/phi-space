@@ -107,6 +107,8 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 		for (const r of atlas.rooms) {
 			const { px, py } = at(r);
 			const fog = state?.fog[r.roomId] ?? 0;
+			// a place of the common goal still in the fog: a shadow, and that there is something
+			if (r.veiled) { g.fillStyle = "rgba(120,132,148,0.86)"; g.fillRect(px * s, py * s, W * s, H * s); g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `bold ${Math.round(H * s * 0.7)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", (px + W / 2) * s, (py + H / 2) * s); continue; }
 			if (fog) { g.fillStyle = `rgba(205,210,220,${0.16 * fog})`; g.fillRect(px * s, py * s, W * s, H * s); }
 			const lit = state?.lit.includes(r.roomId);
 			for (const f of r.fires) {

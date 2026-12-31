@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 63,
+	"version": 64,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -1028,8 +1028,8 @@
 				"~~~~~~~~....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
 				"~~~~~~....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
 				"~~~~~~....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
-				"~~~~~~....,,,,,,,,,,,,,,::::::::::::::::::::::::",
-				"~~~~~~....,,,,,,,,,,,,,,::::::::::::::::::::::::",
+				"::::::::::::::::::::::::::::::::::::::::::::::::",
+				"::::::::::::::::::::::::::::::::::::::::::::::::",
 				"~~~~~~....,,,,,,,,,,,,,,::,,,,,,,,,,,,,,,,,,,,,,",
 				"~~~~~~....,,,,,,,,,,,,,,::,,,,,,,,,,,,,,,,,,,,,,",
 				"~~~~~~....,,,,,,,,,,,,,,::,,,,,,,,,,,,,,,,,,,,,,",
@@ -3220,6 +3220,89 @@
 				"                                                ",
 				"                                                "
 			]
+		},
+		{
+			"roomId": "kiesstrand",
+			"name": "Kiesstrand",
+			"desc": "Runde Kiesel, so weit man sieht, und überall Vogelstimmen. Zwischen den Steinen liegen Eier, die man erst auf den zweiten Blick erkennt.",
+			"ground": [
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~",
+				"~~~~............................~~~~~~~~~~~~~~~~",
+				"~~~~............................~~~~~~~~~~~~~~~~",
+				"........................................~~~~~~~~",
+				"........................................~~~~~~~~",
+				"..........................................~~~~~~",
+				"..........................................~~~~~~",
+				"........,,....,,....,,,,,,,,..............~~~~~~",
+				"........,,....,,....,,,,,,,,..............~~~~~~",
+				"....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,........~~~~~~",
+				"....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,........~~~~~~",
+				"....,,,,,,,,,,,,,,,,,,,,::::::::::::::::::::::::",
+				"....,,,,,,,,,,,,,,,,,,,,::::::::::::::::::::::::",
+				"......,,,,,,,,,,,,,,,,,,,,,,..............~~~~~~",
+				"......,,,,,,,,,,,,,,,,,,,,,,..............~~~~~~",
+				"..........................................~~~~~~",
+				"..........................................~~~~~~",
+				"................................~~........~~~~~~",
+				"................................~~........~~~~~~",
+				"............~~~~~~~~........~~~~~~~~......~~~~~~",
+				"............~~~~~~~~........~~~~~~~~......~~~~~~",
+				"......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+			],
+			"spawn": {
+				"x": 24,
+				"y": 16
+			},
+			"map": {
+				"x": 1,
+				"y": -2
+			},
+			"island": "Vogelinsel",
+			"goal": "kiesstrand",
+			"decor": [
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"              o                                 ",
+				"                                                ",
+				"                  v                             ",
+				"                                                ",
+				"      w i i                                     ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                "
+			]
 		}
 	],
 	"scenery": [
@@ -4613,7 +4696,8 @@
 			"regionId": "nord",
 			"islands": [
 				"Möwenfels",
-				"Schären"
+				"Schären",
+				"Vogelinsel"
 			],
 			"start": "schaerenhafen"
 		},
@@ -8768,6 +8852,27 @@
 			"y": 10
 		},
 		{
+			"itemId": "kiesstrand-1",
+			"proto": "treibholz",
+			"room": "kiesstrand",
+			"x": 40,
+			"y": 22
+		},
+		{
+			"itemId": "kiesstrand-2",
+			"proto": "muschel",
+			"room": "kiesstrand",
+			"x": 12,
+			"y": 20
+		},
+		{
+			"itemId": "kiesstrand-3",
+			"proto": "tang",
+			"room": "kiesstrand",
+			"x": 26,
+			"y": 12
+		},
+		{
 			"itemId": "hain-bernstein",
 			"proto": "bernstein",
 			"room": "verlorener-hain",
@@ -10567,6 +10672,32 @@
 			"h": 2
 		},
 		{
+			"exitId": "moewennest-faehre-kiesstrand",
+			"name": "vogelinsel",
+			"aliases": [
+				"voegel",
+				"vögel",
+				"vogel",
+				"kiesstrand",
+				"fähre",
+				"faehre",
+				"ferry",
+				"kahn"
+			],
+			"desc": "Ein Kahn setzt über nach Vogelinsel (Kiesstrand).",
+			"room": "moewennest",
+			"destination": "kiesstrand",
+			"x": 0,
+			"y": 16,
+			"arrive": {
+				"x": 44,
+				"y": 16
+			},
+			"fogMax": 2,
+			"w": 2,
+			"h": 2
+		},
+		{
 			"exitId": "alte-warte-faehre-schaerenhafen",
 			"name": "schären",
 			"aliases": [
@@ -10843,6 +10974,32 @@
 			"arrive": {
 				"x": 24,
 				"y": 28
+			},
+			"fogMax": 2,
+			"w": 2,
+			"h": 2
+		},
+		{
+			"exitId": "kiesstrand-faehre-moewennest",
+			"name": "möwenfels",
+			"aliases": [
+				"moewenfels",
+				"möwen",
+				"moewen",
+				"moewennest",
+				"fähre",
+				"faehre",
+				"ferry",
+				"kahn"
+			],
+			"desc": "Ein Kahn setzt über nach Möwenfels (Möwennest).",
+			"room": "kiesstrand",
+			"destination": "moewennest",
+			"x": 46,
+			"y": 16,
+			"arrive": {
+				"x": 2,
+				"y": 16
 			},
 			"fogMax": 2,
 			"w": 2,
@@ -14139,7 +14296,7 @@
 			"skin": 1,
 			"room": "moewennest",
 			"x": 22,
-			"y": 16,
+			"y": 18,
 			"script": "siedler",
 			"beacon": "feuer-warte",
 			"home": [
@@ -18020,6 +18177,67 @@
 		"maxH": 64,
 		"tile": ","
 	},
+	"goal": {
+		"name": "Vogelinsel",
+		"perDay": 30,
+		"text": "Im Nebel westlich vom Möwennest liegt eine Insel voller Vögel. Gemeinsam holt ihr sie heraus, Teil für Teil. Alle dürfen helfen, vom ersten Tag an.",
+		"parts": [
+			{
+				"key": "kiesstrand",
+				"name": "Kiesstrand",
+				"desc": "Ein Strand aus runden Steinen. Dort braucht der Kahn einen Steg, damit er anlegen kann.",
+				"needs": [
+					{
+						"proto": "treibholz",
+						"count": 150
+					},
+					{
+						"proto": "bohle",
+						"count": 40
+					},
+					{
+						"proto": "tangseil",
+						"count": 30
+					}
+				],
+				"done": "Der Nebel im Westen reißt auf! Ihr habt den Kiesstrand der Vogelinsel befreit. Vom Möwennest setzt jetzt ein Kahn über."
+			},
+			{
+				"key": "schilfsee",
+				"name": "Schilfsee",
+				"desc": "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher."
+			},
+			{
+				"key": "storchenwiese",
+				"name": "Storchenwiese",
+				"desc": "Eine feuchte Wiese voller Blumen, auf der Störche und Kiebitze leben."
+			},
+			{
+				"key": "alter-wald",
+				"name": "Alter Wald",
+				"desc": "Hohe alte Bäume an einem klaren Bach, für Spechte, Eisvogel und Wasseramsel."
+			},
+			{
+				"key": "falkenfels",
+				"name": "Falkenfels",
+				"desc": "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel."
+			}
+		]
+	},
+	"ranks": [
+		{
+			"name": "Bekannt",
+			"points": 50
+		},
+		{
+			"name": "Geachtet",
+			"points": 150
+		},
+		{
+			"name": "Ehrenbürger_in",
+			"points": 400
+		}
+	],
 	"meadow": {
 		"chance": 0.08,
 		"stayMs": 172800000,
@@ -18268,6 +18486,124 @@
 				"comes": "Eine Feldlerche brütet auf dem brachen Acker.",
 				"look": "Die Feldlerche steigt singend in den Himmel, bis sie nur noch ein Punkt ist.",
 				"helps": "weeds"
+			},
+			{
+				"key": "flussregenpfeifer",
+				"name": "Flussregenpfeifer",
+				"the": "der Flussregenpfeifer",
+				"none": "kein Flussregenpfeifer",
+				"aliases": [
+					"regenpfeifer",
+					"little ringed plover",
+					"plover"
+				],
+				"icon": "items/flussregenpfeifer.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"kiesstrand"
+						]
+					}
+				],
+				"wish": "den Kiesstrand der Vogelinsel",
+				"comes": "Ein Flussregenpfeifer trippelt über den Kies.",
+				"look": "Der Flussregenpfeifer rennt ein Stück, bleibt plötzlich stehen, pickt etwas auf und rennt weiter."
+			},
+			{
+				"key": "flussuferlaeufer",
+				"name": "Flussuferläufer",
+				"the": "der Flussuferläufer",
+				"none": "kein Flussuferläufer",
+				"aliases": [
+					"uferläufer",
+					"common sandpiper",
+					"sandpiper"
+				],
+				"icon": "items/flussuferlaeufer.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"kiesstrand"
+						]
+					}
+				],
+				"wish": "den Kiesstrand der Vogelinsel",
+				"comes": "Ein Flussuferläufer landet am Wasser.",
+				"look": "Der Flussuferläufer steht auf einem Stein und wippt ununterbrochen mit dem Schwanz."
+			},
+			{
+				"key": "kormoran",
+				"name": "Kormoran",
+				"the": "der Kormoran",
+				"none": "kein Kormoran",
+				"aliases": [
+					"cormorant"
+				],
+				"icon": "items/kormoran.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"kiesstrand"
+						]
+					}
+				],
+				"wish": "den Kiesstrand der Vogelinsel",
+				"comes": "Ein Kormoran setzt sich auf einen Pfahl.",
+				"look": "Der Kormoran kommt vom Tauchen zurück, breitet die Flügel weit aus und lässt sie im Wind trocknen."
+			},
+			{
+				"key": "graureiher",
+				"name": "Graureiher",
+				"the": "der Graureiher",
+				"none": "kein Graureiher",
+				"aliases": [
+					"reiher",
+					"fischreiher",
+					"grey heron",
+					"heron"
+				],
+				"icon": "items/graureiher.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"kiesstrand"
+						]
+					}
+				],
+				"wish": "den Kiesstrand der Vogelinsel",
+				"comes": "Ein Graureiher landet im flachen Wasser.",
+				"look": "Der Graureiher steht so still, dass man ihn für einen Ast hält. Dann stößt sein Schnabel blitzschnell ins Wasser."
+			},
+			{
+				"key": "silberreiher",
+				"name": "Silberreiher",
+				"the": "der Silberreiher",
+				"none": "kein Silberreiher",
+				"aliases": [
+					"great egret",
+					"egret"
+				],
+				"icon": "items/silberreiher.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"kiesstrand"
+						]
+					}
+				],
+				"wish": "den Kiesstrand der Vogelinsel",
+				"comes": "Ein Silberreiher schwebt heran, ganz in Weiß.",
+				"look": "Der Silberreiher schreitet langsam durchs Wasser und hebt jeden Fuß ganz vorsichtig."
 			}
 		]
 	},
@@ -18427,6 +18763,15 @@
 				"gift": {
 					"proto": "samen-nebelblume",
 					"count": 4
+				}
+			},
+			{
+				"key": "vogelinsel",
+				"name": "Vögel der Vogelinsel",
+				"hint": "Sie leben auf der Insel im Nebel. Auf der Seite „Ziel“ siehst du, wie ihr sie gemeinsam herausholt.",
+				"gift": {
+					"proto": "daunen",
+					"count": 3
 				}
 			},
 			{
@@ -18940,6 +19285,56 @@
 				],
 				"icon": "items/lerche.png",
 				"fact": "Sie brütet am Boden und singt hoch in der Luft. Brach liegende Äcker helfen ihr, dort findet sie Platz und Insekten."
+			},
+			{
+				"key": "flussregenpfeifer",
+				"chapter": "vogelinsel",
+				"name": "Flussregenpfeifer",
+				"of": [
+					"flussregenpfeifer"
+				],
+				"icon": "items/flussregenpfeifer.png",
+				"fact": "Er legt seine Eier einfach zwischen die Kieselsteine. Sie sehen selbst wie Steine aus, so findet sie kaum jemand."
+			},
+			{
+				"key": "flussuferlaeufer",
+				"chapter": "vogelinsel",
+				"name": "Flussuferläufer",
+				"of": [
+					"flussuferlaeufer"
+				],
+				"icon": "items/flussuferlaeufer.png",
+				"fact": "Er wippt fast immer mit dem Hinterteil. Beim Fliegen gleitet er ganz dicht über dem Wasser."
+			},
+			{
+				"key": "kormoran",
+				"chapter": "vogelinsel",
+				"name": "Kormoran",
+				"of": [
+					"kormoran"
+				],
+				"icon": "items/kormoran.png",
+				"fact": "Seine Federn saugen sich voll Wasser, deshalb taucht er so gut. Danach muss er sie mit ausgebreiteten Flügeln trocknen."
+			},
+			{
+				"key": "graureiher",
+				"chapter": "vogelinsel",
+				"name": "Graureiher",
+				"of": [
+					"graureiher"
+				],
+				"icon": "items/graureiher.png",
+				"fact": "Im Flug zieht er den Hals ein wie ein S. Daran erkennt man ihn: Störche strecken ihren Hals beim Fliegen aus."
+			},
+			{
+				"key": "silberreiher",
+				"chapter": "vogelinsel",
+				"name": "Silberreiher",
+				"of": [
+					"silberreiher"
+				],
+				"icon": "items/silberreiher.png",
+				"fact": "Früher jagte man ihn wegen seiner langen Schmuckfedern, die auf Hüten steckten. Heute ist er geschützt und wieder oft zu sehen."
 			},
 			{
 				"key": "hase",

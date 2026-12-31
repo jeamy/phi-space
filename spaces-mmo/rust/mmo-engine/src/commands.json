@@ -622,6 +622,16 @@
 			"help": "färbe <kleidung> <farbe> – Kleidung in deinem Gepäck färben: Blau, Rot und Gelb aus je einer Farbe, Grün (Blau und Gelb), Orange (Rot und Gelb) und Violett (Blau und Rot) aus zweien"
 		},
 		{
+			"module": "goal",
+			"key": "ziel",
+			"aliases": [
+				"gemeinsames-ziel",
+				"vogelinsel-ziel",
+				"goal"
+			],
+			"help": "ziel – was alle gemeinsam erreichen wollen: eine Insel aus dem Nebel holen, was dafür fehlt und wer geholfen hat (ziel gib [n|alle] <ding>: etwas beisteuern, von überall)"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

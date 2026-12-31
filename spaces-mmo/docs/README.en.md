@@ -58,6 +58,8 @@ not kept here but in `client/help/articles.ts` (in the game under "?") and as to
 | [betrieb.en.md](betrieb.en.md) | Docker: image, profiles nano/big/dev, local test setup, production, load and latency |
 | [phasen.en.md](phasen.en.md) | Implementation in phases with acceptance criteria |
 | [siedeln.en.md](siedeln.en.md) | Settling, building and gardening: design and order; steps 0 to 8 are built, what is open is in its "Order" |
+| [naturliste-2026-12-31.en.md](naturliste-2026-12-31.en.md) | The birds, trees, flowers and herbs the players wish for, by group, and the second island with its rare plants |
+| [vogelinsel-plan-2026-12-31.en.md](vogelinsel-plan-2026-12-31.en.md) | The first island freed from the fog together: five parts, 65 new wild birds, one book for points, nature, community and goal (draft) |
 | [handel-plan-2026-12-29.en.md](handel-plan-2026-12-29.en.md) | Demand, trades and a common goal: winter store, trade ship, compost, care for hire, large orders, larger places, new plants and the nature book (built), and the steps after them |
 | [de-docs/spielregeln-analyse-2026-11-19.md](de-docs/spielregeln-analyse-2026-11-19.md) | The rules, epochs, chains of goods and the NPC economy checked against code and world file, and what was fixed from it (German) |
 | [innenraeume.en.md](innenraeume.en.md) | Interiors: going into a house, its furnishings (hearth, bed, chest, oven …), invitations, and sleep replacing the rest after work; a plan |

@@ -21,6 +21,7 @@ use crate::commands::settlement::settlement_tick;
 use crate::commands::shop::loan_tick;
 use crate::commands::townhall::motion_tick;
 use crate::commands::trade::{market_tick, orders_tick};
+use crate::commands::goal::goal_tick;
 use crate::commands::meadow::meadow_tick;
 use crate::commands::wild::wild_tick;
 use crate::commands::wind::wind_tick;
@@ -33,7 +34,7 @@ pub const JOBS: &[&str] = &["fire", "fog", "flood", "sweep", "orders", "market",
 
 /// Runs the recurring job `job` once. `view`: what growth decides on before it takes a lock (the world's copy, or the
 /// space; `growthTick`'s `view`).
-pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view: &Space) -> Result<()> {
+pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view: &Space, others: &[Space]) -> Result<()> {
 	if !JOBS.contains(&job) { return Err(Error::Other(format!("unknown job {job}"))); }
 	let txn = stable_terrain(space).await?;
 	let r: Result<()> = async {
@@ -43,7 +44,7 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 			"fog" => fog_tick(space, &live, msg_lease_ms).await,
 			"flood" => { if by_peoples_pace(space).await? { flood_tick(space, &live, msg_lease_ms).await } else { Ok(()) } }
 			"sweep" => { sync_rates(space).await?; sweep_tick(space, &live).await }
-			"orders" => { orders_tick(space, &live).await?; feast_tick(space, &live).await?; Ok(()) }
+			"orders" => { orders_tick(space, &live).await?; feast_tick(space, &live).await?; goal_tick(space, &live, others, msg_lease_ms).await?; Ok(()) }
 			"market" => { market_tick(space, &live).await?; ship_call_tick(space, &live, msg_lease_ms).await?; Ok(()) }
 			"storm" => {
 				if !by_peoples_pace(space).await? { return Ok(()); }

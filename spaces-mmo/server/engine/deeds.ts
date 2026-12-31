@@ -10,8 +10,9 @@ import { timeNow } from "./source.ts";
 export type DeedKind = DeedFields["kind"];
 
 /** The most points a real day gives an account for these together (in a region), so nobody gains reputation by going in
- *  circles with a friend. Large orders are bounded by themselves: one a board for days. */
-const DAY_MOST = 15, CAPPED: ReadonlySet<DeedKind> = new Set<DeedKind>(["pflege", "lohn", "vorrat", "wiese"]);
+ *  circles with a friend: all help with what is another's or everybody's. Large orders are bounded by themselves: one a board for days. */
+export const DAY_MOST = 20;
+const CAPPED: ReadonlySet<DeedKind> = new Set<DeedKind>(["beet", "bau", "tiere", "garten", "pflege", "lohn", "vorrat", "wiese"]);
 /** `n` more of `kind` for an account, whoever's command or job it is. */
 export async function creditFor(space: SpaceLike, txn: string | null, accountId: string, charName: string, kind: DeedKind, n = 1): Promise<void> {
 	const key = { accountId, kind }, o = txn ? { txn } : {}, day = dayOf(timeNow()).day;
@@ -32,7 +33,7 @@ export async function creditDeed(c: CommandCtx, kind: DeedKind): Promise<void> {
 
 /** An account's deeds by kind, summed over the given spaces (one per region). */
 export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): Promise<Record<DeedKind, number>> {
-	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0, schiff: 0, pflege: 0, lohn: 0, vorrat: 0, fest: 0, natur: 0, wiese: 0 };
+	const out: Record<DeedKind, number> = { beet: 0, bau: 0, tiere: 0, schiff: 0, pflege: 0, lohn: 0, vorrat: 0, fest: 0, natur: 0, wiese: 0, garten: 0, ziel: 0 };
 	for (const space of spaces) {
 		const rows = await space.readAll({ type: "Deed", fields: { accountId } }).catch(() => []);
 		for (const e of rows) { const d = fieldsOf<DeedFields>(e); if (d.kind in out) out[d.kind] += Number(d.points) || 0; }
@@ -42,5 +43,13 @@ export async function deedsOf(spaces: Iterable<SpaceLike>, accountId: string): P
 
 /** "3× am Gemeinschaftsbeet, 1× ausgebessert" (empty without any). */
 export function deedText(d: Record<DeedKind, number>): string {
-	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : "", d.schiff ? `${d.schiff}× an Bord des großen Schiffs gearbeitet` : "", d.pflege ? `${d.pflege} Punkte für gepflegte Höfe` : "", d.lohn ? `${d.lohn} Punkte für vergebene Arbeit` : "", d.vorrat ? `${d.vorrat} Punkte für den Dorfvorrat` : "", d.fest ? `${d.fest} Punkte für große Bestellungen` : "", d.natur ? `${d.natur} Punkte für das Naturbuch` : "", d.wiese ? `${d.wiese} Punkte für neuen Lebensraum` : ""].filter(Boolean).join(", ");
+	return [d.beet ? `${d.beet}× am Gemeinschaftsbeet` : "", d.bau ? `${d.bau}× fremde Bauten ausgebessert` : "", d.tiere ? `${d.tiere}× fremde Tiere gefüttert` : "", d.schiff ? `${d.schiff}× an Bord des großen Schiffs gearbeitet` : "", d.pflege ? `${d.pflege} Punkte für gepflegte Höfe` : "", d.lohn ? `${d.lohn} Punkte für vergebene Arbeit` : "", d.vorrat ? `${d.vorrat} Punkte für den Dorfvorrat` : "", d.fest ? `${d.fest} Punkte für große Bestellungen` : "", d.natur ? `${d.natur} Punkte für das Naturbuch` : "", d.wiese ? `${d.wiese} Punkte für neuen Lebensraum` : "", d.garten ? `${d.garten}× fremde Beete gepflegt` : "", d.ziel ? `${d.ziel} Punkte für das gemeinsame Ziel` : ""].filter(Boolean).join(", ");
 }
+
+/** What each kind is called on one's own page of the book (goal.ts meView). */
+const LABELS: Record<DeedKind, string> = { beet: "Am Gemeinschaftsbeet geholfen", bau: "Fremde Bauten ausgebessert", tiere: "Fremde Tiere gefüttert", schiff: "An Bord des großen Schiffs gearbeitet", pflege: "Höfe gepflegt", lohn: "Arbeit vergeben",
+	vorrat: "Dem Dorfvorrat gegeben", fest: "Große Bestellungen erfüllt", natur: "Kapitel im Naturbuch gefüllt", wiese: "Tieren ein Zuhause geschaffen", garten: "Fremde Beete gepflegt", ziel: "Für das gemeinsame Ziel gegeben" };
+/** An account's deeds over all regions by kind, for that page. */
+export const deedList = (deeds: DeedFields[]): Array<{ label: string; n: number }> => (Object.keys(LABELS) as DeedKind[]).map((k) => ({ label: LABELS[k], n: deeds.filter((d) => d.kind === k).reduce((n, d) => n + (Number(d.points) || 0), 0) })).filter((x) => x.n > 0);
+/** The points of help that count to the day's most, so far today. */
+export const helpToday = (deeds: DeedFields[]): number => { const day = dayOf(timeNow()).day; return deeds.reduce((n, d) => n + (d.day === day ? d.today ?? 0 : 0), 0); };

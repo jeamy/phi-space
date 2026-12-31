@@ -562,6 +562,13 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 /* the statistics (client/StatsPanel.tsx) */
 .panel.stats { border-color: var(--line); display: grid; gap: 8px; }
 .stats h3 { margin: 6px 0 0; font: 700 max(10px, var(--min-font))/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.book { display: grid; gap: 8px; }
+.book-tabs button { flex: 1; }
+.book-bar { display: block; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 3px 0; }
+.book-bar i { display: block; height: 100%; background: #8fbf2f; }
+.goal-need { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; }
+.goal-need img { image-rendering: pixelated; }
+.goal-part.later { opacity: .55; }
 .nature section { display: grid; gap: 4px; margin-top: 10px; }
 .nature h3, .nature p { margin: 0; }
 .nature p { font-size: max(12px, var(--min-font)); }

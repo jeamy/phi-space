@@ -997,6 +997,37 @@ fn winter_store_and_trade_ship() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
 }
 
+/// The common goal (goal.ts): told and given in all forms, by two and a guest, the day's most, the way closed and open, the job that
+/// frees a part, and the birds that live there.
+#[test]
+fn common_goal() {
+	let mut w = Walk::new("goal", 73, START);
+	w.load(false);
+	let a = w.player_as(1, "moewennest", (2.0, 8.0), true, false);
+	let b = w.player_as(2, "moewennest", (4.0, 8.0), true, false);
+	let g = w.player(3, "moewennest", (5.0, 8.0), true);
+	let world = w.w.clone();
+	let mut n = 0;
+	for (to, proto, k) in [(&a, "treibholz", 34), (&a, "bohle", 3), (&a, "ei", 1), (&b, "tangseil", 12), (&b, "treibholz", 5), (&g, "treibholz", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, to)); } }
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let run = |w: &mut Walk, who: &str, line: &str, later: f64| {
+		at.set(at.get() + 9_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{who}: {line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+	};
+	for (who, line) in [(&a, "ziel"), (&g, "ziel"), (&g, "ziel gib treibholz"), (&a, "ziel tanze"), (&a, "ziel gib"), (&a, "ziel gib ei"), (&a, "ziel gib 0 treibholz"), (&a, "ziel gib 99 treibholz"), (&a, "ziel gib treibholz"), (&a, "ziel gib 3 bohlen"), (&b, "ziel gib alle tangseil"), (&a, "ziel"), (&a, "ziel gib alle treibholz"), (&a, "ziel gib treibholz"), (&a, "go vogelinsel"), (&a, "tick orders"), (&a, "ruf")] { run(&mut w, who, line, 0.0); }
+	run(&mut w, &a, "ziel gib 2 treibholz", 86_400_000.0);
+	w.write(obj! { "type" => "GoalGift", "fields" => obj! { "part" => "kiesstrand", "accountId" => "x", "name" => "Viele", "gave" => obj! { "tangseil" => 30.0, "bohle" => 40.0 }, "worth" => 1.0, "day" => 1.0, "today" => 0.0 } });
+	for (who, line) in [(&b, "ziel gib tangseil"), (&b, "ziel gib 1 treibholz"), (&b, "ziel")] { run(&mut w, who, line, 0.0); }
+	w.write(obj! { "type" => "GoalGift", "fields" => obj! { "part" => "kiesstrand", "accountId" => "y", "name" => "Rest", "gave" => obj! { "treibholz" => 116.0 }, "worth" => 1.0, "day" => 1.0, "today" => 0.0 } });
+	for (who, line) in [(&b, "ziel gib alle treibholz"), (&a, "tick orders"), (&a, "tick orders"), (&a, "ziel"), (&b, "ziel gib treibholz"), (&a, "go vogelinsel")] { run(&mut w, who, line, 0.0); }
+	for _ in 0..30 { run(&mut w, &a, "tick wild", 0.0); }
+	for line in ["wiese", "beobachte", "beobachte kormoran", "naturbuch", "ost"] { run(&mut w, &a, line, 0.0); }
+}
+
 /// Clothes (clothes.ts): worn, swapped, taken off and dyed in all their forms, a crossing's figure aside.
 #[test]
 fn clothes() {

@@ -18,7 +18,7 @@ const own = { room, w: 1, h: 1, owner: "c", ownerName: "Uta", accountId: "a", be
 const tree = (treeId: string, sort: string, x: number, stage: 0 | 1 | 2 = 2) => ({ ...own, treeId, sort, x, y: 11, stage, dueWorldMs: FOREVER }) as TreeFields;
 const bed = (sorts: string[], stage: 0 | 1 | 2 | 3 = 2) => ({ ...own, bedId: "bed", x: 5, y: 14, w: 2, h: 2, sponsors: [], plants: sorts.map((sort, i) => ({ x: 5 + (i % 2), y: 14 + (i >> 1), sort, stage, dueWorldMs: FOREVER })), wateredWorldMs: 0, weedy: false, dueWorldMs: FOREVER, untilWorldMs: FOREVER }) as BedFields;
 const building = (plan: string) => ({ ...own, buildId: plan, plan, name: plan, x: 10, y: 14, by: {}, untilWorldMs: FOREVER, builtAt: 0 }) as unknown as BuildingFields;
-const none = { beds: [] as BedFields[], trees: [] as TreeFields[], fields: [] as FieldFields[], buildings: [] as BuildingFields[] };
+const none = { beds: [] as BedFields[], trees: [] as TreeFields[], fields: [] as FieldFields[], buildings: [] as BuildingFields[], open: new Set<string>() as ReadonlySet<string> };
 const homes = (s: Partial<typeof none>) => d.kinds.filter((k) => homeOf(w, k, room, { ...none, ...s })).map((k) => k.key);
 
 test("each kind settles where it finds what it lives by, and nowhere else", () => {
@@ -38,7 +38,7 @@ test("each kind settles where it finds what it lives by, and nowhere else", () =
 	assert.deepEqual(homes({ fields: [{ ...own, fieldId: "f", stage: "brach" } as unknown as FieldFields] }), ["lerche"]);
 	for (const k of d.kinds) {
 		assert.ok(existsSync(new URL(`../worlds/leuchtfeuer/assets/${k.icon}`, import.meta.url)), k.icon);
-		assert.ok(w.nature!.pages.some((p) => p.chapter === "wiese" && p.key === k.key), k.key);
+		assert.ok(w.nature!.pages.some((p) => ["wiese", "vogelinsel"].includes(p.chapter) && p.key === k.key), k.key);
 	}
 });
 

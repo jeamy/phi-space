@@ -285,6 +285,7 @@ pub async fn growth_tick(space: &Space, w: &Json, lease_ms: f64, view: &Space) -
 	view.fresh().await?;
 	let mut grew = 0.0;
 	for entry in view.read_all(&obj! { "type" => "Room" }, None).await? {
+		if j::by(j::a(w, "rooms"), "roomId", j::s(fields(&entry), "roomId")).is_some_and(|r| j::truthy(j::at(r, "goal"))) { continue; } // an island for nature stays as it is (goal.rs)
 		if super::interior::is_interior(j::s(fields(&entry), "roomId")) { continue; } // a building's inside keeps its walls
 		let rid = crate::fire::key_text(j::at(fields(&entry), "roomId"));
 		let Some(lock) = view.read_all(&crate::room_lock::room_lock(&rid), None).await?.into_iter().next() else { continue }; // held right now

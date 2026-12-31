@@ -14,7 +14,7 @@ const roomOf = (id: string) => w.rooms.find((r) => r.roomId === id)!;
 test("the archipelago: at least ten times the first two rooms, eight islands, every room on the overview", () => {
 	const cells = w.rooms.reduce((s, r) => s + r.ground.length * r.ground[0]!.length, 0);
 	assert.ok(cells >= 10 * 2 * 24 * 16, `${cells} cells`);
-	assert.equal(new Set(w.rooms.map((r) => r.island)).size, 8);
+	assert.equal(new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island)).size, 8);
 	for (const r of w.rooms) assert.ok(r.map && r.island, r.roomId);
 	assert.ok(w.npcs.length >= 15, `${w.npcs.length} NPCs`);
 	assert.equal(new Set(w.npcs.map((n) => n.npcId)).size, w.npcs.length, "every NPC has its own id");
@@ -54,7 +54,8 @@ test("inside every room: from where one arrives to every exit and next to every 
 });
 
 test("no one is caught in the fog: every room has a fire that keeps it clear, and a way to it", () => {
-	for (const r of w.rooms) {
+	// the islands of the common goal have neither fire nor fog
+	for (const r of w.rooms.filter((x) => !x.goal)) {
 		const fires = w.beacons.filter((b) => b.covers.includes(r.roomId));
 		assert.ok(fires.length, `${r.roomId} has a fire`);
 		assert.ok(fires.some((b) => b.room === r.roomId || wayTo(w, r.roomId, b.room)), `${r.roomId} reaches its fire`);

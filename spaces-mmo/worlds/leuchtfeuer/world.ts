@@ -22,10 +22,11 @@ const ISLANDS: Record<string, { name: string; ferry: string; aliases: string[]; 
 	nebel: { name: "Nebelholm", ferry: "nebelholm", aliases: ["holm", "nebel"], flora: { flowers: 0.3, bushes: 1, trees: 2 } },
 	schaer: { name: "Schären", ferry: "schären", aliases: ["schaeren", "schaer", "robben"], flora: { flowers: 0.5, bushes: 0.3, trees: 0 } },
 	rauch: { name: "Rauchholm", ferry: "rauchholm", aliases: ["rauch", "koehler", "köhler"], flora: { flowers: 0.3, bushes: 0.8, trees: 1.5 } },
+	vogel: { name: "Vogelinsel", ferry: "vogelinsel", aliases: ["voegel", "vögel", "vogel"], flora: { flowers: 0.8, bushes: 0.8, trees: 0.4 } },
 	krabbe: { name: "Krabbensand", ferry: "krabbensand", aliases: ["krabben", "krabbe", "watt"], flora: { flowers: 0.8, bushes: 0.4, trees: 0.2 } },
 };
 
-type Place = { roomId: string; name: string; island: keyof typeof ISLANDS; at: [number, number]; desc: string; sea?: Side[]; beach?: number; soil?: LandSpec["soil"]; plaza?: LandSpec["plaza"]; ground?: string[]; spawn?: Cell; flora?: Flora };
+type Place = { roomId: string; name: string; island: keyof typeof ISLANDS; at: [number, number]; desc: string; sea?: Side[]; beach?: number; soil?: LandSpec["soil"]; plaza?: LandSpec["plaza"]; ground?: string[]; spawn?: Cell; flora?: Flora; /** the part of the common goal it is */ goal?: string };
 
 const PLACES: Place[] = [
 	// Graue Insel
@@ -118,6 +119,8 @@ const PLACES: Place[] = [
 	{ roomId: "salzgarten", name: "Salzgarten", island: "krabbe", at: [1, 8], sea: ["n", "w"], soil: ".", flora: { flowers: 1, bushes: 0.3, trees: 0 }, desc: "Flache Becken, in denen das Meerwasser verdunstet. Weiße Krusten, rosa Strandnelken." },
 	{ roomId: "watt", name: "Watt", island: "krabbe", at: [1, 9], sea: ["w", "s"], beach: 4, desc: "Bei Ebbe ein weites, glänzendes Watt. Es knistert, wenn die Krabben graben." },
 	{ roomId: "muschelbank", name: "Muschelbank", island: "krabbe", at: [2, 9], sea: ["e", "s"], beach: 3, desc: "Eine Bank aus Miesmuscheln, schwarz und blau. Manchmal steckt eine Perle darin." },
+	// Vogelinsel (west of the Möwennest): in the fog until everybody freed it together, part by part (goal; docs/vogelinsel-plan-2026-12-31.en.md)
+	{ roomId: "kiesstrand", name: "Kiesstrand", island: "vogel", at: [1, -2], sea: ["n", "e", "s"], beach: 4, goal: "kiesstrand", desc: "Runde Kiesel, so weit man sieht, und überall Vogelstimmen. Zwischen den Steinen liegen Eier, die man erst auf den zweiten Blick erkennt." },
 ];
 
 /** Ferries (a pier on each side): [room, side of its pier, room, side of its pier]. */
@@ -130,6 +133,7 @@ const FERRIES: Array<[string, Side, string, Side]> = [
 	["alte-warte", "e", "schaerenhafen", "w"],
 	["speicher", "e", "rauchhafen", "w"],
 	["perlengrund", "s", "krabbenbucht", "n"],
+	["moewennest", "w", "kiesstrand", "e"],
 ];
 
 const STEP: Record<Side, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -147,7 +151,7 @@ const ferriesOf = (roomId: string) => FERRIES.flatMap(([a, sa, b, sb]) => (a ===
 const ROOMS: RoomDef[] = PLACES.map((p) => {
 	const doors = [...(["n", "e", "s", "w"] as Side[]).filter((s) => neighbour(p, s)), ...ferriesOf(p.roomId).map((f) => f.side)];
 	const ground = p.ground ?? land({ seed: p.roomId, sea: p.sea ?? [], doors, ...(p.beach !== undefined ? { beach: p.beach } : {}), ...(p.soil ? { soil: p.soil } : {}), ...(p.plaza ? { plaza: p.plaza } : {}) });
-	return { roomId: p.roomId, name: p.name, desc: p.desc, ground, spawn: p.spawn ?? spot(ground, { x: 12, y: 8 }, ".,:"), map: { x: p.at[0], y: p.at[1] }, island: ISLANDS[p.island]!.name };
+	return { roomId: p.roomId, name: p.name, desc: p.desc, ground, spawn: p.spawn ?? spot(ground, { x: 12, y: 8 }, ".,:"), map: { x: p.at[0], y: p.at[1] }, island: ISLANDS[p.island]!.name, ...(p.goal ? { goal: p.goal } : {}) };
 });
 const ground = (roomId: string) => ROOMS.find((r) => r.roomId === roomId)!.ground;
 /** A free cell of grass or sand near (x, y) in a room: for NPCs and things. */
@@ -317,7 +321,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 63,
+	version: 64,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -354,7 +358,7 @@ export const world: WorldDef = {
 	// them, and each has a bay where newcomers start
 	regions: [
 		{ regionId: "west", islands: ["Graue Insel", "Nebelholm"], start: "graue-bucht" },
-		{ regionId: "nord", islands: ["Möwenfels", "Schären"], start: "schaerenhafen" },
+		{ regionId: "nord", islands: ["Möwenfels", "Schären", "Vogelinsel"], start: "schaerenhafen" },
 		{ regionId: "ost", islands: ["Kupferhafen", "Tangriff", "Rauchholm"], start: "rauchhafen" },
 		{ regionId: "sued", islands: ["Krabbensand"], start: "krabbenbucht" },
 	],
@@ -867,6 +871,19 @@ export const world: WorldDef = {
 	townhall: { plan: "rathaus", voteWorldMs: 24 * 3600_000, zoneRadius: 3, maxTax: 5 },
 	growth: { strip: 4, fullShare: 0.5, minW: 32, minH: 24, maxW: 48, maxH: 32, tile: "," },
 	// docs/siedeln.en.md "Food": there is no hunger, whoever eats only rests less
+	// what everybody works for together (engine/commands/goal.ts): the island of birds, freed part by part
+	goal: {
+		name: "Vogelinsel", perDay: 30, text: "Im Nebel westlich vom Möwennest liegt eine Insel voller Vögel. Gemeinsam holt ihr sie heraus, Teil für Teil. Alle dürfen helfen, vom ersten Tag an.",
+		parts: [
+			{ key: "kiesstrand", name: "Kiesstrand", desc: "Ein Strand aus runden Steinen. Dort braucht der Kahn einen Steg, damit er anlegen kann.", needs: [{ proto: "treibholz", count: 150 }, { proto: "bohle", count: 40 }, { proto: "tangseil", count: 30 }],
+				done: "Der Nebel im Westen reißt auf! Ihr habt den Kiesstrand der Vogelinsel befreit. Vom Möwennest setzt jetzt ein Kahn über." },
+			{ key: "schilfsee", name: "Schilfsee", desc: "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher." },
+			{ key: "storchenwiese", name: "Storchenwiese", desc: "Eine feuchte Wiese voller Blumen, auf der Störche und Kiebitze leben." },
+			{ key: "alter-wald", name: "Alter Wald", desc: "Hohe alte Bäume an einem klaren Bach, für Spechte, Eisvogel und Wasseramsel." },
+			{ key: "falkenfels", name: "Falkenfels", desc: "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel." },
+		],
+	},
+	ranks: [{ name: "Bekannt", points: 50 }, { name: "Geachtet", points: 150 }, { name: "Ehrenbürger_in", points: 400 }],
 	// the meadow's animals (engine/commands/meadow.ts): they settle where someone made them a home, and help the beds there
 	meadow: {
 		chance: 0.08, stayMs: 2 * 24 * 3600_000, reach: 4, harvest: 0.12, harvestMost: 0.3, weeds: 0.15, weedsMost: 0.6,
@@ -881,6 +898,12 @@ export const world: WorldDef = {
 			{ key: "frosch", name: "Grasfrosch", the: "der Grasfrosch", none: "kein Grasfrosch", aliases: ["frosch", "frog"], icon: "items/frosch.png", needs: [{ what: "building", count: 1, of: ["teich"] }], wish: "einen Teich", comes: "Ein Grasfrosch findet den Teich.", look: "Der Grasfrosch sitzt am Ufer, seine Kehle zuckt. Dann schnellt die Zunge heraus, und eine Mücke ist weg.", helps: "weeds" },
 			{ key: "libelle", name: "Libelle", the: "die Libelle", none: "keine Libelle", aliases: ["libellen", "dragonfly"], icon: "items/libelle.png", needs: [{ what: "building", count: 1, of: ["teich"] }, { what: "flower", count: 2 }], wish: "einen Teich und zwei blühende Zierblumen", comes: "Eine Libelle schwirrt über den Teich.", look: "Die Libelle steht in der Luft, schießt zur Seite und steht wieder. Ihre Flügel glänzen in der Sonne." },
 			{ key: "lerche", name: "Feldlerche", the: "die Feldlerche", none: "keine Feldlerche", aliases: ["lerche", "skylark"], icon: "items/lerche.png", needs: [{ what: "fallow", count: 1 }], wish: "einen Acker, der brach liegt", comes: "Eine Feldlerche brütet auf dem brachen Acker.", look: "Die Feldlerche steigt singend in den Himmel, bis sie nur noch ein Punkt ist.", helps: "weeds" },
+			// the birds of the island in the fog
+			{ key: "flussregenpfeifer", name: "Flussregenpfeifer", the: "der Flussregenpfeifer", none: "kein Flussregenpfeifer", aliases: ["regenpfeifer", "little ringed plover", "plover"], icon: "items/flussregenpfeifer.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Flussregenpfeifer trippelt über den Kies.", look: "Der Flussregenpfeifer rennt ein Stück, bleibt plötzlich stehen, pickt etwas auf und rennt weiter." },
+			{ key: "flussuferlaeufer", name: "Flussuferläufer", the: "der Flussuferläufer", none: "kein Flussuferläufer", aliases: ["uferläufer", "common sandpiper", "sandpiper"], icon: "items/flussuferlaeufer.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Flussuferläufer landet am Wasser.", look: "Der Flussuferläufer steht auf einem Stein und wippt ununterbrochen mit dem Schwanz." },
+			{ key: "kormoran", name: "Kormoran", the: "der Kormoran", none: "kein Kormoran", aliases: ["cormorant"], icon: "items/kormoran.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Kormoran setzt sich auf einen Pfahl.", look: "Der Kormoran kommt vom Tauchen zurück, breitet die Flügel weit aus und lässt sie im Wind trocknen." },
+			{ key: "graureiher", name: "Graureiher", the: "der Graureiher", none: "kein Graureiher", aliases: ["reiher", "fischreiher", "grey heron", "heron"], icon: "items/graureiher.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Graureiher landet im flachen Wasser.", look: "Der Graureiher steht so still, dass man ihn für einen Ast hält. Dann stößt sein Schnabel blitzschnell ins Wasser." },
+			{ key: "silberreiher", name: "Silberreiher", the: "der Silberreiher", none: "kein Silberreiher", aliases: ["great egret", "egret"], icon: "items/silberreiher.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Silberreiher schwebt heran, ganz in Weiß.", look: "Der Silberreiher schreitet langsam durchs Wasser und hebt jeden Fuß ganz vorsichtig." },
 		],
 	},
 	// clothes (engine/commands/clothes.ts): what one wears, and the colours made of the three dyes
@@ -906,6 +929,7 @@ export const world: WorldDef = {
 			{ key: "baum", name: "Bäume und Sträucher", hint: "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.", gift: { proto: "kornelkern", count: 2 } },
 			{ key: "hof", name: "Tiere am Haus", hint: "Gesa verkauft Tiere; das Rind kommt erst in die Stadt.", gift: { proto: "kraftfutter", count: 6 } },
 			{ key: "wiese", name: "Tiere der Wiese", hint: "Sie kommen von selbst, wenn sie ein Zuhause finden. Tippe ein graues Tier an, dann siehst du, was es sucht.", gift: { proto: "samen-nebelblume", count: 4 } },
+			{ key: "vogelinsel", name: "Vögel der Vogelinsel", hint: "Sie leben auf der Insel im Nebel. Auf der Seite „Ziel“ siehst du, wie ihr sie gemeinsam herausholt.", gift: { proto: "daunen", count: 3 } },
 			{ key: "wild", name: "Wilde Tiere", hint: "Sie kommen aus dem Nebel. Wer eines verscheucht, hat es aus der Nähe gesehen.", gift: { proto: "samen-nebelblume", count: 3 } },
 		],
 		pages: [
@@ -957,6 +981,11 @@ export const world: WorldDef = {
 			{ key: "frosch", chapter: "wiese", name: "Grasfrosch", of: ["frosch"], icon: "items/frosch.png", fact: "Er trinkt nicht mit dem Maul, sondern nimmt Wasser durch die Haut auf. Im Frühling kehrt er oft zu dem Teich zurück, in dem er geschlüpft ist." },
 			{ key: "libelle", chapter: "wiese", name: "Libelle", of: ["libelle"], icon: "items/libelle.png", fact: "Ihre Larve lebt oft jahrelang im Wasser. Sie bewegt ihre vier Flügel einzeln und kann sogar rückwärts fliegen." },
 			{ key: "lerche", chapter: "wiese", name: "Feldlerche", of: ["lerche"], icon: "items/lerche.png", fact: "Sie brütet am Boden und singt hoch in der Luft. Brach liegende Äcker helfen ihr, dort findet sie Platz und Insekten." },
+			{ key: "flussregenpfeifer", chapter: "vogelinsel", name: "Flussregenpfeifer", of: ["flussregenpfeifer"], icon: "items/flussregenpfeifer.png", fact: "Er legt seine Eier einfach zwischen die Kieselsteine. Sie sehen selbst wie Steine aus, so findet sie kaum jemand." },
+			{ key: "flussuferlaeufer", chapter: "vogelinsel", name: "Flussuferläufer", of: ["flussuferlaeufer"], icon: "items/flussuferlaeufer.png", fact: "Er wippt fast immer mit dem Hinterteil. Beim Fliegen gleitet er ganz dicht über dem Wasser." },
+			{ key: "kormoran", chapter: "vogelinsel", name: "Kormoran", of: ["kormoran"], icon: "items/kormoran.png", fact: "Seine Federn saugen sich voll Wasser, deshalb taucht er so gut. Danach muss er sie mit ausgebreiteten Flügeln trocknen." },
+			{ key: "graureiher", chapter: "vogelinsel", name: "Graureiher", of: ["graureiher"], icon: "items/graureiher.png", fact: "Im Flug zieht er den Hals ein wie ein S. Daran erkennt man ihn: Störche strecken ihren Hals beim Fliegen aus." },
+			{ key: "silberreiher", chapter: "vogelinsel", name: "Silberreiher", of: ["silberreiher"], icon: "items/silberreiher.png", fact: "Früher jagte man ihn wegen seiner langen Schmuckfedern, die auf Hüten steckten. Heute ist er geschützt und wieder oft zu sehen." },
 			{ key: "hase", chapter: "wild", name: "Hase", of: ["hase"], icon: "items/hase.png", fact: "Der Feldhase gräbt keinen Bau, er drückt sich in eine flache Mulde. Seine Jungen kommen mit Fell und offenen Augen zur Welt." },
 			{ key: "reh", chapter: "wild", name: "Reh", of: ["reh"], icon: "items/reh.png", fact: "Das Reh ist nicht die Frau vom Hirsch, sondern eine eigene Art. Kitze liegen still im Gras und haben fast keinen Geruch." },
 			{ key: "fuchs", chapter: "wild", name: "Fuchs", of: ["fuchs"], icon: "items/fuchs.png", fact: "Er hört eine Maus sogar unter dem Schnee. Dann springt er hoch und stößt mit der Nase voran hinein." },

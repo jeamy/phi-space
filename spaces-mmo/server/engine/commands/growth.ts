@@ -196,6 +196,7 @@ export async function growthTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 	await view.fresh?.();
 	let grew = 0;
 	for (const entry of await view.readAll({ type: "Room" })) {
+		if (w.rooms.find((r) => r.roomId === entry.fields.roomId)?.goal) continue; // an island for nature stays as it is (goal.ts)
 		if (isInterior(String(entry.fields.roomId))) continue; // a building's inside keeps its walls
 		const roomId = String(entry.fields.roomId);
 		const lock = (await view.readAll(roomLock(roomId)))[0];

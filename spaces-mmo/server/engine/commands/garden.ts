@@ -281,10 +281,13 @@ const giesse: Command = {
 		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; gießen dürfen der Besitzer und seine Paten.`);
 		if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: can.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Die Kanne ist gerade nicht greifbar; bitte noch einmal.");
 		const now = await worldNowOf(c.space, c.txn);
+		// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
+		const dry = now - b.wateredWorldMs >= (thirstOf(g, b) * (await patienceOf(c.space, c.txn))) / 3;
 		b.wateredWorldMs = Math.max(b.wateredWorldMs, now); // in winter it is already set to the spring (advance)
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
+		else if (dry && !mine(c, b)) await creditDeed(c, "garten");
 		await msg(c, "*", "emote", mine(c, b) ? `${c.actor.name} gießt das ${b.kind === "gemein" ? "Gemeinschaftsbeet" : "Beet"}.` : `${c.actor.name} gießt das ${bedName(b)}.`);
 	},
 };
@@ -305,6 +308,7 @@ const jaete: Command = {
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
+		else if (!mine(c, b)) await creditDeed(c, "garten");
 		await msg(c, "*", "emote", `${c.actor.name} jätet das Beet${wilted ? ` und zieht ${plural(wilted, "welke Pflanze", "welke Pflanzen")} heraus` : ""}.`);
 		// what is pulled out is good for the compost (compost.ts)
 		if (c.world.compost) await msg(c, c.actor.charId, "info", `Für den Kompost: ${(await giveBack(c, [{ proto: c.world.compost.waste, count: waste }])).join(", ")}.`);

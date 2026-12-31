@@ -10,20 +10,20 @@
 // - Whoever made the home of a new animal gets a point of reputation (deeds.ts, bounded a day like care).
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { claimedIn } from "../occupancy.ts";
-import { fieldsOf, type BedFields, type BuildingFields, type FieldFields, type MeadowFields, type TreeFields } from "../../model.ts";
+import { fieldsOf, type BedFields, type BuildingFields, type FieldFields, type GoalDoneFields, type MeadowFields, type TreeFields } from "../../model.ts";
 import { decayNowOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, msg, msgOptions, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { creditFor } from "../deeds.ts";
 import { random, randomBytes, timeNow } from "../source.ts";
-import type { MeadowDef, MeadowKind, MeadowNeed, WorldDef } from "../world.ts";
+import { walkable, type MeadowDef, type MeadowKind, type MeadowNeed, type WorldDef } from "../world.ts";
 import { ARTICLE, distTo, type Rect } from "./build.ts";
 import { noteNature } from "./nature.ts";
 import { beside } from "./wild.ts";
 
 /** A thing that is a home: where it stands and whose it is. */
 type Home = Rect & { accountId: string; ownerName: string };
-type Seen = { beds: BedFields[]; trees: TreeFields[]; fields: FieldFields[]; buildings: BuildingFields[] };
+type Seen = { beds: BedFields[]; trees: TreeFields[]; fields: FieldFields[]; buildings: BuildingFields[]; /** the places of the common goal that are freed */ open: ReadonlySet<string> };
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 /** What of a place counts for a need, each piece once (a bed as often as plants in it count). */
@@ -31,6 +31,7 @@ function homes(w: WorldDef, n: MeadowNeed, room: string, s: Seen): Home[] {
 	const sortOf = (t: TreeFields) => w.trees?.sorts.find((x) => x.key === t.sort);
 	if (n.what === "tree" || n.what === "shrub") return s.trees.filter((t) => t.room === room && t.stage === 2 && !!sortOf(t)?.bush === (n.what === "shrub") && (!n.of || n.of.includes(t.sort)));
 	if (n.what === "building") return s.buildings.filter((b) => b.room === room && !!n.of?.includes(b.plan));
+	if (n.what === "place") return n.of?.includes(room) && s.open.has(room) ? [{ x: -1, y: -1, w: 1, h: 1, accountId: "npc-", ownerName: "" }] : [];
 	if (n.what === "fallow") return s.fields.filter((f) => f.room === room && f.stage === "brach");
 	const counts = (sort: string, stage: number) => n.what === "flower" ? stage === 2 && w.garden?.sorts.find((x) => x.key === sort)?.kind === "zier" : (stage === 1 || stage === 2) && (!n.of || n.of.includes(sort));
 	return s.beds.filter((b) => b.room === room).flatMap((b) => b.plants.filter((p) => counts(p.sort, p.stage)).map(() => b));
@@ -42,6 +43,16 @@ export function homeOf(w: WorldDef, k: MeadowKind, room: string, s: Seen): Home[
 	return out;
 }
 
+/** A cell of a place to live beside, any of its land. */
+function somewhere(w: WorldDef, room: string, rnd: () => number): Rect {
+	const g = (w.allRooms ?? w.rooms).find((r) => r.roomId === room)?.ground ?? [], land: Array<{ x: number; y: number }> = [];
+	for (let y = 0; y < g.length; y++) for (let x = 0; x < [...g[y]!].length; x++) if (walkable(w, g, x, y)) land.push({ x, y });
+	const p = land[Math.floor(rnd() * land.length) % Math.max(1, land.length)] ?? { x: 0, y: 0 };
+	return { ...p, w: 1, h: 1 };
+}
+/** The kinds one may meet in a place: those of the island in the fog only there. */
+const kindsOf = (d: MeadowDef, room: string) => d.kinds.filter((k) => k.needs.every((n) => n.what !== "place" || n.of?.includes(room)));
+
 async function tell(space: SpaceLike, leaseMs: number, room: string, text: string, txn: string): Promise<void> {
 	await space.write({ type: "Msg", fields: { room, to: "*", kind: "world", text, from: "", at: timeNow() } as never }, txn, leaseMs, await msgOptions(space, { to: "*", kind: "world" }));
 }
@@ -52,7 +63,9 @@ export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 	const d = w.meadow, out = { came: 0, left: 0 };
 	if (!d) return out;
 	const all = async <T extends object>(type: string) => (await space.readAll({ type })).map((e) => fieldsOf<T>(e));
-	const s: Seen = { beds: await all<BedFields>("Bed"), trees: await all<TreeFields>("Tree"), fields: await all<FieldFields>("Field"), buildings: await all<BuildingFields>("Building") };
+	const s: Seen = { beds: await all<BedFields>("Bed"), trees: await all<TreeFields>("Tree"), fields: await all<FieldFields>("Field"), buildings: await all<BuildingFields>("Building"), open: new Set() };
+	const done = new Set((await all<GoalDoneFields>("GoalDone")).map((g) => g.part)), places = new Set(w.rooms.filter((r) => r.goal && done.has(r.goal)).map((r) => r.roomId));
+	s.open = places;
 	const live = await meadowIn(space), kept = await decayNowOf(space);
 	/** One change of one animal: its entry taken (when it is there) and what follows, in one transaction. */
 	const change = async (m: MeadowFields | null, then: (txn: string) => Promise<void>) => {
@@ -70,13 +83,13 @@ export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 		else if (!home && m.untilWorldMs === undefined) await change(m, async (txn) => { await space.write({ type: "Meadow", fields: { ...m, untilWorldMs: kept + d.stayMs } as never }, txn, FOREVER); });
 		else if (!home && m.untilWorldMs! <= kept && (await change(m, async (txn) => { if (k) await tell(space, leaseMs, m.room, `${cap(k.the)} zieht weiter und sucht anderswo: ${k.wish}.`, txn); }))) out.left++;
 	}
-	const rooms = [...new Set([...s.beds, ...s.trees, ...s.fields, ...s.buildings].map((x) => x.room))].filter((r) => !r.startsWith("in-")).sort();
+	const rooms = [...new Set([...s.beds, ...s.trees, ...s.fields, ...s.buildings].map((x) => x.room).concat([...places]))].filter((r) => !r.startsWith("in-")).sort();
 	const seats = live.map((m) => ({ room: m.room, cell: `${m.x},${m.y}` })); // each sits on a cell of its own
 	for (const room of rooms) for (const k of d.kinds) {
 		if (live.some((m) => m.room === room && m.kind === k.key)) continue;
 		const home = homeOf(w, k, room, s);
 		if (!home || rnd() >= d.chance) continue;
-		const at = beside(w, room, home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
+		const at = beside(w, room, home[0]!.x < 0 ? somewhere(w, room, rnd) : home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
 		if (!at) continue;
 		const m: MeadowFields = { meadowId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, at: await worldNowOf(space) };
 		if (await change(null, async (txn) => {
@@ -131,9 +144,9 @@ const wiese: Command = {
 		const d = meadow(c), room = await roomOf(c), island = c.world.rooms.find((r) => r.roomId === c.actor.room)?.island;
 		const all = await meadowIn(c.space), here = new Set(all.filter((m) => m.room === c.actor.room).map((m) => m.kind));
 		const on = new Set(all.filter((m) => island && c.world.rooms.find((r) => r.roomId === m.room)?.island === island).map((m) => m.kind));
-		const lives = d.kinds.filter((k) => here.has(k.key)), seeks = d.kinds.filter((k) => !here.has(k.key));
+		const kinds = kindsOf(d, c.actor.room), lives = kinds.filter((k) => here.has(k.key)), seeks = kinds.filter((k) => !here.has(k.key));
 		await msg(c, c.actor.charId, "look", [
-			`${room.name}: ${here.size} von ${d.kinds.length} Arten der Wiese leben hier${on.size > here.size ? `, auf der ganzen Insel ${on.size}` : ""}.`,
+			`${room.name}: ${here.size} von ${kinds.length} Arten der Wiese leben hier${on.size > here.size ? `, auf der ganzen Insel ${on.size}` : ""}.`,
 			...(lives.length ? [`Hier leben: ${lives.map((k) => k.name).join(", ")}.`] : []),
 			...seeks.map((k) => `${k.name} sucht: ${k.wish}.`),
 		].join("\n"));

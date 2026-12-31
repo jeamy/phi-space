@@ -18,7 +18,7 @@ test("the tide: each island gets its driftwood and kelp up to the number, then w
 		const s = stack.space;
 		const rooms = (island: string) => w.flood.rooms.filter((f) => w.rooms.find((r) => r.roomId === f.room)?.island === island).map((f) => f.room);
 		const islands = [...new Set(w.rooms.map((r) => r.island))].filter((i): i is string => !!i && rooms(i).length > 0);
-		assert.equal(islands.length, new Set(w.rooms.map((r) => r.island)).size, "every island has a beach of the tide");
+		assert.equal(islands.length, new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island)).size, "every island has a beach of the tide");
 		const lying = async (island: string, proto: string) => { let n = 0; for (const room of rooms(island)) n += await s.count({ type: "Item", fields: { location: room, proto, flotsam: true } }); return n; };
 		for (let i = 0; i < 8; i++) await floodTick(s, w, 60_000);
 		for (const island of islands) for (const t of st.things) assert.ok((await lying(island, t.proto)) >= t.perIsland, `${island}: ${t.proto}`);

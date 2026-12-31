@@ -122,6 +122,7 @@ export function survey(stores: readonly Store[]): Side {
 	for (const f of of("NameAlias")) hold(f.accountId, f.key, "alias", `the name ${f.name}`);
 	for (const f of of("Deed")) add(f.accountId, `reputation: ${f.kind}`, f.points);
 	for (const f of of("NatureBook")) add(f.accountId, "pages of the nature book", f.pages.length);
+	for (const f of of("GoalGift")) add(f.accountId, "given to the common goal", f.worth);
 	for (const f of of("ParkCare")) add(f.accountId, "reputation: parks", f.points);
 	for (const f of of("Contribution")) add(charAccount.get(f.charId), "reputation: beacons", f.pieces);
 
@@ -155,7 +156,7 @@ export function survey(stores: readonly Store[]): Side {
 		if (account) { whose.set(id, (whose.get(id) ?? new Set()).add(account)); owner(account).things.set(id, { id, key: `${f.proto}${f.of ? `/${f.of}` : ""}${f.variety ? `:${f.variety.id}` : ""}`, name: f.variety?.name ? `${f.name} „${f.variety.name}“` : f.name, at: f.location, wear: f.wear, turnsAtMs: f.turnsAtMs }); }
 		else if (!home) stray.add(id);
 	}
-	const seen = new Set(["Account", "Character", "Building", "Site", "Bed", "Field", "Tree", "Estate", "Freight", "Cart", "Loan", "SiteOrder", "Care", "Settlement", "Deed", "NatureBook", "ParkCare", "Contribution", "Credential", "NameAlias", "MillLoad", "ShipDebt"]);
+	const seen = new Set(["Account", "Character", "Building", "Site", "Bed", "Field", "Tree", "Estate", "Freight", "Cart", "Loan", "SiteOrder", "Care", "Settlement", "Deed", "NatureBook", "GoalGift", "ParkCare", "Contribution", "Credential", "NameAlias", "MillLoad", "ShipDebt"]);
 	const unknown = [...new Set(all.filter((e) => (e.fields.accountId !== undefined || e.fields.charId !== undefined) && !seen.has(e.type) && !NOTHING_OWNED.has(e.type)).map((e) => e.type))].sort();
 	const now = (rate: (c: F) => [number, number]) => Math.max(0, ...stores.flatMap((s) => s.entries.filter((e) => e.type === "WorldClock").map(({ fields: c }) => { const [anchor, r] = rate(c); return anchor + (c.paused ? 0 : Math.max(0, s.at - c.realAnchorMs) * r); })));
 	return { owners, whose, stray, life: now((c) => [c.worldAnchorMs, c.rate]), kept: now((c) => [c.decayAnchorMs ?? c.worldAnchorMs, c.decayRate ?? c.rate]), unknown };

@@ -1,0 +1,94 @@
+"use client";
+// The book of a player, one behind the book button: "Ich" (GET /api/ich: points, rank, what a day still counts), "Natur" (the
+// nature book, NaturePanel.tsx) and "Ziel" (GET /api/ziel: the island in the fog, engine/commands/goal.ts). The page last
+// opened is kept in the browser.
+import { useCallback, useEffect, useState } from "react";
+import type { GoalView, MeView } from "../shared/frames.ts";
+import { NaturePanel } from "./NaturePanel.tsx";
+
+type Page = "ich" | "natur" | "ziel";
+const PAGES: Array<[Page, string]> = [["ich", "Ich"], ["natur", "Natur"], ["ziel", "Ziel"]];
+
+/** What GET `path` answers, read again when `again` changes. */
+function useView<T>(path: string, again = 0): { view: T | null; error: string } {
+	const [view, setView] = useState<T | null>(null), [error, setError] = useState("");
+	useEffect(() => {
+		let gone = false;
+		void fetch(path).then(async (r) => {
+			const d = await r.json();
+			if (!r.ok) throw new Error((d as { error?: string }).error ?? `HTTP ${r.status}`);
+			if (!gone) { setView(d as T); setError(""); }
+		}).catch((e) => { if (!gone) setError((e as Error).message); });
+		return () => { gone = true; };
+	}, [path, again]);
+	return { view, error };
+}
+const Bar = ({ have, count }: { have: number; count: number }) => <span className="book-bar" aria-hidden="true"><i style={{ width: `${count ? Math.min(100, (100 * have) / count) : 0}%` }} /></span>;
+
+export function BookPanel({ guest, send, pack }: { guest: boolean; send: (line: string, echo?: boolean) => void; /** the names of the things carried */ pack: string[] }) {
+	const [page, setPageState] = useState<Page>(() => { try { const p = localStorage.getItem("mmo.book"); return p === "natur" || p === "ziel" ? p : "ich"; } catch { return "ich"; } });
+	const setPage = (p: Page) => { setPageState(p); try { localStorage.setItem("mmo.book", p); } catch { /* private window */ } };
+	return (
+		<div className="book">
+			<div className="renderer-tabs book-tabs" role="group" aria-label="Seiten des Buchs">{PAGES.map(([p, name]) => <button key={p} aria-pressed={page === p} onClick={() => setPage(p)}>{name}</button>)}</div>
+			{page === "ich" ? <Me /> : page === "natur" ? <NaturePanel guest={guest} send={send} /> : <Goal guest={guest} send={send} pack={pack} />}
+		</div>
+	);
+}
+
+function Me() {
+	const { view: m, error } = useView<MeView>("/api/ich");
+	if (error) return <div className="panel nature"><h2>Ich</h2><p className="error">{error}</p></div>;
+	if (!m) return <div className="panel nature"><h2>Ich</h2><p className="muted">Wird aufgeschlagen …</p></div>;
+	return (
+		<div className="panel nature">
+			<h2 data-no-tr>{m.name}</h2>
+			<div className="stat-grid">
+				<div className="stat-tile"><b>{m.total}</b><span>Punkte Ruf</span></div>
+				<div className="stat-tile"><b>{m.pages.found}</b><span>{`von ${m.pages.of} Seiten Natur`}</span></div>
+			</div>
+			<section>
+				<h3><span>Rang</span> <small>{m.rank ?? "noch keiner"}</small></h3>
+				{m.next && <><Bar have={m.total} count={m.total + m.next.missing} /><p className="muted">{`Noch ${m.next.missing} Punkte bis ${m.next.name}.`}</p></>}
+			</section>
+			<section>
+				<h3><span>Hilfe heute</span></h3>
+				<Bar have={m.help.most - m.help.left} count={m.help.most} />
+				<p className="muted">{m.help.left ? `Für Hilfe bei anderen gibt es heute noch bis zu ${m.help.left} Punkte.` : "Für heute hast du alle Punkte fürs Helfen. Morgen geht es weiter."}</p>
+			</section>
+			<section>
+				<h3><span>Woher deine Punkte kommen</span></h3>
+				{m.points.length ? <dl className="stat-detail" style={{ marginLeft: 0 }}>{m.points.map((p) => <div key={p.label} style={{ display: "contents" }}><dt>{p.label}</dt><dd>{p.n}</dd></div>)}</dl>
+					: <p className="muted">Noch keine. Leg Holz in ein Leuchtfeuer, gieß ein Gemeinschaftsbeet oder hilf beim gemeinsamen Ziel.</p>}
+			</section>
+			{m.guest && <p className="muted">Als Gast bleibt das nicht. Registriere dich, damit deine Punkte bleiben.</p>}
+		</div>
+	);
+}
+
+function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo?: boolean) => void; pack: string[] }) {
+	const [again, setAgain] = useState(0), { view: g, error } = useView<GoalView | null>("/api/ziel", again);
+	const give = useCallback((line: string) => { send(line, false); for (const ms of [900, 2_500]) setTimeout(() => setAgain((n) => n + 1), ms); }, [send]);
+	if (error) return <div className="panel nature"><h2>Ziel</h2><p className="error">{error}</p></div>;
+	if (!g) return <div className="panel nature"><h2>Ziel</h2><p className="muted">Wird aufgeschlagen …</p></div>;
+	const has = (name: string) => pack.filter((x) => x === name || (name === "Treibholz" && x === "Scheit")).length;
+	return (
+		<div className="panel nature">
+			<h2>{`Unser Ziel: ${g.name}`}</h2>
+			<p>{g.text}</p>
+			{g.parts.map((p, i) => <section key={p.name} className={`goal-part ${p.state}`}>
+				<h3><span>{`${i + 1}. ${p.name}`}</span> <small>{p.state === "done" ? "befreit" : p.state === "now" ? "jetzt" : "noch im Nebel"}</small></h3>
+				<p className="muted">{p.desc}</p>
+				{p.state === "now" && <>
+					{p.needs.map((n) => { const mine = Math.min(has(n.name), n.count - n.have, g.left); return <div key={n.name} className="goal-need">
+						<img src={n.icon} alt="" width={32} height={32} />
+						<div><span>{n.name}</span> <small>{`${n.have} von ${n.count}`}</small><Bar have={n.have} count={n.count} /></div>
+						{!guest && n.have < n.count && <button disabled={mine < 1} onClick={() => give(`ziel gib ${mine} ${n.name}`)}>{mine > 0 ? `${mine} geben` : "Geben"}</button>}
+					</div>; })}
+					<p className="muted">{guest ? "Als Gast kannst du noch nichts beisteuern. Registriere dich, dann hilfst du mit." : g.left ? `Du kannst heute noch ${g.left} Stück geben, von jedem Ort aus. So können alle mithelfen.` : "Für heute hast du genug gegeben. Morgen geht es weiter."}</p>
+				</>}
+				{p.helpers.length > 0 && <p className="muted"><span>Geholfen haben:</span> <span data-no-tr>{p.helpers.map((h) => `${h.name} (${h.n})`).join(", ")}</span></p>}
+			</section>)}
+		</div>
+	);
+}

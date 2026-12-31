@@ -374,7 +374,7 @@ test("a regatta starts at a jetty, a boat stays with its owner and the sailing b
 
 test("the large ship has a berth in every bay: open water clear of the shore, near where newcomers start", () => {
 	const bays = [...baysOf(w.rooms).values()];
-	assert.equal(bays.length, new Set(w.rooms.map((r) => r.island)).size, "a bay on every island");
+	assert.equal(bays.length, new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island)).size, "a bay on every island");
 	for (const bay of bays) {
 		const b = berth(bay.ground, bay.spawn!);
 		if (!b) assert.fail(`a berth in ${bay.roomId}`);
@@ -384,7 +384,7 @@ test("the large ship has a berth in every bay: open water clear of the shore, ne
 
 test("one large ship sails a loop over the bays: each lies a while, the legs take their time, and the order is round the map", () => {
 	const t = linerOf(w)!;
-	assert.equal(t.stops.length, new Set(w.rooms.map((r) => r.island)).size, "a stop on every island");
+	assert.equal(t.stops.length, new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island)).size, "a stop on every island");
 	assert.equal(t.cycleMs, t.legMs.reduce((a, l) => a + t.stayMs + l, 0));
 	// at every moment it lies at one stop or sails between two, and only one bay has it
 	for (let m = 0; m < t.cycleMs; m += 7 * 60_000) {

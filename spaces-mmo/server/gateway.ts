@@ -179,6 +179,8 @@ export class Gateway {
 	readonly #regions: RegionSpaces;
 	#atlasDue: ReturnType<typeof setTimeout> | null = null;
 	#atlasGeometryDirty = false;
+	/** The parts of the common goal that are freed (engine/commands/goal.ts); they stay so. */
+	readonly #freed = new Set<string>();
 	readonly #waiting = new Set<{ region: string; rev: number; ok: () => void }>();
 	#watch: Promise<void>;
 	#modelChars!: Set<string>; #modelNames!: Set<string>; #protoIcons!: Map<string, string>;
@@ -470,7 +472,7 @@ export class Gateway {
 				if (rev < 0) {
 					rev = (await space.readPage({ type: "-" })).rev;
 					const msgs: MsgFields[] = [];
-					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
+					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
 					await this.#readPaged(region, space, { type: "Msg", fields: { to: "*" } }, msgs); // #put keeps the last RECENT of each room
 					this.#advance(region, rev);
 					ready();
@@ -659,6 +661,7 @@ export class Gateway {
 		else if (type === "Order") this.#orders.set(id, fields as unknown as OrderFields);
 		else if (type === "Listing") this.#listings.set(id, fields as unknown as ListingFields);
 		else if (type === "Wanted") this.#wanted.set(id, fields as unknown as WantedFields);
+		else if (type === "GoalDone") { this.#freed.add(String(fields.part)); this.#atlasChanged(true); }
 		else if (type === "Care" || type === "Feast" || type === "VillageStock") this.#village.set(id, { type, f: fields });
 		else if (type === "Notice") { const n = fields as unknown as NoticeFields; this.#notices.set(id, n); this.#tell(n.charId); }
 		else if (type === "SeedRest") this.#seedRests.set(id, fields as unknown as SeedRestFields);
@@ -773,10 +776,12 @@ export class Gateway {
 	}
 
 	/** The overview: the rooms with a place on it (rooms builders dug have none) and the ways between them. */
+	/** Whether a place still lies in the fog of the common goal. */
+	#veiled(roomId: string): boolean { const part = this.w.rooms.find((r) => r.roomId === roomId)?.goal; return !!part && !this.#freed.has(part); }
 	#atlas(): AtlasView {
 		// the ground as a preview, one cell per gridScale × gridScale cells; the room's size and the fires stay in game cells
 		const sample = gridScale();
-		const rooms = [...this.#rooms.values()].filter((r) => r.map).map((r) => ({ roomId: r.roomId, name: r.name, island: r.island ?? "", x: r.map!.x, y: r.map!.y, w: Math.max(0, ...r.ground.map((row) => [...row].length)), h: r.ground.length, sample, ground: previewGround(r.ground, sample), fires: [...this.#objs.values()].filter((o) => o.kind === "beacon" && o.location === r.roomId).map((o) => ({ x: o.x, y: o.y, ...areaOf(o) })), ...(this.w.market.rooms.includes(r.roomId) ? { market: true as const } : {}) }));
+		const rooms = [...this.#rooms.values()].filter((r) => r.map).map((r) => ({ roomId: r.roomId, ...(this.#veiled(r.roomId) ? { veiled: true as const } : {}), name: r.name, island: r.island ?? "", x: r.map!.x, y: r.map!.y, w: Math.max(0, ...r.ground.map((row) => [...row].length)), h: r.ground.length, sample, ground: previewGround(r.ground, sample), fires: [...this.#objs.values()].filter((o) => o.kind === "beacon" && o.location === r.roomId).map((o) => ({ x: o.x, y: o.y, ...areaOf(o) })), ...(this.w.market.rooms.includes(r.roomId) ? { market: true as const } : {}) }));
 		const placed = new Set(rooms.map((r) => r.roomId)), links = new Map<string, [string, string]>();
 		for (const e of this.w.exits) if (placed.has(e.room) && placed.has(e.destination)) links.set([e.room, e.destination].sort().join(" "), [e.room, e.destination].sort() as [string, string]);
 		return { rooms, links: [...links.values()] };

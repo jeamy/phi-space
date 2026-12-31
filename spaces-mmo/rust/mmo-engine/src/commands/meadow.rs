@@ -12,6 +12,7 @@ use crate::fire::key_text;
 use crate::j;
 use crate::js;
 use crate::source::{hex, random, random_bytes, time_now};
+use crate::world::walkable;
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 
 fn txt(v: &Json) -> String { key_text(v) }
@@ -20,7 +21,7 @@ fn cap(t: &str) -> String { let mut ch = t.chars(); ch.next().map_or_else(String
 fn rect(f: &Json) -> Rect { Rect { x: j::n(f, "x"), y: j::n(f, "y"), w: j::n(f, "w"), h: j::n(f, "h") } }
 fn cell(m: &Json) -> Rect { Rect { x: j::n(m, "x"), y: j::n(m, "y"), w: 1.0, h: 1.0 } }
 
-struct Seen { beds: Vec<Json>, trees: Vec<Json>, fields: Vec<Json>, buildings: Vec<Json> }
+struct Seen { beds: Vec<Json>, trees: Vec<Json>, fields: Vec<Json>, buildings: Vec<Json>, /** the places of the common goal that are freed */ open: Vec<String>, /** what stands for such a place among the homes */ place: Json }
 
 /// `homes`: what of a place counts for a need (a bed as often as plants in it count).
 fn homes<'a>(w: &Json, n: &Json, room: &str, s: &'a Seen) -> Vec<&'a Json> {
@@ -34,6 +35,7 @@ fn homes<'a>(w: &Json, n: &Json, room: &str, s: &'a Seen) -> Vec<&'a Json> {
 			j::n(t, "stage") == 2.0 && bush == (what == "shrub") && any(j::s(t, "sort"))
 		}).collect(),
 		"building" => s.buildings.iter().filter(here).filter(|b| of.is_some() && any(j::s(b, "plan"))).collect(),
+		"place" => if of.is_some() && any(room) && s.open.iter().any(|r| r == room) { vec![&s.place] } else { Vec::new() },
 		"fallow" => s.fields.iter().filter(here).filter(|f| j::s(f, "stage") == "brach").collect(),
 		_ => {
 			let counts = |p: &Json| {
@@ -56,6 +58,18 @@ fn home_of<'a>(w: &Json, k: &Json, room: &str, s: &'a Seen) -> Option<Vec<&'a Js
 	Some(out)
 }
 
+/// `somewhere`: a cell of a place to live beside, any of its land.
+fn somewhere(w: &Json, room: &str) -> Rect {
+	let ground: Vec<String> = j::by(j::ao(w, "allRooms").unwrap_or(j::a(w, "rooms")), "roomId", room).map_or_else(Vec::new, |r| j::a(r, "ground").iter().map(txt).collect());
+	let mut land = Vec::new();
+	for (y, row) in ground.iter().enumerate() { for x in 0..row.chars().count() { if walkable(w, &ground, x as f64, y as f64) { land.push((x as f64, y as f64)); } } }
+	let i = (random() * land.len() as f64).floor() as usize % land.len().max(1);
+	let (x, y) = land.get(i).copied().unwrap_or((0.0, 0.0));
+	Rect { x, y, w: 1.0, h: 1.0 }
+}
+/// `kindsOf`: the kinds one may meet in a place: those of the island in the fog only there.
+fn kinds_of(d: &Json, room: &str) -> Vec<Json> { j::a(d, "kinds").iter().filter(|k| j::a(k, "needs").iter().all(|n| j::s(n, "what") != "place" || j::strs(j::a(n, "of")).contains(&room))).cloned().collect() }
+
 async fn tell(space: &Space, lease_ms: f64, room: &str, text: &str, txn: &str) -> Result<()> {
 	let m = obj! { "room" => room, "to" => "*", "kind" => "world", "text" => text, "from" => "", "at" => time_now() };
 	space.write_with(&obj! { "type" => "Msg", "fields" => m }, Some(txn), lease_ms, msg_transient(space, "*", "world").await).await?;
@@ -77,7 +91,10 @@ async fn done(space: &Space, txn: &str, r: Result<bool>) -> Result<bool> {
 pub async fn meadow_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64, f64)> {
 	let Some(d) = j::opt(w, "meadow") else { return Ok((0.0, 0.0)) };
 	let all = |ty: &'static str| async move { Ok::<_, Error>(space.read_all(&obj! { "type" => ty }, None).await?.iter().map(|e| fields(e).clone()).collect::<Vec<Json>>()) };
-	let s = Seen { beds: all("Bed").await?, trees: all("Tree").await?, fields: all("Field").await?, buildings: all("Building").await? };
+	let s = Seen { beds: all("Bed").await?, trees: all("Tree").await?, fields: all("Field").await?, buildings: all("Building").await?, place: obj! { "x" => -1.0, "y" => -1.0, "w" => 1.0, "h" => 1.0, "accountId" => "npc-", "ownerName" => "" }, open: {
+		let done = all("GoalDone").await?;
+		j::a(w, "rooms").iter().filter(|r| j::so(r, "goal").is_some_and(|g| done.iter().any(|d| j::s(d, "part") == g))).map(|r| j::s(r, "roomId").to_owned()).collect()
+	} };
 	let live = meadow_in(space, None).await?;
 	let kept = decay_now_of(space, None).await?;
 	let kinds = j::a(d, "kinds");
@@ -103,7 +120,7 @@ pub async fn meadow_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64,
 		}.await;
 		if done(space, &txn, r).await? && goes { left += 1.0; }
 	}
-	let rooms: std::collections::BTreeSet<&str> = s.beds.iter().chain(&s.trees).chain(&s.fields).chain(&s.buildings).map(|f| j::s(f, "room")).filter(|r| !r.starts_with("in-")).collect();
+	let rooms: std::collections::BTreeSet<&str> = s.beds.iter().chain(&s.trees).chain(&s.fields).chain(&s.buildings).map(|f| j::s(f, "room")).chain(s.open.iter().map(String::as_str)).filter(|r| !r.starts_with("in-")).collect();
 	// each sits on a cell of its own
 	let mut seats: Vec<(String, String)> = live.iter().map(|m| (j::s(m, "room").to_owned(), format!("{},{}", nt(j::n(m, "x")), nt(j::n(m, "y"))))).collect();
 	for room in rooms {
@@ -115,7 +132,8 @@ pub async fn meadow_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64,
 			let Some(first) = home.first() else { continue };
 			let mut covered: Vec<String> = crate::occupancy::claimed_in(space, room, None).await?.into_keys().collect();
 			covered.extend(seats.iter().filter(|(r, _)| r == room).map(|(_, c)| c.clone()));
-			let Some((x, y)) = beside(w, room, rect(first), &covered) else { continue };
+			let near = if j::n(first, "x") < 0.0 { somewhere(w, room) } else { rect(first) };
+			let Some((x, y)) = beside(w, room, near, &covered) else { continue };
 			let m = obj! { "meadowId" => format!("{key}-{}", hex(&random_bytes(5))), "kind" => key, "name" => j::at(k, "name").clone(), "room" => room, "x" => x, "y" => y, "at" => world_now_of(space, None).await? };
 			let txn = space.create_transaction(10_000.0).await?;
 			let r: Result<bool> = async {
@@ -186,7 +204,7 @@ async fn beobachte(c: &mut Ctx, d: &Json, arg: &str) -> Result<()> {
 }
 
 async fn wiese(c: &mut Ctx, d: &Json) -> Result<()> {
-	let kinds = j::a(d, "kinds");
+	let kinds = kinds_of(d, c.room());
 	let room = room_of(c, None).await?;
 	let w = c.world.clone();
 	let island_of = |r: &str| j::by(j::a(&w, "rooms"), "roomId", r).and_then(|r| j::so(r, "island")).filter(|i| !i.is_empty()).map(str::to_owned);

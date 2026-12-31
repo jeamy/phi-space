@@ -175,9 +175,9 @@ export function berth(ground: string[], spawn: { x: number; y: number }, water =
 }
 
 /** The bays of a world: per island the first room with a spawn (the world's bays are written first). */
-export function baysOf<R extends { roomId: string; island?: string; spawn?: { x: number; y: number } }>(rooms: R[]): Map<string, R> {
+export function baysOf<R extends { roomId: string; island?: string; spawn?: { x: number; y: number }; goal?: string }>(rooms: R[]): Map<string, R> {
 	const seen = new Map<string, R>();
-	for (const r of rooms) if (r.island && r.spawn && !seen.has(r.island)) seen.set(r.island, r);
+	for (const r of rooms) if (r.island && r.spawn && !r.goal && !seen.has(r.island)) seen.set(r.island, r);
 	return seen;
 }
 

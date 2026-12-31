@@ -20,7 +20,7 @@ pub fn bays_of(rooms: &[Json]) -> Vec<(String, &Json)> {
 	let mut seen: Vec<(String, &Json)> = Vec::new();
 	for r in rooms {
 		let island = j::s(r, "island");
-		if !island.is_empty() && j::truthy(j::at(r, "spawn")) && !seen.iter().any(|(i, _)| i == island) { seen.push((island.to_owned(), r)); }
+		if !island.is_empty() && j::truthy(j::at(r, "spawn")) && !j::truthy(j::at(r, "goal")) && !seen.iter().any(|(i, _)| i == island) { seen.push((island.to_owned(), r)); }
 	}
 	seen
 }
