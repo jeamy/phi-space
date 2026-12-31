@@ -36,6 +36,10 @@ export function isPassage(exits: ReadonlyArray<Area>, cell: { x: number; y: numb
 	return exits.some((e) => distToArea(cell, e) <= PASSAGE);
 }
 
+/** A doorway: twice as far from an exit as a passage. Nothing is built, dug, planted or parked there and nobody rests there, so whoever
+ *  wants through sees the way and finds it free. */
+export const inDoorway = (exits: ReadonlyArray<Area>, cell: { x: number; y: number }): boolean => exits.some((e) => distToArea(cell, e) <= 2 * PASSAGE);
+
 /** Leaves the character's cell without taking another (it stands on a passage now). */
 export async function releaseSpot(space: SpaceLike, txn: string, charId: string): Promise<void> {
 	await space.takeIfExists({ type: "Spot", fields: { charId } }, NO_WAIT, { txn });

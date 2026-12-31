@@ -1,5 +1,6 @@
 // Step 7 so far (docs/siedeln.en.md): food shortens the rest, a jetty needs water and a net, a lighthouse widens its fire.
 import "./test-env.ts";
+import { inDoorway } from "../server/engine/occupancy.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREVER, type SpaceLike } from "phi-spaces";
@@ -313,8 +314,8 @@ test("a shop prices by its shelf, pays from its till and mints nothing; a loan f
 		await s.write({ type: "Building", fields: house("j1", "steg", "Steg", c.room, c.x, c.y + 1, "o") as never }, null, FOREVER);
 		assert.match(await does(p, `rudere ${other.name}`, "Ruderboot"), /brauchst du ein Ruderboot/);
 		await give(s, me, "ruderboot");
-		// nowhere to go: it says why, and where a jetty would open a way
-		assert.match(await does(p, "rudere", "von Steg zu Steg"), /steht noch keiner\.\nAm Wasser liegen: .*Klippenkopf.*Baut dort jemand einen Steg/);
+		// the world's own jetties at the landings are everybody's: one rows there with nobody having built one
+		assert.match(await does(p, "rudere", "Stege gibt es in"), /^Stege gibt es in: Fischerdorf, Klippenkopf, Anleger\.$/);
 		assert.match(await does(p, "rudere hier", "keinen anderen Steg"), /In diesem Ort/);
 		await s.write({ type: "Building", fields: house("j2", "steg", "Steg", other.roomId, other.spawn.x, other.spawn.y, "o") as never }, null, FOREVER);
 		await s.write({ type: "Building", fields: house("j3", "steg", "Steg", c.room, c.x + 7, c.y + 1, "o") as never }, null, FOREVER);
@@ -735,4 +736,24 @@ test("the ship runs into its bay and out again instead of appearing and vanishin
 	assert.deepEqual(lane(sea, { x: 3, y: 1, along: "x" }), { sx: 1, sy: 0, dist: 3 + 4 });
 	const bay = ["..~~~~~~~~", "..~~~~~~~~", ".......~~~"];
 	assert.equal(lane(bay, { x: 3, y: 0, along: "x" }).sx, 1, "the open end, not the shore");
+});
+
+test("at a ferry's landing the world's own jetty is everybody's: one sets off there and lands clear of the way out", { timeout: 180_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Rudi", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		const own = w.scenery!.filter((x) => x.model === "steg" && x.fixed), islandOf = (room: string) => w.rooms.find((r) => r.roomId === room)!.island;
+		assert.deepEqual([...new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island))].filter((i) => !own.some((j) => islandOf(j.room) === i)), [], "every island has one");
+		await give(s, me, "ruderboot"); await give(s, me, "netz");
+		const e = (await s.take({ type: "Character", fields: { charId: me } }, 5_000))!;
+		await s.write({ type: "Character", fields: { ...e.fields, room: "fischerdorf", x: 4, y: 8 } } as never, null, FOREVER);
+		await p.until((f) => f.t === "hello" && f.room.roomId === "fischerdorf", 15_000);
+		await does(p, "wirf netz", "aus dem Wasser");
+		await does(p, "rudere klippenkopf", "am Steg an");
+		const c = await eventually(async () => { const x = (await s.readAll({ type: "Character", fields: { charId: me } }))[0]?.fields; return x?.room === "klippenkopf" ? x : null; }, 10_000, "rowed over");
+		assert.ok(!inDoorway(w.exits.filter((x) => x.room === "klippenkopf"), c as never), `${c!.x},${c!.y}`);
+		await p.leave();
+	} finally { await srv.close(); }
 });

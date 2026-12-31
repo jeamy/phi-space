@@ -8,16 +8,31 @@ import { handOff } from "../handover.ts";
 import { baysOf, linerOf, shipComes, shipState } from "../liner.ts";
 import { board, shipDebt } from "./passage.ts";
 import { regionOfRoom } from "../regions.ts";
-import { amount, distTo, giveBack, planOf, rested, tire } from "./build.ts";
+import { amount, distTo, giveBack, planOf, rested, tire, type Rect } from "./build.ts";
 import { worldNowOf } from "../clock.ts";
 import { consume, move } from "./trade.ts";
 import { dropOffers, placeIn, relocate } from "./default.ts";
 import { countTrip } from "../travel.ts";
 import { randomInt } from "../source.ts";
 import { walkable, type WorldDef } from "../world.ts";
+import { besideArea, distToArea } from "../../../shared/grid.ts";
 import { BESIDE } from "../../../shared/rules.ts";
 
 const weighted = (xs: Array<{ proto: string; weight: number }>) => { let r = randomInt(0, xs.reduce((n, x) => n + x.weight, 0)); return xs.find((x) => (r -= x.weight) < 0)!; };
+
+/** Where boats lie and nets are cast: a jetty somebody built, or one of the world's own at a landing (scenery that stays), which is everybody's. */
+type Quay = Rect & { room: string; public?: true };
+async function quaysOf(c: CommandCtx, plan: string, room?: string): Promise<Quay[]> {
+	const built = (await c.space.readAll({ type: "Building", fields: { plan, ...(room ? { room } : {}) } })).map((e) => { const b = fieldsOf<BuildingFields>(e); return { room: b.room, x: b.x, y: b.y, w: b.w, h: b.h }; });
+	return [...built, ...(c.world.scenery ?? []).filter((s) => s.model === "steg" && s.fixed && (!room || s.room === room)).map((s) => ({ room: s.room, x: s.x, y: s.y, w: s.w, h: s.h, public: true as const }))];
+}
+const atQuay = async (c: CommandCtx, plan: string) => (await quaysOf(c, plan, c.actor.room)).some((q) => distTo(c.actor, q) <= BESIDE);
+/** Where one steps ashore: beside a built jetty its shore, at the world's own the end farthest from the way out. */
+function landingAt(w: WorldDef, ground: string[], q: Quay): { x: number; y: number } {
+	if (!q.public) return shoreOf(w, ground, q) ?? { x: q.x, y: q.y + 1 };
+	const exits = w.exits.filter((x) => x.room === q.room), far = (p: { x: number; y: number }) => exits.reduce((n, e) => Math.min(n, distToArea(p, e)), Infinity);
+	return besideArea(q).filter((p) => walkable(w, ground, p.x, p.y)).reduce<{ x: number; y: number } | null>((best, p) => (best && far(best) >= far(p) ? best : p), null) ?? { x: q.x, y: q.y };
+}
 
 const wirf: Command = {
 	key: "wirf", aliases: ["fische", "fish"],
@@ -27,7 +42,7 @@ const wirf: Command = {
 		if (!d) throw new CommandError("In dieser Welt wird nicht gefischt.");
 		if (arg.trim() && !/^(?:(?:das\s+)?netz|net)$/i.test(arg.trim())) throw new NotUnderstood("So geht es: wirf netz");
 		// aboard the large ship the rail is the jetty
-		const near = !!c.actor.aboard || (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan: d.plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
+		const near = !!c.actor.aboard || (await atQuay(c, d.plan));
 		if (!near) throw new CommandError(`Das Netz wirft man direkt neben ${planOf(c.world, d.plan)?.dative ?? "einem Steg"} aus.`);
 		if (!(await inventory(c)).some((i) => i.f.proto === d.net)) throw new CommandError("Dafür brauchst du ein Netz.");
 		const { now, rest } = await rested(c);
@@ -49,7 +64,7 @@ const rudere: Command = {
 		if (!d || !plan) throw new CommandError("In dieser Welt gibt es keine Boote.");
 		if (!(await inventory(c)).some((i) => i.f.proto === d.proto)) throw new CommandError("Dafür brauchst du ein Ruderboot.");
 		const island = c.world.rooms.find((r) => r.roomId === c.actor.room)?.island;
-		const jetties = (await c.space.readAll({ type: "Building", fields: { plan } })).map((e) => fieldsOf<BuildingFields>(e));
+		const jetties = await quaysOf(c, plan);
 		// the jetties of this place in their order, and the one the boat lies at: „hier“ goes on to the next
 		const local = jetties.filter((b) => b.room === c.actor.room).sort((a, b) => a.x - b.x || a.y - b.y), from = local.findIndex((b) => distTo(c.actor, b) <= BESIDE);
 		if (from < 0) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
@@ -68,7 +83,7 @@ const rudere: Command = {
 		if (here && local.length < 2) throw new CommandError("In diesem Ort gibt es keinen anderen Steg.");
 		const to = here ? home : there.find((r) => r.name.toLowerCase() === word || r.roomId === word);
 		if (!to) throw new NotUnderstood(`Dorthin führt kein Steg.${there.length ? ` Stege gibt es in: ${there.map((r) => r.name).join(", ")}.` : ""}`);
-		const jetty = here ? local[(from + 1) % local.length]! : jetties.find((b) => b.room === to.roomId)!, dest = await roomOf(c, to.roomId), at = await placeIn(c, dest, shoreOf(c.world, dest.ground, jetty) ?? { x: jetty.x, y: jetty.y + 1 });
+		const jetty = here ? local[(from + 1) % local.length]! : jetties.find((b) => b.room === to.roomId)!, dest = await roomOf(c, to.roomId), at = await placeIn(c, dest, landingAt(c.world, dest.ground, jetty));
 		await countTrip(c, "row");
 		await msg(c, "*", "info", here ? "$you() $conj(ruderst|rudert) zum nächsten Steg." : `$you() $conj(ruderst|rudert) nach ${to.name}.`, { templ: true });
 		await relocate(c, { room: dest.roomId, x: at.x, y: at.y }, { spot: false });
@@ -99,7 +114,7 @@ const segle: Command = {
 		const d = c.world.boat, plan = c.world.fishing?.plan;
 		if (!d?.sail || !plan) throw new CommandError("In dieser Welt gibt es keine Segelboote.");
 		if (!(await inventory(c)).some((i) => i.f.proto === d.sail)) throw new CommandError("Dafür brauchst du ein Segelboot.");
-		const here = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
+		const here = await atQuay(c, plan);
 		if (!here) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		const rooms = c.world.allRooms ?? c.world.rooms, mine = rooms.find((r) => r.roomId === c.actor.room)?.island;
 		const islands = [...new Set(rooms.flatMap((r) => (r.island && !r.goal && r.island !== mine ? [r.island] : [])))];
@@ -139,7 +154,7 @@ const luke: Command = {
 		const load = /^(?:lade|laden|load)$/i.test(word);
 		if (load && !what) throw new NotUnderstood("Was soll in die Luke? luke lade [n|alle] <ding>");
 		if (!load && !/^(?:entlade|entladen|unload)$/i.test(word)) throw new NotUnderstood("So geht es: luke, luke lade <ding>, luke entlade <ding>.");
-		const atJetty = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room, plan } })).some((e) => distTo(c.actor, fieldsOf<BuildingFields>(e)) <= BESIDE);
+		const atJetty = await atQuay(c, plan);
 		if (!atJetty) throw new CommandError(`Be- und entladen wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		// „alle“ alone: everything (unloading, also without a word); else as with a chest: [n|alle] <ding>
 		const everything = /^(?:alle?|all)$/i.test(what) || (!load && !what), { n, name } = everything ? { n: null, name: "" } : amount(what);

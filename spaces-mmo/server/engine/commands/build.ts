@@ -27,7 +27,7 @@ import { decayNowOf, patienceOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { byName, CommandError, exitsHere, inventory, msg, NotUnderstood, roomOf, type CommandCtx, itemsNamed } from "../context.ts";
 import { coversOf, flameOf, isLit } from "../fire.ts";
-import { blockedIn, cellKey, footprint, footprintCells, footprintsIn, isPassage, occupiedIn, takeFootprint, writeFootprint } from "../occupancy.ts";
+import { blockedIn, cellKey, footprint, footprintCells, footprintsIn, inDoorway, occupiedIn, takeFootprint, writeFootprint } from "../occupancy.ts";
 import { placeIn, relocate } from "./default.ts";
 import { walkable, type PlanDef, type WorldDef } from "../world.ts";
 import { setting, workRestMs } from "../../settings.ts";
@@ -89,7 +89,7 @@ export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green
 		if (road.has(k)) return "Dort führt eine Straße entlang; sie bleibt frei.";
 		if (!walkable(c.world, room.ground, p.x, p.y)) return "Dort ist kein fester Boden.";
 		if (room.ground[p.y]?.[p.x] === PATH) return "Das ist ein Weg; Wege und Plätze bleiben frei.";
-		if (isPassage(exits, p)) return "Dort ist ein Weg hinaus; den baut niemand zu.";
+		if (inDoorway(exits, p)) return "Dort ist ein Weg hinaus; davor bleibt Platz.";
 		if (fires.some((b) => distToArea(p, b) <= FIRE_CLEARANCE)) return "So nah am Feuer baut man nicht.";
 		if (blocked.has(k)) { const piece = (await c.space.readAll({ type: "Scenery", fields: { room: room.roomId } })).map((e) => fieldsOf<SceneryFields>(e)).find((s) => distTo(p, s) === 0); return piece && !piece.fixed ? `Dort steht ${piece.name}; erst abräumen (räume).` : "Dort steht schon etwas oder wird gebaut."; }
 		if (!onPeople && people.has(k)) return "Dort steht jemand.";
@@ -248,6 +248,7 @@ export async function lightFor(c: CommandCtx, points: number): Promise<{ beaconI
 	let lit: (typeof fires)[number] | null = null;
 	for (const b of fires) {
 		if (!isLit(await flameOf(c.space, b.beaconId), now)) continue;
+		if (!points) return { beaconId: b.beaconId }; // what takes no light finds room in any (a jetty)
 		lit ??= b;
 		const e = await peek(c.space, { type: "LightUse", fields: { beaconId: b.beaconId } });
 		if ((e ? fieldsOf<LightUseFields>(e).used : 0) + points <= (await lightOf(c, b.beaconId)) * share) return { beaconId: b.beaconId };
@@ -280,6 +281,7 @@ async function moreLight(c: CommandCtx, beaconId: string): Promise<string> {
  *  COMMAND_LOCK_WAIT_MS, then refused; refused too when the light no longer suffices (another took it since lightFor).
  *  The first use of a fire is written with the unique check, so two first sites cannot both write one. */
 export async function useLight(c: CommandCtx, beaconId: string, points: number): Promise<void> {
+	if (!points) return;
 	const e = await takeExisting(c.space, { type: "LightUse", fields: { beaconId } }, COMMAND_LOCK_WAIT_MS, { txn: c.txn }).catch((x) => { throw x instanceof StillHeld ? new CommandError(BUSY_LIGHT) : x; });
 	const used = e ? fieldsOf<LightUseFields>(e).used : 0;
 	if (used + points > (await lightOf(c, beaconId)) * shareOf(c)) throw new CommandError(`Das Licht des Feuers reicht für keinen weiteren Bau.${await moreLight(c, beaconId)}`);
@@ -389,7 +391,7 @@ export const bau: Command = {
 			const epoch = await epochOf(c.space, islandOf(c.world, c.actor.room), c.txn);
 			const max = (await setting(c.space, `build.max${Math.min(4, Math.max(1, epoch))}`).catch(() => undefined)) ?? def.maxBuildings;
 			const held = open.filter((s) => !free.has(s.plan)).length + (await c.space.readAll({ type: "Building", fields: { accountId: c.account.accountId } }, { txn: c.txn })).filter((e) => !free.has(String(e.fields.plan))).length;
-			if (held >= max) throw new CommandError(`Mehr als ${max} Bauten hat hier niemand (${epochName(c.world, epoch)}); Regentonne, Vogelscheuche, Ställe, Gehege, Bienenstock und Signalfeuer zählen nicht mit.`);
+			if (held >= max) throw new CommandError(`Mehr als ${max} Bauten hat hier niemand (${epochName(c.world, epoch)}); Steg, Regentonne, Vogelscheuche, Signalfeuer, Leuchtturm, Teiche und Häuser für Tiere zählen nicht mit.`);
 		}
 		const herds = c.world.animals;
 		if (herds?.houses[plan.key]) {

@@ -95,3 +95,27 @@ Grasfrosch and Libelle are there already; the sea of the game gives only "Fisch"
 How they come into the game: common fish are caught with the net, by kind and season; protected and large ones (whales, turtles, seahorse, sturgeon, eel, crayfish) are only
 seen, from the jetty, a boat or the large ship, and never caught. Those of warm waters and far countries (Clownfisch, Koralle, Krokodil, Axolotl, Flussdelfin, Meerechse) keep for a
 later warm island. A swimmer is never attacked.
+
+## Wishes of 31 December 2026, evening (imgrid)
+
+- **Bulbs:** Tulpe (*Tulipa*), Narzisse (*Narcissus*, poisonous), Krokus (*Crocus*): set as bulbs in a bed or coming up by themselves in spring.
+- **Wild flowers, only watched, poisonous:** Kuhschelle (*Pulsatilla vulgaris*, protected in Germany), Gefleckter Aronstab (*Arum maculatum*).
+- **Herbs:** Bärlauch (*Allium ursinum*), Echte Brunnenkresse (*Nasturtium officinale*; imgrid: "Bachkresse", by ponds).
+- **Rare animals, only watched, nobody hunts them:** Rothirsch (*Cervus elaphus*), Wildschwein (*Sus scrofa*).
+- **A chapter for mushrooms:** Pfifferling (*Cantharellus cibarius*), Wiesenchampignon (*Agaricus campestris*), Steinpilz (*Boletus edulis*); poisonous:
+  Grüner Knollenblätterpilz (*Amanita phalloides*, deadly), Fliegenpilz (*Amanita muscaria*).
+- Look-alikes are named on the pages, so that nobody learns it wrongly: Bärlauch and lily of the valley, autumn crocus and Aronstab leaves; Champignon and
+  Knollenblätterpilz. The pages say that the book is no guide for gathering outdoors.
+- **Glow-worms** at night (Kleiner Leuchtkäfer, *Lamprohiza splendidula*, and Großer Leuchtkäfer, *Lampyris noctiluca*): lights in the summer dark over damp meadows.
+
+## Dyers' plants, wished by imgrid on 31 December 2026
+
+What is there: woad (blue), madder (red), dyer's chamomile (yellow), and the mixtures green, orange, violet.
+
+| Colour | To come |
+| --- | --- |
+| Red, pink | Färberdistel/Saflor (*Carthamus tinctorius*); brazilwood as a rare good of the large ship (it does not grow here) |
+| Violet, purple | mixtures as now; lichens and berries later |
+| Blue | indigo as a rare good of the large ship: stronger than woad |
+| Yellow | Färber-Wau (*Reseda luteola*), Färberginster (*Genista tinctoria*), birch leaves (birches are there), Goldrute (*Solidago*); saffron (*Crocus sativus*), very dear |
+| Brown, black | walnut (*Juglans regia*), oak bark and galls (oaks are there), alder bark (*Alnus glutinosa*), sweet chestnut (*Castanea sativa*) |

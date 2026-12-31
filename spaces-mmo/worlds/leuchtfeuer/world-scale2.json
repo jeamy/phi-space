@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 67,
+	"version": 68,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -4283,6 +4283,20 @@
 			"yields": []
 		},
 		{
+			"sceneryId": "moewennest-steg",
+			"room": "moewennest",
+			"x": 0,
+			"y": 16,
+			"w": 6,
+			"h": 2,
+			"model": "steg",
+			"name": "Steg",
+			"fixed": true,
+			"through": true,
+			"work": 0,
+			"yields": []
+		},
+		{
 			"sceneryId": "schaerenhafen-steg",
 			"room": "schaerenhafen",
 			"x": 0,
@@ -4664,9 +4678,9 @@
 		"Hoher Stein": "Ein aufrechter Stein, höher als ein Mann, von Flechten bewachsen. Niemand weiß mehr, wer ihn hier aufgestellt hat.",
 		"Schiefe Hütte": "Eine verlassene Fischerhütte, die sich zur Seite neigt. Das Holz taugt noch.",
 		"Netzgestell": "Ein Gestell, auf dem Fischer ihre Netze zum Trocknen aufhängen.",
-		"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt. Zum Fahren brauchst du ein eigenes Ruderboot oder Segelboot; damit legst du an einem gebauten Steg ab.",
+		"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt. Zum Fahren brauchst du ein eigenes Ruderboot oder Segelboot; damit legst du an einem Steg ab.",
 		"Teerfässer": "Alte Fässer mit Resten von Bootsteer.",
-		"Steg": "Ein Holzsteg aufs Wasser hinaus. Man geht einfach darüber.",
+		"Steg": "Ein Holzsteg aufs Wasser hinaus. Man geht einfach darüber. Alle dürfen hier mit ihrem Boot ablegen und das Netz auswerfen.",
 		"Felsbrocken": "Ein schwerer Brocken, von der Klippe gefallen oder vom Meer herangerollt.",
 		"Steinmauer": "Eine niedrige Mauer aus Feldsteinen, vor langer Zeit aufgeschichtet.",
 		"Kisten": "Gestapelte Kisten, die jemand hier stehen ließ.",
@@ -11494,23 +11508,23 @@
 		"lifetimeMs": 300000,
 		"staples": {
 			"lifetimeMs": 1800000,
-			"perTide": 2,
+			"perTide": 3,
 			"things": [
 				{
 					"proto": "treibholz",
-					"perIsland": 8
+					"perIsland": 20
 				},
 				{
 					"proto": "tang",
-					"perIsland": 6
+					"perIsland": 14
 				},
 				{
 					"proto": "muschel",
-					"perIsland": 3
+					"perIsland": 12
 				},
 				{
 					"proto": "stein",
-					"perIsland": 2
+					"perIsland": 6
 				}
 			]
 		},
@@ -15647,6 +15661,8 @@
 			"ms": 1209600000
 		},
 		"uncounted": [
+			"steg",
+			"leuchtturm",
 			"regentonne",
 			"komposthaufen",
 			"teich",
@@ -16300,7 +16316,7 @@
 					}
 				],
 				"work": 6,
-				"points": 1,
+				"points": 0,
 				"keepWorldMs": 3456000000,
 				"keepSetting": "keep.bau",
 				"color": "#8a6a44",

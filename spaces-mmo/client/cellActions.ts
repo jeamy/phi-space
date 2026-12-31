@@ -202,6 +202,8 @@ export function cellEntries(input: CellInput): CellEntry[] {
 	return restful(cellEntriesAll(input), input.tired);
 }
 
+/** A jetty boats lie at: one somebody built, or one of the world's own that stays (server: fishing.ts quaysOf). */
+const isQuay = (o: ObjView) => (o.kind === "building" && o.plan === "steg") || (o.kind === "scenery" && o.model === "steg" && !!o.fixed);
 /** A span in hours as the server tells it (animals.ts hours): days from two days on, minutes under an hour. */
 function spanHours(ms: number): string { const h = Math.round(ms / 3600_000); return h >= 48 ? `${Math.round(h / 24)} Tage` : h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; }
 /** The objects apart: what the figure carries and everything else. The bar asks for the entries of every cell round the
@@ -265,6 +267,25 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 	}
 	// a site or building covers more than one cell: its entries on every one of them
+	/** What a jetty offers, somebody's or the world's own at a landing: the net, the rowing and the sailing boat, a boat's hatch. */
+	const quayEntries = (o: ObjView) => {
+		const boats = new Set(pack.map((i) => i.name));
+		// fishing at anyone's jetty with a net (server: fishing.ts wirf)
+		if (boats.has("Netz")) entries.push({ label: "Netz auswerfen", line: "wirf netz" });
+		if (boats.has("Ruderboot")) {
+			const island = travel?.rooms.find((r) => r.roomId === room)?.island, to = travel ? travel.rooms.filter((r) => r.island === island && r.roomId !== room && travel.stops.jetties.includes(r.roomId)) : [];
+			const other = around.some((x) => isQuay(x) && x.location === room && x.id !== o.id);
+			for (const r of to) entries.push({ label: `Nach ${r.name} rudern`, line: `rudere ${r.name}` });
+			if (other) entries.push({ label: "Zum anderen Steg hier rudern", line: "rudere hier" });
+			if (!to.length) entries.push({ label: "Rudern: wohin?", line: "rudere" });
+		}
+		// at leisure (a look back at the island and one at the next) or at work (only casting off and coming in): the page shows it so
+		if (boats.has("Segelboot")) for (const island of sail ?? []) {
+			if (!sailWith) { entries.push({ label: `Nach ${island} segeln`, line: `segle ${island}` }); continue; }
+			entries.push({ label: `Nach ${island} segeln (Freizeit)`, line: `segle ${island}`, run: () => sailWith(island, "freizeit") }, { label: `Nach ${island} segeln (Arbeit)`, line: `segle ${island} #arbeit`, run: () => sailWith(island, "arbeit") });
+		}
+		if (boats.has("Ruderboot") || boats.has("Segelboot")) entries.push({ label: "Was liegt in der Luke?", line: "luke" }, { label: "Luke leeren", line: "luke entlade alle" });
+	};
 	for (const o of around) {
 		// the large ship lying in the bay: its timetable, and a ride to each other island (server: fishing.ts)
 		if (o.kind === "liner") {
@@ -320,6 +341,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			}
 			continue;
 		}
+		if (o.kind === "scenery" && isQuay(o) && o.location === room && covers(o, at)) { if (self && distToArea(self, o) <= BESIDE) quayEntries(o); continue; }
 		// a furnishing inside a building (server: interior.ts): the hearth cooks the building's recipes, the chest is the
 		// owner's chest, the bed is for sleep; each from beside it
 		if (o.kind === "scenery" && o.use && o.location === room && covers(o, at)) {
@@ -469,22 +491,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			else entries.push({ label: "Mit dem Zug fahren: wohin?", line: "zug" });
 		}
 		if (o.plan === "steg" && beside) {
-			const boats = new Set(pack.map((i) => i.name));
-			// fishing at anyone's jetty with a net (server: fishing.ts wirf)
-			if (boats.has("Netz")) entries.push({ label: "Netz auswerfen", line: "wirf netz" });
-			if (boats.has("Ruderboot")) {
-				const island = travel?.rooms.find((r) => r.roomId === room)?.island, to = travel ? travel.rooms.filter((r) => r.island === island && r.roomId !== room && travel.stops.jetties.includes(r.roomId)) : [];
-				const other = around.some((x) => x.kind === "building" && x.plan === "steg" && x.location === room && x.id !== o.id);
-				for (const r of to) entries.push({ label: `Nach ${r.name} rudern`, line: `rudere ${r.name}` });
-				if (other) entries.push({ label: "Zum anderen Steg hier rudern", line: "rudere hier" });
-				if (!to.length) entries.push({ label: "Rudern: wohin?", line: "rudere" });
-			}
-			// at leisure (a look back at the island and one at the next) or at work (only casting off and coming in): the page shows it so
-			if (boats.has("Segelboot")) for (const island of sail ?? []) {
-				if (!sailWith) { entries.push({ label: `Nach ${island} segeln`, line: `segle ${island}` }); continue; }
-				entries.push({ label: `Nach ${island} segeln (Freizeit)`, line: `segle ${island}`, run: () => sailWith(island, "freizeit") }, { label: `Nach ${island} segeln (Arbeit)`, line: `segle ${island} #arbeit`, run: () => sailWith(island, "arbeit") });
-			}
-			if (boats.has("Ruderboot") || boats.has("Segelboot")) entries.push({ label: "Was liegt in der Luke?", line: "luke" }, { label: "Luke leeren", line: "luke entlade alle" });
+			quayEntries(o);
 		}
 		if (o.plan === "steinbruch") entries.push({ label: "Stein brechen", line: "breche" });
 			if (o.plan === "kapelle") entries.push({ label: "Was man opfern kann", line: "opfere" });

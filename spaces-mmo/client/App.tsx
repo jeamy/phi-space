@@ -365,7 +365,7 @@ function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, setOfferTo
 	const [want, setWant] = useState("");
 	const [sell, setSell] = useState(""), [price, setPrice] = useState("2"), [many, setMany] = useState("1");
 	const [seek, setSeek] = useState(""), [bid, setBid] = useState("2");
-	const [careDays, setCareDays] = useState("7"), [carePay, setCarePay] = useState("6"), [careWhat, setCareWhat] = useState(""), [gift, setGift] = useState("");
+	const [careDays, setCareDays] = useState("7"), [carePay, setCarePay] = useState("6"), [careWhat, setCareWhat] = useState(""), [gift, setGift] = useState(""), [giftN, setGiftN] = useState("1");
 	const [ware, setWare] = useState(""), [lots, setLots] = useState(""), [need, setNeed] = useState(""), [needs, setNeeds] = useState("1");
 	// things by kind with their count ("4× Münze für Perle"), as the server's messages say it
 	const counted = (xs: string[] | Array<{ name: string; count: number }>) => {
@@ -442,6 +442,8 @@ function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, setOfferTo
 				<p className="muted" style={{ margin: "0 0 4px" }}>{Math.floor((100 * trade.stock.points) / trade.stock.goal)} % voll. Ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten.</p>
 				{!guest && kinds.some(([n]) => larder.includes(n)) && <div className="row">
 					<select value={gift} onChange={(e) => setGift(e.target.value)} aria-label="Was spenden"><option value="">Lebensmittel spenden …</option>{kinds.filter(([n]) => larder.includes(n)).map(([n, k]) => <option key={n} value={n}>{n} ({k})</option>)}</select>
+					<input type="number" min={1} max={Math.max(1, carried.filter((o) => o.name === gift).length)} value={giftN} disabled={!gift} onChange={(e) => setGiftN(e.target.value)} aria-label="Wie viele spenden" style={{ width: 60 }} />
+					<button disabled={!gift} onClick={() => board(`vorrat gib ${Math.max(1, Math.floor(Number(giftN) || 1))} ${gift}`)}>Spenden</button>
 					<button disabled={!gift} onClick={() => board(`vorrat gib alle ${gift}`)}>Alle spenden</button>
 				</div>}</>}
 			{(trade.listings || trade.care.length > 0) && <><h3>Pflege für Hof und Garten</h3>

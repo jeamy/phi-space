@@ -66,6 +66,12 @@ function Me() {
 	);
 }
 
+/** How many of a thing to give: all one may at first, fewer if one wants to keep some. */
+function Give({ most, give }: { most: number; give: (n: number) => void }) {
+	const [n, setN] = useState(String(most)), k = Math.min(most, Math.max(1, Math.floor(Number(n) || 1)));
+	return <span className="give">{most > 1 && <input type="number" min={1} max={most} value={n} onChange={(e) => setN(e.target.value)} aria-label="Wie viele geben" />}<button disabled={most < 1} onClick={() => give(k)}>{most > 0 ? `${k} geben` : "Geben"}</button></span>;
+}
+
 function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo?: boolean) => void; pack: string[] }) {
 	const [again, setAgain] = useState(0), { view: g, error } = useView<GoalView | null>("/api/ziel", again);
 	const give = useCallback((line: string) => { send(line, false); for (const ms of [900, 2_500]) setTimeout(() => setAgain((n) => n + 1), ms); }, [send]);
@@ -83,7 +89,7 @@ function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo
 					{p.needs.map((n) => { const mine = Math.min(has(n.name), n.count - n.have, g.left); return <div key={n.name} className="goal-need">
 						<img src={n.icon} alt="" width={32} height={32} />
 						<div><span>{n.name}</span> <small>{`${n.have} von ${n.count}`}</small><Bar have={n.have} count={n.count} /></div>
-						{!guest && n.have < n.count && <button disabled={mine < 1} onClick={() => give(`ziel gib ${mine} ${n.name}`)}>{mine > 0 ? `${mine} geben` : "Geben"}</button>}
+						{!guest && n.have < n.count && <Give key={mine} most={mine} give={(k) => give(`ziel gib ${k} ${n.name}`)} />}
 					</div>; })}
 					<p className="muted">{guest ? "Als Gast kannst du noch nichts beisteuern. Registriere dich, dann hilfst du mit." : g.left ? `Du kannst heute noch ${g.left} Stück geben, von jedem Ort aus. So können alle mithelfen.` : "Für heute hast du genug gegeben. Morgen geht es weiter."}</p>
 				</>}

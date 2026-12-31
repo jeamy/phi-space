@@ -11,6 +11,7 @@ use crate::clock::world_now_of;
 use crate::context::{inventory, items_named, msg, room_of, to_player, Ctx, MsgOpts};
 use crate::fire::key_text;
 use crate::j;
+use crate::occupancy::{blocked_in, cell_key, free_cell_near, in_doorway};
 use crate::js;
 use crate::pack::{load_at, load_of, pack_max};
 use crate::source::{hex, random_bytes, time_now};
@@ -118,6 +119,7 @@ async fn karren(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	if js::re(r"^(?:stelle|abstellen|place)$", "i").test(&word) {
 		let Some(it) = inventory(c).await?.iter().map(fields).find(|i| j::at(i, "proto") == j::at(&d, "proto")).cloned() else { return refuse("Du trägst keinen Karren.") };
+		if in_doorway(&exits_of(c.w(), c.room()), j::n(&c.actor, "x"), j::n(&c.actor, "y")) { return refuse("Hier geht es hinaus; stell den Karren ein paar Schritte weiter ab."); }
 		consume(c, &it, &me).await?;
 		let f = obj! { "cartId" => format!("cart-{}", hex(&random_bytes(6))), "accountId" => acc.clone(), "charId" => me.as_str(), "ownerName" => j::at(&c.actor, "name").clone(), "room" => c.room(), "x" => j::at(&c.actor, "x").clone(), "y" => j::at(&c.actor, "y").clone(), "path" => Json::Array(vec![]), "dueWorldMs" => FOREVER };
 		put(c, &f).await?;
@@ -258,6 +260,19 @@ async fn route_stop(space: &Space, w: &Json, txn: &str, f: &Json) -> Result<Vec<
 	way(j::s(r, "from")).await
 }
 
+fn exits_of(w: &Json, room: &str) -> Vec<Json> { j::a(w, "exits").iter().filter(|x| j::s(x, "room") == room).cloned().collect() }
+/// `parkingAt`: where a cart comes to stand in a room, the free cell nearest to `at` that is in no doorway, on no cobbled way and
+/// under no other cart.
+async fn parking_at(space: &Space, w: &Json, room: &str, at: (f64, f64), cart_id: &str) -> Result<(f64, f64)> {
+	let ground: Vec<String> = j::by(j::a(w, "rooms"), "roomId", room).map(|r| j::strs(j::a(r, "ground")).into_iter().map(str::to_owned).collect()).unwrap_or_default();
+	let exits = exits_of(w, room);
+	let mut avoid = blocked_in(space, room).await?;
+	for e in space.read_all(&tmpl("Cart", obj! { "room" => room }), None).await? { let f = fields(&e); if j::s(f, "cartId") != cart_id { avoid.insert(cell_key(j::n(f, "x"), j::n(f, "y"))); } }
+	for (y, row) in ground.iter().enumerate() { for (x, t) in row.chars().enumerate() { if t == ':' || in_doorway(&exits, x as f64, y as f64) { avoid.insert(cell_key(x as f64, y as f64)); } } }
+	Ok(free_cell_near(w, &ground, at, &|k| avoid.contains(k), PARKING_RADIUS).unwrap_or(at))
+}
+const PARKING_RADIUS: usize = 16;
+
 /// `cartTick`: the carts whose date has come go a room on; a cart on a route at one of its ends loads or unloads and
 /// sets off, or waits a hop's time. How many moved or worked.
 pub async fn cart_tick(space: &Space, w: &Json, _lease_ms: f64) -> Result<f64> {
@@ -266,11 +281,22 @@ pub async fn cart_tick(space: &Space, w: &Json, _lease_ms: f64) -> Result<f64> {
 	let now = world_now_of(space, None).await?;
 	let mut moved = 0.0;
 	for e in space.read_all(&obj! { "type" => "Cart" }, None).await? {
-		if j::n(fields(&e), "dueWorldMs") > now { continue; }
+		// one that waits in a doorway (from before they kept clear) is pushed aside
+		let seen = fields(&e);
+		let aside = j::n(seen, "dueWorldMs") > now;
+		if aside && !in_doorway(&exits_of(w, j::s(seen, "room")), j::n(seen, "x"), j::n(seen, "y")) { continue; }
 		let txn = space.create_transaction(10_000.0).await?;
 		let r: Result<bool> = async {
 			let Some(t) = space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, Some(&txn)).await? else { return Ok(false) };
 			let f = fields(&t).clone();
+			if aside {
+				let (x, y) = parking_at(space, w, j::s(&f, "room"), (j::n(&f, "x"), j::n(&f, "y")), j::s(&f, "cartId")).await?;
+				let mut nf = f.clone();
+				j::set(&mut nf, "x", x);
+				j::set(&mut nf, "y", y);
+				space.write(&tmpl("Cart", nf), Some(&txn), FOREVER).await?;
+				return Ok(true);
+			}
 			let route = j::b(&f, "route");
 			let path: Vec<Json> = j::a(&f, "path").to_vec();
 			if path.is_empty() && route {
@@ -287,8 +313,10 @@ pub async fn cart_tick(space: &Space, w: &Json, _lease_ms: f64) -> Result<f64> {
 			if let Some(t) = &target {
 				j::set(&mut nf, "room", j::at(t, "roomId").clone());
 				let sp = j::at(t, "spawn");
-				j::set(&mut nf, "x", j::opt(sp, "x").filter(|v| !v.is_null()).cloned().unwrap_or_else(|| j::at(&f, "x").clone()));
-				j::set(&mut nf, "y", j::opt(sp, "y").filter(|v| !v.is_null()).cloned().unwrap_or_else(|| j::at(&f, "y").clone()));
+				let from = if j::truthy(sp) { sp } else { &f };
+				let (x, y) = parking_at(space, w, j::s(t, "roomId"), (j::n(from, "x"), j::n(from, "y")), j::s(&f, "cartId")).await?;
+				j::set(&mut nf, "x", x);
+				j::set(&mut nf, "y", y);
 			}
 			let last = rest.is_empty();
 			j::set(&mut nf, "path", Json::Array(rest));

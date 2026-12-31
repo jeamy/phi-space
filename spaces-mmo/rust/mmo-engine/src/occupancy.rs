@@ -38,6 +38,9 @@ pub async fn occupied_in(space: &Space, room: &str, except: Option<&str>) -> Res
 /// `isPassage`: an exit's cell or one next to it.
 pub fn is_passage(exits: &[Json], x: f64, y: f64) -> bool { exits.iter().any(|e| crate::grid::Area::of(e).dist(x, y) <= passage()) }
 
+/// `inDoorway`: twice as far from an exit as a passage; nothing is built or parked there and nobody rests there.
+pub fn in_doorway(exits: &[Json], x: f64, y: f64) -> bool { exits.iter().any(|e| crate::grid::Area::of(e).dist(x, y) <= 2.0 * passage()) }
+
 /// `releaseSpot`.
 pub async fn release_spot(space: &Space, txn: &str, char_id: &str) -> Result<()> {
 	space.take_if_exists(&tmpl("Spot", obj! { "charId" => char_id }), NO_WAIT, Some(txn)).await?;

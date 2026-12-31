@@ -20,7 +20,7 @@ use crate::deeds::credit_deed;
 use crate::fire::{covers_of, flame_of, is_lit, key_text};
 use crate::j;
 use crate::js;
-use crate::occupancy::{blocked_in_txn, cell_key, cell_of, footprint, footprint_cells, footprints_in, is_passage, occupied_in, take_footprint, write_footprint};
+use crate::occupancy::{blocked_in_txn, cell_key, cell_of, footprint, footprint_cells, footprints_in, in_doorway, occupied_in, take_footprint, write_footprint};
 use crate::room_lock::{hold_room, hold_room_or_refuse, COMMAND_LOCK_WAIT_MS, LOCK_WAIT_MS};
 use crate::pack::{fmt_load, load_at, load_of, pack_max};
 use crate::prototypes::{resolve_prototype, spawn, At};
@@ -129,7 +129,7 @@ pub async fn refusal_locked(c: &Ctx, room: &Json, rect: Rect, green: bool, on_pe
 		if road.contains(&k) { return Ok(Some("Dort führt eine Straße entlang; sie bleibt frei.".into())); }
 		if !walkable(c.w(), &ground, p.0, p.1) { return Ok(Some("Dort ist kein fester Boden.".into())); }
 		if tile(&ground, p.0, p.1).as_deref() == Some(PATH) { return Ok(Some("Das ist ein Weg; Wege und Plätze bleiben frei.".into())); }
-		if is_passage(&exits, p.0, p.1) { return Ok(Some("Dort ist ein Weg hinaus; den baut niemand zu.".into())); }
+		if in_doorway(&exits, p.0, p.1) { return Ok(Some("Dort ist ein Weg hinaus; davor bleibt Platz.".into())); }
 		if fires.iter().any(|b| Area::of(b).dist(p.0, p.1) <= fire_clearance()) { return Ok(Some("So nah am Feuer baut man nicht.".into())); }
 		if blocked.contains(&k) {
 			let scenery = fields_of(c.space.read_all(&tmpl("Scenery", obj! { "room" => room_id }), None).await?);
@@ -367,6 +367,7 @@ pub async fn light_for(c: &Ctx, points: f64) -> Result<std::result::Result<Light
 	for b in fires {
 		let id = j::s(b, "beaconId").to_owned();
 		if !is_lit(flame_of(&c.space, &id, None).await?.as_ref(), now) { continue; }
+		if points == 0.0 { return Ok(Ok(Light { beacon_id: id })); } // what takes no light finds room in any (a jetty)
 		if lit.is_none() { lit = Some(id.clone()); }
 		let used = c.space.peek(&tmpl("LightUse", obj! { "beaconId" => id.as_str() }), None).await?.map_or(0.0, |e| j::n(fields(&e), "used"));
 		if used + points <= light_of(c, &id).await? * share { return Ok(Ok(Light { beacon_id: id })); }
@@ -403,6 +404,7 @@ async fn more_light(c: &Ctx, beacon_id: &str) -> Result<String> {
 
 /// `useLight`: takes `points` of the fire's light after the room's lock (its first use written with the unique check).
 pub async fn use_light(c: &Ctx, l: &Light, points: f64) -> Result<()> {
+	if points == 0.0 { return Ok(()); }
 	// after the room's lock (`useLight`): waits for another holder up to COMMAND_LOCK_WAIT_MS, then refused
 	let t = tmpl("LightUse", obj! { "beaconId" => l.beacon_id.as_str() });
 	let e = match c.space.take_existing(&t, c.txn(), COMMAND_LOCK_WAIT_MS).await { Err(Error::StillHeld(_)) => return refuse(BUSY), e => e? };
@@ -570,7 +572,7 @@ pub async fn bau(c: &mut Ctx, arg: &str) -> Result<()> {
 		let max = setting(&c.space, &format!("build.max{}", nt(4f64.min(1f64.max(epoch))))).await?;
 		let built = c.space.read_all(&tmpl("Building", obj! { "accountId" => account_id.clone() }), c.txn()).await?;
 		let held = open.iter().filter(|s| !free.contains(&j::s(s, "plan"))).count() + built.iter().filter(|e| !free.contains(&txt(j::at(fields(e), "plan")).as_str())).count();
-		if held as f64 >= max { return refuse(format!("Mehr als {} Bauten hat hier niemand ({}); Regentonne, Vogelscheuche, Ställe, Gehege, Bienenstock und Signalfeuer zählen nicht mit.", nt(max), epoch_name(&w, epoch))); }
+		if held as f64 >= max { return refuse(format!("Mehr als {} Bauten hat hier niemand ({}); Steg, Regentonne, Vogelscheuche, Signalfeuer, Leuchtturm, Teiche und Häuser für Tiere zählen nicht mit.", nt(max), epoch_name(&w, epoch))); }
 	}
 	if let Some(herds) = j::opt(&w, "animals") {
 		let houses = j::at(herds, "houses");

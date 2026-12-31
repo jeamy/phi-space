@@ -591,7 +591,7 @@ function rowTick(s: Scene3D, now: number, props: MapRendererProps): boolean {
 		else if (here && s.ground && own) {
 			s.rowWant = null;
 			const c = props.chars.get(me), sail = want.boat === "sail";
-			const jetty = c && [...props.objs.values()].filter((o) => o.location === s.room.roomId && o.kind === "building" && (o.plan === "steg" || /steg|jetty/i.test(o.name)))
+			const jetty = c && [...props.objs.values()].filter((o) => o.location === s.room.roomId && ((o.kind === "building" && (o.plan === "steg" || /steg|jetty/i.test(o.name))) || (o.kind === "scenery" && o.model === "steg")))
 				.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
 			const water = (key: string) => tile3d(key, !!s.world.tiles[key]?.walk).water;
 			// a sail ends in a bay, which may have no jetty near the figure: then it lands on the shore before it

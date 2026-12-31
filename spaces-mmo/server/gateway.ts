@@ -803,7 +803,7 @@ export class Gateway {
 	/** The rooms with a jetty or a station and the rooms the roads join (a road beside an exit links its two ends, as the cart's own search sees it). */
 	#stops(): AtlasState["stops"] {
 		const built = (plan: string | undefined) => [...this.#objs.values()].filter((o) => o.kind === "building" && !!plan && o.plan === plan);
-		const jetties = [...new Set(built(this.w.fishing?.plan).map((o) => o.location))], stations = [...new Set(built(this.w.rail?.plan).map((o) => o.location))];
+		const jetties = [...new Set([...built(this.w.fishing?.plan).map((o) => o.location), ...(this.w.scenery ?? []).filter((s) => s.model === "steg" && s.fixed).map((s) => s.room)])], stations = [...new Set(built(this.w.rail?.plan).map((o) => o.location))];
 		// the finished roads (engine/commands/road.ts): each part names the room it leads to
 		const links: Array<[string, string]> = [...this.#objs.values()].filter((o) => o.kind === "road" && o.roadState === "built" && o.roadTo).map((o) => [o.location, o.roadTo!]);
 		return { jetties, stations, trainFare: this.w.rail?.fare ?? 1, roads: links };

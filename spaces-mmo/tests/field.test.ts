@@ -97,7 +97,7 @@ test("a field: staked out with a spade, sown with seed and work, brought in by t
 		assert.ok(restAfter.untilWorldMs - (await worldNowOf(s)) <= (await workRestMs(s)) / 2, "blessed: half the rest");
 		assert.equal(await pack(s, boss.me, "gerste"), 1, "only what it needs is taken");
 		const helper = await player(srv.url, "Knecht");
-		await walk(helper, s, f0.x + 1, f0.y - 1);
+		await walk(helper, s, f0.x + 2, f0.y - 1); // beside the owner
 		assert.match(await does(helper.p, "bestelle", "darf"), /wer ihn angelegt hat/);
 		assert.match(await does(boss.p, "flur offen", "öffnet"), /säen und ernten darf jetzt jeder/);
 		assert.match(await does(helper.p, "bestelle", "bestellt"), /ist mit Gerste bestellt \(Bäuerin \(1\), Knecht \(1\)\)\. Reif in etwa/);

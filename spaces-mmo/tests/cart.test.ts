@@ -4,6 +4,7 @@ import "./test-env.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREVER, type SpaceLike } from "phi-spaces";
+import { inDoorway } from "../server/engine/occupancy.ts";
 import { cartTick, roadLinks, roadPath } from "../server/engine/commands/cart.ts";
 import { buildSweep } from "../server/engine/commands/build.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
@@ -229,6 +230,14 @@ test("a cart goes only by road, alone, with its cargo; its owner unloads it ther
 		const there = (await s.readAll({ type: "Cart" }))[0]!.fields as unknown as CartFields;
 		assert.deepEqual([there.room, there.path.length, there.dueWorldMs], [to.roomId, 0, FOREVER]);
 		assert.equal(await s.count({ type: "Item", fields: { location: there.cartId } }), 1, "the cargo went with it");
+		// it stands clear of the ways out; one left in a doorway (from before) is pushed aside with the next round
+		const doors = w.exits.filter((e) => e.room === to.roomId);
+		assert.ok(!inDoorway(doors, there), `${there.x},${there.y}`);
+		const parked = (await s.takeIfExists({ type: "Cart", fields: { cartId: there.cartId } }, 0))!;
+		await s.write({ type: "Cart", fields: { ...parked.fields, x: doors[0]!.x, y: doors[0]!.y } } as never, null, FOREVER);
+		assert.equal(await cartTick(s, w, 60_000), 1);
+		const aside = (await s.readAll({ type: "Cart" }))[0]!.fields as unknown as CartFields;
+		assert.ok(!inDoorway(doors, aside) && aside.room === to.roomId && aside.dueWorldMs === FOREVER);
 		await cartTick(s, w, 60_000);
 		await p.until((f) => f.t === "obj" && f.o.kind === "cart" && f.o.location === c.room, 10_000, 0); // a page saw it in its room
 	} finally { await srv.close(); }

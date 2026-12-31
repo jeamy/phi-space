@@ -20,12 +20,12 @@ test("the tide: each island gets its driftwood and kelp up to the number, then w
 		const islands = [...new Set(w.rooms.map((r) => r.island))].filter((i): i is string => !!i && rooms(i).length > 0);
 		assert.equal(islands.length, new Set(w.rooms.filter((r) => !r.goal).map((r) => r.island)).size, "every island has a beach of the tide");
 		const lying = async (island: string, proto: string) => { let n = 0; for (const room of rooms(island)) n += await s.count({ type: "Item", fields: { location: room, proto, flotsam: true } }); return n; };
-		for (let i = 0; i < 8; i++) await floodTick(s, w, 60_000);
+		for (let i = 0; i < Math.ceil(st.things[0]!.perIsland / st.perTide) + 1; i++) await floodTick(s, w, 60_000);
 		for (const island of islands) for (const t of st.things) assert.ok((await lying(island, t.proto)) >= t.perIsland, `${island}: ${t.proto}`);
 		const grey = islands[0]!, wood = await lying(grey, "treibholz");
 		for (const room of rooms(grey)) for (const e of await s.readAll({ type: "Item", fields: { location: room, proto: "treibholz" } })) await s.takeIfExists({ id: e.id }, 0);
 		assert.ok(wood > 0);
-		for (let i = 0; i < 6; i++) await floodTick(s, w, 60_000);
+		for (let i = 0; i < Math.ceil(st.things[0]!.perIsland / st.perTide) + 1; i++) await floodTick(s, w, 60_000);
 		assert.ok((await lying(grey, "treibholz")) >= st.things[0]!.perIsland, "taken away, it comes back");
 	} finally { process.env.SPACES_MMO_STAPLES = "0"; await stack.close(); }
 });

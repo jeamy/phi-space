@@ -321,7 +321,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 67,
+	version: 68,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -635,7 +635,7 @@ export const world: WorldDef = {
 	flood: {
 		everyMs: 60_000, lifetimeMs: 5 * 60_000,
 		// driftwood and kelp are always there to build with, on every island (more with more people on it)
-		staples: { lifetimeMs: 30 * 60_000, perTide: 2, things: [{ proto: "treibholz", perIsland: 8 }, { proto: "tang", perIsland: 6 }, { proto: "muschel", perIsland: 3 }, { proto: "stein", perIsland: 2 }] },
+		staples: { lifetimeMs: 30 * 60_000, perTide: 3, things: [{ proto: "treibholz", perIsland: 20 }, { proto: "tang", perIsland: 14 }, { proto: "muschel", perIsland: 12 }, { proto: "stein", perIsland: 6 }] }, // the places have grown to four times their size: enough to be found on them
 		rooms: [
 			{ room: "graue-bucht", tile: ".", max: 4 },
 			{ room: "fischerdorf", tile: ".", max: 2 },
@@ -691,7 +691,7 @@ export const world: WorldDef = {
 	building: {
 		shutters: { proto: "fensterlaeden", share: 0.5 },
 		store: { quota: { fremder: 2, helfer: 5, siedler: 20 }, logKeepMs: 3 * 24 * 3600_000, logShow: 12 },
-		lightPoints: 20, lightPerEpoch: 20, lightGrowth: { perPlayer: 5, max: 40, activeMs: 7 * 24 * 3600_000 }, siteWorldMs: 7 * 24 * 3600_000, maxSites: 1, maxBuildings: 10, grace: { version: 61, ms: 14 * 24 * 3600_000 }, uncounted: ["regentonne", "komposthaufen", "teich", "vogelscheuche", "huehnerstall", "gehege", "bienenstock", "fischteich", "signalfeuer"], ruinWorldMs: 10 * 24 * 3600_000, estateWorldMs: 30 * 24 * 3600_000,
+		lightPoints: 20, lightPerEpoch: 20, lightGrowth: { perPlayer: 5, max: 40, activeMs: 7 * 24 * 3600_000 }, siteWorldMs: 7 * 24 * 3600_000, maxSites: 1, maxBuildings: 10, grace: { version: 61, ms: 14 * 24 * 3600_000 }, uncounted: ["steg", "leuchtturm", "regentonne", "komposthaufen", "teich", "vogelscheuche", "huehnerstall", "gehege", "bienenstock", "fischteich", "signalfeuer"], ruinWorldMs: 10 * 24 * 3600_000, estateWorldMs: 30 * 24 * 3600_000,
 		plans: [
 			{ key: "huette", name: "Hütte", dative: "einer Hütte", aliases: ["hütte", "hut"], w: 2, h: 2, needs: [{ proto: "treibholz", count: 6 }, { proto: "tangseil", count: 2 }], work: 20, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#8a6a44", chest: 12, repair: [{ proto: "treibholz", count: 1 }],
 				// inside: the hearth cooks the hut's recipes, the chest is the hut's, the bed is for sleep (docs/innenraeume.en.md)
@@ -732,7 +732,7 @@ export const world: WorldDef = {
 			{ key: "ziegelei", epoch: 2, name: "Ziegelei", dative: "einer Ziegelei", aliases: ["brennofen", "brickworks"], w: 2, h: 2, needs: [{ proto: "stein", count: 8 }, { proto: "treibholz", count: 6 }, { proto: "lehm", count: 6 }], work: 20, points: 3, keepWorldMs: 45 * 24 * 3600_000, keepSetting: "keep.lager", color: "#b4553a", repair: [{ proto: "stein", count: 1 }, { proto: "lehm", count: 2 }] },
 			{ key: "kapelle", epoch: 2, name: "Kapelle", dative: "einer Kapelle", aliases: ["chapel"], w: 3, h: 2, needs: [{ proto: "stein", count: 10 }, { proto: "ziegel", count: 12 }, { proto: "bohle", count: 4 }], work: 30, points: 3, keepWorldMs: 60 * 24 * 3600_000, keepSetting: "keep.kapelle", color: "#d8d2c2", repair: [{ proto: "ziegel", count: 2 }] },
 			{ key: "park", epoch: 3, green: true, name: "Park", dative: "einem Park", aliases: ["garten", "anlage"], w: 4, h: 4, needs: [{ proto: "ziegel", count: 10 }, { proto: "stein", count: 6 }, { proto: "strandnelke", count: 6 }, { proto: "duenenrose", count: 4 }], work: 30, points: 9, keepWorldMs: 120 * 24 * 3600_000, keepSetting: "keep.park", color: "#6f9f5a", repair: [{ proto: "strandnelke", count: 2 }] },
-			{ key: "steg", water: true, name: "Steg", dative: "einem Steg", aliases: ["jetty", "anleger"], w: 2, h: 1, needs: [{ proto: "treibholz", count: 6 }], work: 6, points: 1, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#8a6a44", repair: [{ proto: "treibholz", count: 1 }] },
+			{ key: "steg", water: true, name: "Steg", dative: "einem Steg", aliases: ["jetty", "anleger"], w: 2, h: 1, needs: [{ proto: "treibholz", count: 6 }], work: 6, points: 0, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#8a6a44", repair: [{ proto: "treibholz", count: 1 }] },
 			{ key: "raeucherei", name: "Räucherei", dative: "einer Räucherei", aliases: ["smokehouse", "raeucherhaus"], chest: 12, w: 2, h: 2, needs: [{ proto: "treibholz", count: 10 }, { proto: "tangseil", count: 2 }], work: 12, points: 2, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#5a4a3a", repair: [{ proto: "treibholz", count: 2 }] },
 			// docs/schlachten.en.md step 2: the butcher's shop (slaughtering gives more in its room, salted sausage and cured meat), the salt garden, the tannery
 			{ key: "metzgerei", epoch: 2, name: "Metzgerei", dative: "einer Metzgerei", aliases: ["fleischerei", "schlachterei", "butcher", "butcher's shop", "butchery"], chest: 12, w: 2, h: 2, needs: [{ proto: "stein", count: 6 }, { proto: "bohle", count: 4 }, { proto: "treibholz", count: 4 }], work: 20, points: 2, keepWorldMs: 40 * 24 * 3600_000, keepSetting: "keep.bau", color: "#a85a4a", repair: [{ proto: "bohle", count: 1 }],

@@ -997,6 +997,26 @@ fn winter_store_and_trade_ship() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
 }
 
+/// Nothing in a doorway: a cart left there is pushed aside by the job, one cannot be put down there; a jetty of the world's own is rowed from.
+#[test]
+fn doorways_and_landings() {
+	let mut w = Walk::new("doorways", 76, START);
+	w.load(false);
+	let a = w.player_as(1, "fischerdorf", (4.0, 8.0), true, false);
+	let world = w.w.clone();
+	for (n, proto) in ["karren", "ruderboot", "netz", "tang"].iter().enumerate() { w.write(thing(&world, &format!("t-{n}"), proto, &a)); }
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-dorf", "until" => 9e15, "litAt" => 0.0 } });
+	for (id, room, x, y, due) in [("c-1", "graue-bucht", 0.0, 8.0, 9e15), ("c-2", "graue-bucht", 1.0, 8.0, 9e15), ("c-3", "graue-bucht", 12.0, 10.0, 9e15)] { w.write(obj! { "type" => "Cart", "fields" => obj! { "cartId" => id, "accountId" => "a-walk9", "charId" => "c-walk9", "ownerName" => "Jemand", "room" => room, "x" => x, "y" => y, "path" => Json::Array(vec![]), "dueWorldMs" => due } }); }
+	w.compare("setup");
+	for (i, line) in ["tick garden", "tick garden", "karren stelle", "wirf netz", "luke lade tang", "rudere", "rudere klippenkopf", "look", "rudere hier", "rudere fischerdorf", "move 9 11", "karren stelle"].iter().enumerate() {
+		w.at(START + (i + 1) as f64 * 61_000.0);
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(&a, line, None) };
+		eprintln!("{line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+	}
+	assert!(!w.entries_with(r#""cartId":"c-1""#).eq(&0), "the cart is there");
+}
+
 /// Whatever stands somewhere keeps a side one can walk to (build.ts refusal): a barrel, a tree and a bed on the last one are refused
 /// with the name of what would be closed off; beside it they are not.
 #[test]

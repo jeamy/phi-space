@@ -1271,8 +1271,11 @@ impl Gateway {
 			}
 			seen.into_iter().map(Json::from).collect()
 		};
+		// the world's own jetties at the landings are everybody's
+		let mut jetties = built(j::so(j::at(w, "fishing"), "plan"));
+		for s in j::a(w, "scenery") { if j::s(s, "model") == "steg" && j::truthy(j::at(s, "fixed")) && !jetties.contains(j::at(s, "room")) { jetties.push(j::at(s, "room").clone()); } }
 		let roads: Vec<Json> = st.atlas_objs.keys().filter_map(|oid| st.objs.get(oid)).filter(|o| j::s(o, "kind") == "road" && j::s(o, "roadState") == "built" && j::truthy(j::at(o, "roadTo"))).map(|o| Json::Array(vec![j::at(o, "location").clone(), j::at(o, "roadTo").clone()])).collect();
-		obj! { "jetties" => Json::Array(built(j::so(j::at(w, "fishing"), "plan"))), "stations" => Json::Array(built(j::so(j::at(w, "rail"), "plan"))), "trainFare" => j::no(j::at(w, "rail"), "fare").unwrap_or(1.0), "roads" => Json::Array(roads) }
+		obj! { "jetties" => Json::Array(jetties), "stations" => Json::Array(built(j::so(j::at(w, "rail"), "plan"))), "trainFare" => j::no(j::at(w, "rail"), "fare").unwrap_or(1.0), "roads" => Json::Array(roads) }
 	}
 
 	fn atlas_state(&self, c: &Client, sh: &AtlasShared) -> Json {

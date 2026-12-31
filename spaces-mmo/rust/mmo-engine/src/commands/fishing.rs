@@ -10,12 +10,14 @@ use super::trade::{consume, move_item};
 use crate::clock::world_now_of;
 use crate::context::{inventory, items_named, msg, room_of, Ctx, MsgOpts};
 use crate::fire::key_text;
+use crate::grid::Area;
 use crate::j;
 use crate::js;
 use crate::liner::{liner_of, ship_comes, ship_state};
 use crate::source::random_int;
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result};
 use crate::travel::count_trip;
+use crate::world::walkable;
 use crate::rules;
 
 fn txt(v: &Json) -> String { key_text(v) }
@@ -32,10 +34,30 @@ fn weighted(xs: &[Json]) -> Json {
 	let mut r = random_int(0.0, xs.iter().fold(0.0, |n, x| n + j::n(x, "weight")));
 	xs.iter().find(|x| { r -= j::n(x, "weight"); r < 0.0 }).cloned().unwrap_or(Json::Null)
 }
-/// Whether a building of `plan` stands right beside the actor in its room.
+/// `quaysOf`: where boats lie and nets are cast, a jetty somebody built or one of the world's own at a landing (scenery that
+/// stays, `public`), which is everybody's.
+async fn quays_of(c: &Ctx, plan: &str, room: Option<&str>) -> Result<Vec<Json>> {
+	let t = match room { Some(r) => obj! { "plan" => plan, "room" => r }, None => obj! { "plan" => plan } };
+	let mut out: Vec<Json> = c.space.read_all(&tmpl("Building", t), None).await?.iter().map(|e| fields(e).clone()).collect();
+	for s in j::a(c.w(), "scenery") {
+		if j::s(s, "model") != "steg" || !j::truthy(j::at(s, "fixed")) || room.is_some_and(|r| r != j::s(s, "room")) { continue; }
+		let mut q = s.clone();
+		j::set(&mut q, "public", true);
+		out.push(q);
+	}
+	Ok(out)
+}
+/// `atQuay`: whether the actor stands beside one in its room.
 async fn beside(c: &Ctx, plan: &str) -> Result<bool> {
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	Ok(c.space.read_all(&tmpl("Building", obj! { "room" => c.room(), "plan" => plan }), None).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= rules::beside()))
+	Ok(quays_of(c, plan, Some(c.room())).await?.iter().any(|q| dist_to(me, Rect::of(q)) <= rules::beside()))
+}
+/// `landingAt`: where one steps ashore, beside a built jetty its shore, at the world's own the end farthest from the way out.
+fn landing_at(w: &Json, ground: &[String], q: &Json) -> (f64, f64) {
+	if !j::b(q, "public") { return shore_of(w, ground, q).unwrap_or((j::n(q, "x"), j::n(q, "y") + 1.0)); }
+	let exits: Vec<Area> = j::a(w, "exits").iter().filter(|x| j::at(x, "room") == j::at(q, "room")).map(Area::of).collect();
+	let far = |p: (f64, f64)| exits.iter().fold(f64::INFINITY, |n, e| n.min(e.dist(p.0, p.1)));
+	Area::of(q).beside(false).into_iter().filter(|p| walkable(w, ground, p.0, p.1)).fold(None, |best: Option<(f64, f64)>, p| match best { Some(b) if far(b) >= far(p) => Some(b), _ => Some(p) }).unwrap_or((j::n(q, "x"), j::n(q, "y")))
 }
 async fn carries(c: &mut Ctx, proto: &Json) -> Result<bool> { Ok(inventory(c).await?.iter().any(|i| j::at(fields(i), "proto") == proto)) }
 
@@ -79,7 +101,7 @@ async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {
 	let (Some(d), Some(plan)) = (d, plan) else { return refuse("In dieser Welt gibt es keine Boote.") };
 	if !carries(c, j::at(&d, "proto")).await? { return refuse("Dafür brauchst du ein Ruderboot."); }
 	let island = j::by(j::a(c.w(), "rooms"), "roomId", c.room()).map(|r| j::at(r, "island").clone());
-	let jetties: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "plan" => plan.as_str() }), None).await?.iter().map(|e| fields(e).clone()).collect();
+	let jetties = quays_of(c, &plan, None).await?;
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	// the jetties of this place in their order, and the one the boat lies at: „hier“ goes on to the next
 	let mut local: Vec<Json> = jetties.iter().filter(|b| j::s(b, "room") == c.room()).cloned().collect();
@@ -106,7 +128,7 @@ async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {
 	};
 	let jetty = if here { local[(from + 1) % local.len()].clone() } else { jetties.iter().find(|b| j::at(b, "room") == j::at(&to, "roomId")).cloned().unwrap_or(Json::Null) };
 	let dest = room_of(c, Some(j::s(&to, "roomId"))).await?;
-	let shore = shore_of(c.w(), &crate::room_growth::rows(j::at(&dest, "ground")), &jetty).unwrap_or((j::n(&jetty, "x"), j::n(&jetty, "y") + 1.0));
+	let shore = landing_at(c.w(), &crate::room_growth::rows(j::at(&dest, "ground")), &jetty);
 	let at = place_in(c, &dest, shore, false, &[]).await?;
 	count_trip(c, "row").await?;
 	msg(c, "*", "info", &if here { "$you() $conj(ruderst|rudert) zum nächsten Steg.".to_owned() } else { format!("$you() $conj(ruderst|rudert) nach {}.", txt(j::at(&to, "name"))) }, templ()).await?;

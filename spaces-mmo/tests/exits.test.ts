@@ -34,7 +34,7 @@ test("a building that would wall in someone who stands there is refused, with th
 		const sides = [[1, 0], [-1, 0], [0, -1]] as const;
 		for (const [i, [dx, dy]] of sides.entries()) await placeFootprint(s, at.room, `wall-${i}`, { x: at.x + dx, y: at.y + dy });
 		const room = fieldsOf<RoomFields>((await s.readAll({ type: "Room", fields: { roomId: at.room } }))[0]!), spawn = { ...room, ground: room.ground.map((r) => r.replaceAll(":", ",")), spawn: undefined } as unknown as RoomFields; // she may stand by a cobbled way
-		const c = { space: s, world: w, txn: null, actor: { charId: "builder", room: at.room, x: at.x + 4, y: at.y + 1 }, account: null } as never;
+		const c = { space: s, world: { ...w, beacons: [] }, txn: null, actor: { charId: "builder", room: at.room, x: at.x + 4, y: at.y + 1 }, account: null } as never;
 		assert.equal(await refusal(c, spawn, { x: at.x, y: at.y + 1, w: 1, h: 1 }), "Damit wäre Mina eingeschlossen.");
 		assert.notEqual(await refusal(c, spawn, { x: at.x + 2, y: at.y + 2, w: 1, h: 1 }), "Damit wäre Mina eingeschlossen.");
 		await p.leave();

@@ -5,7 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { wanderBounds } from "../shared/grid.ts";
-import { asideCells, inDoorway } from "../server/npc/aside.ts";
+import { asideCells } from "../server/npc/aside.ts";
+import { inDoorway } from "../server/engine/occupancy.ts";
 import { loadWorld } from "../server/engine/world.ts";
 import { eventually, startStack } from "./stack.ts";
 

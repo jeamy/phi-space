@@ -12,6 +12,7 @@ import { CommandError, inventory, itemsNamed, msg, msgOptions, NotUnderstood, ro
 import { loadAt, loadOf, packMax } from "../pack.ts";
 import type { WorldDef } from "../world.ts";
 import { trainIn } from "../rail.ts";
+import { blockedIn, cellKey, freeCellNear, inDoorway } from "../occupancy.ts";
 import { amount, ARTICLE, distTo, giveBack, planOf } from "./build.ts";
 import { placeIn, relocate } from "./default.ts";
 import { consume, move } from "./trade.ts";
@@ -67,6 +68,7 @@ const karren: Command = {
 		if (/^(?:stelle|abstellen|place)$/i.test(word)) {
 			const it = (await inventory(c)).find((i) => i.f.proto === d.proto);
 			if (!it) throw new CommandError("Du trägst keinen Karren.");
+			if (inDoorway(c.world.exits.filter((x) => x.room === c.actor.room), c.actor)) throw new CommandError("Hier geht es hinaus; stell den Karren ein paar Schritte weiter ab.");
 			await consume(c, it.f, c.actor.charId);
 			await put(c, { cartId: `cart-${randomBytes(6).toString("hex")}`, accountId: c.account.accountId, charId: c.actor.charId, ownerName: c.actor.name, room: c.actor.room, x: c.actor.x, y: c.actor.y, path: [], dueWorldMs: FOREVER });
 			return msg(c, "*", "info", "$you() $conj(stellst|stellt) einen Karren ab.", { templ: true });
@@ -184,6 +186,15 @@ async function routeStop(space: SpaceLike, w: WorldDef, txn: string, f: CartFiel
 	return roadPath(await roadLinks(space, w, txn), f.room, r.from) ?? [];
 }
 
+/** Where a cart comes to stand in a room: the free cell nearest to `at` that is in no doorway, on no cobbled way and under no other cart. */
+async function parkingAt(space: SpaceLike, w: WorldDef, room: string, at: { x: number; y: number }, cartId: string): Promise<{ x: number; y: number }> {
+	const ground = w.rooms.find((r) => r.roomId === room)?.ground ?? [], exits = w.exits.filter((x) => x.room === room), avoid = await blockedIn(space, w, room);
+	for (const e of await space.readAll({ type: "Cart", fields: { room } })) { const f = fieldsOf<CartFields>(e); if (f.cartId !== cartId) avoid.add(cellKey(f)); }
+	ground.forEach((row, y) => [...row].forEach((t, x) => { if (t === ":" || inDoorway(exits, { x, y })) avoid.add(cellKey({ x, y })); }));
+	return freeCellNear(w, ground, at, avoid, PARKING_RADIUS) ?? at;
+}
+const PARKING_RADIUS = 16;
+
 /** The carts whose date has come go a room on (in the job of the garden); a cart on a route at one of its ends loads or
  *  unloads and sets off, or waits a hop's time and looks again. How many moved or worked. */
 export async function cartTick(space: SpaceLike, w: WorldDef, leaseMs: number): Promise<number> {
@@ -192,12 +203,20 @@ export async function cartTick(space: SpaceLike, w: WorldDef, leaseMs: number): 
 	const now = await worldNowOf(space);
 	let moved = 0;
 	for (const e of await space.readAll({ type: "Cart" })) {
-		if (fieldsOf<CartFields>(e).dueWorldMs > now) continue;
+		const seen = fieldsOf<CartFields>(e), aside = seen.dueWorldMs > now;
+		// one that waits in a doorway (from before they kept clear) is pushed aside
+		if (aside && !inDoorway(w.exits.filter((x) => x.room === seen.room), seen)) continue;
 		const txn = (await space.createTransaction(10_000)).id;
 		try {
 			const t = await space.takeIfExists({ id: e.id }, NO_WAIT, { txn });
 			if (!t) { await space.abort(txn); continue; }
 			const f = fieldsOf<CartFields>(t);
+			if (aside) {
+				await space.write({ type: "Cart", fields: { ...f, ...(await parkingAt(space, w, f.room, f, f.cartId)) } as never }, txn, FOREVER);
+				await space.commit(txn);
+				moved++;
+				continue;
+			}
 			if (!f.path.length && f.route) {
 				const path = await routeStop(space, w, txn, f);
 				await space.write({ type: "Cart", fields: { ...f, path, dueWorldMs: now + d.hopWorldMs } as never }, txn, FOREVER);
@@ -207,7 +226,7 @@ export async function cartTick(space: SpaceLike, w: WorldDef, leaseMs: number): 
 			}
 			const [next, ...rest] = f.path, target = next ? w.rooms.find((r) => r.roomId === next) : undefined;
 			// a road that fell meanwhile does not stop it: the way was open when it left; on a route it works at the end
-			await space.write({ type: "Cart", fields: { ...f, ...(target ? { room: target.roomId, x: target.spawn?.x ?? f.x, y: target.spawn?.y ?? f.y } : {}), path: rest, dueWorldMs: rest.length || f.route ? now + d.hopWorldMs : FOREVER } as never }, txn, FOREVER);
+			await space.write({ type: "Cart", fields: { ...f, ...(target ? { room: target.roomId, ...(await parkingAt(space, w, target.roomId, target.spawn ?? f, f.cartId)) } : {}), path: rest, dueWorldMs: rest.length || f.route ? now + d.hopWorldMs : FOREVER } as never }, txn, FOREVER);
 			if (!rest.length && target && !f.route) await toPlayer(space, { room: target.roomId, to: f.charId, kind: "info", text: `Dein Karren ist in ${target.name} angekommen.`, from: "", at: timeNow() }, txn);
 			await space.commit(txn);
 			moved++;
