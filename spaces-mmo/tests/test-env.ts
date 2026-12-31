@@ -39,3 +39,4 @@ process.env.SPACES_MMO_STAPLES = "0";
 process.env.SPACES_MMO_LAND_MIN = "0";
 // a pack carries 40 load in the game (engine/pack.ts); the tests hand out dozens of things and then gather more: tests/pack.test.ts tests the limit
 process.env.SPACES_MMO_PACK_MAX = "100000";
+process.env.SPACES_MMO_COMMONS = "0"; // no community beds of the world's own where a test counts its own; tests/commons.test.ts lays them

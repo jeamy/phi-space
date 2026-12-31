@@ -15,10 +15,14 @@ use crate::clock::{decay_now_of, frozen_until, patience_of, world_now_of};
 use crate::context::{inventory, items_named, msg, plural_of, room_of, Ctx, MsgOpts};
 use crate::deeds::credit_deed;
 use crate::fire::{fog_of, key_text};
+use crate::grid::Area;
 use crate::j;
 use crate::js;
 use crate::prototypes::{resolve_prototype, spawn, At};
-use crate::source::{hex, random, random_bytes, random_int};
+use crate::occupancy::{blocked_in_txn, cell_key, footprint, in_doorway, write_footprint};
+use crate::source::{hex, random, random_bytes, random_int, time_now};
+use crate::tradeship::day_of;
+use crate::world::walkable;
 use crate::space::{fields, not_understood, refuse, tmpl, Error, Result, Space, FOREVER, NO_WAIT};
 use crate::rules::is_flower_neighbour;
 
@@ -64,6 +68,27 @@ const RICH_THIRST: f64 = 2.0;
 pub fn grow_now(fog: f64, b: &Json) -> f64 { grow_factor(fog, j::b(b, "weedy")) * if j::b(b, "dung") { RICH_GROWTH } else { 1.0 } }
 /// `thirstOf`: how long a bed lasts from one watering (times the patience).
 pub fn thirst_of(g: &Json, b: &Json) -> f64 { j::n(g, "thirstWorldMs") * if j::b(b, "dung") { RICH_THIRST } else { 1.0 } }
+/// `stageMs`: how long a plant's stage takes (0: seed to sprout, 1: sprout to ripe) by the second clock, never less than
+/// `minGrowMs` from the seed to ripe.
+pub fn stage_ms(g: &Json, sort: &Json, stage: usize, factor: f64, patient: f64) -> f64 {
+	let grow = |i: usize| j::a(sort, "grow").get(i).map_or(f64::NAN, j::number);
+	(if stage == 0 { grow(0) * factor } else { (grow(1) * factor).max(j::no(g, "minGrowMs").unwrap_or(0.0) - grow(0) * factor) }) * patient
+}
+/// How many of its yield a plant gives, times what its sort says.
+pub fn per_plant(g: &Json) -> f64 { j::no(g, "perPlant").unwrap_or(1.0) }
+/// Watering and weeding: everyone with an account, at anyone's bed.
+fn may_help(c: &Ctx, b: &Json) -> bool { may_tend(c, b) || !j::truthy(j::at(&c.actor, "guest")) }
+/// `helpedToday`: who did something for a community bed today and so may harvest there.
+fn helped_today(b: &Json) -> Vec<String> {
+	let h = j::at(b, "helped");
+	if j::truthy(h) && j::n(h, "day") == day_of(time_now()).day { j::strs(j::a(h, "by")).into_iter().map(str::to_owned).collect() } else { vec![] }
+}
+fn note_help(c: &Ctx, b: &mut Json) {
+	if kind(b) != "gemein" { return; }
+	let mut by = helped_today(b);
+	if !by.iter().any(|x| x == c.char_id()) { by.push(c.char_id().to_owned()); }
+	j::set(b, "helped", obj! { "day" => day_of(time_now()).day, "by" => phi_json::strings(&by) });
+}
 /// `nextDue`.
 pub fn next_due(plants: &[Json]) -> f64 { plants.iter().fold(FOREVER, |m, p| m.min(j::n(p, "dueWorldMs"))) }
 
@@ -81,8 +106,7 @@ pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen:
 		let Some(sort) = sort.filter(|_| !(j::n(p, "stage") >= 2.0 || now - j::n(b, "wateredWorldMs") > thirst_of(g, b) * patient)) else { j::set(p, "stage", 3.0); j::set(p, "dueWorldMs", FOREVER); continue; };
 		let stage = j::n(p, "stage") + 1.0;
 		j::set(p, "stage", stage);
-		let grow = j::a(sort, "grow").get(1).map_or(f64::NAN, j::number);
-		j::set(p, "dueWorldMs", now + if stage == 1.0 { grow * factor } else { j::n(sort, "ripeWorldMs") * patient });
+		j::set(p, "dueWorldMs", now + if stage == 1.0 { stage_ms(g, sort, 1, factor, patient) } else { j::n(sort, "ripeWorldMs") * patient });
 		if !j::b(b, "weedy") && random() < weeds { j::set(b, "weedy", true); }
 	}
 	let due = next_due(&plants);
@@ -126,11 +150,12 @@ async fn describe(c: &Ctx, g: &Json, b: &Json, now: f64) -> Result<String> {
 	}
 	let plants = if count.is_empty() { "noch nichts gepflanzt".to_owned() } else { count.iter().map(|(k, n)| format!("{}× {k}", nt(*n))).collect::<Vec<_>>().join(", ") };
 	let ago = now - j::n(b, "wateredWorldMs");
+	let patient = patience_of(&c.space, c.txn()).await?;
 	// only what still grows needs water (a bed of wilted plants wants planting, todos)
 	let growing = j::a(b, "plants").iter().any(|p| j::n(p, "stage") < 2.0);
-	let water = if growing && ago > thirst_of(g, b) * 0.75 * patience_of(&c.space, c.txn()).await? { "braucht Wasser".to_owned() } else { format!("gegossen vor {}", hours(ago)) };
+	let water = if growing && ago > thirst_of(g, b) * 0.75 * patient { "braucht Wasser".to_owned() } else { format!("gegossen vor {}", hours(ago / patient)) };
 	let sponsors = j::a(b, "sponsors");
-	Ok(format!("{}{} ({}×{}): {plants}; {water}{}{}{}.", bed_name(b), if kind(b) == "gemein" { format!(", angelegt von {}", txt(j::at(b, "ownerName"))) } else { String::new() }, txt(j::at(b, "w")), txt(j::at(b, "h")), if j::b(b, "weedy") { ", voller Unkraut" } else { "" }, if j::b(b, "dung") { ", gut gedüngt" } else { "" },
+	Ok(format!("{}{} ({}×{}): {plants}; {water}{}{}{}.", bed_name(b), if kind(b) == "gemein" && j::s(b, "owner") != VILLAGE { format!(", angelegt von {}", txt(j::at(b, "ownerName"))) } else { String::new() }, txt(j::at(b, "w")), txt(j::at(b, "h")), if j::b(b, "weedy") { ", voller Unkraut" } else { "" }, if j::b(b, "dung") { ", gut gedüngt" } else { "" },
 		if sponsors.is_empty() { String::new() } else { format!("; Paten: {}", sponsors.iter().map(|s| txt(j::at(s, "name"))).collect::<Vec<_>>().join(", ")) }))
 }
 
@@ -196,7 +221,7 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	let me = txt(j::at(&c.actor, "name"));
 	let (rw, rh) = (nt(rect.w), nt(rect.h));
 	msg(c, "*", "info", &match kind {
-		Some("gemein") => format!("{me} legt ein Gemeinschaftsbeet an ({rw}×{rh}): pflanzen darf jeder mit Konto, gießen, jäten und ernten alle."),
+		Some("gemein") => format!("{me} legt ein Gemeinschaftsbeet an ({rw}×{rh}): pflanzen darf jeder mit Konto, gießen und jäten alle, und ernten darf, wer an dem Tag geholfen hat."),
 		Some(_) => format!("{me} gräbt ein Zierbeet um ({rw}×{rh}): nur Blumen wachsen darin, und nebeneinander kreuzen sie sich manchmal."),
 		None => format!("{me} gräbt ein Beet um ({rw}×{rh}). „pflanze <samen>“ setzt etwas hinein."),
 	}, MsgOpts::default()).await
@@ -337,9 +362,9 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let factor = grow_now(fog_of(&c.space, j::s(&b, "room")).await?, &b);
-	let grow0 = j::a(&sort, "grow").first().map_or(f64::NAN, j::number);
+	let grow0 = stage_ms(&g, &sort, 0, factor, patience_of(&c.space, c.txn()).await?);
 	for cell in &targets {
-		let mut p = obj! { "x" => cell.0, "y" => cell.1, "sort" => j::at(&sort, "key").clone(), "stage" => 0.0, "dueWorldMs" => now + grow0 * factor };
+		let mut p = obj! { "x" => cell.0, "y" => cell.1, "sort" => j::at(&sort, "key").clone(), "stage" => 0.0, "dueWorldMs" => now + grow0 };
 		if let Some(v) = &hv { j::set(&mut p, "variety", v.clone()); }
 		plants.push(p);
 	}
@@ -347,6 +372,7 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	let due = next_due(&plants);
 	let what = if hv.is_some() { plant_name(&g, plants.last().unwrap_or(&Json::Null)) } else { txt(j::at(&sort, "name")) };
 	for (k, v) in [("plants", Json::Array(plants)), ("wateredWorldMs", Json::from(now.max(j::n(&b, "wateredWorldMs")))), ("untilWorldMs", Json::from(until)), ("dueWorldMs", Json::from(due))] { j::set(&mut b, k, v); }
+	note_help(c, &mut b);
 	write_bed(c, &b).await?;
 	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; }
 	let said_what = if want > 1.0 { format!("{} {}", nt(want), plural_of(&what, Some(c.w()))) } else { what };
@@ -358,7 +384,7 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 	let can_proto = j::s(&g, "can").to_owned();
 	let Some(can) = inventory(c).await?.into_iter().find(|i| j::s(fields(i), "proto") == can_proto) else { return refuse(format!("Du hast keine {}. An einer Regentonne füllt „schöpfe“ eine.", proto_name(c, &can_proto))) };
 	let mut b = tended_bed(c).await?;
-	if !may_tend(c, &b) { return refuse(format!("Das ist das {}; gießen dürfen der Besitzer und seine Paten.", bed_name(&b))); }
+	if !may_help(c, &b) { return refuse(format!("Das ist das {}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", bed_name(&b))); }
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(fields(&can), "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse("Die Kanne ist gerade nicht greifbar; bitte noch einmal."); }
 	let now = world_now_of(&c.space, c.txn()).await?;
 	// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
@@ -367,8 +393,9 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 	j::set(&mut b, "wateredWorldMs", watered);
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	j::set(&mut b, "untilWorldMs", until);
+	note_help(c, &mut b);
 	write_bed(c, &b).await?;
-	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if dry && !mine(c, &b) { credit_deed(c, "garten").await?; }
+	if dry && kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if dry && !mine(c, &b) { credit_deed(c, "garten").await?; }
 	let me = txt(j::at(&c.actor, "name"));
 	msg(c, "*", "emote", &if mine(c, &b) { format!("{me} gießt das {}.", if kind(&b) == "gemein" { "Gemeinschaftsbeet" } else { "Beet" }) } else { format!("{me} gießt das {}.", bed_name(&b)) }, MsgOpts::default()).await
 }
@@ -376,7 +403,7 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 async fn jaete(c: &mut Ctx) -> Result<()> {
 	let g = garden(c)?;
 	let mut b = tended_bed(c).await?;
-	if !may_tend(c, &b) { return refuse(format!("Das ist das {}; jäten dürfen der Besitzer und seine Paten.", bed_name(&b))); }
+	if !may_help(c, &b) { return refuse(format!("Das ist das {}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", bed_name(&b))); }
 	let wilted = j::a(&b, "plants").iter().filter(|p| j::n(p, "stage") == 3.0).count() as f64;
 	if !j::b(&b, "weedy") && wilted == 0.0 { return refuse("Das Beet ist sauber; hier gibt es nichts zu jäten."); }
 	let waste = wilted + if j::b(&b, "weedy") { 1.0 } else { 0.0 };
@@ -384,6 +411,7 @@ async fn jaete(c: &mut Ctx) -> Result<()> {
 	let due = next_due(&plants);
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	for (k, v) in [("weedy", Json::Bool(false)), ("plants", Json::Array(plants)), ("dueWorldMs", Json::from(due)), ("untilWorldMs", Json::from(until))] { j::set(&mut b, k, v); }
+	note_help(c, &mut b);
 	write_bed(c, &b).await?;
 	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if !mine(c, &b) { credit_deed(c, "garten").await?; }
 	msg(c, "*", "emote", &format!("{} jätet das Beet{}.", txt(j::at(&c.actor, "name")), if wilted != 0.0 { format!(" und zieht {} heraus", plural(wilted, "welke Pflanze", "welke Pflanzen")) } else { String::new() }), MsgOpts::default()).await?;
@@ -485,11 +513,14 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	let mut plants = plants_of(&b);
 	let all_ripe: Vec<usize> = (0..plants.len()).filter(|&i| j::n(&plants[i], "stage") == 2.0).collect();
 	if all_ripe.is_empty() { return refuse("Im Beet ist noch nichts reif."); }
+	// whoever takes from what is everybody's has done something for it
+	let commons = kind(&b) == "gemein";
+	if commons && !helped_today(&b).iter().any(|x| x == c.char_id()) { return refuse("Vom Gemeinschaftsbeet erntet, wer heute dort geholfen hat: gieß es, jäte es oder setz etwas hinein."); }
 	let n = all_ripe.len() as f64;
 	let share = if kind(&b) != "gemein" { n } else if mine(c, &b) { 1f64.max((n * 2.0 / 3.0).floor()) } else { COMMONS_TAKE.min(1f64.max((n / 2.0).floor())) };
 	let ripe: Vec<usize> = all_ripe.iter().take(share as usize).copied().collect();
 	let left = all_ripe.len() - ripe.len();
-	let _now = world_now_of(&c.space, c.txn()).await?;
+	let now = world_now_of(&c.space, c.txn()).await?;
 	names_of(c, &mut plants, &ripe).await?;
 	let crossed = if kind(&b) == "zier" { crossings(&g, &plants, &ripe) } else { Vec::new() };
 	let mut got: Vec<Gift> = Vec::new();
@@ -502,7 +533,8 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	for &i in &ripe {
 		let p = &plants[i];
 		let Some(sort) = sort_of(&g, j::s(p, "sort")) else { continue };
-		let seeds = 1.0 + if random_int(0.0, 10.0) < 3.0 { 1.0 } else { 0.0 };
+		// in a community bed one of its seeds goes back into the ground
+		let seeds = 1.0 + if random_int(0.0, 10.0) < 3.0 { 1.0 } else { 0.0 } - if commons { 1.0 } else { 0.0 };
 		let other = crossed.iter().find(|(a, _)| *a == i).map(|(_, o)| *o);
 		let v = variety(p).cloned();
 		let y = j::at(sort, "yields");
@@ -510,7 +542,7 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		brought += extra;
 		let dung = j::no(&b, "dung").unwrap_or(0.0);
 		if dung == 1.0 { b = j::without(&b, "dung"); } else if dung != 0.0 { j::set(&mut b, "dung", dung - 1.0); }
-		got.push((txt(j::at(y, "proto")), j::n(y, "count") + if dung != 0.0 { 1.0 } else { 0.0 } + extra, v.clone()));
+		got.push((txt(j::at(y, "proto")), j::n(y, "count") * per_plant(&g) + if dung != 0.0 { 1.0 } else { 0.0 } + extra, v.clone()));
 		got.push((txt(j::at(sort, "seed")), if other.is_some() { seeds - 1.0 } else { seeds }, v));
 		if let Some(o) = other {
 			let id = format!("var-{}", hex(&random_bytes(6)));
@@ -520,7 +552,12 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		}
 	}
 	let names = give_own(c, &g, got).await?;
-	let kept: Vec<Json> = plants.into_iter().enumerate().filter(|(i, _)| !ripe.contains(i)).map(|(_, p)| p).collect();
+	let kept: Vec<Json> = if commons {
+		let factor = grow_now(fog_of(&c.space, j::s(&b, "room")).await?, &b);
+		let patient = patience_of(&c.space, c.txn()).await?;
+		for &i in &ripe { if let Some(sort) = sort_of(&g, j::s(&plants[i], "sort")).cloned() { j::set(&mut plants[i], "stage", 0.0); j::set(&mut plants[i], "dueWorldMs", now + stage_ms(&g, &sort, 0, factor, patient)); } }
+		plants
+	} else { plants.into_iter().enumerate().filter(|(i, _)| !ripe.contains(i)).map(|(_, p)| p).collect() };
 	let due = next_due(&kept);
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	for (k, v) in [("plants", Json::Array(kept)), ("dueWorldMs", Json::from(due)), ("untilWorldMs", Json::from(until))] { j::set(&mut b, k, v); }
@@ -755,6 +792,86 @@ pub async fn garden_tick(space: &Space, w: &Json) -> Result<f64> {
 		if j::number(j::at(fields(&e), "untilWorldMs")) <= now { space.take_if_exists(&obj! { "id" => j::at(&e, "id").clone() }, NO_WAIT, None).await?; }
 	}
 	Ok(written)
+}
+
+/// `VILLAGE`: whose the community beds are that nobody dug.
+const VILLAGE: &str = "npc-dorf";
+/// `commonsSpot`: where a community bed of the world's goes in a room, on grass, clear of everything, with a free row all round
+/// it; the one nearest to the fire.
+fn commons_spot(w: &Json, room_id: &str, size: (f64, f64), taken: &HashSet<String>) -> Option<Rect> {
+	let ground: Vec<String> = j::by(j::a(w, "rooms"), "roomId", room_id).map(|r| j::strs(j::a(r, "ground")).into_iter().map(str::to_owned).collect()).unwrap_or_default();
+	let grid: Vec<Vec<char>> = ground.iter().map(|r| r.chars().collect()).collect();
+	let exits: Vec<Json> = j::a(w, "exits").iter().filter(|x| j::s(x, "room") == room_id).cloned().collect();
+	let fires: Vec<&Json> = j::a(w, "beacons").iter().filter(|b| j::s(b, "room") == room_id).collect();
+	let (hh, ww) = (grid.len() as f64, grid.first().map_or(0, Vec::len) as f64);
+	let to = fires.first().map_or((ww / 2.0, hh / 2.0), |b| (j::n(b, "x"), j::n(b, "y")));
+	let open = |p: (f64, f64)| walkable(w, &ground, p.0, p.1) && !taken.contains(&cell_key(p.0, p.1));
+	let (mut best, mut near) = (None, f64::INFINITY);
+	let mut y = 1.0;
+	while y + size.1 < hh {
+		let mut x = 1.0;
+		while x + size.0 < ww {
+			let far = (x + size.0 / 2.0 - to.0).powi(2) + (y + size.1 / 2.0 - to.1).powi(2);
+			let r = Rect { x, y, w: size.0, h: size.1 };
+			if far < near
+				&& cells(r).into_iter().all(|p| grid.get(p.1 as usize).and_then(|l| l.get(p.0 as usize)) == Some(&',') && open(p) && !in_doorway(&exits, p.0, p.1) && !fires.iter().any(|b| Area::of(b).dist(p.0, p.1) <= crate::rules::fire_clearance()))
+				&& (Area { x, y, w: size.0, h: size.1 }).beside(true).into_iter().all(open)
+			{ best = Some(r); near = far; }
+			x += 1.0;
+		}
+		y += 1.0;
+	}
+	best
+}
+/// `commonsTick`: every island has a community bed; where none lies the world lays one out near a fire, with something growing in it.
+pub async fn commons_tick(space: &Space, w: &Json) -> Result<f64> {
+	let Some(g) = j::opt(w, "garden") else { return Ok(0.0) };
+	let commons = j::at(g, "commons");
+	let Some(start) = j::ao(commons, "start").filter(|_| std::env::var("SPACES_MMO_COMMONS").as_deref() != Ok("0")) else { return Ok(0.0) };
+	let island = |room: &str| j::by(j::a(w, "rooms"), "roomId", room).map(|r| j::s(r, "island").to_owned()).unwrap_or_default();
+	let have: Vec<String> = space.read_all(&tmpl("Bed", obj! { "kind" => "gemein" }), None).await?.iter().map(fields).filter(|b| !j::truthy(j::at(b, "of"))).map(|b| island(j::s(b, "room"))).collect();
+	let mut names: Vec<String> = Vec::new();
+	for r in j::a(w, "rooms") { let i = j::s(r, "island"); if !i.is_empty() && !j::truthy(j::at(r, "goal")) && !names.iter().any(|n| n == i) { names.push(i.to_owned()); } }
+	let size = (j::n(commons, "w"), j::n(commons, "h"));
+	let mut laid = 0.0;
+	for name in names {
+		if have.contains(&name) { continue; }
+		let fires: Vec<&Json> = j::a(w, "beacons").iter().filter(|b| island(j::s(b, "room")) == name).collect();
+		let mut rooms: Vec<String> = Vec::new();
+		for r in fires.iter().map(|b| j::s(b, "room")).chain(j::a(w, "rooms").iter().filter(|r| j::s(r, "island") == name).map(|r| j::s(r, "roomId"))) { if !rooms.iter().any(|x| x == r) { rooms.push(r.to_owned()); } }
+		for room in rooms {
+			let Some(fire) = fires.iter().find(|b| j::strs(j::a(b, "covers")).contains(&room.as_str())) else { continue };
+			if space.count(&tmpl("Room", obj! { "roomId" => room.as_str() }), None).await? == 0.0 { continue; }
+			let txn = space.create_transaction(10_000.0).await?;
+			let r: Result<bool> = async {
+				if !crate::room_lock::hold_room(space, &txn, &room, crate::room_lock::LOCK_WAIT_MS).await? { return Ok(false); }
+				let mut taken = blocked_in_txn(space, &room, Some(&txn)).await?;
+				taken.extend(super::road::road_cells_in(space, &room, Some(&txn)).await?);
+				taken.extend(space.read_all(&tmpl("Item", obj! { "location" => room.as_str() }), None).await?.iter().map(|e| cell_key(j::n(fields(e), "x"), j::n(fields(e), "y"))));
+				let Some(at) = commons_spot(w, &room, size, &taken) else { return Ok(false) };
+				let bed_id = format!("bed-{}", hex(&random_bytes(6)));
+				let now = world_now_of(space, Some(&txn)).await?;
+				let patient = patience_of(space, Some(&txn)).await?;
+				let gs = crate::rules::grid_scale();
+				let spots: Vec<(f64, f64)> = cells(at).into_iter().filter(|p| (p.0 - at.x) % gs == 0.0 && (p.1 - at.y) % gs == 0.0).collect();
+				let plants: Vec<Json> = start.iter().filter_map(|k| sort_of(g, k.as_str().unwrap_or(""))).zip(spots).map(|(s, p)| obj! { "x" => p.0, "y" => p.1, "sort" => j::at(s, "key").clone(), "stage" => 0.0, "dueWorldMs" => now + stage_ms(g, s, 0, 1.0, patient) }).collect();
+				write_footprint(space, &txn, footprint(&room, &bed_id, &at.json()), false).await?;
+				let beacon = j::s(fire, "beaconId");
+				if space.count(&tmpl("BedCommons", obj! { "beaconId" => beacon }), None).await? == 0.0 { space.write_unique(&tmpl("BedCommons", obj! { "beaconId" => beacon, "bedId" => bed_id.as_str() }), Some(&txn), FOREVER, &["beaconId"]).await?; }
+				let due = next_due(&plants);
+				let until = decay_now_of(space, Some(&txn)).await? + j::n(j::at(g, "bed"), "keepWorldMs");
+				space.write(&tmpl("Bed", obj! { "kind" => "gemein", "bedId" => bed_id.as_str(), "room" => room.as_str(), "x" => at.x, "y" => at.y, "w" => at.w, "h" => at.h, "owner" => VILLAGE, "ownerName" => "allen", "accountId" => VILLAGE, "beaconId" => beacon, "points" => 0.0,
+					"sponsors" => Json::Array(vec![]), "plants" => Json::Array(plants), "wateredWorldMs" => now, "weedy" => false, "dueWorldMs" => due, "untilWorldMs" => until, "at" => now }), Some(&txn), FOREVER).await?;
+				Ok(true)
+			}.await;
+			match r {
+				Ok(true) => { space.commit(&txn).await?; laid += 1.0; break; }
+				Ok(false) => space.abort(&txn).await?,
+				Err(e) => { let _ = space.abort(&txn).await; if e.is_unique_refusal() { break; } return Err(e); }
+			}
+		}
+	}
+	Ok(laid)
 }
 
 /// `stormFillsBarrels`: a storm surge fills the rain barrels of its island.

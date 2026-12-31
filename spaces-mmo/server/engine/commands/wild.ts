@@ -17,7 +17,7 @@ import { noteNature } from "./nature.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { claimedIn } from "../occupancy.ts";
 import { fieldsOf, type AnimalFields, type BedFields, type BedPlant, type BuildingFields, type FieldFields, type ItemFields } from "../../model.ts";
-import { decayNowOf, worldNowOf } from "../clock.ts";
+import { patienceOf, decayNowOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, msg, msgOptions, NotUnderstood, type CommandCtx } from "../context.ts";
 import { fogOf } from "../fire.ts";
@@ -85,7 +85,7 @@ export function graze(d: FieldDef, p: Pick<PreyDef, "bite" | "keep">, f: FieldFi
 
 /** A hare's bite: one living plant falls back a stage, a seedling is gone; the bed's last living plant it leaves.
  *  Returns the plant it ate at (null: nothing). */
-export function bite(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random): BedPlant | null {
+export function bite(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1): BedPlant | null {
 	const living = b.plants.filter((p) => p.stage < 3);
 	if (living.length < 2) return null;
 	const p = living[Math.floor(rnd() * living.length) % living.length]!;
@@ -93,7 +93,7 @@ export function bite(g: GardenDef, b: BedFields, now: number, fog: number, rnd: 
 	else {
 		p.stage = (p.stage - 1) as 0 | 1;
 		const sort = sortOf(g, p.sort);
-		p.dueWorldMs = now + (sort ? sort.grow[p.stage] * growFactor(fog, b.weedy) : 0);
+		p.dueWorldMs = now + (sort ? sort.grow[p.stage] * growFactor(fog, b.weedy) * patient : 0);
 	}
 	b.dueWorldMs = nextDue(b.plants);
 	return p;
@@ -144,7 +144,7 @@ async function eat(space: SpaceLike, w: WorldDef, leaseMs: number, a: AnimalFiel
 					if (!t) { if (await held()) return null; }
 					else {
 						const b = fieldsOf<BedFields>(t);
-						const p = sheltered(wd, b, s.scarecrows) ? null : bite(w.garden!, b, s.now, await fogOf(space, b.room), rnd);
+						const p = sheltered(wd, b, s.scarecrows) ? null : bite(w.garden!, b, s.now, await fogOf(space, b.room), rnd, await patienceOf(space));
 						await space.write({ type: "Bed", fields: b as never }, txn, FOREVER);
 						if (p) { took = true; text = `${cap(k.the)} knabbert im ${bedName(b)} an ${sortOf(w.garden!, p.sort)?.name ?? "einer Pflanze"} und ${k.goes} in den Nebel zurück.`; }
 					}

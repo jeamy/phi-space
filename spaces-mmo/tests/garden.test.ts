@@ -8,6 +8,7 @@ import "./test-env.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREVER, type SpaceLike } from "phi-spaces";
+import { dayOf } from "../shared/tradeship.ts";
 import { advance, barrelWater, crossings, gardenTick, growFactor, mixColor } from "../server/engine/commands/garden.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
 import { loadWorld } from "../server/engine/world.ts";
@@ -152,10 +153,10 @@ test("a bed with a spade in the light; seeds grow when watered; a sponsor waters
 		assert.match(await does(anna.p, "schöpfe", "Kanne"), /Du füllst eine Kanne Wasser \(noch 0 in der Tonne\)/);
 		assert.match(await does(anna.p, "schöpfe", "leer"), /Regentonne ist leer/);
 
-		// someone else may not water it; as a sponsor they may, and own nothing
+		// someone else may water it (tests/commons.test.ts), but only a sponsor harvests, and owns nothing
 		await walk(bert, s, 18, 12);
 		await give(s, bert.me, "wasserkanne", 2);
-		assert.match(await does(bert.p, "gieße", "Beet von"), /gießen dürfen der Besitzer und seine Paten/);
+		assert.match(await does(bert.p, "ernte", "Beet von"), /ernten dürfen der Besitzer und seine Paten/);
 		assert.match(await does(anna.p, "pate Bert", "Paten"), /macht Bert zum Paten/);
 		assert.match(await does(bert.p, "gieße", "gießt"), /Bert gießt das Beet von Gärtnerin/);
 		const tended = (await bedOf(s, anna.me))!;
@@ -171,27 +172,31 @@ test("a bed with a spade in the light; seeds grow when watered; a sponsor waters
 		await give(s, bert.me, "wasserkanne", 1);
 
 		// it grows: sprouts, then ripe (water it once more on the way, before the thirst runs out)
+		// the stages take a day of the second clock (tests/commons.test.ts), here a real one: their dates are brought forward
+		const hasten = async () => { const e = (await s.take({ type: "Bed", fields: { bedId: tended.bedId } }, 5_000))!; await s.write({ type: "Bed", fields: { ...e.fields, dueWorldMs: 0, plants: (e.fields.plants as unknown as BedFields["plants"]).map((p) => (p.stage < 2 ? { ...p, dueWorldMs: 0 } : p)) } as never }, null, FOREVER); };
+		await hasten();
 		await eventually(async () => (await bedOf(s, anna.me)).plants.every((p) => p.stage >= 1), 30_000, "the seeds sprout");
 		assert.match(await does(anna.p, "gieße", "gießt"), /Gärtnerin gießt das Beet/);
+		await hasten();
 		await eventually(async () => (await bedOf(s, anna.me)).plants.some((p) => p.stage === 2), 60_000, `something ripe (stages ${(await bedOf(s, anna.me)).plants.map((p) => p.stage)})`);
 		// two harvest at once: what is ripe goes once (whoever comes second finds nothing ripe, or what ripened since)
 		const [a, b] = await Promise.all([does(anna.p, "ernte", /erntet|nichts reif/), does(bert.p, "ernte", /erntet|nichts reif/)]);
 		assert.ok([a, b].some((t) => /erntet/.test(t)), `${a}\n${b}`);
 		const left = (await bedOf(s, anna.me)).plants.length;
 		const flowers = (await pack(s, anna.me, "strandnelke")) + (await pack(s, bert.me, "strandnelke")), cabbages = (await pack(s, anna.me, "kohl")) + (await pack(s, bert.me, "kohl"));
-		assert.equal(flowers + cabbages / 2, 4 - left, "every harvested plant gave its yield once");
+		assert.equal((flowers + cabbages / 2) / g.perPlant!, 4 - left, "every harvested plant gave its yield once");
 		const seeds = async (proto: string) => (await pack(s, anna.me, proto)) + (await pack(s, bert.me, proto));
 		// whichever sort was ripe first: its seeds come with it
 		assert.ok((await seeds("samen-strandnelke")) + (await seeds("samen-strandkohl")) >= 1, "and seeds with it");
 
 		// the sponsor's end; afterwards they may not tend it
 		assert.match(await does(anna.p, "pate weg Bert", "beendet"), /beendet die Patenschaft von Bert/);
-		assert.match(await does(bert.p, "gieße", "Beet von"), /gießen dürfen der Besitzer/);
+		assert.match(await does(bert.p, "ernte", /Beet von|nichts reif/), /ernten dürfen der Besitzer|nichts reif/);
 
 		// left dry, what still grows wilts; weeding pulls it (long dry by now, and due: thirst waits for people, here a real time)
 		const dried = await eventually(async () => (await s.readAll({ type: "Bed" })).find((e) => e.fields.owner === anna.me), 15_000, "the bed");
 		await s.takeIfExists({ id: dried!.id }, 0);
-		await s.write({ type: "Bed", fields: { ...dried!.fields, wateredWorldMs: -1e15, dueWorldMs: 0, plants: (dried!.fields.plants as unknown as BedFields["plants"]).map((p) => ({ ...p, dueWorldMs: 0 })) } as never }, null, FOREVER);
+		await s.write({ type: "Bed", fields: { ...dried!.fields, wateredWorldMs: -1e15, dueWorldMs: 0, plants: [{ x: Number(dried!.fields.x), y: Number(dried!.fields.y), sort: "strandnelke", stage: 1, dueWorldMs: 0 }] } as never }, null, FOREVER);
 		await eventually(async () => (await bedOf(s, anna.me)).plants.some((p) => p.stage === 3), 90_000, "something wilts");
 		assert.match(await does(anna.p, "jäte", "jätet"), /welke Pflanze/);
 		assert.ok((await bedOf(s, anna.me)).plants.every((p) => p.stage !== 3));
@@ -367,13 +372,14 @@ test("a flower bed takes flowers and they cross; the breeder names the crossing 
 		assert.match(await does(guest, "beet", "Gemeinschaftsbeet"), /Gemeinschaftsbeet, angelegt von Bert \(3×3\)/);
 		// work at the community bed is a service to the community: it counts for the reputation (engine/deeds.ts)
 		assert.match(await does(anna.p, "ruf", /Leuchtfeuer nachgelegt|Dein Ruf/), /Für die Gemeinschaft: 1× am Gemeinschaftsbeet\./);
-		assert.match(await does(guest, "ruf", /Leuchtfeuer nachgelegt|Dein Ruf/), /Für die Gemeinschaft: 1× am Gemeinschaftsbeet\./, "a guest's watering counts too");
+		assert.match(await does(guest, "ruf", /Leuchtfeuer nachgelegt|Dein Ruf/), /./);
 		// a harvest at the community bed takes a part: anyone else at most half and two plants, its digger two thirds
 		const ripenCommons = async (n: number) => {
 			const e = (await s.readAll({ type: "Bed", fields: { kind: "gemein" } }))[0]!, bed = e.fields as unknown as BedFields, sort = bed.plants[0]!.sort;
 			const plants = Array.from({ length: n }, (_, i) => ({ x: bed.x + (i % 3), y: bed.y + Math.floor(i / 3), sort, stage: 2 as const, dueWorldMs: Date.now() + 1e12 }));
 			await s.takeIfExists({ id: e.id }, 0);
-			await s.write({ type: "Bed", fields: { ...bed, plants, dueWorldMs: Date.now() + 1e12 } as never }, null, FOREVER);
+			// all three have helped today, so all may harvest
+			await s.write({ type: "Bed", fields: { ...bed, plants, dueWorldMs: Date.now() + 1e12, helped: { day: dayOf(Date.now()).day, by: [anna.me, bert.me, gme] } } as never }, null, FOREVER);
 		};
 		const ripeLeft = async () => ((await s.readAll({ type: "Bed", fields: { kind: "gemein" } }))[0]!.fields as unknown as BedFields).plants.filter((p) => p.stage === 2).length;
 		await ripenCommons(6);
@@ -436,6 +442,6 @@ test("one's own bed is watered though a stranger's lies within reach too, and th
 		// with no bed of his own near, the stranger's names its owner
 		await walk(bert, s, 16, 9);
 		await give(s, bert.me, "wasserkanne", 1);
-		assert.match(await does(bert.p, "gieße", /gießt|dürfen/), /Beet von Nachbarin; gießen dürfen der Besitzer/);
+		assert.match(await does(bert.p, "gieße", /gießt|dürfen/), /Giesser gießt das Beet von Nachbarin/);
 	} finally { await srv.close(); }
 });

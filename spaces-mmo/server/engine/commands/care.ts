@@ -20,7 +20,7 @@ import { randomBytes, randomInt, timeNow } from "../source.ts";
 import type { AnimalKindDef, CareDef, WorldDef } from "../world.ts";
 import { feedDays, settleHerd } from "./animals.ts";
 import { goOn, human, planOf, plural } from "./build.ts";
-import { growNow, nextDue, sortOf, thirstOf } from "./garden.ts";
+import { growNow, nextDue, sortOf, stageMs, thirstOf } from "./garden.ts";
 import { move } from "./trade.ts";
 
 const DAY = 86_400_000;
@@ -91,13 +91,13 @@ export async function careRoom(space: SpaceLike, txn: string, w: WorldDef, k: Ca
 			// a bred sort is its breeder's: it is kept fresh for the owner
 			if (p.variety) { p.dueWorldMs = Math.max(p.dueWorldMs, now + sort.ripeWorldMs * patient); continue; }
 			const more = b.dung ? 1 : 0;
-			if (!store || laid + sort.yields.count + more > TO_CHEST) continue;
-			await lay(sort.yields.proto, sort.yields.count + more);
+			if (!store || laid + sort.yields.count * (garden.perPlant ?? 1) + more > TO_CHEST) continue;
+			await lay(sort.yields.proto, sort.yields.count * (garden.perPlant ?? 1) + more);
 			if (b.dung) { b.dung--; if (!b.dung) delete b.dung; }
 			picked++;
 			// one of its seeds goes back into the ground, so the bed keeps growing
 			p.stage = 0;
-			p.dueWorldMs = now + sort.grow[0] * factor;
+			p.dueWorldMs = now + stageMs(garden, sort, 0, factor, patient);
 		}
 		if (b.plants.some((p) => p.stage < 2)) { b.wateredWorldMs = Math.max(b.wateredWorldMs, now); watered++; }
 		b.dueWorldMs = nextDue(b.plants);

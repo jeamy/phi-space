@@ -530,7 +530,7 @@ Gärten brauchen einen Spaten, Wasser und Licht. Ausführlich unter [Gärten](he
 | \`sammle samen\` | \`samen\` | In der wilden Flora nach Samen suchen |
 | \`pflanze [anzahl] <samen> [x y]\` | \`säe\`, \`plant\` | Samen in dein Beet setzen, z. B. \`pflanze 3 strandnelken\` |
 | \`schöpfe\` | \`fill\` | An der Regentonne eine Kanne Wasser füllen |
-| \`gieße\` | \`water\` | Ein Beet gießen (deins oder als Pate) |
+| \`gieße\` | \`water\` | Ein Beet gießen, deins oder das eines anderen |
 | \`jäte\` | \`weed\` | Unkraut und Welkes herausziehen |
 | \`ernte\` | \`harvest\`, \`pflücke\` | Reifes ernten, mit Samen; an einem reifen Acker ein Arbeitspunkt und dein Anteil |
 | \`pate <name>\` | \`sponsor\` | Jemanden dein Beet pflegen lassen; \`pate weg <name>\` beendet es |
@@ -1082,9 +1082,9 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Gehäuse | Marta (Markt von Kupferhafen) 17 | – | 25 |
 | Gelbe Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Glas | Marta (Markt von Kupferhafen) 3 | – | 5 |
-| Grillforelle | – | – | 5 |
+| Grillforelle | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
-| Grillkarpfen | – | – | 5 |
+| Grillkarpfen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Holzbündel | Hinnerk (Graue Bucht) 5, Kalle (Graue Bucht) 4, Mats (Anleger) 5, Svea (Alte Warte) 5, Greta (Markt von Kupferhafen) 5, Marta (Markt von Kupferhafen) 4, Nele (Riffdorf) 6, Arne (Schärenhafen) 5, Frida (Rauchhafen) 4, Bente (Rauchhafen) 3, Thies (Krabbenbucht) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
 | Honigbrot | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | Marta 5 | 4 |
 | Hühnersuppe | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
@@ -1276,8 +1276,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Food cupboard | Marta (Copper Harbour Market) 21 | – | 36 |
 | Fruit crate | Marta (Copper Harbour Market) 9 | – | 15 |
 | Glass | Marta (Copper Harbour Market) 3 | – | 5 |
-| Grillforelle | – | – | 5 |
-| Grillkarpfen | – | – | 5 |
+| Grilled carp | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 5 |
+| Grilled trout | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 5 |
 | Ham | Marta (Copper Harbour Market) 10, Wilma (Copper Harbour Market) 10 | Marta 14, Wilma 14 | 14 |
 | Herbal tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Honey bread | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
@@ -1911,13 +1911,15 @@ Pflanzen brauchen Wasser, sonst welken sie. Du holst es aus einer Regentonne und
 
 Wasser kommt aus der **Regentonne** (\`bau regentonne\`: 3 Treibholz, 1 Tangseil, 4 Arbeit). \`schöpfe\` neben der Tonne füllt eine **Kanne Wasser**; die Tonne fasst sechs, bekommt alle acht Weltstunden eine dazu und ist nach einer Sturmflut auf ihrer Insel voll. \`gieße\` gießt mit einer Kanne das ganze Beet.
 
-Eine Pflanze wächst in Stufen: **Saat**, **Keim**, **reif**, **welk**. Steht sie beim nächsten Schritt länger als 36 Weltstunden ohne Wasser, welkt sie. Eine reife Pflanze welkt nach drei bis neun Tagen. **Nebel** und **Unkraut** lassen sie langsamer wachsen: ein brennendes Feuer hilft auch dem Garten. \`jäte\` zieht Unkraut und Welkes heraus.
+Eine Pflanze wächst in Stufen: **Saat**, **Keim**, **reif**, **welk**. Von der Saat bis zur Ernte vergeht mindestens **ein echter Tag**, bei manchen Sorten sind es bis zu zwei. Einmal gießen reicht für eineinhalb Tage; steht sie beim nächsten Schritt länger trocken, welkt sie. Eine reife Pflanze welkt nach drei bis neun Tagen. **Nebel** und **Unkraut** lassen sie langsamer wachsen: ein brennendes Feuer hilft auch dem Garten. \`jäte\` zieht Unkraut und Welkes heraus.
+
+**Du darfst an jedem Beet helfen**, auch an fremden: gießen und jäten dürfen alle mit Konto. Braucht das Beet wirklich Wasser, gibt es dafür einen Punkt Ruf. Ernten darf nur, wem es gehört, und seine Paten.
 
 ## Ernten {#harvest}
 
 Reife Pflanzen gehören in die Tasche, bevor sie welken. Dabei bekommst du auch neue Samen.
 
-\`ernte\` holt alles Reife des Beets in deine Tasche, mit Samen. Stehen mehrere am Beet, bekommt jede Pflanze genau einer.
+\`ernte\` holt alles Reife des Beets in deine Tasche, mit Samen. Jede Pflanze gibt drei Stück, manche Sorten mehr. Stehen mehrere am Beet, bekommt jede Pflanze genau einer.
 
 ## Zierbeet und Gemeinschaftsbeet {#kinds}
 
@@ -1925,7 +1927,7 @@ Es gibt drei Arten von Beeten. Das Gartenbeet nimmt alles, das Zierbeet nur Blum
 
 \`umgraben\` legt ein **Gartenbeet** an, in dem Gemüse und Blumen wachsen. \`umgraben zier\` gräbt ein **Zierbeet** um: Dort wachsen nur Blumen (Strandnelke, Dünenrose, Nebelblume), und nur dort kreuzen sie sich. Es zählt wie jedes Beet zu deinen dreien.
 
-\`umgraben gemeinschaft\` legt ein **Gemeinschaftsbeet** an: 3×3 Felder, zwei Lichtpunkte, **eins je Feuer**. Es zählt nicht zu deinen Beeten. Pflanzen darf darin jeder mit Konto, gießen, jäten und ernten alle, auch Gäste. Was du erntest, kommt in deine Tasche, aber jeder nimmt nur einen Teil: Wer es nicht angelegt hat, erntet auf einmal **höchstens 2 Pflanzen und höchstens die Hälfte** des Reifen (mit ihren Samen), wer es angelegt hat, höchstens **zwei Drittel**; eine einzelne reife Pflanze darf jeder nehmen. Aufgeben kann es nur, wer es angelegt hat.
+\`umgraben gemeinschaft\` legt ein **Gemeinschaftsbeet** an: 3×3 Felder, ohne Lichtpunkt, **eins je Feuer**. Jede Insel hat mindestens eins; liegt keins da, legt die Insel selbst eins an. Es zählt nicht zu deinen Beeten. Pflanzen darf darin jeder mit Konto, gießen und jäten alle, auch Gäste. **Ernten darf, wer am selben Tag dort geholfen hat**: gegossen, gejätet oder gepflanzt. Was du erntest, wird von selbst **nachgesetzt**, so ist immer etwas da. Es, kommt in deine Tasche, aber jeder nimmt nur einen Teil: Wer es nicht angelegt hat, erntet auf einmal **höchstens 2 Pflanzen und höchstens die Hälfte** des Reifen (mit ihren Samen), wer es angelegt hat, höchstens **zwei Drittel**; eine einzelne reife Pflanze darf jeder nehmen. Aufgeben kann es nur, wer es angelegt hat.
 
 ## Das Gewächshaus {#greenhouse}
 
@@ -2073,13 +2075,15 @@ Plants need water or they wilt. You fetch it from a rain barrel and water the wh
 
 Water comes from the **rain barrel** (\`bau regentonne\`: 3 driftwood, 1 kelp rope, 4 work). \`schöpfe\` (\`fill\`) next to the barrel fills a **can of water**; the barrel holds six, gains one every eight world hours and is full after a storm surge on its island. \`gieße\` (\`water\`) waters the whole bed with one can.
 
-A plant grows in stages: **seed**, **sprout**, **ripe**, **wilted**. If it has gone without water for more than 36 world hours at its next step, it wilts. A ripe plant wilts after three to nine days. **Fog** and **weeds** slow it down: a burning fire helps the garden too. \`jäte\` (\`weed\`) pulls weeds and what has wilted.
+A plant grows in stages: **seed**, **sprout**, **ripe**, **wilted**. From the seed to the harvest it takes **a real day** at least, with some sorts up to two. One watering lasts a day and a half; if it has been dry for longer at its next step, it wilts. A ripe plant wilts after three to nine days. **Fog** and **weeds** slow it down: a burning fire helps the garden too. \`jäte\` (\`weed\`) pulls weeds and what has wilted.
+
+**You may help at any bed**, another's too: everyone with an account may water and weed. If the bed really needs water, that gives a point of reputation. Only its owner and the sponsors harvest.
 
 ## Harvest {#harvest}
 
 Ripe plants belong in your pack before they wilt. You also get new seeds.
 
-\`ernte\` (\`harvest\`) takes everything ripe in the bed into your pack, with seeds. If several stand at the bed, each plant goes to exactly one.
+\`ernte\` (\`harvest\`) takes everything ripe in the bed into your pack, with seeds. If several stand at the bed, each plant goes to exactly one. Each plant gives three, some sorts more.
 
 ## Flower bed and community bed {#kinds}
 
@@ -2087,7 +2091,7 @@ There are three kinds of bed. A garden bed takes everything, a flower bed only f
 
 \`umgraben\` digs a **garden bed**, where vegetables and flowers grow. \`umgraben zier\` digs a **flower bed**: only flowers grow there (thrift, dune rose, fog flower), and only there do they cross. It counts towards your three like any bed.
 
-\`umgraben gemeinschaft\` lays out a **community bed**: 3×3 cells, two light points, **one per fire**. It does not count towards your beds. Everyone with an account may plant in it, and everyone, guests too, may water, weed and harvest. What you harvest goes into your pack, but each takes only a part: whoever did not lay it out harvests **at most 2 plants and at most half** of what is ripe at once (with their seeds), whoever laid it out at most **two thirds**; a single ripe plant anyone may take. Only whoever laid it out can give it up.
+\`umgraben gemeinschaft\` lays out a **community bed**: 3×3 cells, no light point, **one per fire**. Every island has one at least; where none lies, the island lays one out itself. It does not count towards your beds. Everyone with an account may plant in it, and everyone, guests too, may water and weed. **Whoever helped there on the same day may harvest**: watered, weeded or planted. What you harvest is **planted again** by itself, so there is always something. It goes into your pack, but each takes only a part: whoever did not lay it out harvests **at most 2 plants and at most half** of what is ripe at once (with their seeds), whoever laid it out at most **two thirds**; a single ripe plant anyone may take. Only whoever laid it out can give it up.
 
 ## The greenhouse {#greenhouse}
 

@@ -56,7 +56,7 @@ const { stormTurnsMills } = await from("server/engine/commands/mill.ts");
 const { showTick } = await from("server/engine/commands/festival.ts");
 const { loanTick } = await from("server/engine/commands/shop.ts");
 const { growthTick } = await from("server/engine/commands/growth.ts");
-const { gardenTick, stormFillsBarrels } = await from("server/engine/commands/garden.ts");
+const { commonsTick, gardenTick, stormFillsBarrels } = await from("server/engine/commands/garden.ts");
 const { treeTick } = await from("server/engine/commands/trees.ts");
 const { fieldTick } = await from("server/engine/commands/field.ts");
 const { wildTick } = await from("server/engine/commands/wild.ts");
@@ -197,7 +197,7 @@ async function step(line: Record<string, unknown>): Promise<unknown> {
 				market: job(async (live) => { await marketTick(space, live); await shipCallTick?.(space, live, msgLeaseMs); }),
 				storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 				wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
-				garden: job(async (live) => { await gardenTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick?.(space, live); }),
+				garden: job(async (live) => { await gardenTick(space, live); await commonsTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick?.(space, live); }),
 				wild: job(async (live) => { await wildTick(space, live, msgLeaseMs); await meadowTick?.(space, live, msgLeaseMs); }),
 				epoch: async () => {
 					await job(async (live) => { await epochTick(space, live, msgLeaseMs); await settlementTick(space, live, msgLeaseMs); await roadTick(space, live, msgLeaseMs); await motionTick(space, live, msgLeaseMs); await showTick(space, live, msgLeaseMs); await loanTick(space, live, msgLeaseMs); await seasonTick(space, live, msgLeaseMs); })();

@@ -286,7 +286,7 @@ const NPCS: NpcDef[] = [
 		prices: { muschel: [0, 2], treibholz: [0, 2], tang: [0, 1] },
 		lines: ["Die Robben wissen, wo die Flut am meisten bringt.", "Auf dem Seehundstrand liegen die schönsten Muscheln."] },
 	{ npcId: "hauke", name: "Hauke", skin: 3, room: "schaerenhafen", ...near("schaerenhafen", 16, 6), script: "haendler", route: ["schaerenhafen"],
-		prices: { treibholz: [2, 3], muschel: [1, 3], tangseil: [3, 5], perle: [4, 7], netz: [8, 11], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }],
+		prices: { treibholz: [2, 3], muschel: [1, 3], tangseil: [3, 5], perle: [4, 7], netz: [8, 11], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], grillkarpfen: [4, 0], grillforelle: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }],
 		lines: ["Was die Schären hergeben, kaufe ich.", "Nach Möwenfels ist es nur ein Kahn weit."] },
 	// Rauchholm
 	{ npcId: "frida", name: "Frida", skin: 4, room: "rauchhafen", ...near("rauchhafen", 11, 11), script: "huter", beacon: "feuer-rauch", home: ["rauchhafen", "koehlerwald"],
@@ -296,7 +296,7 @@ const NPCS: NpcDef[] = [
 		prices: { treibholz: [0, 2], bernstein: [0, 4], muschel: [0, 1] },
 		lines: ["Am schwarzen Strand findet man Bernstein, wenn man Geduld hat.", "Im Köhlerwald liegt mehr Holz als irgendwo sonst."] },
 	{ npcId: "bente", name: "Bente", skin: 1, room: "rauchhafen", ...near("rauchhafen", 16, 6), script: "haendler", route: ["rauchhafen"],
-		prices: { treibholz: [1, 2], holzbuendel: [3, 5], bernstein: [3, 6], tran: [4, 6], muschel: [1, 2], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }, { proto: "holzbuendel", count: 1 }],
+		prices: { treibholz: [1, 2], holzbuendel: [3, 5], bernstein: [3, 6], tran: [4, 6], muschel: [1, 2], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], grillkarpfen: [4, 0], grillforelle: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }, { proto: "holzbuendel", count: 1 }],
 		lines: ["Holzbündel aus dem Köhlerwald, die besten im Archipel.", "In Kupferhafen zahlen sie für Holz das Doppelte."] },
 	// Krabbensand
 	{ npcId: "thies", name: "Thies", skin: 0, room: "krabbenbucht", ...near("krabbenbucht", 11, 11), script: "huter", beacon: "feuer-krabbe", home: ["krabbenbucht", "salzgarten"],
@@ -306,7 +306,7 @@ const NPCS: NpcDef[] = [
 		prices: { muschel: [0, 1], perle: [0, 5], tang: [0, 1], treibholz: [0, 3] },
 		lines: ["Bei Ebbe gehört das Watt den Sammlern.", "In der Muschelbank stecken Perlen, aber selten."] },
 	{ npcId: "momme", name: "Momme", skin: 3, room: "krabbenbucht", ...near("krabbenbucht", 16, 6), script: "haendler", route: ["krabbenbucht"],
-		prices: { trueffel: [7, 0], muschel: [1, 2], perle: [4, 7], tang: [1, 2], tangseil: [3, 5], treibholz: [2, 4], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }],
+		prices: { trueffel: [7, 0], muschel: [1, 2], perle: [4, 7], tang: [1, 2], tangseil: [3, 5], treibholz: [2, 4], ruehrei: [5, 0], pfannkuchen: [5, 0], kuchen: [16, 0], bier: [4, 0], eintopf: [3, 0], huehnersuppe: [4, 0], schweinebraten: [10, 0], grillhaehnchen: [4, 0], grillkarpfen: [4, 0], grillforelle: [4, 0], spaten: [6, 0], spitzhacke: [10, 0], bohle: [3, 0], honigbrot: [3, 0], met: [5, 0], kraeutertee: [2, 0], tomatensuppe: [2, 0], erbsensuppe: [2, 0], bohneneintopf: [2, 0], sanddornsaft: [2, 0], kornelkonfituere: [3, 0], kohlsuppe: [2, 0], kohlroulade: [4, 0], sauerkraut: [3, 0] }, carry: [{ proto: "muenze", count: 10 }],
 		lines: ["Krabben gegen Münzen, Muscheln gegen Holz.", "Der Kahn zum Perlengrund fährt, solange das Feuer brennt."] },
 	{ npcId: "wolter", name: "Wolter", skin: 3, room: "fischerdorf", ...near("fischerdorf", 10, 12), script: "bauhelfer", home: ["fischerdorf", "graue-bucht", "salzwiesen"],
 		lines: ["Für einen Aushang packe ich überall an.", "Ohne Lohn rühre ich keine Baustelle an."] },
@@ -321,7 +321,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 68,
+	version: 69,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -781,7 +781,7 @@ export const world: WorldDef = {
 	// from the wild flora; flowers side by side in a flower bed cross now and then
 	garden: {
 		greenhouse: { plan: "gewaechshaus", reach: 3 },
-		bed: { w: 2, h: 2, points: 1, keepWorldMs: 14 * 24 * 3600_000 }, commons: { w: 3, h: 3, points: 2 }, crossChance: 0.25, maxBeds: 3, spade: "spaten", can: "wasserkanne", barrel: "regentonne", barrelCap: 6, barrelFillWorldMs: 8 * 3600_000,
+		bed: { w: 2, h: 2, points: 1, keepWorldMs: 14 * 24 * 3600_000 }, perPlant: 3, minGrowMs: 24 * 3600_000, commons: { w: 3, h: 3, points: 0, start: ["strandkohl", "moehre", "strandnelke", "strandkohl", "moehre", "strandnelke"] }, crossChance: 0.25, maxBeds: 3, spade: "spaten", can: "wasserkanne", barrel: "regentonne", barrelCap: 6, barrelFillWorldMs: 8 * 3600_000,
 		thirstWorldMs: 36 * 3600_000, seedRestWorldMs: 10 * 60_000, seedChance: 0.5,
 		decor: { flowers: ["*", "+", "o", "x"], herbs: ["i", "w", "v"] },
 		sorts: [

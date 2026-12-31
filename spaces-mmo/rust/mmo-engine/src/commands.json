@@ -818,7 +818,7 @@
 				"gies",
 				"water"
 			],
-			"help": "gieße – ein Beet neben dir gießen: deins, eins als Pate oder das Gemeinschaftsbeet (braucht eine Kanne Wasser aus der Regentonne)"
+			"help": "gieße – ein Beet neben dir gießen, deins oder das eines anderen (braucht eine Kanne Wasser aus der Regentonne)"
 		},
 		{
 			"module": "garden",
@@ -831,7 +831,7 @@
 				"jaet",
 				"weed"
 			],
-			"help": "jäte – Unkraut und Welkes aus einem Beet neben dir ziehen (deins, als Pate oder das Gemeinschaftsbeet)"
+			"help": "jäte – Unkraut und Welkes aus einem Beet neben dir ziehen, aus deinem oder dem eines anderen"
 		},
 		{
 			"module": "garden",
@@ -842,7 +842,7 @@
 				"pfluecke",
 				"harvest"
 			],
-			"help": "ernte – was in einem Beet neben dir reif ist, in deine Tasche (deins, als Pate oder vom Gemeinschaftsbeet ein Teil; dazu gibt es Samen); an einem reifen Acker (ernte flur, wenn auch ein Beet nah ist) ein Arbeitspunkt der Ernte und dein Anteil; an deinem Baum (ernte baum) sein Obst, seine Eicheln oder Ruten"
+			"help": "ernte – was in einem Beet neben dir reif ist, in deine Tasche (deins, als Pate oder vom Gemeinschaftsbeet ein Teil, wenn du heute dort geholfen hast; dazu gibt es Samen); an einem reifen Acker (ernte flur, wenn auch ein Beet nah ist) ein Arbeitspunkt der Ernte und dein Anteil; an deinem Baum (ernte baum) sein Obst, seine Eicheln oder Ruten"
 		},
 		{
 			"module": "garden",

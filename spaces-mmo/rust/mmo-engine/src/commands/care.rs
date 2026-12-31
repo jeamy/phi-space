@@ -5,7 +5,7 @@ use phi_json::{obj, Json};
 
 use super::animals::{feed_days, settle_herd};
 use super::build::{go_on, human, plan_of, plural};
-use super::garden::{grow_now, next_due, sort_of, thirst_of};
+use super::garden::{grow_now, next_due, per_plant, sort_of, stage_ms, thirst_of};
 use super::trade::move_item;
 use crate::clock::{decay_now_of, patience_of, world_now_of};
 use crate::context::{inventory, msg, stem, to_player, Ctx, MsgOpts};
@@ -153,12 +153,12 @@ async fn care_room(space: &Space, txn: &str, w: &Json, k: &mut Json, room: &str)
 			let dung = j::no(&b, "dung").unwrap_or(0.0);
 			let more = if dung != 0.0 { 1.0 } else { 0.0 };
 			let y = j::at(sort, "yields");
-			if v.store.is_none() || v.laid + j::n(y, "count") + more > TO_CHEST { continue; }
-			v.lay(j::s(y, "proto"), j::n(y, "count") + more).await?;
+			if v.store.is_none() || v.laid + j::n(y, "count") * per_plant(garden) + more > TO_CHEST { continue; }
+			v.lay(j::s(y, "proto"), j::n(y, "count") * per_plant(garden) + more).await?;
 			if dung != 0.0 { if dung - 1.0 != 0.0 { j::set(&mut b, "dung", dung - 1.0); } else { b = j::without(&b, "dung"); } }
 			picked += 1.0;
 			j::set(p, "stage", 0.0);
-			j::set(p, "dueWorldMs", now + j::a(sort, "grow").first().map_or(f64::NAN, j::number) * factor);
+			j::set(p, "dueWorldMs", now + stage_ms(garden, sort, 0, factor, patient));
 		}
 		if plants.iter().any(|p| j::n(p, "stage") < 2.0) { let last = now.max(j::n(&b, "wateredWorldMs")); j::set(&mut b, "wateredWorldMs", last); watered += 1.0; }
 		j::set(&mut b, "dueWorldMs", next_due(&plants));

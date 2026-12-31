@@ -93,3 +93,9 @@ Each has something of its own: animals, plants or kinds of rock (which would get
 Brown trout and carp are put into a pond as young fish, fed, caught and grilled. Proposed as a pond of its own ("Fischteich") beside the
 pond for frogs and dragonflies: fish eat spawn and larvae, so the two do not go together, and nobody's frog has to leave. Trout want clear,
 cool, moving water, carp still and warm water with plants. The last pair stays, as in a coop. Belongs to the freshwater animals of step 2.
+
+## To think over in the new year (imgrid, 31 December 2026, evening)
+
+An island should be balanced and not scattered: a scarecrow near a bed or field, not anywhere, and not a fourth where three stand already; beds, barrels and
+the rest in proportion. To be proposed on 1 January: a scarecrow only within its reach of a bed or field and only where none guards that already (the same
+for the barrel, by the way one carries the water), and the island's page says what it lacks, so whoever builds that gets a point of reputation.

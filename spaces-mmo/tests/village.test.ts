@@ -44,7 +44,7 @@ test("a heap ripens its parts one after another, and a new load starts its own t
 });
 
 test("compost on a bed: water for twice as long, faster growth", () => {
-	const g = w.garden!, plant = () => ({ x: 0, y: 0, sort: "moehre", stage: 0 as const, dueWorldMs: 0 });
+	const g = w.garden!, plant = () => ({ x: 0, y: 0, sort: "strandkohl", stage: 0 as const, dueWorldMs: 0 });
 	const bed = (dung?: number) => ({ plants: [plant()], wateredWorldMs: 0, weedy: false, dueWorldMs: 0, ...(dung ? { dung } : {}) }) as unknown as BedFields;
 	const poor = bed(), rich = bed(5), at = g.thirstWorldMs * 1.5;
 	advance(g, poor, at, 0, () => 1); advance(g, rich, at, 0, () => 1);
@@ -82,7 +82,7 @@ test("compost: a heap takes waste from anyone, gives to its owner; the fertilise
 		await does(a.p, "dünge", "auf das Beet von Kompostine");
 		await does(a.p, "dünge beet", "noch gut gedüngt");
 		await does(a.p, "jäte", "1 Grünabfall");
-		await does(a.p, "ernte", "3 Möhre");
+		await does(a.p, "ernte", `${2 * w.garden!.perPlant! + 1} Möhre`);
 		const bed = (await s.readAll({ type: "Bed", fields: { bedId: "b1" } }))[0]!.fields as unknown as BedFields;
 		assert.equal(bed.dung, cd.bedPlants - 1);
 		// a fish soup past its time
@@ -125,7 +125,7 @@ test("care for hire: one visit looks after everything from the owner's chest, a 
 		await does(b.p, "pflegeauftrag arbeite", "Du bekommst 6 Münzen");
 		assert.deepEqual(await careOpen(s, w, (await careOf(s))!, null), []);
 		assert.equal(await has(s, b.me, "muenze"), 6);
-		assert.deepEqual([await has(s, "hut", "moehre"), await has(s, "hut", "ei"), await has(s, "coop", "huhn"), await has(s, "hut", "huehnchen")], [2, 2, 3, 1]);
+		assert.deepEqual([await has(s, "hut", "moehre"), await has(s, "hut", "ei"), await has(s, "coop", "huhn"), await has(s, "hut", "huehnchen")], [2 * w.garden!.perPlant!, 2, 3, 1]);
 		assert.ok((await has(s, "hut", "tang")) < 100, "the feed came from the owner's chest");
 		const bed = (await s.readAll({ type: "Bed", fields: { bedId: "bed" } }))[0]!.fields as unknown as BedFields;
 		assert.deepEqual([bed.weedy, bed.plants.map((p) => p.stage).sort()], [false, [0, 1]], "picked and sown again");

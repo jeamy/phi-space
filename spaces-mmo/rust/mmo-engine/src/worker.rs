@@ -12,7 +12,7 @@ use crate::commands::depot::ship_call_tick;
 use crate::commands::village::feast_tick;
 use crate::commands::epoch::epoch_tick;
 use crate::commands::field::field_tick;
-use crate::commands::garden::{garden_tick, storm_fills_barrels};
+use crate::commands::garden::{commons_tick, garden_tick, storm_fills_barrels};
 use crate::commands::passage::passage_tick;
 use crate::commands::trees::tree_tick;
 use crate::commands::festival::show_tick;
@@ -56,6 +56,7 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 			"wind" => { if std::env::var("SPACES_MMO_WIND").as_deref() != Ok("0") { wind_tick(space, &live, msg_lease_ms).await?; } Ok(()) }
 			"garden" => {
 				garden_tick(space, &live).await?;
+				commons_tick(space, &live).await?;
 				tree_tick(space, &live).await?;
 				field_tick(space, &live, msg_lease_ms).await?;
 				cart_tick(space, &live, msg_lease_ms).await?;

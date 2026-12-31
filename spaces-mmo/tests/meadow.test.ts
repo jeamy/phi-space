@@ -105,12 +105,13 @@ test("pollinators give now and then one more at the harvest; the little owl keep
 		const me = (await p.play()).me.charId, c = (await arrived(s, me))!.fields as unknown as { accountId: string; x: number; y: number };
 		const lives = (kind: string) => s.write({ type: "Meadow", fields: { meadowId: kind, kind, name: kind, room, x: 1, y: 1, at: 0 } }, null, FOREVER);
 		await lives("hummel"); await lives("schmetterling"); await lives("steinkauz");
-		// forty ripe carrots: 80 without help, and with a chance of 0.24 each surely some more
+		// forty ripe carrots: two each times perPlant without help, and with a chance of 0.24 each surely some more
 		const plants = Array.from({ length: 40 }, (_, i) => ({ x: c.x, y: c.y + 1, sort: "moehre", stage: 2, dueWorldMs: FOREVER, i }));
 		await s.write({ type: "Bed", fields: { ...bed([]), x: c.x, y: c.y + 1, owner: me, accountId: c.accountId, plants } as never }, null, FOREVER);
 		await does(p, "ernte", "Gut bestäubt (Tagpfauenauge, Hummel)");
 		const n = await s.count({ type: "Item", fields: { location: me, proto: "moehre" } });
-		assert.ok(n > 80 && n < 80 + 30, String(n));
+		const plain = 80 * w.garden!.perPlant!;
+		assert.ok(n > plain && n < plain + 30, String(n));
 		// a mouse at a full chest in a place with the owl flees
 		await s.write({ type: "Building", fields: { ...building("huette"), x: 14, y: 14, w: 2, h: 2 } as never }, null, FOREVER);
 		const corn = (await resolvePrototype(s, "weizen"))!;

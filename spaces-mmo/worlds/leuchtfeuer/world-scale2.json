@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 68,
+	"version": 69,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -13636,6 +13636,14 @@
 					4,
 					0
 				],
+				"grillkarpfen": [
+					4,
+					0
+				],
+				"grillforelle": [
+					4,
+					0
+				],
 				"spaten": [
 					6,
 					0
@@ -13840,6 +13848,14 @@
 					0
 				],
 				"grillhaehnchen": [
+					4,
+					0
+				],
+				"grillkarpfen": [
+					4,
+					0
+				],
+				"grillforelle": [
 					4,
 					0
 				],
@@ -14059,6 +14075,14 @@
 					0
 				],
 				"grillhaehnchen": [
+					4,
+					0
+				],
+				"grillkarpfen": [
+					4,
+					0
+				],
+				"grillforelle": [
 					4,
 					0
 				],
@@ -17142,10 +17166,20 @@
 			"points": 1,
 			"keepWorldMs": 1209600000
 		},
+		"perPlant": 3,
+		"minGrowMs": 86400000,
 		"commons": {
 			"w": 6,
 			"h": 6,
-			"points": 2
+			"points": 0,
+			"start": [
+				"strandkohl",
+				"moehre",
+				"strandnelke",
+				"strandkohl",
+				"moehre",
+				"strandnelke"
+			]
 		},
 		"crossChance": 0.25,
 		"maxBeds": 3,

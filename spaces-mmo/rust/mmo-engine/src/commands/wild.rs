@@ -82,7 +82,7 @@ pub fn graze(d: &Json, p: &Json, f: &mut Json) -> bool {
 	true
 }
 /// `bite`: one living plant falls back a stage, a seedling is gone; the bed's last living plant stays. The plant's sort.
-pub fn bite(g: &Json, b: &mut Json, now: f64, fog: f64) -> Option<Json> {
+pub fn bite(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64) -> Option<Json> {
 	let mut plants = j::a(b, "plants").to_vec();
 	let living: Vec<usize> = (0..plants.len()).filter(|&i| j::n(&plants[i], "stage") < 3.0).collect();
 	if living.len() < 2 { return None; }
@@ -91,7 +91,7 @@ pub fn bite(g: &Json, b: &mut Json, now: f64, fog: f64) -> Option<Json> {
 	if j::n(&p, "stage") == 0.0 { plants.remove(i); } else {
 		let stage = j::n(&p, "stage") - 1.0;
 		j::set(&mut plants[i], "stage", stage);
-		let due = now + sort_of(g, j::s(&p, "sort")).map_or(0.0, |s| j::a(s, "grow").get(stage as usize).map_or(f64::NAN, j::number) * grow_factor(fog, j::b(b, "weedy")));
+		let due = now + sort_of(g, j::s(&p, "sort")).map_or(0.0, |s| j::a(s, "grow").get(stage as usize).map_or(f64::NAN, j::number) * grow_factor(fog, j::b(b, "weedy")) * patient);
 		j::set(&mut plants[i], "dueWorldMs", due);
 	}
 	let due = next_due(&plants);
@@ -154,7 +154,7 @@ async fn eat(space: &Space, w: &Json, lease_ms: f64, a: &Json, s: &Seen) -> Resu
 						None => if wait { space.abort(&txn).await?; return Ok(None); },
 						Some(t) => {
 							let mut b = fields(&t).clone();
-							let p = if sheltered(wd, &b, &s.scarecrows) { None } else { let fog = fog_of(space, j::s(&b, "room")).await?; bite(j::at(w, "garden"), &mut b, s.now, fog) };
+							let p = if sheltered(wd, &b, &s.scarecrows) { None } else { let fog = fog_of(space, j::s(&b, "room")).await?; bite(j::at(w, "garden"), &mut b, s.now, fog, crate::clock::patience_of(space, None).await?) };
 							space.write(&tmpl("Bed", b.clone()), Some(&txn), FOREVER).await?;
 							if let Some(p) = p { took = true; text = Some(format!("{} knabbert im {} an {} und {} in den Nebel zurück.", cap(&the(&k)), bed_name(&b), sort_of(j::at(w, "garden"), j::s(&p, "sort")).map_or_else(|| "einer Pflanze".to_owned(), |x| txt(j::at(x, "name"))), goes(&k))); }
 						}

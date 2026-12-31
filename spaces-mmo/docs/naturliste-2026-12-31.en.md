@@ -119,3 +119,8 @@ What is there: woad (blue), madder (red), dyer's chamomile (yellow), and the mix
 | Blue | indigo as a rare good of the large ship: stronger than woad |
 | Yellow | Färber-Wau (*Reseda luteola*), Färberginster (*Genista tinctoria*), birch leaves (birches are there), Goldrute (*Solidago*); saffron (*Crocus sativus*), very dear |
 | Brown, black | walnut (*Juglans regia*), oak bark and galls (oaks are there), alder bark (*Alnus glutinosa*), sweet chestnut (*Castanea sativa*) |
+
+**More animals and shrubs, wished in the same evening:** turkey (*Meleagris gallopavo domesticus*), rabbits to keep (*Oryctolagus cuniculus domesticus*; the wild
+hare stays wild), horses to ride (*Equus caballus*), donkeys (*Equus asinus*, carry loads), llamas (*Lama glama*: wool, guard flocks), cows named as such (a cow is the
+female of cattle; the game's "Rind" answers to "kuh" already and gives the milk: call it Kuh in the pen), hazel (*Corylus avellana*) and squirrels
+(*Sciurus vulgaris*) that come where hazels and oaks stand.

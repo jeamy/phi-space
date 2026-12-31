@@ -18,7 +18,7 @@
 // - A plant that reaches its next stage dry (no water for `thirstWorldMs`) wilts; a ripe plant wilts after its time.
 // - Harvesting takes the bed in the command's transaction: ten at one bed, and every ripe plant goes to exactly one.
 import { holdRoom, holdRoomOrRefuse } from "../room-lock.ts";
-import { footprint, writeFootprint } from "../occupancy.ts";
+import { blockedIn, cellKey, footprint, inDoorway, writeFootprint } from "../occupancy.ts";
 import { needRank } from "./settlement.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { fieldsOf, type BedFields, type BedPlant, type BuildingFields, type ItemFields, type SeedRestFields, type Variety, type VarietyFields } from "../../model.ts";
@@ -28,16 +28,19 @@ import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, levelOf, msg, NotUnderstood, pluralOf, roomOf, type CommandCtx } from "../context.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
 import { fogOf } from "../fire.ts";
-import type { GardenDef, SortDef, WorldDef } from "../world.ts";
+import { walkable, type GardenDef, type SortDef, type WorldDef } from "../world.ts";
 import { harvestField, sowOnField } from "./field.ts";
 import { harvestTree, meansTree, plantTree } from "./trees.ts";
 import { furnishingFor } from "./interior.ts";
 import { collect, meansYield } from "./animals.ts";
 import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
-import { random, randomBytes, randomInt } from "../source.ts";
+import { random, randomBytes, randomInt, timeNow } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
+import { dayOf } from "../../../shared/tradeship.ts";
+import { besideArea, distToArea } from "../../../shared/grid.ts";
+import { roadCellsIn } from "./road.ts";
 import { meadowHelp, pollinated, weedsLeft } from "./meadow.ts";
-import { SITE_REACH, bedCapacity, flowerNeighbour, gridScale } from "../../../shared/rules.ts";
+import { FIRE_CLEARANCE, SITE_REACH, bedCapacity, flowerNeighbour, gridScale } from "../../../shared/rules.ts";
 
 const STAGES = ["Saat", "Keim", "reif", "welk"] as const;
 export const garden = (c: CommandCtx): GardenDef => {
@@ -52,6 +55,11 @@ export const mine = (c: CommandCtx, b: BedFields) => b.accountId === c.account?.
 const COMMONS_TAKE = 2;
 /** Watering, weeding, harvesting: the owner, the sponsors, and everyone at a community bed. */
 export const mayTend = (c: CommandCtx, b: BedFields) => b.kind === "gemein" || mine(c, b) || b.sponsors.some((s) => s.charId === c.actor.charId);
+/** Watering and weeding: everyone with an account, at anyone's bed; what grows there stays its owner's. */
+const mayHelp = (c: CommandCtx, b: BedFields) => mayTend(c, b) || !c.actor.guest;
+/** Who did something for a community bed today may harvest there. */
+const helpedToday = (b: BedFields) => (b.helped?.day === dayOf(timeNow()).day ? b.helped.by : []);
+const noteHelp = (c: CommandCtx, b: BedFields) => { if (b.kind === "gemein") b.helped = { day: dayOf(timeNow()).day, by: [...new Set([...helpedToday(b), c.actor.charId])] }; };
 /** Planting: the owner, and at a community bed everyone with an account. */
 const mayPlant = (c: CommandCtx, b: BedFields) => mine(c, b) || (b.kind === "gemein" && !!c.account && !c.account.guest);
 export const bedName = (b: BedFields) => (b.kind === "gemein" ? "Gemeinschaftsbeet" : `${b.kind === "zier" ? "Zierbeet" : "Beet"} von ${b.ownerName}`);
@@ -68,6 +76,10 @@ const RICH_GROWTH = 0.75, RICH_THIRST = 2;
 export const growNow = (fog: number, b: Pick<BedFields, "weedy" | "dung">) => growFactor(fog, b.weedy) * (b.dung ? RICH_GROWTH : 1);
 /** How long a bed lasts from one watering (times the patience). */
 export const thirstOf = (g: GardenDef, b: Pick<BedFields, "dung">) => g.thirstWorldMs * (b.dung ? RICH_THIRST : 1);
+/** How long a plant's stage takes (0: seed to sprout, 1: sprout to ripe): by the second clock, so a day is a real day where that runs in
+ *  real time, and never less than `minGrowMs` from the seed to ripe. */
+export const stageMs = (g: GardenDef, sort: SortDef, stage: 0 | 1, factor: number, patient: number): number =>
+	(stage === 0 ? sort.grow[0] * factor : Math.max(sort.grow[1] * factor, (g.minGrowMs ?? 0) - sort.grow[0] * factor)) * patient;
 export const nextDue = (plants: BedPlant[]) => plants.reduce((m, p) => Math.min(m, p.dueWorldMs), FOREVER);
 
 /** How likely a plant that moves on brings weeds with it. */
@@ -85,7 +97,7 @@ export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rn
 		const sort = sortOf(g, p.sort);
 		if (!sort || p.stage >= 2 || now - b.wateredWorldMs > thirstOf(g, b) * patient) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
 		p.stage = (p.stage + 1) as 1 | 2;
-		p.dueWorldMs = now + (p.stage === 1 ? sort.grow[1] * factor : sort.ripeWorldMs * patient);
+		p.dueWorldMs = now + (p.stage === 1 ? stageMs(g, sort, 1, factor, patient) : sort.ripeWorldMs * patient);
 		if (!b.weedy && rnd() < weeds) b.weedy = true;
 	}
 	b.dueWorldMs = nextDue(b.plants);
@@ -114,11 +126,11 @@ const describe = async (c: CommandCtx, g: GardenDef, b: BedFields, now: number) 
 	const count = new Map<string, number>();
 	for (const p of b.plants) { const k = `${plantName(g, p)} (${STAGES[p.stage]})`; count.set(k, (count.get(k) ?? 0) + 1); }
 	const plants = count.size ? [...count].map(([k, n]) => `${n}× ${k}`).join(", ") : "noch nichts gepflanzt";
-	const ago = now - b.wateredWorldMs;
+	const ago = now - b.wateredWorldMs, patient = await patienceOf(c.space, c.txn);
 	// only what still grows needs water (a bed of wilted plants wants planting, todos.ts)
 	const growing = b.plants.some((p) => p.stage < 2);
-	const water = growing && ago > thirstOf(g, b) * 0.75 * (await patienceOf(c.space, c.txn)) ? "braucht Wasser" : `gegossen vor ${hours(ago)}`;
-	return `${bedName(b)}${b.kind === "gemein" ? `, angelegt von ${b.ownerName}` : ""} (${b.w}×${b.h}): ${plants}; ${water}${b.weedy ? ", voller Unkraut" : ""}${b.dung ? ", gut gedüngt" : ""}${b.sponsors.length ? `; Paten: ${b.sponsors.map((s) => s.name).join(", ")}` : ""}.`;
+	const water = growing && ago > thirstOf(g, b) * 0.75 * patient ? "braucht Wasser" : `gegossen vor ${hours(ago / patient)}`;
+	return `${bedName(b)}${b.kind === "gemein" && b.owner !== VILLAGE ? `, angelegt von ${b.ownerName}` : ""} (${b.w}×${b.h}): ${plants}; ${water}${b.weedy ? ", voller Unkraut" : ""}${b.dung ? ", gut gedüngt" : ""}${b.sponsors.length ? `; Paten: ${b.sponsors.map((s) => s.name).join(", ")}` : ""}.`;
 };
 
 /** The word that names a kind of bed: a flower bed or a community bed (none: a garden bed). */
@@ -171,7 +183,7 @@ async function dig(c: CommandCtx, arg: string): Promise<void> {
 	const b: BedFields = { ...(kind ? { kind } : {}), bedId, room: room.roomId, ...rect, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points: size.points,
 		sponsors: [], plants: [], wateredWorldMs: now, weedy: false, dueWorldMs: FOREVER, untilWorldMs: (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs, at: now };
 	await writeBed(c, b);
-	await msg(c, "*", "info", kind === "gemein" ? `${c.actor.name} legt ein Gemeinschaftsbeet an (${rect.w}×${rect.h}): pflanzen darf jeder mit Konto, gießen, jäten und ernten alle.`
+	await msg(c, "*", "info", kind === "gemein" ? `${c.actor.name} legt ein Gemeinschaftsbeet an (${rect.w}×${rect.h}): pflanzen darf jeder mit Konto, gießen und jäten alle, und ernten darf, wer an dem Tag geholfen hat.`
 		: kind === "zier" ? `${c.actor.name} gräbt ein Zierbeet um (${rect.w}×${rect.h}): nur Blumen wachsen darin, und nebeneinander kreuzen sie sich manchmal.`
 		: `${c.actor.name} gräbt ein Beet um (${rect.w}×${rect.h}). „pflanze <samen>“ setzt etwas hinein.`);
 }
@@ -257,12 +269,13 @@ const pflanze: Command = {
 		const bedWord = b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet";
 		if (targets.length < want) throw new CommandError(targets.length === 1 ? `Im ${bedWord} ist nur eine Zelle frei, nicht genug für ${label}.` : `Im ${bedWord} sind nur ${targets.length} Zellen frei, nicht genug für ${label}.`);
 		for (const seed of same.slice(0, want)) if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: seed.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Der Samen ist gerade nicht greifbar; bitte noch einmal.");
-		const now = await worldNowOf(c.space, c.txn), factor = growNow(await fogOf(c.space, b.room), b);
-		for (const cell of targets) b.plants.push({ x: cell.x, y: cell.y, sort: sort.key, stage: 0, dueWorldMs: now + sort.grow[0] * factor, ...(hit.f.variety ? { variety: hit.f.variety } : {}) });
+		const now = await worldNowOf(c.space, c.txn), factor = growNow(await fogOf(c.space, b.room), b), patient = await patienceOf(c.space, c.txn);
+		for (const cell of targets) b.plants.push({ x: cell.x, y: cell.y, sort: sort.key, stage: 0, dueWorldMs: now + stageMs(g, sort, 0, factor, patient), ...(hit.f.variety ? { variety: hit.f.variety } : {}) });
 		// planting waters the seed
 		b.wateredWorldMs = Math.max(b.wateredWorldMs, now); // in winter it is already set to the spring (advance)
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		b.dueWorldMs = nextDue(b.plants);
+		noteHelp(c, b);
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
 		const what = hit.f.variety ? plantName(g, b.plants.at(-1)!) : sort.name;
@@ -272,21 +285,22 @@ const pflanze: Command = {
 
 const giesse: Command = {
 	key: "gieße", aliases: ["giesse", "gießen", "giessen", "gieß", "giess", "gies", "water"],
-	help: "gieße – ein Beet neben dir gießen: deins, eins als Pate oder das Gemeinschaftsbeet (braucht eine Kanne Wasser aus der Regentonne)",
+	help: "gieße – ein Beet neben dir gießen, deins oder das eines anderen (braucht eine Kanne Wasser aus der Regentonne)",
 	async func(c) {
 		const g = garden(c);
 		const can = (await inventory(c)).find((i) => i.f.proto === g.can);
 		if (!can) throw new CommandError(`Du hast keine ${protoName(c, g.can)}. An einer Regentonne füllt „schöpfe“ eine.`);
 		const b = await tendedBed(c);
-		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; gießen dürfen der Besitzer und seine Paten.`);
+		if (!mayHelp(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
 		if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: can.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Die Kanne ist gerade nicht greifbar; bitte noch einmal.");
 		const now = await worldNowOf(c.space, c.txn);
 		// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
 		const dry = now - b.wateredWorldMs >= (thirstOf(g, b) * (await patienceOf(c.space, c.txn))) / 3;
 		b.wateredWorldMs = Math.max(b.wateredWorldMs, now); // in winter it is already set to the spring (advance)
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
+		noteHelp(c, b);
 		await writeBed(c, b);
-		if (b.kind === "gemein") await creditDeed(c, "beet");
+		if (dry && b.kind === "gemein") await creditDeed(c, "beet");
 		else if (dry && !mine(c, b)) await creditDeed(c, "garten");
 		await msg(c, "*", "emote", mine(c, b) ? `${c.actor.name} gießt das ${b.kind === "gemein" ? "Gemeinschaftsbeet" : "Beet"}.` : `${c.actor.name} gießt das ${bedName(b)}.`);
 	},
@@ -294,11 +308,11 @@ const giesse: Command = {
 
 const jaete: Command = {
 	key: "jäte", aliases: ["jaete", "jäten", "jaeten", "jät", "jaet", "weed"],
-	help: "jäte – Unkraut und Welkes aus einem Beet neben dir ziehen (deins, als Pate oder das Gemeinschaftsbeet)",
+	help: "jäte – Unkraut und Welkes aus einem Beet neben dir ziehen, aus deinem oder dem eines anderen",
 	async func(c) {
 		const g = garden(c);
 		const b = await tendedBed(c);
-		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; jäten dürfen der Besitzer und seine Paten.`);
+		if (!mayHelp(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
 		const wilted = b.plants.filter((p) => p.stage === 3).length;
 		if (!b.weedy && !wilted) throw new CommandError("Das Beet ist sauber; hier gibt es nichts zu jäten.");
 		const waste = wilted + (b.weedy ? 1 : 0);
@@ -306,6 +320,7 @@ const jaete: Command = {
 		b.plants = b.plants.filter((p) => p.stage !== 3);
 		b.dueWorldMs = nextDue(b.plants);
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
+		noteHelp(c, b);
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
 		else if (!mine(c, b)) await creditDeed(c, "garten");
@@ -367,7 +382,7 @@ async function giveOwn(c: CommandCtx, what: Array<{ proto: string; count: number
 
 const ernte: Command = {
 	key: "ernte", aliases: ["ernten", "pflücke", "pfluecke", "harvest"],
-	help: "ernte – was in einem Beet neben dir reif ist, in deine Tasche (deins, als Pate oder vom Gemeinschaftsbeet ein Teil; dazu gibt es Samen); an einem reifen Acker (ernte flur, wenn auch ein Beet nah ist) ein Arbeitspunkt der Ernte und dein Anteil; an deinem Baum (ernte baum) sein Obst, seine Eicheln oder Ruten",
+	help: "ernte – was in einem Beet neben dir reif ist, in deine Tasche (deins, als Pate oder vom Gemeinschaftsbeet ein Teil, wenn du heute dort geholfen hast; dazu gibt es Samen); an einem reifen Acker (ernte flur, wenn auch ein Beet nah ist) ein Arbeitspunkt der Ernte und dein Anteil; an deinem Baum (ernte baum) sein Obst, seine Eicheln oder Ruten",
 	async func(c, arg) {
 		const g = garden(c);
 		if (/^(?:die\s+|der\s+|das\s+)?(?:flur|acker|feld|field)$/i.test(arg.trim())) {
@@ -382,6 +397,8 @@ const ernte: Command = {
 		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; ernten dürfen der Besitzer und seine Paten.`);
 		const allRipe = b.plants.filter((p) => p.stage === 2);
 		if (!allRipe.length) throw new CommandError("Im Beet ist noch nichts reif.");
+		// whoever takes from what is everybody's has done something for it
+		if (b.kind === "gemein" && !helpedToday(b).includes(c.actor.charId)) throw new CommandError("Vom Gemeinschaftsbeet erntet, wer heute dort geholfen hat: gieß es, jäte es oder setz etwas hinein.");
 		// a community bed is shared: one harvest takes a part, the rest stays for the others (its digger at most two thirds,
 		// anyone else at most half and at most two plants; a single ripe plant may be taken)
 		const share = b.kind !== "gemein" ? allRipe.length : mine(c, b) ? Math.max(1, Math.floor((allRipe.length * 2) / 3)) : Math.min(COMMONS_TAKE, Math.max(1, Math.floor(allRipe.length / 2)));
@@ -395,11 +412,12 @@ const ernte: Command = {
 		for (const p of ripe) {
 			const sort = sortOf(g, p.sort);
 			if (!sort) continue;
-			const seeds = 1 + (randomInt(0, 10) < 3 ? 1 : 0), other = crossed.get(p);
+			// in a community bed one of its seeds goes back into the ground
+			const seeds = 1 + (randomInt(0, 10) < 3 ? 1 : 0) - (b.kind === "gemein" ? 1 : 0), other = crossed.get(p);
 			const extra = chance > 0 && random() < chance ? 1 : 0, more = (b.dung ? 1 : 0) + extra;
 			brought += extra;
 			if (b.dung) { b.dung--; if (!b.dung) delete b.dung; }
-			got.push({ ...sort.yields, count: sort.yields.count + more, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
+			got.push({ ...sort.yields, count: sort.yields.count * (g.perPlant ?? 1) + more, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
 			if (other) {
 				got.push({ proto: sort.seed, count: 1, variety: { id: `var-${randomBytes(6).toString("hex")}`, name: "", color: mixColor(colorOf(g, p), colorOf(g, other)), breeder: c.actor.charId, breederName: c.actor.name } });
 				news.push(`${plantName(g, p)} und ${plantName(g, other)}`);
@@ -407,7 +425,10 @@ const ernte: Command = {
 		}
 		const names = await giveOwn(c, got);
 		const taken = new Set(ripe);
-		b.plants = b.plants.filter((p) => !taken.has(p));
+		if (b.kind === "gemein") {
+			const now = await worldNowOf(c.space, c.txn), factor = growNow(await fogOf(c.space, b.room), b), patient = await patienceOf(c.space, c.txn);
+			for (const p of ripe) { const sort = sortOf(g, p.sort); if (sort) { p.stage = 0; p.dueWorldMs = now + stageMs(g, sort, 0, factor, patient); } }
+		} else b.plants = b.plants.filter((p) => !taken.has(p));
 		b.dueWorldMs = nextDue(b.plants);
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		await writeBed(c, b);
@@ -579,6 +600,60 @@ export async function gardenTick(space: SpaceLike, w: WorldDef): Promise<number>
 	}
 	for (const e of await space.readAll({ type: "SeedRest" })) if (Number(e.fields.untilWorldMs) <= now) await space.takeIfExists({ id: e.id }, NO_WAIT);
 	return written;
+}
+
+/** Whose the community beds are that nobody dug. */
+const VILLAGE = "npc-dorf";
+/** Where a community bed of the world's goes in a room: on grass, clear of everything, with a free row all round it, so it closes no way
+ *  and no access; the one nearest to the fire. */
+export function commonsSpot(w: WorldDef, roomId: string, size: { w: number; h: number }, taken: ReadonlySet<string>): Rect | null {
+	const ground = w.rooms.find((r) => r.roomId === roomId)?.ground ?? [], exits = w.exits.filter((x) => x.room === roomId), fires = w.beacons.filter((b) => b.room === roomId);
+	const H = ground.length, W = ground[0]?.length ?? 0, to = fires[0] ?? { x: W / 2, y: H / 2 };
+	const open = (p: { x: number; y: number }) => walkable(w, ground, p.x, p.y) && !taken.has(cellKey(p));
+	let best: Rect | null = null, near = Infinity;
+	for (let y = 1; y + size.h < H; y++) for (let x = 1; x + size.w < W; x++) {
+		const far = (x + size.w / 2 - to.x) ** 2 + (y + size.h / 2 - to.y) ** 2;
+		if (far >= near) continue;
+		const r = { x, y, w: size.w, h: size.h };
+		if (!cells(r).every((p) => ground[p.y]?.[p.x] === "," && open(p) && !inDoorway(exits, p) && !fires.some((b) => distToArea(p, b) <= FIRE_CLEARANCE)) || !besideArea(r, true).every(open)) continue;
+		best = r; near = far;
+	}
+	return best;
+}
+/** Every island has a community bed: where none lies the world lays one out near a fire, with something growing in it (in the job of the
+ *  garden). It takes no light, and like any bed it goes when nobody tends it for long; then another comes. */
+export async function commonsTick(space: SpaceLike, w: WorldDef): Promise<number> {
+	const g = w.garden;
+	if (!g?.commons.start || process.env.SPACES_MMO_COMMONS === "0") return 0;
+	const island = (room: string) => w.rooms.find((r) => r.roomId === room)?.island;
+	const have = new Set((await space.readAll({ type: "Bed", fields: { kind: "gemein" } })).map((e) => fieldsOf<BedFields>(e)).filter((b) => !b.of).map((b) => island(b.room)));
+	let laid = 0;
+	for (const name of new Set(w.rooms.filter((r) => r.island && !r.goal).map((r) => r.island!))) {
+		if (have.has(name)) continue;
+		const fires = w.beacons.filter((b) => island(b.room) === name), rooms = [...new Set([...fires.map((b) => b.room), ...w.rooms.filter((r) => r.island === name).map((r) => r.roomId)])];
+		for (const room of rooms) {
+			const fire = fires.find((b) => b.covers.includes(room));
+			if (!fire || !(await space.count({ type: "Room", fields: { roomId: room } }))) continue;
+			const txn = (await space.createTransaction(10_000)).id;
+			try {
+				if (!(await holdRoom(space, txn, room))) { await space.abort(txn); continue; }
+				const taken = new Set([...(await blockedIn(space, w, room, txn)), ...(await roadCellsIn(space, room, txn)), ...(await space.readAll({ type: "Item", fields: { location: room } })).map((e) => cellKey(e.fields as never))]);
+				const at = commonsSpot(w, room, g.commons, taken);
+				if (!at) { await space.abort(txn); continue; }
+				const bedId = `bed-${randomBytes(6).toString("hex")}`, now = await worldNowOf(space, txn), patient = await patienceOf(space, txn), gs = gridScale();
+				const spots = cells(at).filter((p) => (p.x - at.x) % gs === 0 && (p.y - at.y) % gs === 0), sorts = g.commons.start.flatMap((k) => sortOf(g, k) ?? []);
+				const plants: BedPlant[] = sorts.map((s, i) => ({ x: spots[i]!.x, y: spots[i]!.y, sort: s.key, stage: 0, dueWorldMs: now + stageMs(g, s, 0, 1, patient) }));
+				await writeFootprint(space, txn, footprint(room, bedId, at));
+				if (!(await space.count({ type: "BedCommons", fields: { beaconId: fire.beaconId } }))) await space.write({ type: "BedCommons", fields: { beaconId: fire.beaconId, bedId } as never }, txn, FOREVER, { unique: ["beaconId"] });
+				const b: BedFields = { kind: "gemein", bedId, room, ...at, owner: VILLAGE, ownerName: "allen", accountId: VILLAGE, beaconId: fire.beaconId, points: 0, sponsors: [], plants, wateredWorldMs: now, weedy: false, dueWorldMs: nextDue(plants), untilWorldMs: (await decayNowOf(space, txn)) + g.bed.keepWorldMs, at: now };
+				await space.write({ type: "Bed", fields: b as never }, txn, FOREVER);
+				await space.commit(txn);
+				laid++;
+				break;
+			} catch (err) { await space.abort(txn).catch(() => {}); if (/unique entry already exists/.test((err as Error).message)) break; throw err; }
+		}
+	}
+	return laid;
 }
 
 /** A storm surge fills the rain barrels of its island (engine/fire.ts stormTick names the room). */
