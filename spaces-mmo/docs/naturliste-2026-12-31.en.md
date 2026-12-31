@@ -142,3 +142,6 @@ Order: first the plants, mushrooms and animals noted above (with the glow-worms)
 from quinces and apples, as what makes a jelly set (rose petals have next to none, so rose jelly needs it; quinces bring their own); red cabbage (*Brassica oleracea*
 var. *capitata* f. *rubra*) and Rotkraut; Jerusalem artichoke, Topinambur (*Helianthus tuberosus*, a sunflower with tubers that comes again every year).
 Sauerkraut is there already (`craft sauerkraut` at the butcher's shop: 3 cabbages, 1 salt, two pots).
+
+**For outdoors (imgrid, just before midnight):** a sun lounger, a parasol and a small table to set up in the open and lie down on, to watch the sky from: the
+fireworks, the stars, the glow-worms. Things of one's own that others may use too; cloth from the loom, planks from the workshop.
