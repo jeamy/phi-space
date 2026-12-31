@@ -1,7 +1,11 @@
 // What a finger means on the map (client/cellActions.ts) and the way a tap walks (client/walk.ts nextStep).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellAbout, cellEntries, hereEntries, itemEntries, tapTarget } from "../client/cellActions.ts";
+import { readFileSync } from "node:fs";
+import { toEnglish } from "../client/i18n/index.ts";
+import { gridScale, useGridScale } from "../shared/rules.ts";
+import type { WorldDef } from "../shared/world-def.ts";
+import { cellAbout, cellEntries, commonsLabel, fieldLabel, hereEntries, itemEntries, tapTarget } from "../client/cellActions.ts";
 import { nextStep } from "../client/walk.ts";
 import { sentences } from "../client/sentences.ts";
 import type { CharView, ObjView } from "../server/gateway.ts";
@@ -444,4 +448,18 @@ test("crop rotation: a seed that would tire the fallow field is grey with the re
 	assert.equal(sow(1000 + 48 * 3600_000, "Kartoffel").off, undefined);
 	assert.equal(sow(900, "Weizen").off, undefined);
 	assert.deepEqual(hereEntries(input(9e9)).filter((e) => / säen$/.test(e.label)).map((e) => e.label), ["Kartoffel säen"]);
+});
+
+test("the menus name a field and a community bed with the size they get, at both scales, in both languages", () => {
+	const before = gridScale();
+	try {
+		for (const [scale, file] of [[1, "world.json"], [2, "world-scale2.json"]] as const) {
+			const world = JSON.parse(readFileSync(new URL(`../worlds/leuchtfeuer/${file}`, import.meta.url), "utf8")) as WorldDef, f = world.fields!, c = world.garden!.commons!;
+			useGridScale(scale);
+			assert.equal(fieldLabel(), `Acker anlegen (${f.w}×${f.h})`);
+			assert.equal(commonsLabel(), `Gemeinschaftsbeet anlegen (${c.w}×${c.h}, eins je Feuer)`);
+			assert.equal(toEnglish(fieldLabel()), `Break a field (${f.w}×${f.h})`);
+			assert.equal(toEnglish(commonsLabel()), `Lay out a community bed (${c.w}×${c.h}, one per fire)`);
+		}
+	} finally { useGridScale(before); }
 });

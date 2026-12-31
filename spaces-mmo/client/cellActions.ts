@@ -1,8 +1,14 @@
 // What can be done on a cell of the map: one function for the mouse's menu and the action sheet of a touch screen. Every
 // entry is a text command; `run` is for what stays on the page. Pure, so it is tested without a browser.
 import type { CharView, ItemUses, ObjView, PlanView, Todo } from "../shared/frames.ts";
-import { BESIDE, FEED_FIRE, REACH_POINT, SITE_REACH, MENU_NEAR, bedCapacity } from "../shared/rules.ts";
+import { BESIDE, FEED_FIRE, REACH_POINT, SITE_REACH, MENU_NEAR, bedCapacity, gridScale } from "../shared/rules.ts";
 import { distToArea } from "../shared/grid.ts";
+
+/** A size in the cells of the world this page shows, as the buildings' in the same menus: `n` cells of scale 1 are twice as many
+ *  at scale 2 (world.fields and world.garden.commons, tests/cell-actions.test.ts). */
+const cells = (n: number): string => `${n * gridScale()}×${n * gridScale()}`;
+export const fieldLabel = (): string => `Acker anlegen (${cells(4)})`;
+export const commonsLabel = (): string => `Gemeinschaftsbeet anlegen (${cells(3)}, eins je Feuer)`;
 
 export type CellEntry = { label: string; line: string; run?: () => void; /** asked before the line is sent (what cannot be undone) */ confirm?: string; /** why it cannot be chosen now: shown grey, with this below it */ off?: string };
 export type CellInput = {
@@ -141,7 +147,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 		if (b.plan === "kapelle" && uses.offerings.includes(name)) add({ label: `${name} opfern`, line: `opfere ${name}` });
 		if (!KEEPERS.includes(name) && (uses.stores.includes(b.plan ?? "") || (uses.chests.includes(b.plan ?? "") && b.ownerId === me))) add({ label: uses.stores.includes(b.plan ?? "") ? "Ins Lager legen" : "In die Truhe legen", line: `verstaue ${name}` });
 	}
-	if (name === "Spaten" && !guest) { add({ label: "Beet umgraben", line: "umgraben" }); add({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: "umgraben zier" }); add({ label: "Gemeinschaftsbeet anlegen (3×3, eins je Feuer)", line: "umgraben gemeinschaft" }); }
+	if (name === "Spaten" && !guest) { add({ label: "Beet umgraben", line: "umgraben" }); add({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: "umgraben zier" }); add({ label: commonsLabel(), line: "umgraben gemeinschaft" }); }
 	// a tool whose work wants a building beside it: offered anywhere (beside one the bar's own entry comes first), away from one
 	// the server says where it works (quarry.ts breche, fishing.ts wirf netz)
 	if (name === "Spitzhacke") add({ label: "Stein brechen", line: "breche" });
@@ -149,7 +155,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	// trees (server: trees.ts): a seed is planted beside one with a spade, an axe fells one's grown tree beside one
 	if (TREE_SEEDS.includes(name) && !guest) add({ label: "Als Baum pflanzen (neben dir, mit Spaten)", line: `pflanze ${name.toLowerCase()}` });
 	if (name === "Axt") add({ label: "Baum fällen", line: "fälle" });
-	if (name === "Spaten") { add({ label: "Lehm stechen", line: "steche" }); add({ label: "Sand schaufeln", line: "schaufle" }); if (!guest) add({ label: "Acker anlegen (4×4)", line: "flur anlegen" }); }
+	if (name === "Spaten") { add({ label: "Lehm stechen", line: "steche" }); add({ label: "Sand schaufeln", line: "schaufle" }); if (!guest) add({ label: fieldLabel(), line: "flur anlegen" }); }
 	if (name === "Kanne Wasser") add({ label: "Gießen", line: "gieße" });
 	if (name === "Schlachtmesser" || name === "Muschelmesser") add({ label: "Ein Tier schlachten", line: "schlachte" });
 	// a boat sets off from a jetty; alone the command says where it goes (fishing.ts rudere, segle; luke)
@@ -543,7 +549,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 	// a cell nothing covers: build here (the plan's top left corner; the server says why not when it does not fit)
 	const covered = around.some((o) => o.location === room && o.kind !== "item" && at.x >= o.x && at.y >= o.y && at.x < o.x + (o.w ?? 1) && at.y < o.y + (o.h ?? 1));
 	if (!guest && plans.length && !covered) entries.push({ label: "Bauen …", line: "#bau", run: onPlans });
-	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: "Gemeinschaftsbeet anlegen (3×3, eins je Feuer)", line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: "Acker anlegen (4×4)", line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
+	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: commonsLabel(), line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: fieldLabel(), line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
 	// a tree's seed on a free cell, with a spade (server: trees.ts plantTree; the light and the cell the server checks)
 	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) for (const n of [...new Set(pack.filter((o) => TREE_SEEDS.includes(o.name)).map((o) => o.name))]) entries.push({ label: `${n} hier pflanzen (ein Baum)`, line: `pflanze ${n.toLowerCase()} ${at.x} ${at.y}` });
 	// on the own figure: what works without anything more
