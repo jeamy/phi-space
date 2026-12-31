@@ -133,7 +133,8 @@ const beobachte: Command = {
 		if (!near) throw new CommandError(named ? `Hier lebt ${named.none}. Das Tier sucht: ${named.wish}.` : "Hier lebt noch kein Tier der Wiese. „wiese“ zeigt, was sie suchen.");
 		const k = d.kinds.find((x) => x.key === near.kind)!;
 		if (distTo(c.actor, { ...near, w: 1, h: 1 }) > d.reach) throw new NotUnderstood(`Geh leise näher heran: ${k.the} ist zu weit weg (höchstens ${d.reach} Schritte).`);
-		await msg(c, c.actor.charId, "look", `${k.look}\n${HELPS[k.helps ?? ""]}`);
+		const latin = c.world.nature?.pages.find((p) => p.key === k.key)?.latin;
+		await msg(c, c.actor.charId, "look", `${k.name}${latin ? ` (${latin})` : ""}\n${k.look}\n${HELPS[k.helps ?? ""]}`);
 		await noteNature(c, [k.key]);
 	},
 };

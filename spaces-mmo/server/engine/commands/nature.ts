@@ -24,6 +24,9 @@ async function bookOf(c: CommandCtx): Promise<string[]> {
 }
 const chapterFull = (d: NatureDef, chapter: string, pages: ReadonlySet<string>) => d.pages.every((p) => p.chapter !== chapter || pages.has(p.key));
 
+/** A page's last line: the scientific name, as one learns it with the thing. */
+export const latinLine = (p: NaturePage | undefined): string => (p?.latin ? `\nWissenschaftlicher Name: ${p.latin}` : "");
+
 /** The pages about any of `what` (prototypes, or a kind of wild) that the figure has not found yet are found now. */
 export async function noteNature(c: CommandCtx, what: Iterable<string>): Promise<void> {
 	const d = c.world.nature;
@@ -35,7 +38,7 @@ export async function noteNature(c: CommandCtx, what: Iterable<string>): Promise
 	const now = new Set([...had, ...fresh.map((p) => p.key)]);
 	await c.space.takeIfExists({ type: "NatureBook", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
 	await c.space.write({ type: "NatureBook", fields: { charId: c.actor.charId, accountId: c.actor.accountId, pages: [...now] } satisfies NatureBookFields as never }, c.txn, FOREVER);
-	await msg(c, c.actor.charId, "info", fresh.length === 1 ? `Neue Seite im Naturbuch: ${fresh[0]!.name}. ${fresh[0]!.fact}` : `${fresh.length} neue Seiten im Naturbuch: ${fresh.map((p) => p.name).join(", ")}.`);
+	await msg(c, c.actor.charId, "info", fresh.length === 1 ? `Neue Seite im Naturbuch: ${fresh[0]!.name}. ${fresh[0]!.fact}${latinLine(fresh[0])}` : `${fresh.length} neue Seiten im Naturbuch: ${fresh.map((p) => p.name).join(", ")}.`);
 	for (const ch of d.chapters) {
 		if (chapterFull(d, ch.key, had) || !chapterFull(d, ch.key, now)) continue;
 		const p = await resolvePrototype(c.space, ch.gift.proto);
@@ -75,7 +78,7 @@ const naturbuch: Command = {
 			const p = pageNamed(d, arg);
 			if (!p) throw new NotUnderstood(`Eine Seite „${arg.trim().slice(0, 30)}“ gibt es im Naturbuch nicht.`);
 			if (!had.has(p.key)) throw new CommandError(`Die Seite „${p.name}“ hast du noch nicht gefunden. ${d.chapters.find((x) => x.key === p.chapter)?.hint ?? ""}`);
-			return msg(c, c.actor.charId, "look", `${p.name}: ${p.fact}`);
+			return msg(c, c.actor.charId, "look", `${p.name}: ${p.fact}${latinLine(p)}`);
 		}
 		await msg(c, c.actor.charId, "look", [`Dein Naturbuch hat ${had.size} von ${d.pages.length} Seiten.`, ...d.chapters.map((ch) => {
 			const pages = d.pages.filter((p) => p.chapter === ch.key), found = pages.filter((p) => had.has(p.key));
@@ -90,6 +93,6 @@ export function natureView(w: WorldDef, found: readonly string[]): import("../..
 	const d = w.nature, had = new Set(found), wishes = new Map((w.meadow?.kinds ?? []).map((k) => [k.key, k.wish]));
 	return { chapters: (d?.chapters ?? []).map((ch) => ({
 		name: ch.name, hint: ch.hint, gift: `${ch.gift.count}× ${w.prototypes.find((p) => p.key === ch.gift.proto)?.name ?? ch.gift.proto}`, points: d!.points,
-		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ name: p.name, icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact } : wishes.has(p.key) ? { wish: wishes.get(p.key)! } : {}) })),
+		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ name: p.name, ...(p.latin ? { latin: p.latin } : {}), icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact } : wishes.has(p.key) ? { wish: wishes.get(p.key)! } : {}) })),
 	})) };
 }

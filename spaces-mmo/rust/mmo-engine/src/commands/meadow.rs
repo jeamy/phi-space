@@ -199,7 +199,8 @@ async fn beobachte(c: &mut Ctx, d: &Json, arg: &str) -> Result<()> {
 	let reach = j::n(d, "reach");
 	if dist_to(at, cell(m)) > reach { return not_understood(format!("Geh leise näher heran: {} ist zu weit weg (höchstens {} Schritte).", j::s(k, "the"), nt(reach))); }
 	let me = c.char_id().to_owned();
-	msg(c, &me, "look", &format!("{}\n{}", j::s(k, "look"), helps_text(j::s(k, "helps"))), MsgOpts::default()).await?;
+	let latin = j::by(j::a(j::at(c.w(), "nature"), "pages"), "key", j::s(k, "key")).filter(|p| j::truthy(j::at(p, "latin"))).map_or_else(String::new, |p| format!(" ({})", j::s(p, "latin")));
+	msg(c, &me, "look", &format!("{}{latin}\n{}\n{}", j::s(k, "name"), j::s(k, "look"), helps_text(j::s(k, "helps"))), MsgOpts::default()).await?;
 	note_nature(c, &[j::s(k, "key")]).await
 }
 

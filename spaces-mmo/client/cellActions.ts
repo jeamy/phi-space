@@ -562,7 +562,7 @@ export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#m
 const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Rinder.", biene: "Hier leben Bienen." };
 
 /** A name for the sheet's head and the help article about what stands on a cell (help/articles.ts). */
-export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string): { title?: string; article?: string; desc?: string; lives?: string } {
+export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharView>, objs: Map<string, ObjView>, room: string, latin?: Record<string, string>): { title?: string; article?: string; desc?: string; lives?: string; latin?: string } {
 	const area = [...objs.values()].find((o) => o.location === room && AREA.has(o.kind) && !o.through && covers(o, at));
 	// a piece of scenery says itself what it is; the rest has its article
 	if (area?.kind === "scenery") return { title: area.name, ...(area.desc ? { desc: area.desc } : {}) };
@@ -570,5 +570,7 @@ export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharV
 	const figure = [...chars.values()].find((c) => c.x === at.x && c.y === at.y);
 	if (figure) return { title: figure.name };
 	const o = [...objs.values()].find((o) => o.location === room && (o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y));
-	return o ? { title: o.name, article: HELP_OF_KIND[o.kind] } : {};
+	// an animal says its scientific name too, and one that only wants to be watched says so
+	const wise = o?.kind === "animal" ? latin?.[o.animal ?? "hase"] : undefined;
+	return o ? { title: o.name, article: o.friend ? "help.game.nature#meadow" : HELP_OF_KIND[o.kind], ...(wise ? { latin: wise } : {}), ...(o.friend ? { lives: "Lebt hier in Freiheit: nur beobachten, nicht fangen." } : {}) } : {};
 }

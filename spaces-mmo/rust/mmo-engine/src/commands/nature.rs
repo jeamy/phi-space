@@ -38,7 +38,7 @@ pub async fn note_nature(c: &Ctx, what: &[&str]) -> Result<()> {
 	let account = j::s(&c.actor, "accountId").to_owned();
 	c.space.take_if_exists(&tmpl("NatureBook", obj! { "charId" => me.as_str() }), NO_WAIT, c.txn()).await?;
 	c.space.write(&tmpl("NatureBook", obj! { "charId" => me.as_str(), "accountId" => account.as_str(), "pages" => phi_json::strings(&now) }), c.txn(), FOREVER).await?;
-	let text = if fresh.len() == 1 { format!("Neue Seite im Naturbuch: {}. {}", txt(j::at(first, "name")), txt(j::at(first, "fact"))) }
+	let text = if fresh.len() == 1 { format!("Neue Seite im Naturbuch: {}. {}{}", txt(j::at(first, "name")), txt(j::at(first, "fact")), latin_line(first)) }
 		else { format!("{} neue Seiten im Naturbuch: {}.", fresh.len(), fresh.iter().map(|p| txt(j::at(p, "name"))).collect::<Vec<_>>().join(", ")) };
 	msg(c, &me, "info", &text, MsgOpts::default()).await?;
 	for ch in j::a(d, "chapters") {
@@ -86,7 +86,7 @@ pub async fn run(c: &mut Ctx, _key: &str, arg: &str) -> Result<()> {
 		let n = no_article(&js::lower(arg));
 		let Some(p) = j::a(&d, "pages").iter().find(|p| j::s(p, "key") == n || js::lower(j::s(p, "name")) == n) else { return not_understood(format!("Eine Seite „{}“ gibt es im Naturbuch nicht.", js::slice16(arg, 0, Some(30)))) };
 		if !has(&had, j::s(p, "key")) { return refuse(format!("Die Seite „{}“ hast du noch nicht gefunden. {}", txt(j::at(p, "name")), j::by(j::a(&d, "chapters"), "key", j::s(p, "chapter")).map_or("", |x| j::s(x, "hint")))); }
-		return msg(c, &me, "look", &format!("{}: {}", txt(j::at(p, "name")), txt(j::at(p, "fact"))), MsgOpts::default()).await;
+		return msg(c, &me, "look", &format!("{}: {}{}", txt(j::at(p, "name")), txt(j::at(p, "fact")), latin_line(p)), MsgOpts::default()).await;
 	}
 	let mut lines = vec![format!("Dein Naturbuch hat {} von {} Seiten.", had.len(), j::a(&d, "pages").len())];
 	for ch in j::a(&d, "chapters") {
@@ -97,6 +97,9 @@ pub async fn run(c: &mut Ctx, _key: &str, arg: &str) -> Result<()> {
 	msg(c, &me, "look", &lines.join("\n"), MsgOpts::default()).await
 }
 
+/// `latinLine`: a page's last line, the scientific name.
+fn latin_line(p: &Json) -> String { if j::truthy(j::at(p, "latin")) { format!("\nWissenschaftlicher Name: {}", j::s(p, "latin")) } else { String::new() } }
+
 /// `natureView`: the book as the page shows it; a page not found yet comes without its fact.
 pub fn nature_view(w: &Json, found: &[String]) -> Json {
 	let d = j::at(w, "nature");
@@ -106,7 +109,10 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 		obj! { "name" => j::at(ch, "name").clone(), "hint" => j::at(ch, "hint").clone(), "gift" => format!("{}× {name}", nt(j::n(gift, "count"))), "points" => j::n(d, "points"),
 			"pages" => Json::Array(j::a(d, "pages").iter().filter(|p| j::at(p, "chapter") == j::at(ch, "key")).map(|p| {
 				let got = has(found, j::s(p, "key"));
-				let mut o = obj! { "name" => j::at(p, "name").clone(), "icon" => format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")), "found" => got };
+				let mut o = obj! { "name" => j::at(p, "name").clone() };
+				if j::truthy(j::at(p, "latin")) { j::set(&mut o, "latin", j::at(p, "latin").clone()); }
+				j::set(&mut o, "icon", format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")));
+				j::set(&mut o, "found", got);
 				if got { j::set(&mut o, "fact", j::at(p, "fact").clone()); }
 				else if let Some(k) = j::by(j::a(j::at(w, "meadow"), "kinds"), "key", j::s(p, "key")) { j::set(&mut o, "wish", j::at(k, "wish").clone()); }
 				o

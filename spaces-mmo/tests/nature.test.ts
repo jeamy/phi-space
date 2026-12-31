@@ -122,3 +122,8 @@ test("an older world loaded gives overdue buildings and estates of players a new
 		assert.equal(await until("late"), term);
 	} finally { await host.close(ctx); }
 });
+
+test("every page names its plant or animal scientifically, but the flower of this world", () => {
+	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key), ["nebelblume"]);
+	for (const p of w.nature!.pages) if (p.latin) assert.match(p.latin, /^[A-Z][a-z]+( [a-z]+){0,2}$/, p.key);
+});

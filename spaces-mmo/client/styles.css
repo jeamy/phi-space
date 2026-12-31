@@ -579,6 +579,7 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .nature-grid button { display: grid; border-radius: 12px; hyphens: auto; justify-items: center; align-content: start; gap: 4px; padding: 6px 4px; white-space: normal; overflow-wrap: anywhere; font-size: max(11px, var(--min-font)); }
 .nature-grid img { image-rendering: pixelated; }
 .nature-grid button:not(.found) img { filter: grayscale(1) brightness(.4); opacity: .3; }
+.cell-menu .menu-note.latin { font-style: italic; }
 .nature .nature-fact { grid-column: 1 / -1; border-left: 3px solid var(--line-strong); padding: 6px 10px; font-size: max(14px, var(--min-font)); }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .stat-tile { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; display: grid; gap: 2px; }

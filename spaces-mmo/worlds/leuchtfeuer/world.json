@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 65,
+	"version": 66,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -17346,6 +17346,7 @@
 				"key": "strandnelke",
 				"chapter": "blumen",
 				"name": "Strandnelke",
+				"latin": "Armeria maritima",
 				"of": [
 					"strandnelke",
 					"samen-strandnelke"
@@ -17357,6 +17358,7 @@
 				"key": "duenenrose",
 				"chapter": "blumen",
 				"name": "Dünenrose",
+				"latin": "Rosa spinosissima",
 				"of": [
 					"duenenrose",
 					"samen-duenenrose"
@@ -17379,6 +17381,7 @@
 				"key": "kamille",
 				"chapter": "blumen",
 				"name": "Kamille",
+				"latin": "Matricaria chamomilla",
 				"of": [
 					"kamille",
 					"samen-kamille"
@@ -17390,6 +17393,7 @@
 				"key": "minze",
 				"chapter": "blumen",
 				"name": "Minze",
+				"latin": "Mentha",
 				"of": [
 					"minze",
 					"samen-minze"
@@ -17401,6 +17405,7 @@
 				"key": "schnittlauch",
 				"chapter": "blumen",
 				"name": "Schnittlauch",
+				"latin": "Allium schoenoprasum",
 				"of": [
 					"schnittlauch",
 					"samen-schnittlauch"
@@ -17412,6 +17417,7 @@
 				"key": "hopfen",
 				"chapter": "blumen",
 				"name": "Hopfen",
+				"latin": "Humulus lupulus",
 				"of": [
 					"hopfen",
 					"samen-hopfen"
@@ -17423,6 +17429,7 @@
 				"key": "strandkohl",
 				"chapter": "feld",
 				"name": "Meerkohl",
+				"latin": "Crambe maritima",
 				"of": [
 					"kohl",
 					"samen-strandkohl"
@@ -17434,6 +17441,7 @@
 				"key": "moehre",
 				"chapter": "feld",
 				"name": "Möhre",
+				"latin": "Daucus carota",
 				"of": [
 					"moehre",
 					"samen-moehre"
@@ -17445,6 +17453,7 @@
 				"key": "tomate",
 				"chapter": "feld",
 				"name": "Tomate",
+				"latin": "Solanum lycopersicum",
 				"of": [
 					"tomate",
 					"samen-tomate"
@@ -17456,6 +17465,7 @@
 				"key": "erbse",
 				"chapter": "feld",
 				"name": "Erbse",
+				"latin": "Pisum sativum",
 				"of": [
 					"erbse"
 				],
@@ -17466,6 +17476,7 @@
 				"key": "bohne",
 				"chapter": "feld",
 				"name": "Buschbohne",
+				"latin": "Phaseolus vulgaris",
 				"of": [
 					"bohne"
 				],
@@ -17476,6 +17487,7 @@
 				"key": "kartoffel",
 				"chapter": "feld",
 				"name": "Kartoffel",
+				"latin": "Solanum tuberosum",
 				"of": [
 					"kartoffel"
 				],
@@ -17486,6 +17498,7 @@
 				"key": "ruebe",
 				"chapter": "feld",
 				"name": "Rübe",
+				"latin": "Beta vulgaris",
 				"of": [
 					"ruebe",
 					"samen-ruebe"
@@ -17497,6 +17510,7 @@
 				"key": "weizen",
 				"chapter": "feld",
 				"name": "Weizen",
+				"latin": "Triticum aestivum",
 				"of": [
 					"weizen"
 				],
@@ -17507,6 +17521,7 @@
 				"key": "gerste",
 				"chapter": "feld",
 				"name": "Gerste",
+				"latin": "Hordeum vulgare",
 				"of": [
 					"gerste"
 				],
@@ -17517,6 +17532,7 @@
 				"key": "hafer",
 				"chapter": "feld",
 				"name": "Hafer",
+				"latin": "Avena sativa",
 				"of": [
 					"hafer"
 				],
@@ -17527,6 +17543,7 @@
 				"key": "flachs",
 				"chapter": "feld",
 				"name": "Flachs",
+				"latin": "Linum usitatissimum",
 				"of": [
 					"flachs",
 					"leinsamen"
@@ -17538,6 +17555,7 @@
 				"key": "waid",
 				"chapter": "farben",
 				"name": "Färberwaid",
+				"latin": "Isatis tinctoria",
 				"of": [
 					"waid",
 					"samen-waid"
@@ -17549,6 +17567,7 @@
 				"key": "krapp",
 				"chapter": "farben",
 				"name": "Färberkrapp",
+				"latin": "Rubia tinctorum",
 				"of": [
 					"krapp",
 					"samen-krapp"
@@ -17560,6 +17579,7 @@
 				"key": "faerberkamille",
 				"chapter": "farben",
 				"name": "Färberkamille",
+				"latin": "Cota tinctoria",
 				"of": [
 					"faerberkamille",
 					"samen-faerberkamille"
@@ -17571,6 +17591,7 @@
 				"key": "birke",
 				"chapter": "baum",
 				"name": "Birke",
+				"latin": "Betula pendula",
 				"of": [
 					"samen-birke"
 				],
@@ -17581,6 +17602,7 @@
 				"key": "kopfweide",
 				"chapter": "baum",
 				"name": "Kopfweide",
+				"latin": "Salix alba",
 				"of": [
 					"weidensteckling"
 				],
@@ -17591,6 +17613,7 @@
 				"key": "apfelbaum",
 				"chapter": "baum",
 				"name": "Apfelbaum",
+				"latin": "Malus domestica",
 				"of": [
 					"apfel",
 					"apfelkern"
@@ -17602,6 +17625,7 @@
 				"key": "birnbaum",
 				"chapter": "baum",
 				"name": "Birnbaum",
+				"latin": "Pyrus communis",
 				"of": [
 					"birne",
 					"birnenkern"
@@ -17613,6 +17637,7 @@
 				"key": "eiche",
 				"chapter": "baum",
 				"name": "Eiche",
+				"latin": "Quercus robur",
 				"of": [
 					"eichel"
 				],
@@ -17623,6 +17648,7 @@
 				"key": "sanddorn",
 				"chapter": "baum",
 				"name": "Sanddorn",
+				"latin": "Hippophae rhamnoides",
 				"of": [
 					"sanddorn",
 					"sanddornkern"
@@ -17634,6 +17660,7 @@
 				"key": "kornelkirsche",
 				"chapter": "baum",
 				"name": "Kornelkirsche",
+				"latin": "Cornus mas",
 				"of": [
 					"kornelkirsche",
 					"kornelkern"
@@ -17645,6 +17672,7 @@
 				"key": "huhn",
 				"chapter": "hof",
 				"name": "Huhn",
+				"latin": "Gallus gallus domesticus",
 				"of": [
 					"huhn",
 					"kueken"
@@ -17656,6 +17684,7 @@
 				"key": "ente",
 				"chapter": "hof",
 				"name": "Ente",
+				"latin": "Anas platyrhynchos domesticus",
 				"of": [
 					"ente"
 				],
@@ -17666,6 +17695,7 @@
 				"key": "gans",
 				"chapter": "hof",
 				"name": "Gans",
+				"latin": "Anser anser domesticus",
 				"of": [
 					"gans"
 				],
@@ -17676,6 +17706,7 @@
 				"key": "schaf",
 				"chapter": "hof",
 				"name": "Schaf",
+				"latin": "Ovis aries",
 				"of": [
 					"schaf"
 				],
@@ -17686,6 +17717,7 @@
 				"key": "ziege",
 				"chapter": "hof",
 				"name": "Ziege",
+				"latin": "Capra hircus",
 				"of": [
 					"ziege"
 				],
@@ -17696,6 +17728,7 @@
 				"key": "schwein",
 				"chapter": "hof",
 				"name": "Schwein",
+				"latin": "Sus scrofa domesticus",
 				"of": [
 					"schwein",
 					"ferkel"
@@ -17707,6 +17740,7 @@
 				"key": "rind",
 				"chapter": "hof",
 				"name": "Rind",
+				"latin": "Bos taurus",
 				"of": [
 					"rind"
 				],
@@ -17717,6 +17751,7 @@
 				"key": "biene",
 				"chapter": "hof",
 				"name": "Honigbiene",
+				"latin": "Apis mellifera",
 				"of": [
 					"bienenvolk"
 				],
@@ -17727,6 +17762,7 @@
 				"key": "hund",
 				"chapter": "hof",
 				"name": "Hund",
+				"latin": "Canis lupus familiaris",
 				"of": [
 					"hund"
 				],
@@ -17737,6 +17773,7 @@
 				"key": "katze",
 				"chapter": "hof",
 				"name": "Katze",
+				"latin": "Felis catus",
 				"of": [
 					"katze"
 				],
@@ -17747,6 +17784,7 @@
 				"key": "amsel",
 				"chapter": "wiese",
 				"name": "Amsel",
+				"latin": "Turdus merula",
 				"of": [
 					"amsel"
 				],
@@ -17757,6 +17795,7 @@
 				"key": "rotkehlchen",
 				"chapter": "wiese",
 				"name": "Rotkehlchen",
+				"latin": "Erithacus rubecula",
 				"of": [
 					"rotkehlchen"
 				],
@@ -17767,6 +17806,7 @@
 				"key": "steinkauz",
 				"chapter": "wiese",
 				"name": "Steinkauz",
+				"latin": "Athene noctua",
 				"of": [
 					"steinkauz"
 				],
@@ -17777,6 +17817,7 @@
 				"key": "schmetterling",
 				"chapter": "wiese",
 				"name": "Tagpfauenauge",
+				"latin": "Aglais io",
 				"of": [
 					"schmetterling"
 				],
@@ -17787,6 +17828,7 @@
 				"key": "hummel",
 				"chapter": "wiese",
 				"name": "Hummel",
+				"latin": "Bombus",
 				"of": [
 					"hummel"
 				],
@@ -17797,6 +17839,7 @@
 				"key": "marienkaefer",
 				"chapter": "wiese",
 				"name": "Marienkäfer",
+				"latin": "Coccinella septempunctata",
 				"of": [
 					"marienkaefer"
 				],
@@ -17807,6 +17850,7 @@
 				"key": "igel",
 				"chapter": "wiese",
 				"name": "Igel",
+				"latin": "Erinaceus europaeus",
 				"of": [
 					"igel"
 				],
@@ -17817,6 +17861,7 @@
 				"key": "frosch",
 				"chapter": "wiese",
 				"name": "Grasfrosch",
+				"latin": "Rana temporaria",
 				"of": [
 					"frosch"
 				],
@@ -17827,6 +17872,7 @@
 				"key": "libelle",
 				"chapter": "wiese",
 				"name": "Libelle",
+				"latin": "Odonata",
 				"of": [
 					"libelle"
 				],
@@ -17837,6 +17883,7 @@
 				"key": "lerche",
 				"chapter": "wiese",
 				"name": "Feldlerche",
+				"latin": "Alauda arvensis",
 				"of": [
 					"lerche"
 				],
@@ -17847,6 +17894,7 @@
 				"key": "flussregenpfeifer",
 				"chapter": "vogelinsel",
 				"name": "Flussregenpfeifer",
+				"latin": "Charadrius dubius",
 				"of": [
 					"flussregenpfeifer"
 				],
@@ -17857,6 +17905,7 @@
 				"key": "flussuferlaeufer",
 				"chapter": "vogelinsel",
 				"name": "Flussuferläufer",
+				"latin": "Actitis hypoleucos",
 				"of": [
 					"flussuferlaeufer"
 				],
@@ -17867,6 +17916,7 @@
 				"key": "kormoran",
 				"chapter": "vogelinsel",
 				"name": "Kormoran",
+				"latin": "Phalacrocorax carbo",
 				"of": [
 					"kormoran"
 				],
@@ -17877,6 +17927,7 @@
 				"key": "graureiher",
 				"chapter": "vogelinsel",
 				"name": "Graureiher",
+				"latin": "Ardea cinerea",
 				"of": [
 					"graureiher"
 				],
@@ -17887,6 +17938,7 @@
 				"key": "silberreiher",
 				"chapter": "vogelinsel",
 				"name": "Silberreiher",
+				"latin": "Ardea alba",
 				"of": [
 					"silberreiher"
 				],
@@ -17897,6 +17949,7 @@
 				"key": "hase",
 				"chapter": "wild",
 				"name": "Hase",
+				"latin": "Lepus europaeus",
 				"of": [
 					"hase"
 				],
@@ -17907,6 +17960,7 @@
 				"key": "reh",
 				"chapter": "wild",
 				"name": "Reh",
+				"latin": "Capreolus capreolus",
 				"of": [
 					"reh"
 				],
@@ -17917,6 +17971,7 @@
 				"key": "fuchs",
 				"chapter": "wild",
 				"name": "Fuchs",
+				"latin": "Vulpes vulpes",
 				"of": [
 					"fuchs"
 				],
@@ -17927,6 +17982,7 @@
 				"key": "maus",
 				"chapter": "wild",
 				"name": "Maus",
+				"latin": "Mus musculus",
 				"of": [
 					"maus"
 				],
@@ -17937,6 +17993,7 @@
 				"key": "moewe",
 				"chapter": "wild",
 				"name": "Möwe",
+				"latin": "Larus argentatus",
 				"of": [
 					"moewe"
 				],

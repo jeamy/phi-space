@@ -2253,7 +2253,7 @@ The book has three pages: **Me** shows your points, where they come from and you
 			en: "Discover the nature of the islands, collect pages and learn new things.",
 		},
 		body: {
-			de: `Im Naturbuch sammelst du die Pflanzen und Tiere der Inseln. Jede Seite hat ein Bild und erzählt etwas, das auch in echt stimmt.
+			de: `Im Naturbuch sammelst du die Pflanzen und Tiere der Inseln. Jede Seite hat ein Bild, nennt den wissenschaftlichen Namen und erzählt etwas, das auch in echt stimmt. Tippst du ein wildes Tier an, siehst du ebenfalls, wie es heißt.
 
 ## Seiten finden {#pages}
 
@@ -2290,7 +2290,7 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
 
 Einen **Teich** legst du mit \`bau teich\` an (2×2, 4 Steine, 2 Tang, 8 Arbeit). Wer einem Tier ein Zuhause schafft oder einen Baum pflanzt, bekommt einen Punkt Ruf, höchstens 20 am Tag zusammen mit aller anderen Hilfe.`,
-			en: `In the nature book you collect the plants and animals of the islands. Each page has a picture and tells something that is true in real life too.
+			en: `In the nature book you collect the plants and animals of the islands. Each page has a picture, gives the scientific name and tells something that is true in real life too. A tap on a wild animal tells you its name as well.
 
 ## Finding pages {#pages}
 

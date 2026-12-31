@@ -3743,4 +3743,6 @@ export const EN: Record<string, string> = {
 	"Hier leben Schweine.": "Pigs live here.",
 	"Hier leben Rinder.": "Cattle live here.",
 	"Hier leben Bienen.": "Bees live here.",
+	"Lebt hier in Freiheit: nur beobachten, nicht fangen.": "Lives here in freedom: watch it, do not catch it.",
+	"Wissenschaftlicher Name: {0}": "Scientific name: {0}",
 };

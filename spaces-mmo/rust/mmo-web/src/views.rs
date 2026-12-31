@@ -162,6 +162,11 @@ pub fn uses_of(w: &Json) -> Json {
 		for p in j::strs(j::a(d, "takes")) { if !l.contains(&p) { l.push(p); } }
 		o.insert("larder", Json::Array(l.into_iter().filter(|p| mmo_engine::tradeship::base_price(w, p) > 0.0).map(|p| Json::from(name(p))).collect()));
 	}
+	if let Some(d) = j::opt(w, "nature") {
+		let mut l = Object::new();
+		for p in j::a(d, "pages") { if j::truthy(j::at(p, "latin")) { l.insert(j::s(p, "key"), j::at(p, "latin").clone()); } }
+		o.insert("latin", Json::Object(l));
+	}
 	if let Some(d) = j::opt(w, "clothes") {
 		let colours = j::a(d, "colours");
 		let garments: Vec<Json> = j::a(d, "garments").iter().flat_map(|g| { let n = name(j::s(g, "proto")); std::iter::once(n.clone()).chain(colours.iter().map(|k| format!("{}{} {n}", j::s(k, "adjective"), j::s(g, "ending"))).collect::<Vec<_>>()).map(Json::from).collect::<Vec<_>>() }).collect();

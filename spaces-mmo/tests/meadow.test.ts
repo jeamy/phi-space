@@ -75,7 +75,7 @@ test("one comes, is watched and stays; its home gone it leaves only after its ti
 		const [amsel] = (await live(s)).filter((m) => m.kind === "amsel");
 		await p.until((f) => f.t === "obj" && f.o.id === amsel!.meadowId && f.o.friend === true && f.o.animal === "amsel", 10_000);
 		assert.equal(((await s.readAll({ type: "Deed", fields: { accountId: c.accountId, kind: "wiese" } }))[0]!.fields as unknown as DeedFields).points, 2);
-		await does(p, "beobachte die amsel", "zieht einen Wurm");
+		assert.match(await does(p, "beobachte die amsel", "zieht einen Wurm"), /^Amsel \(Turdus merula\)\n/);
 		await p.until((f) => f.t === "msg" && f.m.text.includes("Neue Seite im Naturbuch: Amsel"), 10_000);
 		await does(p, "scheuche amsel", "Verscheuchen lässt sich Wild");
 		assert.match(await does(p, "wiese", "Hier leben"), /Hier leben: Amsel, Steinkauz\./);
