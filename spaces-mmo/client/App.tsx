@@ -964,7 +964,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		s.send(JSON.stringify({ t: "cmd", line: text, ...(language() === "en" ? { lang: "en" } : {}) } satisfies ClientFrame));
 		{ const t = travelText(text, travelExits.current); if (t) startTravel(t); }
 		// a row to another jetty: the 3D view shows the boat when the new place comes (rowing below)
-		if (/^\s*(?:rudere|rudern|row)\s+\S/i.test(text) && roomNow.current) rowSent.current = { at: Date.now(), from: roomNow.current, boat: "row", mode: "arbeit" };
+		if (/^\s*(?:rudere|rudern|row)\s+(?!hier\b|here\b)\S/i.test(text) && roomNow.current) rowSent.current = { at: Date.now(), from: roomNow.current, boat: "row", mode: "arbeit" };
 		// a sail to another island: the same, out to sea and in at the other island's bay (into another region it takes longer)
 		if (/^\s*(?:segle|segeln|sail)\s+\S/i.test(text) && roomNow.current) rowSent.current = { at: Date.now(), from: roomNow.current, boat: "sail", mode: sailMode.current };
 		if (echo) append({ kind: "echo", text: `> ${text}`, from: "", at: Date.now() });

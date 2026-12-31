@@ -311,9 +311,18 @@ test("a shop prices by its shelf, pays from its till and mints nothing; a loan f
 
 		const other = w.rooms.find((r) => r.island === w.rooms.find((x) => x.roomId === c.room)!.island && r.roomId !== c.room)!;
 		await s.write({ type: "Building", fields: house("j1", "steg", "Steg", c.room, c.x, c.y + 1, "o") as never }, null, FOREVER);
-		await s.write({ type: "Building", fields: house("j2", "steg", "Steg", other.roomId, other.spawn.x, other.spawn.y, "o") as never }, null, FOREVER);
 		assert.match(await does(p, `rudere ${other.name}`, "Ruderboot"), /brauchst du ein Ruderboot/);
 		await give(s, me, "ruderboot");
+		// nowhere to go: it says why, and where a jetty would open a way
+		assert.match(await does(p, "rudere", "von Steg zu Steg"), /steht noch keiner\.\nAm Wasser liegen: .*Klippenkopf.*Baut dort jemand einen Steg/);
+		assert.match(await does(p, "rudere hier", "keinen anderen Steg"), /In diesem Ort/);
+		await s.write({ type: "Building", fields: house("j2", "steg", "Steg", other.roomId, other.spawn.x, other.spawn.y, "o") as never }, null, FOREVER);
+		await s.write({ type: "Building", fields: house("j3", "steg", "Steg", c.room, c.x + 7, c.y + 1, "o") as never }, null, FOREVER);
+		assert.match(await does(p, "rudere", "Stege gibt es in"), /„rudere hier“/);
+		for (const there of [c.x + 7, c.x]) {
+			await does(p, "rudere hier", "am Steg an");
+			await eventually(async () => Math.abs(Number((await s.readAll({ type: "Character", fields: { charId: me } }))[0]!.fields.x) - there) <= 2, 10_000, "at the other jetty of this place");
+		}
 		// the hatch: beside the jetty, up to 8 things in a rowing boat; they go with it
 		const boat = String((await s.readAll({ type: "Item", fields: { location: me, proto: "ruderboot" } }))[0]!.fields.itemId);
 		await give(s, me, "tang", 10);

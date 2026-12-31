@@ -81,21 +81,35 @@ async fn rudere(c: &mut Ctx, arg: &str) -> Result<()> {
 	let island = j::by(j::a(c.w(), "rooms"), "roomId", c.room()).map(|r| j::at(r, "island").clone());
 	let jetties: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "plan" => plan.as_str() }), None).await?.iter().map(|e| fields(e).clone()).collect();
 	let me = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	if !jetties.iter().any(|b| j::s(b, "room") == c.room() && dist_to(me, Rect::of(b)) <= rules::beside()) { return refuse(format!("Abgelegt wird direkt neben {}.", dative(c, &plan))); }
+	// the jetties of this place in their order, and the one the boat lies at: „hier“ goes on to the next
+	let mut local: Vec<Json> = jetties.iter().filter(|b| j::s(b, "room") == c.room()).cloned().collect();
+	local.sort_by(|a, b| j::n(a, "x").total_cmp(&j::n(b, "x")).then(j::n(a, "y").total_cmp(&j::n(b, "y"))));
+	let Some(from) = local.iter().position(|b| dist_to(me, Rect::of(b)) <= rules::beside()) else { return refuse(format!("Abgelegt wird direkt neben {}.", dative(c, &plan))) };
 	let there: Vec<Json> = j::a(c.w(), "rooms").iter().filter(|r| Some(j::at(r, "island").clone()) == island && j::s(r, "roomId") != c.room() && jetties.iter().any(|b| j::at(b, "room") == j::at(r, "roomId"))).cloned().collect();
 	let list = there.iter().map(|r| txt(j::at(r, "name"))).collect::<Vec<_>>().join(", ");
 	let word = js::lower(js::trim(arg));
 	let me_id = c.char_id().to_owned();
-	if word.is_empty() { return msg(c, &me_id, "info", &if there.is_empty() { "Auf dieser Insel gibt es keinen anderen Steg.".to_owned() } else { format!("Stege gibt es in: {list}.") }, MsgOpts::default()).await; }
-	let Some(to) = there.iter().find(|r| js::lower(j::s(r, "name")) == word || j::s(r, "roomId") == word).cloned() else {
+	if word.is_empty() {
+		// where one gets to, else why not and where a jetty would open a way
+		let shores = j::a(c.w(), "rooms").iter().filter(|r| Some(j::at(r, "island").clone()) == island && !j::truthy(j::at(r, "goal")) && j::s(r, "roomId") != c.room() && !there.contains(r) && j::strs(j::a(r, "ground")).iter().any(|row| row.contains('~'))).map(|r| txt(j::at(r, "name"))).collect::<Vec<_>>();
+		let mut out = vec![if there.is_empty() { "Ein Ruderboot fährt von Steg zu Steg, und in den anderen Orten dieser Insel steht noch keiner.".to_owned() } else { format!("Stege gibt es in: {list}.") }];
+		if local.len() > 1 { out.push("Zum anderen Steg in diesem Ort: „rudere hier“.".to_owned()); }
+		if there.is_empty() && !shores.is_empty() { out.push(format!("Am Wasser liegen: {}. Baut dort jemand einen Steg („bau steg“), kannst du hinrudern.", shores.join(", "))); }
+		return msg(c, &me_id, "info", &out.join("\n"), MsgOpts::default()).await;
+	}
+	let home = j::by(j::a(c.w(), "rooms"), "roomId", c.room()).cloned();
+	let here = word == "hier" || word == "here" || home.as_ref().is_some_and(|h| js::lower(j::s(h, "name")) == word);
+	if here && local.len() < 2 { return refuse("In diesem Ort gibt es keinen anderen Steg."); }
+	let found = if here { home } else { there.iter().find(|r| js::lower(j::s(r, "name")) == word || j::s(r, "roomId") == word).cloned() };
+	let Some(to) = found else {
 		return not_understood(format!("Dorthin führt kein Steg.{}", if there.is_empty() { String::new() } else { format!(" Stege gibt es in: {list}.") }));
 	};
-	let jetty = jetties.iter().find(|b| j::at(b, "room") == j::at(&to, "roomId")).cloned().unwrap_or(Json::Null);
+	let jetty = if here { local[(from + 1) % local.len()].clone() } else { jetties.iter().find(|b| j::at(b, "room") == j::at(&to, "roomId")).cloned().unwrap_or(Json::Null) };
 	let dest = room_of(c, Some(j::s(&to, "roomId"))).await?;
 	let shore = shore_of(c.w(), &crate::room_growth::rows(j::at(&dest, "ground")), &jetty).unwrap_or((j::n(&jetty, "x"), j::n(&jetty, "y") + 1.0));
 	let at = place_in(c, &dest, shore, false, &[]).await?;
 	count_trip(c, "row").await?;
-	msg(c, "*", "info", &format!("$you() $conj(ruderst|rudert) nach {}.", txt(j::at(&to, "name"))), templ()).await?;
+	msg(c, "*", "info", &if here { "$you() $conj(ruderst|rudert) zum nächsten Steg.".to_owned() } else { format!("$you() $conj(ruderst|rudert) nach {}.", txt(j::at(&to, "name"))) }, templ()).await?;
 	let dest_id = j::s(&dest, "roomId").to_owned();
 	relocate(c, &dest_id, at, false, None).await?;
 	msg(c, "*", "info", "$you() $conj(legst|legt) am Steg an.", templ_in(&dest_id)).await

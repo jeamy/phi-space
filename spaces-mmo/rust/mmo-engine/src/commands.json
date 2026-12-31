@@ -658,7 +658,7 @@
 				"rudern",
 				"row"
 			],
-			"help": "rudere <ort> – mit einem Ruderboot vom Steg neben dir zu einem Steg dieser Insel; „rudere“ allein zeigt, wohin"
+			"help": "rudere <ort> – mit einem Ruderboot vom Steg neben dir zu einem Steg dieser Insel („rudere hier“: zum anderen Steg in diesem Ort); „rudere“ allein zeigt, wohin"
 		},
 		{
 			"module": "fishing",

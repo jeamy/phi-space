@@ -156,12 +156,34 @@ pub async fn refusal_locked(c: &Ctx, room: &Json, rect: Rect, green: bool, on_pe
 	// nor may it wall in someone else who stands there: whoever could walk away before still can (one it lies under steps off it)
 	let cell = |k: &str| { let mut p = k.split(',').map(js::to_number); (p.next().unwrap_or(f64::NAN), p.next().unwrap_or(f64::NAN)) };
 	let cut: Vec<&(String, String)> = folk.iter().filter(|(k, _)| dist_to(cell(k), rect) > 0.0 && !ok(cell(k))).collect();
-	if !cut.is_empty() {
+	// and every thing built, planted or dug keeps a free side one can walk to, the new one too: its owner has to get there
+	let beside = |r: Rect| Area { x: r.x, y: r.y, w: r.w, h: r.h }.beside(false);
+	if !beside(rect).into_iter().any(ok) { return Ok(Some("Dort käme man von keiner Seite heran.".into())); }
+	let own_id = own.map(txt);
+	let lost: Vec<Json> = footprints_in(&c.space, room_id, at).await?.into_iter().filter(|f| own_id.as_deref() != Some(txt(j::at(f, "of")).as_str()) && !Area::of(f).beside(false).into_iter().any(ok)).collect();
+	if !cut.is_empty() || !lost.is_empty() {
 		let open = crate::grid::Grid::walk(c.w(), &ground).closing(&blocked);
 		let was = open.reach(start);
+		if let Some(f) = lost.iter().find(|f| Area::of(f).beside(false).into_iter().any(|p| open.index_of(p).is_some_and(|i| was[i]))) {
+			return Ok(Some(format!("Damit wäre der letzte Zugang versperrt: {}.", stands_as(&c.space, &txt(j::at(f, "of"))).await?)));
+		}
 		if let Some((_, name)) = cut.into_iter().find(|(k, _)| open.index_of(cell(k)).is_some_and(|i| was[i])) { return Ok(Some(format!("Damit wäre {name} eingeschlossen."))); }
 	}
 	Ok(None)
+}
+
+/// `standsAs`: what stands on a footprint, as one says whose way would be closed ("Salzgarten von Mira").
+async fn stands_as(space: &Space, of: &str) -> Result<String> {
+	for (kind, id, word) in [("Building", "buildId", "Bau"), ("Site", "buildId", "Baustelle"), ("Ruin", "buildId", "Ruine"), ("Bed", "bedId", "Beet"), ("Field", "fieldId", "Acker"), ("Tree", "treeId", "Baum")] {
+		let mut key = obj! {};
+		j::set(&mut key, id, of);
+		if let Some(e) = space.peek(&tmpl(kind, key), None).await? {
+			let f = fields(&e);
+			let name = if j::truthy(j::at(f, "name")) { txt(j::at(f, "name")) } else { word.to_owned() };
+			return Ok(if j::truthy(j::at(f, "ownerName")) { format!("{name} von {}", txt(j::at(f, "ownerName"))) } else { name });
+		}
+	}
+	Ok("was dort steht".into())
 }
 
 const DIRS4: [(f64, f64); 4] = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];

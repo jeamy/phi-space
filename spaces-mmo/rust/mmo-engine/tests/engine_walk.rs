@@ -997,6 +997,32 @@ fn winter_store_and_trade_ship() {
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 20 && said.iter().filter(|r| r.starts_with("refused")).count() > 10, "{said:?}");
 }
 
+/// Whatever stands somewhere keeps a side one can walk to (build.ts refusal): a barrel, a tree and a bed on the last one are refused
+/// with the name of what would be closed off; beside it they are not.
+#[test]
+fn last_access() {
+	let mut w = Walk::new("last_access", 74, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 14.0), true, false);
+	let world = w.w.clone();
+	for (n, proto) in ["treibholz", "treibholz", "treibholz", "tangseil", "treibholz", "treibholz", "treibholz", "tangseil", "spaten", "samen-birke"].iter().enumerate() { w.write(thing(&world, &format!("t-{n}"), proto, &a)); }
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-bucht", "until" => 9e15, "litAt" => 0.0 } });
+	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "g-1", "plan" => "salzgarten", "name" => "Salzgarten", "room" => "graue-bucht", "x" => 5.0, "y" => 12.0, "w" => 1.0, "h" => 1.0, "owner" => "c-walk9", "ownerName" => "Mira", "accountId" => "a-walk9", "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } });
+	w.write(print("graue-bucht", "g-1", 5.0, 12.0, 1.0, 1.0));
+	for (id, x, y) in [("s-1", 4.0, 12.0), ("s-2", 6.0, 12.0), ("s-3", 5.0, 11.0)] { w.write(print("graue-bucht", id, x, y, 1.0, 1.0)); }
+	w.compare("setup");
+	let mut said = Vec::new();
+	for (i, line) in ["bau regentonne 5 13", "pflanze birkensamen 5 13", "bau regentonne 4 13", "bau"].iter().enumerate() {
+		w.at(START + (i + 1) as f64 * 13_000.0);
+		let r = w.cmd(&a, line, None);
+		eprintln!("{line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	}
+	assert!(said[0].contains("Damit wäre der letzte Zugang versperrt: Salzgarten von Mira.") && said[1].contains("Salzgarten von Mira"), "{said:?}");
+	assert_eq!(said[2], "ran");
+}
+
 /// The common goal (goal.ts): told and given in all forms, by two and a guest, the day's most, the way closed and open, the job that
 /// frees a part, and the birds that live there.
 #[test]
@@ -2119,6 +2145,7 @@ fn on_the_water() {
 	let building = |id: &str, room: &str, x: f64, y: f64| obj! { "type" => "Building", "fields" => obj! { "buildId" => id, "plan" => "steg", "name" => "Steg", "room" => room, "x" => x, "y" => y, "w" => 2.0, "h" => 1.0, "owner" => "c-walk9", "ownerName" => "Wanderer9", "accountId" => "a-walk9", "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } };
 	w.write(building("st-1", "graue-bucht", 5.0, 7.0));
 	w.write(building("st-2", "klippenpfad", 10.0, 6.0));
+	w.write(building("st-4", "klippenpfad", 3.0, 6.0));
 	w.write(building("st-3", "moewenfels-strand", 11.0, 7.0));
 	w.compare("setup");
 	let at = std::cell::Cell::new(START);
@@ -2145,7 +2172,7 @@ fn on_the_water() {
 	for (who, line) in [
 		(&a, "luke"), (&a, "luke lade"), (&a, "luke hüpfe"), (&a, "luke lade 3 muschel"), (&a, "luke lade gibtsnicht"), (&a, "luke lade segelboot"), (&a, "luke"), (&a, "luke entlade 2 muschel"), (&a, "luke entlade gibtsnicht"),
 		(&a, "luke lade alle"), (&a, "luke lade muschel"), (&a, "luke"), (&a, "luke entlade"), (&a, "luke entlade alle"), (&a, "luke lade 4 muschel"),
-		(&a, "rudere"), (&a, "rudere nirgendwo"), (&a, "rudere klippenpfad"), (&a, "schaufle"), (&a, "rudere"), (&a, "rudere graue bucht"),
+		(&a, "rudere"), (&a, "rudere nirgendwo"), (&a, "rudere hier"), (&a, "rudere klippenpfad"), (&a, "schaufle"), (&a, "rudere"), (&a, "rudere hier"), (&a, "rudere hier"), (&a, "rudere hier"), (&a, "rudere graue bucht"),
 		(&a, "segle"), (&a, "segle atlantis"), (&a, "segle möwenfels"),
 	] { run(&mut w, who, line, 0.0); }
 	run(&mut w, &a, "segle möwenfels", rest);

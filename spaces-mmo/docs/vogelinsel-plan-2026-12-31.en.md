@@ -87,3 +87,9 @@ Each has something of its own: animals, plants or kinds of rock (which would get
 1. **Nature islands** are for all and stay as they are: nobody builds, digs or fells there. Only the pier and the lighthouse stand. Watching, walking and meeting.
 2. **Settling islands** are for building. A new one is freed when the others fill up, measured by the active players and by the light and land still free, so that whoever
    comes later finds room. The eight islands stay as they are and go on growing at their rims as before.
+
+## Fish ponds (idea of imgrid, 31 December 2026; proposed, not built)
+
+Brown trout and carp are put into a pond as young fish, fed, caught and grilled. Proposed as a pond of its own ("Fischteich") beside the
+pond for frogs and dragonflies: fish eat spawn and larvae, so the two do not go together, and nobody's frog has to leave. Trout want clear,
+cool, moving water, carp still and warm water with plants. The last pair stays, as in a coop. Belongs to the freshwater animals of step 2.

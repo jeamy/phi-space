@@ -474,8 +474,10 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (boats.has("Netz")) entries.push({ label: "Netz auswerfen", line: "wirf netz" });
 			if (boats.has("Ruderboot")) {
 				const island = travel?.rooms.find((r) => r.roomId === room)?.island, to = travel ? travel.rooms.filter((r) => r.island === island && r.roomId !== room && travel.stops.jetties.includes(r.roomId)) : [];
-				if (to.length) for (const r of to) entries.push({ label: `Nach ${r.name} rudern`, line: `rudere ${r.name}` });
-				else entries.push({ label: "Rudern: wohin?", line: "rudere" });
+				const other = around.some((x) => x.kind === "building" && x.plan === "steg" && x.location === room && x.id !== o.id);
+				for (const r of to) entries.push({ label: `Nach ${r.name} rudern`, line: `rudere ${r.name}` });
+				if (other) entries.push({ label: "Zum anderen Steg hier rudern", line: "rudere hier" });
+				if (!to.length) entries.push({ label: "Rudern: wohin?", line: "rudere" });
 			}
 			// at leisure (a look back at the island and one at the next) or at work (only casting off and coming in): the page shows it so
 			if (boats.has("Segelboot")) for (const island of sail ?? []) {

@@ -4,6 +4,7 @@
 // - The site, and later the building, stands on Plot entries, one per cell, written with the space's `unique` check on
 //   room and cell: two never share a cell, however many stake out at once, and nobody walks onto them
 //   (occupancy.ts blockedIn).
+// - Whatever stands somewhere keeps a side one can walk to: nothing is placed that would close the last one (refusal).
 // - Nothing may close a way: no exit, door or fire cell, nothing on a thing or a person, and with the footprint the
 //   room's exits, its spawn and a place beside each fire must stay reachable.
 // - Light is building land: a site needs a burning fire that covers its room, and takes `points` of that fire's light
@@ -103,12 +104,27 @@ export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green
 	if (!fires.every((b) => besideArea(b).some(ok))) return "Damit käme niemand mehr ans Feuer.";
 	// nor may it wall in someone else who stands there: whoever could walk away before still can (one it lies under steps off it)
 	const cut = [...people].filter(([k]) => { const [x, y] = k.split(",").map(Number) as [number, number]; return distTo({ x, y }, rect) > 0 && !ok({ x, y }); });
-	if (cut.length) {
+	// and every thing built, planted or dug keeps a free side one can walk to, the new one too: its owner has to get there
+	if (!besideArea(rect).some(ok)) return "Dort käme man von keiner Seite heran.";
+	const lost = (await footprintsIn(c.space, room.roomId, locked ? c.txn : null)).filter((f) => f.of !== own && !besideArea(f).some(ok));
+	if (cut.length || lost.length) {
 		const open = closing(walkGrid(c.world.tiles, room.ground), blocked), was = reachIn(open, start);
+		const had = (p: { x: number; y: number }) => { const i = indexOf(open, p); return i >= 0 && was[i] === 1; };
+		const shutIn = lost.find((f) => besideArea(f).some(had));
+		if (shutIn) return `Damit wäre der letzte Zugang versperrt: ${await standsAs(c.space, shutIn.of)}.`;
 		const shut = cut.find(([k]) => { const [x, y] = k.split(",").map(Number) as [number, number], i = indexOf(open, { x, y }); return i >= 0 && was[i] === 1; });
 		if (shut) return `Damit wäre ${shut[1]} eingeschlossen.`;
 	}
 	return null;
+}
+
+/** What stands on a footprint, as one says whose way would be closed: "Salzgarten von Mira". */
+async function standsAs(space: SpaceLike, of: string): Promise<string> {
+	for (const [type, id, word] of [["Building", "buildId", "Bau"], ["Site", "buildId", "Baustelle"], ["Ruin", "buildId", "Ruine"], ["Bed", "bedId", "Beet"], ["Field", "fieldId", "Acker"], ["Tree", "treeId", "Baum"]] as const) {
+		const e = await peek(space, { type, fields: { [id]: of } });
+		if (e) { const f = e.fields as { name?: string; ownerName?: string }; return `${f.name ?? word}${f.ownerName ? ` von ${f.ownerName}` : ""}`; }
+	}
+	return "was dort steht";
 }
 
 /** The rectangles beside the actor where `plan` could go, nearest sides first (below, right, left, above, corners). */

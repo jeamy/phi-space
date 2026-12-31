@@ -43,22 +43,34 @@ const wirf: Command = {
 
 const rudere: Command = {
 	key: "rudere", aliases: ["rudern", "row"],
-	help: "rudere <ort> – mit einem Ruderboot vom Steg neben dir zu einem Steg dieser Insel; „rudere“ allein zeigt, wohin",
+	help: "rudere <ort> – mit einem Ruderboot vom Steg neben dir zu einem Steg dieser Insel („rudere hier“: zum anderen Steg in diesem Ort); „rudere“ allein zeigt, wohin",
 	async func(c, arg) {
 		const d = c.world.boat, plan = c.world.fishing?.plan;
 		if (!d || !plan) throw new CommandError("In dieser Welt gibt es keine Boote.");
 		if (!(await inventory(c)).some((i) => i.f.proto === d.proto)) throw new CommandError("Dafür brauchst du ein Ruderboot.");
 		const island = c.world.rooms.find((r) => r.roomId === c.actor.room)?.island;
 		const jetties = (await c.space.readAll({ type: "Building", fields: { plan } })).map((e) => fieldsOf<BuildingFields>(e));
-		if (!jetties.some((b) => b.room === c.actor.room && distTo(c.actor, b) <= BESIDE)) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
+		// the jetties of this place in their order, and the one the boat lies at: „hier“ goes on to the next
+		const local = jetties.filter((b) => b.room === c.actor.room).sort((a, b) => a.x - b.x || a.y - b.y), from = local.findIndex((b) => distTo(c.actor, b) <= BESIDE);
+		if (from < 0) throw new CommandError(`Abgelegt wird direkt neben ${planOf(c.world, plan)?.dative ?? "einem Steg"}.`);
 		const there = c.world.rooms.filter((r) => r.island === island && r.roomId !== c.actor.room && jetties.some((b) => b.room === r.roomId));
 		const word = arg.trim().toLowerCase();
-		if (!word) return msg(c, c.actor.charId, "info", there.length ? `Stege gibt es in: ${there.map((r) => r.name).join(", ")}.` : "Auf dieser Insel gibt es keinen anderen Steg.");
-		const to = there.find((r) => r.name.toLowerCase() === word || r.roomId === word);
+		if (!word) {
+			// where one gets to, else why not and where a jetty would open a way
+			const shores = c.world.rooms.filter((r) => r.island === island && !r.goal && r.roomId !== c.actor.room && !there.includes(r) && r.ground.some((row) => row.includes("~")));
+			return msg(c, c.actor.charId, "info", [
+				...(there.length ? [`Stege gibt es in: ${there.map((r) => r.name).join(", ")}.`] : ["Ein Ruderboot fährt von Steg zu Steg, und in den anderen Orten dieser Insel steht noch keiner."]),
+				...(local.length > 1 ? ["Zum anderen Steg in diesem Ort: „rudere hier“."] : []),
+				...(!there.length && shores.length ? [`Am Wasser liegen: ${shores.map((r) => r.name).join(", ")}. Baut dort jemand einen Steg („bau steg“), kannst du hinrudern.`] : []),
+			].join("\n"));
+		}
+		const home = c.world.rooms.find((r) => r.roomId === c.actor.room), here = word === "hier" || word === "here" || word === home?.name.toLowerCase();
+		if (here && local.length < 2) throw new CommandError("In diesem Ort gibt es keinen anderen Steg.");
+		const to = here ? home : there.find((r) => r.name.toLowerCase() === word || r.roomId === word);
 		if (!to) throw new NotUnderstood(`Dorthin führt kein Steg.${there.length ? ` Stege gibt es in: ${there.map((r) => r.name).join(", ")}.` : ""}`);
-		const jetty = jetties.find((b) => b.room === to.roomId)!, dest = await roomOf(c, to.roomId), at = await placeIn(c, dest, shoreOf(c.world, dest.ground, jetty) ?? { x: jetty.x, y: jetty.y + 1 });
+		const jetty = here ? local[(from + 1) % local.length]! : jetties.find((b) => b.room === to.roomId)!, dest = await roomOf(c, to.roomId), at = await placeIn(c, dest, shoreOf(c.world, dest.ground, jetty) ?? { x: jetty.x, y: jetty.y + 1 });
 		await countTrip(c, "row");
-		await msg(c, "*", "info", `$you() $conj(ruderst|rudert) nach ${to.name}.`, { templ: true });
+		await msg(c, "*", "info", here ? "$you() $conj(ruderst|rudert) zum nächsten Steg." : `$you() $conj(ruderst|rudert) nach ${to.name}.`, { templ: true });
 		await relocate(c, { room: dest.roomId, x: at.x, y: at.y }, { spot: false });
 		await msg(c, "*", "info", `$you() $conj(legst|legt) am Steg an.`, { templ: true, room: dest.roomId });
 	},
