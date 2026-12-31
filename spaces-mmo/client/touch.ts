@@ -63,6 +63,15 @@ export function touchPick(cell: Cell | null, tap: Cell, targets: TouchTarget[], 
 	return best ?? cell;
 }
 
+/** How far from the drawn picture of a small animal a finger and a mouse still name it (CSS pixels on the screen). */
+export const CREATURE_PX = { touch: 26, mouse: 16 } as const;
+/** The one of `seen` (places on the screen) nearest to `tap` within `radius`, or none. */
+export function nearestSeen<T extends Cell>(tap: Cell, seen: Iterable<T>, radius: number): T | null {
+	let best: T | null = null, near = radius;
+	for (const p of seen) { const d = Math.hypot(p.x - tap.x, p.y - tap.y); if (d <= near) { near = d; best = p; } }
+	return best;
+}
+
 /** A name's box on the screen (left, top, width, height in pixels); `first` puts it before the others (the own name). */
 export type LabelBox = { id: string; x: number; y: number; w: number; h: number; first?: boolean };
 

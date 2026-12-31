@@ -3,7 +3,7 @@
 // TOUCH_PX on the screen, else the cell; four figures side by side keep four names that cover none of the others.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { liftLabels, touchPick, touchTargets, TOUCH_PX, type LabelBox } from "../client/touch.ts";
+import { nearestSeen, liftLabels, touchPick, touchTargets, TOUCH_PX, type LabelBox } from "../client/touch.ts";
 import type { CharView, ObjView } from "../shared/frames.ts";
 
 const char = (charId: string, x: number, y: number) => [charId, { charId, name: charId, x, y, skin: 0 } as unknown as CharView] as const;
@@ -68,4 +68,11 @@ test("four figures side by side: four names, none covering another, the own one 
 	}
 	// names apart from one another are not moved
 	assert.deepEqual([...liftLabels([{ id: "a", x: 0, y: 0, w: 50, h: 12 }, { id: "b", x: 80, y: 0, w: 50, h: 12 }]).values()], [0, 0]);
+});
+
+test("a small animal is named by its picture on the screen: the nearest within the radius, none beyond it", () => {
+	const seen = [{ x: 100, y: 100, id: "ladybird" }, { x: 118, y: 100, id: "bumblebee" }];
+	assert.equal(nearestSeen({ x: 106, y: 104 }, seen, 16)?.id, "ladybird");
+	assert.equal(nearestSeen({ x: 112, y: 100 }, seen, 16)?.id, "bumblebee");
+	assert.equal(nearestSeen({ x: 100, y: 130 }, seen, 26), null);
 });

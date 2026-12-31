@@ -64,6 +64,7 @@ not kept here but in `client/help/articles.ts` (in the game under "?") and as to
 | [de-docs/spielregeln-analyse-2026-11-19.md](de-docs/spielregeln-analyse-2026-11-19.md) | The rules, epochs, chains of goods and the NPC economy checked against code and world file, and what was fixed from it (German) |
 | [innenraeume.en.md](innenraeume.en.md) | Interiors: going into a house, its furnishings (hearth, bed, chest, oven …), invitations, and sleep replacing the rest after work; a plan |
 | [schlachten.en.md](schlachten.en.md) | Slaughtering, cooking and the butcher's trade: every option, step 1 built (`schlachte`, dishes, smoking, Wilma), the rest a plan |
+| [datenbank-plan-2026-12-31.en.md](datenbank-plan-2026-12-31.en.md) | From phi-spaces to PostgreSQL for 1000 and more players: recommendation, phases, switching over, pitfalls and open decisions (proposal) |
 | [paket.en.md](paket.en.md) | Preparatory work in the root: phi-spaces as a package for all projects built on it |
 | [evennia-abbildung.en.md](evennia-abbildung.en.md) | Evennia components → entries, templates, leases, workers |
 | [weltzeit.en.md](weltzeit.en.md) | Persisted world clock, calendar, scheduler, restart and multi-host contract |

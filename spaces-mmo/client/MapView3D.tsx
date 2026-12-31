@@ -46,7 +46,7 @@ import { indexOf, walkGrid } from "../shared/grid.ts";
 import { roadBeds } from "./road-beds.ts";
 import { plantSpot } from "./bed-spots.ts";
 import { isTouch } from "./useShell.ts";
-import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
+import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
@@ -1552,6 +1552,19 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		const id = first && shown.find(([, b]) => b.sprite === first.object)?.[0], c = id ? latest.current.chars.get(id) : undefined;
 		return c ? { x: c.x, y: c.y } : null;
 	};
+	/** The cell of the meadow's animal drawn under the pointer, or none: a ladybird flies over its cell and beside it, so the ray
+	 *  meets the grass behind it, and it is far smaller than a finger. */
+	const creatureAt = (e: PointerEvent) => {
+		const l = latest.current, r = s.canvas.getBoundingClientRect(), seen: Array<{ x: number; y: number; cell: { x: number; y: number } }> = [], v = new t.Vector3();
+		s.camera.updateMatrixWorld();
+		for (const [id, entry] of s.objs) {
+			const o = entry.friend && l.objs.get(id);
+			if (!o) continue;
+			(entry.body ?? entry.obj).getWorldPosition(v).project(s.camera);
+			if (v.z <= 1) seen.push({ x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, cell: { x: o.x, y: o.y } });
+		}
+		return nearestSeen({ x: e.clientX, y: e.clientY }, seen, e.pointerType === "touch" ? CREATURE_PX.touch : CREATURE_PX.mouse)?.cell ?? null;
+	};
 	// for automated checks in development only: the cell a screen point names, and where a point of a cell is on the screen
 	if (process.env.NODE_ENV !== "production") Object.assign(s.canvas, {
 		probeCell: (clientX: number, clientY: number) => cell({ clientX, clientY } as PointerEvent),
@@ -1593,7 +1606,8 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 		// the wheel held down turns the view (no tap, no menu)
 		if (e.button === 1) { e.preventDefault(); down = { x: e.clientX, y: e.clientY, at: null, long: false, turn: true, timer: setTimeout(() => {}, 0) }; return; }
 		// a speech bubble stands over its speaker (also over the sea): a tap on it is a tap on the speaker's menu
-		const talk = bubbleAt(e.clientX, e.clientY), at = talk ?? picked(e, cell(e)); down = { x: e.clientX, y: e.clientY, at, talk: !!talk, long: false, turn: false, timer: setTimeout(() => { if (down?.at) { down.long = true; latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); } }, LONG_PRESS_MS) };
+		// likewise an animal of the meadow: its menu says what it is
+		const talk = bubbleAt(e.clientX, e.clientY) ?? creatureAt(e), at = talk ?? picked(e, cell(e)); down = { x: e.clientX, y: e.clientY, at, talk: !!talk, long: false, turn: false, timer: setTimeout(() => { if (down?.at) { down.long = true; latest.current.onMenu(down.at.x, down.at.y, e.clientX, e.clientY); } }, LONG_PRESS_MS) };
 	};
 	// dragging moves the view over the ground as in 2D, the ground stays under the pointer; with the wheel held down or
 	// with Shift it turns the view
@@ -1649,7 +1663,7 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 	const onBlur = () => { mapAlt = false; };
 	window.addEventListener("keydown", onMapAlt, true); window.addEventListener("keyup", onMapAlt, true); window.addEventListener("blur", onBlur);
 	const onWheel = (e: WheelEvent) => { e.preventDefault(); const action = wheelView(e.deltaY, e.altKey); if (e.altKey) { mapAlt = true; view.current.tiltBy(action.tiltDelta); } else view.current.zoomBy(action.zoomFactor); };
-	const onContext = (e: MouseEvent) => { e.preventDefault(); const at = cell(e as PointerEvent); if (at) latest.current.onMenu(at.x, at.y, e.clientX, e.clientY); };
+	const onContext = (e: MouseEvent) => { e.preventDefault(); const at = creatureAt(e as PointerEvent) ?? cell(e as PointerEvent); if (at) latest.current.onMenu(at.x, at.y, e.clientX, e.clientY); };
 	Object.assign(s.canvas.dataset, { map3d: "1" }); s.canvas.addEventListener("pointerdown", onDown); s.canvas.addEventListener("pointermove", onMove); s.canvas.addEventListener("pointerup", onUp); s.canvas.addEventListener("pointercancel", onUp); s.canvas.addEventListener("contextmenu", onContext); s.canvas.addEventListener("wheel", onWheel, { passive: false }); s.canvas.addEventListener("mousedown", onMouseDown);
 	(s.canvas as HTMLCanvasElement & { mapCleanup?: () => void }).mapCleanup = () => { if (down) clearTimeout(down.timer); window.removeEventListener("keydown", onMapAlt, true); window.removeEventListener("keyup", onMapAlt, true); window.removeEventListener("blur", onBlur); s.canvas.removeEventListener("pointerdown", onDown); s.canvas.removeEventListener("pointermove", onMove); s.canvas.removeEventListener("pointerup", onUp); s.canvas.removeEventListener("pointercancel", onUp); s.canvas.removeEventListener("contextmenu", onContext); s.canvas.removeEventListener("wheel", onWheel); s.canvas.removeEventListener("mousedown", onMouseDown); };
 }
