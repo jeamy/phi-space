@@ -193,7 +193,7 @@ Die Karte zeigt den Ort, an dem du gerade bist. Ein Klick lässt deine Figur dor
 | Rechtsklick → **Hierhin gehen** | Den ganzen Weg dorthin |
 | Doppelklick auf ein Ding | Hingehen und aufheben, wenn es nahe liegt (Holz, Muschel, Tang …); am Handy reicht ein Tipp, auch von weit |
 | Rechtsklick oder langes Drücken | Menü zu diesem Feld (siehe unten) |
-| Klick auf ein Ausgangsfeld | Zum Ausgang gehen; im Menü des Feldes steht „Nach … gehen“ (\`go\`, von überall im Raum) |
+| Klick auf einen Übergang (Markierung mit Pfeilen am Rand; grün: Weg, blau: Kahn) | Den Ort dort verlassen. Beim Vorbeilaufen bleibst du da; im Menü des Feldes steht „Nach … gehen“ (\`go\`, von überall im Raum) |
 | 2D: Ziehen (gezoomt) | Die Ansicht verschieben |
 | 2D: zwei Finger auseinander oder zusammen | Eine Zoomstufe vor oder zurück (1×, 2×, 3×) |
 | 3D: Mausrad oder zwei Finger | Näher heran und weiter weg (Zoom): ganz weit draußen die ganze Insel als Blöcke mit Namen, ganz nah die Figuren mit Sprechblasen; ein Tipp auf eine Sprechblase öffnet die Aktionen der Figur, bei einem Tauschangebot mit „accept“ und „decline“. Nachts wird es dunkel, und die Fenster leuchten |
@@ -316,7 +316,7 @@ The map shows the place you are in. A click sends your figure there. The right m
 | Right click → **Hierhin gehen** | The whole way there |
 | Double click on a thing | Walk there and pick it up when it lies close (wood, shell, kelp …); on a phone one tap is enough, from afar too |
 | Right click or long press | Menu for that cell (see below) |
-| Click an exit cell | Walk to the exit; the cell's menu has “Go to …” (\`go\`, from anywhere in the room) |
+| Click on a crossing (the mark with arrows at the rim; green: a way, blue: the ferry) | Leave the place there. Walking past it you stay; Walk to the exit; the cell's menu has “Go to …” (\`go\`, from anywhere in the room) |
 | 2D: drag (zoomed in) | Move the view |
 | 2D: two fingers apart or together | One zoom step in or out (1×, 2×, 3×) |
 | 3D: mouse wheel or two fingers | Zoom in and out: far out the whole island as blocks with names, close up the figures with speech bubbles; a tap on a bubble opens the figure's actions, with „accept“ and „decline“ when it offers a trade. At night it gets dark and the windows light up |

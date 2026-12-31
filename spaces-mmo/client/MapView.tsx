@@ -8,6 +8,7 @@
 import { building2d } from "./buildings2d.ts";
 import { useEffect, useRef, useState } from "react";
 import type { CharView, ObjView, ServerFrame, WornView } from "../shared/frames.ts";
+import { headsOut, isFerry } from "./exits.ts";
 import { outfitKey, paintClothes } from "./clothes2d.ts";
 import { pinch } from "./pinch.ts";
 import { tr } from "./i18n/index.ts";
@@ -786,8 +787,12 @@ function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: He
 			continue;
 		}
 		if (o.kind === "exit") {
-			const g = new p.Graphics().rect(x + 2, y + 2, (o.w ?? 1) * ts - 4, (o.h ?? 1) * ts - 4).fill({ color: "#AED83C", alpha: 0.22 }).stroke({ width: 2, color: "#AED83C" });
-			const label = new p.Text({ text: tr(o.to ?? o.name), resolution: TEXT_RES, style: { fontFamily: "sans-serif", fontSize: 10, fill: "#AED83C", stroke: { color: "#000000", width: 3 } } });
+			// the one marked patch one leaves by, arrows pointing out over the rim: green for a way on the island, blue for the ferry
+			const ew = (o.w ?? 1) * ts, eh = (o.h ?? 1) * ts, ferry = isFerry(o.name), tone = ferry ? "#4ab8f0" : "#AED83C", out = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).find(([ux, uy]) => headsOut(o, ux, uy, ground[0]?.length ?? 0, ground.length)) ?? [0, 1];
+			const g = new p.Graphics().roundRect(x + 1, y + 1, ew - 2, eh - 2, 5).fill({ color: tone, alpha: 0.5 }).stroke({ width: 3, color: tone });
+			const mx = x + ew / 2, my = y + eh / 2, r = Math.min(ew, eh) * 0.2;
+			for (const k of [-0.6, 0.6]) { const ax = mx + out[0] * r * k, ay = my + out[1] * r * k; g.moveTo(ax - out[0] * r * 0.5 - out[1] * r, ay - out[1] * r * 0.5 - out[0] * r).lineTo(ax + out[0] * r * 0.5, ay + out[1] * r * 0.5).lineTo(ax - out[0] * r * 0.5 + out[1] * r, ay - out[1] * r * 0.5 + out[0] * r).stroke({ width: 4, color: "#ffffff" }); }
+			const label = new p.Text({ text: tr(o.to ?? o.name), resolution: TEXT_RES, style: { fontFamily: "sans-serif", fontSize: 12, fontWeight: "bold", fill: ferry ? "#9fdcff" : "#dfff73", stroke: { color: "#000000", width: 3 } } });
 			label.anchor.set(0.5, 0);
 			label.position.set(cx, bottom);
 			s.objs.addChild(g, label);

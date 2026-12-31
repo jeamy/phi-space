@@ -29,6 +29,7 @@ import { PROTOCOL, type ChatState } from "../shared/frames.ts";
 import { addMsg, fromLog, keyOf, openTalk, readTalk, type Talks } from "./chat.ts";
 import { ChatOverview, TalkView } from "./ChatPanel.tsx";
 import { forgetDeviceKeys, useChat } from "./useChat.ts";
+import { closedExits, strayExit } from "./exits.ts";
 import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from "./walk.ts";
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
 import { cellAbout, cellEntries, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
@@ -978,7 +979,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 
 	/** One step of the own figure: by `d`, or toward a tapped cell (the longer axis first; if that cell is not free, the
 	 *  other axis). It is drawn at once and sent with its number; a cell that is not free is not walked into. */
-	const freeCells = useCallback(() => {
+	const freeCells = useCallback((goal?: { x: number; y: number }) => {
 		const { chars, objs, hello } = seen.current;
 		if (!hello) return () => false;
 		// a bed or field under one's feet: one walks off over it, as the server lets one
@@ -996,17 +997,23 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		// a cell the server just refused a step onto (walk.ts refusedCells): something stands there the page does not know
 		// of; the way goes round it instead of against it
 		for (const c of walker.current.refusedCells(Date.now())) take(c.x, c.y);
+		// an exit is no way through: only the tapped one is walked onto (exits.ts)
+		for (const e of closedExits(exits, goal)) for (const c of areaCells(e)) take(c.x, c.y);
 		// the room as one grid (shared/grid.ts): a search looks each cell up by its index
 		return (x: number, y: number) => { const i = indexOf(grid, { x, y }); return i >= 0 && grid.open[i] === 1; };
 	}, []);
 	// a move of up to STEP_LENGTH cells on one axis (two at scale 2), as far as its cells are free; `extend`: a held key's
 	// single step, taken as far as STEP_LENGTH allows
-	const step = useCallback((d: [number, number] | { x: number; y: number }, extend = false) => {
+	const strayAt = useRef(0);
+	const step = useCallback((d: [number, number] | { x: number; y: number }, extend = false, goal?: { x: number; y: number }) => {
 		const from = walker.current.shown;
 		if (!from || !seen.current.hello) return;
 		const s = ws.current;
 		if (!s || s.readyState !== WebSocket.OPEN) return;
-		const free = freeCells();
+		const { objs, hello } = seen.current, room = hello!.room, exits = [...objs.values()].filter((o) => o.kind === "exit" && o.location === room.roomId), target = goal ?? (Array.isArray(d) ? undefined : d);
+		const open = freeCells(target);
+		// onto an exit one goes by heading out over the rim, not by walking along it
+		const free = (x: number, y: number, ux: number, uy: number) => open(x, y) || (exits.some((e) => inArea(e, { x, y })) && !strayExit(exits, { x, y }, ux, uy, room.ground[0]?.length ?? 0, room.ground.length, target));
 		let moves: Array<[number, number]>;
 		if (Array.isArray(d)) moves = [d];
 		else {
@@ -1019,16 +1026,21 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		const reach = ([a, b]: [number, number]): [number, number] | null => {
 			const n = extend ? STEP_LENGTH : Math.min(STEP_LENGTH, Math.abs(a) + Math.abs(b)), u = [Math.sign(a), Math.sign(b)] as const;
 			let k = 0;
-			while (k < n && free(from.x + u[0] * (k + 1), from.y + u[1] * (k + 1))) k++;
+			while (k < n && free(from.x + u[0] * (k + 1), from.y + u[1] * (k + 1), u[0], u[1])) k++;
 			return k ? [u[0] * k, u[1] * k] : null;
 		};
 		const go = moves.map(reach).find((m) => m !== null);
-		if (!go) return;
+		if (!go) {
+			// a key against the side of an exit: say once how one leaves here
+			const [a, b] = moves[0] ?? [0, 0], by = strayExit(exits, { x: from.x + Math.sign(a), y: from.y + Math.sign(b) }, Math.sign(a), Math.sign(b), room.ground[0]?.length ?? 0, room.ground.length, target);
+			if (by && Date.now() - strayAt.current > 20_000) { strayAt.current = Date.now(); append({ kind: "info", text: `Hier geht es nach ${by.to ?? by.name}: Geh auf den Rand zu oder tippe die Markierung an.`, from: "", at: Date.now() }); }
+			return;
+		}
 		const st = walker.current.step(go[0], go[1], Date.now());
 		if (!st) return;
 		s.send(JSON.stringify({ t: "step", seq: st.seq, dx: st.dx, dy: st.dy }));
 		showOwn(walker.current.shown);
-	}, [showOwn, freeCells]);
+	}, [showOwn, freeCells, append]);
 
 	// a click or a tap walks the whole way: steps like a held key's, so the figure is seen walking and a new click or tap, an
 	// arrow key or the cross ends it at once. (`move` would set it down at the end in one go.) The way is searched anew at every step.
@@ -1043,11 +1055,11 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		// from the figure answers all of them, walk.ts chooseTarget)
 		const ground = seen.current.hello?.room.ground ?? [];
 		const here = (c: { x: number; y: number }) => c.x === start.x && c.y === start.y;
-		const end = chooseTarget(freeCells(), start, goal, Math.max(0, ...ground.map((row) => row.length)), ground.length, TARGET_RINGS) ?? undefined;
+		const end = chooseTarget(freeCells(goal), start, goal, Math.max(0, ...ground.map((row) => row.length)), ground.length, TARGET_RINGS) ?? undefined;
 		// the way as moves of up to STEP_LENGTH cells that keep their direction while it stays on a shortest way
 		const w = Math.max(0, ...ground.map((row) => row.length)), h = ground.length;
 		let last: [number, number] | null = null;
-		const way = () => { const from = walker.current.shown; return from && end ? nextMove(freeCells(), from, end, w, h, STEP_LENGTH, last) : null; };
+		const way = () => { const from = walker.current.shown; return from && end ? nextMove(freeCells(goal), from, end, w, h, STEP_LENGTH, last) : null; };
 		if (end && here(end)) return;
 		if (!way()) { if (!here(goal)) append({ kind: "error", text: "Dorthin führt kein Weg.", from: "", at: Date.now() }); return; }
 		setWalkGoal(end!);
@@ -1058,7 +1070,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			if (!go) return stopWalk.current();
 			if (walker.current.ahead >= MAX_AHEAD) return; // the answers come first
 			last = go;
-			step(go);
+			step(go, false, goal);
 		};
 		tick();
 		walkTimer.current = setInterval(tick, WALK_MS);

@@ -119,7 +119,8 @@ pub async fn refusal_locked(c: &Ctx, room: &Json, rect: Rect, green: bool, on_pe
 	if let Some(own) = own {
 		if let Some(f) = footprints_in(&c.space, room_id, at).await?.into_iter().find(|f| txt(j::at(f, "of")) == txt(own)) { for (x, y) in footprint_cells(&f) { blocked.remove(&cell_key(x, y)); } }
 	}
-	let people: HashSet<String> = occupied_in(&c.space, room_id, Some(c.char_id())).await?.into_iter().map(|(k, _)| k).collect();
+	let folk = occupied_in(&c.space, room_id, Some(c.char_id())).await?;
+	let people: HashSet<String> = folk.iter().map(|(k, _)| k.clone()).collect();
 	let things: HashSet<String> = c.space.read_all(&tmpl("Item", obj! { "location" => room_id }), None).await?.iter().map(|e| cell_of(fields(e))).collect();
 	let fires: Vec<&Json> = j::a(c.w(), "beacons").iter().filter(|b| j::s(b, "room") == room_id).collect();
 	let road = super::road::road_cells_in(&c.space, room_id, c.txn()).await?;
@@ -152,6 +153,14 @@ pub async fn refusal_locked(c: &Ctx, room: &Json, rect: Rect, green: bool, on_pe
 	let ok = |p: (f64, f64)| grid.index_of(p).is_some_and(|i| reach[i]);
 	if !exits.iter().all(|x| Area::of(x).cells().into_iter().any(ok)) || spawn.is_some_and(|s| !ok(xy(s))) || !(ok(xy(&c.actor)) || dist_to(xy(&c.actor), rect) == 0.0) { return Ok(Some("Damit wäre ein Weg zugebaut.".into())); }
 	if !fires.iter().all(|b| Area::of(b).beside(false).into_iter().any(ok)) { return Ok(Some("Damit käme niemand mehr ans Feuer.".into())); }
+	// nor may it wall in someone else who stands there: whoever could walk away before still can (one it lies under steps off it)
+	let cell = |k: &str| { let mut p = k.split(',').map(js::to_number); (p.next().unwrap_or(f64::NAN), p.next().unwrap_or(f64::NAN)) };
+	let cut: Vec<&(String, String)> = folk.iter().filter(|(k, _)| dist_to(cell(k), rect) > 0.0 && !ok(cell(k))).collect();
+	if !cut.is_empty() {
+		let open = crate::grid::Grid::walk(c.w(), &ground).closing(&blocked);
+		let was = open.reach(start);
+		if let Some((_, name)) = cut.into_iter().find(|(k, _)| open.index_of(cell(k)).is_some_and(|i| was[i])) { return Ok(Some(format!("Damit wäre {name} eingeschlossen."))); }
+	}
 	Ok(None)
 }
 

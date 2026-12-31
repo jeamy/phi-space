@@ -150,3 +150,34 @@ World version 63. `server/engine/commands/clothes.ts`, `rust/mmo-engine/src/comm
   orange and purple of two. The nature book has a chapter for the three.
 - **Seen by all** (`CharView.worn`): the 3D figure takes cut and colours (`client/figure3d.ts`), the flat map paints the sprite's cloth on a copy
   of its sheet (`client/clothes2d.ts`). The panel "Figur" and the pack have buttons.
+
+## Leaving a place, as built
+
+A figure leaves a place only at the marked patch on its rim (`client/exits.ts`): by heading out over that rim, or by tapping the patch. A walk goes round
+every exit but the tapped one, and a key along the rim stops at it. Green marks a way on the island, blue a ferry; the arrows point out. Nobody builds
+within one cell of it (as before). A building that would wall in someone else who stands there is refused with that person's name.
+
+## The common goal and the community book (draft, to be decided)
+
+Asked for by the players on 31 December 2026; nothing of it is built. The islands there are stay as they are. New islands come before the master trades, so that
+everyone, newcomers too, knows the goal of the game from the first day.
+
+- **The goal, told at once:** together you free new islands from the fog. A stage takes a common store of goods and several kinds of help; every
+  player may join in at once, without a rank. A plaque at the lighthouse names everyone who helped. What is freed stays free for all.
+- **The community book** lists players with the trades they practise and the teams with what they look for; everyone may read it.
+  - A trade is entered from a number of things made in it. Two or more trades make a master. Helpers without a trade are entered as helpers.
+  - A team has at most 12 members, found by a master of two trades. It advertises ("Metzgerin und Gerberin suchen eine Gärtnerin").
+  - One team at a time; changing is free at any time, but a running contest counts for the team one began it in.
+- **Contests** between teams run for a week with a task that changes, measured by share per active member so that small teams can win too; prizes are coins, shells,
+  seeds or an ornament, and something for all who took part. Nothing is ever taken from the losers. No list of the richest.
+- **The nature book gives a rank** beside the reputation, shown at the name: by its number of pages.
+
+Decided on 31 December 2026:
+
+- **No limit on masters per island.** This replaces "one of each per island" of step 5: any number may practise a trade on an island.
+- **Playing alone is no drawback.** Single players compete with single players, teams with teams, for prizes of the same worth.
+- **A change of team** counts from the next contest on; points of the running one stay with the old team.
+- **Every prize is useful or beautiful and belongs to the winner:** it can be used, placed, given away and sold. No prize that only takes up room.
+  Everyone shapes their own home as they like.
+
+Open: whether the trades are counted from now on or from what the stores show, and what may be seen of a player who does not want to be in the book.

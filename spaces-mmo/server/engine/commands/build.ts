@@ -101,6 +101,13 @@ export async function refusal(c: CommandCtx, room: RoomFields, rect: Rect, green
 	const ok = (p: { x: number; y: number }) => { const i = indexOf(grid, p); return i >= 0 && reach[i] === 1; };
 	if (!exits.every((x) => areaCells(x).some(ok)) || (room.spawn && !ok(room.spawn)) || !(ok(c.actor) || distTo(c.actor, rect) === 0)) return "Damit wäre ein Weg zugebaut.";
 	if (!fires.every((b) => besideArea(b).some(ok))) return "Damit käme niemand mehr ans Feuer.";
+	// nor may it wall in someone else who stands there: whoever could walk away before still can (one it lies under steps off it)
+	const cut = [...people].filter(([k]) => { const [x, y] = k.split(",").map(Number) as [number, number]; return distTo({ x, y }, rect) > 0 && !ok({ x, y }); });
+	if (cut.length) {
+		const open = closing(walkGrid(c.world.tiles, room.ground), blocked), was = reachIn(open, start);
+		const shut = cut.find(([k]) => { const [x, y] = k.split(",").map(Number) as [number, number], i = indexOf(open, { x, y }); return i >= 0 && was[i] === 1; });
+		if (shut) return `Damit wäre ${shut[1]} eingeschlossen.`;
+	}
 	return null;
 }
 

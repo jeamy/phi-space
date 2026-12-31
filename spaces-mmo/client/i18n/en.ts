@@ -3620,4 +3620,6 @@ export const EN: Record<string, string> = {
 	"Blaue Farbe herstellen": "Make blue dye",
 	"Rote Farbe herstellen": "Make red dye",
 	"Gelbe Farbe herstellen": "Make yellow dye",
+	"Damit wäre {0} eingeschlossen.": "That would wall in {0}.",
+	"Hier geht es nach {0}: Geh auf den Rand zu oder tippe die Markierung an.": "This way leads to {0}: walk towards the rim or tap the mark.",
 };

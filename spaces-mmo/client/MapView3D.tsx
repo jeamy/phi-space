@@ -19,6 +19,7 @@ import { pinch } from "./pinch.ts";
 import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
 import { outfitKey } from "./clothes2d.ts";
+import { headsOut, isFerry } from "./exits.ts";
 import { FLIERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
@@ -796,7 +797,7 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 		let e = s.objs.get(id);
 		// a site that became a building (or got further) is drawn anew
 		if (e && (e.kind !== obj.kind || e.progress !== obj.progress || e.sig !== bedSig(obj))) { remove(s, s.objs, id); e = undefined; }
-		if (!e) { e = obj.kind === "track" ? track(s, obj) : obj.kind === "road" ? road(s, obj) : object(s.t, worldSized(obj), me); plinth(s, obj, e.obj); prepareModelDetails(s.t, e.obj); e.target.copy(placeOf(s, obj)); e.obj.position.copy(e.target); shade(e.obj, true); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.objs.set(id, e); }
+		if (!e) { e = obj.kind === "track" ? track(s, obj) : obj.kind === "road" ? road(s, obj) : object(s.t, worldSized(obj), me, outOf(s, obj)); plinth(s, obj, e.obj); prepareModelDetails(s.t, e.obj); e.target.copy(placeOf(s, obj)); e.obj.position.copy(e.target); shade(e.obj, true); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.objs.set(id, e); }
 		e.target.copy(placeOf(s, obj));
 		if (e.flame) { const lit = (obj.until ?? 0) > Date.now(); e.flame.light.userData.lit = lit; }
 	}
@@ -901,8 +902,28 @@ function worldSized(o: ObjView): ObjView {
 	return e === 1 ? o : { ...o, ...(o.w !== undefined ? { w: o.w * e } : {}), ...(o.h !== undefined ? { h: o.h * e } : {}) };
 }
 
+/** The way out over the rim an exit lies on (anything else: south). */
+function outOf(s: Scene3D, o: ObjView): readonly [number, number] {
+	if (o.kind !== "exit") return [0, 1];
+	const { w, h } = dims(s.room);
+	return ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).find(([x, y]) => headsOut(o, x, y, w, h)) ?? [0, 1];
+}
+/** The marked patch of an exit, `w`×`d` in world units: a mat that shines a little at night too, with two arrows pointing out. */
+function exitMat(t: T, w: number, d: number, out: readonly [number, number], ferry: boolean): import("three").Mesh {
+	const tone = ferry ? 0x2f9fe0 : 0x9ccc2e, white = 0xffffff, across = out[0] ? d : w, deep = out[0] ? w : d;
+	const mat = new t.Mesh(cached(`exit-mat:${across}:${deep}:${tone}`, () => {
+		const parts: Part[] = [{ g: new t.BoxGeometry(across * 0.94, 0.02, deep * 0.94), c: tone, p: [0, 0.02, 0], m: "none" }];
+		for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.05, 0.05, deep * 0.96), c: white, p: [side * across * 0.47, 0.03, 0], m: "none" });
+		// an arrow is two bars meeting at its tip, towards +z
+		for (const z of [-0.2, 0.16]) for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(across * 0.42, 0.012, 0.09), c: white, p: [side * across * 0.14, 0.036, deep * z], r: [0, side * 0.75, 0], m: "none" });
+		return merge(t, parts, "exit-mat");
+	}), exitMaterial ??= Object.assign(new t.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0.12 }), { userData: { shared: true } }));
+	mat.rotation.y = Math.atan2(out[0], out[1]);
+	return mat;
+}
+let exitMaterial: import("three").MeshStandardMaterial | null = null;
 /** A thing's model; `obj` as worldSized gives it (its area in world units). */
-function object(t: T, obj: ObjView, me: string): Entry {
+function object(t: T, obj: ObjView, me: string, out: readonly [number, number] = [0, 1]): Entry {
 	const group = new t.Group(); group.userData.owned = true;
 	const e: Entry = { obj: group, target: new t.Vector3(), kind: obj.kind, ...(obj.progress !== undefined ? { progress: obj.progress } : {}), ...(obj.kind === "bed" || obj.kind === "field" || obj.kind === "building" || obj.kind === "tree" ? { sig: bedSig(obj) } : {}) };
 	if (obj.kind === "cart") {
@@ -1055,7 +1076,9 @@ function object(t: T, obj: ObjView, me: string): Entry {
 		group.add(propMesh(t, mesh));
 	} else if (obj.kind === "exit") {
 		const sign = propMesh(t, signGeometry(t)); sign.rotation.y = (variant / 3) * Math.PI * 2; group.add(sign);
-		const mark = label(t, tr(obj.to ?? obj.name), "#AED83C"); mark.position.y = 1.1; group.add(mark);
+		const ferry = isFerry(obj.name), mark = label(t, tr(obj.to ?? obj.name), ferry ? "#9fdcff" : "#dfff73"); mark.position.y = 1.1; group.add(mark);
+		// the one marked patch one leaves by, arrows on it pointing out over the rim (exits.ts): green for a way, blue for the ferry
+		group.add(exitMat(t, obj.w ?? 1, obj.h ?? 1, out, ferry));
 	} else if (fishItem(obj.icon)) {
 		// a fish (fresh or smoked) lies on its side on the ground instead of its picture (fish3d.ts)
 		const f = fishItem(obj.icon)!, fish = fishModel(t, f.kind, propMaterial(t), f.smoked);
