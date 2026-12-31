@@ -285,6 +285,15 @@ What follows from it, and what was done:
   `modelGrainAt`, the bump by `modelPx`), the same rule on every screen. Graue Bucht has no plant drawn as a picture (the
   world has none), so the sprites were not what the plants cost.
 
+Measured again on 31 December 2026 (Xiaomi Mi 10T Lite, Adreno 619, 540×1012 pixels, the grown Klippenpfad of the live stores, 42 ms a
+frame at zoom 1.4): half the triangles made frames only 7 to 9 % faster, every pixel of ground and models was what cost.
+The sky's light and mirror image took 9.6 ms, the three lamps that are always there 7.8, the edges' smoothing 9.5 (6.2 of it from four
+samples to two), the bloom 4.8, soft shadows 4.9, the ground's relief 2. What was done (`client/thrift3d.ts`, `POST.samples`):
+
+- A matt surface takes the sky's light for its mirror image too instead of looking the sky up a second time; the water and wet
+  sand keep theirs. A lamp that is out is passed over. The picture differs by less than 1 %. Frames 11 % faster.
+- A phone or tablet smooths edges with two samples a pixel instead of four. Together frames are 30 to 33 % faster at the same resolution.
+
 ### The night
 
 By moonlight the land was hardly to be seen on a real screen. The moon is brighter (`LIGHT.moon` 2.4 instead of 1.6),

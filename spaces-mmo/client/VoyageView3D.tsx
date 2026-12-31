@@ -7,6 +7,7 @@
 import { outfitKey } from "./clothes2d.ts";
 import { useEffect, useRef } from "react";
 import { steadyLight } from "./shadow3d.ts";
+import { installThrift } from "./thrift3d.ts";
 import type { AtlasState, AtlasView, CharView } from "../shared/frames.ts";
 import { makeFigure } from "./figure3d.ts";
 import type { Timetable } from "../shared/liner.ts";
@@ -169,7 +170,7 @@ export function VoyageView3D(props: VoyageProps) {
 				const el = host.current;
 				if (dead || !el) return;
 				// the ship's material (props3d.ts) takes the occlusion of the map's view: its uniforms are set up here as there
-				installAo(t);
+				installAo(t); installThrift(t);
 				const { atlas, atlasState, tiles, liner } = latest.current;
 				const chart = chartOf(atlas, liner);
 				const renderer = new t.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });

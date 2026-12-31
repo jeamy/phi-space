@@ -27,6 +27,7 @@ import { Blooms, type BloomPlace } from "./bloom3d.ts";
 import { POST } from "./post3d.ts";
 import { AO, aoHider, createAoBaker, installAo, tuneAo } from "./ao3d.ts";
 import { MOVING_LAYER, splitShadows, steadyLight } from "./shadow3d.ts";
+import { installThrift } from "./thrift3d.ts";
 import { setWaterTime, waterMaterial } from "./water3d.ts";
 import { GROUND, groundLooks } from "./ground3d.ts";
 import { START_VIEW } from "./viewPreferences.ts";
@@ -197,7 +198,7 @@ export function MapView3D(props: MapRendererProps) {
 			try {
 				const [t, { createPost }, { createAtmosphere }] = await Promise.all([import("three"), import("./post3d.ts"), import("./atmosphere3d.ts")]);
 				if (dead || !host.current) return;
-				installAo(t); // before any material is drawn
+				installAo(t); installThrift(t); // before any material is drawn
 				const renderer = new t.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); // the picture is smoothed in post3d.ts's own target
 				renderer.setPixelRatio(fullRatio());
 				renderer.outputColorSpace = t.SRGBColorSpace;

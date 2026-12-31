@@ -13,9 +13,11 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { aoOff } from "./ao3d.ts";
 import { MOVING_LAYER } from "./shadow3d.ts";
 
-/** The numbers of the picture, in one place. The bloom starts at a brightness
+/** The numbers of the picture, in one place. `samples`: the edges' smoothing; on a phone, whose pixels are half as large to the eye,
+ *  two a pixel instead of four (a seventh of its frame). The bloom starts at a brightness
  *  that follows the daylight, as an eye does: by day only what outshines sand in the sun, at night every lamp. */
-export const POST = { samples: 4, bloomStrength: 0.22, bloomRadius: 0.5, bloomDay: 3.4, bloomNight: 1.2 };
+const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+export const POST = { samples: touch ? 2 : 4, bloomStrength: 0.22, bloomRadius: 0.5, bloomDay: 3.4, bloomNight: 1.2 };
 
 /** The brightest a pixel may be when it goes into the bloom (the sun on water and a fire stay far below). */
 export const BLOOM_MAX = 32;
