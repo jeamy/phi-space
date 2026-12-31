@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ARTICLES, DEFAULT_ARTICLE, SECTIONS, articleById, tocOf, type Article, type Lang } from "./help/articles.ts";
 import { renderMarkdownToHtml } from "./lib/markdown.ts";
 import { searchArticles } from "./help/search.ts";
+import { inCells } from "./help/sizes.ts";
 import { useBack } from "./useBack.ts";
 import { setLanguage } from "./i18n/index.ts";
 import { isTouch } from "./useShell.ts";
@@ -49,7 +50,7 @@ export function HelpPanel({ onClose, article: first = null, onCommands }: { onCl
 	}, [onClose]);
 
 	const article = articleId ? articleById(articleId) ?? articleById(DEFAULT_ARTICLE)! : null;
-	const html = useMemo(() => (article ? renderMarkdownToHtml(article.body[lang]) : ""), [article, lang]);
+	const html = useMemo(() => (article ? renderMarkdownToHtml(inCells(article.body[lang])) : ""), [article, lang]);
 	const toc = useMemo(() => (article ? tocOf(article.body[lang]) : []), [article, lang]);
 	const q = query.trim();
 	const matches = useMemo(() => searchArticles(ARTICLES, query, lang), [query, lang]);

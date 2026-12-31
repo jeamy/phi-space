@@ -3,6 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ARTICLES, DEFAULT_ARTICLE, articleById, tocOf } from "../client/help/articles.ts";
+import { inCells } from "../client/help/sizes.ts";
+import type { WorldDef } from "../shared/world-def.ts";
 import { renderMarkdownToHtml } from "../client/lib/markdown.ts";
 import { DEFAULT_COMMANDS } from "../server/engine/commands/default.ts";
 import { CLOCK_COMMANDS } from "../server/engine/commands/clock.ts";
@@ -130,4 +132,20 @@ test("All recipes names every recipe of the world, in both languages (written by
 	const w = await loadWorld();
 	const a = ARTICLES.find((x) => x.id === "help.game.recipes")!;
 	for (const r of w.recipes) for (const lang of ["de", "en"] as const) assert.ok(a.body[lang].includes(`\`craft ${r.key}\``), `${r.key} missing in ${lang}`);
+});
+
+test("the help counts its sizes in the world's cells: at scale 2 every building has the size the building menu says", async () => {
+	const { readFileSync } = await import("node:fs");
+	const at = (file: string) => JSON.parse(readFileSync(new URL(`../worlds/leuchtfeuer/${file}`, import.meta.url), "utf8")) as WorldDef;
+	const text = (l: "de" | "en") => ARTICLES.map((a) => a.body[l]).join("\n");
+	for (const [scale, world] of [[1, at("world.json")], [2, at("world-scale2.json")]] as const) for (const l of LANGS) {
+		const help = inCells(text(l), scale);
+		let found = 0;
+		for (const p of world.building!.plans) for (const m of help.matchAll(new RegExp(`\\| [^|]*\\(\`bau (?:${[...p.aliases, p.key, p.name.toLowerCase()].join("|")})\`\\) \\| [^|]* \\| (\\d+)×(\\d+),`, "g"))) { found++; assert.deepEqual([Number(m[1]), Number(m[2])], [p.w, p.h], `${p.key} at scale ${scale}, ${l}`); }
+		assert.ok(found >= 10, `${found} buildings of the table found`);
+		assert.ok(help.includes(`(${world.fields!.w}×${world.fields!.h})`), "the field");
+		assert.ok(help.includes(`${world.garden!.commons!.w}×${world.garden!.commons!.h} ${l === "de" ? "Felder" : "cells"}`), "the community bed");
+	}
+	assert.equal(inCells("bis drei Felder, aus **zwei Feldern** Abstand, up to three cells, 2×2, Brot ×2, 1×, 2× Stein, ein Feld, viele Felder, wenige Schritte, bis zwei Schritte", 2), "bis sechs Felder, aus **vier Feldern** Abstand, up to six cells, 4×4, Brot ×2, 1×, 2× Stein, ein Feld, viele Felder, wenige Schritte, bis vier Schritte");
+	assert.equal(inCells("Hütte 2×2, zwei Felder", 1), "Hütte 2×2, zwei Felder");
 });

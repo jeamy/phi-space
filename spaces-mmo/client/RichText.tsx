@@ -3,6 +3,7 @@
 // the page gives `onCommand`, a tap puts it into the command line (it never runs by itself); long help falls into points.
 import { Fragment, type ReactNode } from "react";
 import { sentences } from "./sentences.ts";
+import { inCells } from "./help/sizes.ts";
 import { tr } from "./i18n/index.ts";
 
 /** What in „…“ is a command to type: it starts in lower case ("help ackerbau", "gruppe lade <name>"); a quoted name is not. */
@@ -35,8 +36,8 @@ export function emphasized(text: string, key = 0): ReactNode[] {
 }
 
 /** A text with its commands marked. The word before the placeholder in a command keeps its form: „pate <name>“. */
-export function Rich({ text: german, onCommand }: { text: string; onCommand?: (command: string) => void }) {
-	const text = tr(german), parts: ReactNode[] = [];
+export function Rich({ text: german, onCommand, help = false }: { text: string; onCommand?: (command: string) => void; /** a text of the help: its sizes are counted in this world's cells (help/sizes.ts) */ help?: boolean }) {
+	const text = help ? inCells(tr(german)) : tr(german), parts: ReactNode[] = [];
 	let at = 0, k = 0;
 	for (const m of text.matchAll(/„([^“]+)“/g)) {
 		const c = m[1]!;
@@ -50,8 +51,8 @@ export function Rich({ text: german, onCommand }: { text: string; onCommand?: (c
 }
 
 /** A long text as points, a short one as it is. */
-export function RichBlock({ text, onCommand }: { text: string; onCommand?: (command: string) => void }) {
+export function RichBlock({ text, onCommand, help = false }: { text: string; onCommand?: (command: string) => void; help?: boolean }) {
 	const all = sentences(tr(text));
-	if (all.length < 3) return <p><Rich text={text} onCommand={onCommand} /></p>;
-	return <ul className="rich-list">{all.map((s, i) => <li key={i}><Rich text={s} onCommand={onCommand} /></li>)}</ul>;
+	if (all.length < 3) return <p><Rich text={text} onCommand={onCommand} help={help} /></p>;
+	return <ul className="rich-list">{all.map((s, i) => <li key={i}><Rich text={s} onCommand={onCommand} help={help} /></li>)}</ul>;
 }

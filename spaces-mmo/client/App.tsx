@@ -303,7 +303,7 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 function LogText({ l, self, onName, onCommand }: { l: Line; self: string; onName: (name: string, left: number, top: number) => void; onCommand: (command: string) => void }) {
 	const names = "players" in l && l.players ? l.players : "player" in l && l.player ? [l.from] : [];
 	const wanted = names.filter((n) => n && n !== self);
-	if (!wanted.length) return <Rich text={l.text} onCommand={onCommand} />;
+	if (!wanted.length) return <Rich text={l.text} onCommand={onCommand} help={l.kind === "help"} />;
 	const parts: ReactNode[] = [];
 	let rest = l.text, k = 0;
 	for (;;) {

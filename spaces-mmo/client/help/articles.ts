@@ -3215,7 +3215,7 @@ Eine neue Siedlung ist offen, jeder darf dort bauen und helfen. Sie kann ihre T�
 
 Steht ein Rathaus (ab Stadt) in der Siedlung, entscheiden die Siedler gemeinsam. Am Rathaus stellt ein Siedler mit \`antrag\` einen Antrag, je Raum einer auf einmal; jeder Siedler stimmt mit \`stimme ja\` oder \`stimme nein\`, die letzte Stimme zählt. Nach einem Welttag gilt der Antrag, wenn mehr Ja als Nein kamen. Mit Rathaus gehen \`siedlung zu\` und \`offen\` nur noch über einen Antrag.
 
-\`antrag grünzone\` und \`antrag wegerecht\` gelten für 7×7 Felder um dich: In einer Grünzone stehen nur Beete, Bäume, Parks und Gewächshäuser, auf einem Wegerecht nichts Neues. \`antrag abriss\` stimmt über den Bau neben dir ab; die Hälfte des Materials wartet als Nachlass auf den Besitzer. Für einen Abriss und für die Steuer reicht eine Stimme allein nicht, wo zwei oder mehr Siedler wohnen: Es braucht zwei Ja-Stimmen. \`antrag steuer <n>\` (höchstens 5) setzt die Münzen je Stück, die man aus dem Lagerhaus nimmt und im Kaufhaus der Siedlung kauft; sie gehen ins Lagerhaus.
+\`antrag grünzone\` und \`antrag wegerecht\` gelten bis drei Felder um dich: In einer Grünzone stehen nur Beete, Bäume, Parks und Gewächshäuser, auf einem Wegerecht nichts Neues. \`antrag abriss\` stimmt über den Bau neben dir ab; die Hälfte des Materials wartet als Nachlass auf den Besitzer. Für einen Abriss und für die Steuer reicht eine Stimme allein nicht, wo zwei oder mehr Siedler wohnen: Es braucht zwei Ja-Stimmen. \`antrag steuer <n>\` (höchstens 5) setzt die Münzen je Stück, die man aus dem Lagerhaus nimmt und im Kaufhaus der Siedlung kauft; sie gehen ins Lagerhaus.
 
 ## Kaufhaus und Kontor {#store}
 
@@ -3284,7 +3284,7 @@ A new settlement is open: anyone may build and help there. But it can close its 
 
 When a town hall (from the town on) stands in the settlement, the settlers decide together. At the town hall a settler puts a motion with \`antrag\`, one per room at a time; every settler votes with \`stimme ja\` or \`stimme nein\`, and the last vote counts. After a world day the motion carries if there were more yes than no. With a town hall, \`siedlung zu\` and \`offen\` go only through a motion.
 
-\`antrag grünzone\` and \`antrag wegerecht\` cover 7×7 cells around you: a green zone holds only beds, trees, parks and greenhouses, a right of way nothing new. \`antrag abriss\` puts the building beside you to the vote; half of its material waits for the owner as an estate. For tearing down and for the tax one voice alone is not enough where two or more settlers live: it takes two yes votes. \`antrag steuer <n>\` (5 at most) sets the coins per piece taken from the warehouse and bought at the settlement's department store; they go into the warehouse.
+\`antrag grünzone\` and \`antrag wegerecht\` reach three cells around you: a green zone holds only beds, trees, parks and greenhouses, a right of way nothing new. \`antrag abriss\` puts the building beside you to the vote; half of its material waits for the owner as an estate. For tearing down and for the tax one voice alone is not enough where two or more settlers live: it takes two yes votes. \`antrag steuer <n>\` (5 at most) sets the coins per piece taken from the warehouse and bought at the settlement's department store; they go into the warehouse.
 
 ## Department store and counting house {#store}
 

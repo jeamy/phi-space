@@ -42,7 +42,7 @@ export function CommandHelp({ view, onTopic, onArticles, onClose, onInsert }: { 
 						<article className="help-article">
 							<h1>{view.topic.key}</h1>
 							<p className="cmd-help-cat">{view.topic.category}</p>
-							<div className="help-body"><RichBlock text={view.topic.text} onCommand={onInsert} /></div>
+							<div className="help-body"><RichBlock text={view.topic.text} onCommand={onInsert} help /></div>
 						</article>
 					</>
 				) : (
@@ -62,7 +62,7 @@ export function CommandHelp({ view, onTopic, onArticles, onClose, onInsert }: { 
 									<li key={c.names[0]}>
 										<div className="cmd-help-sig"><code>{c.names[0]}{c.usage ? ` ${c.usage}` : ""}</code>{onInsert && <button className="cmd-insert" onClick={() => onInsert(c.names[0]!)} title="In die Befehlszeile setzen, ohne es auszuführen">Einfügen</button>}</div>
 										{c.names.length > 1 && <div className="cmd-help-also">auch {c.names.slice(1).map((n, i) => <span key={n}>{i ? ", " : ""}<code>{n}</code></span>)}</div>}
-										<div className="cmd-help-text"><Rich text={c.text} onCommand={onInsert} /></div>
+										<div className="cmd-help-text"><Rich text={c.text} onCommand={onInsert} help /></div>
 									</li>
 								))}
 							</ul>
