@@ -50,7 +50,7 @@ test("what is done and cannot be done again leaves the bar until it can: mending
 	// work while the figure rests: still offered, marked „(müde)“ (the server answers „Du bist noch müde …“ with the minutes); delivering stays as it is
 	const pick = { id: "i2", kind: "item", name: "Treibholz", location: "c", x: -1, y: -1 } as ObjView;
 	const withSite = [pick, site(7)];
-	const work = (more: { tired?: boolean } = {}) => hereEntries({ ...input([wood, ...withSite]), plans, ...more }).find((e) => e.line === "arbeite");
+	const work = (more: { tired?: boolean } = {}) => hereEntries({ ...input([wood, ...withSite]), plans, ...more }).find((e) => e.line.startsWith("arbeite @"));
 	assert.ok(work() && !/müde/.test(work()!.label));
 	assert.match(work({ tired: true })!.label, /\(müde\)$/);
 	assert.ok(work({ tired: false }) && !/müde/.test(work({ tired: false })!.label));

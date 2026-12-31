@@ -63,6 +63,8 @@ const worn = (term: number | undefined, decay: number | undefined) => term === u
  *  the rest, and the seeds that can be looked for anytime. A sort keeps the order of equals, nearest cells first. */
 const URGENT = [/^(?:ernte|abholen|einsammeln)\b/, /^(?:gieße|jäte|füttere|repariere|wache)\b/, /^(?:arbeite|liefere|breche|steche|harke|räume)\b/];
 const rank = (line: string) => { const i = URGENT.findIndex((r) => r.test(line)); return line === "sammle samen" ? URGENT.length + 1 : i < 0 ? URGENT.length : i; };
+/** What a menu entry names by its cell. */
+const WORKED = new Set(["building", "site", "bed", "field", "tree"]);
 /** What can be done from where the figure stands, for the bar "Hier möglich": what the menus of the cells around it offer
  *  (a site and a bed are worked from two cells away), each once, without going, looking and the figure's own information. */
 export function hereEntries(input: Omit<CellInput, "at" | "onPlans">): CellEntry[] {
@@ -83,7 +85,7 @@ export function hereEntries(input: Omit<CellInput, "at" | "onPlans">): CellEntry
 	// cell): the building's name before it, and its cell when two of a kind stand there
 	const all = [...seen.values()], cellOf = (e: CellEntry) => / @(\d+),(\d+)$/.exec(e.line);
 	const twice = (xs: CellEntry[], label: (e: CellEntry) => string) => xs.filter((e) => cellOf(e) && xs.some((x) => x !== e && cellOf(x) && label(x) === label(e)));
-	const nameAt = (e: CellEntry) => { const m = cellOf(e)!; return [...input.objs.values()].find((o) => o.kind === "building" && o.location === input.room && o.x === Number(m[1]) && o.y === Number(m[2]))?.name ?? ""; };
+	const nameAt = (e: CellEntry) => { const m = cellOf(e)!; return [...input.objs.values()].find((o) => WORKED.has(o.kind) && o.location === input.room && o.x === Number(m[1]) && o.y === Number(m[2]))?.name ?? ""; };
 	const named = new Map(twice(all, (e) => e.label).map((e) => [e, `${nameAt(e)}: ${e.label}`] as const));
 	for (const e of twice([...named.keys()], (x) => named.get(x)!)) { const m = cellOf(e)!; named.set(e, `${nameAt(e)} ${m[1]},${m[2]}: ${e.label}`); }
 	return all.map((e) => named.has(e) ? { ...e, label: named.get(e)! } : e).sort((a, b) => rank(a.line) - rank(b.line));
@@ -134,7 +136,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 		const [head = "", price] = e.label.split(/ \((.*)\)$/);
 		// beside a jetty: where the boat goes, each place a button of its own
 		if ((name === "Ruderboot" && e.line.startsWith("rudere ")) || (name === "Segelboot" && e.line.startsWith("segle "))) { add(e); continue; }
-		if (word.test(head) || NEEDS[name]?.includes(e.line) || (e.line === "pflege" && uses.flowers.includes(name))) { add(e); continue; }
+		if (word.test(head) || NEEDS[name]?.includes(e.line.replace(/ @\d+,\d+$/, "")) || (e.line === "pflege" && uses.flowers.includes(name))) { add(e); continue; }
 		const costs = price?.split(", ").map((p) => /^(?:(\d+) )?(.+)$/.exec(p)!) ?? [];
 		if (costs.some((c) => c[2] === name || c[2] === as) && costs.every((c) => (count.get(c[2]!) ?? 0) >= Number(c[1] ?? 1))) add(e);
 	}
@@ -156,9 +158,9 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 	if (name === "Netz") add({ label: "Netz auswerfen", line: "wirf netz" });
 	// trees (server: trees.ts): a seed is planted beside one with a spade, an axe fells one's grown tree beside one
 	if (TREE_SEEDS.includes(name) && !guest) add({ label: "Als Baum pflanzen (neben dir, mit Spaten)", line: `pflanze ${name.toLowerCase()}` });
-	if (name === "Axt") add({ label: "Baum fällen", line: "fälle" });
+	if (name === "Axt" && !here.some((e) => e.line.startsWith("fälle "))) add({ label: "Baum fällen", line: "fälle" }); // beside trees: each by its name, asked first
 	if (name === "Spaten") { add({ label: "Lehm stechen", line: "steche" }); add({ label: "Sand schaufeln", line: "schaufle" }); if (!guest) add({ label: fieldLabel(), line: "flur anlegen" }); }
-	if (name === "Kanne Wasser") add({ label: "Gießen", line: "gieße" });
+	if (name === "Kanne Wasser" && !here.some((e) => e.line.startsWith("gieße "))) add({ label: "Gießen", line: "gieße" });
 	if (name === "Schlachtmesser" || name === "Muschelmesser") add({ label: "Ein Tier schlachten", line: "schlachte" });
 	// a boat sets off from a jetty; alone the command says where it goes (fishing.ts rudere, segle; luke)
 	const goes = (verb: string) => [...out.values()].some((e) => e.line.startsWith(`${verb} `));
@@ -384,7 +386,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// a planted tree (server: trees.ts): looked at by anyone; picked, cut and felled by its owner from two cells away
 			const dist = self ? Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) : Infinity, mine = o.ownerId === me;
 			entries.push({ label: `${o.name} von ${o.owner ?? ""} ansehen`, line: `baum ansehen ${o.x} ${o.y}` });
-			if (dist <= SITE_REACH && mine && o.ripe) entries.push({ label: o.cut ? "Ruten schneiden" : "Ernten", line: "ernte baum" });
+			if (dist <= SITE_REACH && mine && o.ripe) entries.push({ label: o.cut ? "Ruten schneiden" : "Ernten", line: `ernte baum @${o.x},${o.y}` });
 			if (dist <= SITE_REACH && (mine || admin) && o.treeStage === 2) entries.push({ label: `${o.name} fällen (mit der Axt)`, line: `fälle ${o.x} ${o.y}`, confirm: `${o.name} fällen? Er gibt Scheite; ein Obstbaum und eine Eiche sind danach fort.` });
 			continue;
 		}
@@ -392,6 +394,9 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		const dist = self ? Math.max(Math.max(o.x - self.x, 0, self.x - (o.x + (o.w ?? 1) - 1)), Math.max(o.y - self.y, 0, self.y - (o.y + (o.h ?? 1) - 1))) : Infinity;
 		// a site is worked on from two cells away (server: build.ts SITE_REACH), a building only from beside it
 		const beside = dist <= BESIDE, nearSite = dist <= SITE_REACH;
+		// several beds, fields, sites or trees may lie in reach: the command is for the one the menu was opened on, never for a
+		// nearer neighbour (its cell after the line, as at the buildings below)
+		const here = (line: string) => `${line} @${o.x},${o.y}`;
 		if (o.kind === "bed") {
 			// a bed is tended from two cells away too, by its owner and its sponsors, a community bed by everyone; planting
 			// there needs an account (server: garden.ts)
@@ -401,17 +406,17 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			const mine = o.ownerId === me || (commons && !guest), mayTend = commons || mine || (!!self && (o.sponsorIds ?? []).includes(me));
 			if (nearSite && mayTend) {
 				const carried = pack.map((i) => i.name);
-				if (carried.includes("Kanne Wasser")) entries.push({ label: "Gießen", line: "gieße" });
-				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: "jäte" });
-				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: "ernte" });
-				if (carried.includes("Superdünger") && !o.dunged) entries.push({ label: "Düngen (1 Superdünger)", line: "dünge beet" });
-				if (beside && !o.fenced) entries.push({ label: "Zaun setzen (2 Treibholz, 1 Tangseil oder 2 Bohlen)", line: "zäune" });
-				if (mine && (o.plants ?? []).length < bedCapacity({ w: o.w ?? 1, h: o.h ?? 1 })) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: `pflanze ${n}` });
+				if (carried.includes("Kanne Wasser")) entries.push({ label: "Gießen", line: here("gieße") });
+				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: here("jäte") });
+				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: here("ernte") });
+				if (carried.includes("Superdünger") && !o.dunged) entries.push({ label: "Düngen (1 Superdünger)", line: here("dünge beet") });
+				if (beside && !o.fenced) entries.push({ label: "Zaun setzen (2 Treibholz, 1 Tangseil oder 2 Bohlen)", line: here("zäune") });
+				if (mine && (o.plants ?? []).length < bedCapacity({ w: o.w ?? 1, h: o.h ?? 1 })) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: here(`pflanze ${n}`) });
 			}
 			// anyone with an account waters and weeds another's bed; what grows there stays its owner's
 			else if (nearSite && !guest) {
-				if (pack.some((i) => i.name === "Kanne Wasser") && (o.plants ?? []).some((pl) => pl.stage < 2)) entries.push({ label: "Gießen und helfen", line: "gieße" });
-				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten und helfen", line: "jäte" });
+				if (pack.some((i) => i.name === "Kanne Wasser") && (o.plants ?? []).some((pl) => pl.stage < 2)) entries.push({ label: "Gießen und helfen", line: here("gieße") });
+				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten und helfen", line: here("jäte") });
 			}
 			// one's own bed (a community bed: who dug it) goes back to grass from beside it (server: garden.ts "beet aufgeben")
 			if (beside && (o.ownerId === me || admin)) entries.push({ label: o.ownerId === me ? "Beet aufgeben (wird wieder Gras)" : "Beet auflösen (als Betreiber)", line: `beet aufgeben ja ${o.x} ${o.y}`, confirm: "Das Beet aufgeben? Was darin wächst, geht verloren, die Fläche wird wieder Gras." });
@@ -426,19 +431,19 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 					const seeds = [...new Set(pack.filter((i) => SOWN[i.name]).map((i) => i.name))];
 					// crop rotation: what would tire the soil is grey, with the reason (server: field.ts restingSoil)
 					const rest = o.resting && fed && fed.now < o.resting.until ? o.resting : null;
-					for (const n of seeds) entries.push({ label: `${n} säen`, line: `bestelle ${SOWN[n]}`, ...(rest?.seeds.includes(n) ? { off: `Zuletzt wuchs hier ${rest.group}. Der Boden braucht etwas anderes oder noch ${spanHours((rest.until - fed!.now) / (fed!.rate ?? 1))} Ruhe. Gut wären jetzt: ${rest.suits.join(", ")}.` } : {}) });
-					if (!seeds.length) entries.push({ label: "Bestellen …", line: "bestelle" });
+					for (const n of seeds) entries.push({ label: `${n} säen`, line: here(`bestelle ${SOWN[n]}`), ...(rest?.seeds.includes(n) ? { off: `Zuletzt wuchs hier ${rest.group}. Der Boden braucht etwas anderes oder noch ${spanHours((rest.until - fed!.now) / (fed!.rate ?? 1))} Ruhe. Gut wären jetzt: ${rest.suits.join(", ")}.` } : {}) });
+					if (!seeds.length) entries.push({ label: "Bestellen …", line: here("bestelle") });
 				}
-				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: "bestelle" });
-				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: "Ernten", line: "ernte flur" });
+				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: here("bestelle") });
+				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: "Ernten", line: here("ernte flur") });
 				// bone meal on a growing field, once a crop (server: field.ts dünge)
 				const dung = o.fieldStage === "waechst" ? ["Superdünger", "Knochenmehl"].find((n) => pack.filter((i) => i.name === n).length >= 2) : undefined;
-				if (dung) entries.push({ label: `Düngen (2 ${dung})`, line: "dünge acker" });
+				if (dung) entries.push({ label: `Düngen (2 ${dung})`, line: here("dünge acker") });
 			}
-			if (nearSite && mine) entries.push(o.open ? { label: "Acker für Fremde schließen", line: "flur zu" } : { label: "Acker für alle öffnen", line: "flur offen" });
+			if (nearSite && mine) entries.push(o.open ? { label: "Acker für Fremde schließen", line: here("flur zu") } : { label: "Acker für alle öffnen", line: here("flur offen") });
 			// one laid out by mistake goes back to grass, its light back to the fire (server: field.ts "flur aufgeben")
-			if (nearSite && mine) entries.push({ label: "Acker aufgeben (wird wieder Gras)", line: "flur aufgeben ja", confirm: "Den Acker aufgeben? Was darauf wächst, geht verloren, die Fläche wird wieder Gras." });
-			if (beside && may && !o.fenced) entries.push({ label: "Zaun um den Acker ziehen (6 Treibholz, 2 Tangseil oder 5 Bohlen)", line: "zäune" });
+			if (nearSite && mine) entries.push({ label: "Acker aufgeben (wird wieder Gras)", line: here("flur aufgeben ja"), confirm: "Den Acker aufgeben? Was darauf wächst, geht verloren, die Fläche wird wieder Gras." });
+			if (beside && may && !o.fenced) entries.push({ label: "Zaun um den Acker ziehen (6 Treibholz, 2 Tangseil oder 5 Bohlen)", line: here("zäune") });
 			continue;
 		}
 		// what the figure carries, by name: an entry that needs something is offered only with it
@@ -461,7 +466,6 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "building" && beside) {
 			// beside several buildings (two hives and a coop) a command is for this one: its cell after the line (server:
 			// commands.ts execute, build.ts atCell)
-			const here = (line: string) => `${line} @${o.x},${o.y}`;
 			// a compost heap: anyone lays on it what rots, its owner takes what is ripe (server: compost.ts)
 			if (o.plan === "komposthaufen") {
 				entries.push({ label: "Kompost: was ist fertig?", line: here("kompost") });
@@ -547,12 +551,12 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 		if (o.kind === "site" && nearSite) {
 			entries.push({ label: "Aushang ansehen", line: "aushang", ...(onOrders ? { run: onOrders } : {}) });
-			entries.push({ label: "Mitarbeiten", line: "arbeite" });
+			entries.push({ label: "Mitarbeiten", line: here("arbeite") });
 			// what one carries that it still needs
 			const carried = [...new Set(pack.map((i) => i.name))];
 			// "2 Tangseil, 5 Arbeit" → the names, matched whole: "Tang" is not the "Tangseil" it needs
 			const needed = new Set((o.missing ?? "").split(",").map((p) => p.trim().replace(/^\d+\s+/, "")).filter(Boolean));
-			for (const n of carried.filter((n) => needed.has(n) || (n === "Scheit" && needed.has("Treibholz")))) entries.push({ label: `${n} liefern`, line: `liefere ${n}` });
+			for (const n of carried.filter((n) => needed.has(n) || (n === "Scheit" && needed.has("Treibholz")))) entries.push({ label: `${n} liefern`, line: here(`liefere ${n}`) });
 		}
 	}
 	for (const o of around) {

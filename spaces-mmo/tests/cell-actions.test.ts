@@ -94,7 +94,7 @@ test("a carried thing shows what it can do here and now, nothing it cannot", () 
 	assert.ok(itemEntries("Hafer", at(coop, ...pack("Hafer", 1)), uses, { fuels: [] }).some((e) => e.label === "Hafer verfüttern (Hühner)"), "it says who eats");
 	assert.ok(!lines("Stein", at(coop, ...pack("Stein", 1))).includes("füttere Stein"));
 	const site: [string, ObjView] = ["s", obj({ id: "s", kind: "site", name: "Hütte", ownerId: "me", missing: "2 Treibholz, 5 Arbeit", x: 6, y: 5, w: 2, h: 2 })];
-	assert.ok(lines("Treibholz", at(site, ...pack("Treibholz", 1))).includes("liefere Treibholz"));
+	assert.ok(lines("Treibholz", at(site, ...pack("Treibholz", 1))).includes("liefere Treibholz @6,5"));
 	assert.ok(!lines("Tang", at(site, ...pack("Tangseil", 1), ...pack("Tang", 1))).includes("liefere Tangseil"), "Tang is not the Tangseil");
 	const fire: [string, ObjView] = ["b", obj({ id: "b", kind: "beacon", name: "Leuchtfeuer", x: 6, y: 5 })];
 	assert.ok(lines("Treibholz", at(fire, ...pack("Treibholz", 1))).includes("put Treibholz in Leuchtfeuer"));
@@ -119,18 +119,18 @@ test("a bed offers only the seeds that grow in it: flowers anywhere, vegetables 
 	const beds = { flowers: ["Strandnelkensamen"], plants: ["Strandkohlsamen"], field: ["Rübensamen", "Leinsamen", "Weizen"] };
 	const carried = ["Strandnelkensamen", "Strandkohlsamen", "Rübensamen", "Leinsamen", "Abendrot-Samen", "Weizen", "Muschel"].map((n): [string, ObjView] => [n, obj({ id: n, kind: "item", name: n, location: "me", x: 0, y: 0 })]);
 	const lines = (bedKind: ObjView["bedKind"], b?: typeof beds) => cellEntries({ ...input, beds: b, at: { x: 6, y: 5 }, objs: new Map<string, ObjView>([["b", obj({ id: "b", kind: "bed", name: "Beet", ownerId: "me", owner: "Mira", bedKind, plants: [], x: 6, y: 5, w: 2, h: 2 })], ...carried]) }).map((e) => e.line).filter((l) => l.startsWith("pflanze"));
-	assert.deepEqual(lines(undefined, beds), ["pflanze Strandnelkensamen", "pflanze Strandkohlsamen", "pflanze Abendrot-Samen"]);
-	assert.deepEqual(lines("zier", beds), ["pflanze Strandnelkensamen", "pflanze Abendrot-Samen"], "the flower bed takes flowers and their crossings");
-	assert.deepEqual(lines("gemein", beds), ["pflanze Strandnelkensamen", "pflanze Strandkohlsamen", "pflanze Abendrot-Samen"]);
-	assert.ok(lines("zier").includes("pflanze Rübensamen"), "without the world's list every seed is offered");
+	assert.deepEqual(lines(undefined, beds), ["pflanze Strandnelkensamen @6,5", "pflanze Strandkohlsamen @6,5", "pflanze Abendrot-Samen @6,5"]);
+	assert.deepEqual(lines("zier", beds), ["pflanze Strandnelkensamen @6,5", "pflanze Abendrot-Samen @6,5"], "the flower bed takes flowers and their crossings");
+	assert.deepEqual(lines("gemein", beds), ["pflanze Strandnelkensamen @6,5", "pflanze Strandkohlsamen @6,5", "pflanze Abendrot-Samen @6,5"]);
+	assert.ok(lines("zier").includes("pflanze Rübensamen @6,5"), "without the world's list every seed is offered");
 });
 
 test("an own fallow field offers what one carries to sow", () => {
 	const field = (more: Array<[string, ObjView]>) => new Map<string, ObjView>([["f", obj({ id: "f", kind: "field", ownerId: "me", owner: "Mira", fieldStage: "brach", x: 6, y: 5, w: 4, h: 4 })], ...more]);
 	const lines = (o: Map<string, ObjView>) => cellEntries({ ...input, at: { x: 6, y: 5 }, objs: o }).map((e) => e.line);
-	assert.ok(lines(field([])).includes("bestelle"));
+	assert.ok(lines(field([])).includes("bestelle @6,5"));
 	const carried = lines(field([["h", obj({ id: "h", kind: "item", name: "Hafer", location: "me", x: 0, y: 0 })], ["l", obj({ id: "l", kind: "item", name: "Leinsamen", location: "me", x: 0, y: 0 })]]));
-	assert.ok(carried.includes("bestelle hafer") && carried.includes("bestelle flachs") && !carried.includes("bestelle"));
+	assert.ok(carried.includes("bestelle hafer @6,5") && carried.includes("bestelle flachs @6,5") && !carried.includes("bestelle @6,5"));
 });
 
 test("the bar offers a field once, for the cell one stands on, not for every cell around", () => {
@@ -283,9 +283,9 @@ test("one's own field or bed can be given up from the map, after a question; som
 	const at = (o: ObjView) => cellEntries({ ...input, objs: new Map([["x", o]]), at: { x: 6, y: 5 } });
 	const field = (ownerId: string) => obj({ id: "x", kind: "field", ownerId, owner: "Mira", fieldStage: "brach", x: 6, y: 5, w: 4, h: 4 });
 	const bed = (ownerId: string) => obj({ id: "x", kind: "bed", name: "Beet", ownerId, owner: "Mira", plants: [], x: 6, y: 5, w: 2, h: 2 });
-	const give = at(field("me")).find((e) => e.line === "flur aufgeben ja");
+	const give = at(field("me")).find((e) => e.line === "flur aufgeben ja @6,5");
 	assert.ok(give?.confirm, "asked first: the crop is lost");
-	assert.ok(!at(field("other")).some((e) => e.line === "flur aufgeben ja"));
+	assert.ok(!at(field("other")).some((e) => e.line === "flur aufgeben ja @6,5"));
 	assert.ok(at(bed("me")).find((e) => e.line.startsWith("beet aufgeben ja "))?.confirm);
 	assert.ok(!at(bed("other")).some((e) => e.line.startsWith("beet aufgeben ja")));
 });
@@ -473,4 +473,21 @@ test("where one can row or sail to are buttons: under the answer, and at the boa
 	const uses = { npcs: [], grinds: [], foods: {}, recipes: [], feed: {}, offerings: [], flowers: [], seeds: {}, beds: { flowers: [], plants: [], field: [] }, chests: [], stores: [], steps: [] };
 	const lines = itemEntries("Ruderboot", { ...input, travel, objs: new Map([["boat", boat], ["j", jetty]]) }, uses as never, { fuels: [] }).map((e) => e.line);
 	assert.deepEqual(lines.filter((l) => l.startsWith("rudere")), ["rudere Tangstrand", "rudere Riffdorf"]);
+});
+
+test("of two trees or beds in reach an entry means the one its menu was opened on, and the bar tells them apart", () => {
+	// Lux, 31 December 2026: "Ruten schneiden" at the willow picked the apple tree beside it
+	const tree = (id: string, name: string, y: number, cut: boolean) => obj({ id, kind: "tree", name, ownerId: "me", owner: "Mira", treeStage: 2, ripe: true, ...(cut ? { cut: true as const } : {}), x: 6, y, w: 2, h: 2 });
+	const bed = (id: string, x: number) => obj({ id, kind: "bed", name: "Beet", ownerId: "me", owner: "Mira", weedy: true, plants: [{ stage: 2 }] as never, x, y: 7, w: 2, h: 2 });
+	const all = { ...input, objs: new Map<string, ObjView>([["w", tree("w", "Kopfweide", 3, true)], ["a", tree("a", "Apfelbaum", 5, false)], ["b1", bed("b1", 3)], ["b2", bed("b2", 5)], ["axe", obj({ id: "axe", kind: "item", name: "Axt", location: "me", x: 0, y: 0 })]]) };
+	const at = (x: number, y: number) => cellEntries({ ...all, at: { x, y } });
+	assert.equal(at(6, 3).find((e) => e.label === "Ruten schneiden")?.line, "ernte baum @6,3");
+	assert.equal(at(6, 5).find((e) => e.label === "Ernten")?.line, "ernte baum @6,5");
+	assert.equal(at(4, 7).find((e) => e.label === "Jäten")?.line, "jäte @3,7");
+	assert.equal(at(5, 7).find((e) => e.label === "Jäten")?.line, "jäte @5,7");
+	const bar = hereEntries(all);
+	assert.deepEqual(bar.filter((e) => e.line.startsWith("jäte")).map((e) => e.label).sort(), ["Beet 3,7: Jäten", "Beet 5,7: Jäten"]);
+	assert.ok(bar.some((e) => e.label === "Apfelbaum: Ernten" && e.line === "ernte baum @6,5"));
+	const axe = itemEntries("Axt", all, { recipes: [], feed: {}, offerings: [], stores: [], chests: [], flowers: [] } as never, { fuels: [] });
+	assert.ok(!axe.some((e) => e.line === "fälle") && axe.filter((e) => e.line.startsWith("fälle ")).every((e) => e.confirm), "the axe names the tree and asks first");
 });

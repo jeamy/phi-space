@@ -130,5 +130,13 @@ test("a birch and an apple tree: planted with a spade in the light, felled with 
 		assert.deepEqual([picked.ripe, picked.dueWorldMs < FOREVER], [undefined, true], "it bears again");
 		assert.match(await does(anna.p, "iss apfel", /satt|isst/), /isst|satt/);
 		assert.equal((await carried(s, anna.me)).filter((i) => i.proto === "apfel").length, 3);
+
+		// two ripe trees beside her: a menu entry names the one it was opened on by its cell, the other keeps its crop
+		for (const [x, said, other] of [[16, /schneidet die Kopfweide/, 18], [18, /erntet den Apfelbaum/, 16]] as const) {
+			await set(s, await treeAt(s, 16, 12), { sort: "kopfweide", stage: 2, dueWorldMs: FOREVER, ripe: true });
+			await set(s, await treeAt(s, 18, 12), { stage: 2, dueWorldMs: FOREVER, ripe: true });
+			assert.match(await does(anna.p, `ernte baum @${x},12`, /schneidet|erntet/), said);
+			assert.deepEqual([(await treeAt(s, x, 12)).ripe, (await treeAt(s, other, 12)).ripe], [undefined, true]);
+		}
 	} finally { await srv.close(); }
 });
