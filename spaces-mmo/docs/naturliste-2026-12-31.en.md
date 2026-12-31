@@ -124,3 +124,16 @@ What is there: woad (blue), madder (red), dyer's chamomile (yellow), and the mix
 hare stays wild), horses to ride (*Equus caballus*), donkeys (*Equus asinus*, carry loads), llamas (*Lama glama*: wool, guard flocks), cows named as such (a cow is the
 female of cattle; the game's "Rind" answers to "kuh" already and gives the milk: call it Kuh in the pen), hazel (*Corylus avellana*) and squirrels
 (*Sciurus vulgaris*) that come where hazels and oaks stand.
+
+## After the Schilfsee (imgrid, 31 December 2026, late evening)
+
+- **Flowers:** Klatschmohn (*Papaver rhoeas*, slightly poisonous), Mädesüß (*Filipendula ulmaria*, on wet ground: by ponds and the Schilfsee), Weberkarde
+  (*Dipsacus sativus*: its heads raised the nap of woollen cloth, so a use at the loom), Sonnenblume (*Helianthus annuus*: seeds, oil), Nelke (*Dianthus*),
+  Aster (*Aster*), Margerite (*Leucanthemum vulgare*), Löwenzahn (*Taraxacum*), Gänseblümchen (*Bellis perennis*).
+- **Early in the year:** willow catkins (Salweide, *Salix caprea*), the first food of the wild bees; the pollard willows there are bear catkins in spring too.
+- **Animals:** Zitronenfalter (*Gonepteryx rhamni*), Hauhechel-Bläuling (*Polyommatus icarus*), Maulwurf (*Talpa europaea*, protected in Germany: only watched).
+- **Fruit trees:** cherry (*Prunus avium*), apricot, called Marille in Austria (*Prunus armeniaca*), peach (*Prunus persica*), nashi pear (*Pyrus pyrifolia*).
+- **Berries:** Himbeere (*Rubus idaeus*), Brombeere (*Rubus*), Stachelbeere (*Ribes uva-crispa*), Erdbeere (*Fragaria*, a plant of the bed, no shrub), Preiselbeere
+  (*Vaccinium vitis-idaea*) and Heidelbeere (*Vaccinium myrtillus*), the last two on sour soil: at home in the moor and wood.
+
+Order: first the plants, mushrooms and animals noted above (with the glow-worms), then the Schilfsee, then this list.
