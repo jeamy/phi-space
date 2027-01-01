@@ -278,14 +278,18 @@ Wählst du einen Ort, zieht die Karte eine gestrichelte Linie von dir dorthin un
 
 ## Tastatur {#keys}
 
-Mit der Tastatur geht vieles schneller. Die Pfeiltasten laufen, die Leertaste hebt auf oder legt nach.
+Mit der Tastatur geht vieles schneller. Die Pfeiltasten laufen, mit **Alt** bewegen sie die Kamera, und die Leertaste hebt auf oder legt nach. Die Tasten der Ansicht kannst du auch gedrückt halten.
 
 | Taste | Wirkung |
 | --- | --- |
 | Pfeiltasten | Einen Schritt gehen (\`step dx dy\`) |
+| + und − | Karte vergrößern und verkleinern |
+| Alt + ← und → | 3D: die Ansicht drehen |
+| Alt + ↑ und ↓ | 3D: die Kamera neigen, mehr von oben oder flacher |
+| 0 | Zurück zur normalen Ansicht |
 | Leertaste | Aufheben, was neben dir liegt; sonst das Feuer neben dir nachlegen |
 | Enter | In die Befehlszeile springen |
-| Buchstaben, Ziffern | Einfach lostippen: der Text geht in die Befehlszeile |
+| Buchstaben, Ziffern (außer 0) | Einfach lostippen: der Text geht in die Befehlszeile |
 | Pfeiltasten in der Befehlszeile | Zurück zur Karte und einen Schritt gehen: hoch und runter immer, links und rechts, solange die Zeile leer ist (mit Text bewegen sie den Cursor) |
 | Esc | Aus der Befehlszeile zurück zur Karte; schließt Menüs und diese Hilfe |
 
@@ -401,14 +405,18 @@ If you pick a place, the map draws a dashed line from you to it and shows whethe
 
 ## Keyboard {#keys}
 
-The keyboard makes many things quicker. The arrow keys walk, the space bar picks up or adds fuel.
+The keyboard makes many things quicker. The arrow keys walk, with **Alt** they move the camera, and the space bar picks up or adds fuel. You can also hold the keys of the view down.
 
 | Key | Effect |
 | --- | --- |
 | Arrow keys | Take one step (\`step dx dy\`) |
+| + and − | Zoom the map in and out |
+| Alt + ← and → | 3D: turn the view |
+| Alt + ↑ and ↓ | 3D: tilt the camera, more from above or flatter |
+| 0 | Back to the normal view |
 | Space | Pick up what lies next to you; otherwise feed the fire next to you |
 | Enter | Jump to the command line |
-| Letters, digits | Just start typing: the text goes to the command line |
+| Letters, digits (except 0) | Just start typing: the text goes to the command line |
 | Arrow keys in the command line | Back to the map and one step: up and down always, left and right while the line is empty (with text they move the cursor) |
 | Esc | Leave the command line back to the map; closes menus and this help |
 

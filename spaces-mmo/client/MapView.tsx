@@ -5,6 +5,7 @@
 // clearings around the own character and a burning fire. A zoom of 2 or 3 follows the own character; dragging looks
 // around, two fingers pinch through the zoom steps. A tap on a cell goes to `onCell`, a long press or a right click to
 // `onMenu`; the map never changes the world by itself. pixi.js is imported in the browser only; without WebGL `onFail` says so and the page plays as text.
+import { listenViewKeys } from "./viewKeys.ts";
 import { building2d } from "./buildings2d.ts";
 import { useEffect, useRef, useState } from "react";
 import type { CharView, ObjView, ServerFrame, WornView } from "../shared/frames.ts";
@@ -248,6 +249,11 @@ export function MapView({ world, room, chars, objs, me, fog, onCell, onMenu, onF
 	useEffect(() => { if (scene.current) drawObjs(scene.current, room.roomId, room.ground, world.tiles, objs, me); }, [room, objs, chars, me]);
 	useEffect(() => { if (scene.current) { scene.current.fogLevel = fog; scene.current.fogDirty = true; } }, [fog]);
 	useEffect(() => { if (scene.current) scene.current.insetGoal = insetBottom; }, [insetBottom]);
+	// + and − go through the zoom steps, 0 goes back to the first (viewKeys.ts)
+	useEffect(() => listenViewKeys(false, (k) => {
+		const zs: readonly number[] = fill ? fillZooms(window.devicePixelRatio || 1) : ZOOMS, at = zs.indexOf(nearest(zs, latest.current.zoom));
+		setZoom(k === "reset" ? nearest(zs, 1) : zs[Math.max(0, Math.min(zs.length - 1, at + (k === "in" ? 1 : -1)))]!);
+	}, () => {}), [fill]);
 	useEffect(() => { const s = scene.current; if (!s) return; s.goal.clear(); if (goal) s.goal.roundRect(goal.x * s.ts + 2, goal.y * s.ts + 2, s.ts - 4, s.ts - 4, 5).fill({ color: "#AED83C", alpha: 0.22 }).stroke({ width: 2, color: "#AED83C" }); }, [goal]);
 	useEffect(() => { store(zoomKey, zoom); if (scene.current && scene.current.view.zoom !== zoom) { scene.current.view = { zoom, panX: 0, panY: 0 }; scene.current.fogDirty = true; } }, [zoom]);
 

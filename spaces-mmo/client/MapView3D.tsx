@@ -49,6 +49,7 @@ import { roadBeds } from "./road-beds.ts";
 import { plantSpot } from "./bed-spots.ts";
 import { isTouch } from "./useShell.ts";
 import { showNow } from "./newyear.ts";
+import { TAP, listenViewKeys, viewMotion, type ViewKey } from "./viewKeys.ts";
 import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type T = typeof import("three");
@@ -172,6 +173,28 @@ export function MapView3D(props: MapRendererProps) {
 		const s = state.current;
 		if (s) { s.angle = START_VIEW.angle; s.zoom = START_VIEW.zoom; s.tilt = START_VIEW.tilt; s.panX = s.panZ = 0; positionCamera(s); }
 	}, [props.viewReset]);
+	// the keys of the view: while one is held the camera moves every frame, and where it came to rest is the view then
+	useEffect(() => {
+		let frame = 0, before = 0, held: ReadonlySet<ViewKey> = new Set();
+		const move = (s: Scene3D, dt: number) => {
+			const m = viewMotion(held, dt);
+			s.zoom = clampZoom(s.zoom * m.zoom); s.angle += m.turn; s.tilt = clampTilt(s.tilt + m.tilt); positionCamera(s);
+		};
+		const keep = () => { const s = state.current; if (s) { setAngle(s.angle); setZoom(s.zoom); setTilt(s.tilt); } };
+		const step = (now: number) => {
+			const s = state.current;
+			if (s) move(s, Math.min(0.05, Math.max(0, now - before) / 1000));
+			before = now; frame = requestAnimationFrame(step);
+		};
+		const off = listenViewKeys(true, (k, keys, repeat) => {
+			const s = state.current;
+			if (repeat || !s) return;
+			if (k === "reset") { s.angle = START_VIEW.angle; s.zoom = START_VIEW.zoom; s.tilt = START_VIEW.tilt; s.panX = s.panZ = 0; positionCamera(s); keep(); return; }
+			held = new Set([k]); move(s, TAP); held = keys;
+			if (!frame) { before = performance.now(); frame = requestAnimationFrame(step); }
+		}, () => { cancelAnimationFrame(frame); frame = 0; keep(); });
+		return () => { off(); cancelAnimationFrame(frame); };
+	}, []);
 
 	// the top bar's "FPS" button: 2 seconds of warm-up, then 30 seconds of frames (client/fps.ts)
 	useEffect(() => onFpsStart(() => {
@@ -402,10 +425,10 @@ export function MapView3D(props: MapRendererProps) {
 			{/* close up the edges darken and the fog becomes a vignette (v2, close level) */}
 			<div className="map-3d-vignette" aria-hidden="true" style={{ opacity: clamp((zoom - 1) / 2.5, 0, 0.85) }} />
 			<div className="map-zoom map-3d-controls" role="group" aria-label="3D-Ansicht">
-				<button onClick={() => setAngle((a) => a - Math.PI / 4)} aria-label="Karte links drehen">↶</button>
-				<button onClick={() => setAngle((a) => a + Math.PI / 4)} aria-label="Karte rechts drehen">↷</button>
-				<button onClick={() => setZoom((z) => clampZoom(z * ZOOM_STEP))} disabled={zoom >= ZOOM_MAX} aria-label="Vergrößern">+</button>
-				<button onClick={() => setZoom((z) => clampZoom(z / ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="Verkleinern">−</button>
+				<button onClick={() => setAngle((a) => a - Math.PI / 4)} aria-label="Karte links drehen" title="Alt + ←">↶</button>
+				<button onClick={() => setAngle((a) => a + Math.PI / 4)} aria-label="Karte rechts drehen" title="Alt + →">↷</button>
+				<button onClick={() => setZoom((z) => clampZoom(z * ZOOM_STEP))} disabled={zoom >= ZOOM_MAX} aria-label="Vergrößern" title="+">+</button>
+				<button onClick={() => setZoom((z) => clampZoom(z / ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="Verkleinern" title="−">−</button>
 			</div>
 			{props.controls}
 			<span className="map-mode-label">3D · Darstellung, Spielregeln bleiben 2D</span>
