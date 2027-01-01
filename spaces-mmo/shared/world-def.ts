@@ -94,6 +94,8 @@ export type WorldDef = {
 	clothes?: ClothesDef;
 	/** What everybody works for together (engine/commands/goal.ts). */
 	goal?: GoalDef;
+	/** What is found in one place only (engine/commands/treasure.ts). */
+	treasures?: TreasureDef;
 	/** Presents by post (engine/commands/post.ts). */
 	post?: PostDef;
 	/** The ranks of the reputation, from the lowest: from how many points on (goal.ts meView). */
@@ -221,6 +223,8 @@ export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; hel
  *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
  *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
 export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+/** An account looks in `perDay` places a real day. `small`: what an unlucky search brings; `sure`: the search that finds for certain; `search`: what one is told first. */
+export type TreasureDef = { perDay: number; places: Array<{ room: string; finds: Array<{ proto: string; weight: number }>; small: string; chance: number; sure: number; search: string }> };
 export type PostDef = { perDay: number; perParcel: number; /** characters of the note */ words: number; /** not opened for so long (real time) it goes back to its sender */ keepMs: number };
 /** The island `name` in the fog, freed part by part; a day takes at most `perDay` pieces from one account. A part without `needs` cannot be freed yet; `done`: told to all when it is. */
 export type GoalDef = { name: string; text: string; perDay: number; parts: GoalPart[] };
@@ -242,8 +246,8 @@ export type MeadowKind = { key: string; name: string; the: string; none: string;
 	/** It is there for a while only: how likely it comes each round and how long it stays (the second clock); `night`: only in the dark. */ visit?: { chance: number; stayMs: number; night?: boolean };
 	/** A mushroom one may pick: what it gives. */ pick?: { proto: string; count: number } };
 /** The nature book: a page is found with any thing or wild animal of `of`; a full chapter gives `gift` and `points` of reputation once. */
-export type NatureDef = { points: number; chapters: Array<{ key: string; name: string; hint: string; gift: { proto: string; count: number } }>; pages: NaturePage[] };
-export type NaturePage = { key: string; chapter: string; name: string; /** its scientific name (a genus or order where the page is about several kinds); none for what lives in this world only */ latin?: string; of: string[]; icon: string; fact: string };
+export type NatureDef = { points: number; chapters: Array<{ key: string; name: string; hint: string; gift: { proto: string; count: number }; /** came by dividing an older chapter: its gift is given though its pages were found before */ split?: true }>; pages: NaturePage[] };
+export type NaturePage = { key: string; chapter: string; name: string; /** its scientific name (a genus or order where the page is about several kinds); none for what lives in this world only */ latin?: string; of: string[]; icon: string; fact: string; /** how the page is found, shown while it is grey (without it the chapter's hint) */ how?: string };
 export type PlanDef = { /** Its inside, which the owner and its guests go into (`betrete`). */ interior?: InteriorDef; /** It must stand beside an exit (a road). */ atExit?: boolean; /** A room holds one of it at most, built or staked (a station). */ onePerRoom?: boolean; /** It must touch water. */ shore?: boolean; /** It lies on the water, one end at the shore (a jetty; engine/commands/build.ts waterRefusal). */ water?: boolean; /** Light points it adds to its fire (a lighthouse). */ lightBonus?: number; /** A signal fire: those in rooms one way apart form a chain, and the fires of a burning one share their light (fire.ts chainsOf). */ signal?: boolean; /** A lighthouse: its fire also covers the rooms up to this many ways from its room, on its island (fire.ts coversOf). */ lightRooms?: number; /** The admin's setting in world days that replaces `keepWorldMs` (server/settings.ts). */ keepSetting?: string; /** A green zone of a town hall admits it. */ green?: boolean; sparesTools?: boolean; store?: boolean; epoch?: number; dative?: string; key: string; name: string; aliases: string[]; w: number; h: number; needs: Array<{ proto: string; count: number }>; work: number; points: number; keepWorldMs: number; color: string; chest?: number; repair: Array<{ proto: string; count: number }> };
 /** `lightPoints`: what a fire's light carries; `siteWorldMs`: how long a site waits for progress; `maxSites`: open sites per
  *  account; `maxBuildings`: buildings and sites per account where no setting `build.max<epoch>` answers (the operator's,

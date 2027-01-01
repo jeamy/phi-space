@@ -124,6 +124,24 @@ test("an older world loaded gives overdue buildings and estates of players a new
 });
 
 test("every page names its plant or animal scientifically, but the flower of this world", () => {
-	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key), ["nebelblume"]);
+	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key).filter((k) => !w.nature!.pages.some((p) => p.key === k && p.chapter === "schaetze")), ["nebelblume"]);
 	for (const p of w.nature!.pages) if (p.latin) assert.match(p.latin, /^[A-Z][a-z]+( [a-z]+){0,2}$/, p.key);
+});
+
+test("a grey page says how it is found; a chapter made by dividing another gives its gift though its pages were there before", { timeout: 120_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, p = new Player(srv.url);
+		assert.equal((await p.post("/api/register", { name: "Baumfreundin", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId, at = (await s.readAll({ type: "Character", fields: { charId: me } }))[0]!.fields, trees = w.nature!.pages.filter((x) => x.chapter === "baeume").map((x) => x.key);
+		const view = (await (await fetch(`${srv.url}/api/naturbuch`, { headers: { cookie: p.cookie } })).json()) as NatureView, all = view.chapters.flatMap((c) => c.pages), how = (n: string) => all.find((x) => x.name === n)?.how ?? "";
+		assert.deepEqual(all.filter((x) => !x.found && !x.how).map((x) => x.name), []);
+		for (const [n, re] of [["Hopfen", /Wächst wild auf: Nebelholm/], ["Ammonit", /Inselschatz.*Vogelklippen/], ["Amsel", /Sucht: drei/], ["Rothirsch", /Glück zu sehen: Köhlerwald/], ["Tomate", /Gesa/]] as const) assert.match(how(n), re, n);
+		await s.takeIfExists({ type: "NatureBook", fields: { charId: me } }, 0);
+		await s.write({ type: "NatureBook", fields: { charId: me, accountId: String(at.accountId), pages: trees } }, null, FOREVER);
+		await give(s, me, "salzblume");
+		await does(p, "naturbuch aufschlagen", "Das Kapitel „Bäume“ ist vollständig");
+		await p.send("naturbuch aufschlagen"); await does(p, "naturbuch", "Dein Naturbuch hat");
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: "eichel" } }), 2, "once");
+	} finally { await srv.close(); }
 });

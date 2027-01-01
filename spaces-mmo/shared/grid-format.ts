@@ -78,7 +78,7 @@ export const GRID_CLASSES: Record<string, Record<string, GridClass>> = {
 		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NatureBook", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",
 		"Parcel", "Passage", "PostDay", "Process", "Prototype", "Rested", "Restock", "RoomLock", "Sated", "SceneryGone", "Season", "SeedRest", "Session",
 		"Setting", "Settlement", "SettlementName", "ShipCall", "ShipDebt", "ShopOrder", "Show", "ShowEntry", "Sleep", "Stack", "StoreLog", "Tag", "Think",
-		"Thought", "Translate", "Travel", "Variety", "VillageStock", "Vote", "Wanted", "WebSession", "WeekSale", "Wind", "WorkRest", "WorldClock",
+		"Thought", "Translate", "Travel", "TreasureHunt", "Variety", "VillageStock", "Vote", "Wanted", "WebSession", "WeekSale", "Wind", "WorkRest", "WorldClock",
 		"WorldEvent", "WorldLoaded", "WorldSchedule",
 	].map((t) => [t, {}])),
 };

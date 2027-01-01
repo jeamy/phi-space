@@ -17,9 +17,10 @@ fn txt(v: &Json) -> String { key_text(v) }
 fn nt(n: f64) -> String { phi_json::number_text(n) }
 fn has(l: &[String], k: &str) -> bool { l.iter().any(|x| x == k) }
 fn reads(c: &Ctx) -> bool { !j::b(&c.actor, "guest") && !c.char_id().starts_with("npc-") }
-async fn book_of(c: &Ctx) -> Result<Vec<String>> {
+async fn book_of(c: &Ctx) -> Result<(Vec<String>, Vec<String>)> {
 	let e = c.space.peek(&tmpl("NatureBook", obj! { "charId" => c.char_id() }), c.txn()).await?;
-	Ok(e.map_or_else(Vec::new, |e| j::strs(j::a(fields(&e), "pages")).into_iter().map(str::to_owned).collect()))
+	let list = |k: &str| e.as_ref().map_or_else(Vec::new, |e| j::strs(j::a(fields(e), k)).into_iter().map(str::to_owned).collect::<Vec<String>>());
+	Ok((list("pages"), list("gifts")))
 }
 fn chapter_full(d: &Json, chapter: &str, pages: &[String]) -> bool { j::a(d, "pages").iter().all(|p| j::s(p, "chapter") != chapter || has(pages, j::s(p, "key"))) }
 
@@ -29,21 +30,25 @@ pub async fn note_nature(c: &Ctx, what: &[&str]) -> Result<()> {
 	if !reads(c) { return Ok(()); }
 	let about: Vec<&Json> = j::a(d, "pages").iter().filter(|p| j::strs(j::a(p, "of")).iter().any(|x| what.contains(x))).collect();
 	if about.is_empty() { return Ok(()); }
-	let had = book_of(c).await?;
+	let (had, mut gifts) = book_of(c).await?;
 	let fresh: Vec<&Json> = about.into_iter().filter(|p| !has(&had, j::s(p, "key"))).collect();
-	let Some(first) = fresh.first() else { return Ok(()) };
 	let mut now = had.clone();
 	now.extend(fresh.iter().map(|p| j::s(p, "key").to_owned()));
+	let due: Vec<&Json> = j::a(d, "chapters").iter().filter(|ch| { let key = j::s(ch, "key"); chapter_full(d, key, &now) && (!chapter_full(d, key, &had) || (j::b(ch, "split") && !has(&gifts, key))) }).collect();
+	if fresh.is_empty() && due.is_empty() { return Ok(()); }
+	for ch in &due { let key = j::s(ch, "key"); if j::b(ch, "split") && !has(&gifts, key) { gifts.push(key.to_owned()); } }
 	let me = c.char_id().to_owned();
 	let account = j::s(&c.actor, "accountId").to_owned();
 	c.space.take_if_exists(&tmpl("NatureBook", obj! { "charId" => me.as_str() }), NO_WAIT, c.txn()).await?;
-	c.space.write(&tmpl("NatureBook", obj! { "charId" => me.as_str(), "accountId" => account.as_str(), "pages" => phi_json::strings(&now) }), c.txn(), FOREVER).await?;
+	let mut book = obj! { "charId" => me.as_str(), "accountId" => account.as_str(), "pages" => phi_json::strings(&now) };
+	if !gifts.is_empty() { j::set(&mut book, "gifts", phi_json::strings(&gifts)); }
+	c.space.write(&tmpl("NatureBook", book), c.txn(), FOREVER).await?;
+	if let Some(first) = fresh.first() {
 	let text = if fresh.len() == 1 { format!("Neue Seite im Naturbuch: {}. {}{}", txt(j::at(first, "name")), txt(j::at(first, "fact")), latin_line(first)) }
 		else { format!("{} neue Seiten im Naturbuch: {}.", fresh.len(), fresh.iter().map(|p| txt(j::at(p, "name"))).collect::<Vec<_>>().join(", ")) };
 	msg(c, &me, "info", &text, MsgOpts::default()).await?;
-	for ch in j::a(d, "chapters") {
-		let key = j::s(ch, "key");
-		if chapter_full(d, key, &had) || !chapter_full(d, key, &now) { continue; }
+	}
+	for ch in due {
 		let gift = j::at(ch, "gift");
 		let p = resolve_prototype(&c.space, j::s(gift, "proto")).await?;
 		if let Some(p) = &p {
@@ -80,12 +85,12 @@ pub async fn run(c: &mut Ctx, _key: &str, arg: &str) -> Result<()> {
 	note_nature(c, &what.iter().map(String::as_str).collect::<Vec<_>>()).await?;
 	let arg = js::trim(arg);
 	if js::re(r"^(?:aufschlagen|open)$", "i").test(arg) { return Ok(()); }
-	let had = book_of(c).await?;
+	let (had, _) = book_of(c).await?;
 	let me = c.char_id().to_owned();
 	if !arg.is_empty() {
 		let n = no_article(&js::lower(arg));
 		let Some(p) = j::a(&d, "pages").iter().find(|p| j::s(p, "key") == n || js::lower(j::s(p, "name")) == n) else { return not_understood(format!("Eine Seite „{}“ gibt es im Naturbuch nicht.", js::slice16(arg, 0, Some(30)))) };
-		if !has(&had, j::s(p, "key")) { return refuse(format!("Die Seite „{}“ hast du noch nicht gefunden. {}", txt(j::at(p, "name")), j::by(j::a(&d, "chapters"), "key", j::s(p, "chapter")).map_or("", |x| j::s(x, "hint")))); }
+		if !has(&had, j::s(p, "key")) { return refuse(format!("Die Seite „{}“ hast du noch nicht gefunden. {}", txt(j::at(p, "name")), j::so(p, "how").unwrap_or_else(|| j::by(j::a(&d, "chapters"), "key", j::s(p, "chapter")).map_or("", |x| j::s(x, "hint"))))); }
 		return msg(c, &me, "look", &format!("{}: {}{}", txt(j::at(p, "name")), txt(j::at(p, "fact")), latin_line(p)), MsgOpts::default()).await;
 	}
 	let mut lines = vec![format!("Dein Naturbuch hat {} von {} Seiten.", had.len(), j::a(&d, "pages").len())];
@@ -114,7 +119,10 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 				j::set(&mut o, "icon", format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")));
 				j::set(&mut o, "found", got);
 				if got { j::set(&mut o, "fact", j::at(p, "fact").clone()); }
-				else if let Some(k) = j::by(j::a(j::at(w, "meadow"), "kinds"), "key", j::s(p, "key")) { j::set(&mut o, "wish", j::at(k, "wish").clone()); }
+				else {
+					let how = if j::truthy(j::at(p, "how")) { j::at(p, "how").clone() } else { j::by(j::a(j::at(w, "meadow"), "kinds"), "key", j::s(p, "key")).map_or_else(|| j::at(ch, "hint").clone(), |k| Json::from(format!("Sucht: {}.", j::s(k, "wish")))) };
+					j::set(&mut o, "how", how);
+				}
 				o
 			}).collect()) }
 	}).collect()) }

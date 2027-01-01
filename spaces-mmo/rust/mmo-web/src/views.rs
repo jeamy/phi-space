@@ -162,6 +162,7 @@ pub fn uses_of(w: &Json) -> Json {
 		for p in j::strs(j::a(d, "takes")) { if !l.contains(&p) { l.push(p); } }
 		o.insert("larder", Json::Array(l.into_iter().filter(|p| mmo_engine::tradeship::base_price(w, p) > 0.0).map(|p| Json::from(name(p))).collect()));
 	}
+	if let Some(d) = j::opt(w, "treasures") { o.insert("treasures", Json::Array(j::a(d, "places").iter().map(|p| j::at(p, "room").clone()).collect())); }
 	if let Some(d) = j::opt(w, "nature") {
 		let mut l = Object::new();
 		for p in j::a(d, "pages") { if j::truthy(j::at(p, "latin")) { l.insert(j::s(p, "key"), j::at(p, "latin").clone()); } }

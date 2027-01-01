@@ -151,6 +151,8 @@ The models' surfaces (`client/surfaces3d.ts`) come from Poly Haven as well, CC0,
 The meadow's animals (blackbird, robin, skylark, little owl, peacock butterfly, bumblebee, ladybird, hedgehog, frog, dragonfly) were drawn the same way, by the
 script `items-src/meadow.py` (same license as this project).
 
+The treasures and the rare animals of the islands were drawn by the script `items-src/islands.py` for this game.
+
 The bulbs, spring flowers, herbs and mushrooms, the squirrel, stag, wild boar, glow-worms, mole and the two butterflies of 2027 were drawn the same way, by the script `items-src/newyear.py`
 (same license as this project).
 

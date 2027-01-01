@@ -291,6 +291,8 @@ export type CareFields = { careId: string; room: string; owner: string; ownerNam
 /** A present on its way or waiting (engine/commands/post.ts): its things lie at `parcelId`. `holder`: who may open it, the receiver, or the
  *  sender once it came `back`. `told`: the holder knows of it. `at`: real time. PostDay: how many an account sent on `day` from one region. */
 export type ParcelFields = { parcelId: string; holder: string; from: string; fromName: string; fromAccount: string; toName: string; proto: string; name: string; count: number; words: string; at: number; told: boolean; back?: boolean };
+/** Where an account looked for treasures on `day` (engine/commands/treasure.ts), and how often in vain in each place. */
+export type TreasureHuntFields = { accountId: string; day: number; rooms: string[]; tries: Record<string, number> };
 export type PostDayFields = { accountId: string; day: number; n: number };
 export type GoalGiftFields = { part: string; accountId: string; name: string; gave: Record<string, number>; worth: number; day: number; today: number };
 /** A part of the common goal that is freed, one entry a part in each region's space. */
@@ -298,7 +300,8 @@ export type GoalDoneFields = { part: string; at: number };
 /** An animal of the meadow that settled in a place (engine/commands/meadow.ts), one of a kind a place; `untilWorldMs` (second clock): its home is gone, it leaves then. */
 export type MeadowFields = { meadowId: string; kind: string; name: string; room: string; x: number; y: number; at: number; untilWorldMs?: number };
 /** The pages of the nature book a figure has found (engine/commands/nature.ts), one entry a figure; it goes along to another region. */
-export type NatureBookFields = { charId: string; accountId: string; pages: string[] };
+/** `gifts`: the chapters that came by a division (`split`) whose gift was given: one may be full the moment it comes. */
+export type NatureBookFields = { charId: string; accountId: string; pages: string[]; gifts?: string[] };
 /** One account's part in something given together. */
 export type GiftFields = { accountId: string; name: string; n: number };
 /** A large order of a market board (engine/commands/village.ts), one per room: `have` of `count` are in, `pay` coins a piece; `done`: what is said when it is full. */

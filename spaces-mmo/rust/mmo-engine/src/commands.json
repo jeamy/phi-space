@@ -673,6 +673,16 @@
 			"help": "auspacken [person] – ein Päckchen öffnen, das für dich da ist (ohne Namen: das älteste)"
 		},
 		{
+			"module": "treasure",
+			"key": "suche",
+			"aliases": [
+				"suchen",
+				"schatzsuche",
+				"search"
+			],
+			"help": "suche – dort, wo eine Insel ihren besonderen Schatz hat, danach suchen: jeden Tag einmal je Ort (nicht als Gast)"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

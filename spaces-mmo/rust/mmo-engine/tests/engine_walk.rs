@@ -1100,6 +1100,44 @@ fn wild_things() {
 	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
 }
 
+/// The treasures of the islands (treasure.ts): a place once a day, three places a day over two regions, and the search that is sure to find.
+#[test]
+fn island_treasures() {
+	let mut w = Walk::regions("island_treasures", 17, START, &["west", "nord"]);
+	for r in ["nord", "west"] { w.region(r); w.load(false); }
+	let a = w.player_as(1, "salzwiesen", (12.0, 8.0), true, false);
+	let b = w.player_as(2, "salzwiesen", (13.0, 8.0), true, false);
+	let g = w.player_as(3, "salzwiesen", (14.0, 8.0), true, true);
+	let c = w.player_as(4, "duenen", (12.0, 8.0), true, false);
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, region: &str, who: &str, line: &str, later: f64| {
+		at += 7_000.0 + later;
+		w.at(at);
+		w.region(region);
+		let r = w.cmd(who, line, None);
+		eprintln!("{region} {who}: {line} -> {r}");
+		w.compare_all(&format!("{region} {who}: {line} -> {r}"));
+		said.push(r);
+	};
+	for who in [&a, &a, &g, &c] { run(&mut w, "west", who, "suche", 0.0); }
+	// two places of today in the other region: nothing is left here
+	w.region("nord");
+	w.write(obj! { "type" => "TreasureHunt", "fields" => obj! { "accountId" => "a-walk2", "day" => mmo_engine::tradeship::day_of(START).day, "rooms" => Json::Array(vec![Json::from("a"), Json::from("b"), Json::from("c")]), "tries" => obj! {} } });
+	run(&mut w, "west", &b, "suche", 0.0);
+	for n in 0..28 { run(&mut w, "west", &a, "search", 86_400_000.0); if n % 9 == 0 { run(&mut w, "west", &b, "suche", 0.0); } }
+	// all trees found before their chapter came by itself: its gift comes once, when the book is opened
+	w.take(obj! { "type" => "NatureBook", "fields" => obj! { "charId" => b.as_str() } });
+	w.write(obj! { "type" => "NatureBook", "fields" => obj! { "charId" => b.as_str(), "accountId" => "a-walk2", "pages" => phi_json::strings(&["birke", "kopfweide", "apfelbaum", "birnbaum", "eiche", "kohl", "salzblume"].map(str::to_owned)) } });
+	w.write(thing(&w.w.clone(), "ei-1", "ei", &b)); w.write(thing(&w.w.clone(), "sb-1", "salzblume", &b));
+	for line in ["naturbuch aufschlagen", "naturbuch aufschlagen", "naturbuch", "naturbuch hopfen", "naturbuch luchs"] { run(&mut w, "west", &b, line, 0.0); }
+	assert_eq!(w.entries_with("\"gifts\""), 1);
+	run(&mut w, "west", &a, "naturbuch salzblume", 0.0);
+	assert!(said.iter().any(|r| r.contains("heute schon gesucht")) && said.iter().any(|r| r.contains("an 3 Orten")) && said.iter().any(|r| r.contains("Gäste")), "{said:?}");
+	assert!(w.entries_with("salzblume") > 0, "28 days and no salt flower");
+}
+
 /// Presents by post (post.ts): sent in one region to someone in another, carried by the tick of the market's job, opened there; one
 /// that nobody fetches goes back, and what spoils stands still on the way.
 #[test]

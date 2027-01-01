@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 71,
+	"version": 72,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -7303,6 +7303,175 @@
 			"turns": {
 				"afterMs": 1209600000
 			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "salzblume",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Salzblume",
+			"desc": "Kristalle, zu einer Blüte gewachsen: weiß, rosa und hellblau.",
+			"aliases": [
+				"bunte salzblume",
+				"salzblumen",
+				"salt flower"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f0b8d0"
+			},
+			"icon": "items/salzblume.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "ammonit",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Ammonit",
+			"desc": "Eine versteinerte Schale, eingerollt wie eine Schnecke und uralt.",
+			"aliases": [
+				"ammoniten",
+				"ammonite"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#b89a6a"
+			},
+			"icon": "items/ammonit.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "malachit",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Malachit",
+			"desc": "Ein Stein mit hellen und dunklen grünen Ringen.",
+			"aliases": [
+				"malachite"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#2f9a68"
+			},
+			"icon": "items/malachit.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "schwarze-perle",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Schwarze Perle",
+			"desc": "Eine Perle, dunkel wie die Nacht. Im Licht schimmert sie grün und violett.",
+			"aliases": [
+				"schwarze perlen",
+				"black pearl"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#2c2a3a"
+			},
+			"icon": "items/schwarze-perle.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "silbertaler",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Silbertaler",
+			"desc": "Eine alte Silbermünze aus dem Wrack, dunkel angelaufen.",
+			"aliases": [
+				"silver thaler",
+				"silver coin"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#c0c6cc"
+			},
+			"icon": "items/silbertaler.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "goldtaler",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Goldtaler",
+			"desc": "Eine alte Goldmünze. Sie glänzt, als wäre sie gestern geprägt.",
+			"aliases": [
+				"gold thaler",
+				"gold coin"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f2c02e"
+			},
+			"icon": "items/goldtaler.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "mooreiche",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Mooreiche",
+			"desc": "Ein Stück schwarzes, hartes Holz, das sehr lange im Moor lag.",
+			"aliases": [
+				"bog oak"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#2a221c"
+			},
+			"icon": "items/mooreiche.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "granat",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Granat",
+			"desc": "Ein dunkelroter Edelstein mit vielen glatten Flächen.",
+			"aliases": [
+				"garnet"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#9a1a2c"
+			},
+			"icon": "items/granat.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "amethyst",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Amethyst",
+			"desc": "Ein lila Edelstein. Seine Spitzen funkeln im Licht.",
+			"aliases": [
+				"amethyste",
+				"lila edelstein"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#9a5ad0"
+			},
+			"icon": "items/amethyst.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "himmelsmuschel",
+			"parent": "ding",
+			"typeclass": "Gem",
+			"name": "Himmelsmuschel",
+			"desc": "Eine Muschel, so blau wie der Himmel nach dem Regen.",
+			"aliases": [
+				"himmelsmuscheln",
+				"blaue muschel",
+				"sky shell"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#4aa0e8"
+			},
+			"icon": "items/himmelsmuschel.png",
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
@@ -15902,6 +16071,16 @@
 		"load": {
 			"muschel": 0.5,
 			"perle": 0.5,
+			"salzblume": 0.5,
+			"ammonit": 0.5,
+			"malachit": 0.5,
+			"schwarze-perle": 0.5,
+			"silbertaler": 0.5,
+			"goldtaler": 0.5,
+			"mooreiche": 0.5,
+			"granat": 0.5,
+			"amethyst": 0.5,
+			"himmelsmuschel": 0.5,
 			"bernstein": 0.5,
 			"kette": 0.5,
 			"wachs": 0.5,
@@ -18854,6 +19033,132 @@
 		"maxH": 64,
 		"tile": ","
 	},
+	"treasures": {
+		"perDay": 3,
+		"places": [
+			{
+				"room": "salzwiesen",
+				"finds": [
+					{
+						"proto": "salzblume",
+						"weight": 1
+					}
+				],
+				"small": "salz",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst zwischen den Prielen, wo das Wasser trocknet."
+			},
+			{
+				"room": "vogelklippen",
+				"finds": [
+					{
+						"proto": "ammonit",
+						"weight": 1
+					}
+				],
+				"small": "stein",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst in den Spalten der Klippen."
+			},
+			{
+				"room": "kupferhafen-kai",
+				"finds": [
+					{
+						"proto": "malachit",
+						"weight": 1
+					}
+				],
+				"small": "stein",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst zwischen den alten Steinen am Kai."
+			},
+			{
+				"room": "perlengrund",
+				"finds": [
+					{
+						"proto": "schwarze-perle",
+						"weight": 1
+					}
+				],
+				"small": "muschel",
+				"chance": 0.03,
+				"sure": 45,
+				"search": "Du watest ins klare Wasser und öffnest vorsichtig ein paar Muscheln."
+			},
+			{
+				"room": "wrackbucht",
+				"finds": [
+					{
+						"proto": "silbertaler",
+						"weight": 3
+					},
+					{
+						"proto": "goldtaler",
+						"weight": 1
+					}
+				],
+				"small": "treibholz",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du gräbst im Sand zwischen den Spanten des Wracks."
+			},
+			{
+				"room": "moorwald",
+				"finds": [
+					{
+						"proto": "mooreiche",
+						"weight": 1
+					}
+				],
+				"small": "treibholz",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du tastest im weichen Moor nach altem Holz."
+			},
+			{
+				"room": "leuchtklippe",
+				"finds": [
+					{
+						"proto": "granat",
+						"weight": 1
+					}
+				],
+				"small": "stein",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst im Geröll unter dem Felsen."
+			},
+			{
+				"room": "schwarzer-strand",
+				"finds": [
+					{
+						"proto": "amethyst",
+						"weight": 1
+					}
+				],
+				"small": "stein",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst zwischen den schwarzen Steinen."
+			},
+			{
+				"room": "muschelbank",
+				"finds": [
+					{
+						"proto": "himmelsmuschel",
+						"weight": 1
+					}
+				],
+				"small": "muschel",
+				"chance": 0.06,
+				"sure": 25,
+				"search": "Du suchst zwischen den Miesmuscheln."
+			}
+		]
+	},
 	"post": {
 		"perDay": 5,
 		"perParcel": 20,
@@ -19601,6 +19906,229 @@
 				}
 			},
 			{
+				"key": "wiedehopf",
+				"name": "Wiedehopf",
+				"the": "der Wiedehopf",
+				"none": "kein Wiedehopf",
+				"aliases": [
+					"hoopoe"
+				],
+				"icon": "items/wiedehopf.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"duenen"
+						]
+					}
+				],
+				"wish": "Dünen",
+				"comes": "In den Dünen landet ein Wiedehopf.",
+				"look": "Der Wiedehopf stochert im Sand, erschrickt und stellt seine bunte Federhaube auf.",
+				"hint": "Selten zu sehen, und nur auf dieser Insel.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "papageitaucher",
+				"name": "Papageitaucher",
+				"the": "der Papageitaucher",
+				"none": "kein Papageitaucher",
+				"aliases": [
+					"puffin"
+				],
+				"icon": "items/papageitaucher.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"vogelklippen"
+						]
+					}
+				],
+				"wish": "Vogelklippen",
+				"comes": "Auf den Klippen landet ein Papageitaucher.",
+				"look": "Der Papageitaucher watschelt über den Felsen, den bunten Schnabel voller kleiner Fische.",
+				"hint": "Selten zu sehen, und nur auf dieser Insel.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "schleiereule",
+				"name": "Schleiereule",
+				"the": "die Schleiereule",
+				"none": "keine Schleiereule",
+				"aliases": [
+					"barn owl"
+				],
+				"icon": "items/schleiereule.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"speicher"
+						]
+					}
+				],
+				"wish": "Speicher, bei Nacht",
+				"comes": "Lautlos gleitet eine Schleiereule aus einer Ladeluke.",
+				"look": "Die Schleiereule dreht ihr helles, herzförmiges Gesicht zu dir und lauscht.",
+				"hint": "Selten zu sehen, und nur auf dieser Insel.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000,
+					"night": true
+				}
+			},
+			{
+				"key": "meeresschildkroete",
+				"name": "Meeresschildkröte",
+				"the": "die Meeresschildkröte",
+				"none": "keine Meeresschildkröte",
+				"aliases": [
+					"schildkröte",
+					"sea turtle",
+					"turtle"
+				],
+				"icon": "items/meeresschildkroete.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"perlengrund"
+						]
+					}
+				],
+				"wish": "Perlengrund",
+				"comes": "Eine Meeresschildkröte schiebt sich auf den Strand.",
+				"look": "Die Meeresschildkröte ruht im Sand, blinzelt langsam und seufzt.",
+				"hint": "Sie steht unter Schutz: nur ansehen und Abstand halten.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "luchs",
+				"name": "Luchs",
+				"the": "der Luchs",
+				"none": "kein Luchs",
+				"aliases": [
+					"lynx"
+				],
+				"icon": "items/luchs.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"verlorener-hain"
+						]
+					}
+				],
+				"wish": "Verlorener Hain",
+				"comes": "Zwischen den Wurzeln sitzt ein Luchs und rührt sich nicht.",
+				"look": "Der Luchs spitzt die Ohren mit den schwarzen Pinseln, sieht dich an und verschwindet lautlos.",
+				"hint": "Er ist sehr scheu und steht unter Schutz. Ihn jagt hier niemand.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "kegelrobbe",
+				"name": "Weiße Robbe",
+				"the": "die weiße Robbe",
+				"none": "keine weiße Robbe",
+				"aliases": [
+					"kegelrobbe",
+					"robbe",
+					"grey seal",
+					"white seal"
+				],
+				"icon": "items/kegelrobbe.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"robbenbank"
+						]
+					}
+				],
+				"wish": "Robbenbank",
+				"comes": "Auf der Sandbank liegt eine kleine weiße Robbe.",
+				"look": "Die kleine Robbe hebt den Kopf und sieht dich mit großen dunklen Augen an. Ihre Mutter ist nicht weit.",
+				"hint": "Junge Robben nie anfassen: Die Mutter kommt zurück, wenn niemand stört.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "feuersalamander",
+				"name": "Feuersalamander",
+				"the": "der Feuersalamander",
+				"none": "kein Feuersalamander",
+				"aliases": [
+					"salamander",
+					"fire salamander"
+				],
+				"icon": "items/feuersalamander.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"koehlerwald"
+						]
+					}
+				],
+				"wish": "Köhlerwald",
+				"comes": "Unter dem nassen Laub kriecht ein Feuersalamander hervor.",
+				"look": "Der Feuersalamander setzt langsam einen Fuß vor den anderen. Seine gelben Flecken leuchten auf schwarzer Haut.",
+				"hint": "Nicht anfassen: Seine Haut gibt ein Gift ab. Er steht unter Schutz.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
+				"key": "seepferdchen",
+				"name": "Seepferdchen",
+				"the": "das Seepferdchen",
+				"none": "kein Seepferdchen",
+				"aliases": [
+					"seahorse"
+				],
+				"icon": "items/seepferdchen.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"watt"
+						]
+					}
+				],
+				"wish": "Watt",
+				"comes": "In einem Priel hält sich ein Seepferdchen am Seegras fest.",
+				"look": "Das Seepferdchen schwebt aufrecht im klaren Wasser und rollt seinen Schwanz um einen Halm.",
+				"hint": "Es steht unter Schutz: nur ansehen.",
+				"visit": {
+					"chance": 0.012,
+					"stayMs": 3600000
+				}
+			},
+			{
 				"key": "flussregenpfeifer",
 				"name": "Flussregenpfeifer",
 				"the": "der Flussregenpfeifer",
@@ -19826,7 +20354,7 @@
 		"chapters": [
 			{
 				"key": "blumen",
-				"name": "Blumen",
+				"name": "Blumen und Beetpflanzen",
 				"hint": "Suche mit „sammle samen“ zwischen wilden Blumen, auf jeder Insel wächst etwas anderes. Zwiebeln hat auch Gesa.",
 				"gift": {
 					"proto": "samen-nebelblume",
@@ -19834,8 +20362,9 @@
 				}
 			},
 			{
-				"key": "kraeuter",
-				"name": "Kräuter",
+				"key": "kuechenkraeuter",
+				"split": true,
+				"name": "Küchenkräuter",
 				"hint": "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.",
 				"gift": {
 					"proto": "samen-baerlauch",
@@ -19843,9 +20372,30 @@
 				}
 			},
 			{
-				"key": "feld",
-				"name": "Gemüse und Feldfrüchte",
-				"hint": "Manches wächst wild, Tomatensamen, Weizen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.",
+				"key": "heilkraeuter",
+				"split": true,
+				"name": "Heilkräuter",
+				"hint": "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.",
+				"gift": {
+					"proto": "kraeutertee",
+					"count": 3
+				}
+			},
+			{
+				"key": "gemuese",
+				"split": true,
+				"name": "Gemüse",
+				"hint": "Manches wächst wild, Tomatensamen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 3
+				}
+			},
+			{
+				"key": "feldfruechte",
+				"split": true,
+				"name": "Feldfrüchte",
+				"hint": "Sie wachsen auf dem Acker. Das Saatgut hat Gesa am Markt von Kupferhafen.",
 				"gift": {
 					"proto": "superduenger",
 					"count": 3
@@ -19861,9 +20411,20 @@
 				}
 			},
 			{
-				"key": "baum",
-				"name": "Bäume und Sträucher",
+				"key": "baeume",
+				"split": true,
+				"name": "Bäume",
 				"hint": "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.",
+				"gift": {
+					"proto": "eichel",
+					"count": 2
+				}
+			},
+			{
+				"key": "straeucher",
+				"split": true,
+				"name": "Sträucher",
+				"hint": "Wo wilde Sträucher stehen, findet „sammle samen“ ihre Kerne.",
 				"gift": {
 					"proto": "kornelkern",
 					"count": 2
@@ -19915,6 +20476,24 @@
 				}
 			},
 			{
+				"key": "selten",
+				"name": "Seltene Tiere der Inseln",
+				"hint": "Jede Insel hat ein Tier, das nur dort lebt und sich selten zeigt. Hast du Glück, tippe es an und beobachte es.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 5
+				}
+			},
+			{
+				"key": "schaetze",
+				"name": "Schätze der Inseln",
+				"hint": "Jede Insel hat einen Ort mit einem besonderen Schatz. Dort findest du unter „Hier“ den Knopf „Nach einem Inselschatz suchen“, jeden Tag einmal.",
+				"gift": {
+					"proto": "kette",
+					"count": 1
+				}
+			},
+			{
 				"key": "wild",
 				"name": "Wilde Tiere",
 				"hint": "Viele kommen aus dem Nebel: Wer eines verscheucht, hat es aus der Nähe gesehen. Hirsch und Wildschwein zeigen sich selten im Wald, dort hilft nur leises Beobachten.",
@@ -19926,6 +20505,213 @@
 		],
 		"pages": [
 			{
+				"key": "wiedehopf",
+				"chapter": "selten",
+				"name": "Wiedehopf",
+				"latin": "Upupa epops",
+				"of": [
+					"wiedehopf"
+				],
+				"icon": "items/wiedehopf.png",
+				"fact": "Mit dem langen, gebogenen Schnabel holt er Larven aus dem Boden. Seine Jungen verteidigen das Nest mit einem Sekret, das furchtbar stinkt.",
+				"how": "Mit etwas Glück zu sehen: Dünen. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "papageitaucher",
+				"chapter": "selten",
+				"name": "Papageitaucher",
+				"latin": "Fratercula arctica",
+				"of": [
+					"papageitaucher"
+				],
+				"icon": "items/papageitaucher.png",
+				"fact": "Er brütet in Höhlen, die er in den Boden gräbt. Im Winter verliert sein Schnabel die bunten Farben.",
+				"how": "Mit etwas Glück zu sehen: Vogelklippen. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "schleiereule",
+				"chapter": "selten",
+				"name": "Schleiereule",
+				"latin": "Tyto alba",
+				"of": [
+					"schleiereule"
+				],
+				"icon": "items/schleiereule.png",
+				"fact": "Sie findet Mäuse auch in völliger Dunkelheit, allein mit den Ohren. Ihr Gesicht fängt den Schall ein wie eine Schüssel.",
+				"how": "Mit etwas Glück zu sehen: Speicher, bei Nacht. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "meeresschildkroete",
+				"chapter": "selten",
+				"name": "Unechte Karettschildkröte",
+				"latin": "Caretta caretta",
+				"of": [
+					"meeresschildkroete"
+				],
+				"icon": "items/meeresschildkroete.png",
+				"fact": "Die Weibchen kehren zum Eierlegen oft in die Gegend zurück, in der sie selbst geschlüpft sind. Wie warm der Sand ist, entscheidet, ob Männchen oder Weibchen schlüpfen.",
+				"how": "Mit etwas Glück zu sehen: Perlengrund. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "luchs",
+				"chapter": "selten",
+				"name": "Eurasischer Luchs",
+				"latin": "Lynx lynx",
+				"of": [
+					"luchs"
+				],
+				"icon": "items/luchs.png",
+				"fact": "Er ist die größte Katze Europas. Mit seinen breiten Pfoten läuft er im Winter über den Schnee, ohne tief einzusinken.",
+				"how": "Mit etwas Glück zu sehen: Verlorener Hain. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "kegelrobbe",
+				"chapter": "selten",
+				"name": "Kegelrobbe",
+				"latin": "Halichoerus grypus",
+				"of": [
+					"kegelrobbe"
+				],
+				"icon": "items/kegelrobbe.png",
+				"fact": "Junge Kegelrobben kommen mit weißem Fell zur Welt. Nach ein paar Wochen fällt es aus, erst dann gehen sie richtig schwimmen.",
+				"how": "Mit etwas Glück zu sehen: Robbenbank. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "feuersalamander",
+				"chapter": "selten",
+				"name": "Feuersalamander",
+				"latin": "Salamandra salamandra",
+				"of": [
+					"feuersalamander"
+				],
+				"icon": "items/feuersalamander.png",
+				"fact": "Jeder hat sein eigenes Muster, wie ein Fingerabdruck. Er kann über 20 Jahre alt werden.",
+				"how": "Mit etwas Glück zu sehen: Köhlerwald. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "seepferdchen",
+				"chapter": "selten",
+				"name": "Kurzschnäuziges Seepferdchen",
+				"latin": "Hippocampus hippocampus",
+				"of": [
+					"seepferdchen"
+				],
+				"icon": "items/seepferdchen.png",
+				"fact": "Es ist ein Fisch, und bei ihm bekommt das Männchen die Jungen: Es trägt die Eier in einer Tasche am Bauch.",
+				"how": "Mit etwas Glück zu sehen: Watt. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "salzblume",
+				"chapter": "schaetze",
+				"name": "Salzblume",
+				"of": [
+					"salzblume"
+				],
+				"icon": "items/salzblume.png",
+				"fact": "„Fleur de Sel“, Salzblume, heißen die feinen Kristalle, die an heißen, windstillen Tagen auf dem Salzwasser wachsen. Rosa färben es winzige Algen.",
+				"how": "Ein Inselschatz: Suche danach am Ort Salzwiesen, jeden Tag einmal."
+			},
+			{
+				"key": "ammonit",
+				"chapter": "schaetze",
+				"name": "Ammonit",
+				"latin": "Ammonoidea",
+				"of": [
+					"ammonit"
+				],
+				"icon": "items/ammonit.png",
+				"fact": "Ammoniten waren Verwandte der Tintenfische und lebten in einer gerollten Schale. Sie starben vor etwa 66 Millionen Jahren aus, zur selben Zeit wie die Dinosaurier.",
+				"how": "Ein Inselschatz: Suche danach am Ort Vogelklippen, jeden Tag einmal."
+			},
+			{
+				"key": "malachit",
+				"chapter": "schaetze",
+				"name": "Malachit",
+				"of": [
+					"malachit"
+				],
+				"icon": "items/malachit.png",
+				"fact": "Er bildet sich, wo Kupfer mit Wasser und Luft zusammenkommt. Im alten Ägypten malte man sich mit seinem Pulver die Augenlider grün.",
+				"how": "Ein Inselschatz: Suche danach am Ort Kai von Kupferhafen, jeden Tag einmal."
+			},
+			{
+				"key": "schwarze-perle",
+				"chapter": "schaetze",
+				"name": "Schwarze Perle",
+				"of": [
+					"schwarze-perle"
+				],
+				"icon": "items/schwarze-perle.png",
+				"fact": "Schwarze Perlen wachsen in einer Perlauster der Südsee, der Schwarzlippigen Perlmuschel. Ganz schwarz ist fast keine, die meisten schimmern grün, blau oder violett.",
+				"how": "Ein Inselschatz: Suche danach am Ort Perlengrund, jeden Tag einmal."
+			},
+			{
+				"key": "silbertaler",
+				"chapter": "schaetze",
+				"name": "Silbertaler",
+				"of": [
+					"silbertaler"
+				],
+				"icon": "items/silbertaler.png",
+				"fact": "Silber läuft dunkel an, weil es mit Schwefel reagiert. Alte Silbermünzen aus dem Meer sind oft ganz schwarz.",
+				"how": "Ein Inselschatz: Suche danach am Ort Wrackbucht, jeden Tag einmal."
+			},
+			{
+				"key": "goldtaler",
+				"chapter": "schaetze",
+				"name": "Goldtaler",
+				"of": [
+					"goldtaler"
+				],
+				"icon": "items/goldtaler.png",
+				"fact": "Gold rostet nicht und läuft nicht an. Darum glänzen Goldmünzen aus Schiffswracks noch nach Jahrhunderten.",
+				"how": "Ein Inselschatz: Suche danach am Ort Wrackbucht, jeden Tag einmal."
+			},
+			{
+				"key": "mooreiche",
+				"chapter": "schaetze",
+				"name": "Mooreiche",
+				"of": [
+					"mooreiche"
+				],
+				"icon": "items/mooreiche.png",
+				"fact": "Im nassen Moor fehlt die Luft, darum verrottet das Holz nicht. Gerbstoff und Eisen färben es über Jahrhunderte schwarz.",
+				"how": "Ein Inselschatz: Suche danach am Ort Moorwald, jeden Tag einmal."
+			},
+			{
+				"key": "granat",
+				"chapter": "schaetze",
+				"name": "Granat",
+				"of": [
+					"granat"
+				],
+				"icon": "items/granat.png",
+				"fact": "Sein Name kommt vom lateinischen Wort für Korn. Lose Steine erinnern an die roten Kerne eines Granatapfels.",
+				"how": "Ein Inselschatz: Suche danach am Ort Leuchtklippe, jeden Tag einmal."
+			},
+			{
+				"key": "amethyst",
+				"chapter": "schaetze",
+				"name": "Amethyst",
+				"of": [
+					"amethyst"
+				],
+				"icon": "items/amethyst.png",
+				"fact": "Er ist ein Quarz und wächst oft in Hohlräumen von Vulkangestein. Spuren von Eisen und natürliche Strahlung färben ihn violett.",
+				"how": "Ein Inselschatz: Suche danach am Ort Schwarzer Strand, jeden Tag einmal."
+			},
+			{
+				"key": "himmelsmuschel",
+				"chapter": "schaetze",
+				"name": "Himmelsmuschel",
+				"of": [
+					"himmelsmuschel"
+				],
+				"icon": "items/himmelsmuschel.png",
+				"fact": "Diese Muschel gibt es nur in dieser Welt. Echte Miesmuscheln sind außen blauschwarz und halten sich mit feinen Fäden am Felsen fest.",
+				"how": "Ein Inselschatz: Suche danach am Ort Muschelbank, jeden Tag einmal."
+			},
+			{
 				"key": "strandnelke",
 				"chapter": "blumen",
 				"name": "Strandnelke",
@@ -19935,7 +20721,8 @@
 					"samen-strandnelke"
 				],
 				"icon": "items/strandnelke.png",
-				"fact": "Sie wächst am Meer, wo andere Pflanzen am Salz eingehen. Über feine Drüsen in den Blättern scheidet sie das Salz wieder aus."
+				"fact": "Sie wächst am Meer, wo andere Pflanzen am Salz eingehen. Über feine Drüsen in den Blättern scheidet sie das Salz wieder aus.",
+				"how": "Wächst wild auf jeder Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "duenenrose",
@@ -19947,7 +20734,8 @@
 					"samen-duenenrose"
 				],
 				"icon": "items/duenenrose.png",
-				"fact": "Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C."
+				"fact": "Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C.",
+				"how": "Wächst wild auf: Graue Insel, Krabbensand, Möwenfels. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "nebelblume",
@@ -19958,11 +20746,12 @@
 					"samen-nebelblume"
 				],
 				"icon": "items/nebelblume.png",
-				"fact": "Diese Blume gibt es nur in dieser Welt. Echte Pflanzen in Nebelgebieten trinken aber wirklich Tropfen aus der Luft."
+				"fact": "Diese Blume gibt es nur in dieser Welt. Echte Pflanzen in Nebelgebieten trinken aber wirklich Tropfen aus der Luft.",
+				"how": "Wächst wild auf: Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "kamille",
-				"chapter": "kraeuter",
+				"chapter": "heilkraeuter",
 				"name": "Kamille",
 				"latin": "Matricaria chamomilla",
 				"of": [
@@ -19970,11 +20759,12 @@
 					"samen-kamille"
 				],
 				"icon": "items/kamille.png",
-				"fact": "Schneidet man das gelbe Köpfchen der Echten Kamille auf, ist es innen hohl. Daran erkennt man sie."
+				"fact": "Schneidet man das gelbe Köpfchen der Echten Kamille auf, ist es innen hohl. Daran erkennt man sie.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen, Krabbensand, Möwenfels. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "minze",
-				"chapter": "kraeuter",
+				"chapter": "heilkraeuter",
 				"name": "Minze",
 				"latin": "Mentha",
 				"of": [
@@ -19982,11 +20772,12 @@
 					"samen-minze"
 				],
 				"icon": "items/minze.png",
-				"fact": "Sie breitet sich mit Ausläufern unter der Erde aus. Das Kühle auf der Zunge kommt vom Menthol: Es reizt die Nerven, die Kälte melden."
+				"fact": "Sie breitet sich mit Ausläufern unter der Erde aus. Das Kühle auf der Zunge kommt vom Menthol: Es reizt die Nerven, die Kälte melden.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm, Schären. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "schnittlauch",
-				"chapter": "kraeuter",
+				"chapter": "kuechenkraeuter",
 				"name": "Schnittlauch",
 				"latin": "Allium schoenoprasum",
 				"of": [
@@ -19994,11 +20785,12 @@
 					"samen-schnittlauch"
 				],
 				"icon": "items/schnittlauch.png",
-				"fact": "Er ist mit Zwiebel und Knoblauch verwandt. Lässt man ihn blühen, freuen sich die Bienen über seine lila Kugeln."
+				"fact": "Er ist mit Zwiebel und Knoblauch verwandt. Lässt man ihn blühen, freuen sich die Bienen über seine lila Kugeln.",
+				"how": "Wächst wild auf: Graue Insel, Schären, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "hopfen",
-				"chapter": "kraeuter",
+				"chapter": "heilkraeuter",
 				"name": "Hopfen",
 				"latin": "Humulus lupulus",
 				"of": [
@@ -20006,7 +20798,8 @@
 					"samen-hopfen"
 				],
 				"icon": "items/hopfen.png",
-				"fact": "Er klettert immer rechtsherum an seiner Stange hoch und schafft an einem warmen Tag bis zu 30 Zentimeter."
+				"fact": "Er klettert immer rechtsherum an seiner Stange hoch und schafft an einem warmen Tag bis zu 30 Zentimeter.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm, Schären. Dort findet „sammle samen“ den Samen."
 			},
 			{
 				"key": "tulpe",
@@ -20018,7 +20811,8 @@
 					"zwiebel-tulpe"
 				],
 				"icon": "items/tulpe.png",
-				"fact": "Im 17. Jahrhundert zahlte man in Holland für eine einzige seltene Zwiebel so viel wie für ein Haus."
+				"fact": "Im 17. Jahrhundert zahlte man in Holland für eine einzige seltene Zwiebel so viel wie für ein Haus.",
+				"how": "Wächst wild auf: Kupferhafen, Möwenfels. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "narzisse",
@@ -20030,7 +20824,8 @@
 					"zwiebel-narzisse"
 				],
 				"icon": "items/narzisse.png",
-				"fact": "Giftig! Ihre Zwiebel darf man nie mit einer Küchenzwiebel verwechseln. Wühlmäuse lassen sie deshalb in Ruhe."
+				"fact": "Giftig! Ihre Zwiebel darf man nie mit einer Küchenzwiebel verwechseln. Wühlmäuse lassen sie deshalb in Ruhe.",
+				"how": "Wächst wild auf: Graue Insel, Schären. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "krokus",
@@ -20042,7 +20837,8 @@
 					"zwiebel-krokus"
 				],
 				"icon": "items/krokus.png",
-				"fact": "Er blüht oft, wenn noch Schnee liegt, und gibt den ersten Bienen Futter. Aus den Narben einer Art, des Safran-Krokus, kommt Safran."
+				"fact": "Er blüht oft, wenn noch Schnee liegt, und gibt den ersten Bienen Futter. Aus den Narben einer Art, des Safran-Krokus, kommt Safran.",
+				"how": "Wächst wild auf: Tangriff, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "kuhschelle",
@@ -20053,7 +20849,8 @@
 					"kuhschelle"
 				],
 				"icon": "items/kuhschelle.png",
-				"fact": "Steht unter Schutz und ist giftig. Ihre silbernen Härchen schützen sie im Frühling vor Kälte und Wind."
+				"fact": "Steht unter Schutz und ist giftig. Ihre silbernen Härchen schützen sie im Frühling vor Kälte und Wind.",
+				"how": "Mit etwas Glück zu sehen: Klippenkopf, Vogelklippen oder Leuchtklippe. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "aronstab",
@@ -20064,11 +20861,12 @@
 					"aronstab"
 				],
 				"icon": "items/aronstab.png",
-				"fact": "Giftig! Seine Blüte wird wärmer als die Luft und lockt mit ihrem Geruch kleine Mücken an. Die sitzen eine Nacht fest und tragen dann den Pollen weiter."
+				"fact": "Giftig! Seine Blüte wird wärmer als die Luft und lockt mit ihrem Geruch kleine Mücken an. Die sitzen eine Nacht fest und tragen dann den Pollen weiter.",
+				"how": "Mit etwas Glück zu sehen: Verlorener Hain, Köhlerwald oder Moorwald. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "baerlauch",
-				"chapter": "kraeuter",
+				"chapter": "kuechenkraeuter",
 				"name": "Bärlauch",
 				"latin": "Allium ursinum",
 				"of": [
@@ -20076,11 +20874,12 @@
 					"samen-baerlauch"
 				],
 				"icon": "items/baerlauch.png",
-				"fact": "Er riecht nach Knoblauch. Vorsicht draußen: Die giftigen Blätter von Maiglöckchen und Herbstzeitlose sehen ganz ähnlich aus."
+				"fact": "Er riecht nach Knoblauch. Vorsicht draußen: Die giftigen Blätter von Maiglöckchen und Herbstzeitlose sehen ganz ähnlich aus.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "brunnenkresse",
-				"chapter": "kraeuter",
+				"chapter": "kuechenkraeuter",
 				"name": "Brunnenkresse",
 				"latin": "Nasturtium officinale",
 				"of": [
@@ -20088,11 +20887,12 @@
 					"samen-brunnenkresse"
 				],
 				"icon": "items/brunnenkresse.png",
-				"fact": "Sie wächst in sauberem, fließendem Wasser und schmeckt scharf wie Rettich. Mit beiden ist sie verwandt: mit Rettich und mit Kohl."
+				"fact": "Sie wächst in sauberem, fließendem Wasser und schmeckt scharf wie Rettich. Mit beiden ist sie verwandt: mit Rettich und mit Kohl.",
+				"how": "Wächst wild auf: Graue Insel, Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "strandkohl",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Meerkohl",
 				"latin": "Crambe maritima",
 				"of": [
@@ -20100,11 +20900,12 @@
 					"samen-strandkohl"
 				],
 				"icon": "items/kohl.png",
-				"fact": "Der echte Meerkohl wächst an Nord- und Ostsee. Seine Früchte schwimmen und kommen mit den Wellen zu neuen Stränden."
+				"fact": "Der echte Meerkohl wächst an Nord- und Ostsee. Seine Früchte schwimmen und kommen mit den Wellen zu neuen Stränden.",
+				"how": "Wächst wild auf jeder Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "moehre",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Möhre",
 				"latin": "Daucus carota",
 				"of": [
@@ -20112,11 +20913,12 @@
 					"samen-moehre"
 				],
 				"icon": "items/moehre.png",
-				"fact": "Wilde Möhren sind weiß und dünn. Die orangen wurden erst von Menschen gezüchtet."
+				"fact": "Wilde Möhren sind weiß und dünn. Die orangen wurden erst von Menschen gezüchtet.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen, Rauchholm, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "tomate",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Tomate",
 				"latin": "Solanum lycopersicum",
 				"of": [
@@ -20124,44 +20926,48 @@
 					"samen-tomate"
 				],
 				"icon": "items/tomate.png",
-				"fact": "Sie kommt aus Südamerika. Viele Leute in Europa hielten sie lange für giftig und zogen sie nur als Zierpflanze."
+				"fact": "Sie kommt aus Südamerika. Viele Leute in Europa hielten sie lange für giftig und zogen sie nur als Zierpflanze.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "erbse",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Erbse",
 				"latin": "Pisum sativum",
 				"of": [
 					"erbse"
 				],
 				"icon": "items/erbse.png",
-				"fact": "An ihren Wurzeln leben Bakterien, die Stickstoff aus der Luft holen. So düngt die Erbse den Boden für die nächste Pflanze."
+				"fact": "An ihren Wurzeln leben Bakterien, die Stickstoff aus der Luft holen. So düngt die Erbse den Boden für die nächste Pflanze.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "bohne",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Buschbohne",
 				"latin": "Phaseolus vulgaris",
 				"of": [
 					"bohne"
 				],
 				"icon": "items/bohne.png",
-				"fact": "Rohe Bohnen sind giftig, erst durch Kochen werden sie essbar. Auch Bohnen machen den Boden fruchtbar."
+				"fact": "Rohe Bohnen sind giftig, erst durch Kochen werden sie essbar. Auch Bohnen machen den Boden fruchtbar.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "kartoffel",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Kartoffel",
 				"latin": "Solanum tuberosum",
 				"of": [
 					"kartoffel"
 				],
 				"icon": "items/kartoffel.png",
-				"fact": "Die Knolle ist keine Wurzel, sondern ein verdickter Stängel unter der Erde. Die Menschen in den Anden bauen sie seit Jahrtausenden an."
+				"fact": "Die Knolle ist keine Wurzel, sondern ein verdickter Stängel unter der Erde. Die Menschen in den Anden bauen sie seit Jahrtausenden an.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "ruebe",
-				"chapter": "feld",
+				"chapter": "gemuese",
 				"name": "Rübe",
 				"latin": "Beta vulgaris",
 				"of": [
@@ -20169,44 +20975,48 @@
 					"samen-ruebe"
 				],
 				"icon": "items/ruebe.png",
-				"fact": "Im ersten Jahr sammelt sie Vorrat in ihrer Wurzel, erst im zweiten blüht sie."
+				"fact": "Im ersten Jahr sammelt sie Vorrat in ihrer Wurzel, erst im zweiten blüht sie.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "weizen",
-				"chapter": "feld",
+				"chapter": "feldfruechte",
 				"name": "Weizen",
 				"latin": "Triticum aestivum",
 				"of": [
 					"weizen"
 				],
 				"icon": "items/weizen.png",
-				"fact": "Er stammt von wilden Gräsern ab. Vor rund 10.000 Jahren begannen Menschen im Nahen Osten, ihn auszusäen."
+				"fact": "Er stammt von wilden Gräsern ab. Vor rund 10.000 Jahren begannen Menschen im Nahen Osten, ihn auszusäen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "gerste",
-				"chapter": "feld",
+				"chapter": "feldfruechte",
 				"name": "Gerste",
 				"latin": "Hordeum vulgare",
 				"of": [
 					"gerste"
 				],
 				"icon": "items/gerste.png",
-				"fact": "An ihren langen Grannen erkennt man sie von weitem. Sie verträgt mehr Salz im Boden als Weizen."
+				"fact": "An ihren langen Grannen erkennt man sie von weitem. Sie verträgt mehr Salz im Boden als Weizen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "hafer",
-				"chapter": "feld",
+				"chapter": "feldfruechte",
 				"name": "Hafer",
 				"latin": "Avena sativa",
 				"of": [
 					"hafer"
 				],
 				"icon": "items/hafer.png",
-				"fact": "Seine Körner hängen einzeln an einer lockeren Rispe, nicht dicht in einer Ähre. Haferflocken sind gewalzte Haferkörner."
+				"fact": "Seine Körner hängen einzeln an einer lockeren Rispe, nicht dicht in einer Ähre. Haferflocken sind gewalzte Haferkörner.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "flachs",
-				"chapter": "feld",
+				"chapter": "feldfruechte",
 				"name": "Flachs",
 				"latin": "Linum usitatissimum",
 				"of": [
@@ -20214,7 +21024,8 @@
 					"leinsamen"
 				],
 				"icon": "items/flachs.png",
-				"fact": "Jede blaue Blüte ist nur einen Vormittag lang offen. Aus den Fasern der Stängel wird Leinen."
+				"fact": "Jede blaue Blüte ist nur einen Vormittag lang offen. Aus den Fasern der Stängel wird Leinen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "waid",
@@ -20226,7 +21037,8 @@
 					"samen-waid"
 				],
 				"icon": "items/waid.png",
-				"fact": "Er blüht gelb und färbt trotzdem blau. Der Stoff kommt grünlich aus dem Farbbad und wird erst an der Luft blau."
+				"fact": "Er blüht gelb und färbt trotzdem blau. Der Stoff kommt grünlich aus dem Farbbad und wird erst an der Luft blau.",
+				"how": "Wächst wild auf: Graue Insel, Rauchholm, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "krapp",
@@ -20238,7 +21050,8 @@
 					"samen-krapp"
 				],
 				"icon": "items/krapp.png",
-				"fact": "Die Farbe steckt in den Wurzeln, und die brauchen etwa drei Jahre. Schon im alten Ägypten färbte man damit rot."
+				"fact": "Die Farbe steckt in den Wurzeln, und die brauchen etwa drei Jahre. Schon im alten Ägypten färbte man damit rot.",
+				"how": "Wächst wild auf: Kupferhafen, Nebelholm, Tangriff. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "faerberkamille",
@@ -20250,33 +21063,36 @@
 					"samen-faerberkamille"
 				],
 				"icon": "items/faerberkamille.png",
-				"fact": "Ihre Blüten färben Wolle und Leinen goldgelb. Mit blauem Waid überfärbt wird daraus Grün."
+				"fact": "Ihre Blüten färben Wolle und Leinen goldgelb. Mit blauem Waid überfärbt wird daraus Grün.",
+				"how": "Wächst wild auf: Möwenfels, Schären, Graue Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "birke",
-				"chapter": "baum",
+				"chapter": "baeume",
 				"name": "Birke",
 				"latin": "Betula pendula",
 				"of": [
 					"samen-birke"
 				],
 				"icon": "items/samen-birke.png",
-				"fact": "Die weiße Rinde wirft das Sonnenlicht zurück, so heizt sich der Stamm im Winter nicht auf. Als einer der ersten Bäume wächst sie auf kahlem Boden."
+				"fact": "Die weiße Rinde wirft das Sonnenlicht zurück, so heizt sich der Stamm im Winter nicht auf. Als einer der ersten Bäume wächst sie auf kahlem Boden.",
+				"how": "Wächst wild auf: Graue Insel, Nebelholm, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "kopfweide",
-				"chapter": "baum",
+				"chapter": "baeume",
 				"name": "Kopfweide",
 				"latin": "Salix alba",
 				"of": [
 					"weidensteckling"
 				],
 				"icon": "items/weidensteckling.png",
-				"fact": "Ein Ast in feuchter Erde genügt, und es wächst ein neuer Baum. In den Höhlen alter Kopfweiden wohnt gern der Steinkauz."
+				"fact": "Ein Ast in feuchter Erde genügt, und es wächst ein neuer Baum. In den Höhlen alter Kopfweiden wohnt gern der Steinkauz.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "apfelbaum",
-				"chapter": "baum",
+				"chapter": "baeume",
 				"name": "Apfelbaum",
 				"latin": "Malus domestica",
 				"of": [
@@ -20284,11 +21100,12 @@
 					"apfelkern"
 				],
 				"icon": "items/apfel.png",
-				"fact": "Aus dem Kern wächst fast nie wieder derselbe Apfel. Deshalb setzt man einen Zweig der guten Sorte auf einen anderen Baum: Das heißt Veredeln."
+				"fact": "Aus dem Kern wächst fast nie wieder derselbe Apfel. Deshalb setzt man einen Zweig der guten Sorte auf einen anderen Baum: Das heißt Veredeln.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen, Rauchholm. Dort findet „sammle samen“ den Samen."
 			},
 			{
 				"key": "birnbaum",
-				"chapter": "baum",
+				"chapter": "baeume",
 				"name": "Birnbaum",
 				"latin": "Pyrus communis",
 				"of": [
@@ -20296,22 +21113,24 @@
 					"birnenkern"
 				],
 				"icon": "items/birne.png",
-				"fact": "Birnen reifen von innen nach außen. Man pflückt sie besser etwas zu früh und lässt sie liegen."
+				"fact": "Birnen reifen von innen nach außen. Man pflückt sie besser etwas zu früh und lässt sie liegen.",
+				"how": "Wächst wild auf: Nebelholm, Kupferhafen, Krabbensand. Dort findet „sammle samen“ den Samen."
 			},
 			{
 				"key": "eiche",
-				"chapter": "baum",
+				"chapter": "baeume",
 				"name": "Eiche",
 				"latin": "Quercus robur",
 				"of": [
 					"eichel"
 				],
 				"icon": "items/eichel.png",
-				"fact": "Der Eichelhäher vergräbt im Herbst Tausende Eicheln. Aus denen, die er nicht wiederfindet, wachsen neue Eichen."
+				"fact": "Der Eichelhäher vergräbt im Herbst Tausende Eicheln. Aus denen, die er nicht wiederfindet, wachsen neue Eichen.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm. Dort findet „sammle samen“ den Samen."
 			},
 			{
 				"key": "sanddorn",
-				"chapter": "baum",
+				"chapter": "straeucher",
 				"name": "Sanddorn",
 				"latin": "Hippophae rhamnoides",
 				"of": [
@@ -20319,11 +21138,12 @@
 					"sanddornkern"
 				],
 				"icon": "items/sanddorn.png",
-				"fact": "Es gibt männliche und weibliche Sträucher, nur die weiblichen tragen Beeren. Seine Wurzeln halten den Sand der Dünen fest."
+				"fact": "Es gibt männliche und weibliche Sträucher, nur die weiblichen tragen Beeren. Seine Wurzeln halten den Sand der Dünen fest.",
+				"how": "Wächst wild auf: Graue Insel, Krabbensand, Schären, Möwenfels. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "kornelkirsche",
-				"chapter": "baum",
+				"chapter": "straeucher",
 				"name": "Kornelkirsche",
 				"latin": "Cornus mas",
 				"of": [
@@ -20331,7 +21151,8 @@
 					"kornelkern"
 				],
 				"icon": "items/kornelkirsche.png",
-				"fact": "Sie ist gar keine Kirsche, sondern ein Hartriegel. Schon im Februar oder März blüht sie gelb und füttert die ersten Bienen."
+				"fact": "Sie ist gar keine Kirsche, sondern ein Hartriegel. Schon im Februar oder März blüht sie gelb und füttert die ersten Bienen.",
+				"how": "Wächst wild auf: Nebelholm, Kupferhafen, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
 				"key": "huhn",
@@ -20343,7 +21164,8 @@
 					"kueken"
 				],
 				"icon": "items/huhn.png",
-				"fact": "Hühner können viele Artgenossen am Gesicht unterscheiden. Im Staub baden sie, um Milben loszuwerden."
+				"fact": "Hühner können viele Artgenossen am Gesicht unterscheiden. Im Staub baden sie, um Milben loszuwerden.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "ente",
@@ -20354,7 +21176,8 @@
 					"ente"
 				],
 				"icon": "items/ente.png",
-				"fact": "Ihr Gefieder ist gefettet, Wasser perlt einfach ab. Das Fett verteilt sie mit dem Schnabel."
+				"fact": "Ihr Gefieder ist gefettet, Wasser perlt einfach ab. Das Fett verteilt sie mit dem Schnabel.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "gans",
@@ -20365,7 +21188,8 @@
 					"gans"
 				],
 				"icon": "items/gans.png",
-				"fact": "Gänse bleiben ihrem Partner meist ein Leben lang treu. Kommt ein Fremder, schnattern sie lauter als mancher Wachhund."
+				"fact": "Gänse bleiben ihrem Partner meist ein Leben lang treu. Kommt ein Fremder, schnattern sie lauter als mancher Wachhund.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "schaf",
@@ -20376,7 +21200,8 @@
 					"schaf"
 				],
 				"icon": "items/schaf.png",
-				"fact": "Schafe merken sich die Gesichter von mindestens 50 anderen Schafen, und das über Jahre."
+				"fact": "Schafe merken sich die Gesichter von mindestens 50 anderen Schafen, und das über Jahre.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "ziege",
@@ -20387,7 +21212,8 @@
 					"ziege"
 				],
 				"icon": "items/ziege.png",
-				"fact": "Ihre Pupillen sind waagerechte Schlitze. So sieht sie fast rundum, wenn sich ein Feind anschleicht."
+				"fact": "Ihre Pupillen sind waagerechte Schlitze. So sieht sie fast rundum, wenn sich ein Feind anschleicht.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "schwein",
@@ -20399,7 +21225,8 @@
 					"ferkel"
 				],
 				"icon": "items/schwein.png",
-				"fact": "Schweine sind sehr klug und reinlich. Sie wälzen sich im Schlamm, weil sie kaum schwitzen können und sich so kühlen."
+				"fact": "Schweine sind sehr klug und reinlich. Sie wälzen sich im Schlamm, weil sie kaum schwitzen können und sich so kühlen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "rind",
@@ -20410,7 +21237,8 @@
 					"rind"
 				],
 				"icon": "items/rind.png",
-				"fact": "Es kaut sein Futter zweimal. Sein Magen hat vier Teile, und darin helfen winzige Lebewesen beim Verdauen von Gras."
+				"fact": "Es kaut sein Futter zweimal. Sein Magen hat vier Teile, und darin helfen winzige Lebewesen beim Verdauen von Gras.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "biene",
@@ -20421,7 +21249,8 @@
 					"bienenvolk"
 				],
 				"icon": "items/bienenvolk.png",
-				"fact": "Hat eine Biene gute Blüten gefunden, tanzt sie im Stock. Der Tanz zeigt den anderen Richtung und Entfernung."
+				"fact": "Hat eine Biene gute Blüten gefunden, tanzt sie im Stock. Der Tanz zeigt den anderen Richtung und Entfernung.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "hund",
@@ -20432,7 +21261,8 @@
 					"hund"
 				],
 				"icon": "items/hund.png",
-				"fact": "Ein Hund riecht viel feiner als ein Mensch. Er stammt vom Wolf ab und lebt seit weit über 10.000 Jahren bei uns."
+				"fact": "Ein Hund riecht viel feiner als ein Mensch. Er stammt vom Wolf ab und lebt seit weit über 10.000 Jahren bei uns.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "katze",
@@ -20443,7 +21273,8 @@
 					"katze"
 				],
 				"icon": "items/katze.png",
-				"fact": "Ihre Schnurrhaare sind so empfindlich, dass sie damit im Dunkeln fühlt, ob sie durch eine Lücke passt."
+				"fact": "Ihre Schnurrhaare sind so empfindlich, dass sie damit im Dunkeln fühlt, ob sie durch eine Lücke passt.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "amsel",
@@ -20597,7 +21428,8 @@
 					"pfifferling"
 				],
 				"icon": "items/pfifferling.png",
-				"fact": "Er lebt mit Bäumen zusammen: Seine feinen Fäden umhüllen ihre Wurzeln, und beide tauschen Nahrung. Züchten lässt er sich darum kaum."
+				"fact": "Er lebt mit Bäumen zusammen: Seine feinen Fäden umhüllen ihre Wurzeln, und beide tauschen Nahrung. Züchten lässt er sich darum kaum.",
+				"how": "Mit etwas Glück zu sehen: Moorwald, Köhlerwald oder Verlorener Hain. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "champignon",
@@ -20608,7 +21440,8 @@
 					"champignon"
 				],
 				"icon": "items/champignon.png",
-				"fact": "Seine Lamellen sind erst rosa und werden dann braun. Daran erkennt man ihn, denn beim tödlichen Knollenblätterpilz bleiben sie weiß."
+				"fact": "Seine Lamellen sind erst rosa und werden dann braun. Daran erkennt man ihn, denn beim tödlichen Knollenblätterpilz bleiben sie weiß.",
+				"how": "Mit etwas Glück zu sehen: Salzwiesen, Möwennest oder Anleger. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "steinpilz",
@@ -20619,7 +21452,8 @@
 					"steinpilz"
 				],
 				"icon": "items/steinpilz.png",
-				"fact": "Unter seinem Hut sitzen feine Röhren wie ein Schwamm. Der Pilz ist nur die Frucht, das eigentliche Lebewesen wächst als Geflecht im Boden."
+				"fact": "Unter seinem Hut sitzen feine Röhren wie ein Schwamm. Der Pilz ist nur die Frucht, das eigentliche Lebewesen wächst als Geflecht im Boden.",
+				"how": "Mit etwas Glück zu sehen: Köhlerwald, Verlorener Hain oder Klippenpfad. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "knollenblaetterpilz",
@@ -20630,7 +21464,8 @@
 					"knollenblaetterpilz"
 				],
 				"icon": "items/knollenblaetterpilz.png",
-				"fact": "Tödlich giftig! Schon ein einziger kann einen Menschen töten, und man merkt es erst nach vielen Stunden. Wer draußen sammelt, braucht jemanden, der Pilze sicher kennt."
+				"fact": "Tödlich giftig! Schon ein einziger kann einen Menschen töten, und man merkt es erst nach vielen Stunden. Wer draußen sammelt, braucht jemanden, der Pilze sicher kennt.",
+				"how": "Mit etwas Glück zu sehen: Verlorener Hain oder Köhlerwald. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "fliegenpilz",
@@ -20641,7 +21476,8 @@
 					"fliegenpilz"
 				],
 				"icon": "items/fliegenpilz.png",
-				"fact": "Giftig! Die weißen Flocken sind Reste einer Hülle, in der er als junger Pilz steckte. Starker Regen wäscht sie ab."
+				"fact": "Giftig! Die weißen Flocken sind Reste einer Hülle, in der er als junger Pilz steckte. Starker Regen wäscht sie ab.",
+				"how": "Mit etwas Glück zu sehen: Moorwald, Köhlerwald oder Klippenpfad. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "karpfen",
@@ -20653,7 +21489,8 @@
 					"setzkarpfen"
 				],
 				"icon": "items/karpfen.png",
-				"fact": "Im Maul hat er keine Zähne. Er zermahlt sein Futter mit Schlundzähnen tief im Rachen, und mit den Barteln am Maul tastet er im Schlamm."
+				"fact": "Im Maul hat er keine Zähne. Er zermahlt sein Futter mit Schlundzähnen tief im Rachen, und mit den Barteln am Maul tastet er im Schlamm.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "forelle",
@@ -20665,7 +21502,8 @@
 					"setzforelle"
 				],
 				"icon": "items/forelle.png",
-				"fact": "Sie braucht kühles, klares Wasser mit viel Sauerstoff. Zum Laichen schlägt das Weibchen mit dem Schwanz eine Mulde in den Kies."
+				"fact": "Sie braucht kühles, klares Wasser mit viel Sauerstoff. Zum Laichen schlägt das Weibchen mit dem Schwanz eine Mulde in den Kies.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "eichhoernchen",
@@ -20687,7 +21525,8 @@
 					"gluehwuermchen"
 				],
 				"icon": "items/gluehwuermchen.png",
-				"fact": "Es ist kein Wurm, sondern ein Käfer. Mit dem Licht finden Männchen und Weibchen einander, und es ist ganz kalt."
+				"fact": "Es ist kein Wurm, sondern ein Käfer. Mit dem Licht finden Männchen und Weibchen einander, und es ist ganz kalt.",
+				"how": "Mit etwas Glück zu sehen: Torfmoor, Salzwiesen, Moorwald, Verlorener Hain, Klippenpfad, Möwennest, Robbenbank, Werft oder Krabbenbucht. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "flussregenpfeifer",
@@ -20753,7 +21592,8 @@
 					"hirsch"
 				],
 				"icon": "items/hirsch.png",
-				"fact": "Nur das Männchen trägt ein Geweih. Es wirft es jedes Jahr ab, und in wenigen Monaten wächst ein neues."
+				"fact": "Nur das Männchen trägt ein Geweih. Es wirft es jedes Jahr ab, und in wenigen Monaten wächst ein neues.",
+				"how": "Mit etwas Glück zu sehen: Köhlerwald, Verlorener Hain oder Klippenpfad. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "wildschwein",
@@ -20764,7 +21604,8 @@
 					"wildschwein"
 				],
 				"icon": "items/wildschwein.png",
-				"fact": "Von ihm stammt das Hausschwein ab. Die Jungen heißen Frischlinge und haben helle Streifen, damit man sie im Laub kaum sieht."
+				"fact": "Von ihm stammt das Hausschwein ab. Die Jungen heißen Frischlinge und haben helle Streifen, damit man sie im Laub kaum sieht.",
+				"how": "Mit etwas Glück zu sehen: Moorwald, Köhlerwald oder Torfmoor. Tippe es dort an und sieh es dir an."
 			},
 			{
 				"key": "hase",

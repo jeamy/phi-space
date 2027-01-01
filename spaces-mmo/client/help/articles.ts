@@ -2324,9 +2324,30 @@ Du öffnest es mit dem **Buch oben am Bildschirm** (Seite **Natur**) oder mit \`
 
 Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck, zu deinen Beeten, Äckern, Bäumen und Tieren auf den Inseln dieser Gegend. Graue Seiten fehlen dir noch; über ihnen steht, wo du suchen kannst. \`naturbuch hase\` liest eine Seite vor.
 
+## Schätze und seltene Tiere {#treasures}
+
+**Jede Insel hat etwas, das es nur dort gibt.** Stehst du an einem dieser Orte, findest du unter **Hier** den Knopf **Nach einem Inselschatz suchen** (getippt: \`suche\`).
+
+| Insel | Ort | Schatz | Seltenes Tier |
+| --- | --- | --- | --- |
+| Graue Insel | Salzwiesen | Salzblume | Wiedehopf (Dünen) |
+| Möwenfels | Vogelklippen | Ammonit | Papageitaucher (Vogelklippen) |
+| Kupferhafen | Kai | Malachit | Schleiereule (Speicher, nachts) |
+| Tangriff | Perlengrund | Schwarze Perle | Meeresschildkröte (Perlengrund) |
+| Tangriff | Wrackbucht | Silbertaler, Goldtaler | |
+| Nebelholm | Moorwald | Mooreiche | Luchs (Verlorener Hain) |
+| Schären | Leuchtklippe | Granat | Weiße Robbe (Robbenbank) |
+| Rauchholm | Schwarzer Strand | Amethyst | Feuersalamander (Köhlerwald) |
+| Krabbensand | Muschelbank | Himmelsmuschel | Seepferdchen (Watt) |
+
+- **Suchen** kannst du jeden Tag an drei Orten, an jedem einmal. Meist findest du nur eine Kleinigkeit, mit Glück den Schatz. Die Schwarze Perle ist am seltensten.
+- **Alle haben gleich viel Glück**, und niemand kann dir etwas wegschnappen. Wer lange nichts findet, hat beim 25. Mal sicher Glück, bei der Schwarzen Perle beim 45. Mal.
+- **Händler kaufen die Schätze nicht.** Du kannst sie sammeln, verschenken, tauschen oder mit der [Geschenkpost](help.game.trade#post) verschicken.
+- **Die seltenen Tiere** bleiben etwa eine Stunde. Tippe sie an und beobachte sie, dann stehen sie im Buch.
+
 ## Volle Kapitel {#chapters}
 
-Es gibt elf Kapitel: Blumen, Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt sechzehn Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Färberpflanzen, Bäume, Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln und wilde Tiere. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2376,9 +2397,30 @@ You open it with the **book at the top of the screen** (page **Nature**) or with
 
 What you have already counts at once: open the book, and it looks at your pack, your beds, fields, trees and animals on the islands of this region. Grey pages are still missing; above them it says where to look. \`nature-book hase\` reads a page out.
 
+## Treasures and rare animals {#treasures}
+
+**Each island has something that is found only there.** In one of these places you find the button **Look for the island's treasure** under **Here** (typed: \`search\`).
+
+| Island | Place | Treasure | Rare animal |
+| --- | --- | --- | --- |
+| Grey Island | Salzwiesen | Salt flower | Hoopoe (dunes) |
+| Möwenfels | Vogelklippen | Ammonite | Puffin (Vogelklippen) |
+| Kupferhafen | quay | Malachite | Barn owl (storehouses, at night) |
+| Tangriff | Perlengrund | Black pearl | Sea turtle (Perlengrund) |
+| Tangriff | Wrackbucht | Silver thaler, gold thaler | |
+| Nebelholm | Moorwald | Bog oak | Lynx (Verlorener Hain) |
+| Schären | Leuchtklippe | Garnet | White seal (Robbenbank) |
+| Rauchholm | Schwarzer Strand | Amethyst | Fire salamander (Köhlerwald) |
+| Krabbensand | Muschelbank | Sky shell | Seahorse (Watt) |
+
+- **Looking** is possible in three places a day, once in each. Mostly you find only a trifle, with luck the treasure. The black pearl is the rarest.
+- **Everyone has the same luck**, and nobody can snatch anything from you. Whoever finds nothing for long is sure to on the 25th time, for the black pearl on the 45th.
+- **Traders do not buy the treasures.** You can collect them, give them away, swap them or send them [by post](help.game.trade#post).
+- **The rare animals** stay about an hour. Tap and watch them, and they are in the book.
+
 ## Full chapters {#chapters}
 
-There are eleven chapters: flowers, herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are sixteen chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, dyers' plants, trees, shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands and wild animals. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 

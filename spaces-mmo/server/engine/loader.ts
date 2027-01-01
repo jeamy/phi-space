@@ -45,6 +45,8 @@ export async function ensureTokens(space: SpaceLike): Promise<number> {
 /** Rooms (and exits) one transaction of the load writes at most: a whole world in one would outgrow a commit
  *  (maxCommitBytes, which a frame of the change stream must carry). */
 const ROOMS_PER_TXN = 12;
+/** Prototypes and help topics one transaction writes at most (200 prototypes outgrew a commit, version 72). */
+const TEXTS_PER_TXN = 80;
 
 /** `fn` in a transaction of its own that holds the world lock. */
 async function underLock<T>(space: SpaceLike, txnMs: number, fn: (txn: string) => Promise<T>): Promise<T> {
@@ -133,10 +135,10 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			await upsert(txn, replace, "Exit", { exitId: e.exitId }, draftOf("Exit", w.typeclasses, { ...rest, arrive: grownPoint(e.arrive, destGrowth), arriveGrowthRevision: destGrowth.steps?.length ?? 0, location: room, locks: e.locks ?? "" } satisfies ExitFields));
 		}
 	});
-	// prototypes and help topics each in a transaction of their own too: with the things and dates below they
+	// prototypes and help topics in transactions of their own too: with the things and dates below they
 	// outgrow one commit
-	await underLock(space, txnMs, async (txn) => { for (const p of w.prototypes) await upsert(txn, replace, "Prototype", { key: p.key }, { type: "Prototype", fields: p as never }); });
-	await underLock(space, txnMs, async (txn) => { for (const h of w.help) await upsert(txn, replace, "HelpEntry", { key: h.key }, { type: "HelpEntry", fields: h as never }); });
+	for (let i = 0; i < w.prototypes.length; i += TEXTS_PER_TXN) await underLock(space, txnMs, async (txn) => { for (const p of w.prototypes.slice(i, i + TEXTS_PER_TXN)) await upsert(txn, replace, "Prototype", { key: p.key }, { type: "Prototype", fields: p as never }); });
+	for (let i = 0; i < w.help.length; i += TEXTS_PER_TXN) await underLock(space, txnMs, async (txn) => { for (const h of w.help.slice(i, i + TEXTS_PER_TXN)) await upsert(txn, replace, "HelpEntry", { key: h.key }, { type: "HelpEntry", fields: h as never }); });
 	// the NPCs in transactions of their own as well, a dozen at a time: with what they carry they outgrow one commit
 	// in a region (engine/regions.ts) an NPC is created where it starts, once: a marker stays when it walks on into
 	// another region, so this region does not make it a second time

@@ -185,6 +185,15 @@ of its own in the book; what is made of them (jewellery, a showcase at home); tr
 
 **An observatory**, perhaps on a new island: built together, and one watches the constellations from it at night.
 
+## The book divided, and more garden plants (imgrid, 1 January 2027)
+
+- Chapters for themselves: done with world 72: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, trees, shrubs. To come with their first
+  plants: green manure, ferns (Farne), perennials (Stauden).
+- **Plants:** Flieder (*Syringa vulgaris*, shrub), Hortensie (*Hydrangea macrophylla*, shrub, slightly poisonous), Pfingstrose (*Paeonia officinalis*, perennial, slightly
+  poisonous), Lavendel (*Lavandula angustifolia*, a small shrub; in the kitchen, as a remedy and for its scent). Ferns: Wurmfarn (*Dryopteris filix-mas*), Frauenfarn (*Athyrium
+  filix-femina*), Hirschzunge (*Asplenium scolopendrium*).
+- **A cottage garden (Bauerngarten) and a vegetable garden** besides bed and flower bed (to be talked over).
+
 ## For 1 January 2027, first
 
 - **Balance on the islands:** see the end of [vogelinsel-plan](vogelinsel-plan-2026-12-31.en.md).

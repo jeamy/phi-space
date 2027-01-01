@@ -16,6 +16,8 @@ use crate::worldevents::world_schedules;
 use crate::worldtime::{initial_clock, time_scale, world_at, DEFAULT_START_HOUR};
 
 const ROOMS_PER_TXN: usize = 12;
+/// Prototypes and help topics one transaction writes at most.
+const TEXTS_PER_TXN: usize = 80;
 
 /// What a load did.
 #[derive(Debug, Clone, PartialEq)]
@@ -204,12 +206,18 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 			}
 		});
 	}
-	under_lock!(space, txn_ms, |txn| {
-		for p in j::a(w, "prototypes") { upsert(space, txn, replace, "Prototype", obj! { "key" => j::at(p, "key").clone() }, obj! { "type" => "Prototype", "fields" => p.clone() }).await?; }
-	});
-	under_lock!(space, txn_ms, |txn| {
-		for h in j::a(w, "help") { upsert(space, txn, replace, "HelpEntry", obj! { "key" => j::at(h, "key").clone() }, obj! { "type" => "HelpEntry", "fields" => h.clone() }).await?; }
-	});
+	for chunk in j::a(w, "prototypes").chunks(TEXTS_PER_TXN) {
+		under_lock!(space, txn_ms, |txn| {
+			for p in chunk { upsert(space, txn, replace, "Prototype", obj! { "key" => j::at(p, "key").clone() }, obj! { "type" => "Prototype", "fields" => p.clone() }).await?; }
+		});
+	}
+
+	for chunk in j::a(w, "help").chunks(TEXTS_PER_TXN) {
+		under_lock!(space, txn_ms, |txn| {
+			for h in chunk { upsert(space, txn, replace, "HelpEntry", obj! { "key" => j::at(h, "key").clone() }, obj! { "type" => "HelpEntry", "fields" => h.clone() }).await?; }
+		});
+	}
+
 	let region = j::b(w, "region");
 	let here: Vec<&str> = rooms.iter().map(|r| j::s(r, "roomId")).collect();
 	let prototypes = j::a(w, "prototypes");

@@ -29,7 +29,7 @@ export function NaturePanel({ guest, send }: { guest: boolean; send: (line: stri
 		<div className="panel nature">
 			<h2>Naturbuch</h2>
 			<p className="muted">{`${found} von ${pages.length} Seiten gefunden`}</p>
-			<p className="muted">Neue Seiten findest du beim Ernten, Sammeln und Tierehalten und wenn du ein wildes Tier verscheuchst.</p>
+			<p className="muted">Eine graue Seite fehlt dir noch. Tippe sie an, dann steht dort, wie du sie findest. Sobald du die Pflanze erntest, das Tier beobachtest oder den Schatz findest, wird sie farbig und bleibt es für immer.</p>
 			{book.chapters.map((c) => {
 				const n = c.pages.filter((p) => p.found).length, full = n === c.pages.length;
 				return <section key={c.name}>
@@ -37,10 +37,10 @@ export function NaturePanel({ guest, send }: { guest: boolean; send: (line: stri
 					<p className="muted">{full ? "Vollständig!" : c.hint}</p>
 					{!full && <p className="muted"><span>Belohnung für das ganze Kapitel:</span> <span>{c.gift}</span>, <span>{`${c.points} Punkte Ruf`}</span></p>}
 					<div className="nature-grid">
-						{c.pages.map((p) => <button key={p.name} className={p.found ? "found" : ""} disabled={!p.found && !p.wish} aria-expanded={p.found || p.wish ? open === p.name : undefined} onClick={() => setOpen(open === p.name ? null : p.name)}>
+						{c.pages.map((p) => <button key={p.name} className={p.found ? "found" : ""} aria-expanded={open === p.name} onClick={() => setOpen(open === p.name ? null : p.name)}>
 							<img src={p.icon} alt="" width={48} height={48} /><span>{p.name}</span>
 						</button>)}
-						{c.pages.filter((p) => p.name === open && (p.fact || p.wish)).map((p) => <p key={`${p.name}:fact`} className="nature-fact" role="status"><b>{p.name}</b>{p.latin && <> <i lang="la" data-no-tr>{p.latin}</i></>}<br />{p.fact ? <span>{p.fact}</span> : <span>{`Sucht: ${p.wish}.`}</span>}</p>)}
+						{c.pages.filter((p) => p.name === open && (p.fact || p.how)).map((p) => <p key={`${p.name}:fact`} className="nature-fact" role="status"><b>{p.name}</b>{p.latin && <> <i lang="la" data-no-tr>{p.latin}</i></>}<br />{p.fact ? <span>{p.fact}</span> : <span>{p.how}</span>}</p>)}
 					</div>
 				</section>;
 			})}

@@ -29,6 +29,7 @@ export type CellInput = {
 	/** The trade offers made to the player (TradeView.offersIn): a figure with one gets "accept" and "decline" first. */ offersIn?: Array<{ fromName: string; giveNames: string[]; want: Array<{ name: string; count: number }> }>;
 	/** Chat with a player (not an NPC), and invite them into one of `groups` (none for a guest). */ chat?: { talk: (name: string) => void; invite: (name: string, group: string) => void; groups: string[] };
 	/** Whether wild plants grow in the room (wildHere); without it seeds are offered anyway and the command answers. */ wild?: boolean;
+	/** The room is a place with a treasure of its island (ItemUses.treasures). */ hunt?: boolean;
 	/** Which seeds go into which bed (ItemUses.beds); without it a bed offers every carried seed and the command answers. */ beds?: ItemUses["beds"];
 	/** The rooms of the world and where a boat, a train and a cart can go (the overview's state); without it the commands list their places. */ travel?: { rooms: Array<{ roomId: string; name: string; island: string }>; stops: { jetties: string[]; stations: string[]; trainFare: number; roads: Array<[string, string]> }; /** each island's epoch above the first, and the epoch roads need: without them no road is offered */ epochs?: Record<string, number> | null; roadEpoch?: number };
 	/** The islands a sailing boat goes to from here (the others, with the large ship's routes). */ sail?: string[];
@@ -62,7 +63,7 @@ const worn = (term: number | undefined, decay: number | undefined) => term === u
 /** The order of the bar, what spoils or waits first: the harvest, then the care of what grows, the work on what is begun,
  *  the rest, and the seeds that can be looked for anytime. A sort keeps the order of equals, nearest cells first. */
 const URGENT = [/^(?:ernte|abholen|einsammeln)\b/, /^(?:gieße|jäte|füttere|repariere|wache)\b/, /^(?:arbeite|liefere|breche|steche|harke|räume)\b/];
-const rank = (line: string) => { const i = URGENT.findIndex((r) => r.test(line)); return line === "sammle samen" ? URGENT.length + 1 : i < 0 ? URGENT.length : i; };
+const rank = (line: string) => { const i = URGENT.findIndex((r) => r.test(line)); return line === "sammle samen" || line === "suche" ? URGENT.length + 1 : i < 0 ? URGENT.length : i; };
 /** What a menu entry names by its cell. */
 const WORKED = new Set(["building", "site", "bed", "field", "tree"]);
 /** What can be done from where the figure stands, for the bar "Hier möglich": what the menus of the cells around it offer
@@ -195,7 +196,7 @@ const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer
 const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
 /** Plants and mushrooms among the meadow's kinds: one looks at them (props3d.ts ROOTED, which this page does not load for a list). */
-const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz"]);
+const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
 const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein"];
@@ -246,7 +247,7 @@ function split(objs: Map<string, ObjView>, me: string): { pack: ObjView[]; aroun
 	return made;
 }
 
-function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account, compost, caresFor }: CellInput): CellEntry[] {
+function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account, compost, caresFor, hunt }: CellInput): CellEntry[] {
 	const { pack, around } = split(objs, me);
 	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= REACH_POINT;
 	const entries: CellEntry[] = [];
@@ -585,6 +586,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 	if (self && self.x === at.x && self.y === at.y) {
 		entries.push({ label: "Umsehen", line: "look" }, { label: "Was trage ich?", line: "inventory" }, { label: "Wer spielt?", line: "who" }, { label: "Uhrzeit", line: "time" }, { label: "Mein Ruf", line: "reputation" });
 		if (plans.length) entries.push({ label: "Baupläne", line: "bau" });
+		if (hunt && !guest) entries.push({ label: "Nach einem Inselschatz suchen", line: "suche" });
 		if (wild !== false) entries.push({ label: "Samen sammeln", line: "sammle samen" });
 	}
 	return entries;
