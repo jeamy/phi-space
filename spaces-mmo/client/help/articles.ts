@@ -208,7 +208,7 @@ Die Karte zeigt den Ort, an dem du gerade bist. Ein Klick lässt deine Figur dor
 Das Menü bietet an, was zum Feld passt:
 
 - **Ding oder Feuer:** ansehen, aufheben, nachlegen.
-- **Figur:** ansehen, „Chat mit …“, Tausch anbieten. Tauschen geht mit jedem am selben Ort, nicht nur direkt neben dir: auch über ein Ding im Gepäck („… anbieten …“) und unter **Aktionen → Markt** („Tausch anbieten …“).
+- **Figur:** ansehen, „Chat mit …“, Tausch anbieten. Tauschen geht mit jedem am selben Ort, nicht nur direkt neben dir: auch über ein Ding im Gepäck („… anbieten …“) und unter **Aktionen → Markt → Tauschen**.
 - **Baustelle:** liefern und mitarbeiten. Deine eigene ist auf der Karte hervorgehoben und heißt „Deine Baustelle“.
 - **Freies Feld:** **Bauen …** (Plan wählen, dann OK: die Baustelle beginnt an diesem Feld nach rechts unten), mit Spaten ein Beet umgraben.
 - **Beet oder Acker:** **ansehen** zeigt nur dieses eine Beet oder diesen einen Acker (nicht die der Nachbarn), dazu gießen, jäten, ernten, pflanzen, bestellen und zäunen, je nachdem, was gerade geht.
@@ -1051,6 +1051,15 @@ Sehr viel vom Gleichen drückt den Preis: Je Ware, Markt und Woche zahlt das Sch
 
 Am Marktbrett kaufst und verkaufst du, auch wenn der andere gerade nicht da ist. Die Ware wartet am Brett, bis jemand sie kauft. Die Preise sind auf jeder Insel andere.
 
+Stehst du an einem Brett, findest du unter **Aktionen → Markt** vier Bereiche:
+
+- **Kaufen:** was am Brett hängt, das Winterlager und dein eigenes Gesuch, wenn niemand hat, was du brauchst.
+- **Verkaufen:** Tippe an, was du trägst, dann siehst du alle Wege dafür: Brett, Winterlager, Handelsschiff oder jemand, der es sucht.
+- **Aufträge:** die Auftragstafel, was das Dorf braucht und die Pflege für Hof und Garten.
+- **Tauschen:** Angebote an dich und eigene Angebote an Leute am selben Ort. Das geht auch ohne Brett.
+
+Eine Zahl an einem Bereich sagt, dass dort etwas auf dich wartet.
+
 Marktbretter stehen an sechs Orten: Graue Bucht, Markt von Kupferhafen, Riffdorf, Schärenhafen, Rauchhafen und Krabbenbucht. Preise in **Münzen**:
 
 - \`markt\`: Angebote ansehen
@@ -1260,6 +1269,15 @@ Very much of the same lowers the price: per ware, market and week the ship pays 
 ## Market board {#market}
 
 At the market board you buy and sell even when the other person is away. The goods wait at the board until someone buys them. Prices differ from island to island.
+
+At a board, **Actions → Market** has four parts:
+
+- **Buy:** what hangs on the board, the winter store, and a notice of your own when nobody has what you need.
+- **Sell:** tap what you carry, and you see every way for it: the board, the winter store, the trade ship or somebody who is looking for it.
+- **Jobs:** the order board, what the village needs, and the care of farm and garden.
+- **Swap:** offers to you and your own to people at the same place. That works without a board too.
+
+A number on a part says that something waits for you there.
 
 Market boards stand in six places: Graue Bucht, the market of Kupferhafen, Riffdorf, Schärenhafen, Rauchhafen and Krabbenbucht. Prices in **coins**:
 
