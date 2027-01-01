@@ -8,6 +8,7 @@
 // - The room goes with its building: when the building is gone (fallen to a ruin, voted away, torn down) the sweep puts
 //   whoever is inside in front of where it stood, gives what lies on the floor to the owner's estate (`nachlass`) and
 //   takes the room, its exit and its furnishings.
+// - A thing of the chest may be a furnishing (`shows`, the food cupboard): it stands inside while it lies in the chest (arrange).
 // - Nothing walks in from outside: there is no exit into it, so a stranger passing the building never bumps into a door,
 //   and NPCs, the atlas and the room jobs (they go by the world's rooms) never see it.
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
@@ -15,14 +16,14 @@ import { fieldsOf, type BedFields, type BuildingFields, type CharacterFields, ty
 import type { Command } from "../cmdsets.ts";
 import { CommandError, msg, NotUnderstood, toPlayer, type CommandCtx } from "../context.ts";
 import { timeNow } from "../source.ts";
-import { blockedIn, cellKey, footprint, freeCellNear, releaseSpot, writeFootprint } from "../occupancy.ts";
+import { blockedIn, cellKey, footprint, freeCellNear, releaseSpot, takeFootprint, writeFootprint } from "../occupancy.ts";
 import { draftOf } from "../typeclasses.ts";
 import { walkable, type InteriorDef, type WorldDef } from "../world.ts";
 import { decayNowOf, worldNowOf } from "../clock.ts";
 import { describeRoom, dropOffers, placeIn, relocate } from "./default.ts";
 import { ARTICLE, atCell, distTo, planOf, SWEEP_PART } from "./build.ts";
 import { wakeOutside } from "./sleep.ts";
-import { dropRoomLock, writeRoomLock } from "../room-lock.ts";
+import { COMMAND_LOCK_WAIT_MS, dropRoomLock, holdRoom, writeRoomLock } from "../room-lock.ts";
 import { areaCells, type Area } from "../../../shared/grid.ts";
 import { BESIDE, FREE_CELL_RADIUS, gridScale } from "../../../shared/rules.ts";
 
@@ -53,6 +54,30 @@ async function frontOf(space: Space, w: WorldDef, b: Pick<BuildingFields, "room"
 	return free ?? freeCellNear(w, ground, { x: mid, y: b.y + b.h }, new Set([...blocked, ...exits]), FREE_CELL_RADIUS);
 }
 
+/** Sets a furnishing into the inside of `b`. */
+async function setPiece(space: Space, txn: string, b: BuildingFields, f: InteriorDef["furniture"][number]): Promise<void> {
+	const s: SceneryFields = { sceneryId: furnishingId(b.buildId, f.kind), room: interiorOf(b.buildId), x: f.x, y: f.y, w: 1, h: 1, model: f.kind, name: f.name, fixed: true, work: 0, left: 0, yields: [], of: b.buildId, plan: b.plan, owner: b.owner, ...(f.use ? { use: f.use } : {}), desc: f.desc };
+	await space.write({ type: "Scenery", fields: s as never }, txn, FOREVER);
+	await writeFootprint(space as SpaceLike, txn, footprint(s.room, s.sceneryId, s));
+}
+/** The furnishings that are things of the chest (`shows`: the food cupboard): each stands inside while one lies in it. Asked when
+ *  somebody goes in and when such a thing is laid in or taken out (`proto`); a piece whose cell somebody stands on, or whose
+ *  room is being changed just now, waits for the next time. */
+export async function arrange(space: SpaceLike, txn: string, w: WorldDef, b: BuildingFields, proto?: string): Promise<void> {
+	const pieces = (planOf(w, b.plan)?.interior?.furniture ?? []).filter((f) => f.shows && (proto === undefined || f.shows === proto)), room = interiorOf(b.buildId);
+	if (!pieces.length || !(await space.readAll({ type: "Room", fields: { roomId: room } }, { txn })).length) return;
+	for (const f of pieces) {
+		const sceneryId = furnishingId(b.buildId, f.kind);
+		const has = (await space.readAll({ type: "Item", fields: { location: b.buildId, proto: f.shows! } }, { txn })).length > 0;
+		const stands = (await space.readAll({ type: "Scenery", fields: { sceneryId } }, { txn })).length > 0;
+		if (has === stands) continue;
+		if (has && (await space.readAll({ type: "Character", fields: { room, x: f.x, y: f.y } }, { txn })).length) continue;
+		if (!(await holdRoom(space, txn, room, COMMAND_LOCK_WAIT_MS))) return;
+		if (has) await setPiece(space, txn, b, f);
+		else if (await space.takeIfExists({ type: "Scenery", fields: { sceneryId } }, NO_WAIT, { txn })) await takeFootprint(space, txn, room, sceneryId);
+	}
+}
+
 /** Writes the inside of `b` once (nothing when its room is there already, or its plan has none). */
 export async function makeInterior(space: Space, txn: string, w: WorldDef, b: BuildingFields): Promise<RoomFields | null> {
 	const plan = planOf(w, b.plan), def = plan?.interior;
@@ -72,11 +97,7 @@ export async function makeInterior(space: Space, txn: string, w: WorldDef, b: Bu
 		// at a finer grid the door is an area like every exit (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 2.2)
 		...(gridScale() > 1 ? { w: gridScale(), h: gridScale() } : {}) };
 	await space.write(draftOf("Exit", w.typeclasses, exit), txn, FOREVER);
-	for (const f of def.furniture) {
-		const s: SceneryFields = { sceneryId: furnishingId(b.buildId, f.kind), room: roomId, x: f.x, y: f.y, w: 1, h: 1, model: f.kind, name: f.name, fixed: true, work: 0, left: 0, yields: [], of: b.buildId, plan: b.plan, owner: b.owner, ...(f.use ? { use: f.use } : {}), desc: f.desc };
-		await space.write({ type: "Scenery", fields: s as never }, txn, FOREVER);
-		await writeFootprint(space as SpaceLike, txn, footprint(roomId, s.sceneryId, s));
-	}
+	for (const f of def.furniture) if (!f.shows) await setPiece(space, txn, b, f);
 	// a greenhouse's beds: the owner's, no light taken, kept while the building stands (garden.ts goes by `of`)
 	const beds = def.beds ?? [];
 	const now = beds.length ? await worldNowOf(space as SpaceLike, txn) : 0;
@@ -90,7 +111,7 @@ export async function makeInterior(space: Space, txn: string, w: WorldDef, b: Bu
 }
 
 /** "Drinnen in der Hütte", "Drinnen im Backhaus": by the plan's dative ("einer Hütte", "einem Backhaus"). */
-const insideText = (name: string, dative: string | undefined, def: InteriorDef) => `Drinnen ${/^einem\b/.test(dative ?? "") ? "im" : "in der"} ${name}: ${[...def.furniture.map((f) => f.name), ...bedWords(def)].join(", ")}. „hinaus“ führt vor die Tür.`;
+const insideText = (name: string, dative: string | undefined, def: InteriorDef) => `Drinnen ${/^einem\b/.test(dative ?? "") ? "im" : "in der"} ${name}: ${[...def.furniture.filter((f) => !f.shows).map((f) => f.name), ...bedWords(def)].join(", ")}. „hinaus“ führt vor die Tür.`;
 /** The beds of an inside as the room's text names them. */
 const bedWords = (def: InteriorDef) => (def.beds ?? []).map((d) => (d.kind === "gemein" ? "ein Gemeinschaftsbeet" : d.kind === "zier" ? "ein Zierbeet" : "ein Beet"));
 
@@ -202,6 +223,7 @@ const betrete: Command = {
 		const made = was ? null : await makeInterior(c.space, c.txn, c.world, b);
 		const room = was ? fieldsOf<RoomFields>(was) : made;
 		if (!room) throw new CommandError("Vor der Tür ist kein Platz; so kommt man nicht hinein.");
+		await arrange(c.space, c.txn, c.world, b);
 		const at = await placeIn(c, room, room.spawn ?? planOf(c.world, b.plan)!.interior!.spawn);
 		await relocate(c, { room: roomId, x: at.x, y: at.y }, { spot: false });
 		await dropOffers(c);

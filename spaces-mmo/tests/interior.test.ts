@@ -85,6 +85,24 @@ test("inside a hut: in, cook at the hearth, the chest beside it, guests by invit
 		await does(host, "entnimm muschel", "Muschel");
 		assert.equal((await s.readAll({ type: "Item", fields: { location: "h-in", proto: "muschel" } })).length, 0);
 
+		// the food cupboard: laid into the chest it stands at the back wall, on its cell, and opens the chest; taken out it is gone
+		const cupboard = async () => (await s.readAll({ type: "Scenery", fields: { room: inside, model: "speiseschrank" } })).map((e) => [e.fields.x, e.fields.y]);
+		const claims = async () => (await s.readAll({ type: "Footprint", fields: { room: inside, of: "f-h-in-speiseschrank" } })).length;
+		await give(s, me, "speiseschrank", 1);
+		await does(host, "verstaue speiseschrank", "Truhe");
+		assert.deepEqual([await cupboard(), await claims()], [[[3, 1]], 1]);
+		host.send("move 3 2");
+		await eventually(async () => { const f = await charOf(s, me); return f.x === 3 && f.y === 2 ? f : null; }, 10_000, "beside the cupboard");
+		await does(host, "truhe", "Speiseschrank");
+		await does(host, "entnimm speiseschrank", "aus der Truhe");
+		assert.deepEqual([await cupboard(), await claims()], [[], 0]);
+		// one that came into the chest another way stands there when somebody goes in
+		await does(host, "hinaus", /kommst an/);
+		await s.takeIfExists({ type: "Item", fields: { location: me, proto: "speiseschrank" } }, NO_WAIT, {});
+		await give(s, "h-in", "speiseschrank", 2);
+		await does(host, "betrete", "Du kommst herein");
+		assert.deepEqual([await cupboard(), await claims()], [[[3, 1]], 1]);
+
 		// a stranger beside the hut: the door is shut; invited it goes in; uninvited it is put out
 		guest.send(`move ${c.x} ${c.y}`);
 		await eventually(async () => { const f = await charOf(s, other); return Math.max(Math.abs(f.x - (c.x + 1)), Math.abs(f.y - c.y)) <= 1 && f.room === c.room ? f : null; }, 10_000, "the guest beside the hut");

@@ -661,6 +661,27 @@ function table(t: T): Geo {
 		return merge(t, parts, "tisch");
 	});
 }
+/** The food cupboard: a tall case of boards on feet, a cornice, two doors of pale gauze in frames, behind them shelves with a loaf, a roast and jars. */
+function cupboard(t: T): Geo {
+	return cached("speiseschrank", () => {
+		const parts: Part[] = [b(t, 0.84, 1.16, 0.04, WOOD_DARK, 0, 0.68, -0.24), b(t, 0.9, 0.06, 0.56, WOOD_DARK, 0, 1.29, 0), b(t, 0.84, 0.05, 0.5, WOOD, 0, 0.12, 0), b(t, 0.84, 0.05, 0.5, WOOD, 0, 1.24, 0)];
+		for (const s of [-1, 1]) {
+			parts.push(b(t, 0.05, 1.16, 0.5, WOOD, s * 0.4, 0.68, 0));
+			for (const z of [-0.2, 0.2]) parts.push(b(t, 0.07, 0.12, 0.07, WOOD_DARK, s * 0.37, 0.06, z));
+			// a door: its frame, the gauze in two fields, a knob at the middle
+			for (const e of [-1, 1]) parts.push(b(t, 0.045, 1.06, 0.03, WOOD, s * 0.19 + e * 0.165, 0.68, 0.255));
+			for (const y of [0.17, 0.62, 1.19]) parts.push(b(t, 0.33, 0.055, 0.03, WOOD, s * 0.19, y, 0.255));
+			for (const x of [-0.08, 0, 0.08]) parts.push(b(t, 0.008, 1, 0.01, LINEN, s * 0.19 + x, 0.68, 0.245));
+			for (let y = 0.25; y < 1.15; y += 0.1) parts.push(b(t, 0.29, 0.008, 0.01, LINEN, s * 0.19, y, 0.245));
+			parts.push(ball(t, 0.022, 0xc9a640, s * 0.045, 0.68, 0.285));
+		}
+		for (const y of [0.48, 0.84]) parts.push(b(t, 0.76, 0.03, 0.42, WOOD_DARK, 0, y, -0.02));
+		parts.push(ball(t, 0.12, 0xb8742e, -0.19, 0.57, 0.06, [1.25, 0.75, 0.9]), ball(t, 0.11, 0x8a4a2a, 0.2, 0.57, 0.06, [1.3, 0.8, 1]), cy(t, 0.13, 0.13, 0.08, 0xe8c98a, 0.18, 0.86, 0.06, 12));
+		for (const [x, c] of [[-0.28, 0xb5653c], [-0.14, 0xd9a441]] as const) parts.push(cy(t, 0.055, 0.06, 0.16, c, x, 0.86, 0.06, 8), cy(t, 0.045, 0.045, 0.03, LINEN, x, 1.02, 0.06, 8));
+		parts.push(cy(t, 0.13, 0.1, 0.16, 0x9a7a52, -0.18, 0.15, 0.06, 10), cy(t, 0.09, 0.09, 0.14, 0x6f7f8a, 0.18, 0.15, 0.06, 10));
+		return merge(t, parts, "speiseschrank");
+	});
+}
 /** A wooden chest with a rounded lid, iron bands and a lock. */
 function chest(t: T): Geo {
 	return cached("truhe", () => {
@@ -891,6 +912,7 @@ export function sceneryModel(t: T, model: string | undefined, w: number, d: numb
 		case "bett": return bed(t);
 		case "tisch": return table(t);
 		case "truhe": return chest(t);
+		case "speiseschrank": return cupboard(t);
 		case "ofen": return oven(t);
 		case "backtrog": return trough(t);
 		case "hackklotz": return block(t);

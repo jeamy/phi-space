@@ -1541,7 +1541,7 @@ Die Hütte hat eine Truhe, die **nur dir** gehört: \`truhe\` zeigt sie, \`verst
 
 ## In der Hütte {#inside}
 
-Eine Hütte kann man betreten: \`betrete\` direkt neben ihr (oder im Menü der Hütte „Hineingehen“). Hinein dürfen nur ihre Besitzerin oder ihr Besitzer und wer eingeladen ist; allen anderen bleibt die Tür zu. Drinnen stehen ein **Herd**, ein **Bett**, ein **Tisch** und die **Truhe**. \`hinaus\` (oder die Tür antippen) führt wieder vor die Hütte.
+Eine Hütte kann man betreten: \`betrete\` direkt neben ihr (oder im Menü der Hütte „Hineingehen“). Hinein dürfen nur ihre Besitzerin oder ihr Besitzer und wer eingeladen ist; allen anderen bleibt die Tür zu. Drinnen stehen ein **Herd**, ein **Bett**, ein **Tisch** und die **Truhe**. Liegt ein **Speiseschrank** in der Truhe, steht er als Schrank an der Wand; tippe ihn an, um hineinzusehen. \`hinaus\` (oder die Tür antippen) führt wieder vor die Hütte.
 
 | Befehl | Englisch | Was es tut |
 | --- | --- | --- |
@@ -1649,7 +1649,7 @@ The hut has a chest that is **yours alone**: \`truhe\` (\`chest\`) shows it, \`v
 
 ## Inside the hut {#inside}
 
-A hut can be entered: \`betrete\` (\`enter\`) right next to it (or “Go inside” in the hut's menu). Only its owner and those invited may go in; for everyone else the door stays shut. Inside stand a **hearth**, a **bed**, a **table** and the **chest**. \`hinaus\` (\`out\`, or tapping the door) leads back out in front of the hut.
+A hut can be entered: \`betrete\` (\`enter\`) right next to it (or “Go inside” in the hut's menu). Only its owner and those invited may go in; for everyone else the door stays shut. Inside stand a **hearth**, a **bed**, a **table** and the **chest**. If a **food cupboard** lies in the chest, it stands as a cupboard against the wall; tap it to look inside. \`hinaus\` (\`out\`, or tapping the door) leads back out in front of the hut.
 
 | Command | English | What it does |
 | --- | --- | --- |

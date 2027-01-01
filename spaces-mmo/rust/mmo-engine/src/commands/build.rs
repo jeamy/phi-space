@@ -1077,6 +1077,7 @@ async fn verstaue(c: &mut Ctx, arg: &str) -> Result<()> {
 		c.space.write(&tmpl("Courier", f), c.txn(), FOREVER).await?;
 	} else {
 		for it in all.iter().take(k as usize) { if move_item(&c.space, c.txn(), j::at(fields(it), "itemId"), &who, &bid).await? { moved += 1.0; } }
+		if moved > 0.0 { super::interior::arrange(&c.space, &c.txn.clone(), c.w(), &chest, Some(&proto)).await?; }
 	}
 	let later = k < fit && moved == k;
 	if later { go_on(c, &more_of(&target, rest_of(n, fit - k))).await?; }
@@ -1117,6 +1118,7 @@ async fn entnimm(c: &mut Ctx, arg: &str) -> Result<()> {
 		if !move_item(&c.space, c.txn(), j::at(fields(coin), "itemId"), &who, &bid).await? { return refuse("Die Münzen sind gerade nicht greifbar; bitte noch einmal."); }
 	}
 	put_back(c, &b).await?;
+	if moved > 0.0 { super::interior::arrange(&c.space, &c.txn.clone(), c.w(), &b, Some(&proto)).await?; }
 	if shared { log_store(c, &b, "aus", j::at(&first, "name"), moved).await?; }
 	let later = k < take && moved == k;
 	if later { go_on(c, &format!("entnimm {} {name}", rest_of(n, take - k))).await?; }

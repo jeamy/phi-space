@@ -282,8 +282,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (knife && animals.length) for (const n of animals) entries.push({ label: `${n} schlachten`, line: `schlachte ${n.toLowerCase()}` });
 		else entries.push({ label: "Ein Tier schlachten", line: "schlachte" });
 	};
-	const chestEntries = (buildId: string) => {
-		entries.push({ label: "Truhe ansehen", line: "truhe" });
+	const chestEntries = (buildId: string, label = "Truhe ansehen") => {
+		entries.push({ label, line: "truhe" });
 		const held = new Map<string, number>();
 		for (const i of around) if (i.kind === "item" && i.location === buildId && !KEEPERS.includes(i.name)) held.set(i.name, (held.get(i.name) ?? 0) + 1);
 		for (const [n, k] of [...held].sort(([a], [b]) => a.localeCompare(b, "de")).slice(0, 12)) {
@@ -385,7 +385,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "scenery" && o.use && o.location === room && covers(o, at)) {
 			const beside = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= BESIDE;
 			// one's own chest beside one: „Truhe ansehen“ opens it (its description would be a second line of the same name)
-			if (beside && o.use === "chest" && o.ownerId === me) chestEntries(room.slice(3));
+			if (beside && o.use === "chest" && o.ownerId === me) chestEntries(room.slice(3), o.model === "speiseschrank" ? "Speiseschrank öffnen" : undefined);
 			else entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` });
 			if (beside && o.use === "cook") { made(o.plan); if (o.plan === "metzgerei") slaughterEntries(); }
 			if (beside && o.use === "sleep") entries.push({ label: "Schlafen", line: "schlafe" });

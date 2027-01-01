@@ -1458,6 +1458,8 @@ export const EN: Record<string, string> = {
 	"Treibholz nachlegen": "Add driftwood",
 	"Trotzdem abmelden": "Log out anyway",
 	"Truhe ansehen": "View chest",
+	"Speiseschrank öffnen": "Open the food cupboard",
+	"Ein Schrank aus Bohlen mit Gaze vor den Türen. Braten, Gebackenes und andere gekochte Speisen aus der Truhe halten in ihm doppelt so lange frisch.": "A cupboard of planks with gauze in its doors. Roasts, baked goods and other cooked dishes from the chest keep fresh twice as long in it.",
 	"Tuch": "Cloth",
 	"Tuch weben (3 Wolle, Spindel)": "Weave cloth (3 wool, spindle)",
 	"Turmstumpf": "Tower Stump",

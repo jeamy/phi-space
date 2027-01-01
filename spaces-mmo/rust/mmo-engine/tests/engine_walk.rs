@@ -2954,6 +2954,15 @@ fn roads_and_insides() {
 	for (who, line) in [(&a, "craft ruehrei"), (&a, "craft pfannkuchen")] { run(&mut w, who, line); }
 	stand(&mut w, 1, "in-h-1", 5.0, 4.0);
 	for (who, line) in [(&a, "truhe"), (&a, "verstaue muschel"), (&a, "truhe"), (&a, "entnimm muschel aus der truhe")] { run(&mut w, who, line); }
+	// the food cupboard (arrange): laid into the chest it stands inside, opens the chest, and goes with the last one taken
+	give(&mut w, &a, "speiseschrank", 2);
+	run(&mut w, &a, "verstaue alle speiseschrank");
+	assert!(w.entries_with(r#""sceneryId":"f-h-1-speiseschrank""#) == 1, "no cupboard inside");
+	stand(&mut w, 1, "in-h-1", 3.0, 2.0);
+	for (who, line) in [(&a, "truhe"), (&a, "look speiseschrank"), (&a, "entnimm 1 speiseschrank")] { run(&mut w, who, line); }
+	assert!(w.entries_with(r#""sceneryId":"f-h-1-speiseschrank""#) == 1, "the cupboard went with one left");
+	run(&mut w, &a, "entnimm speiseschrank");
+	assert!(w.entries_with(r#""sceneryId":"f-h-1-speiseschrank""#) == 0, "the cupboard stays without one");
 	// sleep (sleep.rs): too short, then long enough for rested works; the bed holds one; a guest put out wakes outside
 	stand(&mut w, 1, "in-h-1", 5.0, 2.0);
 	for (who, line) in [(&a, "schlafe"), (&a, "schlafe"), (&a, "look"), (&a, "schlafe")] { run(&mut w, who, line); }

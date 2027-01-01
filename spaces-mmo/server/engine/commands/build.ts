@@ -41,7 +41,7 @@ import { villageLight } from "./village.ts";
 import { baysOf, berth, SHIP_LENGTH } from "../liner.ts";
 import { roadCellsIn, routeDeliver, routeNear, routeWork } from "./road.ts";
 import { spendRested } from "./sleep.ts";
-import { interiorOf, interiorSweep, isInterior, makeInterior, nearBuildings } from "./interior.ts";
+import { arrange, interiorOf, interiorSweep, isInterior, makeInterior, nearBuildings } from "./interior.ts";
 import { COMMAND_LOCK_WAIT_MS, holdRoom, holdRoomOrRefuse } from "../room-lock.ts";
 import { areaCells, besideArea, closing, distToArea, indexOf, reachIn, walkGrid } from "../../../shared/grid.ts";
 import { gridScale, BESIDE, FIRE_CLEARANCE, SITE_REACH, EXIT_REACH, MOVE_BUILDING, MOVE_WINDOW, onRing } from "../../../shared/rules.ts";
@@ -773,6 +773,7 @@ const verstaue: Command = {
 		let moved = 0;
 		if (chest.region === null) {
 			for (const it of all.slice(0, k)) if (await moveItem(c.space, c.txn, it.f.itemId, c.actor.charId, chest.b.buildId)) moved++;
+			if (moved) await arrange(c.space, c.txn, c.world, chest.b, proto);
 		} else {
 			// another region: a courier carries them (courier.ts); until then they lie with it, out of anyone's reach
 			const courierId = `cou-${randomBytes(6).toString("hex")}`;
@@ -814,6 +815,7 @@ const entnimm: Command = {
 		for (const it of all.slice(0, k)) if (await moveItem(c.space, c.txn, it.f.itemId, b.buildId, c.actor.charId)) moved++;
 		for (const coin of coins.slice(0, moved * tax)) if (!(await moveItem(c.space, c.txn, coin.f.itemId, c.actor.charId, b.buildId))) throw new CommandError("Die Münzen sind gerade nicht greifbar; bitte noch einmal.");
 		await putBack(c, b);
+		if (moved) await arrange(c.space, c.txn, c.world, b, proto);
 		if (shared) await logStore(c, b, "aus", hits[0]!.f.name, moved);
 		const later = k < take && moved === k;
 		if (later) await goOn(c, `entnimm ${restOf(n, take - k)} ${name}`);

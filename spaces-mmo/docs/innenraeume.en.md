@@ -25,7 +25,9 @@ butcher's, a bench in the workshop. What a building does becomes visible and has
    slept (see "Sleep").
 3. **A plan first**, then the hut, then the other buildings one after the other (see "Order").
 4. **An invited guest may sleep in the host's bed.**
-5. **The furnishings are fixed by the plan** for now; placing more furniture may come later.
+5. **The furnishings are fixed by the plan** for now; placing more furniture may come later. A piece may also stand for a thing of
+   the chest (`shows`, the food cupboard of a hut): it stands while one lies in the chest, set or taken when somebody goes in and
+   when such a thing is laid in or taken out (interior.ts `arrange`).
 
 ## The interior room
 

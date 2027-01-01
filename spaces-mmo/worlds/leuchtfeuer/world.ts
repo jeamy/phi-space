@@ -326,7 +326,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 79,
+	version: 80,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -793,6 +793,8 @@ export const world: WorldDef = {
 						{ kind: "bett", name: "Bett", x: 5, y: 1, use: "sleep", desc: "Ein Bett aus Treibholz mit einer Decke aus Tang." },
 						{ kind: "tisch", name: "Tisch", x: 1, y: 3, desc: "Ein grober Tisch mit einer Bank." },
 						{ kind: "truhe", name: "Truhe", x: 5, y: 3, use: "chest", desc: "Die Truhe der Hütte." },
+						// the food cupboard from the chest, against the back wall between the hearth and the bed
+						{ kind: "speiseschrank", name: "Speiseschrank", x: 3, y: 1, use: "chest", shows: "speiseschrank", desc: "Ein Schrank aus Bohlen mit Gaze vor den Türen. Braten, Gebackenes und andere gekochte Speisen aus der Truhe halten in ihm doppelt so lange frisch." },
 					],
 				} },
 			// water for the beds (garden below): it gains a can every eight world hours, up to six, and is full after a storm surge

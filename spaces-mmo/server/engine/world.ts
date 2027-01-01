@@ -113,6 +113,7 @@ export async function loadWorld(id = process.env.SPACES_MMO_WORLD || "leuchtfeue
 		grid(`plan ${p.key}: interior`, i.ground, i.spawn);
 		if (!walkable(w, i.ground, i.door.x, i.door.y)) throw new Error(`plan ${p.key}: interior door is not walkable`);
 		for (const f of i.furniture) if (!walkable(w, i.ground, f.x, f.y) || (f.x === i.spawn.x && f.y === i.spawn.y) || (f.x === i.door.x && f.y === i.door.y)) throw new Error(`plan ${p.key}: furnishing ${f.kind} not on a free floor cell`);
+		for (const f of i.furniture) if (f.shows) proto(f.shows, `plan ${p.key}: interior`);
 		if (i.furniture.some((f) => f.use === "chest") && !p.chest) throw new Error(`plan ${p.key}: a chest inside, but the plan has none`);
 	}
 	for (const p of w.building?.plans ?? []) if (p.epoch !== undefined && (!w.epochs || p.epoch < 1 || p.epoch > w.epochs.names.length)) throw new Error(`plan ${p.key}: no epoch ${p.epoch}`);

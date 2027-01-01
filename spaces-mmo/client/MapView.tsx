@@ -531,6 +531,16 @@ function sceneryView(p: Px, o: ObjView, ts: number, u: number): InstanceType<Px[
 		g.circle(x + w * 0.66, y + h * 0.26, 3).fill({ color: "#b5653c" }).stroke({ width: 1, color: "#5e2e18" });
 		g.ellipse(x + w * 0.34, y + h * 0.3, 4.5, 3).fill({ color: "#9a7a52" }).stroke({ width: 1, color: "#4a3622" });
 		g.rect(x + 4, y + h * 0.72, w - 8, 5).fill({ color: "#8a6440" }).stroke({ width: 1.5, color: "#3e2a18" });
+	} else if (o.model === "speiseschrank") {
+		// the food cupboard: a case of boards, two doors with pale gauze, brass knobs
+		g.rect(x + 2, y + 1, w - 4, h - 3).fill({ color: "#8a6440" }).stroke({ width: 2, color: "#3e2a18" });
+		g.rect(x + 1, y, w - 2, 4).fill({ color: "#5a3e26" });
+		for (const s of [0, 1]) {
+			const dx = x + 4 + s * (w / 2 - 3), dw = w / 2 - 6;
+			for (const [fy, fh] of [[0.2, 0.3], [0.57, 0.3]] as const) g.rect(dx + 1, y + h * fy, dw - 1, h * fh).fill({ color: "#e8e0cc" }).stroke({ width: 1, color: "#5a3e26" });
+			g.ellipse(dx + dw / 2, y + h * 0.42, dw * 0.28, 2.2).fill({ color: s ? "#8a4a2a" : "#b8742e" });
+			g.circle(x + w / 2 + (s ? 2.5 : -2.5), y + h * 0.53, 1.3).fill({ color: "#c9a640" });
+		}
 	} else if (o.model === "truhe") {
 		// a chest with iron bands and a brass lock
 		g.roundRect(x + 4, y + 7, w - 8, h - 11, 2).fill({ color: "#8a6440" }).stroke({ width: 2, color: "#3e2a18" });

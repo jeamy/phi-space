@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 79,
+	"version": 80,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -16495,6 +16495,15 @@
 							"y": 3,
 							"use": "chest",
 							"desc": "Die Truhe der Hütte."
+						},
+						{
+							"kind": "speiseschrank",
+							"name": "Speiseschrank",
+							"x": 3,
+							"y": 1,
+							"use": "chest",
+							"shows": "speiseschrank",
+							"desc": "Ein Schrank aus Bohlen mit Gaze vor den Türen. Braten, Gebackenes und andere gekochte Speisen aus der Truhe halten in ihm doppelt so lange frisch."
 						}
 					]
 				}

@@ -201,7 +201,8 @@ export type WorldDef = {
  *  arrives coming in (`spawn`), the door cell inside that leads out, and its furnishings: fixed pieces, each with what it is
  *  for (`use`: the hearth cooks the building's recipes, the chest is the building's chest, the bed is for sleep). */
 export type InteriorDef = { ground: string[]; spawn: { x: number; y: number }; door: { x: number; y: number };
-	furniture: Array<{ kind: string; name: string; x: number; y: number; use?: "cook" | "chest" | "sleep" | "water"; desc: string }>;
+	furniture: Array<{ kind: string; name: string; x: number; y: number; use?: "cook" | "chest" | "sleep" | "water"; desc: string;
+		/** A thing (prototype) that makes this piece: it stands only while one lies in the building's chest (interior.ts arrange). */ shows?: string }>;
 	/** Beds laid with the inside (a greenhouse): the owner's garden or flower bed, or a community bed for whoever may come in.
 	 *  They take no light, do not count to the owner's beds, never freeze and stay as long as the building stands. */
 	beds?: Array<{ kind?: BedKind; x: number; y: number; w: number; h: number }> };

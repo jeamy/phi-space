@@ -62,11 +62,50 @@ fn inside_text(name: &str, dative: Option<&str>, def: &Json) -> String {
 	let pre = if js::re(r"^einem\b", "").test(dative.unwrap_or("")) { "im" } else { "in der" };
 	// the furnishings, then the beds of a greenhouse (`bedWords`)
 	let beds = j::a(def, "beds").iter().map(|d| match j::s(d, "kind") { "gemein" => "ein Gemeinschaftsbeet", "zier" => "ein Zierbeet", _ => "ein Beet" }.to_owned());
-	format!("Drinnen {pre} {name}: {}. „hinaus“ führt vor die Tür.", j::a(def, "furniture").iter().map(|f| txt(j::at(f, "name"))).chain(beds).collect::<Vec<_>>().join(", "))
+	format!("Drinnen {pre} {name}: {}. „hinaus“ führt vor die Tür.", j::a(def, "furniture").iter().filter(|f| !j::b(f, "shows")).map(|f| txt(j::at(f, "name"))).chain(beds).collect::<Vec<_>>().join(", "))
 }
 
 /// A bed laid with the inside, by its place in the plan (no draw: the same id on every server).
 fn bed_id_of(build_id: &str, i: usize) -> String { format!("bed-{build_id}-{i}") }
+
+/// `setPiece`: a furnishing set into the inside of `b`.
+async fn set_piece(space: &Space, txn: &str, b: &Json, f: &Json) -> Result<()> {
+	let build_id = txt(j::at(b, "buildId"));
+	let room_id = interior_of(&build_id);
+	let kind = txt(j::at(f, "kind"));
+	let mut s = obj! {
+		"sceneryId" => furnishing_id(&build_id, &kind), "room" => room_id.as_str(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => 1.0, "h" => 1.0,
+		"model" => kind.as_str(), "name" => j::at(f, "name").clone(), "fixed" => true, "work" => 0.0, "left" => 0.0, "yields" => Json::Array(vec![]),
+		"of" => build_id.as_str(), "plan" => j::at(b, "plan").clone(), "owner" => j::at(b, "owner").clone()
+	};
+	if let Some(u) = j::opt(f, "use").filter(|u| j::truthy(u)) { j::set(&mut s, "use", u.clone()); }
+	j::set(&mut s, "desc", j::at(f, "desc").clone());
+	let print = crate::occupancy::footprint(&room_id, &crate::fire::key_text(j::at(&s, "sceneryId")), &s);
+	space.write(&tmpl("Scenery", s), Some(txn), FOREVER).await?;
+	crate::occupancy::write_footprint(space, txn, print, false).await?;
+	Ok(())
+}
+/// `arrange`: the furnishings that are things of the chest (`shows`: the food cupboard), each inside while one lies in it. Asked
+/// when somebody goes in and when such a thing is laid in or taken out (`proto`); a piece whose cell somebody stands on, or
+/// whose room is being changed just now, waits for the next time.
+pub async fn arrange(space: &Space, txn: &str, w: &Json, b: &Json, proto: Option<&Json>) -> Result<()> {
+	let Some(def) = interior_def(w, j::s(b, "plan")) else { return Ok(()) };
+	let pieces: Vec<&Json> = j::a(def, "furniture").iter().filter(|f| j::b(f, "shows") && proto.is_none_or(|p| j::at(f, "shows") == p)).collect();
+	let build_id = txt(j::at(b, "buildId"));
+	let room = interior_of(&build_id);
+	if pieces.is_empty() || space.read_all(&tmpl("Room", obj! { "roomId" => room.as_str() }), Some(txn)).await?.is_empty() { return Ok(()); }
+	for f in pieces {
+		let scenery_id = furnishing_id(&build_id, &txt(j::at(f, "kind")));
+		let has = !space.read_all(&tmpl("Item", obj! { "location" => build_id.as_str(), "proto" => j::at(f, "shows").clone() }), Some(txn)).await?.is_empty();
+		let stands = !space.read_all(&tmpl("Scenery", obj! { "sceneryId" => scenery_id.as_str() }), Some(txn)).await?.is_empty();
+		if has == stands { continue; }
+		if has && !space.read_all(&tmpl("Character", obj! { "room" => room.as_str(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone() }), Some(txn)).await?.is_empty() { continue; }
+		if !crate::room_lock::hold_room(space, txn, &room, crate::room_lock::COMMAND_LOCK_WAIT_MS).await? { return Ok(()); }
+		if has { set_piece(space, txn, b, f).await?; }
+		else if space.take_if_exists(&tmpl("Scenery", obj! { "sceneryId" => scenery_id.as_str() }), NO_WAIT, Some(txn)).await?.is_some() { crate::occupancy::take_footprint(space, txn, &room, &scenery_id).await?; }
+	}
+	Ok(())
+}
 
 /// `makeInterior`: the inside of `b`, written once (None when its room is there already, or its plan has none).
 pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Result<Option<Json>> {
@@ -98,19 +137,7 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 	// at a finer grid the door is an area like every exit (docs/3d-welt-und-raster-plan-2026-11-21.en.md section 2.2)
 	if grid_scale() > 1.0 { j::set(&mut exit, "w", grid_scale()); j::set(&mut exit, "h", grid_scale()); }
 	space.write(&draft_of("Exit", j::at(w, "typeclasses"), exit)?, Some(txn), FOREVER).await?;
-	for f in j::a(def, "furniture") {
-		let kind = txt(j::at(f, "kind"));
-		let mut s = obj! {
-			"sceneryId" => furnishing_id(&build_id, &kind), "room" => room_id.as_str(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "w" => 1.0, "h" => 1.0,
-			"model" => kind.as_str(), "name" => j::at(f, "name").clone(), "fixed" => true, "work" => 0.0, "left" => 0.0, "yields" => Json::Array(vec![]),
-			"of" => build_id.as_str(), "plan" => j::at(b, "plan").clone(), "owner" => j::at(b, "owner").clone()
-		};
-		if let Some(u) = j::opt(f, "use").filter(|u| j::truthy(u)) { j::set(&mut s, "use", u.clone()); }
-		j::set(&mut s, "desc", j::at(f, "desc").clone());
-		let print = crate::occupancy::footprint(&room_id, &crate::fire::key_text(j::at(&s, "sceneryId")), &s);
-		space.write(&tmpl("Scenery", s), Some(txn), FOREVER).await?;
-		crate::occupancy::write_footprint(space, txn, print, false).await?;
-	}
+	for f in j::a(def, "furniture") { if !j::b(f, "shows") { set_piece(space, txn, b, f).await?; } }
 	// a greenhouse's beds: the owner's, no light taken, kept while the building stands (garden.rs goes by `of`)
 	let beds = j::a(def, "beds");
 	let now = if beds.is_empty() { 0.0 } else { world_now_of(space, Some(txn)).await? };
@@ -278,6 +305,7 @@ async fn betrete(c: &mut Ctx, arg: &str) -> Result<()> {
 	let txn = c.txn.clone();
 	let made = if was.is_some() { None } else { make_interior(&c.space, &txn, &c.world.clone(), &b).await? };
 	let Some(room) = was.clone().or_else(|| made.clone()) else { return refuse("Vor der Tür ist kein Platz; so kommt man nicht hinein.") };
+	arrange(&c.space, &txn, &c.world.clone(), &b, None).await?;
 	let spawn = j::opt(&room, "spawn").cloned().or_else(|| interior_def(c.w(), j::s(&b, "plan")).map(|d| j::at(d, "spawn").clone())).unwrap_or(Json::Null);
 	let at = place_in(c, &room, xy(&spawn), true, &[]).await?;
 	relocate(c, &room_id, at, false, None).await?;
