@@ -94,6 +94,8 @@ export type WorldDef = {
 	clothes?: ClothesDef;
 	/** What everybody works for together (engine/commands/goal.ts). */
 	goal?: GoalDef;
+	/** Presents by post (engine/commands/post.ts). */
+	post?: PostDef;
 	/** The ranks of the reputation, from the lowest: from how many points on (goal.ts meView). */
 	ranks?: Array<{ name: string; points: number }>;
 	/** The meadow's animals (engine/commands/meadow.ts). */
@@ -219,6 +221,7 @@ export type CareDef = { maxDays: number; maxCoins: number; maxTaken: number; hel
  *  `takes`; the first is full at `goal` worth, each next at one goal more, up to `maxGoal` of them. Full: `festMs` of festival, and `light` more light points at
  *  each fire of the island, up to `maxLight` times. `maxPieces`, `maxPay`: one delivery at most (DepotDef). */
 export type VillageDef = { feasts: Array<{ key: string; text: string; done: string; proto: string; count: number; epoch?: number }>; payFactor: number; feastMs: number; restMs: number; maxPieces: number; maxPay: number; takes: string[]; goal: number; maxGoal: number; festMs: number; light: number; maxLight: number };
+export type PostDef = { perDay: number; perParcel: number; /** characters of the note */ words: number; /** not opened for so long (real time) it goes back to its sender */ keepMs: number };
 /** The island `name` in the fog, freed part by part; a day takes at most `perDay` pieces from one account. A part without `needs` cannot be freed yet; `done`: told to all when it is. */
 export type GoalDef = { name: string; text: string; perDay: number; parts: GoalPart[] };
 export type GoalPart = { key: string; name: string; desc: string; needs?: Array<{ proto: string; count: number }>; done?: string };

@@ -19,6 +19,7 @@ import { COMPOST_COMMANDS } from "./commands/compost.ts";
 import { VILLAGE_COMMANDS } from "./commands/village.ts";
 import { CLOTHES_COMMANDS } from "./commands/clothes.ts";
 import { GOAL_COMMANDS } from "./commands/goal.ts";
+import { POST_COMMANDS } from "./commands/post.ts";
 import { MEADOW_COMMANDS } from "./commands/meadow.ts";
 import { NATURE_COMMANDS } from "./commands/nature.ts";
 import { DEPOT_COMMANDS } from "./commands/depot.ts";
@@ -58,7 +59,7 @@ export async function commandsOf(c: CommandCtx): Promise<Map<string, Command>> {
 	// the help lists the commands, not the exits (look names those)
 	const help = helpCommand(() => distinct(all).filter((cmd) => !exits.commands.includes(cmd)));
 	const sets: CmdSet[] = [
-		{ key: "default", priority: 0, mergeType: "Union", commands: offered([...DEFAULT_COMMANDS, ...TRADE_COMMANDS, ...SCENERY_COMMANDS, ...BUILD_COMMANDS, ...INTERIOR_COMMANDS, ...SLEEP_COMMANDS, ...SITE_ORDER_COMMANDS, ...CHAPEL_COMMANDS, ...TOWNHALL_COMMANDS, ...FESTIVAL_COMMANDS, ...WIND_COMMANDS, ...CART_COMMANDS, ...FOOD_COMMANDS, ...SHOP_COMMANDS, ...DEPOT_COMMANDS, ...COMPOST_COMMANDS, ...CARE_COMMANDS, ...VILLAGE_COMMANDS, ...NATURE_COMMANDS, ...MEADOW_COMMANDS, ...CLOTHES_COMMANDS, ...GOAL_COMMANDS, ...SIGNAL_COMMANDS, ...FISHING_COMMANDS, ...PASSAGE_COMMANDS, ...GARDEN_COMMANDS, ...TREE_COMMANDS, ...FIELD_COMMANDS, ...BEAM_COMMANDS, ...MILL_COMMANDS, ...QUARRY_COMMANDS, ...ANIMAL_COMMANDS, ...WILD_COMMANDS, ...EPOCH_COMMANDS, ...SETTLEMENT_COMMANDS, ...CLOCK_COMMANDS, help]) },
+		{ key: "default", priority: 0, mergeType: "Union", commands: offered([...DEFAULT_COMMANDS, ...TRADE_COMMANDS, ...SCENERY_COMMANDS, ...BUILD_COMMANDS, ...INTERIOR_COMMANDS, ...SLEEP_COMMANDS, ...SITE_ORDER_COMMANDS, ...CHAPEL_COMMANDS, ...TOWNHALL_COMMANDS, ...FESTIVAL_COMMANDS, ...WIND_COMMANDS, ...CART_COMMANDS, ...FOOD_COMMANDS, ...SHOP_COMMANDS, ...DEPOT_COMMANDS, ...COMPOST_COMMANDS, ...CARE_COMMANDS, ...VILLAGE_COMMANDS, ...NATURE_COMMANDS, ...MEADOW_COMMANDS, ...CLOTHES_COMMANDS, ...GOAL_COMMANDS, ...POST_COMMANDS, ...SIGNAL_COMMANDS, ...FISHING_COMMANDS, ...PASSAGE_COMMANDS, ...GARDEN_COMMANDS, ...TREE_COMMANDS, ...FIELD_COMMANDS, ...BEAM_COMMANDS, ...MILL_COMMANDS, ...QUARRY_COMMANDS, ...ANIMAL_COMMANDS, ...WILD_COMMANDS, ...EPOCH_COMMANDS, ...SETTLEMENT_COMMANDS, ...CLOCK_COMMANDS, help]) },
 		{ key: "builder", priority: 1, mergeType: "Union", commands: offered(BUILDER_COMMANDS) },
 		exits,
 	];

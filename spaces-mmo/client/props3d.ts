@@ -1062,7 +1062,7 @@ function gullGeometry(t: T, variant: number): Geo {
 }
 
 /** The kinds of the meadow (engine/commands/meadow.ts) that fly about their place. */
-export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "hummel", "marienkaefer", "libelle"]);
+export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "zitronenfalter", "blaeuling", "hummel", "marienkaefer", "libelle"]);
 /** Plants and mushrooms among them: they stand still and are looked at, not watched. */
 export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz"]);
 /** An animal of the meadow, facing +z; those that fly are built round their own middle (MapView3D lifts them). */
@@ -1206,6 +1206,14 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 		graureiher: () => heron(0x8c98a4, 0xe8ecee, 0xe0a030, true),
 		silberreiher: () => heron(0xf6f6f2, 0xffffff, 0xe8b830, false),
 		schmetterling: () => [...wings(0xb8402a, 0x3a5ab8, 0.075), { g: new t.CylinderGeometry(0.01, 0.012, 0.16, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		zitronenfalter: () => [...wings(0xf0e24a, 0xe08a2a, 0.072), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x6a5a34, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		blaeuling: () => [...wings(0x4a78e0, 0xdfe8ff, 0.055), { g: new t.CylinderGeometry(0.008, 0.01, 0.12, 5), c: 0x4a5268, p: [0, 0.012, 0], r: [Math.PI / 2, 0, 0] }],
+		// out of its hill of earth: the head, the snout and the two pink hands
+		maulwurf: () => [
+			{ g: new t.IcosahedronGeometry(0.2, 1), c: 0x5e432c, p: [0, 0, 0], s: [1.15, 0.5, 1.1] }, ...[0, 1, 2, 3, 4, 5, 6].map((i): Part => ({ g: new t.IcosahedronGeometry(0.045, 0), c: i % 2 ? 0x6e5036 : 0x4c3522, p: [Math.cos(i * 0.9) * 0.2, 0.03, Math.sin(i * 0.9) * 0.19] })),
+			{ g: new t.IcosahedronGeometry(0.095, 1), c: 0x37333c, p: [0, 0.13, 0.03], s: [1, 1.05, 1.15] }, { g: new t.ConeGeometry(0.032, 0.09, 7), c: 0xeaa09a, p: [0, 0.14, 0.155], r: [Math.PI / 2, 0, 0] },
+			...[-1, 1].flatMap((s): Part[] => [{ g: new t.IcosahedronGeometry(0.042, 1), c: 0xeaa09a, p: [s * 0.11, 0.095, 0.1], s: [1.1, 0.45, 1.2] }, { g: new t.IcosahedronGeometry(0.008, 0), c: 0x141216, p: [s * 0.04, 0.17, 0.11] }]),
+		],
 		hummel: () => [
 			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0x201a18, p: [0, 0, 0], s: [1, 0.95, 1.3] }, { g: new t.CylinderGeometry(0.05, 0.05, 0.022, 10), c: 0xf0b820, p: [0, 0, 0.035], r: [Math.PI / 2, 0, 0] },
 			{ g: new t.IcosahedronGeometry(0.036, 1), c: 0xf2ece0, p: [0, 0, -0.05] }, { g: new t.IcosahedronGeometry(0.03, 1), c: 0x201a18, p: [0, 0.005, 0.07] },

@@ -7,7 +7,7 @@ import { ThemeControls } from "./ThemeControls.tsx";
 import { tr } from "./i18n/index.ts";
 import { AdminPanel } from "./AdminPanel.tsx";
 import { useTheme } from "./lib/theme.ts";
-import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, ServerFrame, TradeView } from "../shared/frames.ts";
+import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, PostView, ServerFrame, TradeView } from "../shared/frames.ts";
 import { Atlas } from "./Atlas.tsx";
 import { VoyageView3D } from "./VoyageView3D.tsx";
 import { abeam, chartOf, shipOn } from "./voyage.ts";
@@ -15,6 +15,7 @@ import { HelpPanel } from "./HelpPanel.tsx";
 import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
 import { BookPanel } from "./BookPanel.tsx";
+import { PostPanel } from "./PostPanel.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
@@ -502,7 +503,7 @@ function Glyph({ o, size = 16 }: { o: ObjView; size?: number }) {
 /** What the player carries and what lies within reach, as buttons (on a phone there is no keyboard to type with). */
 /** What the pack weighs against the most a figure carries, and one's chests (numbered as `verstaue … in <nr>` takes them). */
 type PackInfo = { max: number | null; chests: Array<{ nr: number; label: string }> };
-function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, send: sendLine, pick, pack, arrived }: { /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor" | "travel" | "sail">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
+function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild, bar, uses, hints = [], market, offer, post, send: sendLine, pick, pack, arrived }: { /** opens the post with a thing of the pack */ post?: (name: string) => void; /** what the bar leaves out while it would do nothing (App barState) */ bar?: Pick<CellInput, "todos" | "feed" | "fed" | "decay" | "tired" | "account" | "compost" | "caresFor" | "travel" | "sail">; pack?: PackInfo; /** when each kind came into the pack: newest first (client/arrivals.ts) */ arrived?: ReadonlyMap<string, number>; /** "mine": what lies beside the figure and what it carries; "here": the fire within reach and what can be done here */ part?: "mine" | "here"; uses: ItemUses | undefined; /** the hints of the pack (client/hints.ts): a chosen thing shows its own */ hints?: Hint[]; /** a market board stands here: sell the thing there */ market?: (name: string) => void; offer?: (to: string, name: string) => void; objs: Map<string, ObjView>; chars: Map<string, CharView>; self: CharView | undefined; room: string; me: string; plans: PlanView[]; guest: boolean; wild: boolean; send: (line: string, echo?: boolean, opensLog?: boolean) => void; pick: (o: ObjView) => void }) {
 	// in the pack one stays where one is: what a thing does (make, store, name, lay down) answers as the notice and in the
 	// log without leaving the pack; only looking at a thing opens the log, where its description stands
 	const send = (line: string) => (part === "mine" && !line.startsWith("look ") ? sendLine(line, true, false) : sendLine(line));
@@ -609,9 +610,9 @@ function Things({ part = "mine", objs, chars, self, room, me, plans, guest, wild
 						// what it can do here and now; the rest of the world's uses stay in the help
 						// a recipe its hint below offers (the line that says what it takes, with „Herstellen“) is not a button here too
 						const hinted = new Set(shownHints.flatMap((h) => (h.line ? [h.line] : [])));
-						const can = uses ? itemEntries(chosen[0], { chars, objs, self, room, me, plans, guest, fuel, wild, beds: uses.beds, ...bar, ...(offer ? { offer: (to: string) => offer(to, chosen[0]) } : {}) }, uses, { fuels, ...(market ? { market: () => market(chosen[0]) } : {}) }).filter((e) => !hinted.has(e.line)) : [];
+						const can = uses ? itemEntries(chosen[0], { chars, objs, self, room, me, plans, guest, fuel, wild, beds: uses.beds, ...bar, ...(offer ? { offer: (to: string) => offer(to, chosen[0]) } : {}) }, uses, { fuels, ...(market ? { market: () => market(chosen[0]) } : {}), ...(post ? { post: () => post(chosen[0]) } : {}) }).filter((e) => !hinted.has(e.line)) : [];
 						// three parts, each under its word: using it, putting it away, handing it on (to someone or the market)
-						const handOn = (e: { line: string }) => /^(give |#offer|#sell)/.test(e.line);
+						const handOn = (e: { line: string }) => /^(give |#offer|#sell|#post)/.test(e.line);
 						const button = (e: (typeof can)[number]) => <button key={e.line} onClick={() => { const go = () => { if (e.run) e.run(); else send(e.line); }; if (e.confirm) void ask(e.confirm).then((ok) => { if (ok) go(); }); else go(); }}>{e.label}</button>;
 						const use = can.filter((e) => !handOn(e)), on = can.filter(handOn);
 						return <>
@@ -720,7 +721,11 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const setTab = useCallback((k: string) => { tabRef.current = k; setTabState(k); if (k !== "log" && k !== "chats") setTalks((t) => readTalk(t, k)); }, []);
 	const [live, setLive] = useState(false);
 	const [line, setLine] = useState("");
-	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature">(null);
+	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature" | "post">(null);
+	// presents by post: the thing to send, and how many parcels wait for one (asked when the page opens and when a message names one)
+	const [postThing, setPostThing] = useState<string | null>(null), [gifts, setGifts] = useState(0);
+	const askPost = useCallback(() => { void fetch("/api/post").then(async (r) => { if (r.ok) setGifts(((await r.json()) as PostView | null)?.mine.length ?? 0); }).catch(() => { /* asked again with the next message */ }); }, []);
+	useEffect(askPost, [askPost]);
 	const [help, setHelp] = useState(false);
 	// the answer of `help` laid out in a window like the help (CommandHelp); a topic keeps the list it came from
 	const [cmdHelp, setCmdHelp] = useState<HelpView | null>(null);
@@ -934,7 +939,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					setHelp(false);
 					append({ ...f.m, text: h.topic ? `Hilfe zu „${h.topic.key}“ ist geöffnet.` : "Die Befehle sind geöffnet (help)." });
 				}
-				else if (f.t === "msg") { if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
+				else if (f.t === "msg") { if (/Päckchen/.test(f.m.text)) askPost(); if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
 				else if (f.t === "chatme" || f.t === "chatkeys") keysRef.current.onFrame(f);
 				else if (f.t === "chatlog") { keysRef.current.onFrame(f); setTalks(fromLog(f.msgs, tabRef.current)); }
 				else if (f.t === "chat") {
@@ -1471,6 +1476,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
 		{panel === "nature" && <BookPanel guest={account.guest} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
+		{panel === "post" && <PostPanel thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
+			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
 		{panel === "leave" && (
@@ -1486,7 +1493,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const packInfo: PackInfo = { max: atlasState?.packMax ?? null, chests: (atlasState?.mine ?? []).filter((o) => o.kind === "building" && !!o.plan && !!hello?.world.uses.chests.includes(o.plan)).map((o) => ({ o, roomName: atlas?.rooms.find((r) => r.roomId === o.room)?.name ?? o.room })).sort((a, b) => chestOrder({ roomName: a.roomName, buildId: a.o.id }, { roomName: b.roomName, buildId: b.o.id })).map((x, i) => ({ nr: i + 1, label: `${x.o.name} (${x.roomName})` })) };
 	const mineView = <Things arrived={arrived} pack={packInfo} objs={objs} chars={chars} self={chars.get(me)} room={hello?.room.roomId ?? ""} me={me} plans={hello?.world.plans ?? []} guest={account.guest} wild={wildNow(hello?.world.decor, hello?.room.decor)} bar={barState} uses={hello?.world.uses} hints={hints} send={send} pick={pickUp}
 		{...(trade?.listings && !account.guest ? { market: (name: string) => { setTradeItem({ name }); setBagPart("market"); } } : {})}
-		{...(account.guest ? {} : { offer: (to: string, name: string) => { setTradeItem({ name }); setOfferTo(to); setBagPart("market"); } })} />;
+		{...(account.guest ? {} : { offer: (to: string, name: string) => { setTradeItem({ name }); setOfferTo(to); setBagPart("market"); }, post: (name: string) => { setPostThing(name); setPanel("post"); } })} />;
 	const marketView = <>
 		{trade && hello && <TradePanel larder={hello.world.uses.larder ?? []} trade={trade} chars={chars} objs={objs} me={me} guest={account.guest} offerTo={offerTo} setOfferTo={setOfferTo} item={tradeItem} send={send} />}
 		{!!trade && !trade.orders && !trade.listings && <p className="muted bag-note">Das Marktbrett und die Auftragstafel stehen in den Häfen und Dörfern. Stell dich daneben, dann erscheinen sie hier. Tauschen geht mit jedem, der am selben Ort ist.</p>}
@@ -1624,6 +1631,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 						<button onClick={() => setFps({ running: false, fps: fps.fps })} aria-label="Messwerte schließen">{fps.detail.map((line) => <span key={line}>{line}</span>)}</button>
 						<button className="hud-fps-parts" onClick={startFpsParts}>Nach Teilen messen (45 s)</button>
 					</div>}
+					{gifts > 0 && <button className="hud-btn hud-gift" onClick={() => { setPostThing(null); setPanel("post"); }} aria-label="Ein Päckchen ist da" title="Ein Päckchen ist da">🎁<span className="chat-count">{gifts}</span></button>}
 					<button className="hud-btn" onClick={() => setPanel("nature")} aria-label="Mein Buch"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 3.2C6.4 2 4 1.6 1 1.8v11c3-.2 5.400.2 7 1.400 1.600-1.200 4-1.600 7-1.400v-11c-3-.2-5.400.2-7 1.400zm-.7 9.100C5.900 11.600 4.300 11.300 2.400 11.300V3.200c2 0 3.700.3 4.900 1.100zm6.300-1c-1.900 0-3.500.3-4.900 1V4.300c1.200-.8 2.900-1.100 4.900-1.100z" /></svg></button>
 					<button className="hud-btn" onClick={() => setPanel("stats")} aria-label="Statistik"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="2" y="8" width="3" height="6" rx="1" /><rect x="6.5" y="4" width="3" height="10" rx="1" /><rect x="11" y="1" width="3" height="13" rx="1" /></svg></button>
 					<button className="hud-btn" onClick={() => { setCmdHelp(null); setHelp(true); }} aria-label="Hilfe / Help">?</button>

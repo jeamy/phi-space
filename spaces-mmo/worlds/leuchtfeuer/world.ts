@@ -321,7 +321,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 70,
+	version: 71,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -902,6 +902,7 @@ export const world: WorldDef = {
 	growth: { strip: 4, fullShare: 0.5, minW: 32, minH: 24, maxW: 48, maxH: 32, tile: "," },
 	// docs/siedeln.en.md "Food": there is no hunger, whoever eats only rests less
 	// what everybody works for together (engine/commands/goal.ts): the island of birds, freed part by part
+	post: { perDay: 5, perParcel: 20, words: 160, keepMs: 14 * 24 * 3600_000 },
 	goal: {
 		name: "Vogelinsel", perDay: 30, text: "Im Nebel westlich vom Möwennest liegt eine Insel voller Vögel. Gemeinsam holt ihr sie heraus, Teil für Teil. Alle dürfen helfen, vom ersten Tag an.",
 		parts: [
@@ -913,7 +914,7 @@ export const world: WorldDef = {
 			{ key: "falkenfels", name: "Falkenfels", desc: "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel." },
 		],
 	},
-	ranks: [{ name: "Bekannt", points: 50 }, { name: "Geachtet", points: 150 }, { name: "Ehrenbürger_in", points: 400 }],
+	ranks: [{ name: "Bekannt", points: 50 }, { name: "Geachtet", points: 150 }, { name: "Ehrenbürger_in", points: 400 }, { name: "Inselhüter_in", points: 1500 }, { name: "Legende der Inseln", points: 5000 }],
 	// the meadow's animals (engine/commands/meadow.ts): they settle where someone made them a home, and help the beds there
 	meadow: {
 		chance: 0.08, stayMs: 2 * 24 * 3600_000, reach: 4, harvest: 0.12, harvestMost: 0.3, weeds: 0.15, weedsMost: 0.6,
@@ -929,6 +930,9 @@ export const world: WorldDef = {
 			{ key: "libelle", name: "Libelle", the: "die Libelle", none: "keine Libelle", aliases: ["libellen", "dragonfly"], icon: "items/libelle.png", needs: [{ what: "building", count: 1, of: ["teich"] }, { what: "flower", count: 2 }], wish: "einen Teich und zwei blühende Zierblumen", comes: "Eine Libelle schwirrt über den Teich.", look: "Die Libelle steht in der Luft, schießt zur Seite und steht wieder. Ihre Flügel glänzen in der Sonne." },
 			{ key: "lerche", name: "Feldlerche", the: "die Feldlerche", none: "keine Feldlerche", aliases: ["lerche", "skylark"], icon: "items/lerche.png", needs: [{ what: "fallow", count: 1 }], wish: "einen Acker, der brach liegt", comes: "Eine Feldlerche brütet auf dem brachen Acker.", look: "Die Feldlerche steigt singend in den Himmel, bis sie nur noch ein Punkt ist.", helps: "weeds" },
 			{ key: "eichhoernchen", name: "Eichhörnchen", the: "das Eichhörnchen", none: "kein Eichhörnchen", aliases: ["eichkätzchen", "eichkatzl", "squirrel"], icon: "items/eichhoernchen.png", needs: [{ what: "tree", count: 1, of: ["eiche"] }], wish: "eine ausgewachsene Eiche", comes: "Ein Eichhörnchen turnt durch die Eiche.", look: "Das Eichhörnchen sitzt aufrecht, hält eine Eichel in den Pfoten und knabbert. Dann huscht es kopfüber den Stamm hinunter." },
+			{ key: "zitronenfalter", name: "Zitronenfalter", the: "der Zitronenfalter", none: "kein Zitronenfalter", aliases: ["brimstone", "brimstone butterfly"], icon: "items/zitronenfalter.png", needs: [{ what: "shrub", count: 1 }, { what: "flower", count: 1 }], wish: "einen ausgewachsenen Strauch und eine blühende Zierblume", comes: "Ein Zitronenfalter gaukelt um den Strauch.", look: "Der Zitronenfalter klappt die Flügel zu und sieht plötzlich aus wie ein hellgelbes Blatt.", helps: "harvest" },
+			{ key: "blaeuling", name: "Bläuling", the: "der Bläuling", none: "kein Bläuling", aliases: ["hauhechel-bläuling", "common blue", "blue butterfly"], icon: "items/blaeuling.png", needs: [{ what: "flower", count: 2 }, { what: "plant", count: 1, of: ["kamille", "schnittlauch"] }], wish: "zwei blühende Zierblumen und Kamille oder Schnittlauch im Beet", comes: "Ein Bläuling lässt sich auf einer Blüte nieder.", look: "Der Bläuling öffnet die Flügel, und sie leuchten so blau wie der Himmel über dem Meer.", helps: "harvest" },
+			{ key: "maulwurf", name: "Maulwurf", the: "der Maulwurf", none: "kein Maulwurf", aliases: ["mole"], icon: "items/maulwurf.png", needs: [{ what: "building", count: 1, of: ["komposthaufen"] }, { what: "plant", count: 4 }], wish: "einen Komposthaufen und vier Pflanzen in den Beeten", comes: "Ein Maulwurf schiebt neben dem Beet einen kleinen Erdhügel auf.", look: "Die Erde bewegt sich. Zwei rosa Grabhände erscheinen, dann eine spitze Nase. Sie schnuppert und verschwindet wieder.", hint: "Er steht unter Schutz: nur ansehen." },
 			// plants one only looks at, mushrooms, and rare animals: in the wild, nobody has to make them a home
 			{ key: "kuhschelle", name: "Kuhschelle", the: "die Kuhschelle", none: "keine Kuhschelle", aliases: ["küchenschelle", "pasqueflower"], icon: "items/kuhschelle.png", needs: [{ what: "wild", count: 1, of: ["klippenkopf", "vogelklippen", "leuchtklippe"] }], wish: "Klippenkopf, Vogelklippen oder Leuchtklippe", comes: "Eine Kuhschelle öffnet ihre violette Blüte.", look: "Die Kuhschelle steht auf einem Stängel voller silberner Härchen. Ihre violette Glocke nickt im Wind.", hint: "Sie steht unter Schutz und ist giftig: nur ansehen, nicht pflücken." },
 			{ key: "aronstab", name: "Aronstab", the: "der Aronstab", none: "kein Aronstab", aliases: ["gefleckter aronstab", "lords-and-ladies", "arum"], icon: "items/aronstab.png", needs: [{ what: "wild", count: 1, of: ["verlorener-hain", "koehlerwald", "moorwald"] }], wish: "Verlorener Hain, Köhlerwald oder Moorwald", comes: "Im Schatten schiebt sich ein Aronstab aus dem Laub.", look: "Der Aronstab hüllt seinen braunen Kolben in ein helles Blatt wie in eine Tüte. Es riecht seltsam.", hint: "Giftig, vor allem seine roten Beeren! Nur ansehen. Seine jungen Blätter kann man mit Bärlauch verwechseln." },
@@ -965,7 +969,8 @@ export const world: WorldDef = {
 	nature: {
 		points: 10,
 		chapters: [
-			{ key: "blumen", name: "Blumen und Kräuter", hint: "Suche mit „sammle samen“ zwischen wilden Blumen und Kräutern, auf jeder Insel wächst etwas anderes.", gift: { proto: "samen-nebelblume", count: 3 } },
+			{ key: "blumen", name: "Blumen", hint: "Suche mit „sammle samen“ zwischen wilden Blumen, auf jeder Insel wächst etwas anderes. Zwiebeln hat auch Gesa.", gift: { proto: "samen-nebelblume", count: 3 } },
+			{ key: "kraeuter", name: "Kräuter", hint: "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.", gift: { proto: "samen-baerlauch", count: 3 } },
 			{ key: "feld", name: "Gemüse und Feldfrüchte", hint: "Manches wächst wild, Tomatensamen, Weizen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.", gift: { proto: "superduenger", count: 3 } },
 			{ key: "farben", name: "Färberpflanzen", hint: "Sie wachsen wild, jede auf anderen Inseln. Gesa am Markt von Kupferhafen hat ein paar Samen.", gift: { proto: "leinen", count: 2 } },
 			{ key: "baum", name: "Bäume und Sträucher", hint: "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.", gift: { proto: "kornelkern", count: 2 } },
@@ -980,17 +985,17 @@ export const world: WorldDef = {
 			{ key: "strandnelke", chapter: "blumen", name: "Strandnelke", latin: "Armeria maritima", of: ["strandnelke", "samen-strandnelke"], icon: "items/strandnelke.png", fact: "Sie wächst am Meer, wo andere Pflanzen am Salz eingehen. Über feine Drüsen in den Blättern scheidet sie das Salz wieder aus." },
 			{ key: "duenenrose", chapter: "blumen", name: "Dünenrose", latin: "Rosa spinosissima", of: ["duenenrose", "samen-duenenrose"], icon: "items/duenenrose.png", fact: "Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C." },
 			{ key: "nebelblume", chapter: "blumen", name: "Nebelblume", of: ["nebelblume", "samen-nebelblume"], icon: "items/nebelblume.png", fact: "Diese Blume gibt es nur in dieser Welt. Echte Pflanzen in Nebelgebieten trinken aber wirklich Tropfen aus der Luft." },
-			{ key: "kamille", chapter: "blumen", name: "Kamille", latin: "Matricaria chamomilla", of: ["kamille", "samen-kamille"], icon: "items/kamille.png", fact: "Schneidet man das gelbe Köpfchen der Echten Kamille auf, ist es innen hohl. Daran erkennt man sie." },
-			{ key: "minze", chapter: "blumen", name: "Minze", latin: "Mentha", of: ["minze", "samen-minze"], icon: "items/minze.png", fact: "Sie breitet sich mit Ausläufern unter der Erde aus. Das Kühle auf der Zunge kommt vom Menthol: Es reizt die Nerven, die Kälte melden." },
-			{ key: "schnittlauch", chapter: "blumen", name: "Schnittlauch", latin: "Allium schoenoprasum", of: ["schnittlauch", "samen-schnittlauch"], icon: "items/schnittlauch.png", fact: "Er ist mit Zwiebel und Knoblauch verwandt. Lässt man ihn blühen, freuen sich die Bienen über seine lila Kugeln." },
-			{ key: "hopfen", chapter: "blumen", name: "Hopfen", latin: "Humulus lupulus", of: ["hopfen", "samen-hopfen"], icon: "items/hopfen.png", fact: "Er klettert immer rechtsherum an seiner Stange hoch und schafft an einem warmen Tag bis zu 30 Zentimeter." },
+			{ key: "kamille", chapter: "kraeuter", name: "Kamille", latin: "Matricaria chamomilla", of: ["kamille", "samen-kamille"], icon: "items/kamille.png", fact: "Schneidet man das gelbe Köpfchen der Echten Kamille auf, ist es innen hohl. Daran erkennt man sie." },
+			{ key: "minze", chapter: "kraeuter", name: "Minze", latin: "Mentha", of: ["minze", "samen-minze"], icon: "items/minze.png", fact: "Sie breitet sich mit Ausläufern unter der Erde aus. Das Kühle auf der Zunge kommt vom Menthol: Es reizt die Nerven, die Kälte melden." },
+			{ key: "schnittlauch", chapter: "kraeuter", name: "Schnittlauch", latin: "Allium schoenoprasum", of: ["schnittlauch", "samen-schnittlauch"], icon: "items/schnittlauch.png", fact: "Er ist mit Zwiebel und Knoblauch verwandt. Lässt man ihn blühen, freuen sich die Bienen über seine lila Kugeln." },
+			{ key: "hopfen", chapter: "kraeuter", name: "Hopfen", latin: "Humulus lupulus", of: ["hopfen", "samen-hopfen"], icon: "items/hopfen.png", fact: "Er klettert immer rechtsherum an seiner Stange hoch und schafft an einem warmen Tag bis zu 30 Zentimeter." },
 			{ key: "tulpe", chapter: "blumen", name: "Tulpe", latin: "Tulipa", of: ["tulpe", "zwiebel-tulpe"], icon: "items/tulpe.png", fact: "Im 17. Jahrhundert zahlte man in Holland für eine einzige seltene Zwiebel so viel wie für ein Haus." },
 			{ key: "narzisse", chapter: "blumen", name: "Narzisse", latin: "Narcissus", of: ["narzisse", "zwiebel-narzisse"], icon: "items/narzisse.png", fact: "Giftig! Ihre Zwiebel darf man nie mit einer Küchenzwiebel verwechseln. Wühlmäuse lassen sie deshalb in Ruhe." },
 			{ key: "krokus", chapter: "blumen", name: "Krokus", latin: "Crocus", of: ["krokus", "zwiebel-krokus"], icon: "items/krokus.png", fact: "Er blüht oft, wenn noch Schnee liegt, und gibt den ersten Bienen Futter. Aus den Narben einer Art, des Safran-Krokus, kommt Safran." },
 			{ key: "kuhschelle", chapter: "blumen", name: "Kuhschelle", latin: "Pulsatilla vulgaris", of: ["kuhschelle"], icon: "items/kuhschelle.png", fact: "Steht unter Schutz und ist giftig. Ihre silbernen Härchen schützen sie im Frühling vor Kälte und Wind." },
 			{ key: "aronstab", chapter: "blumen", name: "Gefleckter Aronstab", latin: "Arum maculatum", of: ["aronstab"], icon: "items/aronstab.png", fact: "Giftig! Seine Blüte wird wärmer als die Luft und lockt mit ihrem Geruch kleine Mücken an. Die sitzen eine Nacht fest und tragen dann den Pollen weiter." },
-			{ key: "baerlauch", chapter: "blumen", name: "Bärlauch", latin: "Allium ursinum", of: ["baerlauch", "samen-baerlauch"], icon: "items/baerlauch.png", fact: "Er riecht nach Knoblauch. Vorsicht draußen: Die giftigen Blätter von Maiglöckchen und Herbstzeitlose sehen ganz ähnlich aus." },
-			{ key: "brunnenkresse", chapter: "blumen", name: "Brunnenkresse", latin: "Nasturtium officinale", of: ["brunnenkresse", "samen-brunnenkresse"], icon: "items/brunnenkresse.png", fact: "Sie wächst in sauberem, fließendem Wasser und schmeckt scharf wie Rettich. Mit beiden ist sie verwandt: mit Rettich und mit Kohl." },
+			{ key: "baerlauch", chapter: "kraeuter", name: "Bärlauch", latin: "Allium ursinum", of: ["baerlauch", "samen-baerlauch"], icon: "items/baerlauch.png", fact: "Er riecht nach Knoblauch. Vorsicht draußen: Die giftigen Blätter von Maiglöckchen und Herbstzeitlose sehen ganz ähnlich aus." },
+			{ key: "brunnenkresse", chapter: "kraeuter", name: "Brunnenkresse", latin: "Nasturtium officinale", of: ["brunnenkresse", "samen-brunnenkresse"], icon: "items/brunnenkresse.png", fact: "Sie wächst in sauberem, fließendem Wasser und schmeckt scharf wie Rettich. Mit beiden ist sie verwandt: mit Rettich und mit Kohl." },
 			{ key: "strandkohl", chapter: "feld", name: "Meerkohl", latin: "Crambe maritima", of: ["kohl", "samen-strandkohl"], icon: "items/kohl.png", fact: "Der echte Meerkohl wächst an Nord- und Ostsee. Seine Früchte schwimmen und kommen mit den Wellen zu neuen Stränden." },
 			{ key: "moehre", chapter: "feld", name: "Möhre", latin: "Daucus carota", of: ["moehre", "samen-moehre"], icon: "items/moehre.png", fact: "Wilde Möhren sind weiß und dünn. Die orangen wurden erst von Menschen gezüchtet." },
 			{ key: "tomate", chapter: "feld", name: "Tomate", latin: "Solanum lycopersicum", of: ["tomate", "samen-tomate"], icon: "items/tomate.png", fact: "Sie kommt aus Südamerika. Viele Leute in Europa hielten sie lange für giftig und zogen sie nur als Zierpflanze." },
@@ -1026,6 +1031,9 @@ export const world: WorldDef = {
 			{ key: "rotkehlchen", chapter: "wiese", name: "Rotkehlchen", latin: "Erithacus rubecula", of: ["rotkehlchen"], icon: "items/rotkehlchen.png", fact: "Auch das Weibchen singt, sogar im Winter. Sein Nest versteckt es nah am Boden in Hecken und Nischen." },
 			{ key: "steinkauz", chapter: "wiese", name: "Steinkauz", latin: "Athene noctua", of: ["steinkauz"], icon: "items/steinkauz.png", fact: "Er ist kaum größer als eine Amsel. Er brütet in Baumhöhlen, am liebsten in alten Kopfweiden und Obstbäumen." },
 			{ key: "schmetterling", chapter: "wiese", name: "Tagpfauenauge", latin: "Aglais io", of: ["schmetterling"], icon: "items/schmetterling.png", fact: "Die großen Augen auf den Flügeln erschrecken Vögel. Seine Raupen fressen fast nur Brennnesseln." },
+			{ key: "zitronenfalter", chapter: "wiese", name: "Zitronenfalter", latin: "Gonepteryx rhamni", of: ["zitronenfalter"], icon: "items/zitronenfalter.png", fact: "Er überwintert im Freien, ganz ohne Versteck im Haus, und hat dafür ein eigenes Frostschutzmittel. Seine Raupen fressen nur Blätter von Faulbaum und Kreuzdorn." },
+			{ key: "blaeuling", chapter: "wiese", name: "Hauhechel-Bläuling", latin: "Polyommatus icarus", of: ["blaeuling"], icon: "items/blaeuling.png", fact: "Leuchtend blau sind nur die Männchen, die Weibchen sind meist braun. Ameisen beschützen seine Raupen und bekommen dafür süßen Saft." },
+			{ key: "maulwurf", chapter: "wiese", name: "Maulwurf", latin: "Talpa europaea", of: ["maulwurf"], icon: "items/maulwurf.png", fact: "Er frisst keine Wurzeln, sondern Regenwürmer und Larven, und lockert dabei die Erde. In Deutschland steht er unter Schutz." },
 			{ key: "hummel", chapter: "wiese", name: "Hummel", latin: "Bombus", of: ["hummel"], icon: "items/hummel.png", fact: "Ihr dichter Pelz hält sie warm, darum fliegt sie schon, wenn es Bienen noch zu kalt ist. Mit ihrem Brummen schüttelt sie Pollen aus Tomatenblüten." },
 			{ key: "marienkaefer", chapter: "wiese", name: "Marienkäfer", latin: "Coccinella septempunctata", of: ["marienkaefer"], icon: "items/marienkaefer.png", fact: "Eine einzige Larve frisst Hunderte Blattläuse. Die Punkte verraten nicht das Alter, sondern die Art." },
 			{ key: "igel", chapter: "wiese", name: "Igel", latin: "Erinaceus europaeus", of: ["igel"], icon: "items/igel.png", fact: "Er trägt mehrere Tausend Stacheln. Milch verträgt er nicht, aber über eine Schale Wasser freut er sich im Sommer." },

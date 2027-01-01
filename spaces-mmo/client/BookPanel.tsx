@@ -10,7 +10,7 @@ type Page = "ich" | "natur" | "ziel";
 const PAGES: Array<[Page, string]> = [["ich", "Ich"], ["natur", "Natur"], ["ziel", "Ziel"]];
 
 /** What GET `path` answers, read again when `again` changes. */
-function useView<T>(path: string, again = 0): { view: T | null; error: string } {
+export function useView<T>(path: string, again = 0): { view: T | null; error: string } {
 	const [view, setView] = useState<T | null>(null), [error, setError] = useState("");
 	useEffect(() => {
 		let gone = false;
@@ -50,6 +50,7 @@ function Me() {
 			<section>
 				<h3><span>Rang</span> <small>{m.rank ?? "noch keiner"}</small></h3>
 				{m.next && <><Bar have={m.total} count={m.total + m.next.missing} /><p className="muted">{`Noch ${m.next.missing} Punkte bis ${m.next.name}.`}</p></>}
+				<ol className="rank-list">{m.ranks.map((r) => <li key={r.name} className={m.total >= r.points ? "got" : ""}><span>{m.total >= r.points ? "✓" : "○"}</span><b>{r.name}</b><small>{`ab ${r.points} Punkten`}</small></li>)}</ol>
 			</section>
 			<section>
 				<h3><span>Hilfe heute</span></h3>

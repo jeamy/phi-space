@@ -194,6 +194,7 @@ pub async fn me_view(w: &Json, spaces: &[Space], char_id: &str, account: &str, n
 	let mut o = Object::new();
 	o.insert("name", Json::from(name));
 	o.insert("guest", Json::Bool(guest));
+	o.insert("ranks", Json::Array(ranks.to_vec()));
 	o.insert("total", Json::from(total));
 	o.insert("points", Json::Array(points.into_iter().map(|(label, n)| obj! { "label" => label, "n" => n }).collect()));
 	if let Some(r) = ranks.iter().rfind(|r| total >= j::n(r, "points")) { o.insert("rank", j::at(r, "name").clone()); }

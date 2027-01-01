@@ -1100,6 +1100,54 @@ fn wild_things() {
 	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
 }
 
+/// Presents by post (post.ts): sent in one region to someone in another, carried by the tick of the market's job, opened there; one
+/// that nobody fetches goes back, and what spoils stands still on the way.
+#[test]
+fn presents_by_post() {
+	let mut w = Walk::regions("presents_by_post", 91, START, &["west", "nord"]);
+	for r in ["nord", "west"] { w.region(r); w.load(false); }
+	let world = w.w.clone();
+	let a = w.player_as(1, "klippenkopf", (12.0, 8.0), true, false);
+	let c = w.player_as(3, "klippenkopf", (13.0, 8.0), true, true);
+	for n in 0..30 { w.write(thing(&world, &format!("t-{n}"), "muschel", &a)); }
+	for (n, p) in ["setzforelle", "ziegenfleisch", "karren"].iter().enumerate() { w.write(thing(&world, &format!("u-{n}"), p, &a)); }
+	w.write(thing(&world, "v-1", "muschel", &c));
+	let mut f = thing(&world, "v-2", "ziegenfleisch", &a).get("fields").cloned().unwrap();
+	walk::j_set(&mut f, "turns", Json::Bool(true));
+	walk::j_set(&mut f, "turnsAtMs", Json::from(9e12));
+	w.write_raw(obj! { "type" => "Item", "fields" => f });
+	w.region("nord");
+	let b = w.player_as(2, "vogelklippen", (12.0, 8.0), true, false);
+	w.region("west");
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, region: &str, who: &str, line: &str, later: f64| {
+		at += 7_000.0 + later;
+		w.at(at);
+		w.region(region);
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{region} {who}: {line} -> {r}");
+		w.compare_all(&format!("{region} {who}: {line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["post", "schicke", "schicke muschel", "schicke dings an wanderer2", "schicke muschel an niemand", "schicke muschel an wanderer1", "schicke 30 muschel an wanderer2", "schicke 3 setzforelle an wanderer2", "auspacken",
+		"schicke setzforelle an WANDERER2: Für deinen Teich: viel Freude", "schicke alle muschel an wanderer2", "schicke 2 ziegenfleisch an wanderer2: ", "post"] { run(&mut w, "west", &a, line, 0.0); }
+	run(&mut w, "west", &c, "schicke muschel an wanderer2", 0.0);
+	run(&mut w, "nord", &b, "post", 0.0);
+	run(&mut w, "nord", &b, "auspacken", 0.0);
+	run(&mut w, "west", "", "tick market", 0.0);
+	run(&mut w, "nord", "", "tick market", 0.0);
+	run(&mut w, "nord", "", "tick market", 0.0);
+	for line in ["post", "auspacken von wanderer1", "auspacken wanderer3", "auspacken", "schicke setzforelle an wanderer1: zurück"] { run(&mut w, "nord", &b, line, 0.0); }
+	run(&mut w, "nord", "", "tick market", 15.0 * 86_400_000.0);
+	run(&mut w, "nord", "", "tick market", 0.0);
+	run(&mut w, "west", "", "tick market", 0.0);
+	for line in ["post", "auspacken", "auspacken", "auspacken", "schicke muschel an wanderer2", "schicke muschel an wanderer2", "schicke muschel an wanderer2", "schicke muschel an wanderer2", "schicke muschel an wanderer2", "schicke muschel an wanderer2", "drop karren"] { run(&mut w, "west", &a, line, 0.0); }
+	for line in ["post", "auspacken"] { run(&mut w, "nord", &b, line, 0.0); }
+	for t in ["Zettel", "wieder aus", "schon 5 Päckchen"] { assert!(w.entries_with(t) > 0 || said.iter().any(|r| r.contains(t)), "{t}: {said:?}"); }
+}
+
 /// The common goal (goal.ts): told and given in all forms, by two and a guest, the day's most, the way closed and open, the job that
 /// frees a part, and the birds that live there.
 #[test]

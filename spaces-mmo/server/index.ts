@@ -16,6 +16,7 @@
 // Every POST must carry the header `x-mmo: 1`: a cross-site form cannot set it, and the cookie is SameSite=Strict.
 import http from "node:http";
 import { goalView, meView as ownPage } from "./engine/commands/goal.ts";
+import { postView } from "./engine/commands/post.ts";
 import { natureView } from "./engine/commands/nature.ts";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -223,10 +224,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					return json(res, 200, natureView(w, await naturePages(me.charId)));
 				}
-				if ((p === "/api/ich" || p === "/api/ziel") && req.method === "GET") {
+				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post") && req.method === "GET") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					const spaces = regions.entries().map(([, s]) => s);
+					if (p === "/api/post") return json(res, 200, await postView(w, spaces, me));
 					return json(res, 200, p === "/api/ziel" ? await goalView(w, spaces, me.accountId) : await ownPage(w, spaces, { charId: me.charId, accountId: me.accountId, name: me.alias ?? me.name, guest: me.guest }));
 				}
 				if (p === "/api/admin/settings" && req.method === "GET") return json(res, 200, await adminSettings(await accounts.resolve(cookieOf(req, COOKIE)), null));

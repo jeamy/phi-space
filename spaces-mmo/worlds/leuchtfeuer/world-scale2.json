@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 70,
+	"version": 71,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -18854,6 +18854,12 @@
 		"maxH": 64,
 		"tile": ","
 	},
+	"post": {
+		"perDay": 5,
+		"perParcel": 20,
+		"words": 160,
+		"keepMs": 1209600000
+	},
 	"goal": {
 		"name": "Vogelinsel",
 		"perDay": 30,
@@ -18913,6 +18919,14 @@
 		{
 			"name": "Ehrenbürger_in",
 			"points": 400
+		},
+		{
+			"name": "Inselhüter_in",
+			"points": 1500
+		},
+		{
+			"name": "Legende der Inseln",
+			"points": 5000
 		}
 	],
 	"meadow": {
@@ -19187,6 +19201,88 @@
 				"wish": "eine ausgewachsene Eiche",
 				"comes": "Ein Eichhörnchen turnt durch die Eiche.",
 				"look": "Das Eichhörnchen sitzt aufrecht, hält eine Eichel in den Pfoten und knabbert. Dann huscht es kopfüber den Stamm hinunter."
+			},
+			{
+				"key": "zitronenfalter",
+				"name": "Zitronenfalter",
+				"the": "der Zitronenfalter",
+				"none": "kein Zitronenfalter",
+				"aliases": [
+					"brimstone",
+					"brimstone butterfly"
+				],
+				"icon": "items/zitronenfalter.png",
+				"needs": [
+					{
+						"what": "shrub",
+						"count": 1
+					},
+					{
+						"what": "flower",
+						"count": 1
+					}
+				],
+				"wish": "einen ausgewachsenen Strauch und eine blühende Zierblume",
+				"comes": "Ein Zitronenfalter gaukelt um den Strauch.",
+				"look": "Der Zitronenfalter klappt die Flügel zu und sieht plötzlich aus wie ein hellgelbes Blatt.",
+				"helps": "harvest"
+			},
+			{
+				"key": "blaeuling",
+				"name": "Bläuling",
+				"the": "der Bläuling",
+				"none": "kein Bläuling",
+				"aliases": [
+					"hauhechel-bläuling",
+					"common blue",
+					"blue butterfly"
+				],
+				"icon": "items/blaeuling.png",
+				"needs": [
+					{
+						"what": "flower",
+						"count": 2
+					},
+					{
+						"what": "plant",
+						"count": 1,
+						"of": [
+							"kamille",
+							"schnittlauch"
+						]
+					}
+				],
+				"wish": "zwei blühende Zierblumen und Kamille oder Schnittlauch im Beet",
+				"comes": "Ein Bläuling lässt sich auf einer Blüte nieder.",
+				"look": "Der Bläuling öffnet die Flügel, und sie leuchten so blau wie der Himmel über dem Meer.",
+				"helps": "harvest"
+			},
+			{
+				"key": "maulwurf",
+				"name": "Maulwurf",
+				"the": "der Maulwurf",
+				"none": "kein Maulwurf",
+				"aliases": [
+					"mole"
+				],
+				"icon": "items/maulwurf.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"komposthaufen"
+						]
+					},
+					{
+						"what": "plant",
+						"count": 4
+					}
+				],
+				"wish": "einen Komposthaufen und vier Pflanzen in den Beeten",
+				"comes": "Ein Maulwurf schiebt neben dem Beet einen kleinen Erdhügel auf.",
+				"look": "Die Erde bewegt sich. Zwei rosa Grabhände erscheinen, dann eine spitze Nase. Sie schnuppert und verschwindet wieder.",
+				"hint": "Er steht unter Schutz: nur ansehen."
 			},
 			{
 				"key": "kuhschelle",
@@ -19730,10 +19826,19 @@
 		"chapters": [
 			{
 				"key": "blumen",
-				"name": "Blumen und Kräuter",
-				"hint": "Suche mit „sammle samen“ zwischen wilden Blumen und Kräutern, auf jeder Insel wächst etwas anderes.",
+				"name": "Blumen",
+				"hint": "Suche mit „sammle samen“ zwischen wilden Blumen, auf jeder Insel wächst etwas anderes. Zwiebeln hat auch Gesa.",
 				"gift": {
 					"proto": "samen-nebelblume",
+					"count": 3
+				}
+			},
+			{
+				"key": "kraeuter",
+				"name": "Kräuter",
+				"hint": "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.",
+				"gift": {
+					"proto": "samen-baerlauch",
 					"count": 3
 				}
 			},
@@ -19857,7 +19962,7 @@
 			},
 			{
 				"key": "kamille",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Kamille",
 				"latin": "Matricaria chamomilla",
 				"of": [
@@ -19869,7 +19974,7 @@
 			},
 			{
 				"key": "minze",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Minze",
 				"latin": "Mentha",
 				"of": [
@@ -19881,7 +19986,7 @@
 			},
 			{
 				"key": "schnittlauch",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Schnittlauch",
 				"latin": "Allium schoenoprasum",
 				"of": [
@@ -19893,7 +19998,7 @@
 			},
 			{
 				"key": "hopfen",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Hopfen",
 				"latin": "Humulus lupulus",
 				"of": [
@@ -19963,7 +20068,7 @@
 			},
 			{
 				"key": "baerlauch",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Bärlauch",
 				"latin": "Allium ursinum",
 				"of": [
@@ -19975,7 +20080,7 @@
 			},
 			{
 				"key": "brunnenkresse",
-				"chapter": "blumen",
+				"chapter": "kraeuter",
 				"name": "Brunnenkresse",
 				"latin": "Nasturtium officinale",
 				"of": [
@@ -20383,6 +20488,39 @@
 				],
 				"icon": "items/schmetterling.png",
 				"fact": "Die großen Augen auf den Flügeln erschrecken Vögel. Seine Raupen fressen fast nur Brennnesseln."
+			},
+			{
+				"key": "zitronenfalter",
+				"chapter": "wiese",
+				"name": "Zitronenfalter",
+				"latin": "Gonepteryx rhamni",
+				"of": [
+					"zitronenfalter"
+				],
+				"icon": "items/zitronenfalter.png",
+				"fact": "Er überwintert im Freien, ganz ohne Versteck im Haus, und hat dafür ein eigenes Frostschutzmittel. Seine Raupen fressen nur Blätter von Faulbaum und Kreuzdorn."
+			},
+			{
+				"key": "blaeuling",
+				"chapter": "wiese",
+				"name": "Hauhechel-Bläuling",
+				"latin": "Polyommatus icarus",
+				"of": [
+					"blaeuling"
+				],
+				"icon": "items/blaeuling.png",
+				"fact": "Leuchtend blau sind nur die Männchen, die Weibchen sind meist braun. Ameisen beschützen seine Raupen und bekommen dafür süßen Saft."
+			},
+			{
+				"key": "maulwurf",
+				"chapter": "wiese",
+				"name": "Maulwurf",
+				"latin": "Talpa europaea",
+				"of": [
+					"maulwurf"
+				],
+				"icon": "items/maulwurf.png",
+				"fact": "Er frisst keine Wurzeln, sondern Regenwürmer und Larven, und lockert dabei die Erde. In Deutschland steht er unter Schutz."
 			},
 			{
 				"key": "hummel",

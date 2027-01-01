@@ -48,7 +48,7 @@ export function readStore(file: string, at = statSync(file).mtimeMs, name = file
 
 /** Entry types that carry an account or a figure but nothing it could lose: moments, logs, locks, counts of a limit, chat. */
 const NOTHING_OWNED = new Set(["Session", "Spot", "ActorToken", "Intent", "Msg", "Notice", "Translate", "WorkRest", "SeedRest", "BeamRest", "Rested", "Sated", "Blessing", "Sleep", "Travel", "Passage",
-	"FireBuilder", "BedCommons", "StoreLog", "WeekSale", "Vote", "ShowEntry", "Offer", "Courier", "Handover", "Ruin", "Route", "WebSession", "NpcBorn", "LlmCount", "Restock",
+	"FireBuilder", "BedCommons", "StoreLog", "WeekSale", "Vote", "ShowEntry", "Offer", "Courier", "Handover", "Parcel", "PostDay", "Ruin", "Route", "WebSession", "NpcBorn", "LlmCount", "Restock",
 	"ChatKey", "ChatMember", "ChatGroup", "ChatMsg", "ChatWait", "ChatInvite", "ChatBlock", "ChatReport"]);
 const sum = (xs: Array<{ count?: number; have?: number }>, k: "count" | "have") => xs.reduce((n, x) => n + Number(x[k] ?? 0), 0);
 const num = (r: F): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "number" && Number.isFinite(v)));
@@ -97,6 +97,7 @@ export function survey(stores: readonly Store[]): Side {
 	for (const f of of("Freight")) { place.set(f.freightId, f.accountId); hold(f.accountId, f.freightId, "freight", `freight in ${f.room}`, { min: { term: f.untilWorldMs }, due: kept(f.untilWorldMs) }); }
 	for (const f of of("Cart")) { place.set(f.cartId, f.accountId); hold(f.accountId, f.cartId, "cart", "a cart on its way", { same: { route: f.route } }); }
 	for (const f of of("Courier")) place.set(f.courierId, f.accountId);
+	for (const f of of("Parcel")) place.set(f.parcelId, f.fromAccount); // a present is its sender's until it is unpacked
 	for (const f of of("Loan")) { place.set(f.loanId, f.accountId); hold(f.accountId, f.loanId, "loan", `a loan in ${f.room}`, { min: { term: f.untilWorldMs }, max: { owed: f.owed }, due: kept(f.untilWorldMs) }); }
 	for (const f of of("SiteOrder")) { const a = siteAccount.get(f.buildId); if (a) place.set(f.orderId, a); hold(a, f.orderId, "site order", `an order of the site ${f.siteName}`, { same: { proto: f.proto, pay: f.pay }, min: { left: f.left } }); }
 	for (const f of of("Care")) {

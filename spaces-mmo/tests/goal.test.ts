@@ -68,7 +68,7 @@ test("many give from anywhere, a day bounded each; full, the fog opens for all a
 		await a.until((f) => f.t === "hello" && f.room.roomId === "kiesstrand", 15_000);
 		let i = 0;
 		assert.equal((await meadowTick(s, w, 60_000, () => [0, 0.3 + (i % 7) * 0.05, 0.5][i++ % 3]!)).came, 5, "herons, plover, sandpiper and cormorant");
-		assert.match(await does(a, "wiese", "Arten"), /Kiesstrand: 5 von 16 Arten[\s\S]*Hier leben: Flussregenpfeifer/);
+		assert.match(await does(a, "wiese", "Arten"), /Kiesstrand: 5 von 19 Arten[\s\S]*Hier leben: Flussregenpfeifer/);
 		assert.equal(await acc(other).then((x) => s.count({ type: "Deed", fields: { accountId: x, kind: "ziel" } })), 1);
 		await Promise.all([a.leave(), b.leave()]);
 	} finally { await srv.close(); }

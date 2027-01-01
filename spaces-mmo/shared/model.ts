@@ -288,6 +288,10 @@ export type CareFields = { careId: string; room: string; owner: string; ownerNam
 	/** The worker's last visit after which nothing was left to do: its day is paid by the next command (`lohn`), and what is told of it. */ seen?: { at: number; did: string[]; lacks: string[] } };
 /** What an account gave to a part of the common goal in this region (engine/commands/goal.ts), one entry each: pieces by thing, their `worth` in coins, and
  *  how many pieces on the day `day` (shared/tradeship.ts dayOf). */
+/** A present on its way or waiting (engine/commands/post.ts): its things lie at `parcelId`. `holder`: who may open it, the receiver, or the
+ *  sender once it came `back`. `told`: the holder knows of it. `at`: real time. PostDay: how many an account sent on `day` from one region. */
+export type ParcelFields = { parcelId: string; holder: string; from: string; fromName: string; fromAccount: string; toName: string; proto: string; name: string; count: number; words: string; at: number; told: boolean; back?: boolean };
+export type PostDayFields = { accountId: string; day: number; n: number };
 export type GoalGiftFields = { part: string; accountId: string; name: string; gave: Record<string, number>; worth: number; day: number; today: number };
 /** A part of the common goal that is freed, one entry a part in each region's space. */
 export type GoalDoneFields = { part: string; at: number };

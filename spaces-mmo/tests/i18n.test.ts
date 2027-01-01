@@ -45,7 +45,7 @@ test("every command's help comes out in English, as the text help writes it and 
 	const { helpLine, helpParts } = await import("../server/engine/commands/default.ts");
 	await import("../server/engine/commands.ts");
 	// every list of commands the engine offers (commands.ts commandsOf), each module's *_COMMANDS
-	const lists = await Promise.all(["default", "trade", "scenery", "build", "interior", "sleep", "siteorder", "chapel", "townhall", "festival", "wind", "cart", "food", "shop", "signal", "fishing", "passage", "garden", "trees", "field", "beam", "mill", "quarry", "animals", "wild", "epoch", "settlement", "clock", "builder"].map(async (f) => Object.entries(await import(`../server/engine/commands/${f}.ts`)).filter(([k]) => k.endsWith("_COMMANDS")).flatMap(([, v]) => v as Array<{ key: string; help: string; hidden?: boolean }>)));
+	const lists = await Promise.all(["default", "trade", "scenery", "build", "interior", "sleep", "siteorder", "chapel", "townhall", "festival", "wind", "cart", "food", "shop", "signal", "fishing", "passage", "garden", "trees", "field", "beam", "mill", "quarry", "animals", "wild", "epoch", "settlement", "clock", "goal", "post", "meadow", "nature", "village", "clothes", "builder"].map(async (f) => Object.entries(await import(`../server/engine/commands/${f}.ts`)).filter(([k]) => k.endsWith("_COMMANDS")).flatMap(([, v]) => v as Array<{ key: string; help: string; hidden?: boolean }>)));
 	const cmds = lists.flat().filter((c) => c.help && !c.hidden) as Parameters<typeof helpLine>[0][];
 	assert.ok(cmds.length > 100, `${cmds.length} commands`);
 	for (const c of cmds) {

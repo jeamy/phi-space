@@ -111,7 +111,7 @@ const NEEDS: Record<string, string[]> = { "Kanne Wasser": ["gieße"], Spitzhacke
 /** The seeds a tree grows from (world.ts trees: their prototypes' names). */
 const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel"];
 
-export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans">, uses: ItemUses, o: { fuels: string[]; market?: () => void }): CellEntry[] {
+export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans">, uses: ItemUses, o: { fuels: string[]; market?: () => void; /** opens the post with this thing */ post?: () => void }): CellEntry[] {
 	const { objs, chars, self, room, me, guest, offer } = input;
 	if (!self) return [];
 	const out = new Map<string, CellEntry>(), add = (e: CellEntry) => { if (!out.has(e.line)) out.set(e.line, e); };
@@ -180,6 +180,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 		add({ label: `${c.name} schenken`, line: `give ${name} an ${c.name}` });
 		if (offer) add({ label: `${c.name} einen Tausch anbieten …`, line: `#offer ${c.name}`, run: () => offer(c.name) });
 	}
+	if (o.post && !guest) add({ label: "Als Geschenk verschicken …", line: "#post", run: o.post });
 	if (o.market) add({ label: "Am Markt verkaufen …", line: "#sell", run: o.market });
 	return restful([...out.values()], input.tired);
 }
@@ -215,10 +216,14 @@ export function cellEntries(input: CellInput): CellEntry[] {
 
 /** A jetty boats lie at: one somebody built, or one of the world's own that stays (server: fishing.ts quaysOf). */
 const isQuay = (o: ObjView) => (o.kind === "building" && o.plan === "steg") || (o.kind === "scenery" && o.model === "steg" && !!o.fixed);
+/** The line that sends `n` of `thing` to `to` with `words` (one line, however they were typed). */
+export const sendLine = (n: number, thing: string, to: string, words: string): string => `schicke ${n} ${thing} an ${to}${words.trim() ? `: ${words.replace(/\s+/g, " ").trim()}` : ""}`;
+
 /** The places an answer of the server's names to row or sail to, as buttons under it in the log (server: fishing.ts rudere, segle). */
 export function answersIn(text: string): CellEntry[] {
 	const row = /^Stege gibt es in: (.+)\.$/m.exec(text), sail = /^Du kannst segeln nach: (.+)\.$/m.exec(text);
 	return [
+		...(/„auspacken“ öffnet (?:es|das älteste)\./.test(text) ? [{ label: "Päckchen auspacken", line: "auspacken" }] : []),
 		...(row ? row[1]!.split(", ").map((n) => ({ label: `Nach ${n} rudern`, line: `rudere ${n}` })) : []),
 		...(/„rudere hier“/.test(text) ? [{ label: "Zum anderen Steg hier rudern", line: "rudere hier" }] : []),
 		...(sail ? sail[1]!.split(", ").map((n) => ({ label: `Nach ${n} segeln`, line: `segle ${n}` })) : []),

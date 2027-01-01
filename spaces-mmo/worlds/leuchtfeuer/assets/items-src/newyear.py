@@ -163,10 +163,34 @@ def glow():
     return img
 
 
+def falter(tint, edge, spot, pointed):
+    img = new(); px = img.load(); c = rgb(tint)
+    for s in (-1, 1):
+        oval(px, 16 + s * 7, 11, 6.8, 6.5, c); oval(px, 16 + s * 6, 21, 5.4, 5.2, c)
+        if pointed: disc(px, 16 + s * 12.5, 6, 1.8, c, light=False); disc(px, 16 + s * 10.5, 27 - 1, 1.5, c, light=False)
+        for (x, y) in ((8, 12), (6.5, 21)): disc(px, 16 + s * x, y, 1.3, rgb(spot), light=False)
+        if edge:
+            for a in range(-60, 61, 12): px[min(31, max(0, round(16 + s * (7 + 6.6 * math.cos(math.radians(a)))))), round(11 + 6.3 * math.sin(math.radians(a)))] = rgb(edge)
+        line(px, 16, 7, 16 + s * 4, 2, rgb("#5a4a30"))
+    rect(px, 15, 7, 16, 25, rgb("#5a4a30"))
+    return outline(img)
+
+
+def mole():
+    img = new(); px = img.load(); soil = rgb("#6a4a30"); fur = rgb("#3a3640"); pink = rgb("#eaa09a")
+    oval(px, 16, 27, 14, 6, soil)
+    oval(px, 16, 17, 8, 9, fur); oval(px, 16, 11.5, 3, 3.5, pink); px[15, 10] = px[17, 10] = EYE; px[12, 13] = px[20, 13] = EYE
+    for s in (-1, 1):
+        oval(px, 16 + s * 9, 21, 4, 3, pink)
+        for k in range(3): line(px, 16 + s * (8 + k * 2), 23, 16 + s * (9 + k * 2), 25, WHITE)
+    for (x, y) in ((5, 25), (11, 28), (22, 27), (27, 25)): disc(px, x, y, 1.6, shade(soil, 0.75), light=False)
+    return outline(img)
+
+
 SPOTS = ((11, 9), (17, 6), (21, 11), (14, 13), (24, 14), (8, 14))
 out = sys.argv[1]
 for key, img in {"zwiebel-tulpe": bulb("#b0743c"), "zwiebel-narzisse": bulb("#c89a5a"), "zwiebel-krokus": bulb("#8a5a3a"), "tulpe": tulip(), "narzisse": daffodil(), "krokus": crocus(), "kuhschelle": pasque(), "aronstab": arum(),
                  "samen-baerlauch": seeds("#2f2a24"), "baerlauch": ramsons(), "samen-brunnenkresse": seeds("#a07a3c"), "brunnenkresse": cress(), "pfifferling": mushroom("#f0a82a", "#e89a24", funnel=True),
                  "champignon": mushroom("#f4f0e6", "#ece4d4", gills="#d88a8a"), "steinpilz": mushroom("#8a5428", "#e8d4ac", wide=12, gills="#e8dca8", fat=5.4), "knollenblaetterpilz": mushroom("#a8b468", "#f0ecd8", ring=True, volva=True, gills="#ffffff"),
-                 "fliegenpilz": mushroom("#d82a20", "#f4ecdc", SPOTS, ring=True, wide=12, gills="#ffffff"), "pilzpfanne": pan(), "hirsch": stag(), "wildschwein": boar(), "eichhoernchen": squirrel(), "gluehwuermchen": glow()}.items():
+                 "fliegenpilz": mushroom("#d82a20", "#f4ecdc", SPOTS, ring=True, wide=12, gills="#ffffff"), "pilzpfanne": pan(), "hirsch": stag(), "wildschwein": boar(), "eichhoernchen": squirrel(), "gluehwuermchen": glow(), "zitronenfalter": falter("#f0e24a", None, "#e08a2a", True), "blaeuling": falter("#4a78e0", "#f4f6ff", "#2a48a8", False), "maulwurf": mole()}.items():
     img.save(f"{out}/{key}.png")

@@ -146,6 +146,32 @@ Sauerkraut is there already (`craft sauerkraut` at the butcher's shop: 3 cabbage
 **For outdoors (imgrid, just before midnight):** a sun lounger, a parasol and a small table to set up in the open and lie down on, to watch the sky from: the
 fireworks, the stars, the glow-worms. Things of one's own that others may use too; cloth from the loom, planks from the workshop.
 
+## Wishes of 1 January 2027 (imgrid)
+
+State in the game: flowers and herbs are chapters of their own, Zitronenfalter, Bläuling and Maulwurf live in the meadow (world 71). Everything below is still to come.
+
+- **Crops of the field:** Mais (*Zea mays*), Hirse (*Panicum miliaceum*), Sonnenblume (*Helianthus annuus*), Raps (*Brassica napus*), Ölkürbis (*Cucurbita pepo* var.
+  *styriaca*), Lupine (*Lupinus*; garden lupins are poisonous, only sweet lupins are food), Kichererbse (*Cicer arietinum*), Ackerbohne (*Vicia faba*), Sojabohne (*Glycine max*),
+  Topinambur (*Helianthus tuberosus*).
+- **Green manure** (Gründüngung), sown after the harvest and worked in for the soil, by what it does:
+  - Fits nearly everywhere: Phacelia (*Phacelia tanacetifolia*, feeds the bees, dies off in frost), Buchweizen (*Fagopyrum esculentum*, covers quickly, keeps weeds down, frees
+    phosphorus), Ramtillkraut (*Guizotia abyssinica*), Öllein (*Linum usitatissimum*).
+  - Gathers nitrogen: Alexandrinerklee (*Trifolium alexandrinum*), Perserklee (*Trifolium resupinatum*), Saatwicke (*Vicia sativa*); hardy through the winter: Inkarnatklee (*Trifolium
+    incarnatum*), Winterwicke (*Vicia villosa*), Wintererbse (*Pisum sativum*).
+  - Deep roots that loosen the soil: Ölrettich (*Raphanus sativus* var. *oleiformis*), Gelbsenf (*Sinapis alba*): cabbage family, so a gap to Raps and cabbage is kept (Kohlhernie).
+- **Dung for the beds** from llamas, horses and donkeys when these come; clothes from llama wool.
+- **Early bloomers** (Bärlauch and the bulbs) may be set in winter and grow only in spring.
+- Wished on the first day already, overlooked in this list until now: olive trees.
+
+## More ideas of 1 January 2027 (imgrid): ranks, festivals, a welcome
+
+- **Ranks:** the book lists all of them with their points. Two above Ehrenbürger_in (400): Inselhüter_in (1500) and Legende der Inseln (5000). The three below stay where they are:
+  raising them would take a rank from those who have it. Later a rank from the pages of the nature book stands beside the name.
+- **Festivals of the year:** Easter with an Easter fire, midsummer (Sonnwendfeier), Erntedank, Halloween, Christmas, New Year, and others by the real calendar, each with something to do
+  together and something to see, as the fireworks of New Year's Eve (`client/newyear.ts`).
+- **Welcome:** a new player is asked whether they would like company; one who has played for a while and offered it is their companion for the first days. Whoever builds a first
+  house is greeted with bread and salt by the neighbours. Asking for help in the game is one tap.
+
 ## For 1 January 2027, first
 
 - **Balance on the islands:** see the end of [vogelinsel-plan](vogelinsel-plan-2026-12-31.en.md).

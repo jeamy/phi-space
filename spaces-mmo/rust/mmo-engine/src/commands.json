@@ -642,6 +642,37 @@
 			"help": "ziel – was alle gemeinsam erreichen wollen: eine Insel aus dem Nebel holen, was dafür fehlt und wer geholfen hat (ziel gib [n|alle] <ding>: etwas beisteuern, von überall)"
 		},
 		{
+			"module": "post",
+			"key": "schicke",
+			"aliases": [
+				"verschicke",
+				"verschicken",
+				"sende",
+				"send"
+			],
+			"help": "schicke [n|alle] <ding> an <person>: <ein paar Worte> – ein Geschenk per Post schicken, von überall, auch wenn die Person gerade nicht spielt (nicht als Gast)"
+		},
+		{
+			"module": "post",
+			"key": "post",
+			"aliases": [
+				"päckchen",
+				"geschenkpost",
+				"parcels"
+			],
+			"help": "post – welche Päckchen auf dich warten und welche von dir noch nicht ausgepackt sind"
+		},
+		{
+			"module": "post",
+			"key": "auspacken",
+			"aliases": [
+				"auspacke",
+				"unpack",
+				"unwrap"
+			],
+			"help": "auspacken [person] – ein Päckchen öffnen, das für dich da ist (ohne Namen: das älteste)"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

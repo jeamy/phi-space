@@ -22,8 +22,11 @@ export type CharView = { charId: string; name: string; x: number; y: number; ski
 /** What the page needs to say what a carried thing can do (client/cellActions.ts itemEntries), by the names shown. */
 /** The common goal as the book shows it (GET /api/ziel): `left`: how many pieces one may still give today. */
 export type GoalView = { name: string; text: string; perDay: number; left: number; parts: Array<{ name: string; desc: string; state: "done" | "now" | "later"; needs: Array<{ name: string; icon: string; have: number; count: number }>; helpers: Array<{ name: string; n: number }> }> };
+/** Presents by post (GET /api/post): `mine` wait for one (or come `back`, then `from` is who did not fetch it), `sent` are not opened yet; `left`: how many one may still
+ *  send today, `days`: after how many an unopened one comes back. */
+export type PostView = { left: number; perParcel: number; words: number; days: number; people: string[]; mine: Array<{ id: string; from: string; back?: true; what?: string; icon?: string }>; sent: Array<{ id: string; to: string; what: string; icon: string }> };
 /** One's own page of the book (GET /api/ich). `help`: the points of help a day counts at most and what is left of them. */
-export type MeView = { name: string; guest: boolean; total: number; points: Array<{ label: string; n: number }>; rank?: string; next?: { name: string; missing: number }; help: { most: number; left: number }; pages: { found: number; of: number } };
+export type MeView = { name: string; guest: boolean; total: number; points: Array<{ label: string; n: number }>; rank?: string; next?: { name: string; missing: number }; /** all of them, the lowest first */ ranks: Array<{ name: string; points: number }>; help: { most: number; left: number }; pages: { found: number; of: number } };
 /** Clothes by the part of the body: their name and colour ("#rrggbb"); a `dress` reaches to the boots. */
 export type WornView = { top?: { name: string; color: string; dress?: true }; legs?: { name: string; color: string } };
 /** The nature book as the page shows it (GET /api/naturbuch, engine/commands/nature.ts); `fact` only on a page found. */

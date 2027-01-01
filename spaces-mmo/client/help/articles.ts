@@ -630,6 +630,8 @@ Handel braucht ein Konto. Ausführlich unter [Handel und Handwerk](help.game.tra
 | --- | --- | --- |
 | \`offer <dinge> an <person> [für <dinge>]\` | \`biete\`, \`tausche\` | Tausch anbieten |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Tausch annehmen oder ablehnen |
+| \`schicke [n] <ding> an <person>: <Worte>\` | \`verschicke\` | Ein Geschenk mit der Post schicken, von überall ([So geht es](help.game.trade#post)) |
+| \`post\` / \`auspacken [person]\` | \`päckchen\` | Welche Päckchen da sind; eins öffnen |
 | \`market\` | \`markt\` | Marktbrett: Angebote ansehen, einstellen, kaufen |
 | \`craft [rezept]\` | \`baue\`, \`herstellen\` | Etwas herstellen; ohne Rezept die Liste; \`craft hier\`: was der Bau neben dir herstellt ([Alle Rezepte](help.game.recipes), [Alle Gebäude](help.game.buildings)) |
 | \`order\` | \`auftrag\`, \`aufträge\` | Auftragstafel: ansehen, nehmen, liefern, zurückgeben |
@@ -839,6 +841,8 @@ Trade needs an account. In detail under [Trade and crafting](help.game.trade).
 | --- | --- | --- |
 | \`offer <things> an <person> [für <things>]\` | \`biete\`, \`tausche\` | Offer a swap |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Accept or decline a swap |
+| \`schicke [n] <thing> an <person>: <words>\` | \`send\` | Send a present by post, from anywhere ([how it works](help.game.trade#post)) |
+| \`post\` / \`auspacken [person]\` | \`unpack\` | Which parcels are there; open one |
 | \`market\` | \`markt\` | Market board: see, post and buy offers |
 | \`craft [recipe]\` | \`baue\`, \`herstellen\` | Make something; without a recipe the list; \`craft hier\`: what the building beside you makes ([all recipes](help.game.recipes), [all buildings](help.game.buildings)) |
 | \`order\` | \`auftrag\`, \`aufträge\` | Job board: see, take, deliver, give back |
@@ -993,6 +997,17 @@ Ein Tausch geht zwischen zwei Leuten am selben Ort. Du nennst, was du gibst und 
 \`offer 3 treibholz, muschel an Bert für 2 münzen\`: Du bietest Bert drei Treibholz und eine Muschel für zwei Münzen. Dinge nennst du nach Art und Anzahl; ohne \`für …\` ist es ein Geschenk. Bert nimmt mit \`accept\` an oder lehnt mit \`decline\` ab. **Alles wechselt auf einmal oder gar nicht**: Es gibt keinen halben Tausch und kein Verdoppeln.
 
 Ein Angebot gilt zwei Minuten und endet, wenn einer den Ort verlässt. Mit \`offer zurück\` nimmst du es zurück. Bequemer geht es im Seitenfeld oder im Menü einer Figur: **Tausch anbieten** listet, was du trägst, je Art eine Zeile mit Anzahl; ein Klick legt eins zu „Du gibst“. Auch die Leute der Inseln tauschen: Sprich sie an, sie nennen dir ihre Preise.
+
+## Geschenke verschicken {#post}
+
+Mit der **Geschenkpost** machst du jemandem eine Freude, der auf einer anderen Insel ist oder gerade nicht spielt. Tippe in deiner Tasche etwas an, wähle **Als Geschenk verschicken**, such eine Person aus und schreib ein paar Worte dazu. Getippt geht es auch: \`schicke 2 muschel an Bert: viele Grüße\`.
+
+- **Auspacken:** Oben erscheint ein Geschenk 🎁, sobald ein Päckchen für dich da ist. Öffnen kannst du es überall (\`auspacken\`). Was es ist, siehst du erst dann.
+- **Wie viel:** bis zu 20 Stück von einer Sache in ein Päckchen, bis zu 5 Päckchen am Tag. Das Porto ist frei.
+- **Nichts geht verloren:** Hat nach 14 Tagen niemand ausgepackt, kommt das Päckchen zu dir zurück und wartet.
+- **Alles reist sicher:** Tiere kommen gesund an, und im Päckchen verdirbt nichts.
+
+Was noch unterwegs ist, zeigt \`post\`.
 
 ## Gemeinsam: Bestellungen und Dorfvorrat {#together}
 
@@ -1181,6 +1196,17 @@ A swap happens between two people in the same place. You name what you give and 
 \`offer 3 driftwood, shell to Bert for 2 coins\`: you offer Bert three driftwood and a shell for two coins. You name things by kind and count; without \`for …\` it is a gift. Bert accepts with \`accept\` or declines with \`decline\`. **Everything changes hands at once or not at all**: no half swaps and no duplicating.
 
 An offer lasts two minutes and ends when one of you leaves the place. \`offer withdraw\` takes it back. It is easier in the side panel or a figure's menu: **Tausch anbieten** lists what you carry, one line per kind with its count; a click adds one to “Du gibst”. The people of the islands swap too: speak to them and they name their prices.
+
+## Sending presents {#post}
+
+With **presents by post** you can please someone who is on another island or not playing right now. Tap something in your pack, choose **Send as a present**, pick a person and write a few words. Typed it works too: \`send 2 shell to Bert: best wishes\`.
+
+- **Unpacking:** a present 🎁 appears at the top as soon as a parcel is there for you. You can open it anywhere (\`unpack\`). Only then do you see what it is.
+- **How much:** up to 20 pieces of one thing in a parcel, up to 5 parcels a day. Postage is free.
+- **Nothing gets lost:** if nobody has unpacked it after 14 days, the parcel comes back to you and waits.
+- **Everything travels safely:** animals arrive in good health, and nothing spoils in a parcel.
+
+\`post\` shows what is still on its way.
 
 ## Together: orders and the village's stock {#together}
 
@@ -2247,7 +2273,7 @@ Zuerst kommt der **Kiesstrand**, die anderen Teile folgen nach und nach. Ist ein
 
 ## Dein Buch {#book}
 
-Das Buch hat drei Seiten: **Ich** zeigt deine Punkte, woher sie kommen und deinen Rang, **Natur** ist das [Naturbuch](help.game.nature), **Ziel** zeigt die Insel und wer geholfen hat. Ränge gibt es ab 50 Punkten (Bekannt), 150 (Geachtet) und 400 (Ehrenbürger_in).`,
+Das Buch hat drei Seiten: **Ich** zeigt deine Punkte, woher sie kommen und deinen Rang, **Natur** ist das [Naturbuch](help.game.nature), **Ziel** zeigt die Insel und wer geholfen hat. Ränge gibt es ab 50 Punkten (Bekannt), 150 (Geachtet), 400 (Ehrenbürger_in), 1500 (Inselhüter_in) und 5000 (Legende der Inseln). Einen Rang, den du hast, behältst du.`,
 			en: `West of the Möwennest an island lies in the fog. On the world map you see only a shadow with a question mark there. Together you free it.
 
 ## How you help {#help}
@@ -2273,7 +2299,7 @@ First comes the **pebble beach**, the other parts follow bit by bit. When a part
 
 ## Your book {#book}
 
-The book has three pages: **Me** shows your points, where they come from and your rank, **Nature** is the [nature book](help.game.nature), **Goal** shows the island and who helped. Ranks begin at 50 points (Known), 150 (Respected) and 400 (Honorary citizen).`,
+The book has three pages: **Me** shows your points, where they come from and your rank, **Nature** is the [nature book](help.game.nature), **Goal** shows the island and who helped. Ranks begin at 50 points (Known), 150 (Respected), 400 (Honorary citizen), 1500 (Keeper of the islands) and 5000 (Legend of the islands). A rank you have stays yours.`,
 		},
 	},
 	{
@@ -2300,7 +2326,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt zehn Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt elf Kapitel: Blumen, Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2330,6 +2356,9 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 | Grasfrosch | ein Teich | weniger Unkraut |
 | Libelle | ein Teich und zwei blühende Zierblumen | schön anzusehen |
 | Feldlerche | ein Acker, der brach liegt | weniger Unkraut |
+| Zitronenfalter | ein ausgewachsener Strauch und eine blühende Zierblume | manchmal eins mehr bei der Ernte |
+| Bläuling | zwei blühende Zierblumen und Kamille oder Schnittlauch | manchmal eins mehr bei der Ernte |
+| Maulwurf | Komposthaufen und vier Pflanzen in den Beeten | schön anzusehen |
 
 Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
 
@@ -2349,7 +2378,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are ten chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are eleven chapters: flowers, herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 
@@ -2379,6 +2408,9 @@ Birds, insects, hedgehogs and frogs come **by themselves** when a place has what
 | Grasfrosch (common frog) | a pond | fewer weeds |
 | Libelle (dragonfly) | a pond and two ornamental flowers in bloom | lovely to look at |
 | Feldlerche (skylark) | a field that lies fallow | fewer weeds |
+| Zitronenfalter (brimstone) | a grown shrub and an ornamental flower in bloom | sometimes one more at the harvest |
+| Bläuling (common blue) | two ornamental flowers in bloom and chamomile or chives | sometimes one more at the harvest |
+| Maulwurf (mole) | compost heap and four plants in the beds | lovely to watch |
 
 They take nothing from anybody. The more kinds live in a place, the more they help. When their home is gone they stay two more days and then move on. \`meadow\` shows who lives here and what the others look for. Beside an animal \`watch\` shows what it is doing.
 

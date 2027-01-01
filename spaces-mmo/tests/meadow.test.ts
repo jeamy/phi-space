@@ -65,7 +65,7 @@ test("one comes, is watched and stays; its home gone it leaves only after its ti
 		assert.equal((await p.post("/api/register", { name: "Uta", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId, c = (await arrived(s, me))!.fields as unknown as { accountId: string; x: number; y: number };
 		const put = (type: string, f: object) => s.write({ type, fields: { ...f, accountId: c.accountId } as never }, null, FOREVER);
-		assert.match(await does(p, "wiese", "Arten der Wiese"), /0 von 11 .*\n[\s\S]*Amsel sucht: drei ausgewachsene Bäume\./);
+		assert.match(await does(p, "wiese", "Arten der Wiese"), /0 von 14 .*\n[\s\S]*Amsel sucht: drei ausgewachsene Bäume\./);
 		assert.match(await does(p, "beobachte amsel", "Hier lebt"), /keine Amsel\. Das Tier sucht: drei ausgewachsene Bäume/);
 		for (const [i, k] of ["birke", "birke", "kopfweide"].entries()) await put("Tree", { ...tree(`t${i}`, k, c.x + i, 2), y: c.y + 1 });
 		assert.deepEqual(await meadowTick(s, w, 60_000, never), { came: 0, left: 0 });

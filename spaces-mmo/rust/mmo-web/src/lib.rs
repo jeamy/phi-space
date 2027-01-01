@@ -275,9 +275,10 @@ impl Web {
 					if self.accounts.resolve(sid.as_deref()).await?.is_none() { return Err(WebError::Auth(401, "Bitte erst anmelden".into())); }
 					return Ok(json(200, &self.stats.get().await, &[]));
 				}
-				"/api/ich" | "/api/ziel" => {
+				"/api/ich" | "/api/ziel" | "/api/post" => {
 					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
 					let spaces: Vec<_> = self.regions.entries().iter().map(|(_, s)| s.clone()).collect();
+					if p == "/api/post" { return Ok(json(200, &mmo_engine::commands::post::post_view(&self.w, &spaces, &me.char_id, &me.account_id, me.guest).await?, &[])); }
 					let view = if p == "/api/ziel" { mmo_engine::commands::goal::goal_view(&self.w, &spaces, &me.account_id).await? } else { mmo_engine::commands::goal::me_view(&self.w, &spaces, &me.char_id, &me.account_id, me.alias.as_deref().unwrap_or(&me.name), me.guest).await };
 					return Ok(json(200, &view, &[]));
 				}

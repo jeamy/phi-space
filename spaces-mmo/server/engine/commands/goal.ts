@@ -136,5 +136,5 @@ export async function meView(w: WorldDef, spaces: SpaceLike[], me: { charId: str
 	const points = [...(wood ? [{ label: "Holz in Leuchtfeuer gelegt", n: wood }] : []), ...(parks ? [{ label: "Parks gepflegt", n: parks }] : []), ...deedList(deeds)].sort((a, b) => b.n - a.n);
 	const total = points.reduce((n, p) => n + p.n, 0), ranks = w.ranks ?? [], rank = ranks.filter((r) => total >= r.points).at(-1), next = ranks.find((r) => total < r.points);
 	const pages = new Set((await all<NatureBookFields>("NatureBook", { charId: me.charId })).flatMap((b) => b.pages));
-	return { name: me.name, guest: me.guest, total, points, ...(rank ? { rank: rank.name } : {}), ...(next ? { next: { name: next.name, missing: next.points - total } } : {}), help: { most: DAY_MOST, left: Math.max(0, DAY_MOST - helpToday(deeds)) }, pages: { found: pages.size, of: w.nature?.pages.length ?? 0 } };
+	return { name: me.name, guest: me.guest, ranks, total, points, ...(rank ? { rank: rank.name } : {}), ...(next ? { next: { name: next.name, missing: next.points - total } } : {}), help: { most: DAY_MOST, left: Math.max(0, DAY_MOST - helpToday(deeds)) }, pages: { found: pages.size, of: w.nature?.pages.length ?? 0 } };
 }
