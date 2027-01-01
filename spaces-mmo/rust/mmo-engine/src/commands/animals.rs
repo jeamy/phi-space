@@ -125,6 +125,7 @@ const EMPTY_HINT: &str = "„einstallen <tier>“ bringt ein Tier hinein; Tiere 
 /// Runs a command of the module.
 pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 	match key {
+		"fischteich" => fischteich(c).await,
 		"stall" => stall(c).await,
 		"einstallen" => einstallen(c, arg).await,
 		"ausstallen" => ausstallen(c, arg).await,
@@ -134,6 +135,33 @@ pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 		"schlachte" => schlachte(c, arg).await,
 		k => Err(Error::Other(format!("unported: animals/{k}"))),
 	}
+}
+
+/// `pondRefusal`: why an account may have no more ponds for fish (None: it may).
+pub async fn pond_refusal(c: &Ctx, d: &Json) -> Result<Option<String>> {
+	let key = obj! { "accountId" => c.account.as_ref().map_or(Json::Null, |a| j::at(a, "accountId").clone()) };
+	let mut n = 0.0;
+	for ty in ["Building", "Site"] { n += c.space.read_all(&tmpl(ty, key.clone()), None).await?.iter().filter(|e| is_pond(d, fields(e))).count() as f64; }
+	Ok(j::no(d, "maxPonds").filter(|m| n >= *m).map(|m| format!("Mehr als {} Fischteiche hält niemand im Blick.", nt(m))))
+}
+async fn fischteich(c: &mut Ctx) -> Result<()> {
+	let d = animals_of(c)?;
+	let to = j::a(&d, "ponds").first().and_then(|p| plan_of(c.w(), &txt(p))).cloned();
+	let (Some(from), Some(to)) = (j::opt(&d, "pondFrom").filter(|f| j::truthy(f)).cloned(), to) else { return refuse("In dieser Welt gibt es keine Fischteiche.") };
+	let Ok(b) = take_near(c, "Building", "buildId", beside(), &|b: &Json| mine(c, b) && j::at(b, "plan") == j::at(&from, "plan")).await? else { return not_understood("Geh direkt neben einen Teich, der dir gehört; oder bau einen Fischteich („bau fischteich“).") };
+	if let Some(no) = pond_refusal(c, &d).await? { return refuse(no); }
+	let needs = j::at(&from, "needs");
+	let count = j::n(needs, "count");
+	let have: Vec<Json> = inventory(c).await?.iter().map(|i| fields(i).clone()).filter(|i| j::at(i, "proto") == j::at(needs, "proto")).take(count as usize).collect();
+	if (have.len() as f64) < count { return refuse(format!("Dafür brauchst du {} {}.", nt(count), proto_name(c, j::s(needs, "proto")))); }
+	let me = c.char_id().to_owned();
+	for i in &have { consume(c, i, &me).await?; }
+	let mut nb = b.clone();
+	j::set(&mut nb, "plan", j::at(&to, "key").clone());
+	j::set(&mut nb, "name", j::at(&to, "name").clone());
+	put_back(c, &nb).await?;
+	msg(c, "*", "emote", &format!("{} macht aus dem Teich einen Fischteich.", txt(j::at(&c.actor, "name"))), MsgOpts::default()).await?;
+	msg(c, &me, "info", "Jetzt können Fische hinein: Setzkarpfen und Setzforellen verkauft Gesa am Markt von Kupferhafen. Frösche und Libellen suchen sich mit der Zeit einen anderen Teich.", MsgOpts::default()).await
 }
 
 async fn stall(c: &mut Ctx) -> Result<()> {
@@ -191,6 +219,12 @@ async fn einstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	if let Some(kp) = kps.iter().find(|x| j::at(x, "proto") == j::at(&it, "proto")) { return keep_at(c, &it, kp).await; }
 	let k = j::a(&d, "kinds").iter().find(|x| j::at(x, "proto") == j::at(&it, "proto") || (j::opt(x, "young").is_some() && j::at(x, "young") == j::at(&it, "proto"))).cloned().unwrap_or(Json::Null);
 	let young = j::opt(&k, "young").is_some() && j::at(&k, "young") == j::at(&it, "proto");
+	// at the other pond: what lives there, and how fish get a pond
+	if let (true, Some(from)) = (is_pond(&d, &k), j::opt(&d, "pondFrom").filter(|f| j::truthy(f))) {
+		let me = me_xy(c);
+		let near: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|b| dist_to(me, Rect::of(b)) <= beside()).collect();
+		if near.iter().any(|b| j::at(b, "plan") == j::at(from, "plan")) && !near.iter().any(|b| j::at(b, "plan") == j::at(&k, "plan")) { return refuse("In diesem Teich wohnen Frösche und Libellen; Fische fressen ihre Jungen. Mach aus deinem Teich einen Fischteich („fischteich“, 2 Stein) oder bau einen eigenen („bau fischteich“)."); }
+	}
 	let House { b, k: has, n, max, now, small, .. } = house_here(c, &d, &|h| mine(c, h) && j::at(h, "plan") == j::at(&k, "plan") && herd_of(h).is_none_or(|x| j::at(x, "kind") == j::at(&k, "key"))).await?;
 	if !mine(c, &b) { return refuse(format!("Der {} gehört {}; einstallen darf nur der Besitzer.", home_of(&d, &b), txt(j::at(&b, "ownerName")))); }
 	need_epoch(c, j::no(&k, "epoch"), &txt(j::at(&k, "plural"))).await?;

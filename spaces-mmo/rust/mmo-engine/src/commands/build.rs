@@ -576,11 +576,13 @@ pub async fn bau(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	if let Some(herds) = j::opt(&w, "animals") {
 		let houses = j::at(herds, "houses");
-		if j::opt(houses, key).is_some_and(j::truthy) {
+		let pond = |p: &str| j::strs(j::a(herds, "ponds")).contains(&p);
+		if pond(key) { if let Some(no) = super::animals::pond_refusal(c, herds).await? { return refuse(no); } }
+		else if j::opt(houses, key).is_some_and(j::truthy) {
 			let max_houses = setting(&c.space, "animals.houses").await?;
 			let mut all = c.space.read_all(&tmpl("Building", obj! { "accountId" => account_id.clone() }), None).await?;
 			all.extend(c.space.read_all(&tmpl("Site", obj! { "accountId" => account_id.clone() }), None).await?);
-			if all.iter().filter(|e| j::opt(houses, &txt(j::at(fields(e), "plan"))).is_some_and(j::truthy)).count() as f64 >= max_houses { return refuse(format!("Mehr als {} Ställe, Gehege und Bienenstöcke hält niemand im Blick.", nt(max_houses))); }
+			if all.iter().filter(|e| { let p = txt(j::at(fields(e), "plan")); j::opt(houses, &p).is_some_and(j::truthy) && !pond(&p) }).count() as f64 >= max_houses { return refuse(format!("Mehr als {} Ställe, Gehege und Bienenstöcke hält niemand im Blick.", nt(max_houses))); }
 		}
 	}
 	if j::b(plan, "onePerRoom") {

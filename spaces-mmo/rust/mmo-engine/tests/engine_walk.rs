@@ -1070,6 +1070,36 @@ fn fish_pond() {
 	assert!(said.iter().any(|r| r.contains("Der Teich ist voll (6)")) && said.iter().any(|r| r.contains("eine Art je Teich")), "{said:?}");
 }
 
+/// The wild things (meadow.ts "wild", `visit`, `pick`): they come by day and night, a mushroom is picked, poisonous ones are left, who
+/// only passes goes again; and one's own pond becomes a fish pond (animals.ts fischteich).
+#[test]
+fn wild_things() {
+	let mut w = Walk::new("wild_things", 77, START);
+	w.load(false);
+	let a = w.player_as(1, "koehlerwald", (12.0, 8.0), true, false);
+	let world = w.w.clone();
+	for (n, proto) in ["stein", "stein", "stein", "setzforelle", "setzkarpfen"].iter().enumerate() { w.write(thing(&world, &format!("t-{n}"), proto, &a)); }
+	let mine = |id: &str, plan: &str, name: &str, x: f64| obj! { "type" => "Building", "fields" => obj! { "buildId" => id, "plan" => plan, "name" => name, "room" => "koehlerwald", "x" => x, "y" => 9.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-rauch", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } };
+	w.write(mine("p-1", "teich", "Teich", 12.0));
+	for (key, name) in [("steinpilz", "Steinpilz"), ("fliegenpilz", "Fliegenpilz")] { w.write(obj! { "type" => "Meadow", "fields" => obj! { "meadowId" => format!("m-{key}"), "kind" => key, "name" => name, "room" => "koehlerwald", "x" => 11.0, "y" => 7.0, "at" => 0.0, "untilWorldMs" => 9e15 } }); }
+	w.compare("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, line: &str, later: f64| {
+		at += 61_000.0 + later;
+		w.at(at);
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(&a, line, None) };
+		if r != "tick" { eprintln!("{line} -> {r}"); }
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["wiese", "pilz fliegenpilz", "pilz amsel", "pilz dings", "beobachte fliegenpilz", "pilz steinpilz", "pilz steinpilz", "beobachte hirsch", "einstallen setzforelle", "fischteich", "einstallen setzforelle", "fischteich", "stall"] { run(&mut w, line, 0.0); }
+	// a day and a half in steps of half an hour: whoever comes, stays and goes, the glow-worms with the dark
+	for _ in 0..72 { run(&mut w, "tick wild", 1_740_000.0); }
+	for line in ["wiese", "pilz", "naturbuch pilze", "naturbuch steinpilz"] { run(&mut w, line, 0.0); }
+	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
+}
+
 /// The common goal (goal.ts): told and given in all forms, by two and a guest, the day's most, the way closed and open, the job that
 /// frees a part, and the birds that live there.
 #[test]

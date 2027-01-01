@@ -918,7 +918,10 @@ impl Gateway {
 			"Meadow" => {
 				// an animal that lives here (meadow.rs): one watches it, nobody scares it
 				let mut o = obj_of(obj! { "id" => j::at(f, "meadowId").clone(), "kind" => "animal", "animal" => j::at(f, "kind").clone(), "friend" => true, "name" => j::at(f, "name").clone(), "location" => j::at(f, "room").clone(), "x" => j::at(f, "x").clone(), "y" => j::at(f, "y").clone(), "glyph" => obj! { "shape" => "circle", "color" => "#6a8a5a" } });
-				if let Some(k) = j::by(j::a(j::at(&w, "meadow"), "kinds"), "key", j::s(f, "kind")) { o.insert("icon", Json::from(format!("/assets/{}/{}", j::s(&w, "id"), txt(j::at(k, "icon"))))); }
+				if let Some(k) = j::by(j::a(j::at(&w, "meadow"), "kinds"), "key", j::s(f, "kind")) { o.insert("icon", Json::from(format!("/assets/{}/{}", j::s(&w, "id"), txt(j::at(k, "icon")))));
+					if j::truthy(j::at(k, "hint")) { o.insert("hint", j::at(k, "hint").clone()); }
+					if j::truthy(j::at(k, "pick")) { o.insert("pick", Json::Bool(true)); }
+				}
 				self.set_obj(id, Json::Object(o));
 			}
 			"Site" | "Building" => {

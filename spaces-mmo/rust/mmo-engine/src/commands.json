@@ -592,6 +592,16 @@
 			"help": "wiese – welche Tiere der Wiese hier leben und was die anderen suchen (Bäume, Sträucher, Blumen, einen Teich …); wer hier lebt, hilft den Beeten"
 		},
 		{
+			"module": "meadow",
+			"key": "pilz",
+			"aliases": [
+				"pilze",
+				"mushroom",
+				"mushrooms"
+			],
+			"help": "pilz [name] – einen essbaren Pilz neben dir in deine Tasche sammeln; giftige bleiben stehen"
+		},
+		{
 			"module": "clothes",
 			"key": "trage",
 			"aliases": [
@@ -1023,6 +1033,15 @@
 				"salt"
 			],
 			"help": "harke – am Salzgarten neben dir das Salz aus dem Becken harken (danach ruhst du eine Weile)"
+		},
+		{
+			"module": "animals",
+			"key": "fischteich",
+			"aliases": [
+				"fishpond",
+				"fish-pond"
+			],
+			"help": "fischteich – aus deinem Teich neben dir einen Fischteich machen (2 Stein): danach setzt „einstallen setzkarpfen“ Fische ein; Frösche und Libellen ziehen mit der Zeit um"
 		},
 		{
 			"module": "animals",
