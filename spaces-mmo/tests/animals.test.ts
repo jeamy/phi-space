@@ -161,6 +161,13 @@ test("one's own pond becomes a fish pond; before that it says why no fish go in;
 		await give(s, ina.me, "stein", 2);
 		await does(ina.p, "fischteich", "macht aus dem Teich einen Fischteich");
 		assert.match(await does(ina.p, "einstallen setzforelle", "in den Teich"), /setzt eine Forelle in den Teich/);
+		// what can be caught comes on top of those that live there
+		const e = (await s.take({ type: "Building", fields: { buildId: "teich-1" } }, 5_000))!, goods = async (n: number) => { const x = (await s.take({ type: "Building", fields: { buildId: "teich-1" } }, 5_000))!; await s.write({ type: "Building", fields: { ...x.fields, herd: { ...(x.fields.herd as object), goods: n } } } as never, null, FOREVER); };
+		await s.write({ type: "Building", fields: e.fields } as never, null, FOREVER);
+		await goods(2);
+		assert.match(await does(ina.p, "stall", "Platz für 6"), /1 Forelle \(Platz für 6\).* 2 Forellen kannst du angeln \(„angle“\); deine Zuchtfische bleiben im Teich\. Höchstens 3 sammeln sich an\./);
+		await goods(3);
+		await does(ina.p, "stall", "Mehr als 3 sammeln sich nicht an.");
 		for (let i = 0; i < w.animals!.maxPonds! - 1; i++) await building(s, { buildId: `fern-${i}`, plan: "fischteich", name: "Fischteich", x: 2 + i * 3, y: 2, w: 2, h: 2, ...own });
 		await s.takeIfExists({ type: "Building", fields: { buildId: "teich-1" } }, 0);
 		await building(s, { buildId: "teich-2", plan: "teich", name: "Teich", x: 16, y: 12, w: 2, h: 2, ...own });

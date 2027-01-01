@@ -180,8 +180,12 @@ async fn stall(c: &mut Ctx) -> Result<()> {
 	};
 	let ready = herd_of(&b).and_then(|h| j::no(h, "goods")).unwrap_or(0.0).floor();
 	let y = proto_name(c, j::s(&k, "yields"));
+	// what lies ready comes on top of the animals, and no more than `most` of it gathers
+	let (pond, most) = (is_pond(&d, &b), n * j::n(&d, "nestMax"));
+	let waits = format!("{} {} kannst du {}{}. {}", nt(ready), if ready == 1.0 { y.clone() } else { plural_of(&y, Some(c.w())) }, if pond { "angeln („angle“)" } else { "einsammeln („einsammeln“)" }, if pond { "; deine Zuchtfische bleiben im Teich" } else { "" },
+		if ready >= most { format!("Mehr als {} sammeln sich nicht an.", nt(most)) } else { format!("Höchstens {} sammeln sich an.", nt(most)) });
 	let text = format!("{head}: {}{} (Platz für {}), {}. {} Sie fressen {}.", few(&k, n), if small != 0.0 { format!(" und {} {}", nt(small), young_word(small)) } else { String::new() }, nt(max), fed_text(herd_of(&b), now, patient, rate),
-		if ready != 0.0 { format!("Bereit: {} {y} („einsammeln“).", nt(ready)) } else { format!("Noch kein {} bereit.", if is_pond(&d, &b) { "Fisch" } else { y.as_str() }) }, feeds(c, j::a(&k, "feed")));
+		if ready != 0.0 { waits } else { format!("Noch kein {} bereit.", if is_pond(&d, &b) { "Fisch" } else { y.as_str() }) }, feeds(c, j::a(&k, "feed")));
 	msg(c, &me, "info", &text, MsgOpts::default()).await
 }
 

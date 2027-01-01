@@ -100,8 +100,10 @@ const stall: Command = {
 		const { small } = h0, rate = await realRateOf(c.space, c.txn);
 		if (k && small && !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${small} ${small === 1 ? "Jungtier" : "Jungtiere"} (${protoName(c, k.young!)}), die heranwachsen (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}.`);
 		if (!k || !n) return msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: leer (Platz für ${max}). ${mine(c, b) ? "„einstallen <tier>“ bringt ein Tier hinein; Tiere verkauft Gesa am Markt von Kupferhafen." : ""}`.trim());
-		const ready = Math.floor(b.herd?.goods ?? 0);
-		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}. ${ready ? `Bereit: ${ready} ${protoName(c, k.yields)} („einsammeln“).` : `Noch kein ${d.ponds?.includes(b.plan) ? "Fisch" : protoName(c, k.yields)} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
+		const ready = Math.floor(b.herd?.goods ?? 0), pond = !!d.ponds?.includes(b.plan), y = protoName(c, k.yields), most = n * d.nestMax;
+		// what lies ready comes on top of the animals, and no more than `most` of it gathers
+		const waits = `${ready} ${ready === 1 ? y : pluralOf(y, c.world)} kannst du ${pond ? "angeln („angle“)" : "einsammeln („einsammeln“)"}${pond ? "; deine Zuchtfische bleiben im Teich" : ""}. ${ready >= most ? `Mehr als ${most} sammeln sich nicht an.` : `Höchstens ${most} sammeln sich an.`}`;
+		await msg(c, c.actor.charId, "info", `${b.name} von ${b.ownerName}: ${few(k, n)}${small ? ` und ${small} ${small === 1 ? "Jungtier" : "Jungtiere"}` : ""} (Platz für ${max}), ${fedText(b.herd, now, await patienceOf(c.space, c.txn), rate)}. ${ready ? waits : `Noch kein ${pond ? "Fisch" : y} bereit.`} Sie fressen ${k.feed.map((p) => protoName(c, p)).join(", ")}.`);
 	},
 };
 
