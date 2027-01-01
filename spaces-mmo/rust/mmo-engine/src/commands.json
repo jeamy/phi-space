@@ -691,7 +691,7 @@
 				"fernrohr",
 				"stars"
 			],
-			"help": "sterne [sternbild] – nachts durch das Fernrohr der Sternwarte schauen: welche Sternbilder gerade am Himmel stehen, oder eins genauer ansehen"
+			"help": "sterne [sternbild oder planet] [stadt] – nachts durch das Fernrohr der Sternwarte schauen: der echte Himmel über einer Stadt, oder etwas davon genauer (sterne orion sydney)"
 		},
 		{
 			"module": "signal",

@@ -71,7 +71,7 @@ function body(p: BookPage, o: PageProps): ReactNode {
 		case "entry": return <div className={`nb-entry-page${p.entry.found ? " found" : ""}`}>
 			<h2>{p.entry.name}</h2><p className="nb-latin">{p.entry.latin ? <i lang="la" data-no-tr>{p.entry.latin}</i> : "\u00a0"}</p>
 			<div className="nb-plate"><Plate entry={p.entry} size={200} /></div>
-			{p.entry.fact ? <p>{p.entry.fact}</p> : <p className="nb-how"><b>Noch nicht gefunden.</b> <span>{p.entry.how ?? p.chapter.hint}</span></p>}
+			{p.entry.fact ? <><p>{p.entry.fact}</p>{p.entry.story && <div className="nb-story"><h3>Die Geschichte dazu</h3><p>{p.entry.story}</p></div>}</> : <p className="nb-how"><b>Noch nicht gefunden.</b> <span>{p.entry.how ?? p.chapter.hint}</span></p>}
 			<Notes o={o} k={noteKey(p)} />
 		</div>;
 		case "own": return <Notes o={o} k={noteKey(p)} lines />;

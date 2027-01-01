@@ -683,3 +683,19 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .fireworks button { position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top)); pointer-events: auto; opacity: 0.85; min-height: 40px; }
 
 .log-answer { display: inline-flex; margin: 6px 8px 2px 0; min-height: 40px; }
+/* the sky through the telescope (sky/SkyWindow.tsx): night in every theme */
+.sky-window { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: #0a0f16; color: #dfe6f6; outline: 0; color-scheme: dark; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.sky-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 60px; padding: 8px 64px 8px 10px; }
+.sky-head label { display: flex; align-items: center; gap: 8px; } .sky-head select { width: auto; background: #182234; color: inherit; border-color: #3a4a68; font-weight: 600; font-size: max(15px, var(--min-font)); }
+.sky-head input.sky-day { width: auto; background: #182234; color: inherit; border-color: #3a4a68; padding: 6px 8px; }
+.sky-clock { margin-left: auto; color: #ffd98a; font-variant-numeric: tabular-nums; text-align: right; }
+.sky-window button { background: #182234; color: inherit; border-color: #3a4a68; } .sky-window button[aria-pressed=true] { background: #e8c870; color: #1a1406; }
+.sky-close { position: absolute; right: 10px; top: 8px; width: 44px; height: 44px; padding: 0; font-size: 24px; }
+.sky-view { position: relative; flex: 1; min-height: 0; touch-action: none; cursor: grab; overflow: hidden; } .sky-view:active { cursor: grabbing; }
+.sky-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .sky-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+.sky-tools { position: relative; z-index: 1; display: flex; justify-content: flex-end; gap: 6px; height: 0; top: -54px; padding: 0 10px; } .sky-tools button { height: 44px; min-width: 44px; font-size: max(14px, var(--min-font)); }
+.sky-foot { padding: 8px 14px 12px; display: grid; gap: 6px; background: #0e1522; border-top: 1px solid #26324a; }
+.sky-time { display: flex; align-items: center; gap: 10px; } .sky-time input { flex: 1; padding: 0; border: 0; background: none; accent-color: #e8c870; }
+.sky-window .sky-told { min-height: 3em; } .sky-told b { color: #ffe9b0; } .sky-told small { color: #a8b6d0; font-size: max(13px, var(--min-font)); } .sky-moons { display: block; width: min(100%, 420px); margin-top: 4px; }
+.sky-more { margin: 0; color: #a8b6d0; font-size: max(13px, var(--min-font)); }
+@media (max-width: 600px) { .sky-head label span { display: none; } }

@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 75,
+	"version": 77,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -19596,6 +19596,106 @@
 	},
 	"sky": {
 		"room": "sternenkap",
+		"cities": [
+			{
+				"key": "wien",
+				"name": "Wien",
+				"aliases": [
+					"vienna"
+				],
+				"lat": 48.21
+			},
+			{
+				"key": "berlin",
+				"name": "Berlin",
+				"aliases": [],
+				"lat": 52.52
+			},
+			{
+				"key": "london",
+				"name": "London",
+				"aliases": [],
+				"lat": 51.51
+			},
+			{
+				"key": "reykjavik",
+				"name": "Reykjavík",
+				"aliases": [
+					"reykjavik"
+				],
+				"lat": 64.15
+			},
+			{
+				"key": "new-york",
+				"name": "New York",
+				"aliases": [
+					"newyork"
+				],
+				"lat": 40.71
+			},
+			{
+				"key": "kairo",
+				"name": "Kairo",
+				"aliases": [
+					"cairo"
+				],
+				"lat": 30.04
+			},
+			{
+				"key": "tokio",
+				"name": "Tokio",
+				"aliases": [
+					"tokyo"
+				],
+				"lat": 35.68
+			},
+			{
+				"key": "honolulu",
+				"name": "Honolulu",
+				"aliases": [
+					"hawaii"
+				],
+				"lat": 21.31
+			},
+			{
+				"key": "singapur",
+				"name": "Singapur",
+				"aliases": [
+					"singapore"
+				],
+				"lat": 1.35
+			},
+			{
+				"key": "lima",
+				"name": "Lima",
+				"aliases": [],
+				"lat": -12.05
+			},
+			{
+				"key": "brasilia",
+				"name": "Brasília",
+				"aliases": [
+					"brasilia"
+				],
+				"lat": -15.79
+			},
+			{
+				"key": "kapstadt",
+				"name": "Kapstadt",
+				"aliases": [
+					"cape town"
+				],
+				"lat": -33.92
+			},
+			{
+				"key": "sydney",
+				"name": "Sydney",
+				"aliases": [
+					"sidney"
+				],
+				"lat": -33.87
+			}
+		],
 		"figures": [
 			{
 				"key": "grosser-wagen",
@@ -19607,12 +19707,6 @@
 					"großer bär",
 					"big dipper",
 					"plough"
-				],
-				"seasons": [
-					0,
-					1,
-					2,
-					3
 				],
 				"look": "Sieben helle Sterne: ein Kasten und eine gebogene Deichsel.",
 				"stars": [
@@ -19681,7 +19775,8 @@
 						5,
 						6
 					]
-				]
+				],
+				"dec": 56.5
 			},
 			{
 				"key": "kleiner-wagen",
@@ -19692,12 +19787,6 @@
 					"kleiner bär",
 					"little dipper",
 					"pole star"
-				],
-				"seasons": [
-					0,
-					1,
-					2,
-					3
 				],
 				"look": "Ein kleinerer Wagen. Am Ende seiner Deichsel leuchtet der Polarstern.",
 				"stars": [
@@ -19766,7 +19855,8 @@
 						6,
 						3
 					]
-				]
+				],
+				"dec": 80
 			},
 			{
 				"key": "kassiopeia",
@@ -19775,12 +19865,6 @@
 				"aliases": [
 					"himmels-w",
 					"cassiopeia"
-				],
-				"seasons": [
-					0,
-					1,
-					2,
-					3
 				],
 				"look": "Fünf Sterne im Zickzack, wie ein großes W am Himmel.",
 				"stars": [
@@ -19827,7 +19911,8 @@
 						3,
 						4
 					]
-				]
+				],
+				"dec": 60.4
 			},
 			{
 				"key": "loewe",
@@ -19836,9 +19921,6 @@
 				"aliases": [
 					"leo",
 					"lion"
-				],
-				"seasons": [
-					0
 				],
 				"look": "Eine Sichel aus Sternen wie eine Mähne, dahinter der Körper bis zum Schwanz.",
 				"stars": [
@@ -19929,7 +20011,8 @@
 						6,
 						8
 					]
-				]
+				],
+				"dec": 19.4
 			},
 			{
 				"key": "jungfrau",
@@ -19937,9 +20020,6 @@
 				"latin": "Virgo",
 				"aliases": [
 					"virgo"
-				],
-				"seasons": [
-					0
 				],
 				"look": "Ein schiefes Viereck mit langen Armen, unten funkelt ein heller Stern.",
 				"stars": [
@@ -20008,7 +20088,8 @@
 						6,
 						0
 					]
-				]
+				],
+				"dec": 0.3
 			},
 			{
 				"key": "baerenhueter",
@@ -20018,10 +20099,6 @@
 					"bootes",
 					"arktur",
 					"herdsman"
-				],
-				"seasons": [
-					0,
-					1
 				],
 				"look": "Ein großer Drachen aus Sternen, unten leuchtet einer orangerot.",
 				"stars": [
@@ -20099,7 +20176,8 @@
 						0,
 						7
 					]
-				]
+				],
+				"dec": 27.7
 			},
 			{
 				"key": "leier",
@@ -20109,10 +20187,6 @@
 					"wega",
 					"lyra",
 					"vega"
-				],
-				"seasons": [
-					1,
-					2
 				],
 				"look": "Ein sehr heller, bläulicher Stern und darunter ein kleines schiefes Viereck.",
 				"stars": [
@@ -20176,7 +20250,8 @@
 						5,
 						1
 					]
-				]
+				],
+				"dec": 36.5
 			},
 			{
 				"key": "schwan",
@@ -20186,10 +20261,6 @@
 					"cygnus",
 					"kreuz des nordens",
 					"swan"
-				],
-				"seasons": [
-					1,
-					2
 				],
 				"look": "Ein großes Kreuz: ein Vogel mit langem Hals, der die Milchstraße entlangfliegt.",
 				"stars": [
@@ -20254,7 +20325,8 @@
 						2,
 						6
 					]
-				]
+				],
+				"dec": 37.2
 			},
 			{
 				"key": "adler",
@@ -20264,10 +20336,6 @@
 					"aquila",
 					"atair",
 					"eagle"
-				],
-				"seasons": [
-					1,
-					2
 				],
 				"look": "Drei Sterne in einer Reihe, der mittlere ganz hell, daneben die Schwingen.",
 				"stars": [
@@ -20336,7 +20404,8 @@
 						4,
 						5
 					]
-				]
+				],
+				"dec": 5.3
 			},
 			{
 				"key": "pegasus",
@@ -20345,9 +20414,6 @@
 				"aliases": [
 					"herbstviereck",
 					"geflügeltes pferd"
-				],
-				"seasons": [
-					2
 				],
 				"look": "Ein riesiges Viereck aus vier Sternen, daran ein Hals und ein Kopf.",
 				"stars": [
@@ -20425,7 +20491,8 @@
 						1,
 						7
 					]
-				]
+				],
+				"dec": 18.5
 			},
 			{
 				"key": "andromeda",
@@ -20433,10 +20500,6 @@
 				"latin": "Andromeda",
 				"aliases": [
 					"andromedagalaxie"
-				],
-				"seasons": [
-					2,
-					3
 				],
 				"look": "Eine Kette von Sternen. Über ihrer Mitte schimmert ein blasser, länglicher Fleck.",
 				"stars": [
@@ -20492,7 +20555,8 @@
 						4,
 						5
 					]
-				]
+				],
+				"dec": 36.6
 			},
 			{
 				"key": "orion",
@@ -20502,9 +20566,6 @@
 					"jäger",
 					"himmelsjäger",
 					"hunter"
-				],
-				"seasons": [
-					3
 				],
 				"look": "Drei Sterne dicht in einer Reihe wie ein Gürtel, Schultern darüber, Füße darunter.",
 				"stars": [
@@ -20586,7 +20647,8 @@
 						5,
 						6
 					]
-				]
+				],
+				"dec": 0.3
 			},
 			{
 				"key": "stier",
@@ -20596,9 +20658,6 @@
 					"taurus",
 					"aldebaran",
 					"bull"
-				],
-				"seasons": [
-					3
 				],
 				"look": "Ein V aus Sternen mit einem roten Auge, darüber zwei lange Hörner.",
 				"stars": [
@@ -20672,7 +20731,8 @@
 						2,
 						7
 					]
-				]
+				],
+				"dec": 18.5
 			},
 			{
 				"key": "zwillinge",
@@ -20683,10 +20743,6 @@
 					"kastor",
 					"pollux",
 					"twins"
-				],
-				"seasons": [
-					3,
-					0
 				],
 				"look": "Zwei helle Sterne als Köpfe, und von jedem läuft eine Kette hinunter.",
 				"stars": [
@@ -20778,7 +20834,795 @@
 						0,
 						1
 					]
-				]
+				],
+				"dec": 23.4
+			},
+			{
+				"key": "grosser-hund",
+				"name": "Großer Hund",
+				"latin": "Canis Major",
+				"aliases": [
+					"sirius",
+					"hundsstern",
+					"great dog"
+				],
+				"look": "Ganz vorn der hellste Stern des Himmels, dahinter Rücken, Beine und Schwanz.",
+				"stars": [
+					[
+						47.9,
+						8,
+						4.1
+					],
+					[
+						38.5,
+						23,
+						4.1
+					],
+					[
+						46.1,
+						28.8,
+						4.4
+					],
+					[
+						56.8,
+						27.5,
+						-1.4
+					],
+					[
+						39.8,
+						56.5,
+						3
+					],
+					[
+						35.1,
+						67.1,
+						1.8
+					],
+					[
+						29.3,
+						68.8,
+						4
+					],
+					[
+						21.4,
+						79.7,
+						2.5
+					],
+					[
+						44.1,
+						77.4,
+						1.5
+					],
+					[
+						41.3,
+						73.2,
+						3.5
+					],
+					[
+						48,
+						56.8,
+						6.7
+					],
+					[
+						64.8,
+						38,
+						4
+					],
+					[
+						65.9,
+						53.2,
+						4.5
+					],
+					[
+						78.6,
+						33.2,
+						2
+					],
+					[
+						51.8,
+						92,
+						3.5
+					],
+					[
+						78.1,
+						82.9,
+						3
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						8,
+						9
+					],
+					[
+						9,
+						5
+					],
+					[
+						9,
+						10
+					],
+					[
+						10,
+						11
+					],
+					[
+						11,
+						12
+					],
+					[
+						11,
+						13
+					],
+					[
+						11,
+						3
+					],
+					[
+						8,
+						14
+					],
+					[
+						15,
+						8
+					],
+					[
+						2,
+						0
+					]
+				],
+				"dec": -23.3
+			},
+			{
+				"key": "skorpion",
+				"name": "Skorpion",
+				"latin": "Scorpius",
+				"aliases": [
+					"scorpio",
+					"antares",
+					"scorpion"
+				],
+				"look": "Ein roter Stern als Herz und dahinter ein langer Schwanz mit Stachel, gebogen wie ein Haken.",
+				"stars": [
+					[
+						17.9,
+						70.5,
+						1.6
+					],
+					[
+						12.3,
+						78.2,
+						2.4
+					],
+					[
+						9.3,
+						82.7,
+						3
+					],
+					[
+						17.6,
+						92,
+						1.9
+					],
+					[
+						34.3,
+						91.2,
+						3.3
+					],
+					[
+						46.1,
+						87.6,
+						4.7
+					],
+					[
+						47.4,
+						72.2,
+						3
+					],
+					[
+						48.7,
+						58.9,
+						2.3
+					],
+					[
+						59.9,
+						37.5,
+						2.8
+					],
+					[
+						65.3,
+						31.3,
+						1.1
+					],
+					[
+						90.7,
+						18.9,
+						2.3
+					],
+					[
+						90.3,
+						31.9,
+						2.9
+					],
+					[
+						87.5,
+						8,
+						2.6
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						7,
+						8
+					],
+					[
+						8,
+						9
+					],
+					[
+						9,
+						10
+					],
+					[
+						9,
+						11
+					],
+					[
+						9,
+						12
+					]
+				],
+				"dec": -34.2
+			},
+			{
+				"key": "schuetze",
+				"name": "Schütze",
+				"latin": "Sagittarius",
+				"aliases": [
+					"sagittarius",
+					"teekanne",
+					"archer",
+					"teapot"
+				],
+				"look": "In der Mitte steht eine Teekanne mit Henkel und Tülle, und daraus dampft die Milchstraße.",
+				"stars": [
+					[
+						70.4,
+						46.1,
+						2.7
+					],
+					[
+						67,
+						33.5,
+						2.8
+					],
+					[
+						70.8,
+						65.6,
+						3.1
+					],
+					[
+						67.5,
+						58.6,
+						1.8
+					],
+					[
+						79.5,
+						48.7,
+						3
+					],
+					[
+						92,
+						42.8,
+						4.5
+					],
+					[
+						45.4,
+						45.3,
+						2.6
+					],
+					[
+						55.7,
+						37.4,
+						3.2
+					],
+					[
+						77.2,
+						21.9,
+						3.8
+					],
+					[
+						42.7,
+						39.3,
+						3.3
+					],
+					[
+						49.9,
+						35.5,
+						2
+					],
+					[
+						48.3,
+						21,
+						3.5
+					],
+					[
+						43.8,
+						22.8,
+						3.8
+					],
+					[
+						35.1,
+						15.1,
+						4.9
+					],
+					[
+						32.3,
+						12,
+						3.9
+					],
+					[
+						24.1,
+						31.9,
+						5.6
+					],
+					[
+						8,
+						42,
+						4.4
+					],
+					[
+						12.8,
+						63.1,
+						4.4
+					],
+					[
+						17.8,
+						81.5,
+						4.1
+					],
+					[
+						34.3,
+						75.9,
+						4
+					],
+					[
+						35.3,
+						88,
+						4.3
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						4,
+						0
+					],
+					[
+						0,
+						3
+					],
+					[
+						3,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						7,
+						0
+					],
+					[
+						7,
+						1
+					],
+					[
+						1,
+						8
+					],
+					[
+						6,
+						9
+					],
+					[
+						9,
+						10
+					],
+					[
+						10,
+						7
+					],
+					[
+						10,
+						11
+					],
+					[
+						11,
+						12
+					],
+					[
+						12,
+						13
+					],
+					[
+						13,
+						14
+					],
+					[
+						9,
+						15
+					],
+					[
+						15,
+						16
+					],
+					[
+						16,
+						17
+					],
+					[
+						17,
+						18
+					],
+					[
+						18,
+						19
+					],
+					[
+						18,
+						20
+					]
+				],
+				"dec": -29.4
+			},
+			{
+				"key": "zentaur",
+				"name": "Zentaur",
+				"latin": "Centaurus",
+				"aliases": [
+					"centaurus",
+					"alpha centauri",
+					"centaur"
+				],
+				"look": "Zwei sehr helle Sterne nebeneinander, darüber breitet sich ein großes Wesen aus, halb Mensch und halb Pferd.",
+				"stars": [
+					[
+						28.1,
+						76.3,
+						0
+					],
+					[
+						39,
+						73,
+						0.6
+					],
+					[
+						46,
+						54.9,
+						2.3
+					],
+					[
+						39,
+						39.8,
+						2.5
+					],
+					[
+						37.1,
+						33.8,
+						3.9
+					],
+					[
+						40.8,
+						27.6,
+						3.5
+					],
+					[
+						40.8,
+						25.7,
+						3.4
+					],
+					[
+						49.4,
+						19.7,
+						3.9
+					],
+					[
+						54.8,
+						12.8,
+						2.8
+					],
+					[
+						31.1,
+						12.6,
+						2.1
+					],
+					[
+						19.3,
+						29.4,
+						2.3
+					],
+					[
+						8,
+						31.8,
+						3.1
+					],
+					[
+						69.6,
+						45.3,
+						2.2
+					],
+					[
+						74.5,
+						49.5,
+						3.9
+					],
+					[
+						82.1,
+						52.7,
+						2.6
+					],
+					[
+						92,
+						66,
+						4.6
+					],
+					[
+						82.6,
+						87.4,
+						3.1
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						7,
+						8
+					],
+					[
+						6,
+						9
+					],
+					[
+						5,
+						10
+					],
+					[
+						10,
+						11
+					],
+					[
+						3,
+						12
+					],
+					[
+						12,
+						13
+					],
+					[
+						13,
+						14
+					],
+					[
+						14,
+						15
+					],
+					[
+						15,
+						16
+					]
+				],
+				"dec": -48.8
+			},
+			{
+				"key": "kreuz-des-suedens",
+				"name": "Kreuz des Südens",
+				"latin": "Crux",
+				"aliases": [
+					"südkreuz",
+					"crux",
+					"southern cross"
+				],
+				"look": "Vier helle Sterne dicht beieinander: ein kleines Kreuz mitten in der Milchstraße.",
+				"stars": [
+					[
+						50,
+						8,
+						1.6
+					],
+					[
+						57.6,
+						92,
+						0.8
+					],
+					[
+						20.9,
+						45.1,
+						1.3
+					],
+					[
+						79.1,
+						31.6,
+						2.8
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						2,
+						3
+					]
+				],
+				"dec": -59.7
+			}
+		],
+		"bodies": [
+			{
+				"key": "mond",
+				"name": "Mond",
+				"aliases": [
+					"moon",
+					"luna"
+				],
+				"look": "Dunkle Ebenen und helle Krater. An der Grenze zwischen Licht und Schatten werfen die Berge lange Schatten."
+			},
+			{
+				"key": "merkur",
+				"name": "Merkur",
+				"aliases": [
+					"mercury"
+				],
+				"look": "Ein kleiner Punkt tief in der Dämmerung, nie weit von der Sonne."
+			},
+			{
+				"key": "venus",
+				"name": "Venus",
+				"aliases": [
+					"abendstern",
+					"morgenstern",
+					"evening star"
+				],
+				"look": "Strahlend hell und weiß. Im Fernrohr hat sie Phasen wie der Mond."
+			},
+			{
+				"key": "mars",
+				"name": "Mars",
+				"aliases": [
+					"roter planet"
+				],
+				"look": "Eine kleine rötliche Scheibe, manchmal mit einer weißen Kappe aus Eis am Pol."
+			},
+			{
+				"key": "jupiter",
+				"name": "Jupiter",
+				"aliases": [
+					"jupitermonde"
+				],
+				"look": "Eine gestreifte Scheibe, und daneben in einer Linie vier kleine Monde."
+			},
+			{
+				"key": "saturn",
+				"name": "Saturn",
+				"aliases": [
+					"ringplanet"
+				],
+				"look": "Eine gelbliche Kugel, und rundherum ein Ring."
+			},
+			{
+				"key": "uranus",
+				"name": "Uranus",
+				"aliases": [],
+				"look": "Ein winziges Scheibchen, blass blaugrün."
+			},
+			{
+				"key": "neptun",
+				"name": "Neptun",
+				"aliases": [
+					"neptune"
+				],
+				"look": "Ein schwacher, bläulicher Punkt, den man nur mit dem Fernrohr findet."
 			}
 		]
 	},
@@ -22407,10 +23251,30 @@
 				"key": "sternbilder",
 				"part": "sterne",
 				"name": "Sternbilder",
-				"hint": "Nachts zeigt das Fernrohr der Sternwarte auf der Sterneninsel die Sternbilder, zu jeder Jahreszeit andere.",
+				"hint": "Nachts zeigt das Fernrohr der Sternwarte auf der Sterneninsel den echten Himmel. Wähle eine Stadt und suche die Sternbilder.",
 				"gift": {
 					"proto": "kette",
 					"count": 2
+				}
+			},
+			{
+				"key": "suedhimmel",
+				"part": "sterne",
+				"name": "Sternbilder des Südens",
+				"hint": "Sie stehen in Wien tief oder gehen gar nicht auf. Schau am Fernrohr der Sternwarte von einer Stadt weiter im Süden.",
+				"gift": {
+					"proto": "kette",
+					"count": 1
+				}
+			},
+			{
+				"key": "planeten",
+				"part": "sterne",
+				"name": "Mond und Planeten",
+				"hint": "Sie wandern durch die Sternbilder. Am Fernrohr der Sternwarte findest du sie, mit Uhrzeit und Datum zum Einstellen.",
+				"gift": {
+					"proto": "kette",
+					"count": 1
 				}
 			}
 		],
@@ -23827,7 +24691,8 @@
 				],
 				"icon": "items/grosser-wagen.png",
 				"fact": "Er ist ein Teil des Großen Bären. Verlängerst du die Hinterkante des Kastens fünfmal, landest du beim Polarstern, und dort ist Norden.",
-				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+				"story": "Zeus liebte die Nymphe Kallisto, und aus Eifersucht wurde sie in eine Bärin verwandelt. Zeus hob sie als Große Bärin an den Himmel. Andere Völker sahen hier einen Wagen oder einen Pflug. Am mittleren Stern der Deichsel prüfte man früher die Augen: Wer dicht daneben den kleinen Alkor erkannte, sah gut.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "kleiner-wagen",
@@ -23839,7 +24704,8 @@
 				],
 				"icon": "items/kleiner-wagen.png",
 				"fact": "Der Polarstern steht fast genau über dem Nordpol. Darum scheinen sich alle anderen Sterne um ihn zu drehen, und Seeleute fanden mit ihm den Weg.",
-				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+				"story": "In einer Fassung der Sage ist er Arkas, der Sohn der Bärin Kallisto. Auf der Jagd hätte er seine eigene Mutter beinahe getötet, da versetzte Zeus beide an den Himmel. Die Seeleute der Phönizier steuerten schon vor fast dreitausend Jahren nach diesem Sternbild.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "kassiopeia",
@@ -23851,7 +24717,8 @@
 				],
 				"icon": "items/kassiopeia.png",
 				"fact": "In der Sage ist sie eine eitle Königin. Sie geht bei uns nie unter und steht dem Großen Wagen gegenüber, mit dem Polarstern dazwischen.",
-				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+				"story": "Die Königin prahlte, sie sei schöner als die Töchter des Meeres. Da schickte der Meeresgott Poseidon ein Ungeheuer, und fast hätte ihre Tochter Andromeda dafür gebüßt. Zur Strafe sitzt Kassiopeia auf einem Thron, der sich um den Polarstern dreht, und hängt die halbe Zeit kopfüber.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "loewe",
@@ -23863,7 +24730,8 @@
 				],
 				"icon": "items/loewe.png",
 				"fact": "Sein hellster Stern heißt Regulus, kleiner König. Im November kommen aus seiner Richtung die Sternschnuppen der Leoniden.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Frühling."
+				"story": "Das ist der Löwe von Nemea. Kein Pfeil und kein Schwert konnte sein Fell durchdringen. Ihn zu besiegen war die erste der zwölf Aufgaben des Herakles. Er schaffte es mit bloßen Händen und trug das Fell danach als Mantel, den nichts verletzen konnte.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "jungfrau",
@@ -23875,7 +24743,8 @@
 				],
 				"icon": "items/jungfrau.png",
 				"fact": "Ihr hellster Stern heißt Spica, das bedeutet Kornähre. In ihrer Richtung liegt ein Haufen aus mehr als tausend Galaxien.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Frühling."
+				"story": "Viele sahen in ihr Persephone, die Tochter der Erntegöttin Demeter. Der Gott der Unterwelt holte sie zu sich. Seither ist sie nur einen Teil des Jahres oben: Dann blüht alles. Ist sie fort, trauert ihre Mutter, und es wird Winter. In der Hand hält sie eine Kornähre, den hellen Stern Spica.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "baerenhueter",
@@ -23887,7 +24756,8 @@
 				],
 				"icon": "items/baerenhueter.png",
 				"fact": "Sein Stern Arktur ist der hellste am nördlichen Himmel. Du findest ihn, wenn du dem Bogen der Wagendeichsel folgst.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Frühling und im Sommer."
+				"story": "Er geht hinter den Bären her und treibt sie um den Pol. Sein Stern Arktur heißt auf Griechisch Bärenwächter. Auf Hawaii heißt derselbe Stern Hōkūleʻa, Stern der Freude. Er zieht genau über die Inseln hinweg, und Seefahrer fanden mit ihm über das weite Meer nach Hause.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "leier",
@@ -23899,7 +24769,8 @@
 				],
 				"icon": "items/leier.png",
 				"fact": "Der helle Stern heißt Wega. In rund 12.000 Jahren wird er der Polarstern sein, weil die Erdachse langsam kreiselt.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+				"story": "Sie gehörte Orpheus. Wenn er spielte, lauschten wilde Tiere, und sogar die Bäume neigten sich zu ihm. In Japan erzählt man vom Stern Wega anders: Er ist eine Weberin, die ihren Liebsten, den Hirten Atair, nur einmal im Jahr sehen darf. Das feiert man dort im Sommer mit dem Sternenfest Tanabata.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "schwan",
@@ -23911,7 +24782,8 @@
 				],
 				"icon": "items/schwan.png",
 				"fact": "Sein Stern Deneb ist so weit weg, dass sein Licht weit über tausend Jahre zu uns braucht. Und er ist trotzdem einer der hellsten.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+				"story": "Zeus nahm die Gestalt eines Schwans an, um der Königin Leda nahe zu sein. In China fliegt hier kein Schwan: Dort bilden Elstern einmal im Jahr eine Brücke über die Milchstraße, damit sich die Weberin und der Hirte treffen können, die Sterne Wega und Atair.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "adler",
@@ -23923,7 +24795,8 @@
 				],
 				"icon": "items/adler.png",
 				"fact": "Der helle Stern heißt Atair. Er bildet mit Wega und Deneb das Sommerdreieck und dreht sich in etwa neun Stunden einmal um sich selbst.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+				"story": "Der Adler trug die Blitze des Zeus. Einmal schickte ihn Zeus auf die Erde, um den schönen Königssohn Ganymed zu holen. Der wurde Mundschenk der Götter. Auch der größte Mond des Jupiter heißt nach ihm.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "pegasus",
@@ -23935,7 +24808,8 @@
 				],
 				"icon": "items/pegasus.png",
 				"fact": "Er ist das geflügelte Pferd der griechischen Sage. Der Stern an einer Ecke des Vierecks gehört heute zum Sternbild Andromeda.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Herbst."
+				"story": "Als der Held Perseus die Medusa besiegte, sprang aus ihrem Blut ein geflügeltes Pferd. Wo sein Huf den Berg der Musen traf, entsprang eine Quelle, und wer daraus trank, konnte dichten. Am Himmel steht Pegasus für uns auf dem Kopf, und man sieht nur seine vordere Hälfte.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "andromeda",
@@ -23947,7 +24821,8 @@
 				],
 				"icon": "items/andromeda.png",
 				"fact": "Der blasse Fleck ist eine ganze Galaxie mit etwa einer Billion Sternen. Ihr Licht ist zweieinhalb Millionen Jahre unterwegs, so weit siehst du mit bloßem Auge.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Herbst und im Winter."
+				"story": "Weil ihre Mutter Kassiopeia geprahlt hatte, wurde Andromeda an einen Felsen gekettet, als Opfer für ein Seeungeheuer. Da kam Perseus geflogen, besiegte das Ungeheuer und befreite sie. Die beiden heirateten, und am Himmel stehen sie heute nebeneinander.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "orion",
@@ -23959,7 +24834,8 @@
 				],
 				"icon": "items/orion.png",
 				"fact": "Die linke Schulter, Beteigeuze, ist ein roter Riesenstern, der eines Tages explodieren wird. Unter dem Gürtel entstehen in einem Nebel gerade neue Sterne.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Winter."
+				"story": "Orion war ein Riese und der größte Jäger von allen. Er prahlte, er könne jedes Tier der Erde erlegen. Das hörte die Erdgöttin Gaia und schickte ihm einen kleinen Skorpion, und gegen den half alle Kraft nichts. Die alten Ägypter sahen in denselben Sternen ihren Gott Osiris.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "stier",
@@ -23971,7 +24847,8 @@
 				],
 				"icon": "items/stier.png",
 				"fact": "Das rote Auge heißt Aldebaran. Gleich daneben steht das Siebengestirn, die Plejaden, ein Haufen junger Sterne.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Winter."
+				"story": "Zeus verwandelte sich in einen schneeweißen Stier, so sanft, dass die Königstochter Europa auf seinen Rücken stieg. Da lief er ins Meer und schwamm mit ihr bis nach Kreta. Nach ihr heißt unser Erdteil. Die sieben Plejaden auf seiner Schulter sind Schwestern, die vor Orion fliehen.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
 			},
 			{
 				"key": "zwillinge",
@@ -23983,7 +24860,169 @@
 				],
 				"icon": "items/zwillinge.png",
 				"fact": "Die Köpfe heißen Kastor und Pollux. Kastor sieht aus wie ein Stern, besteht aber aus sechs, die umeinander kreisen.",
-				"how": "Am Fernrohr der Sternwarte, nachts im Winter und im Frühling."
+				"story": "Kastor und Pollux waren unzertrennlich, doch nur Pollux war unsterblich. Als Kastor starb, bat Pollux seinen Vater Zeus, mit ihm teilen zu dürfen. Seither sind sie immer beisammen: einen Tag in der Unterwelt, einen bei den Göttern. Seeleute riefen die beiden im Sturm um Hilfe.",
+				"how": "Nachts am Fernrohr der Sternwarte. Von Wien aus ist es im Lauf des Jahres zu sehen."
+			},
+			{
+				"key": "grosser-hund",
+				"chapter": "suedhimmel",
+				"name": "Großer Hund",
+				"latin": "Canis Major",
+				"of": [
+					"grosser-hund"
+				],
+				"icon": "items/grosser-hund.png",
+				"fact": "Sein Stern Sirius ist der hellste am ganzen Nachthimmel. Er gehört zu unseren Nachbarn, sein Licht braucht nur knapp neun Jahre.",
+				"story": "Er ist der Jagdhund des Orion und folgt ihm dicht auf den Fersen. Im alten Ägypten wartete man jedes Jahr auf den Morgen, an dem Sirius wieder auftauchte: Dann kam bald die Nilflut und machte die Felder fruchtbar. Nach dem Hundsstern heißen auch die heißen Hundstage im Sommer.",
+				"how": "Nachts am Fernrohr der Sternwarte, von fast allen Städten aus. Nur über Reykjavík steigt er nicht hoch genug."
+			},
+			{
+				"key": "skorpion",
+				"chapter": "suedhimmel",
+				"name": "Skorpion",
+				"latin": "Scorpius",
+				"of": [
+					"skorpion"
+				],
+				"icon": "items/skorpion.png",
+				"fact": "Sein Herz ist Antares, ein roter Riesenstern. In der Sage jagt der Skorpion den Orion, darum stehen die beiden nie zusammen am Himmel.",
+				"story": "Das ist das Tier, das den Jäger Orion bezwang. Die Māori in Neuseeland sehen in seinem gebogenen Schwanz etwas anderes: den Angelhaken des Helden Māui. Mit ihm zog er einen riesigen Fisch aus dem Meer, und dieser Fisch ist die Nordinsel von Neuseeland.",
+				"how": "Nachts am Fernrohr der Sternwarte, zum Beispiel über New York, Kairo oder Sydney."
+			},
+			{
+				"key": "schuetze",
+				"chapter": "suedhimmel",
+				"name": "Schütze",
+				"latin": "Sagittarius",
+				"of": [
+					"schuetze"
+				],
+				"icon": "items/schuetze.png",
+				"fact": "In seiner Richtung liegt die Mitte der Milchstraße. Dort sitzt ein Schwarzes Loch, so schwer wie vier Millionen Sonnen.",
+				"story": "Ein Wesen, halb Mensch und halb Pferd, zielt mit dem Bogen auf das Herz des Skorpions. Manche nannten ihn Krotos. Er lebte bei den Musen, erfand das Bogenschießen, und weil ihm ihr Gesang so gefiel, schlug er in die Hände: So soll der Applaus entstanden sein.",
+				"how": "Nachts am Fernrohr der Sternwarte, über Wien tief im Süden, über Lima hoch am Himmel."
+			},
+			{
+				"key": "zentaur",
+				"chapter": "suedhimmel",
+				"name": "Zentaur",
+				"latin": "Centaurus",
+				"of": [
+					"zentaur"
+				],
+				"icon": "items/zentaur.png",
+				"fact": "Zu Alpha Centauri gehört Proxima, der nächste Stern nach der Sonne. Sein Licht ist gut vier Jahre unterwegs.",
+				"story": "Das ist Cheiron, der weiseste aller Zentauren. Er lehrte die Helden Heilkunst, Musik und Jagd, auch Achill war sein Schüler. Ein vergifteter Pfeil des Herakles traf ihn aus Versehen. Cheiron war unsterblich und litt so sehr, dass er seine Unsterblichkeit hergab. Da holte ihn Zeus an den Himmel.",
+				"how": "Nachts am Fernrohr der Sternwarte, zum Beispiel über Kairo, Lima oder Kapstadt."
+			},
+			{
+				"key": "kreuz-des-suedens",
+				"chapter": "suedhimmel",
+				"name": "Kreuz des Südens",
+				"latin": "Crux",
+				"of": [
+					"kreuz-des-suedens"
+				],
+				"icon": "items/kreuz-des-suedens.png",
+				"fact": "Es ist das kleinste aller Sternbilder. Seine lange Achse zeigt zum südlichen Himmelspol, und es steht auf den Flaggen von Australien und Brasilien.",
+				"story": "Für die alten Griechen gehörten diese Sterne noch zu den Beinen des Zentauren. Erst Seefahrer aus Europa machten um 1500 ein Kreuz daraus. Viele Aborigines in Australien sehen hier einen Emu: Der dunkle Fleck neben dem Kreuz ist sein Kopf, und der Körper zieht sich durch die Milchstraße.",
+				"how": "Nachts am Fernrohr der Sternwarte, zum Beispiel über Sydney, Kapstadt oder Singapur."
+			},
+			{
+				"key": "mond",
+				"chapter": "planeten",
+				"name": "Mond",
+				"of": [
+					"mond"
+				],
+				"icon": "items/mond.png",
+				"fact": "Er entfernt sich jedes Jahr um knapp vier Zentimeter von der Erde. Zwölf Menschen sind schon auf ihm gegangen.",
+				"story": "Bei den Griechen fuhr die Göttin Selene jede Nacht mit einem silbernen Wagen über den Himmel. In China, Japan und Korea sieht man in den dunklen Flecken einen Hasen, der in einem Mörser stampft. Bei uns erzählt man vom Mann im Mond. Schau selbst: Was siehst du?",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "merkur",
+				"chapter": "planeten",
+				"name": "Merkur",
+				"of": [
+					"merkur"
+				],
+				"icon": "items/merkur.png",
+				"fact": "Am Tag wird es auf ihm über 400 Grad heiß, in der Nacht kälter als minus 170. Er hat keine Lufthülle, die die Wärme hält.",
+				"story": "Er heißt nach dem Götterboten mit den Flügelschuhen, weil er so schnell über den Himmel eilt. Die frühen Griechen hielten ihn für zwei Sterne und gaben ihm zwei Namen, einen für den Morgen und einen für den Abend. Auch der Mittwoch trägt in vielen Sprachen seinen Namen, auf Französisch mercredi.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "venus",
+				"chapter": "planeten",
+				"name": "Venus",
+				"of": [
+					"venus"
+				],
+				"icon": "items/venus.png",
+				"fact": "Sie ist der heißeste Planet, heiß genug, um Blei zu schmelzen. Ein Tag dauert auf ihr länger als ein Jahr.",
+				"story": "Sie heißt nach der römischen Göttin der Liebe. In Babylon war sie die Göttin Ischtar. Die Maya in Mittelamerika beobachteten sie so genau, dass ihre Tafeln über Jahrzehnte fast auf den Tag stimmten. Danach legten sie Feste fest und sogar Kriege.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass sie über dem Horizont steht."
+			},
+			{
+				"key": "mars",
+				"chapter": "planeten",
+				"name": "Mars",
+				"of": [
+					"mars"
+				],
+				"icon": "items/mars.png",
+				"fact": "Sein höchster Vulkan, Olympus Mons, ist mehr als doppelt so hoch wie der Mount Everest. Früher floss auf dem Mars Wasser.",
+				"story": "Rot wie Blut: Darum gaben ihm die Römer den Namen ihres Kriegsgottes. Seine zwei kleinen Monde heißen Phobos und Deimos, Furcht und Schrecken. Vor gut hundert Jahren glaubten manche, auf ihm Kanäle zu sehen, von Marsmenschen gebaut. Es war eine Täuschung der Augen.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "jupiter",
+				"chapter": "planeten",
+				"name": "Jupiter",
+				"of": [
+					"jupiter"
+				],
+				"icon": "items/jupiter.png",
+				"fact": "In ihn würde die Erde mehr als tausendmal hineinpassen. Sein Großer Roter Fleck ist ein Sturm, größer als die Erde.",
+				"story": "Er trägt den Namen des höchsten Gottes der Römer, bei den Griechen Zeus. Viele seiner Monde heißen nach dessen Geliebten, wie Io und Europa. Als Galilei die vier Monde kreisen sah, war klar: Nicht alles dreht sich um die Erde. Das veränderte unser Bild von der Welt.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "saturn",
+				"chapter": "planeten",
+				"name": "Saturn",
+				"of": [
+					"saturn"
+				],
+				"icon": "items/saturn.png",
+				"fact": "Seine Ringe sind riesig breit, aber meist nur einige zehn Meter dick. Der Planet selbst ist leichter als Wasser derselben Größe.",
+				"story": "Er heißt nach dem römischen Gott der Aussaat. Zu seinem Fest, den Saturnalien, tauschten Herren und Diener die Rollen. Galilei sah 1610 neben dem Planeten zwei seltsame Henkel und verstand sie nicht. Erst Christiaan Huygens erkannte fast fünfzig Jahre später, dass es ein Ring ist.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "uranus",
+				"chapter": "planeten",
+				"name": "Uranus",
+				"of": [
+					"uranus"
+				],
+				"icon": "items/uranus.png",
+				"fact": "Er wurde 1781 von Wilhelm Herschel entdeckt, im Garten mit einem selbst gebauten Fernrohr. Er liegt auf der Seite.",
+				"story": "Er war der erste Planet, den jemand mit dem Fernrohr entdeckte. Herschel wollte ihn nach König Georg nennen, doch man einigte sich auf Uranos, den griechischen Gott des Himmels und Großvater des Zeus. Die meisten seiner Monde heißen nach Figuren von Shakespeare, zum Beispiel Titania und Oberon.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
+			},
+			{
+				"key": "neptun",
+				"chapter": "planeten",
+				"name": "Neptun",
+				"of": [
+					"neptun"
+				],
+				"icon": "items/neptun.png",
+				"fact": "Dort wehen die schnellsten Winde, die wir von Planeten kennen. Für eine Runde um die Sonne braucht er 165 Jahre.",
+				"story": "Uranus lief nicht ganz so, wie er sollte. Da rechnete Urbain Le Verrier in Paris aus, wo ein unbekannter Planet an ihm ziehen müsste. Er schrieb nach Berlin, und noch am selben Abend fand Johann Galle ihn dort am Himmel. Weil er blau ist wie das Meer, passt der Name des Meeresgottes gut zu ihm.",
+				"how": "Nachts am Fernrohr der Sternwarte, von jeder Stadt aus. Stell Uhrzeit und Datum so ein, dass er über dem Horizont steht."
 			},
 			{
 				"key": "flussregenpfeifer",

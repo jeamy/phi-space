@@ -1127,8 +1127,8 @@ fn observatory() {
 	for line in ["ziel gib bohle", "tick orders", "ziel", "ziel gib stein"] { run(&mut w, &a, line, 0.0); }
 	run(&mut w, &b, "sterne", 0.0);
 	run(&mut w, &b, "sterneninsel", 0.0);
-	for _ in 0..16 { for line in ["sterne", "sterne orion", "sterne grosser wagen", "sterne Schwan", "sterne dings"] { run(&mut w, &a, line, 0.0); } run(&mut w, &a, "sternbild leo", 5.0 * 86_400_000.0 + 3.0 * 3_600_000.0); }
-	assert!(said.iter().any(|r| r.contains("nicht am Abendhimmel")) && said.iter().any(|r| r.contains("Solange es hell")), "{said:?}");
+	for _ in 0..16 { for line in ["sterne", "sterne orion", "sterne grosser wagen", "sterne Schwan sydney", "sterne Kreuz des Südens", "sterne kreuz des südens von Sydney aus", "sterne New York", "sterne saturn Lima", "sterne dings"] { run(&mut w, &a, line, 0.0); } run(&mut w, &a, "sternbild leo", 5.0 * 86_400_000.0 + 3.0 * 3_600_000.0); }
+	assert!(said.iter().any(|r| r.contains("nie hoch genug über den Horizont")) && said.iter().any(|r| r.contains("Solange es hell")), "{said:?}");
 }
 
 /// The vegetable garden and the cottage garden (garden.ts `plots`): laid out once each, planted, harvested with good neighbours and many sorts.

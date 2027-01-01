@@ -167,3 +167,14 @@ by the script `items-src/clothes.py` (same license as this project).
 ## The nature book's drawings (`nature/`)
 
 One SVG for each page of the nature book, by the page's key, drawn for this world as `items-src/nature-drawings.md` says (same license as this project).
+
+## The sky of the observatory (`client/sky/sky-data.json`)
+
+Written by `scripts/sky-data.ts` from the data of [asciisky](https://asciisky.eibrain.org/):
+
+- star positions and magnitudes: Hipparcos Catalogue, ESA 1997;
+- star names: IAU Catalog of Star Names (WGSN), CC BY; names of the constellations and the Milky Way: [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn (BSD 3-Clause), the Milky Way after the outline catalogue of Jose R. Vieira;
+- lines of the constellations: [Stellarium](https://stellarium.org/).
+
+The planets' places follow the mean elements of E. M. Standish (JPL), the Moon's Jean Meeus, Astronomical Algorithms. The plates of the Moon and the planets in the
+nature book were drawn for this world by `items-src/planets.py`, those of the constellations by `items-src/stars.py` (same license as this project).

@@ -2454,6 +2454,17 @@ Das Buch ist in **Pflanzen**, **Tiere**, **Pilze**, **Schätze** und **Sterne** 
 - **Graue Seiten** fehlen dir noch. Auf ihnen steht, wie du sie findest.
 - **Notizen:** Auf jede Seite kannst du etwas schreiben, hinten sind noch leere Blätter. Andere Spieler sehen sie nicht, und sie werden von selbst gespeichert.
 
+## Der Sternenhimmel {#sky}
+
+Auf der Sterneninsel könnt ihr gemeinsam eine **Sternwarte** bauen (\`ziel\` zeigt, was noch fehlt). Steht sie, schaust du nachts zwischen 21 und 4 Uhr durch das große Fernrohr: Tippe es an oder schreib \`sterne\`. Du siehst den **echten Himmel**, mit Mond und Planeten dort, wo sie wirklich stehen.
+
+- **Stadt:** Zuerst schaust du von Wien. Von Sydney oder Kapstadt aus siehst du andere Sternbilder.
+- **Uhrzeit und Datum:** Der Regler führt durch die Nacht, das Datum durch das Jahr.
+- **Umsehen:** Ziehen dreht die Ansicht, zwei Finger oder das Mausrad holen den Himmel näher.
+- **Entdecken:** Tippe auf ein Sternbild oder einen Planeten. Was du zum ersten Mal findest, kommt in dein Naturbuch. Unten steht ein Hinweis, wohin du schauen kannst.
+
+Ohne Bild geht es auch: \`sterne sydney\` nennt, was über Sydney zu finden ist, \`sterne orion sydney\` sieht Orion von dort an.
+
 ## Schätze und seltene Tiere {#treasures}
 
 **Jede Insel hat etwas, das es nur dort gibt.** Stehst du an einem dieser Orte, findest du unter **Hier** den Knopf **Nach einem Inselschatz suchen** (getippt: \`suche\`).
@@ -2536,6 +2547,17 @@ The book is divided into **Plants**, **Animals**, **Mushrooms**, **Treasures** a
 - **Searching:** at the top you find every name, the scientific one too, and your own notes.
 - **Grey pages** are still missing. They say how you find them.
 - **Notes:** you can write on every page, and there are empty ones at the end. Other players do not see them, and they are saved by themselves.
+
+## The starry sky {#sky}
+
+On the Isle of Stars you can build an **observatory** together (\`goal\` shows what is still missing). Once it stands, you look through the large telescope at night between 21 and 4 o'clock: tap it or type \`stars\`. You see the **real sky**, with the Moon and the planets where they really are.
+
+- **City:** you look from Vienna first. From Sydney or Cape Town you see other constellations.
+- **Hour and date:** the slider leads through the night, the date through the year.
+- **Looking around:** dragging turns the view, two fingers or the mouse wheel bring the sky closer.
+- **Discovering:** tap a constellation or a planet. What you find for the first time goes into your nature book. A hint below says where to look.
+
+It works without the picture too: \`stars sydney\` tells what is to be found over Sydney, \`stars orion sydney\` looks at Orion from there.
 
 ## Treasures and rare animals {#treasures}
 

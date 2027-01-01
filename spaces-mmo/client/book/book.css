@@ -87,6 +87,7 @@
 .nb-latin { color: var(--ink-soft); } .nb-page .nb-latin { margin: 0; }
 .nb-plate { align-self: center; flex: none; margin: 10px 0; padding: 8px; background: #fbf6e8; border: 1px solid var(--rule); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--rule); }
 .nb-plate img { display: block; width: clamp(120px, 27vh, 240px); height: auto; } .nb-entry-page:not(.found) .nb-plate img { filter: grayscale(1) brightness(.5); opacity: .32; }
+.nb-story { border-top: 1px solid var(--rule); margin-top: 4px; } .nb-story h3 { margin: 8px 0 0; } .nb-story p { margin-top: 2px; padding-left: 4px; font-style: italic; }
 .nb-how b { color: #8a5a1f; }
 .nb-notes { flex: 1 0 118px; display: flex; flex-direction: column; margin-top: 8px; } .nb-notes > span { color: var(--ink-soft); font-size: max(13px, var(--min-font)); } .nb-notes-all > span { font-size: 27px; color: var(--linen); font-weight: 600; margin-bottom: 8px; }
 .nb .nb-lines { flex: 1; width: 100%; min-height: 84px; resize: none; border: 0; border-radius: 0; padding: 0 2px; color: #2a4166; font-family: inherit; font-style: italic; font-size: 17px; line-height: 28px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto;

@@ -162,7 +162,7 @@ pub fn uses_of(w: &Json) -> Json {
 		for p in j::strs(j::a(d, "takes")) { if !l.contains(&p) { l.push(p); } }
 		o.insert("larder", Json::Array(l.into_iter().filter(|p| mmo_engine::tradeship::base_price(w, p) > 0.0).map(|p| Json::from(name(p))).collect()));
 	}
-	if let Some(d) = j::opt(w, "sky") { o.insert("sky", Json::Array(j::a(d, "figures").iter().map(|f| obj! { "key" => j::at(f, "key").clone(), "name" => j::at(f, "name").clone(), "look" => j::at(f, "look").clone(), "stars" => j::at(f, "stars").clone(), "lines" => j::at(f, "lines").clone() }).collect())); }
+	if let Some(d) = j::opt(w, "sky") { o.insert("sky", Json::Array(j::a(d, "figures").iter().map(|f| obj! { "key" => j::at(f, "key").clone(), "name" => j::at(f, "name").clone(), "look" => j::at(f, "look").clone(), "dec" => j::at(f, "dec").clone() }).collect())); }
 	if let Some(d) = j::opt(w, "treasures") { o.insert("treasures", Json::Array(j::a(d, "places").iter().map(|p| j::at(p, "room").clone()).collect())); }
 	if let Some(d) = j::opt(w, "nature") {
 		let mut l = Object::new();

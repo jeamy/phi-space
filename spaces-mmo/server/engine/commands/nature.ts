@@ -77,7 +77,7 @@ const naturbuch: Command = {
 			const p = pageNamed(d, arg);
 			if (!p) throw new NotUnderstood(`Eine Seite „${arg.trim().slice(0, 30)}“ gibt es im Naturbuch nicht.`);
 			if (!had.has(p.key)) throw new CommandError(`Die Seite „${p.name}“ hast du noch nicht gefunden. ${p.how ?? d.chapters.find((x) => x.key === p.chapter)?.hint ?? ""}`);
-			return msg(c, c.actor.charId, "look", `${p.name}: ${p.fact}${latinLine(p)}`);
+			return msg(c, c.actor.charId, "look", `${p.name}: ${p.fact}${p.story ? `\n${p.story}` : ""}${latinLine(p)}`);
 		}
 		await msg(c, c.actor.charId, "look", [`Dein Naturbuch hat ${had.size} von ${d.pages.length} Seiten.`, ...d.chapters.map((ch) => {
 			const pages = d.pages.filter((p) => p.chapter === ch.key), found = pages.filter((p) => had.has(p.key));
@@ -92,6 +92,6 @@ export function natureView(w: WorldDef, found: readonly string[]): import("../..
 	const d = w.nature, had = new Set(found), wishes = new Map((w.meadow?.kinds ?? []).map((k) => [k.key, k.wish]));
 	return { chapters: (d?.chapters ?? []).map((ch) => ({
 		key: ch.key, ...(ch.part ? { part: ch.part } : {}), name: ch.name, hint: ch.hint, gift: `${ch.gift.count}× ${w.prototypes.find((p) => p.key === ch.gift.proto)?.name ?? ch.gift.proto}`, points: d!.points,
-		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ key: p.key, name: p.name, ...(p.latin ? { latin: p.latin } : {}), icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact } : { how: p.how ?? (wishes.has(p.key) ? `Sucht: ${wishes.get(p.key)}.` : ch.hint) }) })),
+		pages: d!.pages.filter((p) => p.chapter === ch.key).map((p) => ({ key: p.key, name: p.name, ...(p.latin ? { latin: p.latin } : {}), icon: `/assets/${w.id}/${p.icon}`, found: had.has(p.key), ...(had.has(p.key) ? { fact: p.fact, ...(p.story ? { story: p.story } : {}) } : { how: p.how ?? (wishes.has(p.key) ? `Sucht: ${wishes.get(p.key)}.` : ch.hint) }) })),
 	})) };
 }

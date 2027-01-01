@@ -23,6 +23,11 @@ S = {
     "adler": ([(19.846, 8.87, 0.8), (19.771, 10.61, 2.7), (19.922, 6.41, 3.7), (19.090, 13.86, 3.0), (19.425, 3.11, 3.4), (19.104, -4.88, 3.4), (20.188, -0.82, 3.2)], [(1, 0), (0, 2), (1, 3), (2, 6), (0, 4), (3, 4), (4, 5)]),
     "pegasus": ([(23.079, 15.21, 2.5), (23.063, 28.08, 2.4), (0.220, 15.18, 2.8), (0.140, 29.09, 2.1), (22.691, 10.83, 3.4), (22.170, 6.20, 3.5), (21.736, 9.88, 2.4), (22.717, 30.22, 2.9)], [(0, 1), (1, 3), (3, 2), (2, 0), (0, 4), (4, 5), (5, 6), (1, 7)]),
     "andromeda": ([(0.140, 29.09, 2.1), (0.655, 30.86, 3.3), (1.162, 35.62, 2.1), (2.065, 42.33, 2.1), (0.946, 38.50, 3.9), (0.830, 41.08, 4.5)], [(0, 1), (1, 2), (2, 3), (2, 4), (4, 5)]),
+    "skorpion": ([(17.560, -37.10, 1.6), (17.708, -39.03, 2.4), (17.793, -40.13, 3.0), (17.622, -43.00, 1.9), (17.203, -43.24, 3.3), (16.900, -42.36, 4.7), (16.865, -38.05, 3.0), (16.836, -34.30, 2.3), (16.598, -28.22, 2.8), (16.490, -26.43, 1.1), (16.005, -22.62, 2.3), (15.981, -26.11, 2.9), (16.091, -19.81, 2.6)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9), (9, 10), (9, 11), (9, 12)]),
+    "schuetze": ([(18.350, -29.83, 2.7), (18.466, -25.42, 2.8), (18.294, -36.76, 3.1), (18.403, -34.39, 1.8), (18.097, -30.43, 3.0), (17.793, -27.83, 4.5), (19.043, -29.88, 2.6), (18.761, -26.99, 3.2), (18.229, -21.06, 3.8), (19.115, -27.67, 3.3), (18.921, -26.30, 2.0), (18.962, -21.11, 3.5), (19.078, -21.74, 3.8), (19.294, -18.95, 4.9), (19.361, -17.85, 3.9), (19.601, -24.72, 5.6), (20.044, -27.71, 4.4), (19.995, -35.28, 4.4), (19.921, -41.87, 4.1), (19.398, -40.62, 4.0), (19.387, -44.80, 4.3)], [(0, 1), (2, 3), (3, 4), (4, 5), (4, 0), (0, 3), (3, 6), (6, 7), (7, 0), (7, 1), (1, 8), (6, 9), (9, 10), (10, 7), (10, 11), (11, 12), (12, 13), (13, 14), (9, 15), (15, 16), (16, 17), (17, 18), (18, 19), (18, 20)]),
+    "grosser-hund": ([(6.903, -12.04, 4.1), (7.063, -15.63, 4.1), (6.935, -17.05, 4.4), (6.752, -16.73, -1.4), (7.051, -23.83, 3.0), (7.140, -26.39, 1.8), (7.247, -26.77, 4.0), (7.401, -29.30, 2.5), (6.977, -28.97, 1.5), (7.029, -27.93, 3.5), (6.903, -23.93, 6.7), (6.611, -19.26, 4.0), (6.584, -22.96, 4.5), (6.378, -17.96, 2.0), (6.831, -32.51, 3.5), (6.339, -30.06, 3.0)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (8, 9), (9, 5), (9, 10), (10, 11), (11, 12), (11, 13), (11, 3), (8, 14), (15, 8), (2, 0)]),
+    "zentaur": ([(14.657, -60.83, 0.0), (14.064, -60.37, 0.6), (13.665, -53.47, 2.3), (13.925, -47.29, 2.5), (13.978, -44.80, 3.9), (13.827, -42.47, 3.5), (13.825, -41.69, 3.4), (13.517, -39.41, 3.9), (13.343, -36.71, 2.8), (14.111, -36.37, 2.1), (14.592, -42.16, 2.3), (14.986, -42.10, 3.1), (12.692, -48.96, 2.2), (12.467, -50.23, 3.9), (12.139, -50.72, 2.6), (11.579, -54.26, 4.6), (11.596, -63.02, 3.1)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (6, 9), (5, 10), (10, 11), (3, 12), (12, 13), (13, 14), (14, 15), (15, 16)]),
+    "kreuz-des-suedens": ([(12.519, -57.12, 1.6), (12.443, -63.10, 0.8), (12.795, -59.69, 1.3), (12.253, -58.75, 2.8)], [(0, 1), (2, 3)]),
 }
 
 
@@ -38,9 +43,14 @@ def flat(stars):
     return [(round(50 + (x - cx) / size * 84, 1), round(50 + (y - cy) / size * 84, 1)) for x, y in p]
 
 
+def height(stars):
+    """Declination of the middle of a figure: from which cities it is found (server/engine/commands/stars.ts)."""
+    m = [sum(vec(r, d)[i] for r, d, _ in stars) for i in range(3)]; return round(math.degrees(math.asin(m[2] / math.sqrt(sum(x * x for x in m)))), 1)
+
+
 out = {}
 for key, (stars, lines) in S.items():
-    p = flat(stars); out[key] = {"stars": [[x, y, m] for (x, y), (_, _, m) in zip(p, stars)], "lines": [list(l) for l in lines]}
+    p = flat(stars); out[key] = {"stars": [[x, y, m] for (x, y), (_, _, m) in zip(p, stars)], "lines": [list(l) for l in lines], "dec": height(stars)}
     big = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(big); d.rounded_rectangle((8, 8, 247, 247), 48, fill=(20, 28, 66, 255), outline=(23, 17, 26, 255), width=8)
     at = lambda i: (38 + p[i][0] * 1.8, 38 + p[i][1] * 1.8)
     for a, b in lines: d.line((*at(a), *at(b)), fill=(108, 136, 210, 255), width=7)
@@ -57,6 +67,6 @@ for key, (stars, lines) in S.items():
     for i, s in enumerate(stars): r = max(1.7, 4.8 - s[2] * 0.75); x, y = f(i); svg.append(f'<circle cx="{x}" cy="{y}" r="{r * 2.7:.1f}" fill="url(#g)"/><circle cx="{x}" cy="{y}" r="{r:.1f}" fill="#fffbe8"/>')
     open(f"{ASSETS}/nature/{key}.svg", "w").write("".join(svg) + "</svg>\n")
 with open(os.path.join(ASSETS, "..", "stars.ts"), "w") as h:
-    h.write("// Written by assets/items-src/stars.py from the places of the stars: each figure as one sees it, north up and east on the left, in a field of\n// 100 × 100; a star is [x, y, magnitude] (the smaller, the brighter), a line joins two of them.\nexport const STARS: Record<string, { stars: Array<[number, number, number]>; lines: Array<[number, number]> }> = {\n")
+    h.write("// Written by assets/items-src/stars.py from the places of the stars: each figure as one sees it, north up and east on the left, in a field of\n// 100 × 100; a star is [x, y, magnitude] (the smaller, the brighter), a line joins two of them; `dec`: the declination of its middle.\nexport const STARS: Record<string, { stars: Array<[number, number, number]>; lines: Array<[number, number]>; dec: number }> = {\n")
     for k, v in out.items(): h.write(f"\t{json.dumps(k)}: {json.dumps(v)},\n")
     h.write("};\n")

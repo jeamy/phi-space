@@ -106,7 +106,7 @@ export function searchBook(book: Book, query: string, notes: Readonly<Record<str
 			if (every(plain(`${p.chapter.name} ${tr(p.chapter.name)}`))) hits.push({ page, title: p.chapter.name, sub: "Kapitel", rank: 2 });
 		} else if (p.kind === "entry") {
 			const names = plain(`${p.entry.name} ${tr(p.entry.name)}`), latin = plain(p.entry.latin ?? "");
-			const rank = every(names) ? (names.split(" ").some((n) => n.startsWith(words[0]!)) ? 0 : 1) : every(`${names} ${latin}`) ? 3 : every(plain(`${p.entry.name} ${p.chapter.name} ${p.entry.fact ?? ""} ${p.entry.how ?? ""}`)) ? 4 : note && every(plain(`${p.entry.name} ${note}`)) ? 5 : -1;
+			const rank = every(names) ? (names.split(" ").some((n) => n.startsWith(words[0]!)) ? 0 : 1) : every(`${names} ${latin}`) ? 3 : every(plain(`${p.entry.name} ${p.chapter.name} ${p.entry.fact ?? ""} ${p.entry.story ?? ""} ${p.entry.how ?? ""}`)) ? 4 : note && every(plain(`${p.entry.name} ${note}`)) ? 5 : -1;
 			if (rank >= 0) hits.push({ page, title: p.entry.name, sub: rank === 5 ? "Deine Notiz" : p.chapter.name, entry: p.entry, found: p.entry.found, rank });
 		} else if (p.kind === "own" && note && every(plain(note))) hits.push({ page, title: note.split("\n")[0]!.slice(0, 60), sub: "Deine Notiz", rank: 5 });
 	});

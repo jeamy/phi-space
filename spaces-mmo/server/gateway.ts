@@ -57,7 +57,7 @@ export function usesOf(w: WorldDef): ItemUses {
 		...(w.animals ? { feeding: { feedWorldMs: w.animals.feedWorldMs, fedMaxWorldMs: w.animals.fedMaxWorldMs, houses: w.animals.houses, long: Object.fromEntries(Object.entries(w.animals.long ?? {}).map(([k, n]) => [name(k), n])) } } : {}),
 		...(w.village ? { larder: [...new Set([...Object.keys(w.food?.foods ?? {}), ...w.village.takes])].filter((p) => basePrice(w, p) > 0).map(name) } : {}),
 		...(w.clothes ? { clothes: { garments: w.clothes.garments.flatMap((g) => [name(g.proto), ...w.clothes!.colours.map((k) => `${k.adjective}${g.ending} ${name(g.proto)}`)]), colours: w.clothes.colours.map((k) => ({ name: k.name, needs: k.needs.map(name) })) } } : {}),
-		...(w.sky ? { sky: w.sky.figures.map((f) => ({ key: f.key, name: f.name, look: f.look, stars: f.stars, lines: f.lines })) } : {}),
+		...(w.sky ? { sky: w.sky.figures.map((f) => ({ key: f.key, name: f.name, look: f.look, dec: f.dec })) } : {}),
 		...(w.treasures ? { treasures: w.treasures.places.map((p) => p.room) } : {}),
 		...(w.nature ? { latin: Object.fromEntries(w.nature.pages.filter((p) => p.latin).map((p) => [p.key, p.latin!])) } : {}),
 		...(w.compost ? { compost: Object.keys(w.compost.takes).map(name) } : {}),

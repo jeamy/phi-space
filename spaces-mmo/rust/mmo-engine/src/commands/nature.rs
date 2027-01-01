@@ -91,7 +91,7 @@ pub async fn run(c: &mut Ctx, _key: &str, arg: &str) -> Result<()> {
 		let n = no_article(&js::lower(arg));
 		let Some(p) = j::a(&d, "pages").iter().find(|p| j::s(p, "key") == n || js::lower(j::s(p, "name")) == n) else { return not_understood(format!("Eine Seite „{}“ gibt es im Naturbuch nicht.", js::slice16(arg, 0, Some(30)))) };
 		if !has(&had, j::s(p, "key")) { return refuse(format!("Die Seite „{}“ hast du noch nicht gefunden. {}", txt(j::at(p, "name")), j::so(p, "how").unwrap_or_else(|| j::by(j::a(&d, "chapters"), "key", j::s(p, "chapter")).map_or("", |x| j::s(x, "hint"))))); }
-		return msg(c, &me, "look", &format!("{}: {}{}", txt(j::at(p, "name")), txt(j::at(p, "fact")), latin_line(p)), MsgOpts::default()).await;
+		return msg(c, &me, "look", &format!("{}: {}{}{}", txt(j::at(p, "name")), txt(j::at(p, "fact")), if j::b(p, "story") { format!("\n{}", j::s(p, "story")) } else { String::new() }, latin_line(p)), MsgOpts::default()).await;
 	}
 	let mut lines = vec![format!("Dein Naturbuch hat {} von {} Seiten.", had.len(), j::a(&d, "pages").len())];
 	for ch in j::a(&d, "chapters") {
@@ -120,7 +120,7 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 				if j::truthy(j::at(p, "latin")) { j::set(&mut o, "latin", j::at(p, "latin").clone()); }
 				j::set(&mut o, "icon", format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")));
 				j::set(&mut o, "found", got);
-				if got { j::set(&mut o, "fact", j::at(p, "fact").clone()); }
+				if got { j::set(&mut o, "fact", j::at(p, "fact").clone()); if j::b(p, "story") { j::set(&mut o, "story", j::at(p, "story").clone()); } }
 				else {
 					let how = if j::truthy(j::at(p, "how")) { j::at(p, "how").clone() } else { j::by(j::a(j::at(w, "meadow"), "kinds"), "key", j::s(p, "key")).map_or_else(|| j::at(ch, "hint").clone(), |k| Json::from(format!("Sucht: {}.", j::s(k, "wish")))) };
 					j::set(&mut o, "how", how);

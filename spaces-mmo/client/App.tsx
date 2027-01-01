@@ -17,7 +17,7 @@ import { StatsPanel } from "./StatsPanel.tsx";
 import { BookPanel } from "./BookPanel.tsx";
 import { TradePanel } from "./trade/TradePanel.tsx";
 import { PostPanel } from "./PostPanel.tsx";
-import { SkyPanel } from "./SkyPanel.tsx";
+import { SkyWindow } from "./sky/SkyWindow.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
@@ -579,8 +579,6 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const [live, setLive] = useState(false);
 	const [line, setLine] = useState("");
 	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature" | "post" | "sky">(null);
-	// the names of the constellations the telescope shows now (the answer to `sterne`)
-	const [skyUp, setSkyUp] = useState<string[]>([]);
 	// presents by post: the thing to send, and how many parcels wait for one (asked when the page opens and when a message names one)
 	const [postThing, setPostThing] = useState<string | null>(null), [gifts, setGifts] = useState(0);
 	const askPost = useCallback(() => { void fetch("/api/post").then(async (r) => { if (r.ok) setGifts(((await r.json()) as PostView | null)?.mine.length ?? 0); }).catch(() => { /* asked again with the next message */ }); }, []);
@@ -798,7 +796,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					setHelp(false);
 					append({ ...f.m, text: h.topic ? `Hilfe zu „${h.topic.key}“ ist geöffnet.` : "Die Befehle sind geöffnet (help)." });
 				}
-				else if (f.t === "msg") { if (/Päckchen/.test(f.m.text)) askPost(); const sky = /^Durch das große Fernrohr siehst du heute Nacht: (.+)\.$/.exec(f.m.text); if (sky) { setSkyUp(sky[1]!.split(", ")); setPanel("sky"); } if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
+				else if (f.t === "msg") { if (/Päckchen/.test(f.m.text)) askPost(); if (/^Durch das große Fernrohr siehst du den Himmel über /.test(f.m.text)) setPanel("sky"); if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
 				else if (f.t === "chatme" || f.t === "chatkeys") keysRef.current.onFrame(f);
 				else if (f.t === "chatlog") { keysRef.current.onFrame(f); setTalks(fromLog(f.msgs, tabRef.current)); }
 				else if (f.t === "chat") {
@@ -1338,7 +1336,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
 		{panel === "post" && <PostPanel thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
 			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
-		{panel === "sky" && <SkyPanel figures={(hello?.world.uses.sky ?? []).filter((x) => skyUp.includes(x.name))} guest={account.guest} send={send} />}
+		{panel === "sky" && <SkyWindow figures={hello?.world.uses.sky ?? []} guest={account.guest} send={send} close={() => setPanel(null)} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
 		{panel === "leave" && (
