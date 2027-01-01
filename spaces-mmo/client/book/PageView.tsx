@@ -50,7 +50,7 @@ function body(p: BookPage, o: PageProps): ReactNode {
 		case "title": return <div className="nb-title-page">
 			<h2>Naturbuch</h2><p className="nb-of"><span>Dieses Buch gehört</span> <b data-no-tr>{o.owner}</b></p><Sprig />
 			<p className="nb-count">{`${found} von ${all} Seiten gefunden`}</p><Bar have={found} of={all} />
-			<p>Eine graue Seite fehlt dir noch. Auf ihr steht, wie du sie findest. Hast du sie gefunden, wird sie farbig und bleibt es für immer.</p>
+			<p>Graue Seiten hast du noch nicht gefunden. Auf jeder steht, wie du sie findest. Hast du eine gefunden, wird sie farbig und bleibt es für immer.</p>
 		</div>;
 		case "contents": return <div className="nb-contents">
 			{book.pages[book.contents] === p && <h2>Inhalt</h2>}

@@ -4536,7 +4536,7 @@ export const EN: Record<string, string> = {
 	"Zurückblättern": "Turn back",
 	"Weiterblättern": "Turn the page",
 	"Durch das Buch blättern": "Leaf through the book",
-	"Eine graue Seite fehlt dir noch. Auf ihr steht, wie du sie findest. Hast du sie gefunden, wird sie farbig und bleibt es für immer.": "You still lack a grey page. It tells you how to find it. Once you have found it, it turns to colour and stays so for good.",
+	"Graue Seiten hast du noch nicht gefunden. Auf jeder steht, wie du sie findest. Hast du eine gefunden, wird sie farbig und bleibt es für immer.": "Grey pages are ones you have not found yet. Each tells you how to find it. Once you have found one, it turns to colour and stays so for good.",
 	"Neue Seiten findest du beim Ernten, Sammeln, Beobachten und Tierehalten. In das Buch kannst du auch eigene Notizen schreiben.": "You find new pages by harvesting, gathering, watching and keeping animals. You can also write notes of your own in the book.",
 	"Diese Seite gibt es im Naturbuch nicht": "The nature book has no such page",
 	"Eine Notiz hat höchstens {0} Zeichen": "A note holds {0} characters at most",
