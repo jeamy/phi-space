@@ -13,7 +13,7 @@ import { headsOut, isFerry } from "./exits.ts";
 import { outfitKey, paintClothes } from "./clothes2d.ts";
 import { pinch } from "./pinch.ts";
 import { tr } from "./i18n/index.ts";
-import { WALK_MS } from "./walk.ts";
+import { RIDE_MS, WALK_MS } from "./walk.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { gridScale, MENU_NEAR } from "../shared/rules.ts";
 import { indexOf, walkGrid } from "../shared/grid.ts";
@@ -23,7 +23,7 @@ import { liftLabels, touchPick, touchTargets, type LabelBox } from "./touch.ts";
 
 type Hello = Extract<ServerFrame, { t: "hello" }>;
 type Px = typeof import("pixi.js");
-type Sp = { body: InstanceType<Px["Sprite"]>; label: InstanceType<Px["Text"]>; tx: number; ty: number; px: number; py: number; row: number; skin: number; worn?: WornView; movedAt?: number };
+type Sp = { body: InstanceType<Px["Sprite"]>; label: InstanceType<Px["Text"]>; tx: number; ty: number; px: number; py: number; row: number; skin: number; worn?: WornView; /** the horse under it, drawn from its picture */ horse?: InstanceType<Px["Sprite"]>; rides?: boolean; movedAt?: number };
 type Scene = {
 	pixi: Px; app: InstanceType<Px["Application"]>; cam: InstanceType<Px["Container"]>;
 	water: Array<InstanceType<Px["Container"]>>; waterMs: number;
@@ -413,7 +413,7 @@ function frame(s: Scene, world: Hello["world"], me: string, roomId: string, objs
 		const dx = gx - sp.px, dy = gy - sp.py, dist = Math.hypot(dx, dy);
 		const moving = dist > 0.5;
 		if (dist > ts * gridScale() * 3) { sp.px = gx; sp.py = gy; } // a jump (another room, a long walk): no slow slide across the map
-		else if (moving) { const k = Math.min(1, (SPEED * dt) / 1000 / dist); sp.px += dx * k; sp.py += dy * k; if (id === me) s.fogDirty = true; }
+		else if (moving) { const k = Math.min(1, (SPEED * (sp.rides ? WALK_MS / RIDE_MS : 1) * dt) / 1000 / dist); sp.px += dx * k; sp.py += dy * k; if (id === me) s.fogDirty = true; }
 		if (moving) sp.movedAt = t;
 		const col = moving || t - (sp.movedAt ?? -Infinity) < WALK_GRACE_MS ? Math.floor(t / STEP_MS) % 4 : 0;
 		const outfit = outfitKey(sp.worn), fk = `${sp.skin % s.skins.length}:${sp.row}:${col}:${outfit}`;
@@ -422,6 +422,7 @@ function frame(s: Scene, world: Hello["world"], me: string, roomId: string, objs
 		sp.body.texture = tex;
 		sp.body.position.set(sp.px + (ts - skin.frameW) / 2, sp.py + ts - skin.frameH);
 		sp.body.zIndex = sp.py * 2;
+		if (sp.horse) { sp.horse.visible = !!sp.rides; if (sp.rides) { sp.horse.position.set(sp.px + ts / 2, sp.py + ts); sp.horse.zIndex = sp.py * 2 - 0.1; if (Math.abs(dx) > 0.5) sp.horse.scale.x = Math.abs(sp.horse.scale.x) * (dx < 0 ? -1 : 1); sp.body.y -= ts * 0.45; } }
 		sp.label.position.set(sp.px + ts / 2, sp.py + ts - skin.frameH);
 		sp.label.zIndex = id === me ? Number.MAX_SAFE_INTEGER : sp.py * 2 + 1; // the own name on top of all others
 		// names: all of them in a quiet room; in a crowd only the own one and those standing close by
@@ -860,7 +861,8 @@ function draw(s: Scene, chars: Map<string, CharView>, me: string): void {
 			s.sprites.set(c.charId, sp);
 		}
 		if (c.x !== sp.tx || c.y !== sp.ty) sp.row = c.x > sp.tx ? ROW.right : c.x < sp.tx ? ROW.left : c.y < sp.ty ? ROW.up : ROW.down;
-		Object.assign(sp, { tx: c.x, ty: c.y, skin: c.skin, worn: c.worn });
+		Object.assign(sp, { tx: c.x, ty: c.y, skin: c.skin, worn: c.worn, rides: !!c.rides });
+		if (c.rides && !sp.horse) { const horse = sp.horse = new s.pixi.Sprite(); horse.anchor.set(0.5, 1); horse.scale.set(1.35); s.chars.addChild(horse); void s.pixi.Assets.load("/assets/leuchtfeuer/items/pferd.png").then((t) => { t.source.scaleMode = "nearest"; if (!horse.destroyed) horse.texture = t; }, () => { /* no picture: the rider alone */ }); }
 		sp.label.text = c.ai ? `${c.name} (KI)` : c.settler ? `${c.name} (Siedler)` : c.name; // a model or a script plays it: always marked
 	}
 	s.fogDirty = true;

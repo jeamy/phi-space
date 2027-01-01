@@ -13,6 +13,7 @@ const setzen: Command = {
 	key: "setzen", aliases: ["hinsetzen", "hinlegen", "sit", "lie"],
 	help: "setzen [liege|sessel] – dich auf die Strandliege oder in den Gartensessel neben dir setzen; der nächste Schritt steht wieder auf",
 	async func(c, arg) {
+		if (c.actor.rides) throw new CommandError("Steig erst vom Pferd („absteigen“).");
 		// named: that kind; else whatever stands nearest
 		const said = arg.trim().toLowerCase(), kind = said && Object.keys(SEATS).find((k) => SEATS[k]!.words.some((x) => said.includes(x)));
 		const seats = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => SEATS[b.plan] && (!kind || b.plan === kind) && distTo(c.actor, b) <= BESIDE).sort((a, b) => distTo(c.actor, a) - distTo(c.actor, b) || a.buildId.localeCompare(b.buildId));

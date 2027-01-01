@@ -655,6 +655,7 @@ Handel braucht ein Konto. Ausführlich unter [Handel und Handwerk](help.game.tra
 | \`offer <dinge> an <person> [für <dinge>]\` | \`biete\`, \`tausche\` | Tausch anbieten |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Tausch annehmen oder ablehnen |
 | \`schicke [n] <ding> an <person>: <Worte>\` | \`verschicke\` | Ein Geschenk mit der Post schicken, von überall ([So geht es](help.game.trade#post)) |
+| \`reite\` / \`absteigen\` | \`reiten\`, \`aufsitzen\` / \`absitzen\` | Auf dein Pferd steigen und wieder herunter ([So geht es](help.game.animals#horse)) |
 | \`setzen\` | \`hinsetzen\`, \`hinlegen\` | Dich auf die Liege oder in den Sessel neben dir setzen ([So geht es](help.game.build#outdoors)) |
 | \`willkommen\` | \`begleitung\`, \`hilferuf\` | Begleitung für die ersten Tage: \`willkommen ja\`, \`willkommen hilf <frage>\`, \`willkommen begleite\` ([So geht es](help.game.start#welcome)) |
 | \`begrüße\` | \`begruesse\` | Jemandem Brot und Salz zum neuen Haus bringen |
@@ -869,6 +870,7 @@ Trade needs an account. In detail under [Trade and crafting](help.game.trade).
 | \`offer <things> an <person> [für <things>]\` | \`biete\`, \`tausche\` | Offer a swap |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Accept or decline a swap |
 | \`schicke [n] <thing> an <person>: <words>\` | \`send\` | Send a present by post, from anywhere ([how it works](help.game.trade#post)) |
+| \`reite\` / \`absteigen\` | \`ride\` / \`dismount\` | Get on your horse and off again ([how it works](help.game.animals#horse)) |
 | \`setzen\` | \`sit\`, \`lie\` | Sit down on the lounger or in the chair beside you ([how it works](help.game.build#outdoors)) |
 | \`willkommen\` | \`welcome\` | Company for the first days: \`welcome yes\`, \`welcome help <question>\`, \`welcome accompany\` ([how it works](help.game.start#welcome)) |
 | \`begrüße\` | \`greet\` | Bring somebody bread and salt for a new house |
@@ -3076,6 +3078,8 @@ Das **Lama** gibt alle zwei Tage **Lamawolle** und Mist. Am Webstuhl wird aus 3 
 
 Das **Pferd** ist groß und schwer (Last 8). Es gibt zweimal am Tag **Mist**, den besten Dünger aus dem Gehege. Ein Fohlen kommt nur selten. Geschlachtet wird es nicht.
 
+**Reiten:** Hol ein Pferd mit \`ausstallen\` aus dem Gehege oder kauf eins bei Gesa. Tippe deine eigene Figur an und wähle **Aufs Pferd steigen** (\`reite\`). Du bist dann eineinhalbmal so schnell, und das Pferd zählt nicht zu deiner Last. **Vom Pferd steigen** (\`absteigen\`) bringt es zurück in dein Gepäck. In Häusern wartet es vor der Tür.
+
 ## Esel {#donkey}
 
 Der **Esel** gibt jeden Tag **Mist** und hilft dir beim Tragen: Nimmst du ihn aus dem Gehege mit, trägst du **500 Last** mehr. Einer zählt, auch wenn du mehrere führst. Geschlachtet wird er nicht.
@@ -3340,6 +3344,8 @@ The **llama** gives **llama wool** and dung every other day. At the loom 3 llama
 ## Horse {#horse}
 
 The **horse** is big and heavy (load 8). Twice a day it gives **dung**, the best fertiliser from the pen. A foal comes only rarely. It is not slaughtered.
+
+**Riding:** Take a horse out of the pen with \`unstall\`, or buy one from Gesa. Tap your own figure and choose **Get on the horse** (\`ride\`). You are one and a half times as quick then, and the horse does not count to your load. **Get off the horse** (\`dismount\`) brings it back into your pack. It waits outside while you are in a house.
 
 ## Donkey {#donkey}
 

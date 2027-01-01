@@ -6,6 +6,8 @@
 // the server's real place: a position without a newer answer (arriving, a session, someone else's move) is ignored
 // while steps are on their way.
 export const WALK_MS = 150;
+/** On a horse (engine/commands/ride.ts): as quick as the gateways let steps through for good (STEP_REFILL_MS). */
+export const RIDE_MS = 102;
 /** Steps the page may walk ahead of the answers: a guard against running away from a server that stopped answering. */
 export const MAX_AHEAD = 8;
 /** No answer for this long while steps are on their way (an intent lost): the page takes the server's place again.

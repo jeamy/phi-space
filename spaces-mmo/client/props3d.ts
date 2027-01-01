@@ -1035,6 +1035,24 @@ function compostHeap(t: T): Geo {
 
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
+/** A saddled horse to ride, looking to +z, its back about 0.66 high: the body, and one leg to hang at the shoulder or the hip (RIDE_LEGS). */
+export function horseGeometry(t: T, part: "body" | "leg"): Geo {
+	return cached(`horse:${part}`, () => {
+		const fur = 0x8a5230, dark = 0x33241c, parts: Part[] = [];
+		if (part === "leg") return merge(t, [{ g: new t.CylinderGeometry(0.05, 0.034, 0.24, 7), c: fur, p: [0, -0.1, 0] }, { g: new t.CylinderGeometry(0.032, 0.028, 0.2, 7), c: dark, p: [0, -0.3, 0] }, { g: new t.CylinderGeometry(0.04, 0.046, 0.05, 8), c: 0x1c1512, p: [0, -0.415, 0.006] }], "horse:leg");
+		parts.push({ g: new t.IcosahedronGeometry(0.2, 2), c: fur, p: [0, 0.52, 0], s: [0.8, 0.82, 1.75] }, { g: new t.IcosahedronGeometry(0.165, 2), c: fur, p: [0, 0.54, -0.24], s: [0.95, 0.95, 1] }, { g: new t.IcosahedronGeometry(0.15, 2), c: fur, p: [0, 0.54, 0.25], s: [0.9, 1, 0.9] });
+		parts.push({ g: new t.CylinderGeometry(0.068, 0.12, 0.42, 9), c: fur, p: [0, 0.74, 0.39], r: [0.62, 0, 0] }, { g: new t.IcosahedronGeometry(0.085, 1), c: fur, p: [0, 0.91, 0.53], s: [0.82, 0.95, 1.15] }, { g: new t.CylinderGeometry(0.064, 0.048, 0.2, 8), c: fur, p: [0, 0.855, 0.635], r: [2.05, 0, 0] }, { g: new t.IcosahedronGeometry(0.05, 1), c: 0x5a3a28, p: [0, 0.81, 0.72], s: [0.95, 0.85, 0.9] }, { g: new t.BoxGeometry(0.03, 0.012, 0.16), c: 0xf0e8dc, p: [0, 0.925, 0.635], r: [0.48, 0, 0] });
+		for (const s of [-1, 1]) parts.push({ g: new t.ConeGeometry(0.022, 0.085, 5), c: fur, p: [s * 0.042, 1.01, 0.5], r: [-0.1, 0, -s * 0.15] }, { g: new t.IcosahedronGeometry(0.014, 1), c: 0x141010, p: [s * 0.066, 0.925, 0.58] });
+		for (let i = 0; i < 7; i++) parts.push({ g: new t.BoxGeometry(0.03, 0.13, 0.075), c: dark, p: [0, 0.99 - i * 0.052, 0.47 - i * 0.045], r: [-0.55, 0, 0] });
+		parts.push({ g: new t.CylinderGeometry(0.03, 0.05, 0.36, 7), c: dark, p: [0, 0.42, -0.43], r: [0.2, 0, 0] }, { g: new t.BoxGeometry(0.045, 0.07, 0.08), c: dark, p: [0, 1.0, 0.56] });
+		// the cloth, the saddle, the girth, bridle and reins
+		parts.push({ g: new t.CylinderGeometry(0.17, 0.17, 0.34, 14, 1, true, -1.25, 2.5), c: 0xb5402f, p: [0, 0.525, 0], r: [-Math.PI / 2, 0, 0] }, { g: new t.IcosahedronGeometry(0.1, 1), c: 0x5b3a22, p: [0, 0.68, 0], s: [1, 0.35, 1.25] }, { g: new t.BoxGeometry(0.12, 0.07, 0.03), c: 0x5b3a22, p: [0, 0.71, -0.12] }, { g: new t.TorusGeometry(0.168, 0.01, 5, 20), c: 0x4a3423, p: [0, 0.525, 0.04] });
+		for (const s of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.008, 0.012, 0.44), c: 0x4a3423, p: [s * 0.075, 0.83, 0.43], r: [-0.25, s * 0.12, 0] });
+		return merge(t, parts, "horse:body");
+	});
+}
+/** Where a ridden horse's legs hang. */
+export const RIDE_LEGS: ReadonlyArray<readonly [number, number, number]> = [[-0.085, 0.44, 0.25], [0.085, 0.44, 0.25], [-0.085, 0.44, -0.27], [0.085, 0.44, -0.27]];
 /** What stands in the open to sit and lie on, the front towards +z: a lounger of slats with a striped cloth, a chair, a round table, a parasol. */
 function outdoors(t: T, plan: string): Geo {
 	return cached(`outdoors:${plan}`, () => {

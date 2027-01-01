@@ -137,7 +137,8 @@ export function survey(stores: readonly Store[]): Side {
 		for (const e of s.entries) {
 			if (e.type === "Stack") for (const id of e.fields.ids) items.set(id, { ...e.fields.thing, itemId: id, location: e.fields.location });
 			// what a figure wears is part of it (engine/commands/clothes.ts)
-			else if (e.type === "Character") for (const x of Object.values(e.fields.worn ?? {}) as F[]) items.set(x.itemId, { ...x, name: x.proto, location: e.fields.charId });
+			else if (e.type === "Character") for (const x of Object.values(e.fields.worn ?? {}) as F[]) items.set(x.itemId, { ...x, name: x.proto, location: e.fields.charId }); // and the horse under it
+			if (e.type === "Character" && e.fields.rides) items.set((e.fields.rides as F).itemId, { ...(e.fields.rides as F), name: (e.fields.rides as F).proto, location: e.fields.charId });
 			else if (e.types.includes("Item")) items.set(e.fields.itemId, e.fields);
 			else if (e.type === "Handover") for (const it of e.fields.items ?? []) items.set(it.fields.itemId, it.fields);
 		}

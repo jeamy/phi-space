@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView, CharView, ObjView } from "../shared/frames.ts";
 import { AREA_KINDS } from "../shared/footprints.ts";
 import { seatAt, type Pose } from "../shared/seats.ts";
-import { animateFigure, makeFigure, poseFigure, type Figure } from "./figure3d.ts";
+import { animateFigure, makeFigure, poseFigure, rideFigure, type Figure } from "./figure3d.ts";
 import { lighthouseLamp, lighthouseTick, type LighthouseLamp } from "./lighthouse3d.ts";
 import { ease, ROW_IN_MS, ROW_OUT_MS, rowboat, rowOars, rowPath, seatRower } from "./rowing3d.ts";
 import { lookShare, sailboat, sailPlan, sailShare, sailState, sailTick, seatSailor, shorePath, type Sailboat, type SailMode } from "./sailing3d.ts";
@@ -21,7 +21,7 @@ import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
 import { outfitKey } from "./clothes2d.ts";
 import { headsOut, isFerry } from "./exits.ts";
-import { FLIERS, ROOTED, SWIMMERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
+import { FLIERS, horseGeometry, RIDE_LEGS, ROOTED, SWIMMERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
 import { Blooms, type BloomPlace } from "./bloom3d.ts";
@@ -55,7 +55,7 @@ import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type Lab
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
-type Entry = { /** how it sits or lies on a seat (shared/seats.ts) */ pose?: Pose; /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows" | "swims"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
+type Entry = { /** the horse it sits on (engine/commands/ride.ts) */ mount?: { horse: O3; legs: O3[] }; /** how it sits or lies on a seat (shared/seats.ts) */ pose?: Pose; /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows" | "swims"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
 /** What a bed shows: rebuilt when its plants or weeds change. */
 const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
 type Scene3D = {
@@ -726,7 +726,7 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 	for (const [id, e] of s.chars) {
 		const x0 = e.obj.position.x, z0 = e.obj.position.z;
 		e.obj.position.lerp(e.target, id === me ? k : k * 0.9);
-		if (e.fig) { animateFigure(e.fig, e.obj.position.x - x0, e.obj.position.z - z0, dt, time); poseFigure(e.fig, e.pose); }
+		if (e.fig) { animateFigure(e.fig, e.obj.position.x - x0, e.obj.position.z - z0, dt, time); if (e.mount) rideFigure(e.fig, e.mount.legs, e.mount.horse); else { e.fig.legL.rotation.z = e.fig.legR.rotation.z = 0; poseFigure(e.fig, e.pose); } }
 		if (Math.abs(e.obj.position.x - x0) + Math.abs(e.obj.position.z - z0) > 1e-4 || (e.fig && e.fig.swing > 0.02)) moved = true;
 		if (id === me) {
 			lantern(s, e, time);
@@ -831,14 +831,20 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 	for (const [id, c] of chars) {
 		let e = s.chars.get(id);
 		// an alias or a new look shows at once: the figure is made anew (the same look object is the same look)
-		const sig = `${c.look ? JSON.stringify(c.look) : ""}${outfitKey(c.worn)}`;
+		const sig = `${c.look ? JSON.stringify(c.look) : ""}${outfitKey(c.worn)}${c.rides ? "|rides" : ""}`;
 		let heading: number | undefined; // a figure made anew keeps facing where it faced
 		if (e && (e.shown !== c.name || (e.sig ?? "") !== sig)) { heading = e.fig?.heading; remove(s, s.chars, id); e = undefined; }
 		if (!e) {
-			const fig = makeFigure(s.t, { id, skin: c.skin, own: id === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}), ...(c.worn ? { worn: c.worn } : {}) });
+			const fig = makeFigure(s.t, { id, skin: c.skin, own: id === me, ai: !!c.ai, ...(c.look ? { style: c.look } : {}), ...(c.worn ? { worn: c.worn } : {}), ...(c.rides ? { rides: true } : {}) });
 			if (heading !== undefined) fig.heading = heading;
 			fig.group.add(label(s.t, c.settler ? `${c.name} (Siedler)` : c.name, id === me ? "#dfff73" : c.ai ? "#9fd3ff" : "#ffffff"));
-			e = { obj: fig.group, target: at(s, c.x, c.y, 0), fig, shown: c.name, sig }; e.obj.position.copy(e.target); shade(e.obj, false);
+			let mount: Entry["mount"];
+			if (c.rides) {
+				const horse = new s.t.Group(), legs = RIDE_LEGS.map(([x, y, z]) => { const leg = propMesh(s.t, horseGeometry(s.t, "leg")); leg.position.set(x, y, z); return leg; });
+				horse.add(propMesh(s.t, horseGeometry(s.t, "body")), ...legs); horse.scale.setScalar(1.12); fig.group.add(horse); mount = { horse, legs };
+				for (const o of fig.group.children) if (o.userData.label) o.position.y += 0.4;
+			}
+			e = { obj: fig.group, target: at(s, c.x, c.y, 0), fig, shown: c.name, sig, ...(mount ? { mount } : {}) }; e.obj.position.copy(e.target); shade(e.obj, false);
 			// a figure moves often: its own layer, drawn into the shadow map over the kept still part (shadow3d.ts)
 			e.obj.traverse((o) => { if ((o as import("three").Mesh).isMesh) o.layers.set(MOVING_LAYER); }); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.chars.set(id, e);
 		}

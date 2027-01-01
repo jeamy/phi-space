@@ -32,7 +32,8 @@ export async function packMax(space: SpaceLike, w: WorldDef, charId?: string, tx
 }
 
 /** The commands that never add to the pack: no reads around them (walking is the path played most). */
-const LIGHT = new Set(["look", "say", "emote", "who", "help", "time", "inventory", "truhe", "lager", "reputation", "epoche", "wetter", "fahrplan", "wache", "baustelle", "tell", "whisper", "page"]);
+// (getting off a horse is never refused for its weight)
+const LIGHT = new Set(["absteigen", "look", "say", "emote", "who", "help", "time", "inventory", "truhe", "lager", "reputation", "epoche", "wetter", "fahrplan", "wache", "baustelle", "tell", "whisper", "page"]);
 /** Before a command: the actor's load, or null when the command is not checked (an NPC's, a light one). */
 export async function packBefore(space: SpaceLike, w: WorldDef, charId: string, key: string, npc: boolean, txn: string): Promise<number | null> {
 	if (!w.pack || npc || LIGHT.has(key)) return null;

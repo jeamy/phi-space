@@ -22,6 +22,7 @@ pub fn char_view(c: &Json, model_chars: &HashSet<String>, w: &Json) -> Json {
 	let mut o = obj_of(obj! { "charId" => id, "name" => j::at(c, "name").clone(), "x" => j::at(c, "x").clone(), "y" => j::at(c, "y").clone(), "skin" => j::at(c, "skin").clone() });
 	if j::truthy(j::at(c, "look")) { o.insert("look", j::at(c, "look").clone()); }
 	if let Some(x) = j::opt(c, "worn").and_then(|x| mmo_engine::commands::clothes::worn_view(w, x)) { o.insert("worn", x); }
+	if j::truthy(j::at(c, "rides")) && !j::s(c, "room").starts_with("in-") { o.insert("rides", Json::Bool(true)); }
 	if let Some(a) = j::opt(c, "aboard").filter(|a| j::truthy(a)) {
 		let mut b = obj_of(obj! { "island" => j::at(a, "island").clone(), "arriveWorldMs" => j::at(a, "arriveWorldMs").clone() });
 		put_some(&mut b, "to", a.get("to"));

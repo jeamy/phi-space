@@ -726,6 +726,27 @@
 			"help": "setzen [liege|sessel] – dich auf die Strandliege oder in den Gartensessel neben dir setzen; der nächste Schritt steht wieder auf"
 		},
 		{
+			"module": "ride",
+			"key": "reite",
+			"aliases": [
+				"reiten",
+				"aufsitzen",
+				"aufsteigen",
+				"ride",
+				"mount"
+			],
+			"help": "reite – auf ein Pferd steigen, das du bei dir hast: Du bist schneller unterwegs und musst es nicht tragen („absteigen“: wieder herunter)"
+		},
+		{
+			"module": "ride",
+			"key": "absteigen",
+			"aliases": [
+				"absitzen",
+				"dismount"
+			],
+			"help": "absteigen – vom Pferd steigen; du führst es dann wieder bei dir"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

@@ -22,6 +22,8 @@ export type CharacterFields = { charId: string; accountId: string; name: string;
 	look?: Appearance;
 	/** What it wears (engine/commands/clothes.ts): each the thing it was in the pack, by its id. */
 	worn?: { top?: WornFields; legs?: WornFields };
+	/** The horse it sits on (engine/commands/ride.ts): the thing it was in the pack, by its id. */
+	rides?: { itemId: string; proto: string };
 	/** Why the last step was not taken (engine/commands/default.ts: told once per reason); gone with the next move. */
 	refused?: string;
 	/** On board of the large ship, on its way to `island` (its bay `to`, landing at `spot`) until the world time `arriveWorldMs`: hidden from the rooms, no walking (engine/commands/passage.ts). */

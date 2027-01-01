@@ -36,7 +36,8 @@ pub fn fmt_load(n: f64) -> String {
 	if whole == 0.0 && half { "½".into() } else { format!("{}{}", phi_json::number_text(whole), if half { "½" } else { "" }) }
 }
 
-const LIGHT: [&str; 18] = ["look", "say", "emote", "who", "help", "time", "inventory", "truhe", "lager", "reputation", "epoche", "wetter", "fahrplan", "wache", "baustelle", "tell", "whisper", "page"];
+// (getting off a horse is never refused for its weight)
+const LIGHT: [&str; 19] = ["absteigen", "look", "say", "emote", "who", "help", "time", "inventory", "truhe", "lager", "reputation", "epoche", "wetter", "fahrplan", "wache", "baustelle", "tell", "whisper", "page"];
 
 /// `packBefore`: the actor's load before a command, or None when it is not checked.
 pub async fn pack_before(space: &Space, w: &Json, char_id: &str, key: &str, npc: bool, txn: &str) -> Result<Option<f64>> {

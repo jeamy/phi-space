@@ -1309,6 +1309,28 @@ fn island_balance() {
 	for t in ["Graue Insel fehlt noch: Regentonne", "Ein Tipp: Hier versorgt die Tonne", "Genau das hat Graue Insel gefehlt"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
 }
 
+/// Riding (ride.ts): on and off in all their forms, steps on horseback, a full pack at getting off.
+#[test]
+fn on_horseback() {
+	let mut w = Walk::regions("on_horseback", 96, START, &["west"]);
+	w.region("west");
+	w.load(false);
+	let world = w.w.clone();
+	let a = w.player_as(1, "graue-bucht", (15.0, 12.0), true, false);
+	let g = w.player_as(3, "graue-bucht", (17.0, 12.0), true, true);
+	w.write(thing(&world, "h-1", "pferd", &a));
+	w.write(thing(&world, "h-2", "pferd", &g));
+	for n in 0..1 { w.write(thing(&world, &format!("s-{n}"), "strandnelke", &a)); }
+	w.compare_all("setup");
+	for (i, (who, line)) in [(&a, "absteigen"), (&a, "reite"), (&a, "reite"), (&a, "step 1 0"), (&a, "step 0 1"), (&a, "setzen"), (&a, "inventory"), (&a, "absteigen"), (&a, "inventory"), (&a, "aufsitzen"), (&a, "trage hose"), (&a, "dismount"), (&a, "drop pferd"), (&a, "ride"), (&g, "reite"), (&g, "absteigen")].into_iter().enumerate() {
+		w.at(START + 9_000.0 * (i + 1) as f64);
+		let r = w.cmd(who, line, None);
+		eprintln!("{who}: {line} -> {r}");
+		w.compare_all(&format!("{line} -> {r}"));
+	}
+	assert!(w.entries_with("steigt aufs Pferd") > 0);
+}
+
 /// World 82: a lounger and a chair in the open, sat on, taken, left by a step; trees and bushes counted apart; the length of the hair.
 #[test]
 fn outdoor_seats() {

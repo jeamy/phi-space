@@ -22,6 +22,7 @@ fn does(plan: &str) -> Option<&'static str> {
 
 /// `setzen`.
 pub async fn setzen(c: &mut Ctx, arg: &str) -> Result<()> {
+	if j::truthy(j::at(&c.actor, "rides")) { return refuse("Steig erst vom Pferd („absteigen“)."); }
 	// named: that kind; else whatever stands nearest
 	let said = js::lower(js::trim(arg));
 	let has = |words: &[&str]| words.iter().any(|x| said.contains(x));

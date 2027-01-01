@@ -126,7 +126,7 @@ female of cattle; the game's "Rind" answers to "kuh" already and gives the milk:
 (*Sciurus vulgaris*) that come where hazels and oaks stand.
 
 State: turkey, rabbit, horse, donkey and llama are kept since world 79, with dung, llama wool, poncho and jumper; the donkey carries, the llama keeps the fox away, the cow is
-called a cow. Still to come: riding, and the hazel with its squirrels.
+called a cow. Riding since 2 January (`reite`, `absteigen`). Still to come: the hazel with its squirrels.
 
 **Balance on the islands (agreed with imgrid, 1 January 2027; next):** a new scarecrow counts only near a bed or field none guards yet, a rain barrel likewise; each island shows
 what it lacks, and building that gives an extra point. What stands stays as it is.

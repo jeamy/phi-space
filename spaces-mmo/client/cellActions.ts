@@ -136,6 +136,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 		const own = name.split(" ")[0]!.toLowerCase();
 		for (const k of uses.clothes.colours) if (k.needs.every((n) => count.has(n)) && !own.startsWith(k.name.toLowerCase())) add({ label: `Färben: ${k.name} (${k.needs.map((n) => `1 ${n}`).join(", ")})`, line: `färbe ${name} ${k.name.toLowerCase()}` });
 	}
+	if (name === "Pferd" && !input.self?.rides) add({ label: "Aufs Pferd steigen", line: "reite" });
 	const here = hereEntries(input);
 	for (const e of here) {
 		const [head = "", price] = e.label.split(/ \((.*)\)$/);
@@ -333,6 +334,11 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 		if (boats.has("Ruderboot") || boats.has("Segelboot")) entries.push({ label: "Was liegt in der Luke?", line: "luke" }, { label: "Luke leeren", line: "luke entlade alle" });
 	};
+	// on the own cell: up onto the horse one leads along, or down (server: ride.ts)
+	if (self && at.x === self.x && at.y === self.y && !guest) {
+		if (self.rides) entries.push({ label: "Vom Pferd steigen", line: "absteigen" });
+		else if (pack.some((i) => i.name === "Pferd") && !room.startsWith("in-")) entries.push({ label: "Aufs Pferd steigen", line: "reite" });
+	}
 	for (const o of around) {
 		// the large ship lying in the bay: its timetable, and a ride to each other island (server: fishing.ts)
 		if (o.kind === "liner") {

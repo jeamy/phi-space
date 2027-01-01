@@ -27,7 +27,7 @@ const AI_TUNIC = 0x4aa3d8, OWN_TUNIC = 0x86ad34;
 const HAT = [0x4a3a2c, 0x5a4a3a, 0x2f3a4a, 0x7a3426, 0x3f4f3a];
 
 /** `style`: what the player chose (none: from the id and skin number). */
-export type Look = { id: string; skin: number; own: boolean; ai: boolean; style?: Appearance; /** the clothes it wears (engine/commands/clothes.ts) */ worn?: WornView };
+export type Look = { id: string; skin: number; own: boolean; ai: boolean; style?: Appearance; /** the clothes it wears (engine/commands/clothes.ts) */ worn?: WornView; /** on a horse: a long skirt is gathered up, so it does not hang through it */ rides?: boolean };
 /** Proportions of the figure types (appearance.ts FIGURES): width, height, dress (a long skirt instead of trousers), long hair. */
 const BUILD = [
 	{ wide: 1, tall: 1, dress: false, long: false },
@@ -162,7 +162,7 @@ export function makeFigure(t: T, look: Look): Figure {
 	const tunic = worn?.top ? dyed(worn.top.color) : look.ai ? AI_TUNIC : st ? COATS[st.coat]!.color : look.own ? OWN_TUNIC : TUNIC[s % TUNIC.length]!;
 	const trousers = worn?.legs ? dyed(worn.legs.color) : TROUSERS[(st ? st.coat : s) % TROUSERS.length]!;
 	// a dress or a shirt decides the cut; trousers of one's own show, so no skirt hides them
-	const build = { ...BUILD[st?.body ?? 0]!, ...(worn?.top ? { dress: !!worn.top.dress } : worn?.legs ? { dress: false } : {}) };
+	const build = { ...BUILD[st?.body ?? 0]!, ...(worn?.top ? { dress: !!worn.top.dress } : worn?.legs ? { dress: false } : {}), ...(look.rides ? { dress: false } : {}) };
 	const length = st ? hairLength(st) : build.long ? 2 : 0;
 	const trim = darker(tunic, 0.62), boots = 0x33261b, sole = 0x1c1611, leather = 0x4a3423;
 	const wear = st ? [-1, 0, 1, 2][st.hat]! : [0, 1, -1, -1][(h >>> 11) % 4]!, felt = HAT[(st ? st.coat : h >>> 13) % HAT.length]!;
@@ -301,6 +301,20 @@ export function poseFigure(f: Figure, pose: Pose | undefined): void {
 	for (const shin of [f.shinL, f.shinR]) shin.rotation.x = 1.45;
 	for (const arm of [f.armL, f.armR]) arm.rotation.x = -0.45;
 	for (const fore of [f.foreL, f.foreR]) fore.rotation.x = -0.8;
+}
+
+/** Seats the figure on its horse, over what animateFigure made of this frame: the legs to both sides, the hands at the reins, up and down with its trot. */
+export function rideFigure(f: Figure, legs: G[], horse: G): void {
+	const s = Math.sin(f.phase) * f.swing, bob = Math.abs(Math.cos(f.phase)) * 0.045 * f.swing;
+	// the diagonal pairs go together, as in a trot
+	legs.forEach((leg, i) => { leg.rotation.x = (i === 0 || i === 3 ? s : -s) * 0.62; });
+	horse.position.y = bob;
+	f.body.position.y = 0.15 + bob * 1.3; f.body.rotation.z = 0;
+	for (const [leg, side] of [[f.legL, -1], [f.legR, 1]] as const) leg.rotation.set(-0.95, 0, side * 0.62);
+	for (const shin of [f.shinL, f.shinR]) shin.rotation.x = 0.95;
+	for (const arm of [f.armL, f.armR]) arm.rotation.x = -0.55;
+	for (const fore of [f.foreL, f.foreR]) fore.rotation.x = -0.75;
+	f.torso.rotation.set(0.04, 0, 0);
 }
 
 /** Walks the limbs and turns the figure towards where it goes. `dx`/`dz`: how far it moved this frame, `dt` in seconds. */

@@ -34,7 +34,7 @@ import { addMsg, fromLog, keyOf, openTalk, readTalk, type Talks } from "./chat.t
 import { ChatOverview, TalkView } from "./ChatPanel.tsx";
 import { forgetDeviceKeys, useChat } from "./useChat.ts";
 import { closedExits, strayExit } from "./exits.ts";
-import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from "./walk.ts";
+import { chooseTarget, MAX_AHEAD, nextMove, RIDE_MS, screenToGrid, WALK_MS, Walker } from "./walk.ts";
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
 import { Fireworks } from "./Fireworks.tsx";
 import { showNow } from "./newyear.ts";
@@ -925,6 +925,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	// a click or a tap walks the whole way: steps like a held key's, so the figure is seen walking and a new click or tap, an
 	// arrow key or the cross ends it at once. (`move` would set it down at the end in one go.) The way is searched anew at every step.
 	const [walkGoal, setWalkGoal] = useState<{ x: number; y: number } | null>(null);
+	// a rider's steps follow one another sooner
+	const pace = useRef(WALK_MS);
+	pace.current = chars.get(me)?.rides ? RIDE_MS : WALK_MS;
 	const walkTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 	stopWalk.current = () => { if (walkTimer.current) clearInterval(walkTimer.current); walkTimer.current = null; setWalkGoal(null); };
 	const walkTo = useCallback((goal: { x: number; y: number }) => {
@@ -953,7 +956,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 			step(go, false, goal);
 		};
 		tick();
-		walkTimer.current = setInterval(tick, WALK_MS);
+		walkTimer.current = setInterval(tick, pace.current);
 	}, [freeCells, step, append]);
 	useEffect(() => () => stopWalk.current(), []);
 
@@ -974,7 +977,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		stopWalk.current(); // a key (or the pad) takes over from a clicked or tapped way
 		held.current = [...held.current.filter(([a, b]) => a !== d[0] || b !== d[1]), d];
 		step(onGrid(d), true);
-		holdTimer.current ??= setInterval(() => { const last = held.current.at(-1); if (last) step(onGrid(last), true); }, WALK_MS);
+		holdTimer.current ??= setInterval(() => { const last = held.current.at(-1); if (last) step(onGrid(last), true); }, pace.current);
 	}, [step, onGrid]);
 	const release = useCallback((d?: [number, number]) => {
 		held.current = d ? held.current.filter(([a, b]) => a !== d[0] || b !== d[1]) : [];
