@@ -1,16 +1,17 @@
 "use client";
 // Presents by post (GET /api/post, engine/commands/post.ts): the parcels that wait for one, a present to send (the thing tapped in the pack),
 // and what is not unpacked yet. What it does goes as a command line like everything else (`schicke`, `auspacken`).
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PostView } from "../shared/frames.ts";
 import { useView } from "./BookPanel.tsx";
-import { sendLine } from "./cellActions.ts";
+import { sendLine, type Unpacked } from "./cellActions.ts";
 
-export function PostPanel({ thing, carried, icon, guest, send, near, onChange }: { /** the thing to send, tapped in the pack */ thing: string | null; /** how many of it one carries */ carried: number; icon?: string; guest: boolean;
+export function PostPanel({ thing, carried, icon, guest, send, near, onChange, opened, iconOf }: { /** the parcels opened while the page is open, with what was in them */ opened: readonly Unpacked[]; /** the picture of a thing one carries */ iconOf: (name: string) => string | undefined; /** the thing to send, tapped in the pack */ thing: string | null; /** how many of it one carries */ carried: number; icon?: string; guest: boolean;
 	send: (line: string, echo?: boolean) => void; /** the players in the same place: offered first */ near: string[]; onChange: () => void }) {
 	const [again, setAgain] = useState(0), { view: p, error } = useView<PostView | null>("/api/post", again);
 	const [to, setTo] = useState(""), [n, setN] = useState("1"), [words, setWords] = useState(""), [sent, setSent] = useState("");
 	const go = useCallback((line: string) => { send(line, false); for (const ms of [900, 2_500]) setTimeout(() => { setAgain((k) => k + 1); onChange(); }, ms); }, [send, onChange]);
+	useEffect(() => { if (opened.length) setAgain((k) => k + 1); }, [opened.length]); // what was opened waits no longer
 	if (error) return <div className="panel nature"><h2>Geschenkpost</h2><p className="error">{error}</p></div>;
 	if (!p) return <div className="panel nature"><h2>Geschenkpost</h2><p className="muted">Einen Moment …</p></div>;
 	const most = Math.min(carried, p.perParcel), count = Math.min(most, Math.max(1, Math.floor(Number(n) || 1)));
@@ -18,6 +19,15 @@ export function PostPanel({ thing, carried, icon, guest, send, near, onChange }:
 	return (
 		<div className="panel nature post">
 			<h2>Geschenkpost</h2>
+			{opened.length > 0 && <section aria-live="polite">
+				<h3><span>Ausgepackt</span></h3>
+				{opened.map((x, i) => { const img = iconOf(x.what); return <div key={i} className="post-open">
+					{img ? <img src={img} alt="" width={64} height={64} /> : <span className="post-gift" aria-hidden="true">🎁</span>}
+					<div><b>{`${x.count}× ${x.what}`}</b><span>{x.back ? `Dein Päckchen an ${x.from} kam zurück` : `Ein Geschenk von ${x.from}`}</span>
+						{x.words && <blockquote data-no-tr>{x.words}</blockquote>}
+						<small className="muted">Liegt jetzt in deiner Tasche.</small></div>
+				</div>; }).reverse()}
+			</section>}
 			{p.mine.length > 0 && <section>
 				<h3><span>Für dich</span></h3>
 				{p.mine.map((x) => <div key={x.id} className="post-row">

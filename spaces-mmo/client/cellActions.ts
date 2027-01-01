@@ -231,6 +231,16 @@ const isQuay = (o: ObjView) => (o.kind === "building" && o.plan === "steg") || (
 /** The line that sends `n` of `thing` to `to` with `words` (one line, however they were typed). */
 export const sendLine = (n: number, thing: string, to: string, words: string): string => `schicke ${n} ${thing} an ${to}${words.trim() ? `: ${words.replace(/\s+/g, " ").trim()}` : ""}`;
 
+/** A parcel that was just opened, as the post's page shows it. `back`: one's own, which nobody had fetched. */
+export type Unpacked = { from: string; what: string; count: number; back?: true; words?: string };
+/** `list` with what `text` tells of (server: post.ts auspacken): a parcel opened, or the note that lay in the last one; else `list` itself. */
+export function unpacked(list: readonly Unpacked[], text: string): readonly Unpacked[] {
+	const m = /^Du packst (?:das Päckchen von (.+?) aus|dein Päckchen an (.+?) wieder aus): (\d+)× (.+)\.$/s.exec(text);
+	if (m) return [...list, { from: (m[1] ?? m[2])!, what: m[4]!, count: Number(m[3]), ...(m[1] ? {} : { back: true as const }) }];
+	const last = list.at(-1), note = /^Dabei liegt ein Zettel von (.+?): „(.+)“$/s.exec(text);
+	return note && last && last.from === note[1] && !last.words ? [...list.slice(0, -1), { ...last, words: note[2]! }] : list;
+}
+
 /** The places an answer of the server's names to row or sail to, as buttons under it in the log (server: fishing.ts rudere, segle). */
 export function answersIn(text: string): CellEntry[] {
 	const row = /^Stege gibt es in: (.+)\.$/m.exec(text), sail = /^Du kannst segeln nach: (.+)\.$/m.exec(text);

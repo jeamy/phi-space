@@ -38,7 +38,7 @@ import { chooseTarget, MAX_AHEAD, nextMove, screenToGrid, WALK_MS, Walker } from
 import { areaCells, distToArea, inArea, indexOf, walkGrid } from "../shared/grid.ts";
 import { Fireworks } from "./Fireworks.tsx";
 import { showNow } from "./newyear.ts";
-import { answersIn, cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, wildHere } from "./cellActions.ts";
+import { answersIn, cellAbout, cellEntries, fedNotes, type CellInput, hereEntries, itemEntries, KEEPERS, tapTarget, type Unpacked, unpacked, wildHere } from "./cellActions.ts";
 import { hintsFor, type Hint } from "./hints.ts";
 import { canFullscreen, enterFullscreen, homeSteps, isShort, isTouch, useKeyboardInset, useLandscapeFullscreen, usePageHeld } from "./useShell.ts";
 import { useBack } from "./useBack.ts";
@@ -586,9 +586,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	// who is new is asked once whether it would like company
 	useEffect(() => { if (account.guest) return; void fetch("/api/willkommen").then(async (r) => { if (r.ok && ((await r.json()) as WelcomeView).fresh) setPanel((p) => p ?? "welcome"); }).catch(() => { /* asked at the next start */ }); }, [account.guest]);
 	// presents by post: the thing to send, and how many parcels wait for one (asked when the page opens and when a message names one)
-	const [postThing, setPostThing] = useState<string | null>(null), [gifts, setGifts] = useState(0);
+	const [postThing, setPostThing] = useState<string | null>(null), [gifts, setGifts] = useState(0), [opened, setOpened] = useState<readonly Unpacked[]>([]);
 	const askPost = useCallback(() => { void fetch("/api/post").then(async (r) => { if (r.ok) setGifts(((await r.json()) as PostView | null)?.mine.length ?? 0); }).catch(() => { /* asked again with the next message */ }); }, []);
 	useEffect(askPost, [askPost]);
+	useEffect(() => { if (panel !== "post") setOpened([]); }, [panel]);
 	const [help, setHelp] = useState(false);
 	// the answer of `help` laid out in a window like the help (CommandHelp); a topic keeps the list it came from
 	const [cmdHelp, setCmdHelp] = useState<HelpView | null>(null);
@@ -804,7 +805,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					setHelp(false);
 					append({ ...f.m, text: h.topic ? `Hilfe zu „${h.topic.key}“ ist geöffnet.` : "Die Befehle sind geöffnet (help)." });
 				}
-				else if (f.t === "msg") { if (/Päckchen/.test(f.m.text)) askPost(); if (/^Durch das große Fernrohr siehst du den Himmel über /.test(f.m.text)) setPanel("sky"); if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
+				else if (f.t === "msg") { if (/Päckchen/.test(f.m.text)) askPost();
+					// what was in a parcel stands on the post's page, however it was opened
+					setOpened((l) => unpacked(l, f.m.text)); if (unpacked([], f.m.text).length) setPanel("post"); if (/^Durch das große Fernrohr siehst du den Himmel über /.test(f.m.text)) setPanel("sky"); if (f.m.kind === "error") { putBack(); endTravel(); } showAnswer(); append(f.m); if (tabRef.current !== "log" && (f.m.kind === "error" || f.m.kind === "info")) setNotice({ text: f.m.text, error: f.m.kind === "error", at: Date.now() }); }
 				else if (f.t === "chatme" || f.t === "chatkeys") keysRef.current.onFrame(f);
 				else if (f.t === "chatlog") { keysRef.current.onFrame(f); setTalks(fromLog(f.msgs, tabRef.current)); }
 				else if (f.t === "chat") {
@@ -1342,7 +1345,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
 		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
-		{panel === "post" && <PostPanel thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
+		{panel === "post" && <PostPanel opened={opened} iconOf={(name) => [...objs.values()].find((o) => o.kind === "item" && o.location === me && o.name === name)?.icon} thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
 			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
 		{panel === "welcome" && <WelcomePanel guest={account.guest} name={account.alias ?? account.name} send={send} onClose={() => setPanel(null)} />}
 		{panel === "sky" && <SkyWindow figures={hello?.world.uses.sky ?? []} guest={account.guest} send={send} close={() => setPanel(null)} />}

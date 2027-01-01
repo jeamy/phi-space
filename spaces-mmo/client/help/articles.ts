@@ -1032,7 +1032,7 @@ Ein Angebot gilt zwei Minuten und endet, wenn einer den Ort verlässt. Mit \`off
 
 Mit der **Geschenkpost** machst du jemandem eine Freude, der auf einer anderen Insel ist oder gerade nicht spielt. Tippe in deiner Tasche etwas an, wähle **Als Geschenk verschicken**, such eine Person aus und schreib ein paar Worte dazu. Getippt geht es auch: \`schicke 2 muschel an Bert: viele Grüße\`.
 
-- **Auspacken:** Oben erscheint ein Geschenk 🎁, sobald ein Päckchen für dich da ist. Öffnen kannst du es überall (\`auspacken\`). Was es ist, siehst du erst dann.
+- **Auspacken:** Oben erscheint ein Geschenk 🎁, sobald ein Päckchen für dich da ist. Öffnen kannst du es überall (\`auspacken\`). Was es ist, siehst du erst dann: mit Bild, Anzahl und dem Zettel, der dabei lag.
 - **Wie viel:** bis zu 20 Stück von einer Sache in ein Päckchen, bis zu 5 Päckchen am Tag. Das Porto ist frei.
 - **Nichts geht verloren:** Hat nach 14 Tagen niemand ausgepackt, kommt das Päckchen zu dir zurück und wartet.
 - **Alles reist sicher:** Tiere kommen gesund an, und im Päckchen verdirbt nichts.
@@ -1255,7 +1255,7 @@ An offer lasts two minutes and ends when one of you leaves the place. \`offer wi
 
 With **presents by post** you can please someone who is on another island or not playing right now. Tap something in your pack, choose **Send as a present**, pick a person and write a few words. Typed it works too: \`send 2 shell to Bert: best wishes\`.
 
-- **Unpacking:** a present 🎁 appears at the top as soon as a parcel is there for you. You can open it anywhere (\`unpack\`). Only then do you see what it is.
+- **Unpacking:** a present 🎁 appears at the top as soon as a parcel is there for you. You can open it anywhere (\`unpack\`). Only then do you see what it is: with its picture, how many, and the note that came with it.
 - **How much:** up to 20 pieces of one thing in a parcel, up to 5 parcels a day. Postage is free.
 - **Nothing gets lost:** if nobody has unpacked it after 14 days, the parcel comes back to you and waits.
 - **Everything travels safely:** animals arrive in good health, and nothing spoils in a parcel.

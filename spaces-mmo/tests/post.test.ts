@@ -9,7 +9,7 @@ import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
 import { loadWorld } from "../server/engine/world.ts";
 
 import type { PostView } from "../shared/frames.ts";
-import { sendLine } from "../client/cellActions.ts";
+import { sendLine, unpacked } from "../client/cellActions.ts";
 import { eventually, Player, startRegions, startServer, startWeb } from "./stack.ts";
 
 const w = await loadWorld(), DAY = 24 * 3600_000;
@@ -23,6 +23,14 @@ const has = (s: SpaceLike, at: string, proto: string) => s.count({ type: "Item",
 const post = async (url: string, p: Player) => (await (await fetch(`${url}/api/post`, { headers: { cookie: p.cookie } })).json()) as PostView;
 const join = async (url: string, name: string) => { const p = new Player(url); assert.equal((await p.post("/api/register", { name, password: "geheim-123" })).status, 200); return { p, me: (await p.play()).me.charId }; };
 assert.equal(sendLine(2, "Muschel", "Bert", " viele\nGrüße "), "schicke 2 Muschel an Bert: viele Grüße");
+// what the post's page shows of an opened parcel, from the server's words
+{
+	const one = unpacked([], "Du packst das Päckchen von Anna aus: 3× Rote Farbe."), note = unpacked(one, "Dabei liegt ein Zettel von Anna: „Für dich, liebe Bert: „Hallo“!“");
+	assert.deepEqual(one, [{ from: "Anna", what: "Rote Farbe", count: 3 }]);
+	assert.deepEqual(note, [{ from: "Anna", what: "Rote Farbe", count: 3, words: "Für dich, liebe Bert: „Hallo“!" }]);
+	assert.deepEqual(unpacked(note, "Du packst dein Päckchen an Bert wieder aus: 20× Muschel.")[1], { from: "Bert", what: "Muschel", count: 20, back: true });
+	assert.equal(unpacked(note, "Du kommst herein."), note);
+}
 
 test("a present waits for its receiver, is opened once, comes back when nobody fetches it; a day is bounded; what spoils stands still", { timeout: 300_000 }, async () => {
 	const srv = await startServer();
@@ -42,7 +50,9 @@ test("a present waits for its receiver, is opened once, comes back when nobody f
 		const seen = await post(srv.url, b.p), mine = await post(srv.url, a.p);
 		assert.deepEqual([seen.mine.map((x) => [x.from, x.what]), seen.left, seen.people], [[["Anna", undefined]], 5, ["Anna"]], "what it is, is a surprise");
 		assert.deepEqual([mine.sent.map((x) => [x.to, x.what]), mine.left], [[["Bert", "2× Setzforelle"]], 4]);
-		assert.match(await does(b.p, "auspacken", "Du packst"), /von Anna aus: 2× Setzforelle/);
+		const text = await does(b.p, "auspacken", "Du packst");
+		assert.match(text, /von Anna aus: 2× Setzforelle/);
+		assert.deepEqual(unpacked([], text), [{ from: "Anna", what: "Setzforelle", count: 2 }], "the post's page reads it");
 		await b.p.until((f) => f.t === "msg" && f.m.text.includes("„Für deinen Teich: viel Freude!“"), 10_000, from);
 		assert.equal(await has(s, b.me, "setzforelle"), 2);
 		await does(b.p, "auspacken", "kein Päckchen");

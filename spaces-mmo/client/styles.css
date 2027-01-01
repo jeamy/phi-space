@@ -611,6 +611,9 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .post-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin: 6px 0; }
 .post-row input { width: 72px; min-height: 44px; }
 .post-gift { font-size: 24px; text-align: center; }
+.post-open { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin: 8px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.post-open img { image-rendering: pixelated; } .post-open .post-gift { font-size: 48px; }
+.post-open > div { display: grid; gap: 2px; min-width: 0; } .post-open b { font-size: 19px; } .post-open blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); font-style: italic; overflow-wrap: anywhere; }
 .post-form, .post-form label { display: grid; gap: 6px; }
 .post-form select, .post-form textarea { min-height: 44px; width: 100%; box-sizing: border-box; font: inherit; }
 .post button { min-height: 44px; }
