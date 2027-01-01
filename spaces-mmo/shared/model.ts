@@ -134,7 +134,7 @@ export type ParkCareFields = { room: string; accountId: string; charName: string
  *  often. "beet": planted, watered, weeded or harvested the community bed; "bau": repaired someone else's building;
  *  "tiere": fed someone else's animals; "pflege", "lohn": days of care done and paid for (care.ts); "vorrat", "fest": gifts to the
  *  village's stock and parts of large orders (village.ts), these four in points. They count for the reputation beside the beacons and the parks. */
-export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur" | "wiese" | "garten" | "ziel"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
+export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur" | "wiese" | "garten" | "ziel" | "willkommen"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
 /** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
  *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
 export type ShipDebtFields = { charId: string; coins: number };
@@ -291,6 +291,12 @@ export type CareFields = { careId: string; room: string; owner: string; ownerNam
 /** A present on its way or waiting (engine/commands/post.ts): its things lie at `parcelId`. `holder`: who may open it, the receiver, or the
  *  sender once it came `back`. `told`: the holder knows of it. `at`: real time. PostDay: how many an account sent on `day` from one region. */
 export type ParcelFields = { parcelId: string; holder: string; from: string; fromName: string; fromAccount: string; toName: string; proto: string; name: string; count: number; words: string; at: number; told: boolean; back?: boolean };
+/** The welcome (engine/commands/welcome.ts): who is new and may want company (`at`), with a call for help; who accompanies, and heard of calls until
+ *  `heard`; a first house greeted with bread and salt, and the accounts that brought some. All times real. */
+/** `at`: since when the answer holds (a charge taken before it is over); `thanked`: the accounts that got their reputation for this one. */
+export type NewcomerFields = { charId: string; accountId: string; name: string; wants: boolean; at: number; thanked?: string[]; helper?: string; helperName?: string; help?: string; helpAt?: number };
+export type CompanionFields = { charId: string; accountId: string; name: string; at: number; heard: number; charges: Array<{ charId: string; name: string; at: number }>; /** accompanies nobody any more */ off?: true };
+export type HouseWelcomeFields = { accountId: string; charId: string; ownerName: string; buildId: string; room: string; by: string[]; at: number };
 /** Where an account looked for treasures on `day` (engine/commands/treasure.ts), and how often in vain in each place. */
 export type TreasureHuntFields = { accountId: string; day: number; rooms: string[]; tries: Record<string, number> };
 export type PostDayFields = { accountId: string; day: number; n: number };

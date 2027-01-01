@@ -1238,6 +1238,45 @@ fn island_treasures() {
 	assert!(w.entries_with("salzblume") > 0, "28 days and no salt flower");
 }
 
+/// The welcome (welcome.ts): a newcomer's wish and call heard in another region, taken on there, told here; first huts greeted once, and bread and
+/// salt brought by a neighbour.
+#[test]
+fn a_warm_welcome() {
+	let mut w = Walk::regions("a_warm_welcome", 92, START, &["west", "nord"]);
+	for r in ["nord", "west"] { w.region(r); w.load(false); }
+	let world = w.w.clone();
+	let a = w.player_as(1, "klippenkopf", (12.0, 8.0), true, false);
+	let g = w.player_as(3, "klippenkopf", (13.0, 8.0), true, true);
+	w.write(obj! { "type" => "Building", "fields" => obj! { "buildId" => "h-w", "plan" => "huette", "name" => "Hütte", "room" => "klippenkopf", "x" => 13.0, "y" => 9.0, "w" => 2.0, "h" => 2.0, "owner" => a.as_str(), "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "", "builtAt" => START, "condition" => 100.0, "conditionAt" => START, "slots" => 20.0 } });
+	w.region("nord");
+	let b = w.player_as(2, "vogelklippen", (12.0, 8.0), true, false);
+	w.region("west");
+	let d = w.player_as(4, "klippenkopf", (12.0, 9.0), true, false);
+	for (n, p) in ["brot", "salz", "brot", "salz"].iter().enumerate() { w.write(thing(&world, &format!("bs-{n}"), p, &d)); }
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, region: &str, who: &str, line: &str| {
+		at += 7_000.0;
+		w.at(at);
+		w.region(region);
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{region} {who}: {line} -> {r}");
+		w.compare_all(&format!("{region} {who}: {line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["willkommen", "willkommen dings", "willkommen hilf", "willkommen ruhe", "willkommen nimm wanderer1", "willkommen ja", "willkommen"] { run(&mut w, "west", &a, line); }
+	run(&mut w, "west", &g, "willkommen ja");
+	for line in ["willkommen begleite", "willkommen", "tick market", "tick market", "willkommen nimm wanderer2", "willkommen nimm niemand", "willkommen nimm WANDERER1", "willkommen"] { run(&mut w, "nord", &b, line); }
+	for (who, line) in [(&d, "begrüße"), (&d, "willkommen nimm wanderer1"), (&a, "tick market"), (&a, "tick market"), (&a, "willkommen"), (&a, "willkommen hilf   wie baue ich  ein Beet?"), (&a, "begrüße"), (&g, "begrüße"), (&d, "begrüße"), (&d, "begrüße"), (&d, "welcome help wo ist Salz?")] { run(&mut w, "west", who, line); }
+	for line in ["tick market", "willkommen nimm wanderer1", "willkommen begleite", "willkommen ruhe", "willkommen", "tick market"] { run(&mut w, "nord", &b, line); }
+	// the companion stopped: the wish stands anew; taken on again (no second reputation), ended by the newcomer, on again
+	for (r, who, line) in [("west", &a, "tick market"), ("west", &a, "willkommen"), ("nord", &b, "willkommen begleite"), ("nord", &b, "tick market"), ("nord", &b, "willkommen nimm wanderer1"), ("west", &a, "tick market"), ("west", &a, "willkommen ja"),
+		("west", &a, "willkommen nein"), ("west", &a, "tick market"), ("west", &a, "willkommen"), ("nord", &b, "willkommen nimm wanderer1"), ("nord", &b, "willkommen"), ("nord", &b, "tick market"), ("nord", &b, "tick market"), ("west", &a, "willkommen ja"), ("west", &a, "willkommen ja"),
+		("nord", &b, "tick market"), ("nord", &b, "willkommen nimm wanderer1"), ("west", &a, "willkommen nein"), ("west", &a, "willkommen ja"), ("west", &a, "tick market"), ("west", &a, "willkommen"), ("nord", &b, "tick market"), ("nord", &b, "willkommen")] { run(&mut w, r, who, line); }
+	for (r, t) in [("west", "Die Nachbarn haben dir Brot und Salz"), ("nord", "ist neu auf den Inseln"), ("west", "begleitet dich in deinen ersten Tagen"), ("west", "Beides liegt in der Truhe"), ("nord", "bittet um Hilfe"), ("west", "kann dich gerade nicht weiter begleiten"), ("nord", "schaut sich jetzt allein weiter um")] { w.region(r); assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
+}
+
 /// Presents by post (post.ts): sent in one region to someone in another, carried by the tick of the market's job, opened there; one
 /// that nobody fetches goes back, and what spoils stands still on the way.
 #[test]

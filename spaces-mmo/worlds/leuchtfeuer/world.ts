@@ -326,7 +326,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 77,
+	version: 78,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,

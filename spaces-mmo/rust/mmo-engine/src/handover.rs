@@ -25,7 +25,7 @@ fn guest_ms() -> f64 { std::env::var("SPACES_MMO_GUEST_TTL_MS").ok().and_then(|v
 /// `FIGURE_STATES`: what belongs to a figure alone, one entry each by its charId, and goes along to another region: a
 /// meal, the rested works of a sleep, the rest after a work, the chapel's blessing, the pause after a beam and a debt to
 /// the shipping line (docs/schiff-plan-2026-12-07.en.md steps 1 and 3).
-pub const FIGURE_STATES: [&str; 7] = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt", "NatureBook"];
+pub const FIGURE_STATES: [&str; 9] = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt", "NatureBook", "Newcomer", "Companion"];
 
 /// `handOff`, step 1 inside the command's transaction in region `from`: the character leaves for `room` at `at`
 /// (`{x, y}`) in `to`.

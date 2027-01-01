@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 77,
+	"version": 78,
 	"startHour": 8,
 	"evening": {
 		"hour": 20

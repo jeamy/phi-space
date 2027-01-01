@@ -32,11 +32,11 @@ pub async fn credit_deed(c: &Ctx, kind: &str) -> Result<()> {
 }
 
 /// The kinds of deeds, in the order they are told, with their words.
-const KINDS: [(&str, &str); 12] = [("beet", "× am Gemeinschaftsbeet"), ("bau", "× fremde Bauten ausgebessert"), ("tiere", "× fremde Tiere gefüttert"), ("schiff", "× an Bord des großen Schiffs gearbeitet"), ("pflege", " Punkte für gepflegte Höfe"), ("lohn", " Punkte für vergebene Arbeit"), ("vorrat", " Punkte für den Dorfvorrat"), ("fest", " Punkte für große Bestellungen"), ("natur", " Punkte für das Naturbuch"), ("wiese", " Punkte für neuen Lebensraum"), ("garten", "× fremde Beete gepflegt"), ("ziel", " Punkte für das gemeinsame Ziel")];
+const KINDS: [(&str, &str); 13] = [("beet", "× am Gemeinschaftsbeet"), ("bau", "× fremde Bauten ausgebessert"), ("tiere", "× fremde Tiere gefüttert"), ("schiff", "× an Bord des großen Schiffs gearbeitet"), ("pflege", " Punkte für gepflegte Höfe"), ("lohn", " Punkte für vergebene Arbeit"), ("vorrat", " Punkte für den Dorfvorrat"), ("fest", " Punkte für große Bestellungen"), ("natur", " Punkte für das Naturbuch"), ("wiese", " Punkte für neuen Lebensraum"), ("garten", "× fremde Beete gepflegt"), ("ziel", " Punkte für das gemeinsame Ziel"), ("willkommen", " Punkte für das Willkommen")];
 
 /// `deedsOf`: an account's deeds by kind (KINDS), summed over the spaces.
-pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 12]> {
-	let mut out = [0.0; 12];
+pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 13]> {
+	let mut out = [0.0; 13];
 	for space in spaces {
 		let rows = space.read_all(&tmpl("Deed", obj! { "accountId" => account_id }), None).await.unwrap_or_default();
 		for e in rows {
@@ -50,13 +50,13 @@ pub async fn deeds_of(spaces: &[&Space], account_id: &str) -> Result<[f64; 12]> 
 }
 
 /// `deedText`.
-pub fn deed_text(d: [f64; 12]) -> String {
+pub fn deed_text(d: [f64; 13]) -> String {
 	KINDS.iter().zip(d).filter(|(_, k)| *k != 0.0).map(|((_, t), k)| format!("{}{t}", phi_json::number_text(k))).collect::<Vec<_>>().join(", ")
 }
 
 /// `LABELS`: what each kind is called on one's own page of the book.
-const LABELS: [(&str, &str); 12] = [("beet", "Am Gemeinschaftsbeet geholfen"), ("bau", "Fremde Bauten ausgebessert"), ("tiere", "Fremde Tiere gefüttert"), ("schiff", "An Bord des großen Schiffs gearbeitet"), ("pflege", "Höfe gepflegt"), ("lohn", "Arbeit vergeben"),
-	("vorrat", "Dem Dorfvorrat gegeben"), ("fest", "Große Bestellungen erfüllt"), ("natur", "Kapitel im Naturbuch gefüllt"), ("wiese", "Tieren ein Zuhause geschaffen"), ("garten", "Fremde Beete gepflegt"), ("ziel", "Für das gemeinsame Ziel gegeben")];
+const LABELS: [(&str, &str); 13] = [("beet", "Am Gemeinschaftsbeet geholfen"), ("bau", "Fremde Bauten ausgebessert"), ("tiere", "Fremde Tiere gefüttert"), ("schiff", "An Bord des großen Schiffs gearbeitet"), ("pflege", "Höfe gepflegt"), ("lohn", "Arbeit vergeben"),
+	("vorrat", "Dem Dorfvorrat gegeben"), ("fest", "Große Bestellungen erfüllt"), ("natur", "Kapitel im Naturbuch gefüllt"), ("wiese", "Tieren ein Zuhause geschaffen"), ("garten", "Fremde Beete gepflegt"), ("ziel", "Für das gemeinsame Ziel gegeben"), ("willkommen", "Neue willkommen geheißen")];
 /// `deedList`: an account's deeds over all regions by kind, for that page.
 pub fn deed_list(deeds: &[Json]) -> Vec<(String, f64)> {
 	LABELS.iter().map(|(k, label)| ((*label).to_owned(), deeds.iter().filter(|d| j::s(d, "kind") == *k).map(|d| { let n = j::number(j::at(d, "points")); if n.is_nan() { 0.0 } else { n } }).sum::<f64>())).filter(|x| x.1 > 0.0).collect()

@@ -72,7 +72,7 @@ export const GRID_CLASSES: Record<string, Record<string, GridClass>> = {
 	Notice: { text: "text" },
 	// no coordinates
 	...Object.fromEntries([
-		"Account", "ActorToken", "BeamRest", "BedCommons", "Blessing", "Care", "ChatBlock", "ChatGroup", "ChatInvite", "ChatKey", "ChatMember",
+		"Account", "ActorToken", "BeamRest", "BedCommons", "Companion", "HouseWelcome", "Newcomer", "Blessing", "Care", "ChatBlock", "ChatGroup", "ChatInvite", "ChatKey", "ChatMember",
 		"ChatMsg", "ChatReport", "ChatWait", "Contribution", "Courier", "Credential", "Deed", "Epoch", "Estate", "Feast", "FeastRest", "FireBuilder", "GoalDone", "GoalGift",
 		"FireChain", "Flame", "Fog", "Freight", "GridFormat", "GrowthTurn", "HelpEntry", "LightUse", "Listing", "LlmCount", "LlmStatus", "Loan",
 		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NatureBook", "NatureNote", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",

@@ -210,6 +210,12 @@ pub async fn me_view(w: &Json, spaces: &[Space], char_id: &str, account: &str, n
 		let t = tmpl(ty, Json::Object(f));
 		for s in spaces { rows[i].extend(s.read_all(&t, None).await.unwrap_or_default().iter().map(|e| fields(e).clone())); }
 	}
+	// a day's most counts in each region by itself (deeds.rs): here that of the region the figure stands in
+	let mut today = None;
+	for s in spaces {
+		if today.is_some() || s.read_all(&tmpl("Character", obj! { "charId" => char_id }), None).await.unwrap_or_default().is_empty() { continue; }
+		today = Some(s.read_all(&tmpl("Deed", obj! { "accountId" => account }), None).await.unwrap_or_default().iter().map(|e| fields(e).clone()).collect::<Vec<_>>());
+	}
 	let sum = |l: &[Json], k: &str| l.iter().map(|x| j::number(j::at(x, k))).sum::<f64>();
 	let (wood, parks) = (sum(&rows[1], "pieces"), sum(&rows[2], "points"));
 	let mut points: Vec<(String, f64)> = Vec::new();
@@ -228,7 +234,7 @@ pub async fn me_view(w: &Json, spaces: &[Space], char_id: &str, account: &str, n
 	o.insert("points", Json::Array(points.into_iter().map(|(label, n)| obj! { "label" => label, "n" => n }).collect()));
 	if let Some(r) = ranks.iter().rfind(|r| total >= j::n(r, "points")) { o.insert("rank", j::at(r, "name").clone()); }
 	if let Some(r) = ranks.iter().find(|r| total < j::n(r, "points")) { o.insert("next", obj! { "name" => j::at(r, "name").clone(), "missing" => j::n(r, "points") - total }); }
-	o.insert("help", obj! { "most" => DAY_MOST, "left" => (DAY_MOST - help_today(&rows[0])).max(0.0) });
+	o.insert("help", obj! { "most" => DAY_MOST, "left" => (DAY_MOST - help_today(today.as_ref().unwrap_or(&rows[0]))).max(0.0) });
 	o.insert("pages", obj! { "found" => pages.len() as f64, "of" => j::a(j::at(w, "nature"), "pages").len() as f64 });
 	Json::Object(o)
 }

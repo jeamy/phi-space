@@ -40,7 +40,7 @@ export type HandoverFields = {
 /** What belongs to a figure alone, one entry each by its charId, and goes along to another region: a meal, the rested works of a
  *  sleep, the rest after a work, the chapel's blessing, the pause after a beam and a debt to the shipping line hold there as here
  *  (docs/schiff-plan-2026-12-07.en.md steps 1 and 3). */
-export const FIGURE_STATES = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt", "NatureBook"] as const;
+export const FIGURE_STATES = ["Sated", "Rested", "WorkRest", "Blessing", "BeamRest", "ShipDebt", "NatureBook", "Newcomer", "Companion"] as const;
 
 /** Step 1, inside the command's transaction in region `from`: the character leaves this region for `dest` in `to`. */
 export async function handOff(c: CommandCtx, from: string, to: string, dest: { room: string; x: number; y: number }, arrivalGrowthRevision = 0): Promise<void> {

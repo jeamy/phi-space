@@ -38,6 +38,7 @@ import { stormTurnsMills } from "./engine/commands/mill.ts";
 import { wildTick } from "./engine/commands/wild.ts";
 import { goalTick } from "./engine/commands/goal.ts";
 import { postTick } from "./engine/commands/post.ts";
+import { welcomeTick } from "./engine/commands/welcome.ts";
 import { meadowTick } from "./engine/commands/meadow.ts";
 import { epochTick } from "./engine/commands/epoch.ts";
 import { settlementTick } from "./engine/commands/settlement.ts";
@@ -87,7 +88,7 @@ export async function startWorld(o: { space?: string; world?: WorldDef; region?:
 		flood: job(async (live) => { if (await byPeoplesPace(space)) await floodTick(space, live, msgLeaseMs); }),
 		sweep: job(async (live) => { await syncRates(space); await sweepTick(space, live); }),
 		orders: job(async (live) => { await ordersTick(space, live); await feastTick(space, live); await goalTick(space, live, others.values(), msgLeaseMs); }),
-		market: job(async (live) => { await marketTick(space, live); await shipCallTick(space, live, msgLeaseMs); await postTick(space, live, others.values()); }),
+		market: job(async (live) => { await marketTick(space, live); await shipCallTick(space, live, msgLeaseMs); await postTick(space, live, others.values()); await welcomeTick(space, live, others.values()); }),
 		storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 		wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
 		garden: job(async (live) => { await gardenTick(space, live); await commonsTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick(space, live); }),

@@ -23,6 +23,7 @@ use crate::commands::townhall::motion_tick;
 use crate::commands::trade::{market_tick, orders_tick};
 use crate::commands::goal::goal_tick;
 use crate::commands::post::post_tick;
+use crate::commands::welcome::welcome_tick;
 use crate::commands::meadow::meadow_tick;
 use crate::commands::wild::wild_tick;
 use crate::commands::wind::wind_tick;
@@ -46,7 +47,7 @@ pub async fn run_job(space: &Space, w: &Json, job: &str, msg_lease_ms: f64, view
 			"flood" => { if by_peoples_pace(space).await? { flood_tick(space, &live, msg_lease_ms).await } else { Ok(()) } }
 			"sweep" => { sync_rates(space).await?; sweep_tick(space, &live).await }
 			"orders" => { orders_tick(space, &live).await?; feast_tick(space, &live).await?; goal_tick(space, &live, others, msg_lease_ms).await?; Ok(()) }
-			"market" => { market_tick(space, &live).await?; ship_call_tick(space, &live, msg_lease_ms).await?; post_tick(space, &live, others).await?; Ok(()) }
+			"market" => { market_tick(space, &live).await?; ship_call_tick(space, &live, msg_lease_ms).await?; post_tick(space, &live, others).await?; welcome_tick(space, &live, others).await?; Ok(()) }
 			"storm" => {
 				if !by_peoples_pace(space).await? { return Ok(()); }
 				let room = storm_tick(space, &live, msg_lease_ms).await?;

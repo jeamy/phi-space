@@ -694,6 +694,27 @@
 			"help": "sterne [sternbild oder planet] [stadt] – nachts durch das Fernrohr der Sternwarte schauen: der echte Himmel über einer Stadt, oder etwas davon genauer (sterne orion sydney)"
 		},
 		{
+			"module": "welcome",
+			"key": "willkommen",
+			"aliases": [
+				"welcome",
+				"begleitung",
+				"hilferuf"
+			],
+			"help": "willkommen – Begleitung für die ersten Tage und Hilfe (willkommen ja/nein: als Neue oder Neuer Begleitung möchten; willkommen hilf <frage>: andere um Hilfe bitten; willkommen begleite/ruhe: selbst Neue begleiten; willkommen nimm <name>)"
+		},
+		{
+			"module": "welcome",
+			"key": "begrüße",
+			"aliases": [
+				"begruesse",
+				"begrüßen",
+				"begruessen",
+				"greet"
+			],
+			"help": "begrüße – jemanden mit Brot und Salz im neuen Haus willkommen heißen: neben dem Haus, in der ersten Woche (1 Brot, 1 Salz)"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

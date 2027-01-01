@@ -7,7 +7,7 @@ import { ThemeControls } from "./ThemeControls.tsx";
 import { tr } from "./i18n/index.ts";
 import { AdminPanel } from "./AdminPanel.tsx";
 import { useTheme } from "./lib/theme.ts";
-import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, PostView, ServerFrame, TradeView } from "../shared/frames.ts";
+import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, PostView, ServerFrame, TradeView, WelcomeView } from "../shared/frames.ts";
 import { Atlas } from "./Atlas.tsx";
 import { VoyageView3D } from "./VoyageView3D.tsx";
 import { abeam, chartOf, shipOn } from "./voyage.ts";
@@ -18,6 +18,7 @@ import { BookPanel } from "./BookPanel.tsx";
 import { TradePanel } from "./trade/TradePanel.tsx";
 import { PostPanel } from "./PostPanel.tsx";
 import { SkyWindow } from "./sky/SkyWindow.tsx";
+import { WelcomePanel } from "./WelcomePanel.tsx";
 import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
@@ -578,7 +579,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const setTab = useCallback((k: string) => { tabRef.current = k; setTabState(k); if (k !== "log" && k !== "chats") setTalks((t) => readTalk(t, k)); }, []);
 	const [live, setLive] = useState(false);
 	const [line, setLine] = useState("");
-	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature" | "post" | "sky">(null);
+	const [panel, setPanel] = useState<null | "account" | "leave" | "admin" | "alias" | "look" | "stats" | "nature" | "post" | "sky" | "welcome">(null);
+	// who is new is asked once whether it would like company
+	useEffect(() => { if (account.guest) return; void fetch("/api/willkommen").then(async (r) => { if (r.ok && ((await r.json()) as WelcomeView).fresh) setPanel((p) => p ?? "welcome"); }).catch(() => { /* asked at the next start */ }); }, [account.guest]);
 	// presents by post: the thing to send, and how many parcels wait for one (asked when the page opens and when a message names one)
 	const [postThing, setPostThing] = useState<string | null>(null), [gifts, setGifts] = useState(0);
 	const askPost = useCallback(() => { void fetch("/api/post").then(async (r) => { if (r.ok) setGifts(((await r.json()) as PostView | null)?.mine.length ?? 0); }).catch(() => { /* asked again with the next message */ }); }, []);
@@ -1336,6 +1339,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
 		{panel === "post" && <PostPanel thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
 			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
+		{panel === "welcome" && <WelcomePanel guest={account.guest} name={account.alias ?? account.name} send={send} onClose={() => setPanel(null)} />}
 		{panel === "sky" && <SkyWindow figures={hello?.world.uses.sky ?? []} guest={account.guest} send={send} close={() => setPanel(null)} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}
 		{panel === "alias" && <div className="panel"><h2>Name im Spiel</h2><AliasForm account={account} onDone={(a) => { setPanel(null); onAccount(a); }} /></div>}
@@ -1518,6 +1522,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					{canFullscreen() && <div className="more-row"><span>Vollbild im Querformat</span><div className="renderer-tabs" role="group" aria-label="Vollbild">{([true, false] as const).map((v) => <button key={String(v)} aria-pressed={fullscreen === v} onClick={() => setFullscreen(v)}>{v ? "An" : "Aus"}</button>)}</div></div>}
 					{steps && <div className="more-row"><span>Ohne Adressleiste: <b>{steps.first}</b>, dann <b>{steps.then}</b></span>{install && <button onClick={() => void install.prompt()}>Installieren</button>}</div>}
 					<div className="more-row"><span>{account.alias ?? account.name}{account.guest ? " · Gast" : ""}</span><span className="more-acts">
+						<button onClick={() => { setMore(false); setPanel("welcome"); }}>Willkommen und Hilfe</button>
 						<button onClick={() => { setMore(false); setPanel("look"); }}>Figur</button>
 						{!account.guest && <button onClick={() => { setMore(false); setPanel("alias"); }}>Alias</button>}
 						{account.guest && <button onClick={() => { setMore(false); setPanel("account"); }}>Registrieren</button>}

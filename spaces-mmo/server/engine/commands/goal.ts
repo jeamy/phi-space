@@ -156,6 +156,8 @@ export async function meView(w: WorldDef, spaces: SpaceLike[], me: { charId: str
 	const deeds = await all<DeedFields>("Deed", { accountId: me.accountId }), wood = (await all<ContributionFields>("Contribution", { charId: me.charId })).reduce((n, x) => n + x.pieces, 0), parks = (await all<ParkCareFields>("ParkCare", { accountId: me.accountId })).reduce((n, x) => n + Number(x.points), 0);
 	const points = [...(wood ? [{ label: "Holz in Leuchtfeuer gelegt", n: wood }] : []), ...(parks ? [{ label: "Parks gepflegt", n: parks }] : []), ...deedList(deeds)].sort((a, b) => b.n - a.n);
 	const total = points.reduce((n, p) => n + p.n, 0), ranks = w.ranks ?? [], rank = ranks.filter((r) => total >= r.points).at(-1), next = ranks.find((r) => total < r.points);
+	// a day's most counts in each region by itself (deeds.ts): here that of the region the figure stands in
+	const home = (await Promise.all(spaces.map(async (s) => ((await s.count({ type: "Character", fields: { charId: me.charId } })) ? s : null)))).find((s) => s), today = home ? (await home.readAll({ type: "Deed", fields: { accountId: me.accountId } })).map((e) => fieldsOf<DeedFields>(e)) : deeds;
 	const pages = new Set((await all<NatureBookFields>("NatureBook", { charId: me.charId })).flatMap((b) => b.pages));
-	return { name: me.name, guest: me.guest, ranks, total, points, ...(rank ? { rank: rank.name } : {}), ...(next ? { next: { name: next.name, missing: next.points - total } } : {}), help: { most: DAY_MOST, left: Math.max(0, DAY_MOST - helpToday(deeds)) }, pages: { found: pages.size, of: w.nature?.pages.length ?? 0 } };
+	return { name: me.name, guest: me.guest, ranks, total, points, ...(rank ? { rank: rank.name } : {}), ...(next ? { next: { name: next.name, missing: next.points - total } } : {}), help: { most: DAY_MOST, left: Math.max(0, DAY_MOST - helpToday(today)) }, pages: { found: pages.size, of: w.nature?.pages.length ?? 0 } };
 }

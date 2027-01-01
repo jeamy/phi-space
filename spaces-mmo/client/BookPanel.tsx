@@ -53,9 +53,9 @@ function Me() {
 				<ol className="rank-list">{m.ranks.map((r) => <li key={r.name} className={m.total >= r.points ? "got" : ""}><span>{m.total >= r.points ? "✓" : "○"}</span><b>{r.name}</b><small>{`ab ${r.points} Punkten`}</small></li>)}</ol>
 			</section>
 			<section>
-				<h3><span>Hilfe heute</span></h3>
+				<h3><span>Hilfe heute in dieser Gegend</span></h3>
 				<Bar have={m.help.most - m.help.left} count={m.help.most} />
-				<p className="muted">{m.help.left ? `Für Hilfe bei anderen gibt es heute noch bis zu ${m.help.left} Punkte.` : "Für heute hast du alle Punkte fürs Helfen. Morgen geht es weiter."}</p>
+				<p className="muted">{m.help.left ? `Für Hilfe bei anderen gibt es hier heute noch bis zu ${m.help.left} Punkte.` : `Hier hast du heute schon alle ${m.help.most} Punkte fürs Helfen bekommen. In einer anderen Gegend zählt deine Hilfe noch, und um Mitternacht beginnt ein neuer Tag.`}</p>
 			</section>
 			<section>
 				<h3><span>Woher deine Punkte kommen</span></h3>
@@ -92,7 +92,7 @@ function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo
 						<div><span>{n.name}</span> <small>{`${n.have} von ${n.count}`}</small><Bar have={n.have} count={n.count} /></div>
 						{!guest && n.have < n.count && <Give key={mine} most={mine} give={(k) => give(`ziel gib ${k} ${n.name}`)} />}
 					</div>; })}
-					<p className="muted">{guest ? "Als Gast kannst du noch nichts beisteuern. Registriere dich, dann hilfst du mit." : g.left ? `Du kannst heute noch ${g.left} Stück geben, von jedem Ort aus. So können alle mithelfen.` : "Für heute hast du genug gegeben. Morgen geht es weiter."}</p>
+					<p className="muted">{guest ? "Als Gast kannst du noch nichts beisteuern. Registriere dich, dann hilfst du mit." : g.left ? `Du kannst heute noch ${g.left} Stück geben, von jedem Ort aus. So können alle mithelfen.` : `Du hast heute schon ${g.perDay} Stück gegeben. Der Tag zählt von Mitternacht an, ab dann kannst du wieder geben.`}</p>
 				</>}
 				{p.helpers.length > 0 && <p className="muted"><span>Geholfen haben:</span> <span data-no-tr>{p.helpers.map((h) => `${h.name} (${h.n})`).join(", ")}</span></p>}
 			</section>)}

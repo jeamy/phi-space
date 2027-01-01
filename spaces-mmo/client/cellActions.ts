@@ -473,6 +473,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		// this one, not all in the room: the command takes its cell
 		entries.push({ label: o.kind === "site" ? (o.ownerId === me ? `Deine Baustelle ${o.name}: was fehlt?` : `Baustelle ${o.name} von ${o.owner ?? ""}: was fehlt?`) : o.kind === "ruin" ? `Ruine (${o.name} von ${o.owner ?? ""})` : `${o.name} von ${o.owner ?? ""} ansehen`, line: o.kind === "building" && beside && HOUSES[o.plan ?? ""] ? `stall @${o.x},${o.y}` : `baustelle ${o.x} ${o.y}` }); // beside a coop or pen, looking at it shows its animals
 		if (o.kind === "building" && beside) {
+			// a first house is greeted in its first week (server: welcome.ts; it says when this is none)
+			if (o.plan === "huette" && o.ownerId !== me && !guest && !(o.ownerId ?? "").startsWith("npc-") && carriedNames.has("Brot") && carriedNames.has("Salz")) entries.push({ label: "Mit Brot und Salz begrüßen", line: "begrüße" });
 			// beside several buildings (two hives and a coop) a command is for this one: its cell after the line (server:
 			// commands.ts execute, build.ts atCell)
 			// a compost heap: anyone lays on it what rots, its owner takes what is ripe (server: compost.ts)

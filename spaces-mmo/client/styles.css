@@ -599,6 +599,11 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .sky-figure { cursor: pointer; }
 .sky-figure:focus-visible rect { stroke: #e8c870; stroke-width: 1.5; }
 .sky-told { border-left: 3px solid var(--line-strong); padding-left: 10px; }
+.welcome button { min-height: 44px; }
+.welcome-switch { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+.welcome-switch input { width: 24px; height: 24px; flex: none; }
+.welcome form button { margin-bottom: 12px; }
+.welcome-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .post-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; margin: 6px 0; }
 .post-row input { width: 72px; min-height: 44px; }
 .post-gift { font-size: 24px; text-align: center; }

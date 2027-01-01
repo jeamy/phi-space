@@ -22,6 +22,9 @@ export type CharView = { charId: string; name: string; x: number; y: number; ski
 /** What the page needs to say what a carried thing can do (client/cellActions.ts itemEntries), by the names shown. */
 /** The common goal as the book shows it (GET /api/ziel): `left`: how many pieces one may still give today. */
 export type GoalView = { /** the goals beside this one */ more?: GoalView[]; name: string; text: string; perDay: number; left: number; parts: Array<{ name: string; desc: string; state: "done" | "now" | "later"; needs: Array<{ name: string; icon: string; have: number; count: number }>; helpers: Array<{ name: string; n: number }> }> };
+/** The welcome (GET /api/willkommen). `fresh`: new and not asked yet; `wants`: what one answered, `helper`: who accompanies one; `offers`: one accompanies others, `charges` whom;
+ *  `waiting`: who looks for company, `companions`: how many others offer it. */
+export type WelcomeView = { fresh: boolean; wants?: boolean; helper?: string; offers: boolean; charges: string[]; waiting: string[]; companions: number };
 /** Presents by post (GET /api/post): `mine` wait for one (or come `back`, then `from` is who did not fetch it), `sent` are not opened yet; `left`: how many one may still
  *  send today, `days`: after how many an unopened one comes back. */
 export type PostView = { left: number; perParcel: number; words: number; days: number; people: string[]; mine: Array<{ id: string; from: string; back?: true; what?: string; icon?: string }>; sent: Array<{ id: string; to: string; what: string; icon: string }> };

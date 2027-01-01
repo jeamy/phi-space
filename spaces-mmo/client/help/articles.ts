@@ -160,7 +160,15 @@ Du brauchst kein Konto und keine Vorkenntnisse. In drei Minuten hast du dein ers
 
 ## Als Gast {#guest}
 
-Gäste können sofort spielen, aber noch nicht tauschen oder handeln, und ihre Figur verfällt nach einigen Tagen ohne Spiel. Oben in der Kopfzeile kannst du dich registrieren und behältst alles ([Gast und Konto](help.game.account)).`,
+Gäste können sofort spielen, aber noch nicht tauschen oder handeln, und ihre Figur verfällt nach einigen Tagen ohne Spiel. Oben in der Kopfzeile kannst du dich registrieren und behältst alles ([Gast und Konto](help.game.account)).
+
+## Willkommen und Hilfe {#welcome}
+
+- **Begleitung:** Bist du neu, fragt dich das Spiel einmal, ob dich jemand in den ersten Tagen begleiten soll. Sagst du ja, erfahren es alle, die gern helfen. Sobald jemand Zeit hat, bekommst du eine Nachricht.
+- **Anders überlegt?** Unter **Mehr** → **Willkommen und Hilfe** schaltest du **Ich möchte begleitet werden** jederzeit an oder aus, auch wenn du schon länger spielst. Schaltest du es aus, endet auch eine laufende Begleitung.
+- **Hilfe:** Unter **Mehr** → **Willkommen und Hilfe** kannst du jederzeit eine Frage stellen. Sie geht an alle, die gern helfen; die Antwort kommt im Chat.
+- **Selbst helfen:** Dort kannst du auch anbieten, Neue zu begleiten. Für jede Person, die du begleitest, bekommst du einmal 5 Punkte Ruf.
+- **Brot und Salz:** Steht deine erste Hütte, legen dir die Nachbarn Brot und Salz in die Truhe. Eine Woche lang kann jeder noch etwas dazu bringen: mit 1 Brot und 1 Salz neben das Haus stellen und **Mit Brot und Salz begrüßen** wählen (3 Punkte Ruf).`,
 			en: `## How to begin {#start}
 
 You need no account and no experience. In three minutes you will have lit your first fire.
@@ -175,7 +183,15 @@ You need no account and no experience. In three minutes you will have lit your f
 
 ## As a guest {#guest}
 
-Guests can play at once, but cannot swap or trade yet, and their character lapses after some days without play. You can register in the header bar and keep everything ([Guest and account](help.game.account)).`,
+Guests can play at once, but cannot swap or trade yet, and their character lapses after some days without play. You can register in the header bar and keep everything ([Guest and account](help.game.account)).
+
+## Welcome and help {#welcome}
+
+- **Company:** If you are new, the game asks you once whether somebody should accompany you in the first days. If you say yes, all who like to help hear of it. You get a message as soon as somebody has time.
+- **Changed your mind?** Under **More** → **Welcome and help** you can switch **I would like company** on or off at any time, also when you have played for longer. Switching it off also ends the company you have.
+- **Help:** Under **More** → **Welcome and help** you can ask a question at any time. It goes to all who like to help; the answer comes in the chat.
+- **Helping others:** There you can also offer to accompany newcomers. You get 5 points of reputation once for each person.
+- **Bread and salt:** When your first hut stands, the neighbours lay bread and salt in its chest. For a week anyone can bring some more: stand beside the house with 1 bread and 1 salt and choose **Greet with bread and salt** (3 points of reputation).`,
 		},
 	},
 	{
@@ -639,6 +655,8 @@ Handel braucht ein Konto. Ausführlich unter [Handel und Handwerk](help.game.tra
 | \`offer <dinge> an <person> [für <dinge>]\` | \`biete\`, \`tausche\` | Tausch anbieten |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Tausch annehmen oder ablehnen |
 | \`schicke [n] <ding> an <person>: <Worte>\` | \`verschicke\` | Ein Geschenk mit der Post schicken, von überall ([So geht es](help.game.trade#post)) |
+| \`willkommen\` | \`begleitung\`, \`hilferuf\` | Begleitung für die ersten Tage: \`willkommen ja\`, \`willkommen hilf <frage>\`, \`willkommen begleite\` ([So geht es](help.game.start#welcome)) |
+| \`begrüße\` | \`begruesse\` | Jemandem Brot und Salz zum neuen Haus bringen |
 | \`post\` / \`auspacken [person]\` | \`päckchen\` | Welche Päckchen da sind; eins öffnen |
 | \`market\` | \`markt\` | Marktbrett: Angebote ansehen, einstellen, kaufen |
 | \`craft [rezept]\` | \`baue\`, \`herstellen\` | Etwas herstellen; ohne Rezept die Liste; \`craft hier\`: was der Bau neben dir herstellt ([Alle Rezepte](help.game.recipes), [Alle Gebäude](help.game.buildings)) |
@@ -850,6 +868,8 @@ Trade needs an account. In detail under [Trade and crafting](help.game.trade).
 | \`offer <things> an <person> [für <things>]\` | \`biete\`, \`tausche\` | Offer a swap |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Accept or decline a swap |
 | \`schicke [n] <thing> an <person>: <words>\` | \`send\` | Send a present by post, from anywhere ([how it works](help.game.trade#post)) |
+| \`willkommen\` | \`welcome\` | Company for the first days: \`welcome yes\`, \`welcome help <question>\`, \`welcome accompany\` ([how it works](help.game.start#welcome)) |
+| \`begrüße\` | \`greet\` | Bring somebody bread and salt for a new house |
 | \`post\` / \`auspacken [person]\` | \`unpack\` | Which parcels are there; open one |
 | \`market\` | \`markt\` | Market board: see, post and buy offers |
 | \`craft [recipe]\` | \`baue\`, \`herstellen\` | Make something; without a recipe the list; \`craft hier\`: what the building beside you makes ([all recipes](help.game.recipes), [all buildings](help.game.buildings)) |

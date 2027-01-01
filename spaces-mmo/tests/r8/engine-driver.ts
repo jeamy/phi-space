@@ -61,6 +61,7 @@ const { treeTick } = await from("server/engine/commands/trees.ts");
 const { fieldTick } = await from("server/engine/commands/field.ts");
 const { wildTick } = await from("server/engine/commands/wild.ts");
 const { goalTick } = await from("server/engine/commands/goal.ts").catch(() => ({}));
+const { welcomeTick } = await from("server/engine/commands/welcome.ts").catch(() => ({}));
 const { postTick } = await from("server/engine/commands/post.ts").catch(() => ({}));
 const { meadowTick } = await from("server/engine/commands/meadow.ts").catch(() => ({}));
 const { cartTick } = await from("server/engine/commands/cart.ts");
@@ -195,7 +196,7 @@ async function step(line: Record<string, unknown>): Promise<unknown> {
 				flood: job(async (live) => { if (await byPeoplesPace(space)) await floodTick(space, live, msgLeaseMs); }),
 				sweep: job(async (live) => { await syncRates(space); await sweepTick(space, live); }),
 				orders: job(async (live) => { await ordersTick(space, live); await feastTick?.(space, live); await goalTick?.(space, live, [], msgLeaseMs); }),
-				market: job(async (live) => { await marketTick(space, live); await shipCallTick?.(space, live, msgLeaseMs); await postTick?.(space, live, others().values()); }),
+				market: job(async (live) => { await marketTick(space, live); await shipCallTick?.(space, live, msgLeaseMs); await postTick?.(space, live, others().values()); await welcomeTick?.(space, live, others().values()); }),
 				storm: job(async (live) => { if (!(await byPeoplesPace(space))) return; const room = await stormTick(space, live, msgLeaseMs); await stormFillsBarrels(space, live, room); await stormTurnsMills(space, live, room); await stormRaisesWind(space, live, room, msgLeaseMs); }),
 				wind: job(async (live) => { if (process.env.SPACES_MMO_WIND !== "0") await windTick(space, live, msgLeaseMs); }),
 				garden: job(async (live) => { await gardenTick(space, live); await commonsTick(space, live); await treeTick(space, live); await fieldTick(space, live, msgLeaseMs); await cartTick(space, live, msgLeaseMs); await passageTick(space, msgLeaseMs); await careTick?.(space, live); }),

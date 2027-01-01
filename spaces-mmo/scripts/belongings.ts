@@ -48,7 +48,7 @@ export function readStore(file: string, at = statSync(file).mtimeMs, name = file
 
 /** Entry types that carry an account or a figure but nothing it could lose: moments, logs, locks, counts of a limit, chat. */
 const NOTHING_OWNED = new Set(["Session", "Spot", "ActorToken", "Intent", "Msg", "Notice", "Translate", "WorkRest", "SeedRest", "BeamRest", "Rested", "Sated", "Blessing", "Sleep", "Travel", "Passage",
-	"FireBuilder", "BedCommons", "StoreLog", "WeekSale", "Vote", "ShowEntry", "Offer", "Courier", "Handover", "Parcel", "PostDay", "TreasureHunt", "Ruin", "Route", "WebSession", "NpcBorn", "LlmCount", "Restock",
+	"FireBuilder", "BedCommons", "StoreLog", "WeekSale", "Vote", "ShowEntry", "Offer", "Courier", "Handover", "Parcel", "PostDay", "TreasureHunt", "Newcomer", "Companion", "HouseWelcome", "Ruin", "Route", "WebSession", "NpcBorn", "LlmCount", "Restock",
 	"ChatKey", "ChatMember", "ChatGroup", "ChatMsg", "ChatWait", "ChatInvite", "ChatBlock", "ChatReport"]);
 const sum = (xs: Array<{ count?: number; have?: number }>, k: "count" | "have") => xs.reduce((n, x) => n + Number(x[k] ?? 0), 0);
 const num = (r: F): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "number" && Number.isFinite(v)));
