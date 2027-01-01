@@ -617,6 +617,8 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const [detent, setDetent] = useState<Detent>("peek");
 	// what can be done here lies folded in one chip; a tap opens the list, the next tap on the map or an action closes it
 	const [hereOpen, setHereOpen] = useState(false);
+	// what was tapped in the open list is gone from it, and the list stays for the next; opened anew it shows what is offered then
+	const [hereDone, setHereDone] = useState<ReadonlySet<string>>(new Set());
 	/** Where the last finger or mouse went down: a tap's action card opens on the other side of the screen. */
 	const lastPress = useRef({ x: 0, y: 0 });
 	// the HUD, the chip and the pad fade after a few seconds without a touch; any touch brings them back (other games call it immersive)
@@ -1355,6 +1357,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		)}
 	</>;
 	const hereBar = hereEntries({ chars, objs, self: chars.get(me), room: hello?.room.roomId ?? "", me, plans: hello?.world.plans ?? [], guest: account.guest, fuel: fuelIn(objs, me), wild: hello ? wildNow(hello.world.decor, hello.room.decor) : false, beds: hello?.world.uses.beds, ...barState });
+	const hereLeft = hereOpen ? hereBar.filter((e) => !hereDone.has(e.line)) : hereBar, standing = `${hello?.room.roomId}:${chars.get(me)?.x},${chars.get(me)?.y}`;
+	// one step on, or nothing left to do: the list folds
+	useEffect(() => { setHereOpen(false); setHereDone(new Set()); }, [standing]);
+	useEffect(() => { if (hereOpen && !hereLeft.length) { setHereOpen(false); setHereDone(new Set()); } }, [hereOpen, hereLeft.length]);
 	// one's chests, in every region, numbered as the server numbers them (ownChests in engine/commands/build.ts)
 	const packInfo: PackInfo = { max: atlasState?.packMax ?? null, chests: (atlasState?.mine ?? []).filter((o) => o.kind === "building" && !!o.plan && !!hello?.world.uses.chests.includes(o.plan)).map((o) => ({ o, roomName: atlas?.rooms.find((r) => r.roomId === o.room)?.name ?? o.room })).sort((a, b) => chestOrder({ roomName: a.roomName, buildId: a.o.id }, { roomName: b.roomName, buildId: b.o.id })).map((x, i) => ({ nr: i + 1, label: `${x.o.name} (${x.roomName})` })) };
 	const mineView = <Things arrived={arrived} pack={packInfo} objs={objs} chars={chars} self={chars.get(me)} room={hello?.room.roomId ?? ""} me={me} plans={hello?.world.plans ?? []} guest={account.guest} wild={wildNow(hello?.world.decor, hello?.room.decor)} bar={barState} uses={hello?.world.uses} hints={hints} send={send} pick={pickUp}
@@ -1504,9 +1510,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					<button className="hud-btn" onClick={() => setMore(true)} aria-label="Darstellung und Abmelden">⋯</button>
 				</div>
 				{/* one chip: a single action runs on a tap, several open as a list; a tap on the map or an action folds it again */}
-				{hereBar.length > 0 && mapMode !== "text" && (hereOpen && hereBar.length > 1
-					? <div className="here-bar open" role="group" aria-label="Hier möglich">{hereBar.map((e) => <button key={e.line} onClick={() => { setHereOpen(false); if (e.confirm) void ask(e.confirm).then((ok) => { if (ok) send(e.line); }); else send(e.line); }}>{e.label}</button>)}</div>
-					: <div className="here-bar" role="group" aria-label="Hier möglich"><button className="here-chip" aria-expanded={hereBar.length > 1 ? false : undefined} onClick={() => (hereBar.length > 1 ? setHereOpen(true) : send(hereBar[0]!.line))}><span>{hereBar[0]!.label}</span>{hereBar.length > 1 && <b>+{hereBar.length - 1}</b>}</button></div>)}
+				{hereBar.length > 0 && mapMode !== "text" && (hereOpen
+					? hereLeft.length > 0 && <div className="here-bar open" role="group" aria-label="Hier möglich">{hereLeft.map((e) => { const go = () => { setHereDone((d) => new Set([...d, e.line])); send(e.line); }; return <button key={e.line} onClick={() => { if (e.confirm) void ask(e.confirm).then((ok) => { if (ok) go(); }); else go(); }}>{e.label}</button>; })}<button className="here-shut" onClick={() => setHereOpen(false)}>Schließen</button></div>
+					: <div className="here-bar" role="group" aria-label="Hier möglich"><button className="here-chip" aria-expanded={hereBar.length > 1 ? false : undefined} onClick={() => { if (hereBar.length > 1) { setHereDone(new Set()); setHereOpen(true); } else send(hereBar[0]!.line); }}><span>{hereBar[0]!.label}</span>{hereBar.length > 1 && <b>+{hereBar.length - 1}</b>}</button></div>)}
 				{homeHint && steps && <div className="home-hint"><span>Ohne Adressleiste spielen: <b>{steps.first}</b>, dann <b>{steps.then}</b>, und das Spiel von dort öffnen.</span>{install && <button className="primary home-install" onClick={() => { void install.prompt(); hideHomeHint(); }}>Installieren</button>}<button onClick={hideHomeHint} aria-label="Hinweis schließen">×</button></div>}
 				{travelNote && <div className="travel-note" role="status"><span className="travel-spin" aria-hidden="true" />{travelNote}</div>}
 				{toast && <button className="chat-toast" onClick={() => { setToast(null); setTab(toast.key); }}><b>{toast.from}</b><small>Neue Nachricht</small></button>}
