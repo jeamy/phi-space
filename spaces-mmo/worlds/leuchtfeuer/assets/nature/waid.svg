@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9c9b0"/><stop offset=".5" stop-color="#699c86"/><stop offset="1" stop-color="#3c6b62"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb59f"/><stop offset=".5" stop-color="#528271"/><stop offset="1" stop-color="#2e5750"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#f3c92c"/><stop offset="1" stop-color="#d39a14"/></linearGradient>
+<linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5a72"/><stop offset=".5" stop-color="#4a3148"/><stop offset="1" stop-color="#2a1b2c"/></linearGradient>
+<g id="r"><path d="M0 0C.7-2.3 2.7-8.4 4-13.8C5.3-19.2 6.3-25.3 8-32.2C9.7-39.1 13.2-48.6 14-55.2C14.8-61.8 14.2-66.9 13-71.8C11.8-76.7 9.2-81.3 7-84.6C4.8-88 1.2-90.8 0-92C-1.2-90.8-4.8-88-7-84.6C-9.2-81.3-11.8-76.7-13-71.8C-14.2-66.9-14.8-61.8-14-55.2C-13.2-48.6-9.7-39.1-8-32.2C-6.3-25.3-5.3-19.2-4-13.8C-2.7-8.4-.7-2.3 0 0z" fill="url(#l)" stroke="#2c564e" stroke-width="1.2"/><path d="M0 0Q0-46 0-86.5M0-9.2Q2.9-15.1 5.3-23.9M0-9.2Q-2.9-15.1-5.3-23.9M0-24.8Q4.7-30.7 8.5-39.6M0-24.8Q-4.7-30.7-8.5-39.6M0-40.5Q6.6-46.4 12-55.2M0-40.5Q-6.6-46.4-12-55.2M0-56.1Q6.2-62 11.2-70.8M0-56.1Q-6.2-62-11.2-70.8M0-71.8Q2.5-77.6 4.5-86.5M0-71.8Q-2.5-77.6-4.5-86.5" fill="none" stroke="#e6f0d8" stroke-width="1" opacity=".6"/></g>
+<g id="h"><path d="M-2 2C-9 10-14 12-15 8-14 0-10-8-8-18-6-34-4-48 0-58 4-48 6-34 8-18 10-8 14 0 15 8 14 12 9 10 2 2z" fill="url(#k)" stroke="#2c564e" stroke-width="1.1"/><path d="M0 0V-52M0-12C-4-18-5-22-5-28M0-12C4-18 5-22 5-28" fill="none" stroke="#e6f0d8" stroke-width=".9" opacity=".6"/></g>
+<g id="b"><ellipse cx="2.6" cy="2.5" rx="3.4" ry="2.5" transform="rotate(44.7 2.6 2.5)" fill="url(#f)" stroke="#a8780e" stroke-width=".7"/><ellipse cx="-2.6" cy="2.5" rx="3.4" ry="2.5" transform="rotate(135.2 -2.6 2.5)" fill="url(#f)" stroke="#a8780e" stroke-width=".7"/><ellipse cx="-2.5" cy="-2.6" rx="3.4" ry="2.5" transform="rotate(225.2 -2.5 -2.6)" fill="url(#f)" stroke="#a8780e" stroke-width=".7"/><ellipse cx="2.6" cy="-2.5" rx="3.4" ry="2.5" transform="rotate(315.1 2.6 -2.5)" fill="url(#f)" stroke="#a8780e" stroke-width=".7"/><circle r="1.5" fill="#a6b23c"/></g>
+<g id="c"><path d="M0 12V-24M0 8L-12 0M0 8L12 0M0 0L-8-9M0 0L8-9" fill="none" stroke="#8aa348" stroke-width="1.2"/><use href="#b" transform="translate(0 -3) rotate(30)"/><use href="#b" transform="translate(-10 2) rotate(38) scale(.95)"/><use href="#b" transform="translate(10 2) rotate(13) scale(.95)"/><use href="#b" transform="translate(-6 -11) rotate(50)"/><use href="#b" transform="translate(7 -11) rotate(61)"/><use href="#b" transform="translate(0 -19) rotate(19) scale(.95)"/><use href="#b" transform="translate(-14 -7) rotate(11) scale(.8)"/><use href="#b" transform="translate(14 -7) rotate(8) scale(.8)"/><use href="#b" transform="translate(0 -27) rotate(2) scale(.75)"/><use href="#b" transform="translate(0 7) rotate(51) scale(.9)"/></g>
+<g id="p"><path d="M0-9V0" fill="none" stroke="#7d8f4a" stroke-width="1" opacity="1"/><path d="M0 0C-5 4-5 16-3 22-1 25 1 25 3 22 5 16 5 4 0 0z" fill="url(#o)" stroke="#201422" stroke-width=".9"/><path d="M0 3V21" fill="none" stroke="#b596ac" stroke-width=".8" opacity=".8"/></g>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(8 8) scale(.96)">
+<use href="#r" transform="translate(122 232) rotate(-84) scale(1.02)"/>
+<use href="#r" transform="translate(134 232) rotate(84) scale(1.02)"/>
+<use href="#r" transform="translate(124 232) rotate(-60) scale(1.08)"/>
+<use href="#r" transform="translate(132 232) rotate(60) scale(1.08)"/>
+<use href="#r" transform="translate(126 232) rotate(-34) scale(.95)"/>
+<use href="#r" transform="translate(130 232) rotate(34) scale(.95)"/>
+<path d="M128 236C126 190 130 120 128 44M128 150C112 138 96 122 86 100M128 138C146 128 160 112 168 90M128 112C116 100 108 84 102 64M128 100C140 90 148 74 152 56M108 132C94 130 80 128 66 122M148 124C168 124 186 124 204 132" fill="none" stroke="#4c6e4c" stroke-width="5"/><path d="M128 236C126 190 130 120 128 44M128 150C112 138 96 122 86 100M128 138C146 128 160 112 168 90M128 112C116 100 108 84 102 64M128 100C140 90 148 74 152 56M108 132C94 130 80 128 66 122M148 124C168 124 186 124 204 132" fill="none" stroke="#8fb070" stroke-width="3"/><path d="M128 236C126 190 130 120 128 44M128 150C112 138 96 122 86 100M128 138C146 128 160 112 168 90M128 112C116 100 108 84 102 64M128 100C140 90 148 74 152 56M108 132C94 130 80 128 66 122M148 124C168 124 186 124 204 132" fill="none" stroke="#cfe0a4" stroke-width="1" opacity=".6" transform="translate(-.6 0)"/>
+<use href="#h" transform="translate(125 188) rotate(-52) scale(.95)"/>
+<use href="#h" transform="translate(131 172) rotate(40) scale(.9)"/>
+<use href="#h" transform="translate(126 148) rotate(-44) scale(.6)"/>
+<use href="#p" transform="translate(162 133) rotate(10)"/>
+<use href="#p" transform="translate(172.5 133) rotate(4)"/>
+<use href="#p" transform="translate(183 133)"/>
+<use href="#p" transform="translate(193.5 135) rotate(-5)"/>
+<use href="#p" transform="translate(204 139) rotate(-12)"/>
+<use href="#c" transform="translate(62 118) rotate(-34) scale(.95)"/>
+<use href="#c" transform="translate(84 94) rotate(-18) scale(1.1)"/>
+<use href="#c" transform="translate(170 84) rotate(18) scale(1.1)"/>
+<use href="#c" transform="translate(101 62) rotate(-10) scale(1.1)"/>
+<use href="#c" transform="translate(153 54) rotate(12) scale(1.1)"/>
+<use href="#c" transform="translate(127 42) scale(1.15)"/>
+</g>
+</g>
+</svg>

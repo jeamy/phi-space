@@ -163,3 +163,7 @@ license as this project).
 
 The clothes (a linen dress, shirt and trousers, each also in six colours), the dyers' plants with their seeds and the pots of dye were drawn the same way,
 by the script `items-src/clothes.py` (same license as this project).
+
+## The nature book's drawings (`nature/`)
+
+One SVG for each page of the nature book, by the page's key, drawn for this world (same license as this project).

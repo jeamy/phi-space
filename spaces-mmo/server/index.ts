@@ -18,6 +18,7 @@ import http from "node:http";
 import { goalView, meView as ownPage } from "./engine/commands/goal.ts";
 import { postView } from "./engine/commands/post.ts";
 import { natureView } from "./engine/commands/nature.ts";
+import { notesOf, writeNote } from "./notes.ts";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ROOT } from "./env.ts";
@@ -222,7 +223,7 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 				if (p === "/api/naturbuch" && req.method === "GET") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
-					return json(res, 200, natureView(w, await naturePages(me.charId)));
+					return json(res, 200, { ...natureView(w, await naturePages(me.charId)), notes: me.guest ? {} : await notesOf(store.space, me.accountId) });
 				}
 				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post") && req.method === "GET") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));
@@ -259,6 +260,13 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					const name = String(b.name ?? "").trim().toLowerCase();
 					if (!loginByIp(ip) || !loginByName(name)) return json(res, 429, { error: "Zu viele Anmeldeversuche; bitte in einer Minute noch einmal" });
 					return await signIn(req, res, await accounts.login(b.name, b.password, typeof b.setupToken === "string" && b.setupToken ? { setupToken: b.setupToken } : {}));
+				}
+				if (p === "/api/naturbuch/notiz") {
+					const me = await accounts.resolve(cookieOf(req, COOKIE));
+					if (!me) return json(res, 401, { error: "Nicht angemeldet" });
+					if (me.guest) return json(res, 403, { error: "Ein Naturbuch führen registrierte Spieler; registriere dich dafür." });
+					const bad = await writeNote(store.space, w, me.accountId, b.page, b.text);
+					return bad ? json(res, 400, { error: bad }) : json(res, 200, { ok: true });
 				}
 				if (p === "/api/alias") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));

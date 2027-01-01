@@ -302,6 +302,8 @@ export type MeadowFields = { meadowId: string; kind: string; name: string; room:
 /** The pages of the nature book a figure has found (engine/commands/nature.ts), one entry a figure; it goes along to another region. */
 /** `gifts`: the chapters that came by a division (`split`) whose gift was given: one may be full the moment it comes. */
 export type NatureBookFields = { charId: string; accountId: string; pages: string[]; gifts?: string[] };
+/** What an account wrote on a page of its nature book (server/notes.ts), one entry a page, in the accounts space. */
+export type NatureNoteFields = { accountId: string; page: string; text: string; at: number };
 /** One account's part in something given together. */
 export type GiftFields = { accountId: string; name: string; n: number };
 /** A large order of a market board (engine/commands/village.ts), one per room: `have` of `count` are in, `pay` coins a piece; `done`: what is said when it is full. */

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="a" cx="0.45" cy="0.15" r="0.85"><stop offset="0" stop-color="#b9bdc0"/><stop offset="0.45" stop-color="#888c90"/><stop offset="1" stop-color="#4f5257"/></radialGradient>
+<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8186"/><stop offset="1" stop-color="#54575c"/></linearGradient>
+<clipPath id="c"><path d="M196 70c4.4-1.5 9.6-0.6 14 1c4.3 1.5 7.3 5.4 11 8c3.9 2.7 8.4 4.8 12 8c2.8 2.5 6.4 5.2 7 9c0.6 3.5-1.2 7.8-4 10c-3.8 3-9.7 1.8-14 4c-3.8 1.9-8.1 4.2-10 8c-2.7 5.4-2.4 11.9-3 18c-0.8 8 0.5 16.1-1 24c-1.6 8.3-3 17.2-8 24c-4.8 6.6-12.2 11.5-20 14c-14.8 4.7-30.5 6.2-46 7c-17.3 0.9-34.8 0.5-52-2c-11.1-1.6-21.7-5.6-32-10c-4.6-2-11.1-4.1-12-9c-0.9-4.7 4.6-8.6 8-12c7.4-7.4 15.3-14.3 24-20c10.7-7 22.3-12.7 34-18c11.7-5.4 24.6-7.9 36-14c8.8-4.7 16.9-10.9 24-18c5.8-5.8 8.2-14.2 14-20c5.1-5.1 11.2-9.7 18-12z"/></clipPath>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d9196"/><stop offset="1" stop-color="#565a5f"/></linearGradient>
+<radialGradient id="e" cx="0.45" cy="0.25" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#f8f3e4"/><stop offset="1" stop-color="#d3c5a4"/></radialGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round" transform="translate(6.0 -20.3)scale(0.98)">
+<ellipse cx="124" cy="213" rx="112" ry="14" fill="#5b4a30" opacity=".18"/>
+<path d="M46 176c-5.3-2.7-10.7-5.3-16-8c-5.3-2.7-10-8-16-8c-2.8 0-3.9 5.3-3 8c1.1 3.4 8.5 3.5 8 7c-0.6 4-8.6 3.2-10 7c-1.2 3.4 0.8 8.5 4 10c5.7 2.7 12.7 1.3 19 1c6.1-0.3 12-1.7 18-3l-4-14z" fill="url(#b)" stroke="#4b4c50" stroke-width="1.2"/>
+<path d="M17 164l24 12M15 187l26-4M21 175l20 4" fill="none" stroke="#4b4c50" stroke-width="0.9" opacity="0.6"/>
+<path d="M196 70c4.4-1.5 9.6-0.6 14 1c4.3 1.5 7.3 5.4 11 8c3.9 2.7 8.4 4.8 12 8c2.8 2.5 6.4 5.2 7 9c0.6 3.5-1.2 7.8-4 10c-3.8 3-9.7 1.8-14 4c-3.8 1.9-8.1 4.2-10 8c-2.7 5.4-2.4 11.9-3 18c-0.8 8 0.5 16.1-1 24c-1.6 8.3-3 17.2-8 24c-4.8 6.6-12.2 11.5-20 14c-14.8 4.7-30.5 6.2-46 7c-17.3 0.9-34.8 0.5-52-2c-11.1-1.6-21.7-5.6-32-10c-4.6-2-11.1-4.1-12-9c-0.9-4.7 4.6-8.6 8-12c7.4-7.4 15.3-14.3 24-20c10.7-7 22.3-12.7 34-18c11.7-5.4 24.6-7.9 36-14c8.8-4.7 16.9-10.9 24-18c5.8-5.8 8.2-14.2 14-20c5.1-5.1 11.2-9.7 18-12z" fill="url(#a)" stroke="#4b4c50" stroke-width="1.4"/>
+<g clip-path="url(#c)">
+<path d="M204 124c-9.3-3.1-8.3 18-14 26c-7.1 10.1-13.1 22.3-24 28c-17 8.9-36.9 11.4-56 14c-19.8 2.7-46.5-12.8-60 2c-10 11 25.2 18.2 40 20c39.7 5 83.1 15.3 120 0c16.9-7 11.2-35.7 10-54c-0.9-13.1-3.5-31.8-16-36z" fill="#e4e3dc" opacity=".42"/>
+<path d="M60 170q2-3 3 -2M75 161q3-3 3 1M73 177q3-3 3 1M97 166q2-3 6 2M91 183q3-3 4 3M107 144q2-3 7 -2M114 155q2-3 7 1M127 170q3-3 4 -2M146 124q3-3 5 1M147 160q2-3 4 0M169 147q2-3 3 3M185 122q2-3 3 -1M187 140q3-3 5 0M175 178q2-3 5 1M183 83q3-3 6 -1" fill="none" stroke="#34363b" stroke-width="5.4" opacity="0.5"/>
+<path d="M90 147q3-3 6 1M111 178q3-3 6 -1M125 134q3-3 6 2M134 148q3-3 7 3M150 143q2-3 6 -2M163 113q3-3 4 2M169 128q3-3 6 1M179 100q2-3 7 1M192 161q2-3 3 2M55 179q2-3 6 2M121 191q3-3 5 1M142 176q2-3 3 -1" fill="none" stroke="#34363b" stroke-width="3.2" opacity="0.5"/>
+<path d="M84 152q34-14 62-26M168 106q10-10 16-20" fill="none" stroke="#fff" stroke-width="4" opacity="0.3"/>
+<path d="M208 122c-3.8 2.7-7.6 5.3-12 6c-4.7 0.7-9.3-0.6-14-2" fill="none" stroke="#4b4c50" stroke-width="1" opacity="0.6"/>
+<path d="M208 142c-4.5 2.6-9 5.3-14 6c-4.7 0.7-9.3-0.7-14-2" fill="none" stroke="#4b4c50" stroke-width="1" opacity="0.5"/>
+</g>
+<path d="M176 152c-5.7 0-11.6 2.4-16 6c-5.9 4.7-9.3 12-14 18c-4.7 6-10 11.5-14 18c-1.4 2.3-3.9 6.1-2 8c3.4 3.4 9.1 4 14 4c5.5 0 11.1-1.4 16-4c5.4-2.9 10-7.4 14-12c4.7-5.4 9.5-11.2 12-18c1.6-4.4 2.1-9.8 0-14c-1.7-3.5-6.1-6-10-6z" fill="url(#d)" stroke="#4b4c50" stroke-width="1.2"/>
+<path d="M154 176l-16 24M162 178l-14 25M170 178l-12 22" fill="none" stroke="#4b4c50" stroke-width="0.9" opacity="0.6"/>
+<path d="M132 201l-4 3M139 204l-3 4M148 205l-2 4M157 203l-1 4" fill="none" stroke="#26282b" stroke-width="1.7"/>
+<g transform="translate(9 5)">
+<path d="M214 84c3.8-1.9 8.4 1.9 12 4c2.2 1.3 5 3.4 5 6c0 2.9-2.5 5.5-5 7c-3.6 2.1-7.9 3.6-12 3c-3.3-0.5-8-2.7-8-6c0-5.4 3.2-11.6 8-14z" fill="#9b9da0" opacity=".7"/>
+<path d="M228 98c-3.3-0.5-6.7-1-10-1c-3.3 0-6.7 0.5-10 1" fill="none" stroke="#2d2f33" stroke-width="1.3" opacity="0.9"/>
+<ellipse cx="226.5" cy="88" rx="1.5" ry="3" fill="#1e1f22" transform="rotate(-25 226 88)"/>
+<path d="M212 92h0M216 90h0M214 95h0M219 94h0" fill="none" stroke="#2d2f33" stroke-width="1.5" opacity="0.9"/>
+<path d="M214 92q-8 8-9 18M217 94q-4 8-4 18M220 95q0 8 3 15" fill="none" stroke="#6d6a60" stroke-width="0.8" opacity="0.85"/>
+<circle cx="200" cy="77" r="5" fill="#17130f" stroke="#33353a" stroke-width="1"/>
+<circle cx="201.8" cy="75" r="1.4" fill="#fff"/>
+<path d="M193 71q6-5 12-1" fill="none" stroke="#33353a" stroke-width="1" opacity="0.7"/>
+<circle cx="178" cy="82" r="1.5" fill="#26282b"/>
+</g>
+<g transform="matrix(.95 0 0 .95 -44 17)">
+<path d="M92 206c-3.2-2-6.4-4-10-4c-3.6 0-8.2 0.9-10 4c-1.2 2.1 4.4 3.6 4 6c-0.5 2.8-7.9 3.9-6 6c3.2 3.6 9.2 3 14 3c4.8 0 9.4-1.5 14-3l-6-12z" fill="url(#e)" stroke="#a8987a" stroke-width="1.1"/>
+<path d="M196 178c3.6 1.4 7.1 3.4 10 6c2.5 2.2 4.8 4.9 6 8c0.9 2.5 1.3 5.7 0 8c-1.7 2.9-5 4.6-8 6c-3.1 1.4-7.2 0.1-10 2c-3.6 2.4-4.3 7.9-8 10c-6 3.5-13.1 5.2-20 6c-13.2 1.5-26.7 1.6-40 1c-9.4-0.4-19.1-0.8-28-4c-3.8-1.4-8.8-5.1-8-9c1.1-5.1 7.2-8 12-10c8.2-3.5 17.3-4.3 26-6c8-1.6 16.6-0.7 24-4c5.2-2.3 7.2-8.9 12-12c4.8-3.1 10.3-5.6 16-6c5.5-0.3 10.9 2 16 4z" fill="url(#e)" stroke="#a8987a" stroke-width="1.3"/>
+<path d="M164 202c-3.7 2.1-5.3 6.7-8 10c-3.3 4-10 6.8-10 12c0 3.6 6.4 4.3 10 4c4.5-0.4 8.7-3 12-6c3.6-3.2 6.6-7.4 8-12c0.8-2.6 0.3-6.5-2-8c-2.8-1.8-7.1-1.6-10 0z" fill="url(#e)" stroke="#a8987a" stroke-width="1.1"/>
+<path d="M154 220l-4 6M160 220l-3 7" fill="none" stroke="#a8987a" stroke-width="0.9" opacity="0.5"/>
+<path d="M110 206q6-1 10 2M124 202q6-1 10 2M118 214q6-1 10 2M138 200q6-1 10 2M134 211q6-1 10 2M166 188q3 4 2 9M176 200q-3 5-8 7M104 213q5 0 8 2" fill="none" stroke="#a8987a" stroke-width="1" opacity="0.6"/>
+<circle cx="195" cy="188" r="3.6" fill="#17130f"/>
+<circle cx="196.3" cy="186.7" r="1.1" fill="#fff"/>
+<ellipse cx="210.5" cy="191.5" rx="2.5" ry="2" fill="#2a2422"/>
+<path d="M210 194q-2 5-8 4" fill="none" stroke="#4a4038" stroke-width="1.1" opacity="0.9"/>
+<path d="M205 195q-4 4-5 9M207 197q-1 5 0 9" fill="none" stroke="#a8987a" stroke-width="0.8" opacity="0.9"/>
+</g>
+</g>
+</svg>

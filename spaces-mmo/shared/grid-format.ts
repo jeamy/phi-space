@@ -75,7 +75,7 @@ export const GRID_CLASSES: Record<string, Record<string, GridClass>> = {
 		"Account", "ActorToken", "BeamRest", "BedCommons", "Blessing", "Care", "ChatBlock", "ChatGroup", "ChatInvite", "ChatKey", "ChatMember",
 		"ChatMsg", "ChatReport", "ChatWait", "Contribution", "Courier", "Credential", "Deed", "Epoch", "Estate", "Feast", "FeastRest", "FireBuilder", "GoalDone", "GoalGift",
 		"FireChain", "Flame", "Fog", "Freight", "GridFormat", "GrowthTurn", "HelpEntry", "LightUse", "Listing", "LlmCount", "LlmStatus", "Loan",
-		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NatureBook", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",
+		"IslandLock", "Lock", "Migrated", "ModelInfo", "NameAlias", "NatureBook", "NatureNote", "NpcAwake", "NpcBorn", "NpcOwner", "NpcVisit", "Offer", "Order", "ParkCare",
 		"Parcel", "Passage", "PostDay", "Process", "Prototype", "Rested", "Restock", "RoomLock", "Sated", "SceneryGone", "Season", "SeedRest", "Session",
 		"Setting", "Settlement", "SettlementName", "ShipCall", "ShipDebt", "ShopOrder", "Show", "ShowEntry", "Sleep", "Stack", "StoreLog", "Tag", "Think",
 		"Thought", "Translate", "Travel", "TreasureHunt", "Variety", "VillageStock", "Vote", "Wanted", "WebSession", "WeekSale", "Wind", "WorkRest", "WorldClock",

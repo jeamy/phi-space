@@ -141,8 +141,8 @@ export async function loadWorld(id = process.env.SPACES_MMO_WORLD || "leuchtfeue
 
 /** A world's asset file (png or md below worlds/<id>/assets), or null for anything else. */
 export function worldAsset(id: string, path: string): { body: Buffer; type: string } | null {
-	if (!WORLD_ID.test(id) || !/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.(png|md)$/.test(path)) return null;
-	try { return { body: readFileSync(join(ROOT, "worlds", id, "assets", path)), type: path.endsWith(".png") ? "image/png" : "text/markdown; charset=utf-8" }; }
+	if (!WORLD_ID.test(id) || !/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.(png|svg|md)$/.test(path)) return null;
+	try { return { body: readFileSync(join(ROOT, "worlds", id, "assets", path)), type: path.endsWith(".png") ? "image/png" : path.endsWith(".svg") ? "image/svg+xml" : "text/markdown; charset=utf-8" }; }
 	catch { return null; }
 }
 

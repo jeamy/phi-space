@@ -236,6 +236,8 @@ export function MapView3D(props: MapRendererProps) {
 						if (s.measurement) { s.measurement = null; sayFps({ running: false, fps: null, note: "Messung abgebrochen: Tab war im Hintergrund." }); }
 						s.frame = requestAnimationFrame(frame); return;
 					}
+					// the nature book lies over the whole map (book/NatureBook.tsx): nothing to draw under it
+					if (document.body.dataset.covered) { s.frame = requestAnimationFrame(frame); return; }
 					// the resolution holds still while the parts are measured: they are compared with one another
 					// with a fixed ratio (?ratio=, measuring mode) the resolution never follows the frames
 					if (!s.parts && FIXED_RATIO === null && sharpen(s.sharp, elapsed, now)) setRatio(s);

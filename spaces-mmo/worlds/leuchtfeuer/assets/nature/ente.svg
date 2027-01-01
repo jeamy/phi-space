@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="g" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#5fae82"/><stop offset=".45" stop-color="#1f6f4c"/><stop offset="1" stop-color="#0f3d33"/></linearGradient>
+<radialGradient id="b" cx="0.45" cy="0.25" r="0.8"><stop offset="0" stop-color="#f4f1ea"/><stop offset=".5" stop-color="#c9c6bf"/><stop offset="1" stop-color="#8d877d"/></radialGradient>
+<radialGradient id="c" cx="0.5" cy="0.2" r="0.8"><stop offset="0" stop-color="#a86443"/><stop offset="1" stop-color="#5f2f1e"/></radialGradient>
+<linearGradient id="w" x1="0.6" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#a3968a"/><stop offset="1" stop-color="#6a5b4d"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#ffad45"/><stop offset="1" stop-color="#dd6c14"/></linearGradient>
+<linearGradient id="y" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#f6dc62"/><stop offset="1" stop-color="#cfa320"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#3b62c4"/><stop offset="1" stop-color="#2b3390"/></linearGradient>
+<clipPath id="C"><path id="Cp" d="M176 92c0 0-2.9 14.9-8 20c-5.1 5.1-12.9 6.8-20 8c-8.5 1.5-17.3-.3-26 0c-10 .4-20.1 .2-30 2c-8.9 1.6-17.7 4.2-26 8c-6.6 3-15.6 5.2-18 12c-2.5 7.2 1.9 15.6 6 22c5.6 8.7 13.4 16.2 22 22c9.7 6.5 20.7 11.3 32 14c11.7 2.8 24.1 3.4 36 2c11.7-1.3 23.8-4 34-10c9.8-5.7 18.3-14.2 24-24c4.8-8.3 5.6-18.5 6-28c.3-8.8-2.9-17.3-4-26c-.9-7.3-2-22-2-22c0 0-26 0-26 0z"/></clipPath>
+</defs>
+<g transform="translate(3.1 -3.3) scale(0.968)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="128" cy="236" rx="70" ry="6" fill="#5b4a30" opacity=".18"/>
+<path d="M112 196c0 0-3 11-4 16c-1 6-2 17-2 17" stroke="#9c4a0c" stroke-width="6.8" opacity="1"/>
+<path d="M112 196c0 0-3 11-4 16c-1 6-2 17-2 17" stroke="#dd7418" stroke-width="5" opacity="1"/>
+<path d="M103 225c0 0 7.4 1.1 11 2c5.4 1.4 16 5 16 5c0 0-4.8-.2-7 .5c-1.2 .4-3 2.5-3 2.5c0 0-4.6-1-7-1c-2 0-6 1-6 1c0 0-4.2-2-5-4c-.8-1.9 1-6 1-6z" fill="url(#k)" stroke="#9c4a0c" stroke-width="1.1"/>
+<path d="M106 229l22 3M106 229l13 5M104 228l-7 3" stroke="#9c4a0c" opacity=".7"/>
+<path d="M148 196c0 0-2 11-2 16c0 6 0 18 0 18" stroke="#9c4a0c" stroke-width="7.2" opacity="1"/>
+<path d="M148 196c0 0-2 11-2 16c0 6 0 18 0 18" stroke="#f08a28" stroke-width="5.4" opacity="1"/>
+<path d="M143 226c0 0 7.7 1.1 11.4 2c5.7 1.4 16.8 5 16.8 5c0 0-5-.2-7.4 .5c-1.2 .4-3.1 2.5-3.1 2.5c0 0-4.9-1-7.4-1c-2.1 0-6.3 1-6.3 1c0 0-4.2-2-5-4c-.8-1.9 1-6 1-6z" fill="url(#k)" stroke="#9c4a0c" stroke-width="1.1"/>
+<path d="M146 230l23.1 3M146 230l13.7 5M144 229l-7 3" stroke="#9c4a0c" opacity=".7"/>
+<path d="M62 138c0 0-14.6-6.7-22-10c-4.6-2.1-9.1-4.6-14-6c-4.5-1.3-14-2-14-2c0 0 1.9 7.1 4 10c1.4 2 4.1 2.5 6 4c1.5 1.2 4 4 4 4c0 0-6 1-6 1c0 0 3.4 6.5 6 9c2.2 2 5.2 2.9 8 4c1.3 .5 4 1 4 1c0 0 7.7 6.5 12 9c4.4 2.5 9.1 4.5 14 6c3.9 1.2 12 2 12 2c0 0-14-32-14-32z" fill="#ece6da" stroke="#54493c" stroke-width="1.1"/>
+<path d="M62 146c0 0-15-6-22-10c-7-4-22-12-22-12M66 154c0 0-13-4-20-6c-6-2-18-6-18-6" stroke="#8a7d6c" stroke-width="0.9" opacity=".7"/>
+<use href="#Cp" fill="url(#b)" stroke="#54493c" stroke-width="1.3"/>
+<g clip-path="url(#C)">
+<path d="M30 120l42 6q-2 34 24 80H40z" fill="#26302f"/>
+<path d="M60 122c1.8-5.9 14.7-1.2 18 4c6.1 9.7 2.5 23 6 34c3.9 12.5 14.7 22.9 16 36c.4 4.2-8.8 6.8-12 4c-10.1-8.9-17.4-21.3-22-34c-5-13.9-10.3-29.8-6-44z" fill="#1c2726"/>
+<path d="M160 90c-8.5 4.1-3.7 18.6-4 28c-.3 9.4-.3 18.9 2 28c2.4 9.2 5.6 18.9 12 26c5.6 6.2 13.9 13.9 22 12c12-2.9 25.2-12 28-24c5.3-22.8 9.2-52.2-6-70c-11.7-13.7-37.8-7.8-54 0z" fill="url(#c)"/>
+</g>
+<path d="M200 111q-6.2 4.7-7.9-2.9M202 120q-6.2 4.7-7.9-2.9M192 117q-6.2 4.7-7.9-2.9M183 113q-6.2 4.7-7.9-2.9M204 129q-6.2 4.7-7.9-2.9M194 126q-6.2 4.7-7.9-2.9M185 123q-6.2 4.7-7.9-2.9M175 119q-6.2 4.7-7.9-2.9M206 139q-6.2 4.7-7.9-2.9M196 135q-6.2 4.7-7.9-2.9M187 132q-6.2 4.7-7.9-2.9M177 128q-6.2 4.7-7.9-2.9M198 145q-6.2 4.7-7.9-2.9M189 141q-6.2 4.7-7.9-2.9M179 138q-6.2 4.7-7.9-2.9M200 154q-6.2 4.7-7.9-2.9M191 150q-6.2 4.7-7.9-2.9M181 147q-6.2 4.7-7.9-2.9M172 143q-6.2 4.7-7.9-2.9M193 160q-6.2 4.7-7.9-2.9M183 156q-6.2 4.7-7.9-2.9M174 153q-6.2 4.7-7.9-2.9M185 165q-6.2 4.7-7.9-2.9M176 162q-6.2 4.7-7.9-2.9" stroke="#38170c" stroke-width="0.9" opacity=".5"/>
+<path d="M88 172c0 0 2 8 4 12c2 4 8 10 8 10" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M97 173.5c0 0 2 8 4 11.5c2 3 7 9 7 9" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M106 175c0 0 2 8 4 11c2 3 6 8 6 8" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M115 176.5c0 0 2 7 4 10.5c1 3 5 7 5 7" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M124 178c0 0 2 7 4 10c1 2 4 6 4 6" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M133 179.5c0 0 3 6 4 9.5c1 2 3 5 3 5" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M142 181c0 0 3 6 4 9c1 1 2 4 2 4" stroke="#7d766b" stroke-width="0.8" opacity=".6"/>
+<path d="M60 128c0 0-10.5-9.8-14-16c-2-3.5-4.2-8.6-2-12c2.3-3.4 7.9-3.6 12-3c3.3 .5 7.5 2.7 8 6c.5 3-6 7-6 7c0 0-.3-4.4-2-5c-1.6-.5-4.3 1.4-4 3c.6 3.8 3 7.5 6 10c4.6 3.8 16 8 16 8c0 0-14 2-14 2z" fill="#1c2726" stroke="#0e1514"/>
+<path d="M166 126c0 0-16.5-10.8-26-12c-12-1.5-24.4 .6-36 4c-9.5 2.7-17 10-26 14c-7.7 3.4-15.8 6.1-24 8c-6.5 1.5-20 2-20 2c0 0 11.4 10.2 18 14c6.2 3.6 13.2 5.7 20 8c7.2 2.4 22 6 22 6c0 0 18.5 6.4 28 6c9.1-.3 18.6-2.8 26-8c6.7-4.7 14-20 14-20c0 0 4-22 4-22z" fill="url(#w)" stroke="#54493c" stroke-width="1.2"/>
+<path d="M92 150l44-4 8 18-42 6z" fill="#fdfaf2"/>
+<path d="M95 153c0 0 14-.3 21-1c7-.7 21-3 21-3c0 0 5 13 5 13c0 0-14.6 3.1-22 4c-5.6 .7-17 1-17 1c0 0-8-14-8-14z" fill="url(#s)" stroke="#1f2660" stroke-width="0.8"/>
+<path d="M105 152l6 14M116 151l6 14M127 150l6 13" stroke="#14194a" stroke-width="0.9" opacity=".6"/>
+<path d="M100 155q18-1 34-4" stroke="#9fc0ff" stroke-width="1.4" opacity=".6"/>
+<path d="M156 138q-9.6-3.1-2.8-10.5M146 134q-9.6-3.1-2.8-10.5M139 143q-9.6-3.1-2.8-10.5M135 130q-9.6-3.1-2.8-10.5M128 139q-9.6-3.1-2.8-10.5M118 135q-9.6-3.1-2.8-10.5M111 143q-9.6-3.1-2.8-10.5M100 139q-9.6-3.1-2.8-10.5" stroke="#4a3d31" opacity=".55"/>
+<path d="M96 148c0 0-20 0-30-1c-9-1-28-4-28-4M94 156c0 0-13-1-20-2c-7-1-22-3-22-3M98 164c0 0-9-1-14-2c-6-1-18-4-18-4" stroke="#40352a" stroke-width="1.1" opacity=".6"/>
+<path d="M174 88c5.6-1.2 10.3 6 16 6c5.7 0 10.5-7.4 16-6c3.2 .8 2.4 7.6 0 10c-4 4-10.3 6-16 6c-6.3 0-13.5-1.5-18-6c-2.4-2.4-1.3-9.3 2-10z" fill="#fdfaf2" stroke="#b9b0a0" stroke-width="0.8"/>
+<path d="M206 92c0 0 .8-9.4 2-14c1.1-4.2 4.3-7.7 5-12c.7-4.6 .3-9.5-1-14c-1.7-5.7-3.6-12-8-16c-4.2-3.8-10.3-5.8-16-6c-5.6-.2-11.7 1.4-16 5c-4.4 3.6-7.1 9.4-8 15c-.9 5.4 1.5 10.8 3 16c1.2 4.2 4 7.8 5 12c1 4.2 1 13 1 13c0 0 11.1 4.8 17 5c5.5 .2 16-4 16-4z" fill="url(#g)" stroke="#0c3329" stroke-width="1.2"/>
+<path d="M176 37q-3 1-5 4M205 83q-2 3-2 6M179 71q-3 4-2 9M189 42q-3 1-5 4M209 68q-3 4-3 9M172 50q-3 1-5 3M184 43q-4 1-5 4M181 79q-2 4-1 8M202 71q-2 3-1 7M173 60q-2 4 0 9M178 43q-3 1-5 4M176 57q-4 2-5 6M188 36q-5 2-7 7M196 75q-2 5-1 10M197 33q-3 1-5 3M195 68q-3 4-2 9M187 65q-1 3 0 6M185 87q-2 3-2 6M173 40q-4 1-5 5M191 90q-2 2-1 5" stroke="#a8e0b8" stroke-width="0.9" opacity=".45"/>
+<path d="M176 42c0 0 6-5 10-6c4-1 12 2 12 2" stroke="#c8f2d2" stroke-width="3" opacity=".4"/>
+<path d="M210 50c0 0 5 4.5 8 6c3.8 1.9 7.9 3.2 12 4c4.3 .9 8.9-.5 13 1c1.8 .7 3.6 3.2 3 5c-.8 2.3-3.7 3.4-6 4c-4.5 1.1-9.3 1-14 1c-5.3 0-16-1-16-1c0 0 0-20 0-20z" fill="url(#y)" stroke="#856414" stroke-width="1.1"/>
+<path d="M210 64c0 0 11 2 16 2c6 0 17-2 17-2" stroke="#856414" opacity=".8"/>
+<path d="M218 58l4 1" stroke="#5c440c" stroke-width="1.6" opacity=".8"/>
+<path d="M214 55c0 0 8 5 12 6c4 1 12 2 12 1.5" stroke="#fffad0" stroke-width="1.6" opacity=".7"/>
+<path d="M241 62q4 1 3 5l-4-1z" fill="#3a2e14" opacity=".8"/>
+<ellipse cx="197" cy="52" rx="4.2" ry="4.2" fill="#4a2a14" stroke="#1a1210" stroke-width="0.9"/>
+<ellipse cx="197.4" cy="52" rx="2.9" ry="2.9" fill="#120d0b"/>
+<ellipse cx="198.5" cy="50.4" rx="1" ry="1" fill="#fff"/>
+</g>
+</svg>

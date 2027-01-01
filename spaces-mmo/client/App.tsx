@@ -1476,7 +1476,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		)}
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
-		{panel === "nature" && <BookPanel guest={account.guest} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
+		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
 		{panel === "post" && <PostPanel thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
 			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
 		{panel === "look" && <AvatarPanel charId={me} look={chars.get(me)?.look} worn={chars.get(me)?.worn} garments={[...objs.values()].filter((o) => o.kind === "item" && o.location === me && hello?.world.uses.clothes?.garments.includes(o.name)).map((o) => o.name)} send={send} onDone={() => setPanel(null)} />}

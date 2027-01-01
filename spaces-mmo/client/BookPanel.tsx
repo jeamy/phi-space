@@ -25,13 +25,13 @@ export function useView<T>(path: string, again = 0): { view: T | null; error: st
 }
 const Bar = ({ have, count }: { have: number; count: number }) => <span className="book-bar" aria-hidden="true"><i style={{ width: `${count ? Math.min(100, (100 * have) / count) : 0}%` }} /></span>;
 
-export function BookPanel({ guest, send, pack }: { guest: boolean; send: (line: string, echo?: boolean) => void; /** the names of the things carried */ pack: string[] }) {
+export function BookPanel({ guest, owner, send, pack }: { guest: boolean; /** the player's name */ owner: string; send: (line: string, echo?: boolean) => void; /** the names of the things carried */ pack: string[] }) {
 	const [page, setPageState] = useState<Page>(() => { try { const p = localStorage.getItem("mmo.book"); return p === "natur" || p === "ziel" ? p : "ich"; } catch { return "ich"; } });
 	const setPage = (p: Page) => { setPageState(p); try { localStorage.setItem("mmo.book", p); } catch { /* private window */ } };
 	return (
 		<div className="book">
 			<div className="renderer-tabs book-tabs" role="group" aria-label="Seiten des Buchs">{PAGES.map(([p, name]) => <button key={p} aria-pressed={page === p} onClick={() => setPage(p)}>{name}</button>)}</div>
-			{page === "ich" ? <Me /> : page === "natur" ? <NaturePanel guest={guest} send={send} /> : <Goal guest={guest} send={send} pack={pack} />}
+			{page === "ich" ? <Me /> : page === "natur" ? <NaturePanel guest={guest} owner={owner} send={send} /> : <Goal guest={guest} send={send} pack={pack} />}
 		</div>
 	);
 }

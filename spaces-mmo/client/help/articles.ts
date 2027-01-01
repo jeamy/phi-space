@@ -2362,7 +2362,17 @@ Du öffnest es mit dem **Buch oben am Bildschirm** (Seite **Natur**) oder mit \`
 - ein wildes Tier **verscheuchen** (\`scheuche hase\`), denn dann hast du es aus der Nähe gesehen,
 - ein Tier der Wiese **beobachten** (\`beobachte amsel\`).
 
-Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck, zu deinen Beeten, Äckern, Bäumen und Tieren auf den Inseln dieser Gegend. Graue Seiten fehlen dir noch; über ihnen steht, wo du suchen kannst. \`naturbuch hase\` liest eine Seite vor.
+Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck, zu deinen Beeten, Äckern, Bäumen und Tieren auf den Inseln dieser Gegend. \`naturbuch hase\` liest eine Seite vor.
+
+## Im Buch blättern {#book}
+
+Das Buch ist in **Pflanzen**, **Tiere**, **Pilze** und **Schätze** geteilt, jeder Teil in Kapitel. So findest du dich zurecht:
+
+- **Blättern:** Zieh eine Seite mit dem Finger oder der Maus herum, nimm die Pfeile unten oder die Pfeiltasten.
+- **Register:** Die farbigen Reiter führen zu den Teilen und Kapiteln, **A–Z** zu allen Namen.
+- **Suchen:** Oben findest du jeden Namen, auch den wissenschaftlichen, und deine eigenen Notizen.
+- **Graue Seiten** fehlen dir noch. Auf ihnen steht, wie du sie findest.
+- **Notizen:** Auf jede Seite kannst du etwas schreiben, hinten sind noch leere Blätter. Andere Spieler sehen sie nicht, und sie werden von selbst gespeichert.
 
 ## Schätze und seltene Tiere {#treasures}
 
@@ -2435,7 +2445,17 @@ You open it with the **book at the top of the screen** (page **Nature**) or with
 - **scare off** a wild animal (\`scare hase\`), for then you have seen it close up,
 - **watch** an animal of the meadow (\`watch amsel\`).
 
-What you have already counts at once: open the book, and it looks at your pack, your beds, fields, trees and animals on the islands of this region. Grey pages are still missing; above them it says where to look. \`nature-book hase\` reads a page out.
+What you have already counts at once: open the book, and it looks at your pack, your beds, fields, trees and animals on the islands of this region. \`nature-book hase\` reads a page out.
+
+## Leafing through the book {#book}
+
+The book is divided into **Plants**, **Animals**, **Mushrooms** and **Treasures**, each part into chapters. How to find your way:
+
+- **Turning pages:** drag a page over with your finger or the mouse, use the arrows below or the arrow keys.
+- **Tabs:** the coloured tabs lead to the parts and chapters, **A–Z** to all names.
+- **Searching:** at the top you find every name, the scientific one too, and your own notes.
+- **Grey pages** are still missing. They say how you find them.
+- **Notes:** you can write on every page, and there are empty ones at the end. Other players do not see them, and they are saved by themselves.
 
 ## Treasures and rare animals {#treasures}
 

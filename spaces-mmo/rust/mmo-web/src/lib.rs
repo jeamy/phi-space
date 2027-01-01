@@ -7,6 +7,7 @@ pub mod admin;
 pub mod chat;
 pub mod gateway;
 pub mod head;
+pub mod notes;
 pub mod omap;
 pub mod pages;
 pub mod regions;
@@ -167,8 +168,8 @@ fn world_asset_path(root: &Path, id: &str, path: &str) -> Option<(PathBuf, &'sta
 	let id_ok = !id.is_empty() && id.len() <= 40 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
 	let (stem, ext) = path.rsplit_once('.')?;
 	let part_ok = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
-	if !id_ok || !["png", "md"].contains(&ext) || !stem.split('/').all(part_ok) { return None; }
-	Some((root.join("worlds").join(id).join("assets").join(path), if ext == "png" { "image/png" } else { "text/markdown; charset=utf-8" }))
+	if !id_ok || !["png", "svg", "md"].contains(&ext) || !stem.split('/').all(part_ok) { return None; }
+	Some((root.join("worlds").join(id).join("assets").join(path), match ext { "png" => "image/png", "svg" => "image/svg+xml", _ => "text/markdown; charset=utf-8" }))
 }
 
 impl Web {
@@ -289,7 +290,9 @@ impl Web {
 					for (_, s) in self.regions.entries() {
 						for e in s.read_all(&mmo_engine::space::tmpl("NatureBook", obj! { "charId" => me.char_id.as_str() }), None).await.unwrap_or_default() { found.extend(j::strs(j::a(mmo_engine::space::fields(&e), "pages")).into_iter().map(str::to_owned)); }
 					}
-					return Ok(json(200, &mmo_engine::commands::nature::nature_view(&self.w, &found), &[]));
+					let mut view = mmo_engine::commands::nature::nature_view(&self.w, &found);
+					j::set(&mut view, "notes", if me.guest { obj! {} } else { notes::notes_of(&self.store, &me.account_id).await? });
+					return Ok(json(200, &view, &[]));
 				}
 				"/api/admin/settings" => {
 					if !self.accounts.resolve(sid.as_deref()).await?.is_some_and(|m| m.admin) { return Err(WebError::Auth(403, "Nur für Admins".into())); }
@@ -351,6 +354,11 @@ impl Web {
 				if !self.login_by_ip.hit(&ip) || !self.login_by_name.hit(&name) { return Ok(error(429, "Zu viele Anmeldeversuche; bitte in einer Minute noch einmal")); }
 				let me = self.accounts.login(j::at(&b, "name"), j::at(&b, "password"), token.as_deref().filter(|t| !t.is_empty())).await?;
 				sign_in(me).await
+			}
+			"/api/naturbuch/notiz" => {
+				let Some(me) = self.accounts.resolve(cookie_of_parts(&req).as_deref()).await? else { return Ok(error(401, "Nicht angemeldet")) };
+				if me.guest { return Ok(error(403, "Ein Naturbuch führen registrierte Spieler; registriere dich dafür.")); }
+				Ok(match notes::write_note(&self.store, &self.w, &me.account_id, j::at(&b, "page"), j::at(&b, "text")).await? { Some(bad) => error(400, &bad), None => json(200, &obj! { "ok" => true }, &[]) })
 			}
 			"/api/alias" => {
 				let Some(me) = self.accounts.resolve(cookie_of_parts(&req).as_deref()).await? else { return Ok(error(401, "Nicht angemeldet")) };

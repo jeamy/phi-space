@@ -33,6 +33,7 @@ const world = (): Entry[] => [
 	e("Site", { buildId: "site", plan: "huette", name: "Hütte", ...own, ...rect, needs: [{ proto: "stein", have: 4, count: 9 }], work: 3, untilWorldMs: 9 * DAY }),
 	e("Bed", { bedId: "bed", ...own, ...rect, plants: [{ sort: "moehre", stage: 1 }, { sort: "nelke", stage: 2, variety: { id: "v" } }], untilWorldMs: 9 * DAY }),
 	e("Field", { fieldId: "field", ...own, ...rect, crop: "hafer", yields: [{ proto: "hafer", count: 12 }], seeds: 4, work: 6, untilWorldMs: 9 * DAY }),
+	e("NatureNote", { accountId: "a", page: "tulpe", text: "am Steg", at: 1 }),
 	e("Tree", { treeId: "tree", ...own, ...rect, sort: "apfel", stage: 2, ripe: true }),
 	e("Estate", { estateId: "est", accountId: "a", name: "Hütte", room: "markt", untilWorldMs: 9 * DAY }), e("Freight", { freightId: "fr", accountId: "a", room: "markt", untilWorldMs: 9 * DAY }), e("Cart", { cartId: "cart", accountId: "a" }),
 	e("Loan", { loanId: "loan", accountId: "a", room: "markt", owed: 10, untilWorldMs: 9 * DAY }), e("SiteOrder", { orderId: "so", buildId: "site", siteName: "Hütte", proto: "", pay: 1, left: 1 }),
@@ -63,7 +64,7 @@ test("nothing changed: nobody lost anything, and nothing is left out of the comp
 
 test("every single thing and holding that goes is found, with its owner", () => {
 	const things = world().filter((x) => x.fields.itemId && x.fields.itemId !== "i-ground").map((x) => String(x.fields.itemId));
-	for (const id of [...things, "hut", "pen", "site", "bed", "field", "tree", "est", "fr", "cart", "loan", "so", "care", "l", "w", "ml", "s", "v", "Deed", "ParkCare", "Contribution", "Credential", "Stack", "a"]) {
+	for (const id of [...things, "hut", "pen", "site", "bed", "field", "tree", "est", "fr", "cart", "loan", "so", "care", "l", "w", "ml", "s", "v", "Deed", "ParkCare", "Contribution", "Credential", "Stack", "NatureNote", "a"]) {
 		const f = lostOf(change(id, null)).find((x) => x.accountId === "a");
 		assert.ok(f?.lost.length, `${id} went unnoticed`);
 	}
@@ -77,7 +78,7 @@ test("what gets worse is found: fields, terms, prices, reputation", () => {
 		["bed", { plants: [{ stage: 3 }, { stage: 2, variety: { id: "v" } }] }, /living plants 1, was 2/], ["field", { crop: null }, /crop/], ["tree", { ripe: undefined }, /ripe crop/], ["site", { work: 1 }, /work 1, was 3/],
 		["l", { price: 4 }, /price/], ["l", { expiresWorldMs: DAY }, /term/], ["loan", { owed: 11 }, /owed 11, was 10/], ["care", { left: 0 }, /left/], ["Deed", { points: 6 }, /reputation: beet 6, was 7/],
 		["i-tool", { wear: 3 }, /more worn: 3 uses left, was 9/], ["i-meat", { turnsAtMs: DAY }, /sooner/], ["Stack", { ids: ["s1"] }, /2× Muschel \(3 before, 1 after\)/], ["ShipDebt", { coins: 3 }, /coins 3, was 2/],
-		["i-pack", { location: "cb" }, /now with Ben/], ["i-chest", { location: "nowhere" }, /out of reach/], ["i-cow", { proto: "schaf" }, /turned into something else/], ["a", { perms: [] }, /Builder 0, was 1/], ["Credential", { hash: "x" }, /hash is another/],
+		["i-pack", { location: "cb" }, /now with Ben/], ["i-chest", { location: "nowhere" }, /out of reach/], ["i-cow", { proto: "schaf" }, /turned into something else/], ["a", { perms: [] }, /Builder 0, was 1/], ["Credential", { hash: "x" }, /hash is another/], ["NatureNote", { text: "" }, /the note on tulpe.*text/],
 	];
 	for (const [id, fields, says] of worse) assert.match(lostOf(change(id, fields)).filter((x) => x.accountId === "a").flatMap((x) => x.lost).join("\n"), says, `${id} ${JSON.stringify(fields)}`);
 });

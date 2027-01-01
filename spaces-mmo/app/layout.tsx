@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "../client/styles.css";
+import "../client/book/book.css";
 
 export const metadata: Metadata = {
 	title: "Leuchtfeuer · spaces-mmo",
