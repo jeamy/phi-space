@@ -172,6 +172,19 @@ State in the game: flowers and herbs are chapters of their own, Zitronenfalter, 
 - **Welcome:** a new player is asked whether they would like company; one who has played for a while and offered it is their companion for the first days. Whoever builds a first
   house is greeted with bread and salt by the neighbours. Asking for help in the game is one tap.
 
+## Something special on every island (imgrid, 1 January 2027; to be talked over, nothing decided)
+
+Her idea: each coast gives, besides Tran, Bernstein and Tang, one thing of its own that is found nowhere else, neither on the islands in the fog nor on those freed from it. Her
+examples: very rare black pearls at the Perlengrund; now and then a blue shell with a name of its own at the Muschelbank; ammonites in the Moorwald; a many-coloured salt flower on
+the Salzwiesen; violet gems on the Schwarzer Strand. Further: diamond, ruby, sapphire, emerald; gold, silver, platinum; very rare animals.
+
+Proposed to her: Graue Insel: salt flower (Salzwiesen); Möwenfels: ammonite (Vogelklippen, they sit in rock; the moor could give black bog oak); Kupferhafen: malachite, the green
+copper mineral; Tangriff: black pearl (Perlengrund), old gold and silver coins (Wrackbucht); Nebelholm: bog oak (Moorwald); Schären: garnet; Rauchholm: amethyst (Schwarzer
+Strand, it forms in volcanic rock) and olivine; Krabbensand: the blue shell "Himmelsmuschel" (Muschelbank). Open: how rare; luck for everyone alike, not who is first; a collection
+of its own in the book; what is made of them (jewellery, a showcase at home); tradeable or not; precious stones for later islands.
+
+**An observatory**, perhaps on a new island: built together, and one watches the constellations from it at night.
+
 ## For 1 January 2027, first
 
 - **Balance on the islands:** see the end of [vogelinsel-plan](vogelinsel-plan-2026-12-31.en.md).
