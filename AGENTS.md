@@ -100,6 +100,15 @@ with the whole suite again.
 
 The commands (root: `npm run typecheck`, `npm test`; agent package: `npm run typecheck:agent`, `npm run test:agent`; the chat and the help site have their own, below).
 
+## Processes and containers
+
+(Lux, 1 January 2027; holds for every agent.)
+
+- End only processes you started yourself, and by their number (PID): note it when you start one.
+- No `pkill`, `killall` or `kill` by name or pattern. It can hit yourself, the running script or someone else's server.
+- Stop containers only by your own project's name.
+- Every command that waits needs a time limit (`timeout 60 …`, a loop with a last round).
+
 ## Layout
 
 - `src/core.ts` pure semantics, `src/doc.ts` the default Space document, `src/spaces.ts` registry and named spaces,
