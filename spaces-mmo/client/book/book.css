@@ -56,7 +56,9 @@
 .nb-left { border-radius: 7px 0 0 7px; } .nb-right { border-radius: 0 7px 7px 0; }
 .nb-left::after { background: linear-gradient(270deg, rgba(51, 35, 14, .34), rgba(51, 35, 14, .07) 7%, transparent 16%, transparent 96%, rgba(51, 35, 14, .1)); }
 .nb-right::after { background: linear-gradient(90deg, rgba(51, 35, 14, .34), rgba(51, 35, 14, .07) 7%, transparent 16%, transparent 96%, rgba(51, 35, 14, .1)); }
-.nb-body { flex: 1; min-height: 0; margin-right: -12px; padding-right: 12px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; display: flex; flex-direction: column; }
+.nb-body { flex: 1; min-height: 0; margin-right: -12px; padding-right: 12px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; display: flex; flex-direction: column;
+  /* a shade at the foot while more stands below: the paper over it scrolls along and covers it at the end */
+  background: linear-gradient(transparent, var(--paper) 75%) 0 100% / 100% 44px no-repeat local, linear-gradient(transparent, rgba(51, 35, 14, .3)) 0 100% / 100% 16px no-repeat scroll; }
 .nb-page h2 { font-size: 27px; line-height: 1.15; margin: 0 0 4px; font-weight: 600; color: var(--linen); text-wrap: balance; hyphens: auto; }
 .nb-page h3 { font-size: max(15px, var(--min-font)); margin: 12px 0 2px; color: var(--linen); letter-spacing: .04em; }
 .nb-page p { margin: 6px 0; text-wrap: pretty; }
@@ -66,7 +68,7 @@
 .nb-count, .nb-part { color: var(--ink-soft); font-size: max(14px, var(--min-font)); }
 
 .nb-cover, .nb-back { background: radial-gradient(ellipse at 40% 30%, var(--linen), var(--linen-deep)); color: var(--gold); padding: 0; }
-.nb-cover .nb-body, .nb-back .nb-body { padding: 16px; }
+.nb-cover .nb-body, .nb-back .nb-body { padding: 16px; background: none; }
 .nb .nb-cover-face { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8%; text-align: center; border: 2px solid var(--gold); outline: 1px solid var(--gold); outline-offset: -8px; border-radius: 4px; padding: 24px; }
 .nb-back .nb-cover-face { cursor: default; }
 .nb-cover-title { font-size: clamp(34px, 9vmin, 56px); line-height: 1.1; } .nb-cover-owner { font-size: 21px; }
@@ -82,6 +84,11 @@
 .nb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; margin-top: 6px; }
 .nb .nb-grid button { display: grid; justify-items: center; align-content: start; gap: 3px; border: 0; background: none; color: inherit; padding: 6px 2px; border-radius: 8px; font-weight: 400; font-size: max(13px, var(--min-font)); line-height: 1.2; white-space: normal; hyphens: auto; overflow-wrap: anywhere; text-align: center; }
 .nb .nb-grid button:hover { background: var(--paper-dim); filter: none; } .nb-grid button:not(.found) { color: var(--ink-soft); } .nb-grid button:not(.found) img { filter: grayscale(1) brightness(.55); opacity: .4; }
+
+/* closer together, until all of a chapter stands on its page (Things in PageView.tsx) */
+.nb-grid[data-fit="1"] { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 2px; } .nb-grid[data-fit="1"] img { width: 38px; height: 38px; } .nb .nb-grid[data-fit="1"] button { padding: 3px 1px; gap: 1px; }
+.nb-grid:is([data-fit="2"], [data-fit="3"]) { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 0 8px; } .nb .nb-grid:is([data-fit="2"], [data-fit="3"]) button { grid-template-columns: 30px 1fr; justify-items: start; align-content: center; align-items: center; gap: 7px; min-height: 38px; padding: 2px; text-align: left; line-height: 1.1; } .nb-grid[data-fit="2"] img { width: 30px; height: 30px; }
+.nb-grid[data-fit="3"] { grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 0 4px; } .nb .nb-grid[data-fit="3"] button { grid-template-columns: 22px 1fr; gap: 5px; min-height: 32px; padding: 1px 0; } .nb-grid[data-fit="3"] img { width: 22px; height: 22px; }
 
 .nb-entry-page { flex: 1 0 auto; display: flex; flex-direction: column; }
 .nb-latin { color: var(--ink-soft); } .nb-page .nb-latin { margin: 0; }

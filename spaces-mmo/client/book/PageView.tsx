@@ -1,7 +1,7 @@
 "use client";
 // One page of the nature book (pages.ts says which there are). The same component draws the page that lies open and, cut into strips,
 // the leaf that turns (Turn.tsx); `still` is a page nobody can type on or tap, as on that leaf.
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { NOTE_CHARS } from "../../shared/notes.ts";
 import { PARTS, drawingOf, noteKey, type Book, type BookPage, type Entry } from "./pages.ts";
 
@@ -39,6 +39,32 @@ function Notes({ o, k, lines }: { o: PageProps; k: string | null; lines?: boolea
 	</label>;
 }
 
+/** A chapter's things, as close together as it takes for all of them to stand on the page: 0 has room, 3 is the closest (book.css; 2 where even that does not do, easier to tap). The page
+ *  numbers must not hang on the size of the window, so nothing moves on to another page; what still does not fit is scrolled to. */
+const CLOSEST = 3, fits = new Map<string, string>();
+function Things({ children }: { children: ReactNode }) {
+	const grid = useRef<HTMLDivElement>(null);
+	// at every drawing of the page, and again when the translation has put its words in
+	useLayoutEffect(() => {
+		const fit = () => {
+			const el = grid.current, page = el?.closest<HTMLElement>(".nb-body");
+			if (!el || !page) return;
+			const key = `${page.clientWidth}x${page.clientHeight} ${getComputedStyle(el).fontSize} ${page.textContent}`; // the strips of a turning leaf ask the same
+			let n = fits.get(key);
+			if (n === undefined) {
+				for (let i = 0; i <= CLOSEST; i++) { el.dataset.fit = n = String(i); if (page.scrollHeight <= page.clientHeight + 1) break; if (i === CLOSEST) n = "2"; }
+				if (fits.size > 200) fits.clear();
+				fits.set(key, n!);
+			}
+			if (el.dataset.fit !== n) el.dataset.fit = n!;
+		};
+		fit();
+		const later = requestAnimationFrame(fit);
+		return () => cancelAnimationFrame(later);
+	});
+	return <div className="nb-grid" ref={grid}>{children}</div>;
+}
+
 function body(p: BookPage, o: PageProps): ReactNode {
 	const { book } = o, all = book.chapters.reduce((n, c) => n + c.chapter.pages.length, 0), found = book.chapters.reduce((n, c) => n + c.found, 0);
 	switch (p.kind) {
@@ -65,7 +91,7 @@ function body(p: BookPage, o: PageProps): ReactNode {
 			return <div className="nb-chapter-page"><p className="nb-part">{partName(p.part)}</p><h2>{c.name}</h2><Bar have={n} of={c.pages.length} /><p className="nb-count">{`${n} von ${c.pages.length} Seiten gefunden`}</p>
 				<p>{full ? "Vollständig!" : c.hint}</p>
 				{!full && <p className="nb-gift"><span>Belohnung für das ganze Kapitel:</span> <b>{c.gift}</b>, <b>{`${c.points} Punkte Ruf`}</b></p>}
-				<div className="nb-grid">{c.pages.map((e, i) => <button type="button" key={e.name} tabIndex={o.still ? -1 : undefined} className={e.found ? "found" : ""} onClick={() => o.go(first + i)}><Plate entry={e} size={48} /><span>{e.name}</span></button>)}</div>
+				<Things>{c.pages.map((e, i) => <button type="button" key={e.name} tabIndex={o.still ? -1 : undefined} className={e.found ? "found" : ""} onClick={() => o.go(first + i)}><Plate entry={e} size={48} /><span>{e.name}</span></button>)}</Things>
 			</div>;
 		}
 		case "entry": return <div className={`nb-entry-page${p.entry.found ? " found" : ""}`}>

@@ -14,6 +14,8 @@ import { PARTS, bookOf, drawingOf, noteKey, searchBook, spreadAt, turned } from 
 const LAST = "mmo.naturebook";
 /** The page is higher than wide by this, two pages lie open from this width on. */
 const RATIO = 1.38, DOUBLE_FROM = 760;
+/** In a window lower than this one page lies open, and it is wide: two would be too small to hold anything. */
+const LOW = 440, WIDE = 600;
 type Turning = { lo: number; hi: number; /** where it comes to rest when let go */ to: number; from: number };
 const stillness = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -68,10 +70,10 @@ export function NatureBook({ view, owner, close, start }: { view: NatureView; ow
 	const stage = useRef<HTMLDivElement>(null), [size, setSize] = useState({ w: 0, h: 0, double: false });
 	useLayoutEffect(() => {
 		const el = stage.current!, measure = () => {
-			const W = el.clientWidth, H = el.clientHeight, double = W >= DOUBLE_FROM && W > H;
+			const W = el.clientWidth, H = el.clientHeight, low = H < LOW, double = W >= DOUBLE_FROM && W > H && !low;
 			// on a phone a page takes the whole place, longer than a book's when the screen is
 			const h = double ? Math.min(H, (W / 2) * RATIO) : H;
-			setSize({ w: Math.floor(double ? h / RATIO : Math.min(W, H / 1.15)), h: Math.floor(h), double });
+			setSize({ w: Math.floor(double ? h / RATIO : Math.min(W, low ? Math.max(WIDE, H / 1.15) : H / 1.15)), h: Math.floor(h), double });
 		};
 		measure();
 		const seen = new ResizeObserver(measure);
