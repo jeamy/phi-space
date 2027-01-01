@@ -28,7 +28,7 @@ test("no piece stands on a way, a door, a fire, a thing or a person's place, and
 		if (s.through) continue;
 		for (const c of cells(s)) {
 			assert.ok(walkable(w, room.ground, c.x, c.y), `${s.sceneryId}: land at ${c.x},${c.y}`);
-			assert.notEqual(room.ground[c.y]![c.x], ":", `${s.sceneryId}: on the path`);
+			if (s.model !== "sternwarte") assert.notEqual(room.ground[c.y]![c.x], ":", `${s.sceneryId}: on the path`); // the way ends at the observatory
 			for (const e of w.exits.filter((x) => x.room === s.room)) assert.ok(Math.max(Math.abs(e.x - c.x), Math.abs(e.y - c.y)) > 1, `${s.sceneryId}: at a door`);
 			for (const b of w.beacons.filter((x) => x.room === s.room)) assert.ok(Math.max(Math.abs(b.x - c.x), Math.abs(b.y - c.y)) > 1, `${s.sceneryId}: at a fire`);
 			assert.ok(!w.objects.some((o) => o.room === s.room && o.x === c.x && o.y === c.y), `${s.sceneryId}: on a thing`);

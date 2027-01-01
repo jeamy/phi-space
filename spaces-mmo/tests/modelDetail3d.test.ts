@@ -9,7 +9,7 @@ import { soilGeometry } from "../client/soil3d.ts";
 import { atModelLevel, detailLevelAt, modelLevel, modelPrimitive, updateModelDetails, type ModelLevel } from "../client/modelDetail3d.ts";
 
 const catalogue = new Map<string, () => Geo | null>();
-for (const model of ["tree", "conifer", "bush", "berrybush", "flower", "herb", "grass", "fern"] as PlantModel[]) catalogue.set(`plant:${model}`, () => plantGeometry(t, model, 0));
+for (const model of ["tree", "conifer", "bush", "berrybush", "flower", "herb", "grass", "fern", "reed"] as PlantModel[]) catalogue.set(`plant:${model}`, () => plantGeometry(t, model, 0));
 for (const model of ["flower", "rose", "mist", "cabbage", "carrot", "hops", "tomato", "chamomile", "mint", "chives", "woad", "madder", "lavender", "peony", "daisy", "onion"] as CropModel[]) for (let stage = 0; stage < 4; stage++) catalogue.set(`bed:${model}:${stage}`, () => cropGeometry(t, model, stage, 0xc08c6a));
 for (const model of ["grain", "tuber", "beet", "flax", "pea", "bean", "maize", "sunflower", "rape", "pumpkin", "clover"] as FieldModel[]) for (const grown of [0.4, 1]) for (const limp of [false, true]) catalogue.set(`field:${model}:${grown}:${limp}`, () => fieldCropGeometry(t, model, 2, 2, grown, 0xc9b968, limp));
 for (const plan of ["huette", "regentonne", "vogelscheuche", "windmuehle", "backhaus", "huehnerstall", "bienenstock", "webstuhl", "steg"]) catalogue.set(plan, () => buildingGeometry(t, plan, 2, 2, 0x9a7a4a, 0));

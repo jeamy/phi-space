@@ -50,7 +50,7 @@ test("animals, plants, mushrooms and treasures are told apart, by the world's wo
 	assert.equal(partOf({ name: "Farne", part: "pflanzen" }), "pflanzen");
 	assert.equal(partOf({ name: "Stauden" }), "pflanzen");
 	for (const c of w.nature!.chapters) {
-		const wild = w.nature!.pages.filter((p) => p.chapter === c.key), want = /^(hof|wiese|wild|suesswasser|vogelinsel|selten)$/.test(c.key) ? "tiere" : c.key === "pilze" ? "pilze" : c.key === "schaetze" ? "schaetze" : /^(sternbilder|suedhimmel|planeten)$/.test(c.key) ? "sterne" : "pflanzen";
+		const wild = w.nature!.pages.filter((p) => p.chapter === c.key), want = /^(hof|wiese|wild|suesswasser|vogelinsel|schilfsee|selten)$/.test(c.key) ? "tiere" : c.key === "pilze" ? "pilze" : c.key === "schaetze" ? "schaetze" : /^(sternbilder|suedhimmel|planeten)$/.test(c.key) ? "sterne" : "pflanzen";
 		assert.equal(partOf(c), want, `${c.name} (${wild.length})`);
 	}
 });

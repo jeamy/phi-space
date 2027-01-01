@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 82,
+	"version": 83,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -139,6 +139,15 @@
 			"h": 32,
 			"upright": true,
 			"model": "bush"
+		},
+		"s": {
+			"sheet": "tilesets/Schilf.png",
+			"x": 0,
+			"y": 0,
+			"w": 32,
+			"h": 32,
+			"upright": true,
+			"model": "reed"
 		},
 		"T": {
 			"sheet": "tilesets/Plants.png",
@@ -3242,8 +3251,8 @@
 				"........,,....,,....,,,,,,,,..............~~~~~~",
 				"....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,........~~~~~~",
 				"....,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,........~~~~~~",
-				"....,,,,,,,,,,,,,,,,,,,,::::::::::::::::::::::::",
-				"....,,,,,,,,,,,,,,,,,,,,::::::::::::::::::::::::",
+				"::::::::::::::::::::::::::::::::::::::::::::::::",
+				"::::::::::::::::::::::::::::::::::::::::::::::::",
 				"......,,,,,,,,,,,,,,,,,,,,,,..............~~~~~~",
 				"......,,,,,,,,,,,,,,,,,,,,,,..............~~~~~~",
 				"..........................................~~~~~~",
@@ -3284,9 +3293,6 @@
 				"                                                ",
 				"              o                                 ",
 				"                                                ",
-				"                  v                             ",
-				"                                                ",
-				"      w i i                                     ",
 				"                                                ",
 				"                                                ",
 				"                                                ",
@@ -3299,6 +3305,92 @@
 				"                                                ",
 				"                                                ",
 				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                "
+			]
+		},
+		{
+			"roomId": "schilfsee",
+			"name": "Schilfsee",
+			"desc": "Ein stiller See mit klarem, süßem Wasser. Ringsum rauscht hohes Schilf, und überall schwimmen Vögel. Ein Plankenweg führt ein Stück auf den See hinaus.",
+			"ground": [
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~..............~~~~~~~~..........~~~~",
+				"~~~~~~~~~~~~..............~~~~~~~~..........~~~~",
+				"~~~~~~~~..,,,,,,,,,,,,,,,,......,,,,,,,,....~~~~",
+				"~~~~~~~~..,,,,,,,,,,,,,,,,......,,,,,,,,....~~~~",
+				"~~~~~~..,,,,,,,,~~~~~~~~,,,,,,,,,,,,,,,,,,..~~~~",
+				"~~~~~~..,,,,,,,,~~~~~~~~,,,,,,,,,,,,,,,,,,..~~~~",
+				"~~~~..,,,,,,~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..~~",
+				"~~~~..,,,,,,~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..~~",
+				"~~~~..,,,,~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,....",
+				"~~~~..,,,,~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,....",
+				"~~..,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,",
+				"~~..,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,",
+				"~~..,,,,~~~~~~~~~~~~~~~~~~~~::::::::::::::::::::",
+				"~~..,,,,~~~~~~~~~~~~~~~~~~~~::::::::::::::::::::",
+				"~~..,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,",
+				"~~..,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,",
+				"~~~~..,,,,~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..",
+				"~~~~..,,,,~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..",
+				"~~~~..,,,,,,~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..~~",
+				"~~~~..,,,,,,~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,..~~",
+				"~~~~~~..,,,,,,,,~~~~~~~~~~,,,,,,,,,,,,,,....~~~~",
+				"~~~~~~..,,,,,,,,~~~~~~~~~~,,,,,,,,,,,,,,....~~~~",
+				"~~~~~~~~....,,,,,,,,,,,,,,,,,,,,,,,,......~~~~~~",
+				"~~~~~~~~....,,,,,,,,,,,,,,,,,,,,,,,,......~~~~~~",
+				"~~~~~~~~~~~~..................,,,,......~~~~~~~~",
+				"~~~~~~~~~~~~..................,,,,......~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+			],
+			"spawn": {
+				"x": 38,
+				"y": 16
+			},
+			"map": {
+				"x": 0,
+				"y": -2
+			},
+			"island": "Vogelinsel",
+			"goal": "schilfsee",
+			"decor": [
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"                                                ",
+				"              s s   s s                         ",
+				"                                                ",
+				"            s   s s s s   s       r             ",
+				"                                                ",
+				"      o       s       s s s                     ",
+				"                                                ",
+				"          s s               s s s               ",
+				"                                                ",
+				"        o s                                     ",
+				"                                                ",
+				"          s                                     ",
+				"                                                ",
+				"        s s                                     ",
+				"                                                ",
+				"      o s s                 s   s         +     ",
+				"                                                ",
+				"      o + s s   s       s s     s               ",
+				"                                                ",
+				"          + s s s s s s s s s                   ",
+				"                                                ",
+				"            +                                   ",
+				"                                                ",
+				"                                i               ",
 				"                                                ",
 				"                                                ",
 				"                                                "
@@ -3389,6 +3481,20 @@
 		}
 	],
 	"scenery": [
+		{
+			"sceneryId": "see-planken",
+			"room": "schilfsee",
+			"x": 28,
+			"y": 16,
+			"w": 6,
+			"h": 2,
+			"model": "planken",
+			"name": "Plankenweg",
+			"fixed": true,
+			"through": true,
+			"work": 0,
+			"yields": []
+		},
 		{
 			"sceneryId": "sternwarte",
 			"room": "sternenkap",
@@ -4778,6 +4884,7 @@
 		"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt. Zum Fahren brauchst du ein eigenes Ruderboot oder Segelboot; damit legst du an einem Steg ab.",
 		"Teerfässer": "Alte Fässer mit Resten von Bootsteer.",
 		"Steg": "Ein Holzsteg aufs Wasser hinaus. Man geht einfach darüber. Alle dürfen hier mit ihrem Boot ablegen und das Netz auswerfen.",
+		"Plankenweg": "Ein schmaler Weg aus Planken über dem See. Hier bist du den Vögeln ganz nah.",
 		"Felsbrocken": "Ein schwerer Brocken, von der Klippe gefallen oder vom Meer herangerollt.",
 		"Steinmauer": "Eine niedrige Mauer aus Feldsteinen, vor langer Zeit aufgeschichtet.",
 		"Kisten": "Gestapelte Kisten, die jemand hier stehen ließ.",
@@ -10518,6 +10625,27 @@
 			"y": 12
 		},
 		{
+			"itemId": "schilfsee-1",
+			"proto": "treibholz",
+			"room": "schilfsee",
+			"x": 40,
+			"y": 24
+		},
+		{
+			"itemId": "schilfsee-2",
+			"proto": "muschel",
+			"room": "schilfsee",
+			"x": 4,
+			"y": 14
+		},
+		{
+			"itemId": "schilfsee-3",
+			"proto": "tang",
+			"room": "schilfsee",
+			"x": 8,
+			"y": 6
+		},
+		{
 			"itemId": "sternenkap-1",
 			"proto": "treibholz",
 			"room": "sternenkap",
@@ -12212,6 +12340,50 @@
 			"y": 16,
 			"arrive": {
 				"x": 44,
+				"y": 16
+			},
+			"fogMax": 2,
+			"w": 2,
+			"h": 2
+		},
+		{
+			"exitId": "kiesstrand-west",
+			"name": "west",
+			"aliases": [
+				"w",
+				"westen",
+				"schilfsee"
+			],
+			"desc": "Nach Schilfsee.",
+			"room": "kiesstrand",
+			"destination": "schilfsee",
+			"x": 0,
+			"y": 16,
+			"arrive": {
+				"x": 44,
+				"y": 16
+			},
+			"fogMax": 2,
+			"w": 2,
+			"h": 2
+		},
+		{
+			"exitId": "schilfsee-ost",
+			"name": "ost",
+			"aliases": [
+				"o",
+				"osten",
+				"east",
+				"e",
+				"kiesstrand"
+			],
+			"desc": "Nach Kiesstrand.",
+			"room": "schilfsee",
+			"destination": "kiesstrand",
+			"x": 46,
+			"y": 16,
+			"arrive": {
+				"x": 2,
 				"y": 16
 			},
 			"fogMax": 2,
@@ -23765,7 +23937,22 @@
 			{
 				"key": "schilfsee",
 				"name": "Schilfsee",
-				"desc": "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher."
+				"desc": "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher. Er braucht ein festes Ufer und Weiden, die es halten.",
+				"needs": [
+					{
+						"proto": "stein",
+						"count": 120
+					},
+					{
+						"proto": "tang",
+						"count": 80
+					},
+					{
+						"proto": "weidensteckling",
+						"count": 30
+					}
+				],
+				"done": "Der Nebel zieht weiter! Ihr habt den Schilfsee der Vogelinsel befreit. Vom Kiesstrand führt jetzt ein Weg nach Westen zum See."
 			},
 			{
 				"key": "storchenwiese",
@@ -24923,6 +25110,339 @@
 				"wish": "den Kiesstrand der Vogelinsel",
 				"comes": "Ein Silberreiher schwebt heran, ganz in Weiß.",
 				"look": "Der Silberreiher schreitet langsam durchs Wasser und hebt jeden Fuß ganz vorsichtig."
+			},
+			{
+				"key": "stockente",
+				"name": "Stockente",
+				"the": "die Stockente",
+				"none": "keine Stockente",
+				"aliases": [
+					"wildente",
+					"mallard"
+				],
+				"icon": "items/stockente.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Stockente landet platschend auf dem See.",
+				"look": "Die Stockente steckt den Kopf ins Wasser, und nur ihr Schwanz schaut noch heraus."
+			},
+			{
+				"key": "reiherente",
+				"name": "Reiherente",
+				"the": "die Reiherente",
+				"none": "keine Reiherente",
+				"aliases": [
+					"tufted duck"
+				],
+				"icon": "items/reiherente.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Reiherente schwimmt aus dem Schilf.",
+				"look": "Die Reiherente taucht weg und kommt ein Stück weiter wieder hoch, mit Wasserperlen auf dem Schopf."
+			},
+			{
+				"key": "tafelente",
+				"name": "Tafelente",
+				"the": "die Tafelente",
+				"none": "keine Tafelente",
+				"aliases": [
+					"common pochard",
+					"pochard"
+				],
+				"icon": "items/tafelente.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Tafelente lässt sich auf dem See nieder.",
+				"look": "Die Tafelente ruht auf dem Wasser, der rostrote Kopf leuchtet in der Sonne."
+			},
+			{
+				"key": "gaensesaeger",
+				"name": "Gänsesäger",
+				"the": "der Gänsesäger",
+				"none": "kein Gänsesäger",
+				"aliases": [
+					"säger",
+					"goosander",
+					"common merganser"
+				],
+				"icon": "items/gaensesaeger.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Gänsesäger gleitet über den See.",
+				"look": "Der Gänsesäger schaut mit dem Kopf unter Wasser nach Fischen, dann ist er plötzlich weg."
+			},
+			{
+				"key": "hoeckerschwan",
+				"name": "Höckerschwan",
+				"the": "der Höckerschwan",
+				"none": "kein Höckerschwan",
+				"aliases": [
+					"schwan",
+					"mute swan",
+					"swan"
+				],
+				"icon": "items/hoeckerschwan.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Höckerschwan zieht still auf den See.",
+				"look": "Der Höckerschwan gleitet ruhig vorbei und hebt dabei ein wenig die Flügel."
+			},
+			{
+				"key": "graugans",
+				"name": "Graugans",
+				"the": "die Graugans",
+				"none": "keine Graugans",
+				"aliases": [
+					"wildgans",
+					"greylag goose"
+				],
+				"icon": "items/graugans.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Graugans landet am Ufer.",
+				"look": "Die Graugans zupft Gras und hebt immer wieder den Kopf, um aufzupassen."
+			},
+			{
+				"key": "nilgans",
+				"name": "Nilgans",
+				"the": "die Nilgans",
+				"none": "keine Nilgans",
+				"aliases": [
+					"egyptian goose"
+				],
+				"icon": "items/nilgans.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Nilgans stolziert am Ufer entlang.",
+				"look": "Die Nilgans reckt den Hals und zischt leise. Dann beruhigt sie sich wieder."
+			},
+			{
+				"key": "haubentaucher",
+				"name": "Haubentaucher",
+				"the": "der Haubentaucher",
+				"none": "kein Haubentaucher",
+				"aliases": [
+					"great crested grebe"
+				],
+				"icon": "items/haubentaucher.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Haubentaucher taucht mitten im See auf.",
+				"look": "Der Haubentaucher schüttelt seine Haube, verschwindet und bleibt lange unter Wasser."
+			},
+			{
+				"key": "zwergtaucher",
+				"name": "Zwergtaucher",
+				"the": "der Zwergtaucher",
+				"none": "kein Zwergtaucher",
+				"aliases": [
+					"little grebe"
+				],
+				"icon": "items/zwergtaucher.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Zwergtaucher schwimmt am Schilf entlang.",
+				"look": "Der Zwergtaucher plustert sich rund auf wie ein Ball, dann taucht er ohne einen Ton."
+			},
+			{
+				"key": "blaesshuhn",
+				"name": "Blässhuhn",
+				"the": "das Blässhuhn",
+				"none": "kein Blässhuhn",
+				"aliases": [
+					"blesshuhn",
+					"blaesshuhn",
+					"eurasian coot",
+					"coot"
+				],
+				"icon": "items/blaesshuhn.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Blässhuhn paddelt aus dem Schilf.",
+				"look": "Das Blässhuhn nickt bei jedem Zug mit dem Kopf und pickt etwas vom Wasser."
+			},
+			{
+				"key": "teichralle",
+				"name": "Teichralle",
+				"the": "die Teichralle",
+				"none": "keine Teichralle",
+				"aliases": [
+					"teichhuhn",
+					"common moorhen",
+					"moorhen"
+				],
+				"icon": "items/teichralle.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"swims": true,
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Teichralle schaut zwischen den Halmen hervor.",
+				"look": "Die Teichralle zuckt beim Schwimmen mit dem Schwanz, und man sieht die weißen Federn darunter."
+			},
+			{
+				"key": "rohrdommel",
+				"name": "Rohrdommel",
+				"the": "die Rohrdommel",
+				"none": "keine Rohrdommel",
+				"aliases": [
+					"eurasian bittern",
+					"bittern"
+				],
+				"icon": "items/rohrdommel.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Aus dem Schilf dröhnt ein tiefer Ton: eine Rohrdommel.",
+				"look": "Die Rohrdommel streckt den Schnabel nach oben und wiegt sich mit dem Schilf. Fast hättest du sie übersehen."
+			},
+			{
+				"key": "teichrohrsaenger",
+				"name": "Teichrohrsänger",
+				"the": "der Teichrohrsänger",
+				"none": "kein Teichrohrsänger",
+				"aliases": [
+					"rohrsänger",
+					"rohrspatz",
+					"reed warbler"
+				],
+				"icon": "items/teichrohrsaenger.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Ein Teichrohrsänger schwätzt im Schilf.",
+				"look": "Der Teichrohrsänger klettert einen Halm hinauf und singt ohne Pause."
+			},
+			{
+				"key": "rohrweihe",
+				"name": "Rohrweihe",
+				"the": "die Rohrweihe",
+				"none": "keine Rohrweihe",
+				"aliases": [
+					"weihe",
+					"marsh harrier"
+				],
+				"icon": "items/rohrweihe.png",
+				"needs": [
+					{
+						"what": "place",
+						"count": 1,
+						"of": [
+							"schilfsee"
+						]
+					}
+				],
+				"wish": "den Schilfsee der Vogelinsel",
+				"comes": "Eine Rohrweihe kreist über dem Schilf.",
+				"look": "Die Rohrweihe gleitet tief über die Halme und hält die Flügel wie ein flaches V."
 			}
 		]
 	},
@@ -25204,6 +25724,16 @@
 				"gift": {
 					"proto": "daunen",
 					"count": 3
+				}
+			},
+			{
+				"key": "schilfsee",
+				"part": "tiere",
+				"name": "Vögel am Schilfsee",
+				"hint": "Sie leben am See der Vogelinsel, dem zweiten Teil eures gemeinsamen Ziels. Ist er befreit, tippe die Vögel an und beobachte sie.",
+				"gift": {
+					"proto": "daunen",
+					"count": 5
 				}
 			},
 			{
@@ -27127,6 +27657,160 @@
 				],
 				"icon": "items/silberreiher.png",
 				"fact": "Früher jagte man ihn wegen seiner langen Schmuckfedern, die auf Hüten steckten. Heute ist er geschützt und wieder oft zu sehen."
+			},
+			{
+				"key": "stockente",
+				"chapter": "schilfsee",
+				"name": "Stockente",
+				"latin": "Anas platyrhynchos",
+				"of": [
+					"stockente"
+				],
+				"icon": "items/stockente.png",
+				"fact": "Von ihr stammen fast alle Hausenten ab. Den grünen Kopf hat nur das Männchen, laut quaken kann aber das Weibchen."
+			},
+			{
+				"key": "reiherente",
+				"chapter": "schilfsee",
+				"name": "Reiherente",
+				"latin": "Aythya fuligula",
+				"of": [
+					"reiherente"
+				],
+				"icon": "items/reiherente.png",
+				"fact": "Sie taucht nach Muscheln und schluckt sie samt der Schale. Das Männchen trägt am Hinterkopf einen Schopf wie ein Reiher."
+			},
+			{
+				"key": "tafelente",
+				"chapter": "schilfsee",
+				"name": "Tafelente",
+				"latin": "Aythya ferina",
+				"of": [
+					"tafelente"
+				],
+				"icon": "items/tafelente.png",
+				"fact": "Das Männchen hat einen rostroten Kopf und rote Augen. Weltweit werden Tafelenten seltener, deshalb gelten sie als gefährdet."
+			},
+			{
+				"key": "gaensesaeger",
+				"chapter": "schilfsee",
+				"name": "Gänsesäger",
+				"latin": "Mergus merganser",
+				"of": [
+					"gaensesaeger"
+				],
+				"icon": "items/gaensesaeger.png",
+				"fact": "Sein schmaler Schnabel hat Zähnchen wie eine Säge, damit hält er glatte Fische fest. Er brütet gern in hohlen Bäumen."
+			},
+			{
+				"key": "hoeckerschwan",
+				"chapter": "schilfsee",
+				"name": "Höckerschwan",
+				"latin": "Cygnus olor",
+				"of": [
+					"hoeckerschwan"
+				],
+				"icon": "items/hoeckerschwan.png",
+				"fact": "Er gehört zu den schwersten Vögeln, die fliegen können. Zum Starten läuft er ein langes Stück über das Wasser."
+			},
+			{
+				"key": "graugans",
+				"chapter": "schilfsee",
+				"name": "Graugans",
+				"latin": "Anser anser",
+				"of": [
+					"graugans"
+				],
+				"icon": "items/graugans.png",
+				"fact": "Von ihr stammt unsere Hausgans ab. Frisch geschlüpfte Küken folgen dem ersten Wesen, das sie sehen, das hat Konrad Lorenz erforscht."
+			},
+			{
+				"key": "nilgans",
+				"chapter": "schilfsee",
+				"name": "Nilgans",
+				"latin": "Alopochen aegyptiaca",
+				"of": [
+					"nilgans"
+				],
+				"icon": "items/nilgans.png",
+				"fact": "Sie kommt aus Afrika. Bei uns leben Nachkommen von Vögeln aus Parks. Trotz ihres Namens ist sie keine echte Gans."
+			},
+			{
+				"key": "haubentaucher",
+				"chapter": "schilfsee",
+				"name": "Haubentaucher",
+				"latin": "Podiceps cristatus",
+				"of": [
+					"haubentaucher"
+				],
+				"icon": "items/haubentaucher.png",
+				"fact": "Im Frühling tanzen die Paare auf dem Wasser und schenken sich Wasserpflanzen. Ihre Küken reiten auf dem Rücken der Eltern."
+			},
+			{
+				"key": "zwergtaucher",
+				"chapter": "schilfsee",
+				"name": "Zwergtaucher",
+				"latin": "Tachybaptus ruficollis",
+				"of": [
+					"zwergtaucher"
+				],
+				"icon": "items/zwergtaucher.png",
+				"fact": "Er ist der kleinste Taucher Europas. Oft hört man ihn nur: Sein Ruf klingt wie ein helles Wiehern."
+			},
+			{
+				"key": "blaesshuhn",
+				"chapter": "schilfsee",
+				"name": "Blässhuhn",
+				"latin": "Fulica atra",
+				"of": [
+					"blaesshuhn"
+				],
+				"icon": "items/blaesshuhn.png",
+				"fact": "Es ist kein Huhn, sondern eine Ralle. An den Zehen hat es Schwimmlappen, und der weiße Fleck auf der Stirn heißt Blässe."
+			},
+			{
+				"key": "teichralle",
+				"chapter": "schilfsee",
+				"name": "Teichralle",
+				"latin": "Gallinula chloropus",
+				"of": [
+					"teichralle"
+				],
+				"icon": "items/teichralle.png",
+				"fact": "Mit ihren langen Zehen läuft sie über Seerosenblätter. Ältere Geschwister helfen oft, die nächsten Küken zu füttern."
+			},
+			{
+				"key": "rohrdommel",
+				"chapter": "schilfsee",
+				"name": "Rohrdommel",
+				"latin": "Botaurus stellaris",
+				"of": [
+					"rohrdommel"
+				],
+				"icon": "items/rohrdommel.png",
+				"fact": "Bei Gefahr steht sie steif wie ein Schilfhalm. Der Ruf des Männchens klingt wie ein Nebelhorn und ist kilometerweit zu hören."
+			},
+			{
+				"key": "teichrohrsaenger",
+				"chapter": "schilfsee",
+				"name": "Teichrohrsänger",
+				"latin": "Acrocephalus scirpaceus",
+				"of": [
+					"teichrohrsaenger"
+				],
+				"icon": "items/teichrohrsaenger.png",
+				"fact": "Sein Nest hängt zwischen Schilfhalmen über dem Wasser. Oft legt ihm ein Kuckuck heimlich ein Ei hinein."
+			},
+			{
+				"key": "rohrweihe",
+				"chapter": "schilfsee",
+				"name": "Rohrweihe",
+				"latin": "Circus aeruginosus",
+				"of": [
+					"rohrweihe"
+				],
+				"icon": "items/rohrweihe.png",
+				"fact": "Dieser Greifvogel baut sein Nest am Boden, gut versteckt im Schilf. Das Männchen übergibt dem Weibchen die Beute im Flug."
 			},
 			{
 				"key": "hirsch",

@@ -53,6 +53,18 @@ function somewhere(w: WorldDef, room: string, rnd: () => number, grass: boolean)
 	const p = land[Math.floor(rnd() * land.length) % Math.max(1, land.length)] ?? { x: 0, y: 0 };
 	return { ...p, w: 1, h: 1 };
 }
+/** The cells of a place's lakes (water the sea at the rim does not reach) no farther than `reach` from where one can stand. */
+export function lakeCells(w: WorldDef, ground: string[], reach: number): Array<{ x: number; y: number }> {
+	const h = ground.length, wide = ground[0]?.length ?? 0, wet = (x: number, y: number) => x >= 0 && y >= 0 && x < wide && y < h && !walkable(w, ground, x, y), sea = new Set<number>(), todo: number[] = [];
+	const push = (x: number, y: number) => { if (wet(x, y) && !sea.has(y * wide + x)) { sea.add(y * wide + x); todo.push(y * wide + x); } };
+	for (let x = 0; x < wide; x++) { push(x, 0); push(x, h - 1); }
+	for (let y = 0; y < h; y++) { push(0, y); push(wide - 1, y); }
+	while (todo.length) { const c = todo.pop()!, x = c % wide, y = Math.floor(c / wide); push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+	const near = (x: number, y: number) => { for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (walkable(w, ground, x + dx, y + dy)) return true; return false; };
+	const out: Array<{ x: number; y: number }> = [];
+	for (let y = 0; y < h; y++) for (let x = 0; x < wide; x++) if (wet(x, y) && !sea.has(y * wide + x) && near(x, y)) out.push({ x, y });
+	return out;
+}
 /** The kinds one may meet in a place: those of the island in the fog and the wild ones only where they live. */
 const kindsOf = (d: MeadowDef, room: string) => d.kinds.filter((k) => k.needs.every((n) => (n.what !== "place" && n.what !== "wild") || n.of?.includes(room)));
 const isWild = (k: MeadowKind) => k.needs.some((n) => n.what === "wild");
@@ -101,7 +113,9 @@ export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 		if (live.some((m) => m.room === room && m.kind === k.key)) continue;
 		const home = homeOf(w, k, room, s);
 		if (!home || (k.visit?.night && !night) || rnd() >= (k.visit?.chance ?? d.chance)) continue;
-		const at = beside(w, room, home[0]!.x < 0 ? somewhere(w, room, rnd, isWild(k)) : home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
+		const covered = new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]);
+		const lake = k.swims ? lakeCells(w, w.rooms.find((r) => r.roomId === room)?.ground ?? [], d.reach - 1).filter((c) => !covered.has(`${c.x},${c.y}`)) : [];
+		const at = k.swims ? lake[Math.floor(rnd() * lake.length) % Math.max(1, lake.length)] : beside(w, room, home[0]!.x < 0 ? somewhere(w, room, rnd, isWild(k)) : home[0]!, covered, rnd);
 		if (!at) continue;
 		const m: MeadowFields = { meadowId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, at: await worldNowOf(space), ...(k.visit ? { untilWorldMs: kept + k.visit.stayMs } : {}) };
 		if (await change(null, async (txn) => {

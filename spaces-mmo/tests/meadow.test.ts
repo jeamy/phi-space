@@ -40,7 +40,7 @@ test("each kind settles where it finds what it lives by, and nowhere else", () =
 	assert.deepEqual(homes({ fields: [{ ...own, fieldId: "f", stage: "brach" } as unknown as FieldFields] }), ["lerche"]);
 	for (const k of d.kinds) {
 		assert.ok(existsSync(new URL(`../worlds/leuchtfeuer/assets/${k.icon}`, import.meta.url)), k.icon);
-		assert.ok(w.nature!.pages.some((p) => ["wiese", "vogelinsel", "pilze", "blumen", "wild", "selten"].includes(p.chapter) && p.key === k.key), k.key);
+		assert.ok(w.nature!.pages.some((p) => ["wiese", "vogelinsel", "schilfsee", "pilze", "blumen", "wild", "selten"].includes(p.chapter) && p.key === k.key), k.key);
 	}
 });
 

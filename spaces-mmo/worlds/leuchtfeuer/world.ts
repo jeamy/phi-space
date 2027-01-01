@@ -9,7 +9,7 @@
 import type { ExitDef, NpcDef, RoomDef, WorldDef } from "../../server/engine/world.ts";
 import { SCENERY, SCENERY_ABOUT } from "./scenery.ts";
 import { STARS } from "./stars.ts";
-import { ARRIVE, DOOR, land, OPPOSITE, plants, scatter, spot, type Cell, type Flora, type LandSpec, type Side } from "./islands.ts";
+import { ARRIVE, DOOR, land, OPPOSITE, plants, reeds, scatter, spot, type Cell, type Flora, type LandSpec, type Side } from "./islands.ts";
 
 const ITEM_LOCKS = "get:all();drop:all();give:not guest()";
 
@@ -123,6 +123,28 @@ const PLACES: Place[] = [
 	{ roomId: "muschelbank", name: "Muschelbank", island: "krabbe", at: [2, 9], sea: ["e", "s"], beach: 3, desc: "Eine Bank aus Miesmuscheln, schwarz und blau. Manchmal steckt eine Perle darin." },
 	// Vogelinsel (west of the Möwennest): in the fog until everybody freed it together, part by part (goal; docs/vogelinsel-plan-2026-12-31.en.md)
 	{ roomId: "kiesstrand", name: "Kiesstrand", island: "vogel", at: [1, -2], sea: ["n", "e", "s"], beach: 4, goal: "kiesstrand", desc: "Runde Kiesel, so weit man sieht, und überall Vogelstimmen. Zwischen den Steinen liegen Eier, die man erst auf den zweiten Blick erkennt." },
+	{
+		roomId: "schilfsee", name: "Schilfsee", island: "vogel", at: [0, -2], goal: "schilfsee", flora: { flowers: 0.8, bushes: 0.4, trees: 0.3 }, spawn: { x: 19, y: 8 },
+		desc: "Ein stiller See mit klarem, süßem Wasser. Ringsum rauscht hohes Schilf, und überall schwimmen Vögel. Ein Plankenweg führt ein Stück auf den See hinaus.",
+		ground: [
+			"~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~~~~~~.......~~~~.....~~",
+			"~~~~.,,,,,,,,...,,,,..~~",
+			"~~~.,,,,~~~~,,,,,,,,,.~~",
+			"~~.,,,~~~~~~~~~,,,,,,,.~",
+			"~~.,,~~~~~~~~~~~,,,,,,..",
+			"~.,,,~~~~~~~~~~~~,,,,,,,",
+			"~.,,~~~~~~~~~~::::::::::",
+			"~.,,~~~~~~~~~~~~~,,,,,,,",
+			"~~.,,~~~~~~~~~~~,,,,,,,.",
+			"~~.,,,~~~~~~~~~,,,,,,,.~",
+			"~~~.,,,,~~~~~,,,,,,,..~~",
+			"~~~~..,,,,,,,,,,,,...~~~",
+			"~~~~~~.........,,...~~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~",
+		],
+	},
 	// the island of the observatory (north of the Schären): one sails there once everybody together has built it
 	{ roomId: "sternenkap", name: "Sternenkap", island: "stern", at: [6, -5], sea: ["n", "e", "w"], beach: 2, goal: "sternwarte", desc: "Ein stiller Hügel über dem Meer, weit weg von jedem Licht. In der Mitte steht die Sternwarte mit ihrer runden Kuppel." },
 ];
@@ -326,7 +348,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 82,
+	version: 83,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -351,6 +373,7 @@ export const world: WorldDef = {
 		"v": { model: "fern", sheet: "tilesets/Plants.png", x: 160, y: 0, w: 32, h: 32 },
 		"r": { sheet: "tilesets/Plants.png", x: 192, y: 0, w: 32, h: 32, upright: true, model: "berrybush" },
 		"b": { sheet: "tilesets/Plants.png", x: 224, y: 0, w: 32, h: 32, upright: true, model: "bush" },
+		"s": { sheet: "tilesets/Schilf.png", x: 0, y: 0, w: 32, h: 32, upright: true, model: "reed" },
 		"T": { sheet: "tilesets/Plants.png", x: 0, y: 32, w: 32, h: 64, upright: true, model: "tree" },
 		"A": { sheet: "tilesets/Plants.png", x: 32, y: 32, w: 32, h: 64, upright: true, model: "conifer" },
 	},
@@ -1095,7 +1118,8 @@ export const world: WorldDef = {
 		parts: [
 			{ key: "kiesstrand", name: "Kiesstrand", desc: "Ein Strand aus runden Steinen. Dort braucht der Kahn einen Steg, damit er anlegen kann.", needs: [{ proto: "treibholz", count: 150 }, { proto: "bohle", count: 40 }, { proto: "tangseil", count: 30 }],
 				done: "Der Nebel im Westen reißt auf! Ihr habt den Kiesstrand der Vogelinsel befreit. Vom Möwennest setzt jetzt ein Kahn über." },
-			{ key: "schilfsee", name: "Schilfsee", desc: "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher." },
+			{ key: "schilfsee", name: "Schilfsee", desc: "Ein stiller See mit hohem Schilf, für Schwäne, Enten und Taucher. Er braucht ein festes Ufer und Weiden, die es halten.", needs: [{ proto: "stein", count: 120 }, { proto: "tang", count: 80 }, { proto: "weidensteckling", count: 30 }],
+				done: "Der Nebel zieht weiter! Ihr habt den Schilfsee der Vogelinsel befreit. Vom Kiesstrand führt jetzt ein Weg nach Westen zum See." },
 			{ key: "storchenwiese", name: "Storchenwiese", desc: "Eine feuchte Wiese voller Blumen, auf der Störche und Kiebitze leben." },
 			{ key: "alter-wald", name: "Alter Wald", desc: "Hohe alte Bäume an einem klaren Bach, für Spechte, Eisvogel und Wasseramsel." },
 			{ key: "falkenfels", name: "Falkenfels", desc: "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel." },
@@ -1155,6 +1179,20 @@ export const world: WorldDef = {
 			{ key: "kormoran", name: "Kormoran", the: "der Kormoran", none: "kein Kormoran", aliases: ["cormorant"], icon: "items/kormoran.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Kormoran setzt sich auf einen Pfahl.", look: "Der Kormoran kommt vom Tauchen zurück, breitet die Flügel weit aus und lässt sie im Wind trocknen." },
 			{ key: "graureiher", name: "Graureiher", the: "der Graureiher", none: "kein Graureiher", aliases: ["reiher", "fischreiher", "grey heron", "heron"], icon: "items/graureiher.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Graureiher landet im flachen Wasser.", look: "Der Graureiher steht so still, dass man ihn für einen Ast hält. Dann stößt sein Schnabel blitzschnell ins Wasser." },
 			{ key: "silberreiher", name: "Silberreiher", the: "der Silberreiher", none: "kein Silberreiher", aliases: ["great egret", "egret"], icon: "items/silberreiher.png", needs: [{ what: "place", count: 1, of: ["kiesstrand"] }], wish: "den Kiesstrand der Vogelinsel", comes: "Ein Silberreiher schwebt heran, ganz in Weiß.", look: "Der Silberreiher schreitet langsam durchs Wasser und hebt jeden Fuß ganz vorsichtig." },
+			{ key: "stockente", name: "Stockente", the: "die Stockente", none: "keine Stockente", aliases: ["wildente", "mallard"], icon: "items/stockente.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Eine Stockente landet platschend auf dem See.", look: "Die Stockente steckt den Kopf ins Wasser, und nur ihr Schwanz schaut noch heraus." },
+			{ key: "reiherente", name: "Reiherente", the: "die Reiherente", none: "keine Reiherente", aliases: ["tufted duck"], icon: "items/reiherente.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Eine Reiherente schwimmt aus dem Schilf.", look: "Die Reiherente taucht weg und kommt ein Stück weiter wieder hoch, mit Wasserperlen auf dem Schopf." },
+			{ key: "tafelente", name: "Tafelente", the: "die Tafelente", none: "keine Tafelente", aliases: ["common pochard", "pochard"], icon: "items/tafelente.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Eine Tafelente lässt sich auf dem See nieder.", look: "Die Tafelente ruht auf dem Wasser, der rostrote Kopf leuchtet in der Sonne." },
+			{ key: "gaensesaeger", name: "Gänsesäger", the: "der Gänsesäger", none: "kein Gänsesäger", aliases: ["säger", "goosander", "common merganser"], icon: "items/gaensesaeger.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Ein Gänsesäger gleitet über den See.", look: "Der Gänsesäger schaut mit dem Kopf unter Wasser nach Fischen, dann ist er plötzlich weg." },
+			{ key: "hoeckerschwan", name: "Höckerschwan", the: "der Höckerschwan", none: "kein Höckerschwan", aliases: ["schwan", "mute swan", "swan"], icon: "items/hoeckerschwan.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Ein Höckerschwan zieht still auf den See.", look: "Der Höckerschwan gleitet ruhig vorbei und hebt dabei ein wenig die Flügel." },
+			{ key: "graugans", name: "Graugans", the: "die Graugans", none: "keine Graugans", aliases: ["wildgans", "greylag goose"], icon: "items/graugans.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], wish: "den Schilfsee der Vogelinsel", comes: "Eine Graugans landet am Ufer.", look: "Die Graugans zupft Gras und hebt immer wieder den Kopf, um aufzupassen." },
+			{ key: "nilgans", name: "Nilgans", the: "die Nilgans", none: "keine Nilgans", aliases: ["egyptian goose"], icon: "items/nilgans.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], wish: "den Schilfsee der Vogelinsel", comes: "Eine Nilgans stolziert am Ufer entlang.", look: "Die Nilgans reckt den Hals und zischt leise. Dann beruhigt sie sich wieder." },
+			{ key: "haubentaucher", name: "Haubentaucher", the: "der Haubentaucher", none: "kein Haubentaucher", aliases: ["great crested grebe"], icon: "items/haubentaucher.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Ein Haubentaucher taucht mitten im See auf.", look: "Der Haubentaucher schüttelt seine Haube, verschwindet und bleibt lange unter Wasser." },
+			{ key: "zwergtaucher", name: "Zwergtaucher", the: "der Zwergtaucher", none: "kein Zwergtaucher", aliases: ["little grebe"], icon: "items/zwergtaucher.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Ein Zwergtaucher schwimmt am Schilf entlang.", look: "Der Zwergtaucher plustert sich rund auf wie ein Ball, dann taucht er ohne einen Ton." },
+			{ key: "blaesshuhn", name: "Blässhuhn", the: "das Blässhuhn", none: "kein Blässhuhn", aliases: ["blesshuhn", "blaesshuhn", "eurasian coot", "coot"], icon: "items/blaesshuhn.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Ein Blässhuhn paddelt aus dem Schilf.", look: "Das Blässhuhn nickt bei jedem Zug mit dem Kopf und pickt etwas vom Wasser." },
+			{ key: "teichralle", name: "Teichralle", the: "die Teichralle", none: "keine Teichralle", aliases: ["teichhuhn", "common moorhen", "moorhen"], icon: "items/teichralle.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], swims: true, wish: "den Schilfsee der Vogelinsel", comes: "Eine Teichralle schaut zwischen den Halmen hervor.", look: "Die Teichralle zuckt beim Schwimmen mit dem Schwanz, und man sieht die weißen Federn darunter." },
+			{ key: "rohrdommel", name: "Rohrdommel", the: "die Rohrdommel", none: "keine Rohrdommel", aliases: ["eurasian bittern", "bittern"], icon: "items/rohrdommel.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], wish: "den Schilfsee der Vogelinsel", comes: "Aus dem Schilf dröhnt ein tiefer Ton: eine Rohrdommel.", look: "Die Rohrdommel streckt den Schnabel nach oben und wiegt sich mit dem Schilf. Fast hättest du sie übersehen." },
+			{ key: "teichrohrsaenger", name: "Teichrohrsänger", the: "der Teichrohrsänger", none: "kein Teichrohrsänger", aliases: ["rohrsänger", "rohrspatz", "reed warbler"], icon: "items/teichrohrsaenger.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], wish: "den Schilfsee der Vogelinsel", comes: "Ein Teichrohrsänger schwätzt im Schilf.", look: "Der Teichrohrsänger klettert einen Halm hinauf und singt ohne Pause." },
+			{ key: "rohrweihe", name: "Rohrweihe", the: "die Rohrweihe", none: "keine Rohrweihe", aliases: ["weihe", "marsh harrier"], icon: "items/rohrweihe.png", needs: [{ what: "place", count: 1, of: ["schilfsee"] }], wish: "den Schilfsee der Vogelinsel", comes: "Eine Rohrweihe kreist über dem Schilf.", look: "Die Rohrweihe gleitet tief über die Halme und hält die Flügel wie ein flaches V." },
 		],
 	},
 	// clothes (engine/commands/clothes.ts): what one wears, and the colours made of the three dyes
@@ -1190,6 +1228,7 @@ export const world: WorldDef = {
 			{ key: "pilze", part: "pilze", name: "Pilze", hint: "Sie wachsen im Wald und auf Wiesen, immer wieder anderswo. Sieh dir auch die giftigen an, damit du sie kennst.", gift: { proto: "superduenger", count: 3 } },
 			{ key: "suesswasser", part: "tiere", name: "Tiere im Süßwasser", hint: "Bau einen Fischteich. Setzkarpfen und Setzforellen hat Gesa am Markt von Kupferhafen.", gift: { proto: "kraftfutter", count: 3 } },
 			{ key: "vogelinsel", part: "tiere", name: "Vögel der Vogelinsel", hint: "Sie leben auf der Insel im Nebel. Auf der Seite „Ziel“ siehst du, wie ihr sie gemeinsam herausholt.", gift: { proto: "daunen", count: 3 } },
+			{ key: "schilfsee", part: "tiere", name: "Vögel am Schilfsee", hint: "Sie leben am See der Vogelinsel, dem zweiten Teil eures gemeinsamen Ziels. Ist er befreit, tippe die Vögel an und beobachte sie.", gift: { proto: "daunen", count: 5 } },
 			{ key: "selten", part: "tiere", name: "Seltene Tiere der Inseln", hint: "Jede Insel hat ein Tier, das nur dort lebt und sich selten zeigt. Hast du Glück, tippe es an und beobachte es.", gift: { proto: "superduenger", count: 5 } },
 			{ key: "schaetze", part: "schaetze", name: "Schätze der Inseln", hint: "Jede Insel hat einen Ort mit einem besonderen Schatz. Dort findest du unter „Hier“ den Knopf „Nach einem Inselschatz suchen“, jeden Tag einmal.", gift: { proto: "kette", count: 1 } },
 			{ key: "wild", part: "tiere", name: "Wilde Tiere", hint: "Viele kommen aus dem Nebel: Wer eines verscheucht, hat es aus der Nähe gesehen. Hirsch und Wildschwein zeigen sich selten im Wald, dort hilft nur leises Beobachten.", gift: { proto: "samen-nebelblume", count: 3 } },
@@ -1351,6 +1390,20 @@ export const world: WorldDef = {
 			{ key: "kormoran", chapter: "vogelinsel", name: "Kormoran", latin: "Phalacrocorax carbo", of: ["kormoran"], icon: "items/kormoran.png", fact: "Seine Federn saugen sich voll Wasser, deshalb taucht er so gut. Danach muss er sie mit ausgebreiteten Flügeln trocknen." },
 			{ key: "graureiher", chapter: "vogelinsel", name: "Graureiher", latin: "Ardea cinerea", of: ["graureiher"], icon: "items/graureiher.png", fact: "Im Flug zieht er den Hals ein wie ein S. Daran erkennt man ihn: Störche strecken ihren Hals beim Fliegen aus." },
 			{ key: "silberreiher", chapter: "vogelinsel", name: "Silberreiher", latin: "Ardea alba", of: ["silberreiher"], icon: "items/silberreiher.png", fact: "Früher jagte man ihn wegen seiner langen Schmuckfedern, die auf Hüten steckten. Heute ist er geschützt und wieder oft zu sehen." },
+			{ key: "stockente", chapter: "schilfsee", name: "Stockente", latin: "Anas platyrhynchos", of: ["stockente"], icon: "items/stockente.png", fact: "Von ihr stammen fast alle Hausenten ab. Den grünen Kopf hat nur das Männchen, laut quaken kann aber das Weibchen." },
+			{ key: "reiherente", chapter: "schilfsee", name: "Reiherente", latin: "Aythya fuligula", of: ["reiherente"], icon: "items/reiherente.png", fact: "Sie taucht nach Muscheln und schluckt sie samt der Schale. Das Männchen trägt am Hinterkopf einen Schopf wie ein Reiher." },
+			{ key: "tafelente", chapter: "schilfsee", name: "Tafelente", latin: "Aythya ferina", of: ["tafelente"], icon: "items/tafelente.png", fact: "Das Männchen hat einen rostroten Kopf und rote Augen. Weltweit werden Tafelenten seltener, deshalb gelten sie als gefährdet." },
+			{ key: "gaensesaeger", chapter: "schilfsee", name: "Gänsesäger", latin: "Mergus merganser", of: ["gaensesaeger"], icon: "items/gaensesaeger.png", fact: "Sein schmaler Schnabel hat Zähnchen wie eine Säge, damit hält er glatte Fische fest. Er brütet gern in hohlen Bäumen." },
+			{ key: "hoeckerschwan", chapter: "schilfsee", name: "Höckerschwan", latin: "Cygnus olor", of: ["hoeckerschwan"], icon: "items/hoeckerschwan.png", fact: "Er gehört zu den schwersten Vögeln, die fliegen können. Zum Starten läuft er ein langes Stück über das Wasser." },
+			{ key: "graugans", chapter: "schilfsee", name: "Graugans", latin: "Anser anser", of: ["graugans"], icon: "items/graugans.png", fact: "Von ihr stammt unsere Hausgans ab. Frisch geschlüpfte Küken folgen dem ersten Wesen, das sie sehen, das hat Konrad Lorenz erforscht." },
+			{ key: "nilgans", chapter: "schilfsee", name: "Nilgans", latin: "Alopochen aegyptiaca", of: ["nilgans"], icon: "items/nilgans.png", fact: "Sie kommt aus Afrika. Bei uns leben Nachkommen von Vögeln aus Parks. Trotz ihres Namens ist sie keine echte Gans." },
+			{ key: "haubentaucher", chapter: "schilfsee", name: "Haubentaucher", latin: "Podiceps cristatus", of: ["haubentaucher"], icon: "items/haubentaucher.png", fact: "Im Frühling tanzen die Paare auf dem Wasser und schenken sich Wasserpflanzen. Ihre Küken reiten auf dem Rücken der Eltern." },
+			{ key: "zwergtaucher", chapter: "schilfsee", name: "Zwergtaucher", latin: "Tachybaptus ruficollis", of: ["zwergtaucher"], icon: "items/zwergtaucher.png", fact: "Er ist der kleinste Taucher Europas. Oft hört man ihn nur: Sein Ruf klingt wie ein helles Wiehern." },
+			{ key: "blaesshuhn", chapter: "schilfsee", name: "Blässhuhn", latin: "Fulica atra", of: ["blaesshuhn"], icon: "items/blaesshuhn.png", fact: "Es ist kein Huhn, sondern eine Ralle. An den Zehen hat es Schwimmlappen, und der weiße Fleck auf der Stirn heißt Blässe." },
+			{ key: "teichralle", chapter: "schilfsee", name: "Teichralle", latin: "Gallinula chloropus", of: ["teichralle"], icon: "items/teichralle.png", fact: "Mit ihren langen Zehen läuft sie über Seerosenblätter. Ältere Geschwister helfen oft, die nächsten Küken zu füttern." },
+			{ key: "rohrdommel", chapter: "schilfsee", name: "Rohrdommel", latin: "Botaurus stellaris", of: ["rohrdommel"], icon: "items/rohrdommel.png", fact: "Bei Gefahr steht sie steif wie ein Schilfhalm. Der Ruf des Männchens klingt wie ein Nebelhorn und ist kilometerweit zu hören." },
+			{ key: "teichrohrsaenger", chapter: "schilfsee", name: "Teichrohrsänger", latin: "Acrocephalus scirpaceus", of: ["teichrohrsaenger"], icon: "items/teichrohrsaenger.png", fact: "Sein Nest hängt zwischen Schilfhalmen über dem Wasser. Oft legt ihm ein Kuckuck heimlich ein Ei hinein." },
+			{ key: "rohrweihe", chapter: "schilfsee", name: "Rohrweihe", latin: "Circus aeruginosus", of: ["rohrweihe"], icon: "items/rohrweihe.png", fact: "Dieser Greifvogel baut sein Nest am Boden, gut versteckt im Schilf. Das Männchen übergibt dem Weibchen die Beute im Flug." },
 			{ key: "hirsch", chapter: "wild", name: "Rothirsch", latin: "Cervus elaphus", of: ["hirsch"], icon: "items/hirsch.png", fact: "Nur das Männchen trägt ein Geweih. Es wirft es jedes Jahr ab, und in wenigen Monaten wächst ein neues." },
 			{ key: "wildschwein", chapter: "wild", name: "Wildschwein", latin: "Sus scrofa", of: ["wildschwein"], icon: "items/wildschwein.png", fact: "Von ihm stammt das Hausschwein ab. Die Jungen heißen Frischlinge und haben helle Streifen, damit man sie im Laub kaum sieht." },
 			{ key: "hase", chapter: "wild", name: "Hase", latin: "Lepus europaeus", of: ["hase"], icon: "items/hase.png", fact: "Der Feldhase gräbt keinen Bau, er drückt sich in eine flache Mulde. Seine Jungen kommen mit Fell und offenen Augen zur Welt." },
@@ -1665,6 +1718,7 @@ for (const r of world.rooms) {
 		...world.objects.filter((o) => o.room === r.roomId), ...world.exits.filter((e) => e.room === r.roomId),
 		...world.exits.filter((e) => e.destination === r.roomId).map((e) => e.arrive)];
 	r.decor = plants(r.ground, r.roomId, p.flora ?? ISLANDS[p.island]!.flora, keep);
+	if (r.roomId === "schilfsee") r.decor = reeds(r.ground, r.decor, r.roomId, keep);
 }
 // how a page of the nature book is found, said while it is grey: from where the thing grows, lives or lies
 {

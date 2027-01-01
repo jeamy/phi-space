@@ -19,6 +19,7 @@ export const SCENERY_ABOUT: Record<string, string> = {
 	"Altes Boot": "Ein ausgedientes Boot, das niemand mehr zu Wasser lässt. Zum Fahren brauchst du ein eigenes Ruderboot oder Segelboot; damit legst du an einem Steg ab.",
 	"Teerfässer": "Alte Fässer mit Resten von Bootsteer.",
 	"Steg": "Ein Holzsteg aufs Wasser hinaus. Man geht einfach darüber. Alle dürfen hier mit ihrem Boot ablegen und das Netz auswerfen.",
+	"Plankenweg": "Ein schmaler Weg aus Planken über dem See. Hier bist du den Vögeln ganz nah.",
 	"Felsbrocken": "Ein schwerer Brocken, von der Klippe gefallen oder vom Meer herangerollt.",
 	"Steinmauer": "Eine niedrige Mauer aus Feldsteinen, vor langer Zeit aufgeschichtet.",
 	"Kisten": "Gestapelte Kisten, die jemand hier stehen ließ.",
@@ -57,6 +58,8 @@ const piece = (kind: string, room: string, n: number, x: number, y: number): Sce
 const stone = (sceneryId: string, room: string, x: number, y: number): SceneryDef => ({ sceneryId, room, x, y, w: 1, h: 1, model: "turm", name: "Hoher Stein", fixed: true, work: 0, yields: [] });
 
 export const SCENERY: SceneryDef[] = [
+	// the plank way out onto the reed lake, to watch the birds from (no jetty: no boat lands and no net is cast there)
+	{ sceneryId: "see-planken", room: "schilfsee", x: 14, y: 8, w: 3, h: 1, model: "planken", name: "Plankenweg", fixed: true, through: true, work: 0, yields: [] },
 	// the observatory of the Island of Stars (engine/commands/stars.ts)
 	{ sceneryId: "sternwarte", room: "sternenkap", x: 10, y: 5, w: 4, h: 4, model: "sternwarte", name: "Sternwarte", fixed: true, work: 0, yields: [] },
 	hut("dorf-huette-1", "fischerdorf", 6, 4), hut("dorf-huette-2", "fischerdorf", 16, 5), hut("dorf-huette-3", "fischerdorf", 19, 10),

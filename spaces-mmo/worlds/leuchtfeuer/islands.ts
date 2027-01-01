@@ -116,3 +116,23 @@ export function plants(ground: string[], seed: string, flora: Flora, keep: Cell[
 	}
 	return g.map((row) => row.join(""));
 }
+
+/** Reed on both sides of a lake's shore, over the `decor` of its room: in most cells of water beside land and some of land beside water, clear of the paths.
+ *  The sea at the room's rim has none. */
+export function reeds(ground: string[], decor: string[], seed: string, keep: Cell[] = []): string[] {
+	const at = (x: number, y: number) => ground[y]?.[x] ?? "~", sea = new Set<string>(), todo: Cell[] = [{ x: 0, y: 0 }];
+	while (todo.length) {
+		const c = todo.pop()!, k = `${c.x},${c.y}`;
+		if (c.x < 0 || c.y < 0 || c.x >= W || c.y >= H || at(c.x, c.y) !== "~" || sea.has(k)) continue;
+		sea.add(k);
+		for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) todo.push({ x: c.x + dx, y: c.y + dy });
+	}
+	const lake = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && at(x, y) === "~" && !sea.has(`${x},${y}`);
+	return decor.map((row, y) => [...row].map((k, x) => {
+		const round: string[] = []; let wet = false;
+		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { round.push(at(x + dx, y + dy)); wet ||= lake(x + dx, y + dy); }
+		if (!wet || round.includes(":") || keep.some((c) => Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1)) return k;
+		const r = hash(`${seed}/reed`, x, y);
+		return lake(x, y) ? (round.some((t) => t !== "~") && r < 0.7 ? "s" : k) : r < 0.45 ? "s" : k;
+	}).join(""));
+}

@@ -1,6 +1,6 @@
 # The island of birds: the first island freed from the fog
 
-31 December 2026 · Part 1 (Kiesstrand) and the book's pages "Ich", "Natur", "Ziel" are built (world version 64), the rest is a draft. The goal of the game for everybody ([handel-plan](handel-plan-2026-12-29.en.md), "The common goal").
+31 December 2026 · Parts 1 (Kiesstrand) and 2 (Schilfsee) and the book's pages "Ich", "Natur", "Ziel" are built (world version 64), the rest is a draft. The goal of the game for everybody ([handel-plan](handel-plan-2026-12-29.en.md), "The common goal").
 German names are those of the game.
 
 ## What stays
@@ -73,6 +73,12 @@ one button there is now for the nature book.
   overview (`veiled`), no stop of the large ship and no aim for a boat. No fire covers it, so nothing is built there.
 - **The birds** live there by themselves (`meadow` need "place"), one of a kind, and are watched for their pages.
 - **The book** (`client/BookPanel.tsx`): `GET /api/ich`, `/api/naturbuch`, `/api/ziel`.
+
+## Part 2 as built (world 83)
+
+Room `schilfsee` west of the Kiesstrand, reached on foot from there once its part is full: 120 stone, 80 kelp, 30 willow cuttings. Fourteen birds, a chapter of their own in the
+nature book ("Vögel am Schilfsee"). Nine of them swim (`swims` of a meadow kind): their place is on the lake, found as the water the sea at the room's rim does not reach, near enough
+to the land to be watched (`lakeCells`). The reeds are decor (`reeds` in `islands.ts`), the plank way is scenery and no jetty: no boat lands, no net is cast.
 
 ## Later islands (ideas of the players)
 

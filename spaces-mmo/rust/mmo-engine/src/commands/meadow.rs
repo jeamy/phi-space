@@ -68,6 +68,22 @@ fn somewhere(w: &Json, room: &str, grass: bool) -> Rect {
 	let (x, y) = land.get(i).copied().unwrap_or((0.0, 0.0));
 	Rect { x, y, w: 1.0, h: 1.0 }
 }
+/// `lakeCells`: the cells of a place's lakes (water the sea at the rim does not reach) no farther than `reach` from land.
+fn lake_cells(w: &Json, room: &str, reach: i64) -> Vec<(f64, f64)> {
+	let ground: Vec<String> = j::by(j::a(w, "rooms"), "roomId", room).map_or_else(Vec::new, |r| j::a(r, "ground").iter().map(txt).collect());
+	let (h, wide) = (ground.len() as i64, ground.first().map_or(0, |r| r.chars().count()) as i64);
+	let land: Vec<bool> = (0..h * wide).map(|i| walkable(w, &ground, (i % wide) as f64, (i / wide) as f64)).collect();
+	let inside = |x: i64, y: i64| x >= 0 && y >= 0 && x < wide && y < h;
+	let mut sea = vec![false; land.len()];
+	let mut todo: Vec<(i64, i64)> = (0..wide).flat_map(|x| [(x, 0), (x, h - 1)]).chain((0..h).flat_map(|y| [(0, y), (wide - 1, y)])).collect();
+	while let Some((x, y)) = todo.pop() {
+		if !inside(x, y) || land[(y * wide + x) as usize] || sea[(y * wide + x) as usize] { continue; }
+		sea[(y * wide + x) as usize] = true;
+		todo.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+	}
+	let near = |x: i64, y: i64| (-reach..=reach).any(|dy| (-reach..=reach).any(|dx| inside(x + dx, y + dy) && land[((y + dy) * wide + x + dx) as usize]));
+	(0..h * wide).filter(|i| !land[*i as usize] && !sea[*i as usize] && near(i % wide, i / wide)).map(|i| ((i % wide) as f64, (i / wide) as f64)).collect()
+}
 /// `kindsOf`: the kinds one may meet in a place: those of the island in the fog only there.
 fn kinds_of(d: &Json, room: &str) -> Vec<Json> { j::a(d, "kinds").iter().filter(|k| j::a(k, "needs").iter().all(|n| !matches!(j::s(n, "what"), "place" | "wild") || j::strs(j::a(n, "of")).contains(&room))).cloned().collect() }
 fn is_wild(k: &Json) -> bool { j::a(k, "needs").iter().any(|n| j::s(n, "what") == "wild") }
@@ -149,8 +165,15 @@ pub async fn meadow_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<(f64,
 			let Some(first) = home.first() else { continue };
 			let mut covered: Vec<String> = crate::occupancy::claimed_in(space, room, None).await?.into_keys().collect();
 			covered.extend(seats.iter().filter(|(r, _)| r == room).map(|(_, c)| c.clone()));
-			let near = if j::n(first, "x") < 0.0 { somewhere(w, room, is_wild(k)) } else { rect(first) };
-			let Some((x, y)) = beside(w, room, near, &covered) else { continue };
+			let at = if j::b(k, "swims") {
+				let lake: Vec<(f64, f64)> = lake_cells(w, room, j::n(d, "reach") as i64 - 1).into_iter().filter(|(x, y)| !covered.contains(&format!("{},{}", nt(*x), nt(*y)))).collect();
+				let i = (random() * lake.len() as f64).floor() as usize % lake.len().max(1);
+				lake.get(i).copied()
+			} else {
+				let near = if j::n(first, "x") < 0.0 { somewhere(w, room, is_wild(k)) } else { rect(first) };
+				beside(w, room, near, &covered)
+			};
+			let Some((x, y)) = at else { continue };
 			let mut m = obj! { "meadowId" => format!("{key}-{}", hex(&random_bytes(5))), "kind" => key, "name" => j::at(k, "name").clone(), "room" => room, "x" => x, "y" => y, "at" => world_now_of(space, None).await? };
 			if j::truthy(visit) { j::set(&mut m, "untilWorldMs", kept + j::n(visit, "stayMs")); }
 			let txn = space.create_transaction(10_000.0).await?;

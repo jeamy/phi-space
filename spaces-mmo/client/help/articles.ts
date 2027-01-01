@@ -2446,12 +2446,12 @@ Watering, weeding, harvesting and planting work from up to **two cells** away. T
 | Teil | Was dort wartet |
 | --- | --- |
 | Kiesstrand | Regenpfeifer, Uferläufer, Reiher und Kormoran |
-| Schilfsee | Schwäne, Enten und Taucher |
+| Schilfsee | Schwan, Enten, Gänse, Taucher, Rallen, Rohrdommel, Rohrsänger und Rohrweihe |
 | Storchenwiese | Störche und Kiebitze |
 | Alter Wald | Spechte, Eisvogel und Wasseramsel |
 | Falkenfels | ein alter Leuchtturm, der die nächste Insel zeigt |
 
-Zuerst kommt der **Kiesstrand**, die anderen Teile folgen nach und nach. Ist ein Teil voll, reißt dort der Nebel auf. Vom Möwennest setzt dann ein Kahn über, für alle und für immer.
+Zuerst kommt der **Kiesstrand**, die anderen Teile folgen nach und nach. Ist ein Teil voll, reißt dort der Nebel auf. Vom Möwennest setzt dann ein Kahn über, für alle und für immer. Danach kommt der **Schilfsee** mit 120 Stein, 80 Tang und 30 Weidenstecklingen an die Reihe; zu ihm gehst du vom Kiesstrand nach Westen. Viele seiner Vögel schwimmen auf dem Wasser. Vom Ufer und vom Plankenweg aus bist du nah genug, um sie zu beobachten.
 
 ## Dein Buch {#book}
 
@@ -2472,12 +2472,12 @@ Open your **book** at the top of the screen and choose **Goal**. It says which p
 | Part | What waits there |
 | --- | --- |
 | Kiesstrand (pebble beach) | plover, sandpiper, herons and cormorant |
-| Schilfsee (reed lake) | swans, ducks and grebes |
+| Schilfsee (reed lake) | swan, ducks, geese, grebes, coot and moorhen, bittern, reed warbler and marsh harrier |
 | Storchenwiese (stork meadow) | storks and lapwings |
 | Alter Wald (old wood) | woodpeckers, kingfisher and dipper |
 | Falkenfels (falcon rock) | an old lighthouse that shows the next island |
 
-First comes the **pebble beach**, the other parts follow bit by bit. When a part is full, the fog tears open there. Then a ferry crosses from the Möwennest, for everybody and for good.
+First comes the **pebble beach**, the other parts follow bit by bit. When a part is full, the fog tears open there. Then a ferry crosses from the Möwennest, for everybody and for good. After it comes the **reed lake** with 120 stone, 80 kelp and 30 willow cuttings; you walk there from the pebble beach, to the west. Many of its birds swim on the water. From the shore and the plank way you are near enough to watch them.
 
 ## Your book {#book}
 
@@ -2550,7 +2550,7 @@ Ohne Bild geht es auch: \`sterne sydney\` nennt, was über Sydney zu finden ist,
 
 ## Volle Kapitel {#chapters}
 
-Es gibt zweiundzwanzig Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Farne, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt dreiundzwanzig Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Farne, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2644,7 +2644,7 @@ It works without the picture too: \`stars sydney\` tells what is to be found ove
 
 ## Full chapters {#chapters}
 
-There are twenty-two chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, ferns, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are twenty-three chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, ferns, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 

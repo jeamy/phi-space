@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { FOREVER, type SpaceLike } from "phi-spaces";
 import type { ServerFrame } from "../server/gateway.ts";
 import { goalTick } from "../server/engine/commands/goal.ts";
-import { meadowTick } from "../server/engine/commands/meadow.ts";
+import { lakeCells, meadowTick } from "../server/engine/commands/meadow.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
-import { loadWorld } from "../server/engine/world.ts";
+import { loadWorld, walkable } from "../server/engine/world.ts";
 import type { GoalView, MeView } from "../shared/frames.ts";
 import { baysOf } from "../shared/liner.ts";
 import { basePrice, dayOf } from "../shared/tradeship.ts";
@@ -69,6 +69,25 @@ test("many give from anywhere, a day bounded each; full, the fog opens for all a
 		let i = 0;
 		assert.equal((await meadowTick(s, w, 60_000, () => [0, 0.3 + (i % 7) * 0.05, 0.5][i++ % 3]!)).came, 5, "herons, plover, sandpiper and cormorant");
 		assert.match(await does(a, "wiese", "Arten"), /Kiesstrand: 5 von 19 Arten[\s\S]*Hier leben: Flussregenpfeifer/);
+		// the second part: closed until it is full, then one walks there from the first, and its birds come, the swimmers onto the lake
+		const lake = d.parts[1]!;
+		assert.deepEqual((await get<GoalView>(b, "/api/ziel")).parts[1]!.needs.map((n) => [n.name, n.count]), [["Stein", 120], ["Tang", 80], ["Weidensteckling", 30]]);
+		await does(a, "go west", "noch im Nebel");
+		await s.write({ type: "GoalGift", fields: { part: lake.key, accountId: "x", name: "Viele", gave: Object.fromEntries(lake.needs!.map((n) => [n.proto, n.count])), worth: 1, day: dayOf(Date.now()).day, today: 0 } }, null, FOREVER);
+		assert.equal(await goalTick(s, w, [], 60_000), 1);
+		await a.until((f) => f.t === "atlas" && !f.atlas.rooms.find((r) => r.roomId === "schilfsee")!.veiled, 10_000);
+		a.send("go west");
+		await a.until((f) => f.t === "hello" && f.room.roomId === "schilfsee", 15_000);
+		for (let k = 0; k < 300 && (await s.count({ type: "Meadow", fields: { room: "schilfsee" } })) < 14; k++) await meadowTick(s, w, 60_000);
+		const ground = w.rooms.find((r) => r.roomId === "schilfsee")!.ground, birds = (await s.readAll({ type: "Meadow", fields: { room: "schilfsee" } })).map((e) => e.fields);
+		assert.equal(birds.length, 14);
+		for (const k of birds) assert.equal(ground[Number(k.y)]![Number(k.x)] === "~", !!w.meadow!.kinds.find((x) => x.key === k.kind)!.swims, String(k.kind));
+		assert.equal(new Set(birds.map((k) => `${k.x},${k.y}`)).size, 14, "each in its own place");
+		const swan = birds.find((k) => k.kind === "hoeckerschwan")!, stand = lakeCells(w, ground, 3);
+		assert.ok(stand.some((c) => c.x === swan.x && c.y === swan.y));
+		const shore = (() => { for (let r = 0; r < 4; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const c = { x: Number(swan.x) + x, y: Number(swan.y) + y }; if (walkable(w, ground, c.x, c.y)) return c; } throw new Error("no shore"); })();
+		await move("schilfsee", shore.x, shore.y);
+		await does(a, "beobachte schwan", "Höckerschwan (Cygnus olor)");
 		assert.equal(await acc(other).then((x) => s.count({ type: "Deed", fields: { accountId: x, kind: "ziel" } })), 1);
 		await Promise.all([a.leave(), b.leave()]);
 	} finally { await srv.close(); }

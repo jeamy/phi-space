@@ -75,7 +75,8 @@ test("plants grow on grass only, off paths, doors, people, fires and things, and
 		r.decor!.forEach((row, y) => [...row].forEach((k, x) => {
 			if (k === " ") return;
 			grown++;
-			assert.equal(r.ground[y]![x], ",", `${r.roomId} ${x},${y}: ${k} on grass`);
+			// reed stands in the water and on the sand of a lake's shore as well
+			if (k !== "s") assert.equal(r.ground[y]![x], ",", `${r.roomId} ${x},${y}: ${k} on grass`);
 			assert.ok(!keep.some((c) => near(c, x, y)), `${r.roomId} ${x},${y}: ${k} keeps clear`);
 			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) assert.notEqual(r.ground[y + dy]?.[x + dx], ":", `${r.roomId} ${x},${y}: ${k} beside a path`);
 		}));

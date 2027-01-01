@@ -1458,7 +1458,12 @@ fn common_goal() {
 	w.write(obj! { "type" => "GoalGift", "fields" => obj! { "part" => "kiesstrand", "accountId" => "y", "name" => "Rest", "gave" => obj! { "treibholz" => 116.0 }, "worth" => 1.0, "day" => 1.0, "today" => 0.0 } });
 	for (who, line) in [(&b, "ziel gib alle treibholz"), (&a, "tick orders"), (&a, "tick orders"), (&a, "ziel"), (&b, "ziel gib treibholz"), (&a, "go vogelinsel")] { run(&mut w, who, line, 0.0); }
 	for _ in 0..30 { run(&mut w, &a, "tick wild", 0.0); }
-	for line in ["wiese", "beobachte", "beobachte kormoran", "naturbuch", "ost"] { run(&mut w, &a, line, 0.0); }
+	for line in ["wiese", "beobachte", "beobachte kormoran", "naturbuch", "go west"] { run(&mut w, &a, line, 0.0); }
+	// the second part, the reed lake: its birds come, the swimmers onto the water
+	w.write(obj! { "type" => "GoalGift", "fields" => obj! { "part" => "schilfsee", "accountId" => "x", "name" => "Viele", "gave" => obj! { "stein" => 120.0, "tang" => 80.0, "weidensteckling" => 30.0 }, "worth" => 1.0, "day" => 1.0, "today" => 0.0 } });
+	for line in ["ziel", "tick orders", "ziel", "go west"] { run(&mut w, &a, line, 0.0); }
+	for _ in 0..40 { run(&mut w, &a, "tick wild", 0.0); }
+	for line in ["wiese", "move 16 8", "beobachte", "beobachte schwan", "beobachte stockente", "look", "ost", "ost"] { run(&mut w, &a, line, 0.0); }
 }
 
 /// Clothes (clothes.ts): worn, swapped, taken off and dyed in all their forms, a crossing's figure aside.

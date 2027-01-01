@@ -9,7 +9,7 @@ export type TileDef = { sheet: string; x: number; y: number; walk: boolean; auto
 /** Something drawn over a ground tile (a flower, a bush, a small tree): a `w`×`h` cut of a sheet, standing on the bottom of
  *  its cell (taller cuts reach into the cell above), optionally tinted; `upright` ones stand among the figures (one behind
  *  it is hidden), the others lie flat under things and figures. Only for the eye: it changes no rule. */
-export type DecorDef = { sheet: string; x: number; y: number; w: number; h: number; tint?: number; upright?: boolean; /** the 3D map's model instead of the picture (client/props3d.ts) */ model?: "tree" | "conifer" | "bush" | "berrybush" | "flower" | "herb" | "grass" | "fern" };
+export type DecorDef = { sheet: string; x: number; y: number; w: number; h: number; tint?: number; upright?: boolean; /** the 3D map's model instead of the picture (client/props3d.ts) */ model?: "tree" | "conifer" | "bush" | "berrybush" | "flower" | "herb" | "grass" | "fern" | "reed" };
 /** A character sheet: 4 frames per row, rows down, left, right, up. */
 export type SkinDef = { sheet: string; frameW: number; frameH: number };
 /** `map`: where the room lies on the overview of the world (one unit per room; rooms of one island side by side),
@@ -249,7 +249,7 @@ export type MeadowDef = { chance: number; stayMs: number; reach: number; harvest
  *  they are freed; "wild": in the rooms `of`, which are open to all (flowers under protection, mushrooms, deer). */
 export type MeadowNeed = { what: "tree" | "shrub" | "flower" | "plant" | "building" | "fallow" | "place" | "wild"; count: number; of?: string[] };
 /** `the`: "die Amsel", `none`: "keine Amsel"; `wish`: its needs in words; `comes`, `look`: what is told when it settles and when one watches it. */
-export type MeadowKind = { key: string; name: string; the: string; none: string; aliases: string[]; icon: string; needs: MeadowNeed[]; wish: string; comes: string; look: string; helps?: "weeds" | "harvest" | "mice"; /** What whoever looks at it should know: that it is poisonous, or protected. */ hint?: string;
+export type MeadowKind = { key: string; name: string; the: string; none: string; aliases: string[]; icon: string; needs: MeadowNeed[]; wish: string; comes: string; look: string; helps?: "weeds" | "harvest" | "mice"; /** It swims: its place is on a lake, near enough to the land to be watched. */ swims?: true; /** What whoever looks at it should know: that it is poisonous, or protected. */ hint?: string;
 	/** It is there for a while only: how likely it comes each round and how long it stays (the second clock); `night`: only in the dark. */ visit?: { chance: number; stayMs: number; night?: boolean };
 	/** A mushroom one may pick: what it gives. */ pick?: { proto: string; count: number } };
 /** The nature book: a page is found with any thing or wild animal of `of`; a full chapter gives `gift` and `points` of reputation once. */
