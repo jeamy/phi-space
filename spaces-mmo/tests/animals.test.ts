@@ -148,6 +148,28 @@ test("a fish pond: young carp are put in, eat grain, and what grows is angled fo
 	} finally { await srv.close(); }
 });
 
+test("one's own pond becomes a fish pond; before that it says why no fish go in; fish ponds have a limit of their own", { timeout: 300_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, ina = await player(srv.url, "Teichfrau");
+		const accountId = String((await s.readAll({ type: "Character", fields: { charId: ina.me } }))[0]!.fields.accountId), own = { owner: ina.me, ownerName: ina.name, accountId };
+		const pond = await building(s, { buildId: "teich-1", plan: "teich", name: "Teich", x: 16, y: 12, w: 2, h: 2, ...own });
+		await walkBeside(ina, s, pond, new Set());
+		await give(s, ina.me, "setzforelle", 1);
+		assert.match(await does(ina.p, "einstallen setzforelle", "Teich"), /wohnen Frösche und Libellen.*„fischteich“/);
+		assert.match(await does(ina.p, "fischteich", "brauchst"), /2 Stein/);
+		await give(s, ina.me, "stein", 2);
+		await does(ina.p, "fischteich", "macht aus dem Teich einen Fischteich");
+		assert.match(await does(ina.p, "einstallen setzforelle", "in den Teich"), /setzt eine Forelle in den Teich/);
+		for (let i = 0; i < w.animals!.maxPonds! - 1; i++) await building(s, { buildId: `fern-${i}`, plan: "fischteich", name: "Fischteich", x: 2 + i * 3, y: 2, w: 2, h: 2, ...own });
+		await s.takeIfExists({ type: "Building", fields: { buildId: "teich-1" } }, 0);
+		await building(s, { buildId: "teich-2", plan: "teich", name: "Teich", x: 16, y: 12, w: 2, h: 2, ...own });
+		await building(s, { buildId: "fern-9", plan: "fischteich", name: "Fischteich", x: 20, y: 2, w: 2, h: 2, ...own });
+		await does(ina.p, "fischteich", "Mehr als 3 Fischteiche");
+		await ina.p.leave();
+	} finally { await srv.close(); }
+});
+
 test("beside two hives and a coop, a line with a building's cell (a menu entry) is for that building, no neighbour stands in", { timeout: 300_000 }, async () => {
 	const srv = await startServer();
 	try {

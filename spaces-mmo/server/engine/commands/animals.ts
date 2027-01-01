@@ -116,6 +116,11 @@ const einstallen: Command = {
 		const it = hits[0]!.f, kp = keepers(c).find((x) => x.proto === it.proto);
 		if (kp) return keepAt(c, it, kp);
 		const k = d.kinds.find((x) => x.proto === it.proto || x.young === it.proto)!, young = k.young === it.proto;
+		// at the other pond: what lives there, and how fish get a pond
+		if (d.ponds?.includes(k.plan) && d.pondFrom) {
+			const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => distTo(c.actor, b) <= BESIDE);
+			if (near.some((b) => b.plan === d.pondFrom!.plan) && !near.some((b) => b.plan === k.plan)) throw new CommandError("In diesem Teich wohnen Frösche und Libellen; Fische fressen ihre Jungen. Mach aus deinem Teich einen Fischteich („fischteich“, 2 Stein) oder bau einen eigenen („bau fischteich“).");
+		}
 		const { b, k: has, n, max, now, small } = await houseHere(c, d, (h) => mine(c, h) && h.plan === k.plan && (!h.herd || h.herd.kind === k.key));
 		if (!mine(c, b)) throw new CommandError(`Der ${homeOf(d, b.plan)} gehört ${b.ownerName}; einstallen darf nur der Besitzer.`);
 		await needEpoch(c, k.epoch, k.plural);
@@ -409,4 +414,27 @@ const yieldKinds = (c: CommandCtx, arg: string) => {
 	return !n ? [] : (c.world.animals?.kinds ?? []).filter((k) => { const p = c.world.prototypes.find((x) => x.key === k.yields); return !!p && [p.key, p.name, ...p.aliases].some((a) => a.toLowerCase() === n); }).map((k) => k.key);
 };
 
-export const ANIMAL_COMMANDS: Command[] = [stall, einstallen, ausstallen, fuettere, einsammeln, wache, schlachte];
+/** How many ponds for fish an account may have, and that one more is none too many. */
+export async function pondRefusal(c: CommandCtx, d: AnimalsDef): Promise<string | null> {
+	const key = { accountId: c.account!.accountId }, all = [...(await c.space.readAll({ type: "Building", fields: key })), ...(await c.space.readAll({ type: "Site", fields: key }))];
+	return all.filter((e) => d.ponds!.includes(String(e.fields.plan))).length >= (d.maxPonds ?? Infinity) ? `Mehr als ${d.maxPonds} Fischteiche hält niemand im Blick.` : null;
+}
+const fischteich: Command = {
+	key: "fischteich", aliases: ["fishpond", "fish-pond"],
+	help: "fischteich – aus deinem Teich neben dir einen Fischteich machen (2 Stein): danach setzt „einstallen setzkarpfen“ Fische ein; Frösche und Libellen ziehen mit der Zeit um",
+	async func(c) {
+		const d = animalsOf(c), from = d.pondFrom, to = planOf(c.world, d.ponds?.[0] ?? "");
+		if (!from || !to) throw new CommandError("In dieser Welt gibt es keine Fischteiche.");
+		const r = await takeNear<BuildingFields>(c, "Building", "buildId", BESIDE, (b) => mine(c, b) && b.plan === from.plan);
+		if (!("f" in r)) throw new NotUnderstood("Geh direkt neben einen Teich, der dir gehört; oder bau einen Fischteich („bau fischteich“).");
+		const no = await pondRefusal(c, d);
+		if (no) throw new CommandError(no);
+		const have = (await inventory(c)).filter((i) => i.f.proto === from.needs.proto).slice(0, from.needs.count);
+		if (have.length < from.needs.count) throw new CommandError(`Dafür brauchst du ${from.needs.count} ${protoName(c, from.needs.proto)}.`);
+		for (const i of have) await consume(c, i.f, c.actor.charId);
+		await putBack(c, { ...r.f, plan: to.key, name: to.name });
+		await msg(c, "*", "emote", `${c.actor.name} macht aus dem Teich einen Fischteich.`);
+		await msg(c, c.actor.charId, "info", "Jetzt können Fische hinein: Setzkarpfen und Setzforellen verkauft Gesa am Markt von Kupferhafen. Frösche und Libellen suchen sich mit der Zeit einen anderen Teich.");
+	},
+};
+export const ANIMAL_COMMANDS: Command[] = [fischteich, stall, einstallen, ausstallen, fuettere, einsammeln, wache, schlachte];

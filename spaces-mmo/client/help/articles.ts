@@ -595,6 +595,8 @@ Eine Insel wächst durch das, was auf ihr steht. Ausführlich unter [Dorf und Si
 | \`bestellung\` | \`feast\` | Die große Bestellung am Markt; \`bestellung liefere alle\` |
 | \`ziel\` | \`goal\` | Das gemeinsame Ziel; \`ziel gib 10 treibholz\` hilft mit ([So geht es](help.game.vogelinsel)) |
 | \`wiese\` | \`meadow\` | Welche Tiere der Wiese hier leben; \`beobachte\` sieht einem zu ([Naturbuch](help.game.nature#meadow)) |
+| \`pilz [name]\` | \`mushroom\` | Einen essbaren Pilz neben dir sammeln ([Naturbuch](help.game.nature#wild)) |
+| \`fischteich\` | \`fish-pond\` | Aus deinem Teich neben dir einen Fischteich machen, 2 Stein ([Tiere](help.game.animals#fish)) |
 | \`naturbuch\` | \`nature-book\` | Dein Buch der Pflanzen und Tiere ([Naturbuch](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | Der Dorfvorrat; \`vorrat gib 5 brot\` spendet |
 | \`winterlager\` | \`winterstore\` | Am Markt: verkauft und kauft jede Ware; \`winterlager verkaufe alle muscheln\`, \`winterlager kaufe 3 brot\`, \`winterlager preis schaf\` |
@@ -802,6 +804,8 @@ An island grows by what stands on it. In detail under [Village and settlement](h
 | \`bestellung\` | \`feast\` | The large order at the market; \`feast deliver all\` |
 | \`ziel\` | \`goal\` | The common goal; \`goal give 10 driftwood\` helps ([how it works](help.game.vogelinsel)) |
 | \`wiese\` | \`meadow\` | Which animals of the meadow live here; \`watch\` looks at one ([nature book](help.game.nature#meadow)) |
+| \`pilz [name]\` | \`mushroom\` | Pick an edible mushroom beside you ([nature book](help.game.nature#wild)) |
+| \`fischteich\` | \`fish-pond\` | Turn your pond beside you into a fish pond, 2 stone ([animals](help.game.animals#fish)) |
 | \`naturbuch\` | \`nature-book\` | Your book of plants and animals ([nature book](help.game.nature)) |
 | \`vorrat\` | \`dorfvorrat\`, \`larder\` | The village's stock; \`larder give 5 bread\` gives |
 | \`winterlager\` | \`winterstore\` | At the market: sells and buys any ware; \`winterstore sell all shells\`, \`winterstore buy 3 bread\`, \`winterstore price sheep\` |
@@ -1111,6 +1115,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Netz | Kalle (Graue Bucht) 8, Marta (Markt von Kupferhafen) 8, Ruben (Hafenviertel) 8, Hauke (Schärenhafen) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
 | Obstkiste | Marta (Markt von Kupferhafen) 9 | – | 15 |
 | Pfannkuchen | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
+| Pilzpfanne | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pökelfleisch | Marta (Markt von Kupferhafen) 5, Wilma (Markt von Kupferhafen) 5 | Marta 8, Wilma 8 | 8 |
 | Räucherfisch | Gesa (Hafenviertel) 2 | Gesa 4 | 4 |
 | Räucherwurst | Marta (Markt von Kupferhafen) 4, Wilma (Markt von Kupferhafen) 3 | Marta 7, Wilma 6 | 6 |
@@ -1291,6 +1296,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Linen trousers | Marta (Copper Harbour Market) 17 | – | 24 |
 | Mead | Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Mousetrap | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8 | – | 12 |
+| Mushroom pan | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Net | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8, Ruben (Harbour Quarter) 8, Hauke (Skerry Harbour) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
 | Pancake | Kalle (Grey Bay) 5, Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Pea soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
@@ -1372,7 +1378,7 @@ Wo kein Feuer brennt, steckt niemand eine Baustelle ab. Jedes Feuer hat **20 Lic
 
 Du wählst einen Plan und einen freien Platz. Das geht mit einem Befehl oder mit der rechten Maustaste auf einem freien Feld. Danach wartet die Baustelle auf Material und Hände.
 
-\`bau hütte\` steckt neben dir eine Baustelle ab, \`bau hütte <x> <y>\` an einer bestimmten Stelle. \`bau\` allein zeigt die Baupläne. Du hast höchstens eine offene Baustelle. Wie viele Bauten und Baustellen du zusammen haben darfst, wächst mit der Insel: 10 im Fischerdorf, 15 im Dorf, 18 in der Stadt, 20 im Netz (der Betreiber kann es ändern). Steg, Regentonne, Vogelscheuche, Signalfeuer, Leuchtturm, Teiche und Häuser für Tiere zählen nicht mit. Ein Steg braucht auch kein Licht vom Feuer, du kannst ihn also immer bauen. Für Ställe, Gehege, Bienenstöcke und Fischteiche gilt eine eigene Grenze von fünf.
+\`bau hütte\` steckt neben dir eine Baustelle ab, \`bau hütte <x> <y>\` an einer bestimmten Stelle. \`bau\` allein zeigt die Baupläne. Du hast höchstens eine offene Baustelle. Wie viele Bauten und Baustellen du zusammen haben darfst, wächst mit der Insel: 10 im Fischerdorf, 15 im Dorf, 18 in der Stadt, 20 im Netz (der Betreiber kann es ändern). Steg, Regentonne, Vogelscheuche, Signalfeuer, Leuchtturm, Teiche und Häuser für Tiere zählen nicht mit. Ein Steg braucht auch kein Licht vom Feuer, du kannst ihn also immer bauen. Für Ställe, Gehege und Bienenstöcke gilt eine eigene Grenze von fünf, für Fischteiche eine von drei.
 
 | Plan | Felder | Material | Arbeit | Licht | ab Stufe |
 | --- | --- | --- | --- | --- | --- |
@@ -1480,7 +1486,7 @@ Where no fire burns, nobody stakes out a site. Every fire has **20 light points*
 
 You choose a plan and a free spot. You do it with a command or with the right mouse button on a free cell. Then the site waits for material and hands.
 
-\`bau hütte\` (or \`build hut\`) stakes out a site next to you, \`bau hütte <x> <y>\` at a given spot. \`bau\` alone lists the plans. You hold at most one open site. How many buildings and sites you may have together grows with the island: 10 in the fishing village, 15 in the village, 18 in the town, 20 in the network (the operator can change it). Jetty, rain barrel, scarecrow, signal fire, lighthouse, ponds and houses for animals do not count. A jetty takes no light of the fire either, so you can always build one. Coops, pens, hives and fish ponds have a limit of five of their own.
+\`bau hütte\` (or \`build hut\`) stakes out a site next to you, \`bau hütte <x> <y>\` at a given spot. \`bau\` alone lists the plans. You hold at most one open site. How many buildings and sites you may have together grows with the island: 10 in the fishing village, 15 in the village, 18 in the town, 20 in the network (the operator can change it). Jetty, rain barrel, scarecrow, signal fire, lighthouse, ponds and houses for animals do not count. A jetty takes no light of the fire either, so you can always build one. Coops, pens and hives have a limit of five of their own, fish ponds one of three.
 
 | Plan | Cells | Material | Work | Light | from stage |
 | --- | --- | --- | --- | --- | --- |
@@ -1617,6 +1623,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Gänsebraten (\`craft gaensebraten\`) | 2 Gänsefleisch, 1 Treibholz | Hütte | satt 14 Std. |
 | Grillhähnchen (\`craft grillhaehnchen\`) | 1 Hähnchen, 1 Treibholz | Hütte | satt 8 Std. |
 | Grillkarpfen (\`craft grillkarpfen\`) | 1 Karpfen, 1 Treibholz | Hütte | satt 9 Std. |
+| Pilzpfanne ×2 (\`craft pilzpfanne\`) | 1 Pfifferling, 1 Wiesenchampignon, 1 Steinpilz, 1 Treibholz | Hütte | satt 10 Std. |
 | Grillforelle (\`craft grillforelle\`) | 1 Forelle, 1 Treibholz | Hütte | satt 8 Std. |
 | Honigbrot ×2 (\`craft honigbrot\`) | 1 Honig, 1 Brot | Hütte | satt 8 Std. |
 | Hühnersuppe ×2 (\`craft huehnersuppe\`) | 1 Hähnchen, 1 Möhre, 1 Kohl, 1 Kanne Wasser | Hütte | satt 8 Std. |
@@ -1705,6 +1712,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Gänsebraten (roast goose) (\`craft gaensebraten\`) | 2 goose meat, 1 driftwood | Hut | sated 14 h |
 | Grillhähnchen (roast chicken) (\`craft grillhaehnchen\`) | 1 chicken meat, 1 driftwood | Hut | sated 8 h |
 | Grillkarpfen (grilled carp) (\`craft grillkarpfen\`) | 1 carp, 1 driftwood | Hut | sated 9 h |
+| Pilzpfanne (mushroom pan) ×2 (\`craft pilzpfanne\`) | 1 chanterelle, 1 field mushroom, 1 porcini, 1 driftwood | Hut | sated 10 h |
 | Grillforelle (grilled trout) (\`craft grillforelle\`) | 1 trout, 1 driftwood | Hut | sated 8 h |
 | Honigbrot (honey bread) ×2 (\`craft honigbrot\`) | 1 honey, 1 bread | Hut | sated 8 h |
 | Hühnersuppe (chicken soup) ×2 (\`craft huehnersuppe\`) | 1 chicken meat, 1 carrot, 1 cabbage, 1 can of water | Hut | sated 8 h |
@@ -1885,19 +1893,24 @@ Samen findest du in der wilden Natur der Inseln, oder du kaufst sie bei Gesa. Ni
 
 | Sorte | Wo sie wild wächst | Ernte |
 | --- | --- | --- |
-| Strandnelke | wo Blumen blühen, überall | Strandnelke |
-| Dünenrose | Graue Insel, Krabbensand, Möwenfels | Dünenrose |
-| Nebelblume | nur Nebelholm | Nebelblume (selten) |
-| Strandkohl | wo Kräuter wachsen, überall | 2 Kohl |
-| Möhre | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 2 Möhren |
-| Hopfen | Nebelholm, Rauchholm, Schären | 2 Hopfen |
-| Tomate | nirgends, Samen hat Gesa | 2 Tomaten |
-| Kamille | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 Kamille |
-| Minze | Nebelholm, Rauchholm, Schären | 2 Minze |
-| Schnittlauch | Graue Insel, Schären, Rauchholm | 2 Schnittlauch |
-| Färberwaid | Graue Insel, Rauchholm, Krabbensand | 2 Färberwaid (blaue Farbe) |
-| Färberkrapp | Kupferhafen, Nebelholm, Tangriff | 2 Färberkrapp (rote Farbe) |
-| Färberkamille | Möwenfels, Schären, Graue Insel | 2 Färberkamille (gelbe Farbe) |
+| Strandnelke | wo Blumen blühen, überall | 3 Strandnelke |
+| Dünenrose | Graue Insel, Krabbensand, Möwenfels | 3 Dünenrose |
+| Nebelblume | nur Nebelholm | 3 Nebelblume (selten) |
+| Strandkohl | wo Kräuter wachsen, überall | 6 Kohl |
+| Möhre | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 6 Möhren |
+| Hopfen | Nebelholm, Rauchholm, Schären | 6 Hopfen |
+| Tomate | nirgends, Samen hat Gesa | 6 Tomaten |
+| Kamille | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 6 Kamille |
+| Minze | Nebelholm, Rauchholm, Schären | 6 Minze |
+| Schnittlauch | Graue Insel, Schären, Rauchholm | 6 Schnittlauch |
+| Färberwaid | Graue Insel, Rauchholm, Krabbensand | 6 Färberwaid (blaue Farbe) |
+| Färberkrapp | Kupferhafen, Nebelholm, Tangriff | 6 Färberkrapp (rote Farbe) |
+| Färberkamille | Möwenfels, Schären, Graue Insel | 6 Färberkamille (gelbe Farbe) |
+| Tulpe (Zwiebel) | Kupferhafen, Möwenfels; Gesa | 3 Tulpen |
+| Narzisse (Zwiebel, giftig) | Graue Insel, Schären; Gesa | 3 Narzissen |
+| Krokus (Knolle) | Tangriff, Krabbensand; Gesa | 3 Krokusse |
+| Bärlauch | Nebelholm, Rauchholm | 6 Bärlauch |
+| Brunnenkresse | Graue Insel, Nebelholm | 6 Brunnenkresse |
 
 \`pflanze strandnelke\` setzt einen Samen in dein Beet, eine Pflanze je Feld (\`pflanze kohl <x> <y>\` in ein bestimmtes). Jede Ernte gibt neue Samen, manchmal zwei.
 
@@ -2049,19 +2062,24 @@ You find seeds in the wild plants of the islands, or you buy them from Gesa. Not
 
 | Sort | Where it grows wild | Harvest |
 | --- | --- | --- |
-| Strandnelke (thrift) | where flowers grow, everywhere | thrift |
-| Dünenrose (dune rose) | Graue Insel, Krabbensand, Möwenfels | dune rose |
-| Nebelblume (fog flower) | Nebelholm only | fog flower (rare) |
-| Strandkohl (sea kale) | where herbs grow, everywhere | 2 cabbages |
-| Möhre (carrot) | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 2 carrots |
-| Hopfen (hops) | Nebelholm, Rauchholm, Schären | 2 hops |
-| Tomate (tomato) | nowhere, Gesa has the seed | 2 tomatoes |
-| Kamille (chamomile) | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 2 chamomile |
-| Minze (mint) | Nebelholm, Rauchholm, Schären | 2 mint |
-| Schnittlauch (chives) | Graue Insel, Schären, Rauchholm | 2 chives |
-| Färberwaid (woad) | Graue Insel, Rauchholm, Krabbensand | 2 woad (blue dye) |
-| Färberkrapp (madder) | Kupferhafen, Nebelholm, Tangriff | 2 madder (red dye) |
-| Färberkamille (dyer's chamomile) | Möwenfels, Schären, Graue Insel | 2 dyer's chamomile (yellow dye) |
+| Strandnelke (thrift) | where flowers grow, everywhere | 3 thrift |
+| Dünenrose (dune rose) | Graue Insel, Krabbensand, Möwenfels | 3 dune rose |
+| Nebelblume (fog flower) | Nebelholm only | 3 fog flower (rare) |
+| Strandkohl (sea kale) | where herbs grow, everywhere | 6 cabbages |
+| Möhre (carrot) | Graue Insel, Kupferhafen, Rauchholm, Krabbensand | 6 carrots |
+| Hopfen (hops) | Nebelholm, Rauchholm, Schären | 6 hops |
+| Tomate (tomato) | nowhere, Gesa has the seed | 6 tomatoes |
+| Kamille (chamomile) | Graue Insel, Kupferhafen, Krabbensand, Möwenfels | 6 chamomile |
+| Minze (mint) | Nebelholm, Rauchholm, Schären | 6 mint |
+| Schnittlauch (chives) | Graue Insel, Schären, Rauchholm | 6 chives |
+| Färberwaid (woad) | Graue Insel, Rauchholm, Krabbensand | 6 woad (blue dye) |
+| Färberkrapp (madder) | Kupferhafen, Nebelholm, Tangriff | 6 madder (red dye) |
+| Färberkamille (dyer's chamomile) | Möwenfels, Schären, Graue Insel | 6 dyer's chamomile (yellow dye) |
+| Tulip (bulb) | Kupferhafen, Möwenfels; Gesa | 3 tulips |
+| Daffodil (bulb, poisonous) | Grey Island, Schären; Gesa | 3 daffodils |
+| Crocus (corm) | Tangriff, Krabbensand; Gesa | 3 crocuses |
+| Ramsons | Nebelholm, Rauchholm | 6 ramsons |
+| Watercress | Grey Island, Nebelholm | 6 watercress |
 
 \`pflanze strandnelke\` (\`plant\`) puts a seed into your bed, one plant per cell (\`pflanze kohl <x> <y>\` into a given one). Every harvest gives new seeds, sometimes two.
 
@@ -2282,7 +2300,19 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt neun Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt zehn Kapitel: Blumen und Kräuter, Gemüse und Feldfrüchte, Färberpflanzen, Bäume und Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Wilde Tiere. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+
+## Wildes zum Entdecken {#wild}
+
+Manches wächst und lebt draußen, ohne dass jemand etwas dafür tut. Tipp es an, dann siehst du seinen Namen und was du wissen solltest.
+
+- **Pilze** stehen im Wald und auf Wiesen, immer wieder anderswo. Essbar sind **Pfifferling**, **Wiesenchampignon** und **Steinpilz**: \`pilz\` sammelt sie, und am Herd einer Hütte wird eine Pilzpfanne daraus. **Fliegenpilz** und **Knollenblätterpilz** sind giftig, du kannst sie nur ansehen.
+- **Kuhschelle** und **Aronstab** sind giftig, die Kuhschelle steht unter Schutz. Auch sie siehst du nur an.
+- **Hirsch** und **Wildschwein** zeigen sich selten und nur für kurze Zeit. Niemand jagt sie.
+- **Glühwürmchen** schweben nachts über feuchten Wiesen und im Wald.
+- Ein **Eichhörnchen** zieht ein, wo eine ausgewachsene Eiche steht.
+
+**Wichtig:** Das Spiel ist kein Bestimmungsbuch. Sammle draußen nur, was jemand sicher kennt, der sich auskennt.
 
 ## Tiere der Wiese {#meadow}
 
@@ -2319,7 +2349,19 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are nine chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are ten chapters: flowers and herbs, vegetables and crops, dyers' plants, trees and shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, wild animals. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+
+## Wild things to discover {#wild}
+
+Some things grow and live outdoors without anybody doing anything for them. Tap one, then you see its name and what you should know.
+
+- **Mushrooms** stand in woods and meadows, always somewhere else. **Chanterelle**, **field mushroom** and **porcini** are edible: \`pilz\` picks them, and at the hearth of a hut they make a mushroom pan. **Fly agaric** and **death cap** are poisonous, you can only look at them.
+- **Pasqueflower** and **lords-and-ladies** are poisonous, the pasqueflower is protected. These too you only look at.
+- **Stag** and **wild boar** are rarely seen and only for a short while. Nobody hunts them.
+- **Glow-worms** float over damp meadows and in the woods at night.
+- A **squirrel** moves in where a grown oak stands.
+
+**Important:** the game is no field guide. Outdoors gather only what somebody who knows is certain of.
 
 ## Animals of the meadow {#meadow}
 
@@ -2665,7 +2707,7 @@ Karpfen und Forellen sind **Süßwasserfische**. Im Meer könnten sie nicht lebe
 4. \`angle\` holt heraus, was herangewachsen ist. Die Fische, die du eingesetzt hast, bleiben im Teich.
 5. Am Herd einer **Hütte** wird daraus mit einem Treibholz ein **Grillkarpfen** (satt 9 Std.) oder eine **Grillforelle** (8 Std.).
 
-**Und die Frösche?** Fische fressen Froschlaich und die Larven der Libellen. Deshalb ziehen Frosch und Libelle nur an den anderen [Teich](help.game.nature#meadow) (\`bau teich\`), in dem keine Fische sind. Du kannst beide haben.
+**Und die Frösche?** Fische fressen Froschlaich und die Larven der Libellen. Deshalb ziehen Frosch und Libelle nur an den anderen [Teich](help.game.nature#meadow) (\`bau teich\`), in dem keine Fische sind. Du kannst beide haben. Willst du lieber Fische, tippe deinen Teich an und wähle **„Zum Fischteich machen“** (2 Stein). Jeder hat höchstens drei Fischteiche; zu den fünf Ställen und Gehegen zählen sie nicht.
 
 ## Bienen {#bees}
 
@@ -2885,7 +2927,7 @@ Carp and trout are **freshwater fish**. They could not live in the sea, so they 
 4. \`collect\` angles for what has grown. The fish you put in stay in the pond.
 5. At the hearth of a **hut**, with one driftwood, they become a **grilled carp** (keeps you fed for 9 hrs) or a **grilled trout** (8 hrs).
 
-**And the frogs?** Fish eat frogspawn and the larvae of dragonflies. So frog and dragonfly only come to the other [pond](help.game.nature#meadow) (\`bau teich\`), which has no fish. You can have both.
+**And the frogs?** Fish eat frogspawn and the larvae of dragonflies. So frog and dragonfly only come to the other [pond](help.game.nature#meadow) (\`bau teich\`), which has no fish. You can have both. If you would rather have fish, tap your pond and choose **“Turn into a fish pond”** (2 stone). Everyone has three fish ponds at most; they do not count among the five coops and pens.
 
 ## Bees {#bees}
 

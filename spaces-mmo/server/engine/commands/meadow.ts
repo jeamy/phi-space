@@ -17,7 +17,9 @@ import { CommandError, msg, msgOptions, NotUnderstood, roomOf, type CommandCtx }
 import { creditFor } from "../deeds.ts";
 import { random, randomBytes, timeNow } from "../source.ts";
 import { walkable, type MeadowDef, type MeadowKind, type MeadowNeed, type WorldDef } from "../world.ts";
-import { ARTICLE, distTo, type Rect } from "./build.ts";
+import { ARTICLE, distTo, giveBack, type Rect } from "./build.ts";
+import { calendar } from "../../../shared/worldtime.ts";
+import { SITE_REACH } from "../../../shared/rules.ts";
 import { noteNature } from "./nature.ts";
 import { beside } from "./wild.ts";
 
@@ -32,6 +34,7 @@ function homes(w: WorldDef, n: MeadowNeed, room: string, s: Seen): Home[] {
 	if (n.what === "tree" || n.what === "shrub") return s.trees.filter((t) => t.room === room && t.stage === 2 && !!sortOf(t)?.bush === (n.what === "shrub") && (!n.of || n.of.includes(t.sort)));
 	if (n.what === "building") return s.buildings.filter((b) => b.room === room && !!n.of?.includes(b.plan));
 	if (n.what === "place") return n.of?.includes(room) && s.open.has(room) ? [{ x: -1, y: -1, w: 1, h: 1, accountId: "npc-", ownerName: "" }] : [];
+	if (n.what === "wild") return n.of?.includes(room) ? [{ x: -1, y: -1, w: 1, h: 1, accountId: "npc-", ownerName: "" }] : [];
 	if (n.what === "fallow") return s.fields.filter((f) => f.room === room && f.stage === "brach");
 	const counts = (sort: string, stage: number) => n.what === "flower" ? stage === 2 && w.garden?.sorts.find((x) => x.key === sort)?.kind === "zier" : (stage === 1 || stage === 2) && (!n.of || n.of.includes(sort));
 	return s.beds.filter((b) => b.room === room).flatMap((b) => b.plants.filter((p) => counts(p.sort, p.stage)).map(() => b));
@@ -44,14 +47,17 @@ export function homeOf(w: WorldDef, k: MeadowKind, room: string, s: Seen): Home[
 }
 
 /** A cell of a place to live beside, any of its land. */
-function somewhere(w: WorldDef, room: string, rnd: () => number): Rect {
+function somewhere(w: WorldDef, room: string, rnd: () => number, grass: boolean): Rect {
 	const g = (w.allRooms ?? w.rooms).find((r) => r.roomId === room)?.ground ?? [], land: Array<{ x: number; y: number }> = [];
-	for (let y = 0; y < g.length; y++) for (let x = 0; x < [...g[y]!].length; x++) if (walkable(w, g, x, y)) land.push({ x, y });
+	for (let y = 0; y < g.length; y++) for (let x = 0; x < [...g[y]!].length; x++) if (walkable(w, g, x, y) && (!grass || g[y]![x] === ",")) land.push({ x, y });
 	const p = land[Math.floor(rnd() * land.length) % Math.max(1, land.length)] ?? { x: 0, y: 0 };
 	return { ...p, w: 1, h: 1 };
 }
-/** The kinds one may meet in a place: those of the island in the fog only there. */
-const kindsOf = (d: MeadowDef, room: string) => d.kinds.filter((k) => k.needs.every((n) => n.what !== "place" || n.of?.includes(room)));
+/** The kinds one may meet in a place: those of the island in the fog and the wild ones only where they live. */
+const kindsOf = (d: MeadowDef, room: string) => d.kinds.filter((k) => k.needs.every((n) => (n.what !== "place" && n.what !== "wild") || n.of?.includes(room)));
+const isWild = (k: MeadowKind) => k.needs.some((n) => n.what === "wild");
+/** Dark enough for what shines: from nine in the evening to four. */
+const isNight = (worldMs: number) => { const h = calendar(worldMs).hour; return h >= 21 || h < 4; };
 
 async function tell(space: SpaceLike, leaseMs: number, room: string, text: string, txn: string): Promise<void> {
 	await space.write({ type: "Msg", fields: { room, to: "*", kind: "world", text, from: "", at: timeNow() } as never }, txn, leaseMs, await msgOptions(space, { to: "*", kind: "world" }));
@@ -66,7 +72,7 @@ export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 	const s: Seen = { beds: await all<BedFields>("Bed"), trees: await all<TreeFields>("Tree"), fields: await all<FieldFields>("Field"), buildings: await all<BuildingFields>("Building"), open: new Set() };
 	const done = new Set((await all<GoalDoneFields>("GoalDone")).map((g) => g.part)), places = new Set(w.rooms.filter((r) => r.goal && done.has(r.goal)).map((r) => r.roomId));
 	s.open = places;
-	const live = await meadowIn(space), kept = await decayNowOf(space);
+	const live = await meadowIn(space), kept = await decayNowOf(space), night = isNight(await worldNowOf(space));
 	/** One change of one animal: its entry taken (when it is there) and what follows, in one transaction. */
 	const change = async (m: MeadowFields | null, then: (txn: string) => Promise<void>) => {
 		const txn = (await space.createTransaction(10_000)).id;
@@ -79,19 +85,25 @@ export async function meadowTick(space: SpaceLike, w: WorldDef, leaseMs: number,
 	};
 	for (const m of live) {
 		const k = d.kinds.find((x) => x.key === m.kind), home = !!k && !!homeOf(w, k, m.room, s);
+		if (k?.visit) {
+			// one that only passes: gone when its time is up, or with the dark; nobody has lost anything by it
+			if (((m.untilWorldMs ?? 0) <= kept || (k.visit.night && !night)) && (await change(m, async () => {}))) out.left++;
+			continue;
+		}
 		if (home && m.untilWorldMs !== undefined) await change(m, async (txn) => { const { untilWorldMs: _, ...stays } = m; await space.write({ type: "Meadow", fields: stays as never }, txn, FOREVER); });
 		else if (!home && m.untilWorldMs === undefined) await change(m, async (txn) => { await space.write({ type: "Meadow", fields: { ...m, untilWorldMs: kept + d.stayMs } as never }, txn, FOREVER); });
 		else if (!home && m.untilWorldMs! <= kept && (await change(m, async (txn) => { if (k) await tell(space, leaseMs, m.room, `${cap(k.the)} zieht weiter und sucht anderswo: ${k.wish}.`, txn); }))) out.left++;
 	}
-	const rooms = [...new Set([...s.beds, ...s.trees, ...s.fields, ...s.buildings].map((x) => x.room).concat([...places]))].filter((r) => !r.startsWith("in-")).sort();
+	const wild = d.kinds.flatMap((k) => k.needs.flatMap((n) => (n.what === "wild" ? (n.of ?? []).filter((r) => w.rooms.some((x) => x.roomId === r)) : [])));
+	const rooms = [...new Set([...s.beds, ...s.trees, ...s.fields, ...s.buildings].map((x) => x.room).concat([...places], wild))].filter((r) => !r.startsWith("in-")).sort();
 	const seats = live.map((m) => ({ room: m.room, cell: `${m.x},${m.y}` })); // each sits on a cell of its own
 	for (const room of rooms) for (const k of d.kinds) {
 		if (live.some((m) => m.room === room && m.kind === k.key)) continue;
 		const home = homeOf(w, k, room, s);
-		if (!home || rnd() >= d.chance) continue;
-		const at = beside(w, room, home[0]!.x < 0 ? somewhere(w, room, rnd) : home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
+		if (!home || (k.visit?.night && !night) || rnd() >= (k.visit?.chance ?? d.chance)) continue;
+		const at = beside(w, room, home[0]!.x < 0 ? somewhere(w, room, rnd, isWild(k)) : home[0]!, new Set([...(await claimedIn(space, room)).keys(), ...seats.filter((x) => x.room === room).map((x) => x.cell)]), rnd);
 		if (!at) continue;
-		const m: MeadowFields = { meadowId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, at: await worldNowOf(space) };
+		const m: MeadowFields = { meadowId: `${k.key}-${randomBytes(5).toString("hex")}`, kind: k.key, name: k.name, room, ...at, at: await worldNowOf(space), ...(k.visit ? { untilWorldMs: kept + k.visit.stayMs } : {}) };
 		if (await change(null, async (txn) => {
 			await space.write({ type: "Meadow", fields: m as never }, txn, FOREVER, { unique: ["room", "kind"] });
 			await tell(space, leaseMs, room, `${k.comes} („beobachte ${k.key}“)`, txn);
@@ -130,11 +142,11 @@ const beobachte: Command = {
 		const named = word ? d.kinds.find((k) => k.key === word || k.name.toLowerCase() === word || k.aliases.includes(word)) : undefined;
 		if (word && !named) throw new NotUnderstood(`Beobachten kannst du die Tiere der Wiese: ${d.kinds.map((k) => k.name).join(", ")}.`);
 		const near = (await meadowIn(c.space, c.actor.room)).filter((m) => !named || m.kind === named.key).sort((a, b) => distTo(c.actor, { ...a, w: 1, h: 1 }) - distTo(c.actor, { ...b, w: 1, h: 1 }) || a.meadowId.localeCompare(b.meadowId))[0];
-		if (!near) throw new CommandError(named ? `Hier lebt ${named.none}. Das Tier sucht: ${named.wish}.` : "Hier lebt noch kein Tier der Wiese. „wiese“ zeigt, was sie suchen.");
+		if (!near) throw new CommandError(named ? (isWild(named) ? `Hier ist gerade ${named.none} zu sehen. Halte Ausschau: ${named.wish}.` : `Hier lebt ${named.none}. Das Tier sucht: ${named.wish}.`) : "Hier lebt noch kein Tier der Wiese. „wiese“ zeigt, was sie suchen.");
 		const k = d.kinds.find((x) => x.key === near.kind)!;
 		if (distTo(c.actor, { ...near, w: 1, h: 1 }) > d.reach) throw new NotUnderstood(`Geh leise näher heran: ${k.the} ist zu weit weg (höchstens ${d.reach} Schritte).`);
 		const latin = c.world.nature?.pages.find((p) => p.key === k.key)?.latin;
-		await msg(c, c.actor.charId, "look", `${k.name}${latin ? ` (${latin})` : ""}\n${k.look}\n${HELPS[k.helps ?? ""]}`);
+		await msg(c, c.actor.charId, "look", `${k.name}${latin ? ` (${latin})` : ""}\n${k.look}\n${k.hint ?? HELPS[k.helps ?? ""]}`);
 		await noteNature(c, [k.key]);
 	},
 };
@@ -149,8 +161,26 @@ const wiese: Command = {
 		await msg(c, c.actor.charId, "look", [
 			`${room.name}: ${here.size} von ${kinds.length} Arten der Wiese leben hier${on.size > here.size ? `, auf der ganzen Insel ${on.size}` : ""}.`,
 			...(lives.length ? [`Hier leben: ${lives.map((k) => k.name).join(", ")}.`] : []),
-			...seeks.map((k) => `${k.name} sucht: ${k.wish}.`),
+			...seeks.map((k) => (isWild(k) ? `${k.name}: zeigt sich hier manchmal.` : `${k.name} sucht: ${k.wish}.`)),
 		].join("\n"));
 	},
 };
-export const MEADOW_COMMANDS: Command[] = [beobachte, wiese];
+const pilz: Command = {
+	key: "pilz", aliases: ["pilze", "mushroom", "mushrooms"],
+	help: "pilz [name] – einen essbaren Pilz neben dir in deine Tasche sammeln; giftige bleiben stehen",
+	async func(c, arg) {
+		const d = meadow(c), word = arg.trim().toLowerCase().replace(ARTICLE, "");
+		const named = word ? d.kinds.find((k) => k.key === word || k.name.toLowerCase() === word || k.aliases.includes(word)) : undefined;
+		if (named && !named.pick) throw new CommandError(named.hint ?? `${cap(named.the)} ist kein Pilz zum Sammeln.`);
+		if (word && !named) throw new NotUnderstood(`Sammeln kannst du: ${d.kinds.filter((k) => k.pick).map((k) => k.name).join(", ")}.`);
+		const near = (await meadowIn(c.space, c.actor.room)).filter((m) => (named ? m.kind === named.key : !!d.kinds.find((k) => k.key === m.kind)?.pick)).sort((a, b) => distTo(c.actor, { ...a, w: 1, h: 1 }) - distTo(c.actor, { ...b, w: 1, h: 1 }) || a.meadowId.localeCompare(b.meadowId))[0];
+		if (!near) throw new CommandError("Hier steht gerade kein Pilz zum Sammeln. Pilze wachsen im Wald und auf Wiesen.");
+		const k = d.kinds.find((x) => x.key === near.kind)!;
+		if (distTo(c.actor, { ...near, w: 1, h: 1 }) > SITE_REACH) throw new NotUnderstood(`Geh näher heran (höchstens zwei Schritte): ${cap(k.the)} steht weiter weg.`);
+		if (!(await c.space.takeIfExists({ type: "Meadow", fields: { meadowId: near.meadowId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Den hat gerade jemand anderes gesammelt.");
+		const got = await giveBack(c, [k.pick!]);
+		await msg(c, c.actor.charId, "info", `Du drehst den Pilz vorsichtig aus dem Boden: ${got.join(", ")}. In ein paar Stunden wächst vielleicht ein neuer nach.`);
+		await noteNature(c, [k.key]);
+	},
+};
+export const MEADOW_COMMANDS: Command[] = [beobachte, wiese, pilz];

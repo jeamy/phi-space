@@ -494,7 +494,7 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 }
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
-export type CropModel = "flower" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder";
+export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder";
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
@@ -505,6 +505,31 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 			for (let i = 0; i < 4; i++) leaf(t, parts, [0, 0.02, 0], (i / 4) * 6.28 + r(), 0.2, dry, 0.1);
 			const tip = stem(t, parts, 0, 0, 0.16, r() * 6.28, 0.1, dry);
 			parts.push({ g: new t.IcosahedronGeometry(0.04, 0), c: 0x5b4a33, p: tip });
+		} else if (model === "tulip" || model === "daffodil") {
+			// long leaves from the bulb, a cup on a straight stem: the tulip's closed, the daffodil's a trumpet in a star of petals
+			for (let i = 0; i < 5; i++) leaf(t, parts, [0, 0.01, 0], (i / 5) * 6.28 + r(), 0.3, i % 2 ? green : 0x3f7d3a, 1.15);
+			for (let i = 0; i < 3; i++) {
+				const a = i * 2.1 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.28 + r() * 0.08, a, 0.05, 0x5f9a4a, 0.012);
+				if (model === "tulip") {
+					parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.05, 1)), c: color, p: [tip[0], tip[1] + 0.03, tip[2]], s: [0.9, 1.25, 0.9] });
+					for (let k = 0; k < 3; k++) parts.push({ g: fixed(t, new t.ConeGeometry(0.026, 0.07, 5)), c: color, p: [tip[0] + Math.cos(k * 2.1) * 0.025, tip[1] + 0.085, tip[2] + Math.sin(k * 2.1) * 0.025] });
+				} else {
+					blossom(t, parts, tip, 0.062, color, a, 0xf09a20);
+					parts.push({ g: fixed(t, new t.CylinderGeometry(0.026, 0.018, 0.045, 8)), c: 0xf09a20, p: [tip[0], tip[1] + 0.02, tip[2]] });
+				}
+			}
+		} else if (model === "crocus") {
+			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.01, 0], i * 0.7 + r(), 0.15, 0x3f7d3a, 1.1);
+			for (let i = 0; i < 5; i++) {
+				const a = i * 1.26 + r(), x = Math.cos(a) * 0.08, z = Math.sin(a) * 0.08;
+				parts.push({ g: fixed(t, new t.CylinderGeometry(0.008, 0.008, 0.1, 5)), c: 0xe4dcf0, p: [x, 0.05, z] }, { g: fixed(t, new t.ConeGeometry(0.036, 0.085, 6)), c: color, p: [x, 0.13, z], r: [Math.PI, a, 0] }, { g: fixed(t, new t.ConeGeometry(0.008, 0.05, 4)), c: 0xf09a20, p: [x, 0.165, z] });
+			}
+		} else if (model === "ramsons") {
+			for (let i = 0; i < 8; i++) leaf(t, parts, [0, 0.01, 0], (i / 8) * 6.28 + r(), 0.27, i % 2 ? 0x4f9a48 : 0x3f8440, 0.8);
+			for (let i = 0; i < 3; i++) {
+				const a = i * 2.1 + r(), tip = stem(t, parts, Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0.26 + r() * 0.06, a, 0.04, 0x86c86a, 0.008);
+				for (let k = 0; k < 7; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.014, 0)), c: color, p: [tip[0] + Math.cos(k * 1.05) * 0.03, tip[1] + (k % 2) * 0.018, tip[2] + Math.sin(k * 1.05) * 0.03] });
+			}
 		} else if (model === "cabbage") {
 			parts.push({ g: new t.IcosahedronGeometry(0.17, 1), c: color, p: [0, 0.15, 0], s: [1, 0.85, 1] });
 			for (let i = 0; i < 7; i++) leaf(t, parts, [0, 0.05, 0], (i / 7) * 6.28 + r(), 0.3, i % 2 ? color : green, 0.55);
@@ -1038,6 +1063,8 @@ function gullGeometry(t: T, variant: number): Geo {
 
 /** The kinds of the meadow (engine/commands/meadow.ts) that fly about their place. */
 export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "hummel", "marienkaefer", "libelle"]);
+/** Plants and mushrooms among them: they stand still and are looked at, not watched. */
+export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz"]);
 /** An animal of the meadow, facing +z; those that fly are built round their own middle (MapView3D lifts them). */
 export function meadowGeometry(t: T, kind: string): Geo | null {
 	const songbird = (back: number, breast: number, beak: number, size: number, crest = false): Part[] => {
@@ -1055,6 +1082,12 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 			{ g: new t.CylinderGeometry(0.006 * size, 0.006 * size, 0.08 * size, 4), c: 0x6a4a30, p: [s * 0.03 * size, 0.04 * size, 0] });
 		return parts;
 	};
+	/** A mushroom with a round cap: `k` its size, `fat` how thick its stem. */
+	const fungus = (cap: number, foot: number, gills: number, k: number, fat: number): Part[] => [
+		{ g: new t.CylinderGeometry(0.018 * k * fat, 0.022 * k * fat, 0.14 * k, 8), c: foot, p: [0, 0.07 * k, 0] },
+		{ g: new t.SphereGeometry(0.085 * k, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), c: cap, p: [0, 0.14 * k, 0], s: [1, 0.8, 1] },
+		{ g: new t.CylinderGeometry(0.084 * k, 0.03 * k, 0.014 * k, 12), c: gills, p: [0, 0.134 * k, 0] },
+	];
 	/** A heron on its long legs, the neck in an S. */
 	const heron = (back: number, front: number, beak: number, grey: boolean): Part[] => {
 		const parts: Part[] = [
@@ -1104,6 +1137,61 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 				{ g: new t.IcosahedronGeometry(0.05, 0), c: 0x6a7a34, p: [s * 0.09, 0.05, -0.05], s: [0.6, 0.7, 1.5] }, { g: new t.BoxGeometry(0.02, 0.07, 0.02), c: 0x6a7a34, p: [s * 0.065, 0.035, 0.08] });
 			return parts;
 		},
+		kuhschelle: () => {
+			const parts: Part[] = [];
+			for (let i = 0; i < 7; i++) leaf(t, parts, [0, 0.02, 0], i * 0.9, 0.11, 0x8aa878, 0.5);
+			for (const [x, z, h] of [[0, 0, 0.17], [0.07, 0.04, 0.13], [-0.05, 0.06, 0.12]] as const) parts.push({ g: new t.CylinderGeometry(0.008, 0.01, h, 5), c: 0xa8b89a, p: [x, h / 2, z] }, { g: new t.ConeGeometry(0.045, 0.07, 6), c: 0x7a4ab0, p: [x, h + 0.02, z], r: [Math.PI - 0.35, 0, 0.2] }, { g: new t.IcosahedronGeometry(0.018, 0), c: 0xf4c830, p: [x, h + 0.05, z] });
+			return parts;
+		},
+		aronstab: () => {
+			const parts: Part[] = [{ g: new t.CylinderGeometry(0.012, 0.016, 0.14, 6), c: 0x6a9a4a, p: [0, 0.07, 0] }, { g: new t.ConeGeometry(0.055, 0.2, 7), c: 0xcfe0a0, p: [0, 0.22, -0.02], s: [1, 1, 0.55] }, { g: new t.CylinderGeometry(0.012, 0.014, 0.13, 6), c: 0x6a3a58, p: [0, 0.22, 0.022] }];
+			for (let i = 0; i < 4; i++) leaf(t, parts, [0, 0.01, 0], i * 1.57 + 0.4, 0.2, 0x2f6a34, 0.45);
+			return parts;
+		},
+		pfifferling: () => [[0, 0, 1], [0.09, 0.05, 0.7], [-0.06, 0.08, 0.55]].flatMap(([x, z, k]): Part[] => [{ g: new t.CylinderGeometry(0.075 * k!, 0.016 * k!, 0.12 * k!, 9), c: 0xf0a82a, p: [x!, 0.06 * k!, z!] }, { g: new t.CylinderGeometry(0.06 * k!, 0.03 * k!, 0.012, 9), c: 0xd88a1a, p: [x!, 0.122 * k!, z!] }]),
+		champignon: () => fungus(0xf4f0e6, 0xece4d4, 0xd88a8a, 1, 1),
+		steinpilz: () => fungus(0x8a5428, 0xe8d4ac, 0xe8dca8, 1.25, 1.9),
+		knollenblaetterpilz: () => [...fungus(0xa8b468, 0xf0ecd8, 0xffffff, 1.1, 0.8), { g: new t.CylinderGeometry(0.03, 0.036, 0.008, 9), c: 0xf8f4e8, p: [0, 0.1, 0] }, { g: new t.IcosahedronGeometry(0.036, 1), c: 0xf0ecdc, p: [0, 0.012, 0], s: [1, 0.7, 1] }],
+		fliegenpilz: () => [...fungus(0xd82a20, 0xf4ecdc, 0xffffff, 1.3, 1), { g: new t.CylinderGeometry(0.036, 0.042, 0.008, 9), c: 0xf8f4e8, p: [0, 0.13, 0] },
+			...[[0, 0.062, 0], [0.05, 0.046, 0.03], [-0.045, 0.048, 0.035], [0.01, 0.046, -0.06], [0.07, 0.022, -0.03], [-0.075, 0.022, -0.015], [0.02, 0.03, 0.075]].map(([x, y, z]): Part => ({ g: new t.IcosahedronGeometry(0.011, 0), c: 0xffffff, p: [x!, 0.185 + y!, z!], s: [1, 0.6, 1] }))],
+		hirsch: () => {
+			const fur = 0x8a5628, horn = 0xd8c090, parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.24, 1), c: fur, p: [0, 0.62, 0], s: [0.8, 0.85, 1.6] }, { g: new t.CylinderGeometry(0.075, 0.12, 0.36, 7), c: 0x74461f, p: [0, 0.86, 0.34], r: [0.5, 0, 0] },
+				{ g: new t.IcosahedronGeometry(0.1, 1), c: fur, p: [0, 1.06, 0.46], s: [0.85, 0.85, 1.45] }, { g: new t.IcosahedronGeometry(0.03, 0), c: 0x1a1410, p: [0, 1.04, 0.6] }, { g: new t.IcosahedronGeometry(0.07, 0), c: 0xf0e4cc, p: [0, 0.66, -0.36] },
+			];
+			for (const s of [-1, 1]) {
+				parts.push({ g: new t.ConeGeometry(0.035, 0.13, 4), c: fur, p: [s * 0.11, 1.12, 0.4], r: [0, 0, -s * 1.1] }, { g: new t.IcosahedronGeometry(0.014, 0), c: 0x111111, p: [s * 0.072, 1.09, 0.52] });
+				// the antlers: a beam that leans out and back, three tines on it
+				parts.push({ g: new t.CylinderGeometry(0.014, 0.02, 0.42, 5), c: horn, p: [s * 0.13, 1.33, 0.34], r: [-0.25, 0, -s * 0.42] });
+				for (const [y, l] of [[1.22, 0.16], [1.34, 0.17], [1.46, 0.14]] as const) parts.push({ g: new t.ConeGeometry(0.013, l, 4), c: horn, p: [s * (0.1 + (y - 1.18) * 0.42), y + 0.03, 0.4 - (y - 1.2) * 0.2], r: [0.95, 0, -s * 0.2] });
+				for (const z of [-0.24, 0.24]) parts.push({ g: new t.CylinderGeometry(0.026, 0.02, 0.5, 5), c: 0x5a3a1e, p: [s * 0.09, 0.25, z] });
+			}
+			return parts;
+		},
+		wildschwein: () => {
+			const fur = 0x4a3c34, parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.2, 1), c: fur, p: [0, 0.34, 0], s: [0.8, 0.95, 1.5] }, { g: new t.IcosahedronGeometry(0.15, 1), c: 0x54453c, p: [0, 0.34, 0.27], s: [0.8, 0.9, 1.1] },
+				{ g: new t.CylinderGeometry(0.045, 0.075, 0.2, 7), c: 0x5e4c42, p: [0, 0.29, 0.44], r: [Math.PI / 2, 0, 0] }, { g: new t.CylinderGeometry(0.046, 0.046, 0.02, 8), c: 0x9a7468, p: [0, 0.29, 0.55], r: [Math.PI / 2, 0, 0] },
+			];
+			for (let i = 0; i < 9; i++) parts.push({ g: new t.ConeGeometry(0.022, 0.1, 4), c: 0x2a221e, p: [0, 0.52 - Math.abs(i - 5) * 0.008, 0.26 - i * 0.06], r: [-0.5, 0, 0] });
+			for (const s of [-1, 1]) {
+				parts.push({ g: new t.ConeGeometry(0.04, 0.1, 4), c: fur, p: [s * 0.08, 0.49, 0.24], r: [0, 0, -s * 0.4] }, { g: new t.IcosahedronGeometry(0.013, 0), c: 0x111111, p: [s * 0.075, 0.39, 0.38] }, { g: new t.ConeGeometry(0.01, 0.06, 4), c: 0xf4ecd8, p: [s * 0.05, 0.3, 0.49], r: [-0.4, 0, -s * 0.3] });
+				for (const z of [-0.18, 0.2]) parts.push({ g: new t.CylinderGeometry(0.03, 0.022, 0.2, 5), c: 0x2e2622, p: [s * 0.085, 0.1, z] });
+			}
+			return parts;
+		},
+		eichhoernchen: () => {
+			const fur = 0xb0562a, parts: Part[] = [
+				{ g: new t.IcosahedronGeometry(0.06, 1), c: fur, p: [0, 0.08, 0], s: [0.85, 1.25, 0.95] }, { g: new t.IcosahedronGeometry(0.042, 1), c: 0xf4ead8, p: [0, 0.08, 0.028], s: [0.8, 1.2, 0.8] }, { g: new t.IcosahedronGeometry(0.042, 1), c: fur, p: [0, 0.18, 0.03], s: [0.9, 0.9, 1.1] },
+				{ g: new t.IcosahedronGeometry(0.02, 0), c: 0x8a6a34, p: [0, 0.12, 0.085], s: [0.9, 1.2, 0.9] }, { g: new t.IcosahedronGeometry(0.008, 0), c: 0x1a1410, p: [0, 0.178, 0.078] },
+			];
+			// the tail, an S behind it
+			for (const [y, z, k] of [[0.05, -0.06, 0.7], [0.11, -0.1, 0.95], [0.18, -0.105, 1.1], [0.245, -0.075, 0.95], [0.27, -0.03, 0.6]] as const) parts.push({ g: new t.IcosahedronGeometry(0.045 * k, 1), c: k > 0.9 ? 0xc06a3a : fur, p: [0, y, z] });
+			for (const s of [-1, 1]) parts.push({ g: new t.ConeGeometry(0.012, 0.045, 4), c: fur, p: [s * 0.024, 0.228, 0.02] }, { g: new t.IcosahedronGeometry(0.008, 0), c: 0x111111, p: [s * 0.03, 0.19, 0.056] }, { g: new t.BoxGeometry(0.016, 0.016, 0.06), c: fur, p: [s * 0.026, 0.125, 0.05] }, { g: new t.IcosahedronGeometry(0.03, 0), c: fur, p: [s * 0.035, 0.03, 0.02], s: [0.7, 0.7, 1.4] });
+			return parts;
+		},
+		// a place for the pointer and the picture of the model list; the lights themselves are MapView3D's
+		gluehwuermchen: () => [{ g: new t.IcosahedronGeometry(0.018, 0), c: 0xd8ff6a, p: [0, 0, 0] }],
 		flussregenpfeifer: () => [...songbird(0xa88a62, 0xf4f0e6, 0x2a2420, 0.85), { g: new t.CylinderGeometry(0.05, 0.055, 0.022, 9), c: 0x1a1618, p: [0, 0.18, 0.06], r: [0.5, 0, 0] }, { g: new t.TorusGeometry(0.013, 0.005, 5, 10), c: 0xf0c030, p: [0.04, 0.235, 0.105], r: [0, 1.2, 0] }, { g: new t.TorusGeometry(0.013, 0.005, 5, 10), c: 0xf0c030, p: [-0.04, 0.235, 0.105], r: [0, -1.2, 0] }],
 		flussuferlaeufer: () => songbird(0x7a6a50, 0xf2eee2, 0x4a3c2c, 0.95),
 		kormoran: () => {

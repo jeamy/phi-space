@@ -68,10 +68,10 @@ test("a page is found with what one carries, gathers or scares off; a full chapt
 		assert.match(await does(p, "naturbuch", "Neue Seite"), /Tomate\. Sie kommt aus Südamerika/);
 		assert.match(await does(p, "naturbuch die tomate", "Tomate:"), /Südamerika/);
 		assert.deepEqual(await web(), ["Tomate"]);
-		// the four other wild ones are in the book already: the hare fills the chapter
+		// the other wild ones are in the book already: the hare fills the chapter
 		await s.takeIfExists({ type: "NatureBook", fields: { charId: me } }, 0);
 		const at = (await s.readAll({ type: "Character", fields: { charId: me } }))[0]!.fields;
-		await s.write({ type: "NatureBook", fields: { charId: me, accountId: String(at.accountId), pages: ["tomate", "reh", "fuchs", "maus", "moewe"] } }, null, FOREVER);
+		await s.write({ type: "NatureBook", fields: { charId: me, accountId: String(at.accountId), pages: ["tomate", "reh", "fuchs", "maus", "moewe", "hirsch", "wildschwein"] } }, null, FOREVER);
 		const hare = () => s.write({ type: "Animal", fields: { animalId: "hase-1", kind: "hase", name: "Hase", room: at.room, x: at.x, y: at.y, target: "none", eatsAtWorldMs: FOREVER, at: 0 } as never }, null, FOREVER);
 		await hare();
 		assert.match(await does(p, "scheuche hase", "vollständig"), /„Wilde Tiere“.*10 Punkte Ruf und 3× Nebelblumensamen/);
@@ -82,7 +82,7 @@ test("a page is found with what one carries, gathers or scares off; a full chapt
 		await does(p, "scheuche hase", "scheucht");
 		await does(p, "naturbuch", "Dein Naturbuch hat");
 		assert.equal(await points(), 10, "once");
-		assert.deepEqual((await book()).sort(), ["fuchs", "hase", "maus", "moewe", "nebelblume", "reh", "tomate"], "the gift is a page of its own when the book is opened");
+		assert.deepEqual((await book()).sort(), ["fuchs", "hase", "hirsch", "maus", "moewe", "nebelblume", "reh", "tomate", "wildschwein"], "the gift is a page of its own when the book is opened");
 		await p.leave();
 	} finally { await srv.close(); }
 });

@@ -191,6 +191,8 @@ const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer
 // with the young ones that grow up in them (Küken, Ferkel)
 const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
+/** Plants and mushrooms among the meadow's kinds: one looks at them (props3d.ts ROOTED, which this page does not load for a list). */
+const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz"]);
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
 const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein"];
@@ -477,6 +479,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// into one's own building or one invited into (server: interior.ts betrete); its owner sees who is invited
 			if (o.interior && (o.ownerId === me || (o.guestIds ?? []).includes(me))) entries.push({ label: "Hineingehen", line: `betrete ${o.x} ${o.y}` });
 			if (o.interior && o.ownerId === me) entries.push({ label: "Wer darf hinein?", line: here("einladen") });
+			if (o.plan === "teich" && o.ownerId === me && beside) entries.push({ label: "Zum Fischteich machen (2 Stein)", line: "fischteich" });
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {
 				// the house carries its herd while an animal is in it: nothing to feed in an empty one
@@ -554,7 +557,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "beacon") { entries.push({ label: `${o.name} ansehen`, line: `look ${o.name}` }); if (self && distToArea(self, o) <= FEED_FIRE && fuel) entries.push({ label: "Treibholz nachlegen", line: `put ${fuel.name} in ${o.name}` }); }
 		if (o.kind === "exit") entries.push({ label: `Nach ${o.to ?? o.name} gehen`, line: `go ${o.name}` });
 		// a hare, deer, fox or mouse from the fog: anyone scares it off from three cells (server: wild.ts)
-		if (o.kind === "animal" && o.friend) entries.push({ label: `${o.name} beobachten`, line: `beobachte ${o.animal}` }, { label: "Wer lebt hier?", line: "wiese" });
+		if (o.kind === "animal" && o.friend) entries.push({ label: ROOTED.has(o.animal ?? "") ? `${o.name} ansehen` : `${o.name} beobachten`, line: `beobachte ${o.animal}` }, ...(o.pick && !guest ? [{ label: `${o.name} sammeln`, line: `pilz ${o.animal}` }] : []), { label: "Wer lebt hier?", line: "wiese" });
 		else if (o.kind === "animal") entries.push({ label: `${o.animal === "hase" || !o.animal ? `${o.name}n` : o.name} verscheuchen`, line: `scheuche ${o.animal ?? "hase"}` });
 	}
 	// sand on the beach with a spade, where the figure stands (server: fishing.ts schaufle; elsewhere it walks there first)
@@ -609,11 +612,11 @@ export function cellAbout(at: { x: number; y: number }, chars: Map<string, CharV
 	const area = guest ? undefined : [...objs.values()].find((o) => o.location === room && AREA.has(o.kind) && !o.through && covers(o, at));
 	// a piece of scenery says itself what it is; the rest has its article
 	if (area?.kind === "scenery") return { title: area.name, ...(area.desc ? { desc: area.desc } : {}) };
-	if (area) return { ...(area.herd && LIVES[area.herd] ? { lives: LIVES[area.herd] } : {}), title: area.owner ? `${area.name} von ${area.owner}` : area.name, article: (area.plan && HELP_OF_PLAN[area.plan]) || HELP_OF_KIND[area.kind] };
+	if (area) return { ...(area.herd && LIVES[area.herd] ? { lives: LIVES[area.herd] } : area.plan === "teich" ? { lives: "Hier fühlen sich Frösche und Libellen wohl. Fische brauchen einen Fischteich." } : {}), title: area.owner ? `${area.name} von ${area.owner}` : area.name, article: (area.plan && HELP_OF_PLAN[area.plan]) || HELP_OF_KIND[area.kind] };
 	const figure = [...chars.values()].find((c) => c.x === at.x && c.y === at.y);
 	if (figure && !guest) return { title: figure.name };
 	const o = guest ?? [...objs.values()].find((o) => o.location === room && (o.kind === "beacon" || o.kind === "exit" ? covers(o, at) : o.x === at.x && o.y === at.y));
 	// an animal says its scientific name too, and one that only wants to be watched says so
 	const wise = o?.kind === "animal" ? latin?.[o.animal ?? "hase"] : undefined;
-	return o ? { title: o.name, article: o.friend ? "help.game.nature#meadow" : HELP_OF_KIND[o.kind], ...(wise ? { latin: wise } : {}), ...(o.friend ? { lives: "Lebt hier in Freiheit: nur beobachten, nicht fangen." } : {}) } : {};
+	return o ? { title: o.name, article: o.friend ? "help.game.nature#meadow" : HELP_OF_KIND[o.kind], ...(wise ? { latin: wise } : {}), ...(o.friend ? { lives: o.hint ?? "Lebt hier in Freiheit: nur beobachten, nicht fangen." } : {}) } : {};
 }

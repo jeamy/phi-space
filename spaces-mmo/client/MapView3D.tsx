@@ -20,7 +20,7 @@ import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
 import { outfitKey } from "./clothes2d.ts";
 import { headsOut, isFerry } from "./exits.ts";
-import { FLIERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
+import { FLIERS, ROOTED, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
 import { Blooms, type BloomPlace } from "./bloom3d.ts";
@@ -53,7 +53,7 @@ import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type Lab
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
-type Entry = { /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
+type Entry = { /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
 /** What a bed shows: rebuilt when its plants or weeds change. */
 const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
 type Scene3D = {
@@ -714,7 +714,13 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 			if (body && e.friend) {
 				// one of the meadow: it flies about its place, or hops a step now and then
 				const p = time * 0.7 + e.obj.id * 1.7;
-				if (e.friend === "flies") { body.position.set(Math.sin(p) * 0.35, 0.45 + Math.sin(p * 2.3) * 0.12, Math.cos(p * 0.8) * 0.35); body.rotation.y = p + Math.PI / 2; body.rotation.z = Math.sin(time * 18) * 0.12; }
+				if (e.friend === "glows") for (const [i, light] of body.children.entries()) {
+					// each goes its own slow way over the grass and shines and fades in its own time
+					const a = time * (0.22 + i * 0.03) + i * 1.9, shine = Math.max(0, Math.sin(time * (0.8 + i * 0.09) + i * 2.3));
+					light.position.set(Math.sin(a) * (0.5 + i * 0.16), 0.3 + Math.sin(a * 1.7 + i) * 0.16, Math.cos(a * 0.9 + i) * (0.5 + i * 0.14)); light.scale.setScalar(0.25 + shine * 0.95);
+				}
+				else if (e.friend === "stands") { /* rooted */ }
+				else if (e.friend === "flies") { body.position.set(Math.sin(p) * 0.35, 0.45 + Math.sin(p * 2.3) * 0.12, Math.cos(p * 0.8) * 0.35); body.rotation.y = p + Math.PI / 2; body.rotation.z = Math.sin(time * 18) * 0.12; }
 				else { const hop = Math.max(0, Math.sin(p * 1.3) - 0.93) * 14; body.position.y = Math.abs(Math.sin(hop * Math.PI)) * 0.06; body.rotation.y += hop > 0 ? 0.01 : 0; }
 			}
 			else if (body && far > 0.05) { body.rotation.y = Math.atan2(dx, dz); body.position.y = Math.abs(Math.sin(time * 14)) * 0.12; }
@@ -732,6 +738,23 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 		if (e.beam) lighthouseTick(e.beam, s.light, time);
 	}
 	return moved;
+}
+
+let glowParts: { core: import("three").Mesh; halo: import("three").Mesh } | null = null;
+/** Glow-worms: a handful of small green lights that need no lamp, each a bright point in a soft ball (the materials are shared by all). */
+function glowing(t: T): O3 {
+	if (!glowParts) {
+		const core = new t.MeshBasicMaterial({ color: 0xf0ffb0, fog: false }), halo = new t.MeshBasicMaterial({ color: 0x9ee83a, transparent: true, opacity: 0.28, depthWrite: false, blending: t.AdditiveBlending, fog: false });
+		core.userData.shared = halo.userData.shared = true; core.userData.noAo = halo.userData.noAo = true;
+		const small = new t.IcosahedronGeometry(0.022, 1), wide = new t.IcosahedronGeometry(0.11, 2); small.userData.shared = wide.userData.shared = true;
+		glowParts = { core: new t.Mesh(small, core), halo: new t.Mesh(wide, halo) };
+	}
+	const body = new t.Group(); body.name = "body";
+	for (let i = 0; i < 7; i++) {
+		const light = new t.Group(), core = glowParts.core.clone(), halo = glowParts.halo.clone();
+		core.userData.unshaded = halo.userData.unshaded = true; halo.renderOrder = 3; light.add(core, halo); body.add(light);
+	}
+	return body;
 }
 
 let glassMaterial: import("three").MeshStandardMaterial | null = null;
@@ -1070,6 +1093,8 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 	if (obj.kind === "animal") {
 		// a hare, deer, fox, mouse or gull (wild.ts): it hops or trots and looks where it goes (step)
 		const body = propMesh(t, wildGeometry(t, obj.animal, variant)); body.rotation.y = (variant / 3) * Math.PI * 2; body.name = "body";
+		if (obj.animal === "gluehwuermchen") { e.friend = "glows"; group.add(glowing(t)); return e; }
+		if (obj.friend && ROOTED.has(obj.animal ?? "")) { e.friend = "stands"; group.add(propShadow(t, 0.2, 0.2), body); return e; }
 		if (obj.friend) { e.friend = FLIERS.has(obj.animal ?? "") ? "flies" : "sits"; group.add(propShadow(t, 0.22, 0.22), body); return e; }
 		const size = obj.animal === "reh" ? 0.8 : obj.animal === "maus" ? 0.2 : obj.animal === "moewe" ? 0.35 : 0.5;
 		group.add(propShadow(t, size, size), body);

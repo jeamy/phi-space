@@ -644,7 +644,7 @@ export class Gateway {
 		else if (type === "Meadow") {
 			// an animal that lives here (meadow.ts): one watches it, nobody scares it
 			const a = fields as unknown as MeadowFields, k = this.w.meadow?.kinds.find((x) => x.key === a.kind);
-			this.#setObj(id, { id: a.meadowId, kind: "animal", animal: a.kind, friend: true, name: a.name, location: a.room, x: a.x, y: a.y, glyph: { shape: "circle", color: "#6a8a5a" }, ...(k ? { icon: `/assets/${this.w.id}/${k.icon}` } : {}) });
+			this.#setObj(id, { id: a.meadowId, kind: "animal", animal: a.kind, friend: true, ...(k?.hint ? { hint: k.hint } : {}), ...(k?.pick ? { pick: true } : {}), name: a.name, location: a.room, x: a.x, y: a.y, glyph: { shape: "circle", color: "#6a8a5a" }, ...(k ? { icon: `/assets/${this.w.id}/${k.icon}` } : {}) });
 		}
 		else if (type === "Site" || type === "Building") {
 			const b = fields as unknown as SiteFields & BuildingFields;

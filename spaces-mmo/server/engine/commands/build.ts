@@ -14,6 +14,7 @@
 // - At most half of what a site gets may come from NPCs or automata.
 // - A site without progress lapses at its world time (the sweep, buildSweep); work makes a figure rest a while (WorkRest).
 import { hutsIn, needRank, rankOf, settlementIn } from "./settlement.ts";
+import { pondRefusal } from "./animals.ts";
 import { epochName, epochOf, islandOf, needEpoch } from "./epoch.ts";
 import { blessed } from "./chapel.ts";
 import { zoneRefusal } from "./townhall.ts";
@@ -394,10 +395,11 @@ export const bau: Command = {
 			if (held >= max) throw new CommandError(`Mehr als ${max} Bauten hat hier niemand (${epochName(c.world, epoch)}); Steg, Regentonne, Vogelscheuche, Signalfeuer, Leuchtturm, Teiche und Häuser für Tiere zählen nicht mit.`);
 		}
 		const herds = c.world.animals;
-		if (herds?.houses[plan.key]) {
+		if (herds?.ponds?.includes(plan.key)) { const no = await pondRefusal(c, herds); if (no) throw new CommandError(no); }
+		else if (herds?.houses[plan.key]) {
 			const maxHouses = (await setting(c.space, "animals.houses").catch(() => undefined)) ?? herds.maxHouses ?? Infinity;
 			const mine = [...(await c.space.readAll({ type: "Building", fields: { accountId: c.account.accountId } })), ...(await c.space.readAll({ type: "Site", fields: { accountId: c.account.accountId } }))];
-			if (mine.filter((e) => herds.houses[String(e.fields.plan)]).length >= maxHouses) throw new CommandError(`Mehr als ${maxHouses} Ställe, Gehege und Bienenstöcke hält niemand im Blick.`);
+			if (mine.filter((e) => herds.houses[String(e.fields.plan)] && !herds.ponds?.includes(String(e.fields.plan))).length >= maxHouses) throw new CommandError(`Mehr als ${maxHouses} Ställe, Gehege und Bienenstöcke hält niemand im Blick.`);
 		}
 		if (plan.onePerRoom && ((await c.space.count({ type: "Building", fields: { room: c.actor.room, plan: plan.key } })) || (await c.space.count({ type: "Site", fields: { room: c.actor.room, plan: plan.key } })))) throw new CommandError(`Ein Raum hat höchstens einen Bau „${plan.name}“, und hier steht er schon (oder seine Baustelle).`);
 		const light = await lightFor(c, plan.points);
