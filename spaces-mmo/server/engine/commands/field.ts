@@ -276,21 +276,21 @@ export async function sowOnField(c: CommandCtx, said: string): Promise<boolean> 
  *  it is the one that goes on a bed too: there it lasts for some harvested plants. */
 const duenge: Command = {
 	key: "dünge", aliases: ["duenge", "düngen", "duengen", "fertilise", "fertilize"],
-	help: "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger: es wächst schneller, braucht seltener Wasser und gibt mehr",
+	help: "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost, Stallmist oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger oder Stallmist: es wächst schneller, braucht seltener Wasser und gibt mehr",
 	async func(c, arg) {
 		const d = fieldDef(c), dung = d.dung, rich = c.world.compost;
 		if (!dung) throw new CommandError("In dieser Welt düngt man nicht.");
-		const inv = await inventory(c), good = rich ? inv.filter((i) => i.f.proto === rich.makes) : [];
+		const inv = await inventory(c), good = rich ? inv.filter((i) => i.f.proto === rich.makes) : [], manure = rich?.manure ? inv.filter((i) => i.f.proto === rich.manure!.proto) : [];
 		const near = (await c.space.readAll({ type: "Field", fields: { room: c.actor.room } })).map((e) => fieldsOf<FieldFields>(e)).filter((f) => distTo(c.actor, f) <= SITE_REACH);
 		const bedNear = (await c.space.readAll({ type: "Bed", fields: { room: c.actor.room } })).some((e) => { const b = fieldsOf<BedFields>(e); return distTo(c.actor, b) <= SITE_REACH && mayTend(c, b); });
 		// a bed when it is named, or when no field near wants it
-		if (rich && (/^(?:das\s+|mein\s+)?(?:beet|bed)$/i.test(arg.trim()) || (!arg.trim() && bedNear && good.length > 0 && !near.some((f) => mayWork(c, f) && f.stage === "waechst" && !f.dunged)))) return dungBed(c, rich, good);
+		if (rich && (/^(?:das\s+|mein\s+)?(?:beet|bed)$/i.test(arg.trim()) || (!arg.trim() && bedNear && good.length + manure.length > 0 && !near.some((f) => mayWork(c, f) && f.stage === "waechst" && !f.dunged)))) return dungBed(c, rich, good[0] ?? manure[0]);
 		const f = await fieldHere(c);
 		if (!mayWork(c, f)) throw new CommandError(`Das ist der ${fieldName(f)}; düngen darf ihn, wer ihn angelegt hat (oder jeder, wenn er offen ist).`);
 		const crop = cropOf(d, f.crop);
 		if (f.stage !== "waechst") throw new CommandError(f.stage === "brach" ? "Auf dem Acker wächst nichts; gedüngt wird, während eine Frucht wächst." : f.stage === "saat" ? "Der Acker wird erst bestellt; gedüngt wird, wenn die Frucht wächst." : `${crop?.name ?? "Die Frucht"} ist schon reif; jetzt wird geerntet.`);
 		if (f.dunged) throw new CommandError(`Der ${fieldName(f)} ist für diese Frucht schon gedüngt.`);
-		const use = rich && good.length >= dung.count ? { proto: rich.makes, factor: rich.fieldFactor } : dung;
+		const use = rich && good.length >= dung.count ? { proto: rich.makes, factor: rich.fieldFactor } : { proto: dung.also && inv.filter((i) => i.f.proto === dung.proto).length < dung.count && inv.filter((i) => i.f.proto === dung.also).length >= dung.count ? dung.also : dung.proto, factor: dung.factor };
 		const name = c.world.prototypes.find((p) => p.key === use.proto)?.name ?? use.proto;
 		const have = inv.filter((i) => i.f.proto === use.proto).slice(0, dung.count);
 		if (have.length < dung.count) throw new CommandError(`Zum Düngen brauchst du ${dung.count} ${name}; du trägst ${have.length}.`);
@@ -300,13 +300,13 @@ const duenge: Command = {
 	},
 };
 /** A piece of compost on the bed near: it lasts for `bedPlants` harvested plants. */
-async function dungBed(c: CommandCtx, rich: CompostDef, good: Awaited<ReturnType<typeof inventory>>): Promise<void> {
+async function dungBed(c: CommandCtx, rich: CompostDef, it: Awaited<ReturnType<typeof inventory>>[number] | undefined): Promise<void> {
 	const b = await bedHere(c, { may: (x) => mayTend(c, x) });
-	const it = good[0], name = c.world.prototypes.find((p) => p.key === rich.makes)?.name ?? rich.makes;
-	if (!it) throw new CommandError(`Für ein Beet brauchst du ${name}; er reift auf einem Komposthaufen („bau komposthaufen“).`);
+	const key = it?.f.proto ?? rich.makes, name = c.world.prototypes.find((p) => p.key === key)?.name ?? key;
+	if (!it) throw new CommandError(`Für ein Beet brauchst du ${name}; er reift auf einem Komposthaufen („bau komposthaufen“). Stallmist aus einem Gehege geht auch.`);
 	if (b.dung) throw new CommandError("Dieses Beet ist noch gut gedüngt.");
 	if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: it.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError(`${name} ist gerade nicht greifbar; bitte noch einmal.`);
-	await writeBed(c, { ...b, dung: rich.bedPlants });
+	await writeBed(c, { ...b, dung: key === rich.manure?.proto ? rich.manure!.bedPlants : rich.bedPlants });
 	await msg(c, "*", "emote", `${c.actor.name} streut ${name} auf ${theBed(b)}: Es wächst schneller, braucht seltener Wasser und gibt mehr.`);
 }
 

@@ -358,13 +358,14 @@ async fn duenge(c: &mut Ctx, arg: &str) -> Result<()> {
 	let rich = j::opt(c.w(), "compost").cloned();
 	let inv: Vec<Json> = inventory(c).await?.iter().map(|i| fields(i).clone()).collect();
 	let good: Vec<Json> = rich.as_ref().map_or_else(Vec::new, |r| inv.iter().filter(|i| j::at(i, "proto") == j::at(r, "makes")).cloned().collect());
+	let manure = rich.as_ref().and_then(|r| j::opt(r, "manure")).and_then(|m| inv.iter().find(|i| j::at(i, "proto") == j::at(m, "proto"))).cloned();
 	let me_at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
 	let near = |f: &Json| dist_to(me_at, Rect::of(f)) <= site_reach();
 	let wants = c.space.read_all(&tmpl("Field", obj! { "room" => c.room() }), None).await?.iter().any(|e| { let f = fields(e); near(f) && may_work(c, f) && j::s(f, "stage") == "waechst" && !j::b(f, "dunged") });
 	let bed_near = c.space.read_all(&tmpl("Bed", obj! { "room" => c.room() }), None).await?.iter().any(|e| near(fields(e)) && may_tend(c, fields(e)));
 	let a = js::trim(arg);
 	// a bed when it is named, or when no field near wants it
-	if let Some(r) = rich.as_ref().filter(|_| js::re(r"^(?:das\s+|mein\s+)?(?:beet|bed)$", "i").test(a) || (a.is_empty() && bed_near && !good.is_empty() && !wants)) { return dung_bed(c, r, &good).await; }
+	if let Some(r) = rich.as_ref().filter(|_| js::re(r"^(?:das\s+|mein\s+)?(?:beet|bed)$", "i").test(a) || (a.is_empty() && bed_near && (!good.is_empty() || manure.is_some()) && !wants)) { return dung_bed(c, r, good.first().or(manure.as_ref())).await; }
 	let mut f = field_here(c).await?;
 	if !may_work(c, &f) { return refuse(format!("Das ist der {}; düngen darf ihn, wer ihn angelegt hat (oder jeder, wenn er offen ist).", field_name(&f))); }
 	let name = crop_of(&d, j::at(&f, "crop")).map(|x| txt(j::at(x, "name")));
@@ -372,7 +373,11 @@ async fn duenge(c: &mut Ctx, arg: &str) -> Result<()> {
 	if stage != "waechst" { return refuse(match stage { "brach" => "Auf dem Acker wächst nichts; gedüngt wird, während eine Frucht wächst.".to_owned(), "saat" => "Der Acker wird erst bestellt; gedüngt wird, wenn die Frucht wächst.".to_owned(), _ => format!("{} ist schon reif; jetzt wird geerntet.", name.as_deref().unwrap_or("Die Frucht")) }); }
 	if j::b(&f, "dunged") { return refuse(format!("Der {} ist für diese Frucht schon gedüngt.", field_name(&f))); }
 	let count = j::n(&dung, "count");
-	let (proto, factor) = match rich.as_ref().filter(|_| good.len() as f64 >= count) { Some(r) => (j::s(r, "makes").to_owned(), j::n(r, "fieldFactor")), None => (j::s(&dung, "proto").to_owned(), j::n(&dung, "factor")) };
+	let (proto, factor) = match rich.as_ref().filter(|_| good.len() as f64 >= count) { Some(r) => (j::s(r, "makes").to_owned(), j::n(r, "fieldFactor")), None => {
+		let carried = |p: &str| inv.iter().filter(|i| j::s(i, "proto") == p).count() as f64;
+		let also = j::s(&dung, "also");
+		(if !also.is_empty() && carried(j::s(&dung, "proto")) < count && carried(also) >= count { also } else { j::s(&dung, "proto") }.to_owned(), j::n(&dung, "factor"))
+	} };
 	let what = proto_name(c.w(), &proto);
 	let have: Vec<&Json> = inv.iter().filter(|i| j::s(i, "proto") == proto).take(count as usize).collect();
 	if (have.len() as f64) < count { return refuse(format!("Zum Düngen brauchst du {} {what}; du trägst {}.", nt(count), have.len())); }
@@ -384,13 +389,15 @@ async fn duenge(c: &mut Ctx, arg: &str) -> Result<()> {
 	msg(c, "*", "emote", &format!("{} streut {} {what} über den Acker; {} wird es danken.", txt(j::at(&c.actor, "name")), nt(count), name.as_deref().unwrap_or("die Frucht")), MsgOpts::default()).await
 }
 /// `dungBed`: a piece of compost on the bed near: it lasts for `bedPlants` harvested plants.
-async fn dung_bed(c: &mut Ctx, rich: &Json, good: &[Json]) -> Result<()> {
+async fn dung_bed(c: &mut Ctx, rich: &Json, it: Option<&Json>) -> Result<()> {
 	let mut b = bed_here(c, false, Some(&|x: &Json| may_tend(c, x)), None).await?;
-	let name = proto_name(c.w(), j::s(rich, "makes"));
-	let Some(it) = good.first() else { return refuse(format!("Für ein Beet brauchst du {name}; er reift auf einem Komposthaufen („bau komposthaufen“).")) };
+	let key = it.map_or(j::s(rich, "makes"), |i| j::s(i, "proto")).to_owned();
+	let name = proto_name(c.w(), &key);
+	let Some(it) = it else { return refuse(format!("Für ein Beet brauchst du {name}; er reift auf einem Komposthaufen („bau komposthaufen“). Stallmist aus einem Gehege geht auch.")) };
 	if j::b(&b, "dung") { return refuse("Dieses Beet ist noch gut gedüngt."); }
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{name} ist gerade nicht greifbar; bitte noch einmal.")); }
-	j::set(&mut b, "dung", j::n(rich, "bedPlants"));
+	let manure = j::at(rich, "manure");
+	j::set(&mut b, "dung", if j::s(manure, "proto") == key { j::n(manure, "bedPlants") } else { j::n(rich, "bedPlants") });
 	write_bed(c, &b).await?;
 	msg(c, "*", "emote", &format!("{} streut {name} auf {}: Es wächst schneller, braucht seltener Wasser und gibt mehr.", txt(j::at(&c.actor, "name")), the_bed(&b)), MsgOpts::default()).await
 }

@@ -85,7 +85,7 @@ async function houseHere(c: CommandCtx, d: AnimalsDef, prefer?: (b: BuildingFiel
 	if (!("f" in r)) throw new NotUnderstood(`Geh direkt neben einen Stall (${houseNames(c, d)}).`);
 	const { born, ...h } = await settleHerd(c.space, c.txn, c.world, r.f, await worldNowOf(c.space, c.txn));
 	// a young one by its name, the same in the plural (Küken, Ferkel)
-	if (born && h.k) await msg(c, "*", "emote", `Im ${homeOf(d, h.b.plan)} von ${h.b.ownerName} ${d.ponds?.includes(h.b.plan) ? `${born === 1 ? "ist ein junger Fisch" : `sind ${born} junge Fische`}` : h.k.young ? (born === 1 ? `ist ein ${protoName(c, h.k.young)}` : `sind ${born} ${protoName(c, h.k.young)}`) : born === 1 ? `ist ein junges ${h.k.name}` : `sind ${born} junge ${h.k.plural}`} dazugekommen.`);
+	if (born && h.k) await msg(c, "*", "emote", `Im ${homeOf(d, h.b.plan)} von ${h.b.ownerName} ${d.ponds?.includes(h.b.plan) ? `${born === 1 ? "ist ein junger Fisch" : `sind ${born} junge Fische`}` : h.k.young ? (born === 1 ? `ist ein ${protoName(c, h.k.young)}` : `sind ${born} ${protoName(c, h.k.young)}`) : born === 1 ? `ist ${h.k.born ?? `ein junges ${h.k.name}`}` : `sind ${born} junge ${h.k.plural}`} dazugekommen.`);
 	return h;
 }
 const mine = (c: CommandCtx, b: BuildingFields) => b.accountId === c.account?.accountId;
@@ -302,7 +302,7 @@ async function feedKeeper(c: CommandCtx, kp: KeeperDef | null, arg: string): Pro
 
 const wache: Command = {
 	key: "wache", aliases: ["wachen", "wächter", "waechter", "guards"],
-	help: "wache – wer in diesem Raum Hof und Felder vor dem Wild bewacht (Hund, Katze, Gänse) und ob sie satt sind",
+	help: "wache – wer in diesem Raum Hof und Felder vor dem Wild bewacht (Hund, Katze, Gänse, Lamas) und ob sie satt sind",
 	async func(c) {
 		const wd = c.world.wild, now = await worldNowOf(c.space, c.txn), patient = await patienceOf(c.space, c.txn), rate = await realRateOf(c.space, c.txn);
 		const all = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).map((e) => fieldsOf<BuildingFields>(e));
@@ -354,7 +354,7 @@ const einsammeln: Command = {
 };
 
 /** "ein Schwein", "eine Ziege", "eine Gans": the article of a kind by its name. */
-const oneOf = (k: AnimalKindDef) => `${/e$|^Gans$/.test(k.name) ? "eine" : "ein"} ${k.name}`;
+const oneOf = (k: AnimalKindDef) => `${/e$|^Gans$|^Kuh$/.test(k.name) ? "eine" : "ein"} ${k.name}`;
 
 /** Slaughters one animal of the owner's house beside the actor (docs/schlachten.en.md): it takes the world's tool (worn
  *  by one; it breaks at the end of its wear) and gives what the kind gives (AnimalKindDef.slaughter) into the pack. The
@@ -413,7 +413,7 @@ async function butchered(c: CommandCtx, tool: { f: ItemFields }, k: AnimalKindDe
 	const gives = k.slaughter!.map((x, i) => ({ proto: x.proto, count: x.count + (i === 0 ? bonus : 0) }));
 	await giveBack(c, gives);
 	const got = gives.map((x) => { const name = protoName(c, x.proto); return `${x.count} ${x.count === 1 ? name : pluralOf(name, c.world)}`; });
-	await msg(c, "*", "emote", atShop ? `${c.actor.name} schlachtet in der Metzgerei ${oneOf(k)}.` : `${c.actor.name} schlachtet im Stall ${oneOf(k)}.`);
+	await msg(c, "*", "emote", atShop ? `${c.actor.name} schlachtet in der Metzgerei ${accOf(k)}.` : `${c.actor.name} schlachtet im Stall ${accOf(k)}.`);
 	await msg(c, c.actor.charId, "info", `Du bekommst ${got.join(", ")}.${bonus ? ` Die ${planOf(c.world, animalsOf(c).butcher!.shop!.plan)?.name ?? "Metzgerei"} im Ort zerlegt es gut.` : ""}${left <= 0 ? ` Dein ${tool.f.name} ist stumpf geworden und zerbrochen.` : ""}`);
 }
 

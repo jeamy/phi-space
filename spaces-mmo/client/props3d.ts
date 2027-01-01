@@ -902,6 +902,30 @@ function pen(t: T, w: number, d: number, variant: number, herd: string | undefin
 		if (herd === "ziege") four(0xa89a80, 0x5e5240, 0xa89a80, ww * 0.1, true);
 		if (herd === "rind") four(0x7a5a3a, 0x4a3522, 0x7a5a3a, ww * 0.16, true);
 		if (herd === "schwein") four(0xe8a0a0, 0xb06a6e, 0xf0b0ac, ww * 0.1, false);
+		if (herd === "lama" || herd === "pferd" || herd === "esel") {
+			// a taller animal: the body on long legs, a neck leaning forward, the head with its ears, mane and tail
+			const k = herd === "pferd" ? 1.2 : herd === "esel" ? 0.95 : 1, x = ww * 0.12, up = (herd === "lama" ? 0.5 : 0.34) * k;
+			const [fur, mane, leg] = herd === "lama" ? [[0xc89a68, 0xf0e4cc, 0x6a4a38][variant % 3]!, 0xf0e4cc, 0xf0e4cc] : herd === "pferd" ? [[0x8a5230, 0x3c2c24, 0xc8b090][variant % 3]!, 0x33241c, 0x4a3426] : [0x8c8880, 0x3c3834, 0x8c8880];
+			parts.push({ g: new t.IcosahedronGeometry(0.17 * k, 1), c: fur, p: [x, 0.36 * k, 0], s: [1.5, 0.95, 0.9] });
+			for (const [dx, dz] of [[-0.17, -0.08], [-0.17, 0.08], [0.17, -0.08], [0.17, 0.08]] as const) parts.push({ g: new t.BoxGeometry(0.045 * k, 0.28 * k, 0.045 * k), c: leg, p: [x + dx * k, 0.14 * k, dz * k] });
+			const tilt = herd === "lama" ? 0.12 : 0.6, hx = x + 0.2 * k + Math.sin(tilt) * up, hy = 0.4 * k + Math.cos(tilt) * up;
+			parts.push({ g: new t.CylinderGeometry(0.05 * k, 0.08 * k, up, 7), c: herd === "lama" ? mane : fur, p: [x + 0.2 * k + (Math.sin(tilt) * up) / 2, 0.4 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] });
+			parts.push({ g: new t.IcosahedronGeometry(0.075 * k, 1), c: herd === "lama" ? mane : fur, p: [hx + 0.06 * k, hy, 0], s: [herd === "lama" ? 1.3 : 1.7, 0.85, 0.8], r: [0, 0, herd === "lama" ? 0 : -0.5] });
+			const ear = herd === "pferd" ? 0.07 : herd === "esel" ? 0.17 : 0.11;
+			for (const side of [-1, 1]) parts.push({ g: new t.ConeGeometry(0.022 * k, ear, 5), c: herd === "lama" ? mane : fur, p: [hx - 0.01, hy + 0.05 * k + ear / 2, side * 0.035 * k], r: [side * 0.15, 0, 0.1] });
+			if (herd !== "lama") { parts.push({ g: new t.BoxGeometry(0.03 * k, up * 0.95, 0.03 * k), c: mane, p: [x + 0.14 * k + (Math.sin(tilt) * up) / 2, 0.45 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] }); parts.push({ g: new t.BoxGeometry(0.035 * k, 0.26 * k, 0.035 * k), c: herd === "esel" ? fur : mane, p: [x - 0.27 * k, 0.27 * k, 0], r: [0, 0, -0.15] }); }
+			if (herd === "esel") parts.push({ g: new t.IcosahedronGeometry(0.045, 0), c: 0xe4ddcf, p: [hx + 0.15, hy - 0.055, 0] });
+			if (modelLevel() === "near") for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.011 * k, 0), c: 0x171410, p: [hx + 0.07 * k, hy + 0.02 * k, side * 0.058 * k] });
+		}
+		if (herd === "truthahn") for (const [x, z] of [[ww * 0.02, 0.12], [ww * 0.26, -0.12]] as const) {
+			fowl(0x4a3a34, 0x7a9ac8, x, z, 0.12);
+			for (let i = -3; i <= 3; i++) parts.push({ g: new t.BoxGeometry(0.02, 0.22, 0.045), c: i % 2 ? 0x8a5a3a : 0x6a4230, p: [x - 0.13, 0.19 + Math.cos(i * 0.4) * 0.08, z + Math.sin(i * 0.4) * 0.13], r: [i * 0.4, 0, 0.2] });
+			parts.push({ g: new t.BoxGeometry(0.02, 0.06, 0.02), c: 0xcc3c34, p: [x + 0.17, 0.2, z] });
+		}
+		if (herd === "kaninchen") for (const [x, z, c] of [[ww * 0.02, 0.1, 0xb89878], [ww * 0.2, -0.12, 0xf0ece4], [ww * 0.28, 0.14, 0x6a5a50]] as const) {
+			parts.push({ g: new t.IcosahedronGeometry(0.075, 1), c, p: [x, 0.075, z], s: [1.35, 1, 0.95] }, { g: new t.IcosahedronGeometry(0.045, 1), c, p: [x + 0.1, 0.12, z] }, { g: new t.IcosahedronGeometry(0.026, 0), c: 0xf6f2ea, p: [x - 0.1, 0.08, z] });
+			for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.02, 0.1, 0.022), c, p: [x + 0.08, 0.2, z + side * 0.02], r: [side * 0.12, 0, 0.2] });
+		}
 		if (herd === "ente" || herd === "gans") {
 			if (herd === "ente") parts.push({ g: new t.CylinderGeometry(0.3, 0.3, 0.02, 10), c: 0x3d7fa0, p: [ww * 0.15, 0.01, -dd * 0.05] }); // a puddle
 			for (const [x, z] of [[ww * 0.05, 0.1], [ww * 0.25, -0.15]] as const) herd === "ente" ? fowl(0x8a7a5a, 0x2f6a4a, x, z, 0.04) : fowl(0xf0ece0, 0xf0ece0, x, z, 0.16);

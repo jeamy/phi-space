@@ -58,7 +58,7 @@ const restful = (entries: CellEntry[], tired: boolean | undefined): CellEntry[] 
 /** How near its end a building or a road is offered for mending (server/todos.ts warns as early): before, `repariere`
  *  takes the material and gives a term it nearly had. */
 /** Who eats at a coop, pen or hive, by its kind (world.animals.kinds[].key), named on its feeding entries as a dog is. */
-const HERD_NAME: Record<string, string> = { huhn: "Hühner", ente: "Enten", gans: "Gänse", schaf: "Schafe", ziege: "Ziegen", schwein: "Schweine", rind: "Rinder", biene: "Bienen", karpfen: "Karpfen", forelle: "Forellen" };
+const HERD_NAME: Record<string, string> = { huhn: "Hühner", ente: "Enten", gans: "Gänse", schaf: "Schafe", ziege: "Ziegen", schwein: "Schweine", rind: "Kühe", lama: "Lamas", pferd: "Pferde", esel: "Esel", truthahn: "Truthähne", kaninchen: "Kaninchen", biene: "Bienen", karpfen: "Karpfen", forelle: "Forellen" };
 export const MEND_WITHIN = 5 * 24 * 3_600_000;
 /** Whether a term on the second clock is near its end, or unknown. */
 const worn = (term: number | undefined, decay: number | undefined) => term === undefined || decay === undefined || term - decay < MEND_WITHIN;
@@ -199,13 +199,15 @@ const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer
 const GREEN: ReadonlySet<string> = new Set(["Phacelia", "Buchweizen", "Ramtillkraut", "Öllein", "Alexandrinerklee", "Perserklee", "Saatwicken", "Inkarnatklee", "Winterwicken", "Wintererbsen", "Ölrettich", "Gelbsenf"]);
 /** The houses of animals by plan, with the animals (as their things are named) each takes in (server: world animals). */
 // with the young ones that grow up in them (Küken, Ferkel)
-const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
+const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Kuh", "Rind", "Lama", "Pferd", "Esel", "Truthahn", "Kaninchen", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
 /** Plants and mushrooms among the meadow's kinds: one looks at them (props3d.ts ROOTED, which this page does not load for a list). */
 const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
-const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein"];
+const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Kuh", "Rind", "Truthahn", "Kaninchen", "Schwein"];
+/** Herds nobody slaughters (server: world animals without `slaughter`). */
+const COMPANIONS: ReadonlySet<string> = new Set(["biene", "lama", "pferd", "esel"]);
 const AREA = new Set(["site", "building", "ruin", "bed", "field", "tree", "scenery", "liner"]);
 const covers = (o: ObjView, c: { x: number; y: number }) => c.x >= o.x && c.y >= o.y && c.x < o.x + (o.w ?? 1) && c.y < o.y + (o.h ?? 1);
 
@@ -418,7 +420,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				if (carried.includes("Kanne Wasser")) entries.push({ label: "Gießen", line: here("gieße") });
 				if (o.weedy || (o.plants ?? []).some((pl) => pl.stage === 3)) entries.push({ label: "Jäten", line: here("jäte") });
 				if ((o.plants ?? []).some((pl) => pl.stage === 2)) entries.push({ label: "Ernten", line: here("ernte") });
-				if (carried.includes("Superdünger") && !o.dunged) entries.push({ label: "Düngen (1 Superdünger)", line: here("dünge beet") });
+				{ const dung = ["Superdünger", "Stallmist"].find((n) => carried.includes(n)); if (dung && !o.dunged) entries.push({ label: `Düngen (1 ${dung})`, line: here("dünge beet") }); }
 				if (beside && !o.fenced) entries.push({ label: "Zaun setzen (2 Treibholz, 1 Tangseil oder 2 Bohlen)", line: here("zäune") });
 				if (mine && (o.plants ?? []).length < bedCapacity({ w: o.w ?? 1, h: o.h ?? 1 })) for (const n of [...new Set(carried.filter((n) => mayPlantIn(o.bedKind, n, beds)))]) entries.push({ label: `${n} pflanzen`, line: here(`pflanze ${n}`) });
 			}
@@ -446,7 +448,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: here("bestelle") });
 				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: GREEN.has(/\((.+)\)$/.exec(o.name)?.[1] ?? "") ? "In den Boden einarbeiten" : "Ernten", line: here("ernte flur") });
 				// bone meal on a growing field, once a crop (server: field.ts dünge)
-				const dung = o.fieldStage === "waechst" ? ["Superdünger", "Knochenmehl"].find((n) => pack.filter((i) => i.name === n).length >= 2) : undefined;
+				const dung = o.fieldStage === "waechst" ? ["Superdünger", "Knochenmehl", "Stallmist"].find((n) => pack.filter((i) => i.name === n).length >= 2) : undefined;
 				if (dung) entries.push({ label: `Düngen (2 ${dung})`, line: here("dünge acker") });
 			}
 			if (nearSite && mine) entries.push(o.open ? { label: "Acker für Fremde schließen", line: here("flur zu") } : { label: "Acker für alle öffnen", line: here("flur offen") });
@@ -505,14 +507,14 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 				// the house carries its herd while an animal is in it: nothing to feed in an empty one
 				if (o.herd && canFeed(o.herd, o.fedUntil, fed ? (fed.feedWorldMs * fed.patience) / (fed.houses[o.plan ?? ""] ?? 1) : 0)) { const who = HERD_NAME[o.herd] ?? "Tiere"; entries.push(...feedWith(o.herd, (n) => `${who} ${fedDays(n)} mit ${n} füttern${fed ? realDay(fed.feedWorldMs * fed.patience * (fed.long?.[n] ?? 1)) : ""}`, (n) => here(`füttere ${n}`), { label: `${who} füttern`, line: here("füttere") })); }
 				if (o.ownerId === me) {
-					const yields: Record<string, string> = { huhn: "Eier", ente: "Eier", schaf: "Wolle", ziege: "Milch", rind: "Milch", schwein: "Trüffel", gans: "Daunen", biene: "Honig" };
+					const yields: Record<string, string> = { huhn: "Eier", ente: "Eier", schaf: "Wolle", ziege: "Milch", rind: "Milch", schwein: "Trüffel", gans: "Daunen", biene: "Honig", lama: "Lamawolle", pferd: "Mist", esel: "Mist", truthahn: "Eier", kaninchen: "Mist" };
 					// this house, not the neighbour beside it; only with something ready (todos.ts "<house>:ertrag")
 					if (o.herd && (!todos || todos.some((t) => t.id === `${o.id}:ertrag`))) entries.push({ label: o.plan === "fischteich" ? `${HERD_NAME[o.herd] ?? "Fische"} angeln` : `${yields[o.herd] ?? "Ertrag"} einsammeln`, line: `einsammeln ${o.x} ${o.y}` });
 					const fits = HOUSES[o.plan ?? ""]!;
 					for (const n of [...new Set(pack.filter((i) => fits.includes(i.name)).map((i) => i.name))]) entries.push({ label: `${n} ${o.plan === "fischteich" ? "einsetzen" : "einstallen"}`, line: here(`einstallen ${n}`) });
 					if (o.herd) entries.push({ label: o.plan === "bienenstock" ? "Ein Volk herausnehmen" : o.plan === "fischteich" ? "Einen Fisch lebend herausnehmen" : "Ein Tier herausnehmen", line: here("ausstallen") });
 					// slaughtering takes a knife; bees are not slaughtered (server: animals.ts schlachte, which keeps the last pair)
-					if (o.herd && o.herd !== "biene" && pack.some((i) => (i.name === "Schlachtmesser" || i.name === "Muschelmesser"))) entries.push({ label: "Ein Tier schlachten", line: here("schlachte") });
+					if (o.herd && !COMPANIONS.has(o.herd) && pack.some((i) => (i.name === "Schlachtmesser" || i.name === "Muschelmesser"))) entries.push({ label: "Ein Tier schlachten", line: here("schlachte") });
 					if (o.plan === "huehnerstall" && !o.fenced) entries.push({ label: "Zaun mit Tür setzen (3 Treibholz, 1 Tangseil oder 3 Bohlen)", line: here("zäune") });
 				}
 			}
@@ -615,7 +617,7 @@ export const HELP_OF_KIND: Record<string, string> = { site: "help.game.build#sta
 export const HELP_OF_PLAN: Record<string, string> = { teich: "help.game.nature#meadow", fischteich: "help.game.animals#fish", komposthaufen: "help.game.garden#compost", windmuehle: "help.game.fields#mill", backhaus: "help.game.fields#mill", gehege: "help.game.animals#house", huehnerstall: "help.game.animals#house", bienenstock: "help.game.animals#bees", rathaus: "help.game.village#townhall", steg: "help.game.fishing", strasse: "help.game.village#travel", kaufhaus: "help.game.village#store", kontor: "help.game.village#store", lagerhaus: "help.game.village#store", bahnhof: "help.game.village#travel", werft: "help.game.village#travel", park: "help.game.village#ranks", gewaechshaus: "help.game.garden#greenhouse" };
 
 /** Who lives in a coop, pen or hive, for whoever taps it and wonders what they see. */
-const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Rinder.", biene: "Hier leben Bienen.", karpfen: "Hier leben Karpfen.", forelle: "Hier leben Forellen." };
+const LIVES: Record<string, string> = { huhn: "Hier leben Hühner.", ente: "Hier leben Enten.", gans: "Hier leben Gänse.", schaf: "Hier leben Schafe.", ziege: "Hier leben Ziegen.", schwein: "Hier leben Schweine.", rind: "Hier leben Kühe.", lama: "Hier leben Lamas. Sie halten den Fuchs fern.", pferd: "Hier leben Pferde.", esel: "Hier leben Esel.", truthahn: "Hier leben Truthähne.", kaninchen: "Hier leben Kaninchen.", biene: "Hier leben Bienen.", karpfen: "Hier leben Karpfen.", forelle: "Hier leben Forellen." };
 
 /** How long the animals of a house, and its dog or cat, are still fed, for the sheet's head: seen without walking there. */
 export function fedNotes(at: { x: number; y: number }, objs: Map<string, ObjView>, room: string, fed: CellInput["fed"]): string[] {

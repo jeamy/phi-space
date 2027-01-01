@@ -151,7 +151,7 @@ The models' surfaces (`client/surfaces3d.ts`) come from Poly Haven as well, CC0,
 The meadow's animals (blackbird, robin, skylark, little owl, peacock butterfly, bumblebee, ladybird, hedgehog, frog, dragonfly) were drawn the same way, by the
 script `items-src/meadow.py` (same license as this project).
 
-The crops, the green manure and the dishes of 2027 were drawn by the script `items-src/fields.py` for this game, the plants of the gardens and the ferns by `items-src/gardens.py`.
+The crops, the green manure and the dishes of 2027 were drawn by the script `items-src/fields.py` for this game, the plants of the gardens and the ferns by `items-src/gardens.py`, the llama, horse, donkey, turkey, rabbit and what they give by `items-src/farm.py`.
 
 The treasures and the rare animals of the islands were drawn by the script `items-src/islands.py` for this game.
 

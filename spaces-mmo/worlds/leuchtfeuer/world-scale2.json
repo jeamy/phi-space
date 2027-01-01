@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 78,
+	"version": 79,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -5805,11 +5805,11 @@
 			"key": "rind",
 			"parent": "ding",
 			"typeclass": "Livestock",
-			"name": "Rind",
-			"desc": "Ein ruhiges, schweres Rind. Es gibt viel Milch und will gut gefüttert sein.",
+			"name": "Kuh",
+			"desc": "Eine ruhige, schwere Kuh. Sie gibt viel Milch und will gut gefüttert sein.",
 			"aliases": [
+				"rind",
 				"rinder",
-				"kuh",
 				"kühe",
 				"cow",
 				"cattle"
@@ -5819,6 +5819,241 @@
 				"color": "#7a5a3a"
 			},
 			"icon": "items/rind.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lama",
+			"parent": "ding",
+			"typeclass": "Livestock",
+			"name": "Lama",
+			"desc": "Ein ruhiges Lama mit weicher Wolle. Es passt auf die Herde auf und lässt keinen Fuchs heran.",
+			"aliases": [
+				"lamas",
+				"llama"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c89a68"
+			},
+			"icon": "items/lama.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pferd",
+			"parent": "ding",
+			"typeclass": "Livestock",
+			"name": "Pferd",
+			"desc": "Ein kräftiges braunes Pferd mit dunkler Mähne. Es mag Hafer, Möhren und Äpfel.",
+			"aliases": [
+				"pferde",
+				"ross",
+				"horse"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a5230"
+			},
+			"icon": "items/pferd.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "esel",
+			"parent": "ding",
+			"typeclass": "Livestock",
+			"name": "Esel",
+			"desc": "Ein grauer Esel mit langen Ohren. Führst du ihn mit, trägt er einen Teil deiner Last.",
+			"aliases": [
+				"eselin",
+				"donkey"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8c8880"
+			},
+			"icon": "items/esel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "truthahn",
+			"parent": "ding",
+			"typeclass": "Livestock",
+			"name": "Truthahn",
+			"desc": "Ein stolzer Truthahn mit gefächertem Schwanz.",
+			"aliases": [
+				"truthähne",
+				"pute",
+				"puten",
+				"turkey"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a4a3a"
+			},
+			"icon": "items/truthahn.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kaninchen",
+			"parent": "ding",
+			"typeclass": "Livestock",
+			"name": "Kaninchen",
+			"desc": "Ein zutrauliches Kaninchen mit langen Ohren. Es mag Möhren und Kräuter.",
+			"aliases": [
+				"karnickel",
+				"stallhase",
+				"rabbit"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b89878"
+			},
+			"icon": "items/kaninchen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "mist",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Stallmist",
+			"desc": "Mist mit Stroh aus dem Gehege. Er düngt Beete und Äcker, auf dem Kompost wird Superdünger daraus.",
+			"aliases": [
+				"mist",
+				"dung",
+				"manure"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a4a2c"
+			},
+			"icon": "items/mist.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lamawolle",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Lamawolle",
+			"desc": "Ein Knäuel Lamawolle, weich und sehr warm.",
+			"aliases": [
+				"llama wool"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d4a878"
+			},
+			"icon": "items/lamawolle.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "poncho",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Poncho",
+			"desc": "Ein warmer Poncho aus Lamawolle mit Fransen. Man kann ihn färben.",
+			"aliases": [
+				"ponchos"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#e6dcc4"
+			},
+			"icon": "items/poncho.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lamapullover",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Lamapullover",
+			"desc": "Ein weicher Pullover aus Lamawolle. Man kann ihn färben.",
+			"aliases": [
+				"pullover",
+				"llama wool jumper",
+				"jumper"
+			],
+			"glyph": {
+				"shape": "square",
+				"color": "#e6dcc4"
+			},
+			"icon": "items/lamapullover.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "truthahnfleisch",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Truthahnfleisch",
+			"desc": "Helles Truthahnfleisch, roh. Zwei Stück und ein Feuer machen einen Braten.",
+			"aliases": [
+				"putenfleisch",
+				"turkey meat"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d88a7c"
+			},
+			"icon": "items/truthahnfleisch.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "truthahnbraten",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Truthahnbraten",
+			"desc": "Ein großer, goldbrauner Truthahnbraten für viele Gäste.",
+			"aliases": [
+				"putenbraten",
+				"roast turkey"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b06a2c"
+			},
+			"icon": "items/truthahnbraten.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kaninchenfleisch",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kaninchenfleisch",
+			"desc": "Mageres Kaninchenfleisch, roh.",
+			"aliases": [
+				"rabbit meat"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c87a78"
+			},
+			"icon": "items/kaninchenfleisch.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kaninchenbraten",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kaninchenbraten",
+			"desc": "Ein kleiner Braten mit Kräutern.",
+			"aliases": [
+				"roast rabbit"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#9a5a30"
+			},
+			"icon": "items/kaninchenbraten.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
@@ -13716,6 +13951,14 @@
 					17,
 					0
 				],
+				"lamapullover": [
+					17,
+					0
+				],
+				"poncho": [
+					17,
+					0
+				],
 				"leinenhose": [
 					17,
 					0
@@ -14001,11 +14244,19 @@
 					2,
 					0
 				],
+				"kaninchenfleisch": [
+					2,
+					0
+				],
 				"entenfleisch": [
 					2,
 					0
 				],
 				"gaensefleisch": [
+					3,
+					0
+				],
+				"truthahnfleisch": [
 					3,
 					0
 				],
@@ -14093,7 +14344,15 @@
 					5,
 					0
 				],
+				"kaninchenbraten": [
+					5,
+					0
+				],
 				"gaensebraten": [
+					10,
+					0
+				],
+				"truthahnbraten": [
 					10,
 					0
 				],
@@ -14649,6 +14908,34 @@
 					12,
 					24
 				],
+				"lama": [
+					8,
+					16
+				],
+				"pferd": [
+					12,
+					24
+				],
+				"esel": [
+					8,
+					16
+				],
+				"truthahn": [
+					4,
+					8
+				],
+				"kaninchen": [
+					2,
+					5
+				],
+				"mist": [
+					1,
+					0
+				],
+				"lamawolle": [
+					3,
+					0
+				],
 				"schwein": [
 					5,
 					10
@@ -14938,6 +15225,26 @@
 				{
 					"proto": "rind",
 					"count": 1
+				},
+				{
+					"proto": "lama",
+					"count": 2
+				},
+				{
+					"proto": "pferd",
+					"count": 1
+				},
+				{
+					"proto": "esel",
+					"count": 1
+				},
+				{
+					"proto": "truthahn",
+					"count": 2
+				},
+				{
+					"proto": "kaninchen",
+					"count": 3
 				},
 				{
 					"proto": "schwein",
@@ -17493,11 +17800,17 @@
 			"karren": 4,
 			"fass": 4,
 			"tisch": 4,
+			"lama": 4,
+			"esel": 4,
+			"truthahn": 4,
+			"kaninchen": 2,
 			"rind": 8,
+			"pferd": 8,
 			"segelboot": 8
 		},
 		"bags": {
-			"ledertasche": 250
+			"ledertasche": 250,
+			"esel": 500
 		}
 	},
 	"market": {
@@ -19719,6 +20032,7 @@
 		"fallowWorldMs": 259200000,
 		"dung": {
 			"proto": "knochenmehl",
+			"also": "mist",
 			"count": 2,
 			"factor": 1.5
 		},
@@ -20955,6 +21269,13 @@
 					"fuchs"
 				],
 				"says": "Die Gänse schnattern los"
+			},
+			{
+				"by": "lama",
+				"kinds": [
+					"fuchs"
+				],
+				"says": "Das Lama schlägt Alarm"
 			},
 			{
 				"by": "hund",
@@ -24444,6 +24765,16 @@
 				"proto": "leinenhose",
 				"slot": "legs",
 				"ending": "e"
+			},
+			{
+				"proto": "poncho",
+				"slot": "top",
+				"ending": "er"
+			},
+			{
+				"proto": "lamapullover",
+				"slot": "top",
+				"ending": "er"
 			}
 		],
 		"colours": [
@@ -25873,6 +26204,66 @@
 				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
+				"key": "lama",
+				"chapter": "hof",
+				"name": "Lama",
+				"latin": "Lama glama",
+				"of": [
+					"lama"
+				],
+				"icon": "items/lama.png",
+				"fact": "Lamas gehören zu den Kamelen. Ist eines verärgert, spuckt es, meist aber nur nach anderen Lamas.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "pferd",
+				"chapter": "hof",
+				"name": "Pferd",
+				"latin": "Equus caballus",
+				"of": [
+					"pferd"
+				],
+				"icon": "items/pferd.png",
+				"fact": "Ein Pferd kann im Stehen dösen, denn Sehnen halten seine Beine von selbst fest. Zum Träumen legt es sich hin.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "esel",
+				"chapter": "hof",
+				"name": "Esel",
+				"latin": "Equus asinus",
+				"of": [
+					"esel"
+				],
+				"icon": "items/esel.png",
+				"fact": "Esel gelten als stur, sind aber vorsichtig: Ist ihnen etwas unheimlich, bleiben sie stehen und schauen erst einmal.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "truthahn",
+				"chapter": "hof",
+				"name": "Truthahn",
+				"latin": "Meleagris gallopavo",
+				"of": [
+					"truthahn"
+				],
+				"icon": "items/truthahn.png",
+				"fact": "Er stammt aus Nordamerika. Ist der Hahn aufgeregt, wechselt sein nackter Kopf die Farbe zwischen Rot, Blau und Weiß.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "kaninchen",
+				"chapter": "hof",
+				"name": "Kaninchen",
+				"latin": "Oryctolagus cuniculus",
+				"of": [
+					"kaninchen"
+				],
+				"icon": "items/kaninchen.png",
+				"fact": "Es ist kein kleiner Hase: Seine Jungen kommen nackt und blind in einem Bau zur Welt, junge Hasen haben gleich Fell und offene Augen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
 				"key": "biene",
 				"chapter": "hof",
 				"name": "Honigbiene",
@@ -26668,7 +27059,9 @@
 			"zwieback": 14400000,
 			"fischsuppe": 28800000,
 			"entenbraten": 36000000,
+			"kaninchenbraten": 36000000,
 			"gaensebraten": 50400000,
+			"truthahnbraten": 50400000,
 			"lammbraten": 43200000,
 			"eintopf": 36000000,
 			"schweinebraten": 43200000,
@@ -26730,8 +27123,10 @@
 				"fischsuppe",
 				"eintopf",
 				"huehnchen",
+				"kaninchenfleisch",
 				"entenfleisch",
 				"gaensefleisch",
+				"truthahnfleisch",
 				"lammfleisch",
 				"ziegenfleisch",
 				"schweinefleisch",
@@ -26766,7 +27161,9 @@
 				"bohnenpuffer",
 				"tofu",
 				"entenbraten",
+				"kaninchenbraten",
 				"gaensebraten",
+				"truthahnbraten",
 				"lammbraten",
 				"schweinebraten",
 				"bratwurst",
@@ -26814,6 +27211,8 @@
 		"prices": {
 			"leinenkleid": 36,
 			"leinenhemd": 24,
+			"lamapullover": 24,
+			"poncho": 24,
 			"leinenhose": 24,
 			"farbe-blau": 4,
 			"farbe-rot": 4,
@@ -26870,7 +27269,9 @@
 			"ledertasche": 17,
 			"eintopf": 4,
 			"entenbraten": 7,
+			"kaninchenbraten": 7,
 			"gaensebraten": 14,
+			"truthahnbraten": 14,
 			"lammbraten": 14,
 			"schweinebraten": 14,
 			"rinderbraten": 14,
@@ -26987,6 +27388,13 @@
 			"schwein": 12,
 			"ente": 6,
 			"gans": 9,
+			"truthahn": 9,
+			"kaninchen": 4,
+			"lama": 16,
+			"pferd": 24,
+			"esel": 16,
+			"mist": 1,
+			"lamawolle": 4,
 			"kueken": 3,
 			"ferkel": 6,
 			"bienenvolk": 8,
@@ -26997,8 +27405,10 @@
 			"hund": 12,
 			"katze": 6,
 			"huehnchen": 3,
+			"kaninchenfleisch": 3,
 			"entenfleisch": 3,
 			"gaensefleisch": 4,
+			"truthahnfleisch": 4,
 			"lammfleisch": 4,
 			"ziegenfleisch": 3,
 			"schweinefleisch": 4,
@@ -27093,8 +27503,13 @@
 		"grass": ",",
 		"bedPlants": 12,
 		"fieldFactor": 2,
+		"manure": {
+			"proto": "mist",
+			"bedPlants": 6
+		},
 		"takes": {
 			"gruenabfall": 1,
+			"mist": 2,
 			"zwiebel": 1,
 			"lavendel": 1,
 			"pfingstrose": 1,
@@ -27441,6 +27856,7 @@
 			"duenenrose",
 			"nebelblume",
 			"gaensebraten",
+			"truthahnbraten",
 			"lammbraten",
 			"schweinebraten",
 			"rinderbraten",
@@ -27549,6 +27965,7 @@
 				"proto": "schaf",
 				"name": "Schaf",
 				"plural": "Schafe",
+				"born": "ein Lamm",
 				"plan": "gehege",
 				"yields": "wolle",
 				"everyWorldMs": 172800000,
@@ -27585,6 +28002,7 @@
 				"proto": "ente",
 				"name": "Ente",
 				"plural": "Enten",
+				"born": "ein Entenküken",
 				"plan": "gehege",
 				"yields": "ei",
 				"everyWorldMs": 86400000,
@@ -27613,6 +28031,7 @@
 				"proto": "gans",
 				"name": "Gans",
 				"plural": "Gänse",
+				"born": "ein Gänseküken",
 				"plan": "gehege",
 				"yields": "daunen",
 				"everyWorldMs": 259200000,
@@ -27648,8 +28067,9 @@
 					"per": 4
 				},
 				"proto": "rind",
-				"name": "Rind",
-				"plural": "Rinder",
+				"name": "Kuh",
+				"plural": "Kühe",
+				"born": "ein Kalb",
 				"plan": "gehege",
 				"yields": "milch",
 				"everyWorldMs": 43200000,
@@ -27796,6 +28216,7 @@
 				"proto": "ziege",
 				"name": "Ziege",
 				"plural": "Ziegen",
+				"born": "ein Zicklein",
 				"plan": "gehege",
 				"yields": "milch",
 				"everyWorldMs": 86400000,
@@ -27820,6 +28241,130 @@
 					},
 					{
 						"proto": "knochen",
+						"count": 1
+					}
+				]
+			},
+			{
+				"key": "lama",
+				"born": "ein Lamafohlen",
+				"also": {
+					"proto": "mist",
+					"per": 1
+				},
+				"proto": "lama",
+				"name": "Lama",
+				"plural": "Lamas",
+				"plan": "gehege",
+				"yields": "lamawolle",
+				"everyWorldMs": 172800000,
+				"feed": [
+					"ruebe",
+					"hafer",
+					"gerste",
+					"moehre",
+					"weizen",
+					"kraftfutter"
+				],
+				"breedWorldMs": 1036800000
+			},
+			{
+				"key": "pferd",
+				"born": "ein Fohlen",
+				"proto": "pferd",
+				"name": "Pferd",
+				"plural": "Pferde",
+				"plan": "gehege",
+				"yields": "mist",
+				"everyWorldMs": 43200000,
+				"feed": [
+					"hafer",
+					"gerste",
+					"moehre",
+					"apfel",
+					"ruebe",
+					"kraftfutter"
+				],
+				"breedWorldMs": 1728000000
+			},
+			{
+				"key": "esel",
+				"born": "ein Eselfohlen",
+				"acc": "einen Esel",
+				"proto": "esel",
+				"name": "Esel",
+				"plural": "Esel",
+				"plan": "gehege",
+				"yields": "mist",
+				"everyWorldMs": 86400000,
+				"feed": [
+					"ruebe",
+					"moehre",
+					"apfel",
+					"hafer",
+					"gerste",
+					"kraftfutter"
+				],
+				"breedWorldMs": 1728000000
+			},
+			{
+				"key": "truthahn",
+				"born": "ein Putenküken",
+				"acc": "einen Truthahn",
+				"also": {
+					"proto": "federn",
+					"per": 2
+				},
+				"proto": "truthahn",
+				"name": "Truthahn",
+				"plural": "Truthähne",
+				"plan": "gehege",
+				"yields": "ei",
+				"everyWorldMs": 172800000,
+				"feed": [
+					"mais",
+					"weizen",
+					"gerste",
+					"hafer",
+					"hirse",
+					"kohl",
+					"sonnenblumenkerne",
+					"kraftfutter"
+				],
+				"breedWorldMs": 518400000,
+				"slaughter": [
+					{
+						"proto": "truthahnfleisch",
+						"count": 2
+					},
+					{
+						"proto": "federn",
+						"count": 3
+					}
+				]
+			},
+			{
+				"key": "kaninchen",
+				"proto": "kaninchen",
+				"name": "Kaninchen",
+				"plural": "Kaninchen",
+				"plan": "gehege",
+				"yields": "mist",
+				"everyWorldMs": 172800000,
+				"feed": [
+					"moehre",
+					"kohl",
+					"ruebe",
+					"hafer",
+					"apfel",
+					"kamille",
+					"minze",
+					"kraftfutter"
+				],
+				"breedWorldMs": 259200000,
+				"slaughter": [
+					{
+						"proto": "kaninchenfleisch",
 						"count": 1
 					}
 				]
@@ -27955,6 +28500,30 @@
 			],
 			"makes": "leinenhose",
 			"at": "webstuhl"
+		},
+		{
+			"key": "poncho",
+			"name": "Poncho",
+			"needs": [
+				{
+					"proto": "lamawolle",
+					"count": 3
+				}
+			],
+			"makes": "poncho",
+			"at": "webstuhl"
+		},
+		{
+			"key": "lamapullover",
+			"name": "Lamapullover",
+			"needs": [
+				{
+					"proto": "lamawolle",
+					"count": 3
+				}
+			],
+			"tool": "spindel",
+			"makes": "lamapullover"
 		},
 		{
 			"key": "farbe-blau",
@@ -29019,6 +29588,38 @@
 				}
 			],
 			"makes": "gaensebraten",
+			"at": "huette"
+		},
+		{
+			"key": "truthahnbraten",
+			"name": "Truthahnbraten",
+			"needs": [
+				{
+					"proto": "truthahnfleisch",
+					"count": 2
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "truthahnbraten",
+			"at": "huette"
+		},
+		{
+			"key": "kaninchenbraten",
+			"name": "Kaninchenbraten",
+			"needs": [
+				{
+					"proto": "kaninchenfleisch",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "kaninchenbraten",
 			"at": "huette"
 		},
 		{

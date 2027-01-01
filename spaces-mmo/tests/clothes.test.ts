@@ -25,7 +25,7 @@ test("every garment has its picture and name in every colour, and every dye a pl
 	for (const g of d.garments) for (const k of d.colours) {
 		const own = dyedOwn(w, g.proto, k.key);
 		assert.ok(existsSync(new URL(`../worlds/leuchtfeuer/assets/${own.icon}`, import.meta.url)), g.proto);
-		assert.match(own.name!, /^\S+e?s? Leinen\S+$/);
+		assert.match(own.name!, /^\S+(?:es|er|e) (?:Leinen|Lama|Poncho)\S*$/);
 	}
 	for (const k of d.colours) for (const n of k.needs) { const r = w.recipes.find((x) => x.makes === n)!; assert.ok(w.garden!.sorts.some((s) => s.yields.proto === r.needs[0]!.proto), n); }
 });

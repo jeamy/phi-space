@@ -1238,6 +1238,44 @@ fn island_treasures() {
 	assert!(w.entries_with("salzblume") > 0, "28 days and no salt flower");
 }
 
+/// The farm animals of 2027 (world.ts animals): llama, horse, donkey, turkey and rabbit kept, fed, bred, and slaughtered where one may; a donkey led
+/// along carries; dung on a bed and a field; a poncho woven, dyed and worn.
+#[test]
+fn llamas_and_friends() {
+	let mut w = Walk::regions("llamas_and_friends", 93, START, &["west"]);
+	w.region("west");
+	w.load(false);
+	let world = w.w.clone();
+	let a = w.player_as(1, "graue-bucht", (8.0, 11.0), true, false);
+	let mut n = 0;
+	for (proto, k) in [("lama", 2), ("pferd", 2), ("esel", 2), ("truthahn", 3), ("kaninchen", 3), ("moehre", 20), ("mais", 12), ("mist", 4), ("lamawolle", 6), ("farbe-blau", 1), ("spindel", 1), ("schlachtmesser", 1), ("treibholz", 2), ("truthahnfleisch", 2), ("superduenger", 0), ("knochenmehl", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("z-{n}"), proto, &a)); } }
+	let house = |id: &str, plan: &str, name: &str, x: f64, y: f64| obj! { "type" => "Building", "fields" => obj! { "buildId" => id, "plan" => plan, "name" => name, "room" => "graue-bucht", "x" => x, "y" => y, "w" => 2.0, "h" => 1.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "builtAt" => 0.0, "condition" => 100.0, "conditionAt" => START, "slots" => 20.0 } };
+	w.write(house("p-1", "gehege", "Gehege", 8.0, 12.0));
+	w.write(house("wb-1", "webstuhl", "Webstuhl", 9.0, 10.0));
+	w.write(house("hu-1", "huette", "Hütte", 6.0, 10.0));
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let day = 86_400_000.0;
+	let mut run = |w: &mut Walk, line: &str, later: f64| {
+		at += 7_000.0 + later;
+		w.at(at);
+		let r = w.cmd(&a, line, None);
+		eprintln!("{line} -> {r}");
+		w.compare_all(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for (kind, feed) in [("lama", "möhre"), ("pferd", "möhre"), ("esel", "möhre"), ("truthahn", "mais"), ("kaninchen", "möhre")] {
+		for line in [format!("einstallen {kind}"), format!("einstallen {kind}"), "stall".into(), "füttere mais".into(), format!("füttere alle {feed}"), "wache".into()] { run(&mut w, &line, 0.0); }
+		for line in ["stall", "einsammeln", "stall"] { run(&mut w, line, 2.5 * day); }
+		if kind == "truthahn" || kind == "kaninchen" { run(&mut w, &format!("einstallen {kind}"), 0.0); }
+		for line in [format!("schlachte {kind}"), "schlachte".into()] { run(&mut w, &line, 0.0); }
+		for _ in 0..5 { run(&mut w, "ausstallen", 0.0); }
+	}
+	for line in ["craft poncho", "craft lamapullover", "craft truthahnbraten", "färbe poncho blau", "trage blauer poncho", "trage lamapullover", "ausziehen", "iss truthahnbraten", "inventory", "dünge beet", "dünge", "naturbuch lama"] { run(&mut w, line, 0.0); }
+	for t in ["schlachtet im Stall einen Truthahn", "Blauer Poncho", "Lamas werden nicht geschlachtet", "Lamawolle"] { assert!(w.entries_with(t) > 0 || said.iter().any(|r| r.contains(t)), "{t}: {said:?}"); }
+}
+
 /// The welcome (welcome.ts): a newcomer's wish and call heard in another region, taken on there, told here; first huts greeted once, and bread and
 /// salt brought by a neighbour.
 #[test]

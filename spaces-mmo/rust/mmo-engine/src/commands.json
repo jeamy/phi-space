@@ -1034,7 +1034,7 @@
 				"fertilise",
 				"fertilize"
 			],
-			"help": "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger: es wächst schneller, braucht seltener Wasser und gibt mehr"
+			"help": "dünge [beet|acker] – den Acker neben dir düngen, während die Frucht wächst (Superdünger vom Kompost, Stallmist oder Knochenmehl aus der Mühle): einmal je Frucht, die Ernte wird größer; ein Beet mit Superdünger oder Stallmist: es wächst schneller, braucht seltener Wasser und gibt mehr"
 		},
 		{
 			"module": "beam",
@@ -1184,7 +1184,7 @@
 				"waechter",
 				"guards"
 			],
-			"help": "wache – wer in diesem Raum Hof und Felder vor dem Wild bewacht (Hund, Katze, Gänse) und ob sie satt sind"
+			"help": "wache – wer in diesem Raum Hof und Felder vor dem Wild bewacht (Hund, Katze, Gänse, Lamas) und ob sie satt sind"
 		},
 		{
 			"module": "animals",

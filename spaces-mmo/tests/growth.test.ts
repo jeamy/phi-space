@@ -100,7 +100,7 @@ test("a fire carries 20 and grows with a builder; five animal houses are the mos
 		for (let i = 0; i < 10; i++) await s.takeIfExists({ type: "Building", fields: { buildId: `hut${i}` } }, 0);
 		await s.write({ type: "Building", fields: { buildId: "pen", plan: "gehege", name: "Gehege", room: c.room, x: c.x + 1, y: c.y, w: 1, h: 1, owner: me, ownerName: "Ole", accountId: key, beaconId: "feuer-bucht", points: 2, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
 		await give(s, me, "rind");
-		assert.match(await does(p, "einstallen rind", "braucht"), /Rinder braucht/);
+		assert.match(await does(p, "einstallen rind", "braucht"), /Kühe braucht/);
 	} finally { await srv.close(); }
 });
 

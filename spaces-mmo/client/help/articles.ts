@@ -570,7 +570,7 @@ Ein Acker ist ein großes Feld für viele Hände. Ausführlich unter [Äcker](he
 | --- | --- | --- |
 | \`flur anlegen [x y]\` | \`acker anlegen\`, \`field\` | Mit einem Spaten im Licht einen Acker umbrechen (4×4); \`flur\` zeigt die Äcker hier, \`flur offen\`/\`flur zu\`, \`flur aufgeben\` |
 | \`bestelle [frucht]\` | \`pflüge\`, \`plough\` | Den Acker bestellen: Frucht wählen, Saatgut und einen Arbeitspunkt bringen |
-| \`dünge\` | \`duenge\`, \`fertilise\` | Den wachsenden Acker neben dir düngen, mit 2 Knochenmehl (die Hälfte mehr Ernte) oder 2 Superdünger (doppelt so viel); \`dünge beet\` ein Beet mit 1 Superdünger ([Kompost](help.game.garden#compost)) |
+| \`dünge\` | \`duenge\`, \`fertilise\` | Den wachsenden Acker neben dir düngen, mit 2 Knochenmehl oder 2 Stallmist (die Hälfte mehr Ernte) oder 2 Superdünger (doppelt so viel); \`dünge beet\` ein Beet mit 1 Superdünger oder 1 Stallmist ([Kompost](help.game.garden#compost)) |
 
 ## Mühle und Backhaus {#millcmds}
 
@@ -783,7 +783,7 @@ A field is a large plot for many hands. In detail under [Fields](help.game.field
 | --- | --- | --- |
 | \`flur anlegen [x y]\` | \`acker anlegen\`, \`field\` | Break a field (4×4) with a spade in the light; \`flur\` shows the fields here, \`flur offen\`/\`flur zu\`, \`flur aufgeben\` |
 | \`bestelle [crop]\` | \`pflüge\`, \`plough\` | Sow the field: choose the crop, bring seed and a work point |
-| \`dünge\` | \`duenge\`, \`fertilise\` | Fertilise the growing field beside you, with 2 bone meal (half again as much harvest) or 2 super fertiliser (twice as much); \`fertilise bed\` a bed with 1 super fertiliser ([compost](help.game.garden#compost)) |
+| \`dünge\` | \`duenge\`, \`fertilise\` | Fertilise the growing field beside you, with 2 bone meal or 2 dung (half again as much harvest) or 2 super fertiliser (twice as much); \`fertilise bed\` a bed with 1 super fertiliser or 1 dung ([compost](help.game.garden#compost)) |
 
 ## Mill and bakery {#millcmds}
 
@@ -1147,6 +1147,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Honigbrot | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | Marta 5 | 4 |
 | Hühnersuppe | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Hummus | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
+| Kaninchenbraten | Wilma (Markt von Kupferhafen) 5 | – | 7 |
 | Karren | Marta (Markt von Kupferhafen) 21 | – | 31 |
 | Käse | Marta (Markt von Kupferhafen) 7 | Marta 10 | 10 |
 | Kerze | Marta (Markt von Kupferhafen) 4 | Marta 7 | 7 |
@@ -1157,6 +1158,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Kräutertee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Kuchen | Marta (Markt von Kupferhafen) 16, Hauke (Schärenhafen) 16, Bente (Rauchhafen) 16, Momme (Krabbenbucht) 16 | – | 23 |
 | Kürbiskernöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
+| Lamapullover | Marta (Markt von Kupferhafen) 17 | – | 24 |
 | Lammbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Lavendelsäckchen | Hauke (Schärenhafen) 7, Bente (Rauchhafen) 7, Momme (Krabbenbucht) 7 | – | 14 |
 | Leder | Wilma (Markt von Kupferhafen) 5, Gesa (Hafenviertel) 5 | Gesa 7 | 8 |
@@ -1176,6 +1178,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Pilzpfanne | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pökelfleisch | Marta (Markt von Kupferhafen) 5, Wilma (Markt von Kupferhafen) 5 | Marta 8, Wilma 8 | 8 |
 | Polenta | Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
+| Poncho | Marta (Markt von Kupferhafen) 17 | – | 24 |
 | Rapsöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Räucherfisch | Gesa (Hafenviertel) 2 | Gesa 4 | 4 |
 | Räucherwurst | Marta (Markt von Kupferhafen) 4, Wilma (Markt von Kupferhafen) 3 | Marta 7, Wilma 6 | 6 |
@@ -1204,6 +1207,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Tomatensuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
 | Topinambursuppe | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Trockenfleisch | Marta (Markt von Kupferhafen) 6 | Marta 9 | 9 |
+| Truthahnbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Tuch | Marta (Markt von Kupferhafen) 8 | Marta 12 | 12 |
 | Ziegel | Marta (Markt von Kupferhafen) 2 | – | 3 |
 
@@ -1381,6 +1385,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Linen dress | Marta (Copper Harbour Market) 26 | – | 36 |
 | Linen shirt | Marta (Copper Harbour Market) 17 | – | 24 |
 | Linen trousers | Marta (Copper Harbour Market) 17 | – | 24 |
+| Llama wool jumper | Marta (Copper Harbour Market) 17 | – | 24 |
 | Lupin coffee | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Mead | Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Millet porridge | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
@@ -1393,6 +1398,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Pickaxe | Marta (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Plank | Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
 | Polenta | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
+| Poncho | Marta (Copper Harbour Market) 17 | – | 24 |
 | Pumpkin seed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 8 |
 | Rapeseed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Red dye | Marta (Copper Harbour Market) 3 | – | 4 |
@@ -1402,6 +1408,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Roast goose | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Roast lamb | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Roast pork | Wilma (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
+| Roast rabbit | Wilma (Copper Harbour Market) 5 | – | 7 |
+| Roast turkey | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Rowing boat | Marta (Copper Harbour Market) 22 | – | 31 |
 | Sailing boat | Marta (Copper Harbour Market) 66 | – | 95 |
 | Sauerkraut | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Wilma (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
@@ -1547,17 +1555,17 @@ Am Herd kocht man, was man in der Hütte macht (Rührei, Braten, Käse …): neb
 
 ## Last {#load}
 
-Eine Figur trägt höchstens **1500 Last** (der Betreiber stellt es ein), mit einer Ledertasche 250 mehr. Jedes Ding wiegt nach seiner Art:
+Eine Figur trägt höchstens **1500 Last** (der Betreiber stellt es ein), mit einer Ledertasche 250 mehr, mit einem Esel 500 mehr. Jedes Ding wiegt nach seiner Art:
 
 | Last | Dinge |
 |---|---|
 | 0 | Münzen, Wechsel |
 | ½ | Muscheln, Samen, Perlen, Bernstein, Bernsteinkette, Wachs, Kerzen, Daunen, Salz, Knochenmehl |
 | 1 | Tang, Fisch, Eier, Honig, Milch, Werkzeug, Ernte, Brot und alles andere |
-| 2 | Treibholz, Tangseil, Tauwerk, Stein, Kohl, Ziegel, Bohlen, Obstkiste, Fensterläden, Lehm, Hund, Katze, Ferkel |
+| 2 | Treibholz, Tangseil, Tauwerk, Stein, Kohl, Ziegel, Bohlen, Obstkiste, Fensterläden, Lehm, Kaninchen, Hund, Katze, Ferkel |
 | 3 | Speiseschrank |
-| 4 | Holzbündel, Huhn, Ente, Gans, Schaf, Ziege, Schwein, Bienenvolk, Ruderboot, Karren, Fass, Tisch |
-| 8 | Rind, Segelboot |
+| 4 | Holzbündel, Huhn, Ente, Gans, Truthahn, Schaf, Ziege, Lama, Esel, Schwein, Bienenvolk, Ruderboot, Karren, Fass, Tisch |
+| 8 | Kuh, Pferd, Segelboot |
 
 Unter „Bei dir“ steht, wie viel du trägst. Was dich über die Grenze brächte (aufheben, sammeln, ernten, kaufen, herstellen, aus der Truhe nehmen), geht nicht, bis du etwas in eine Truhe legst oder ablegst. Was dir andere bringen (eine Lieferung, ein Geschenk, Münzen für dein Angebot), kommt trotzdem an. Wer schon mehr trägt, verliert nichts, nimmt aber nichts mehr auf. Eine Truhe nimmt dagegen alles auf, ohne Grenze: verteile, was du nicht tragen kannst, auf deine Truhen.
 
@@ -1655,7 +1663,7 @@ At the hearth you cook what is made in the hut (scrambled eggs, roasts, cheese �
 
 ## Load {#load}
 
-A figure carries at most **1500 load** (the operator sets it), 250 more with a leather bag. Each thing weighs by its kind:
+A figure carries at most **1500 load** (the operator sets it), 250 more with a leather bag, with a donkey 500 more. Each thing weighs by its kind:
 
 | Load | Things |
 |---|---|
@@ -1664,8 +1672,8 @@ A figure carries at most **1500 load** (the operator sets it), 250 more with a l
 | 1 | kelp, fish, eggs, honey, milk, tools, crops, bread and everything else |
 | 2 | driftwood, kelp rope, rope, stone, cabbage, bricks, planks, fruit crate, shutters, clay, dog, cat, piglet |
 | 3 | food cupboard |
-| 4 | bundle of wood, hen, duck, goose, sheep, goat, pig, bee colony, rowing boat, cart, barrel, table |
-| 8 | cow, sailing boat |
+| 4 | bundle of wood, hen, duck, goose, turkey, sheep, goat, llama, donkey, pig, bee colony, rowing boat, cart, barrel, table |
+| 8 | cow, horse, sailing boat |
 
 “Bei dir” shows how much you carry. Whatever would take you over the limit (picking up, gathering, harvesting, buying, crafting, taking from a chest) does not work until you put something in a chest or drop it. What others bring you (a delivery, a gift, coins for your listing) arrives anyway. Whoever already carries more loses nothing but takes nothing more. A chest, on the other hand, takes everything, without a limit: spread what you cannot carry over your chests.
 
@@ -1715,6 +1723,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Entenbraten (\`craft entenbraten\`) | 1 Entenfleisch, 1 Treibholz | Hütte | satt 10 Std. |
 | Festessen (\`craft festessen\`) | 1 Gänsebraten, 1 Schweinebraten, 2 Brot, 2 Bier | Hütte | satt 24 Std. |
 | Gänsebraten (\`craft gaensebraten\`) | 2 Gänsefleisch, 1 Treibholz | Hütte | satt 14 Std. |
+| Truthahnbraten (\`craft truthahnbraten\`) | 2 Truthahnfleisch, 1 Treibholz | Hütte | satt 14 Std. |
+| Kaninchenbraten (\`craft kaninchenbraten\`) | 1 Kaninchenfleisch, 1 Treibholz | Hütte | satt 10 Std. |
 | Grillhähnchen (\`craft grillhaehnchen\`) | 1 Hähnchen, 1 Treibholz | Hütte | satt 8 Std. |
 | Grillkarpfen (\`craft grillkarpfen\`) | 1 Karpfen, 1 Treibholz | Hütte | satt 9 Std. |
 | Pilzpfanne ×2 (\`craft pilzpfanne\`) | 1 Pfifferling, 1 Wiesenchampignon, 1 Steinpilz, 1 Treibholz | Hütte | satt 10 Std. |
@@ -1779,6 +1789,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Karren (\`craft karren\`) | 4 Bohle, 1 Tauwerk | Werkstatt |  |
 | Leinenkleid (\`craft leinenkleid\`) | 3 Leinen | Webstuhl |  |
 | Leinenhemd (\`craft leinenhemd\`) | 2 Leinen | Webstuhl |  |
+| Poncho (\`craft poncho\`) | 3 Lamawolle | Webstuhl |  |
+| Lamapullover (\`craft lamapullover\`) | 3 Lamawolle, mit Spindel | überall |  |
 | Leinenhose (\`craft leinenhose\`) | 2 Leinen | Webstuhl |  |
 | Blaue Farbe ×2 (\`craft farbe-blau\`) | 3 Färberwaid, 1 Kanne Wasser | Hütte |  |
 | Rote Farbe ×2 (\`craft farbe-rot\`) | 3 Färberkrapp, 1 Kanne Wasser | Hütte |  |
@@ -1815,6 +1827,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Entenbraten (roast duck) (\`craft entenbraten\`) | 1 duck meat, 1 driftwood | Hut | sated 10 h |
 | Festessen (feast) (\`craft festessen\`) | 1 roast goose, 1 roast pork, 2 bread, 2 beer | Hut | sated 24 h |
 | Gänsebraten (roast goose) (\`craft gaensebraten\`) | 2 goose meat, 1 driftwood | Hut | sated 14 h |
+| Truthahnbraten (roast turkey) (\`craft truthahnbraten\`) | 2 turkey meat, 1 driftwood | Hut | sated 14 h |
+| Kaninchenbraten (roast rabbit) (\`craft kaninchenbraten\`) | 1 rabbit meat, 1 driftwood | Hut | sated 10 h |
 | Grillhähnchen (roast chicken) (\`craft grillhaehnchen\`) | 1 chicken meat, 1 driftwood | Hut | sated 8 h |
 | Grillkarpfen (grilled carp) (\`craft grillkarpfen\`) | 1 carp, 1 driftwood | Hut | sated 9 h |
 | Pilzpfanne (mushroom pan) ×2 (\`craft pilzpfanne\`) | 1 chanterelle, 1 field mushroom, 1 porcini, 1 driftwood | Hut | sated 10 h |
@@ -1879,6 +1893,8 @@ You can tear down what is yours at any time. You get part of the material back.
 | Karren (cart) (\`craft karren\`) | 4 plank, 1 cordage | Workshop |  |
 | Leinenkleid (linen dress) (\`craft leinenkleid\`) | 3 linen | Loom |  |
 | Leinenhemd (linen shirt) (\`craft leinenhemd\`) | 2 linen | Loom |  |
+| Poncho (poncho) (\`craft poncho\`) | 3 llama wool | Loom |  |
+| Lamapullover (llama wool jumper) (\`craft lamapullover\`) | 3 llama wool, with spindle | anywhere |  |
 | Leinenhose (linen trousers) (\`craft leinenhose\`) | 2 linen | Loom |  |
 | Blaue Farbe (blue dye) ×2 (\`craft farbe-blau\`) | 3 woad, 1 can of water | Hut |  |
 | Rote Farbe (red dye) ×2 (\`craft farbe-rot\`) | 3 madder, 1 can of water | Hut |  |
@@ -1915,7 +1931,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Steg (\`bau steg\`) | Fischerdorf | 2×1, 6 Treibholz, 6 Arbeit | 0 | 40 | liegt auf dem Wasser, ein Ende am Ufer; Boote legen an, Regatta (\`rudere\`, \`segle\`, \`luke\`) |
 | Vogelscheuche (\`bau vogelscheuche\`) | Fischerdorf | 1×1, 2 Treibholz, 1 Tangseil, 3 Arbeit | 1 | 40 | hält Hasen drei Felder weit von den Beeten |
 | Backhaus (\`bau backhaus\`) | Dorf | 2×2, 6 Treibholz, 6 Muschel, 1 Tangseil, 12 Arbeit | 2 | 40 | backt Brot (\`backe brot\`) |
-| Gehege (\`bau gehege\`) | Dorf | 3×3, 8 Treibholz, 4 Tangseil, 8 Arbeit | 2 | 40 | bis 4 Tiere einer Art (Schafe, Ziegen, Enten, Gänse, Schweine, Ferkel, ab der Stadt Rinder) |
+| Gehege (\`bau gehege\`) | Dorf | 3×3, 8 Treibholz, 4 Tangseil, 8 Arbeit | 2 | 40 | bis 4 Tiere einer Art (Schafe, Ziegen, Enten, Gänse, Schweine, Truthähne, Kaninchen, Lamas, Pferde, Esel, Ferkel, ab der Stadt Kühe) |
 | Kapelle (\`bau kapelle\`) | Dorf | 3×2, 10 Stein, 12 Ziegel, 4 Bohle, 30 Arbeit | 3 | 60 | opfern für kürzere Ruhe (\`opfere\`) |
 | Lagerhaus (\`bau lagerhaus\`) | Dorf | 3×2, 12 Treibholz, 4 Tangseil, 6 Muschel, 20 Arbeit | 3 | 45 | Lager der Siedlung für alle (\`lager\`) |
 | Lehmgrube (\`bau lehmgrube\`) | Dorf | 2×2, 6 Treibholz, 2 Tangseil, 2 Stein, 12 Arbeit | 2 | 45 | Lehm stechen mit Spaten (\`steche\`) |
@@ -2902,11 +2918,11 @@ Boats leave from the jetty too: with a rowing boat \`rudere <ort>\` to another j
 		section: "play",
 		title: { de: "Tiere", en: "Animals" },
 		short: {
-			de: "Alle Tiere des Spiels: Hühner, Enten, Gänse, Schafe, Ziegen, Schweine, Rinder (Kühe) und Bienen halten, füttern und schlachten, was Herd, Räucherei, Metzgerei und Gerberei daraus machen, Salz, Verderb, Küken und Ferkel, Hund und Katze als Wächter, und das Wild aus dem Nebel.",
-			en: "Every animal of the game: keep, feed and slaughter hens, ducks, geese, sheep, goats, pigs, cows and bees, what the hearth, the smokehouse, the butcher's shop and the tannery make of them, salt, spoiling, chicks and piglets, dogs and cats as guards, and the wild animals from the fog.",
+			de: "Alle Tiere des Spiels: Hühner, Enten, Gänse, Schafe, Ziegen, Schweine, Kühe, Lamas, Pferde, Esel, Truthähne, Kaninchen und Bienen halten, füttern und schlachten, was Herd, Räucherei, Metzgerei und Gerberei daraus machen, Salz, Verderb, Küken und Ferkel, Hund und Katze als Wächter, und das Wild aus dem Nebel.",
+			en: "Every animal of the game: keep, feed and slaughter hens, ducks, geese, sheep, goats, pigs, cows, llamas, horses, donkeys, turkeys, rabbits and bees, what the hearth, the smokehouse, the butcher's shop and the tannery make of them, salt, spoiling, chicks and piglets, dogs and cats as guards, and the wild animals from the fog.",
 		},
 		body: {
-			de: `Tiere leben in einem Stall, Gehege oder Bienenstock, der dir gehört. Du fütterst sie, und sie geben dir Eier, Milch, Wolle, Daunen, Trüffel oder Honig. Daraus entstehen Waren, die gut bezahlt werden. Hühner und Bienen gehen von Anfang an, das Gehege erst im [Dorf](help.game.village#epochs), Rinder erst in der Stadt.
+			de: `Tiere leben in einem Stall, Gehege oder Bienenstock, der dir gehört. Du fütterst sie, und sie geben dir Eier, Milch, Wolle, Daunen, Trüffel oder Honig. Daraus entstehen Waren, die gut bezahlt werden. Hühner und Bienen gehen von Anfang an, das Gehege erst im [Dorf](help.game.village#epochs), Kühe erst in der Stadt.
 
 ## Alle Tiere {#all}
 
@@ -2920,14 +2936,19 @@ Es gibt drei Arten von Tieren: Hoftiere, die du hältst, Wächter, die deinen Or
 | [Schaf](help.game.animals#sheep) | Hoftier | Gehege | Dorf | Wolle |
 | [Ziege](help.game.animals#goat) | Hoftier | Gehege | Dorf | Milch |
 | [Schwein](help.game.animals#pig) | Hoftier | Gehege | Dorf | Trüffel |
-| [Rind (Kuh)](help.game.animals#cow) | Hoftier | Gehege | Stadt | Milch, Leder |
+| [Kuh](help.game.animals#cow) | Hoftier | Gehege | Stadt | Milch, Leder |
+| [Lama](help.game.animals#llama) | Hoftier | Gehege | Dorf | Lamawolle, Mist, hält Füchse fern |
+| [Pferd](help.game.animals#horse) | Hoftier | Gehege | Dorf | Mist |
+| [Esel](help.game.animals#donkey) | Hoftier | Gehege | Dorf | Mist, trägt Last |
+| [Truthahn](help.game.animals#turkey) | Hoftier | Gehege | Dorf | Eier, Federn |
+| [Kaninchen](help.game.animals#rabbit) | Hoftier | Gehege | Dorf | Mist |
 | [Bienenvolk](help.game.animals#bees) | Hoftier | Bienenstock | Anfang | Honig, Wachs |
 | [Karpfen, Forelle](help.game.animals#fish) | Hoftier | Fischteich | Anfang | Fische zum Angeln |
 | [Hund](help.game.animals#guards) | Wächter | an einem deiner Bauten | Anfang | hält Hasen, Rehe und Füchse fern |
 | [Katze](help.game.animals#guards) | Wächter | an einem deiner Bauten | Anfang | hält Mäuse fern |
 | [Hase, Reh, Fuchs, Maus, Möwe](help.game.animals#wild) | Wild | kommen aus dem Nebel | – | fressen, was du anbaust und hältst |
 
-Alle Hoftiere, Hund und Katze verkauft Gesa am Markt von Kupferhafen. Wer mehrere auf einmal kauft (ein Gesuch am Brett wie \`markt suche 3 ziege für 21\` oder ein Tausch), zahlt für jedes weitere Tier eine Münze weniger: kostet eine Ziege gerade 8, dann zwei 15, drei 21, nie weniger, als Gesa selbst für eins zahlt. Wie viel eine kostet, hängt von ihrem Vorrat ab (siehe [Handel](help.game.trade)). Ein Tier trägst du wie ein Ding (Last 4, ein Rind 8, Hund und Katze 2) und kannst es tauschen und handeln.
+Alle Hoftiere, Hund und Katze verkauft Gesa am Markt von Kupferhafen. Wer mehrere auf einmal kauft (ein Gesuch am Brett wie \`markt suche 3 ziege für 21\` oder ein Tausch), zahlt für jedes weitere Tier eine Münze weniger: kostet eine Ziege gerade 8, dann zwei 15, drei 21, nie weniger, als Gesa selbst für eins zahlt. Wie viel eine kostet, hängt von ihrem Vorrat ab (siehe [Handel](help.game.trade)). Ein Tier trägst du wie ein Ding (Last 4, Kuh und Pferd 8, Kaninchen, Hund und Katze 2) und kannst es tauschen und handeln.
 
 ## Stall und Gehege {#house}
 
@@ -2940,7 +2961,7 @@ Jedes Hoftier braucht ein Zuhause, das dir gehört. Stall, Gehege und Bienenstoc
 | Bienenstock | \`bau bienenstock\` | 1×1 | 2 Treibholz, 2 Tangseil | 4 | 3 Völker |
 | Fischteich | \`bau fischteich\` | 2×2 | 6 Stein, 2 Tang | 8 | 6 Fische einer Art |
 
-In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Schweine oder Rinder. \`einstallen huhn\` bringt ein Tier, das du trägst, in deinen Stall, \`ausstallen\` nimmt eins heraus. \`stall\` zeigt, wie es ihnen geht. Du hältst bis zu fünf Ställe, Gehege und Bienenstöcke zusammen (der Betreiber kann es ändern).
+In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Truthähne, Kaninchen, Lamas, Pferde, Esel, Schweine oder Kühe. \`einstallen huhn\` bringt ein Tier, das du trägst, in deinen Stall, \`ausstallen\` nimmt eins heraus. \`stall\` zeigt, wie es ihnen geht. Du hältst bis zu fünf Ställe, Gehege und Bienenstöcke zusammen (der Betreiber kann es ändern).
 
 ## Wie oft sie geben {#yields}
 
@@ -2951,7 +2972,12 @@ Jedes Tier gibt nur, solange es **satt** ist; Zeit ohne Futter zählt nicht. Ein
 | Huhn | Hühnerstall (6) | 1 Ei | jeden Tag | 4 Tage |
 | Ente | Gehege (4) | 1 Ei | jeden Tag | 4 Tage |
 | Ziege | Gehege (4) | 1 Milch | jeden Tag | 5 Tage |
-| Rind | Gehege (4) | 1 Milch | alle 12 Stunden | 30 Tage |
+| Kuh | Gehege (4) | 1 Milch | alle 12 Stunden | 30 Tage |
+| Lama | Gehege (4) | 1 Lamawolle und 1 Mist | alle 2 Tage | 12 Tage |
+| Pferd | Gehege (4) | 1 Mist | alle 12 Stunden | 20 Tage |
+| Esel | Gehege (4) | 1 Mist | jeden Tag | 20 Tage |
+| Truthahn | Gehege (4) | 1 Ei, auf 2 Eier 1 Feder | alle 2 Tage | 6 Tage |
+| Kaninchen | Gehege (4) | 1 Mist | alle 2 Tage | 3 Tage |
 | Schaf | Gehege (4) | 1 Wolle | alle 2 Tage | 6 Tage |
 | Gans | Gehege (4) | 1 Daunen | alle 3 Tage | 6 Tage |
 | Schwein | Gehege (4) | 1 Trüffel | alle 3 Tage | 5 Tage |
@@ -2972,7 +2998,12 @@ Tiere fressen, was auf Feldern und Beeten wächst. Füttern darf jeder, nicht nu
 | Schaf | Rüben, Hafer, Gerste, Kohl, Tang | Wolle alle zwei Tage |
 | Ziege | Rüben, Hafer, Gerste, Kohl, Möhren, Tang | Milch am Tag |
 | Schwein | Kartoffeln, Rüben, Möhren, Kohl, Hafer, Gerste, Eicheln, Äpfel | eine Trüffel alle drei Tage |
-| Rind | Hafer, Gerste, Rüben, Kohl | Milch zweimal am Tag, auf vier Kannen ein Leder |
+| Lama | Rüben, Hafer, Gerste, Möhren, Weizen | Lamawolle und Mist alle zwei Tage |
+| Pferd | Hafer, Gerste, Möhren, Äpfel, Rüben | Mist zweimal am Tag |
+| Esel | Rüben, Möhren, Äpfel, Hafer, Gerste | Mist am Tag |
+| Truthahn | Mais, Weizen, Gerste, Hafer, Hirse, Kohl, Sonnenblumenkerne | ein Ei alle zwei Tage |
+| Kaninchen | Möhren, Kohl, Rüben, Hafer, Äpfel, Kamille, Minze | Mist alle zwei Tage |
+| Kuh | Hafer, Gerste, Rüben, Kohl | Milch zweimal am Tag, auf vier Kannen ein Leder |
 | Bienenvolk | Strandnelke, Dünenrose, Nebelblume, Hopfen | Honig alle zwei Tage, auf drei Töpfe ein Wachs |
 | Karpfen | Weizen, Gerste, Hafer, Kartoffeln, Erbsen | einen Fisch alle drei Tage |
 | Forelle | Muscheln, Fisch | einen Fisch alle drei Tage |
@@ -3007,9 +3038,37 @@ Die **Ziege** gibt jeden Tag **Milch** und frisst fast alles, auch Möhren und T
 
 Das **Schwein** lebt im Gehege und frisst vor allem **Kartoffeln** und Rüben, dazu Möhren, Kohl, Korn, Eicheln und Äpfel. Es wühlt den Boden um und bringt alle drei Tage eine **Trüffel** heraus. Trüffel sind selten und teuer: Marta am Markt von Kupferhafen kauft sie, Kalle (er pendelt zwischen der Grauen Bucht und Kupferhafen) und Momme in der Krabbenbucht auch, für etwas weniger; der Koch der Schenke im Hafenviertel fragt an der Auftragstafel danach. Schweine vermehren sich schnell, ein volles Gehege hast du bald.
 
-## Rind (Kuh) {#cow}
+## Kuh {#cow}
 
-Das **Rind** (auch \`kuh\`) kommt erst, wenn deine Insel eine Stadt ist. Es ist schwer (Last 8) und will Hafer, Gerste, Rüben oder Kohl. Dafür gibt es zweimal am Tag **Milch**, doppelt so viel wie eine Ziege, und auf vier Kannen kommt ein Stück **Leder** dazu. Junge bekommt ein Rind nur selten.
+Die **Kuh** (auch \`rind\`) kommt erst, wenn deine Insel eine Stadt ist. Sie ist schwer (Last 8) und will Hafer, Gerste, Rüben oder Kohl. Dafür gibt sie zweimal am Tag **Milch**, doppelt so viel wie eine Ziege, und auf vier Kannen kommt ein Stück **Leder** dazu. Ein Kalb bekommt eine Kuh nur selten.
+
+## Lama {#llama}
+
+Das **Lama** gibt alle zwei Tage **Lamawolle** und Mist. Am Webstuhl wird aus 3 Lamawolle ein **Poncho** (\`craft poncho\`), mit einer Spindel strickst du überall einen **Lamapullover** (\`craft lamapullover\`). Beides kannst du anziehen und färben. Satte Lamas passen auf: In ihrem Ort kommt kein Fuchs in den Stall. Geschlachtet werden sie nicht.
+
+## Pferd {#horse}
+
+Das **Pferd** ist groß und schwer (Last 8). Es gibt zweimal am Tag **Mist**, den besten Dünger aus dem Gehege. Ein Fohlen kommt nur selten. Geschlachtet wird es nicht.
+
+## Esel {#donkey}
+
+Der **Esel** gibt jeden Tag **Mist** und hilft dir beim Tragen: Nimmst du ihn aus dem Gehege mit, trägst du **500 Last** mehr. Einer zählt, auch wenn du mehrere führst. Geschlachtet wird er nicht.
+
+## Truthahn {#turkey}
+
+Der **Truthahn** legt alle zwei Tage ein **Ei** und verliert dabei Federn für ein Kissen. Am Herd einer Hütte wird aus 2 Truthahnfleisch und 1 Treibholz ein **Truthahnbraten** (\`craft truthahnbraten\`, satt 14 Std.).
+
+## Kaninchen {#rabbit}
+
+Das **Kaninchen** mag Möhren, Kohl und Kräuter und gibt alle zwei Tage **Mist**. Es bekommt schnell Nachwuchs, schon alle drei Tage. Der Feldhase bleibt wild, ihn kann man nicht halten.
+
+## Mist für Beet und Acker {#dung}
+
+**Stallmist** sammelst du bei Lamas, Pferden, Eseln und Kaninchen ein.
+
+- **Im Beet:** \`dünge beet\` mit 1 Stallmist wirkt wie Superdünger, hält aber nur für sechs geerntete Pflanzen statt für zwölf.
+- **Auf dem Acker:** \`dünge acker\` mit 2 Stallmist gibt die Hälfte mehr Ernte, wie Knochenmehl.
+- **Auf dem Kompost:** Mist zählt doppelt, aus je zwei Stück wird ein Superdünger.
 
 ## Fischteich: Karpfen und Forellen {#fish}
 
@@ -3045,7 +3104,9 @@ Hoftiere kannst du schlachten. Das Fleisch kochst du am Herd einer Hütte oder r
 | Schaf | 3 Lammfleisch, 1 Schaffell, 1 Talg, 1 Knochen |
 | Ziege | 2 Ziegenfleisch, 1 Ziegenfell, 1 Knochen |
 | Schwein | 3 Schweinefleisch, 2 Speckseiten, 1 Schmalz, 1 Borsten, 1 Knochen |
-| Rind | 4 Rindfleisch, 1 Rinderfilet, 2 Leder, 2 Talg, 2 Knochen |
+| Truthahn | 2 Truthahnfleisch, 3 Federn |
+| Kaninchen | 1 Kaninchenfleisch |
+| Kuh | 4 Rindfleisch, 1 Rinderfilet, 2 Leder, 2 Talg, 2 Knochen |
 
 Was daraus wird (\`craft <name>\`):
 
@@ -3141,13 +3202,18 @@ There are three sorts of animals: farm animals you keep, guards that protect you
 | [Goat](help.game.animals#goat) | farm animal | pen | village | milk |
 | [Pig](help.game.animals#pig) | farm animal | pen | village | truffles |
 | [Cow](help.game.animals#cow) | farm animal | pen | town | milk, leather |
+| [Llama](help.game.animals#llama) | farm animal | pen | village | llama wool, dung, keeps foxes away |
+| [Horse](help.game.animals#horse) | farm animal | pen | village | dung |
+| [Donkey](help.game.animals#donkey) | farm animal | pen | village | dung, carries loads |
+| [Turkey](help.game.animals#turkey) | farm animal | pen | village | eggs, feathers |
+| [Rabbit](help.game.animals#rabbit) | farm animal | pen | village | dung |
 | [Bee colony](help.game.animals#bees) | farm animal | hive | start | honey, wax |
 | [Carp, trout](help.game.animals#fish) | farm animal | fish pond | start | fish to angle for |
 | [Dog](help.game.animals#guards) | guard | at one of your buildings | start | keeps hares, deer and foxes away |
 | [Cat](help.game.animals#guards) | guard | at one of your buildings | start | keeps mice away |
 | [Hare, deer, fox, mouse, gull](help.game.animals#wild) | wild | come out of the fog | – | eat what you grow and keep |
 
-Gesa at the Kupferhafen market sells every farm animal, dogs and cats. Buy several at once (a notice on the board like \`market want 3 goats for 21\` or a trade) and each further animal costs a coin less: when a goat costs 8, two cost 15, three 21, never less than Gesa herself pays for one. What one costs depends on her stock (see [Trade](help.game.trade)). You carry an animal like a thing (load 4, a cow 8, dog and cat 2) and can trade it.
+Gesa at the Kupferhafen market sells every farm animal, dogs and cats. Buy several at once (a notice on the board like \`market want 3 goats for 21\` or a trade) and each further animal costs a coin less: when a goat costs 8, two cost 15, three 21, never less than Gesa herself pays for one. What one costs depends on her stock (see [Trade](help.game.trade)). You carry an animal like a thing (load 4, cow and horse 8, rabbit, dog and cat 2) and can trade it.
 
 ## Coop and pen {#house}
 
@@ -3160,7 +3226,7 @@ Every farm animal needs a home that belongs to you. You build a coop, pen or hiv
 | hive | \`bau bienenstock\` | 1×1 | 2 driftwood, 2 kelp rope | 4 | 3 colonies |
 | fish pond | \`bau fischteich\` | 2×2 | 6 stone, 2 kelp | 8 | 6 fish of one kind |
 
-A pen holds one kind only: sheep, goats, ducks, geese, pigs or cows. \`stable huhn\` puts an animal you carry into your house, \`unstall\` takes one out. \`stall\` shows how they are. You keep up to five coops, pens and hives together (the operator can change it).
+A pen holds one kind only: sheep, goats, ducks, geese, turkeys, rabbits, llamas, horses, donkeys, pigs or cows. \`stable huhn\` puts an animal you carry into your house, \`unstall\` takes one out. \`stall\` shows how they are. You keep up to five coops, pens and hives together (the operator can change it).
 
 ## How often they give {#yields}
 
@@ -3172,6 +3238,11 @@ An animal gives only while it is **fed**; time without food does not count. One 
 | Duck | pen (4) | 1 egg | every day | 4 days |
 | Goat | pen (4) | 1 milk | every day | 5 days |
 | Cow | pen (4) | 1 milk | every 12 hours | 30 days |
+| Llama | pen (4) | 1 llama wool and 1 dung | every 2 days | 12 days |
+| Horse | pen (4) | 1 dung | every 12 hours | 20 days |
+| Donkey | pen (4) | 1 dung | every day | 20 days |
+| Turkey | pen (4) | 1 egg, 1 feather per 2 eggs | every 2 days | 6 days |
+| Rabbit | pen (4) | 1 dung | every 2 days | 3 days |
 | Sheep | pen (4) | 1 wool | every 2 days | 6 days |
 | Goose | pen (4) | 1 down | every 3 days | 6 days |
 | Pig | pen (4) | 1 truffle | every 3 days | 5 days |
@@ -3192,6 +3263,11 @@ Animals eat what grows on fields and beds. Anyone may feed them, not just the ow
 | Sheep | beets, oats, barley, cabbage, kelp | wool every other day |
 | Goat | beets, oats, barley, cabbage, carrots, kelp | milk a day |
 | Pig | potatoes, beets, carrots, cabbage, oats, barley, acorns, apples | a truffle every three days |
+| Llama | beets, oats, barley, carrots, wheat | llama wool and dung every other day |
+| Horse | oats, barley, carrots, apples, beets | dung twice a day |
+| Donkey | beets, carrots, apples, oats, barley | dung a day |
+| Turkey | maize, wheat, barley, oats, millet, cabbage, sunflower seeds | an egg every other day |
+| Rabbit | carrots, cabbage, beets, oats, apples, chamomile, mint | dung every other day |
 | Cow | oats, barley, beets, cabbage | milk twice a day, a piece of leather for every four jugs |
 | Bee colony | sea pink, dune rose, fog flower, hops | honey every other day, a lump of wax for every three pots |
 | Carp | wheat, barley, oats, potatoes, peas | a fish every three days |
@@ -3231,6 +3307,34 @@ The **pig** lives in the pen and eats **potatoes** and beets above all, carrots,
 
 The **cow** (\`rind\` or \`kuh\`) comes only once your island is a town. It is heavy (load 8) and wants oats, barley, beets or cabbage. In return it gives **milk** twice a day, twice as much as a goat, and a piece of **leather** comes with every four jugs. A cow rarely has a calf.
 
+## Llama {#llama}
+
+The **llama** gives **llama wool** and dung every other day. At the loom 3 llama wool become a **poncho** (\`craft poncho\`); with a spindle you knit a **llama wool jumper** anywhere (\`craft lamapullover\`). You can wear and dye both. Fed llamas keep watch: in their place no fox gets into the coop. They are not slaughtered.
+
+## Horse {#horse}
+
+The **horse** is big and heavy (load 8). Twice a day it gives **dung**, the best fertiliser from the pen. A foal comes only rarely. It is not slaughtered.
+
+## Donkey {#donkey}
+
+The **donkey** gives **dung** every day and helps you carry: take it out of the pen and along with you, and you carry **500 load** more. One counts, even if you lead several. It is not slaughtered.
+
+## Turkey {#turkey}
+
+The **turkey** lays an **egg** every other day and loses feathers for a pillow. At a hut's hearth 2 turkey meat and 1 driftwood make a **roast turkey** (\`craft truthahnbraten\`, sated 14 h).
+
+## Rabbit {#rabbit}
+
+The **rabbit** likes carrots, cabbage and herbs and gives **dung** every other day. Young come quickly, every three days. The hare stays wild; nobody can keep it.
+
+## Dung for beds and fields {#dung}
+
+You collect **dung** from llamas, horses, donkeys and rabbits.
+
+- **In a bed:** \`fertilise bed\` with 1 dung works like super fertiliser, but lasts for six harvested plants instead of twelve.
+- **On a field:** \`fertilise\` with 2 dung gives half as much harvest again, like bone meal.
+- **On the compost:** dung counts double; every two pieces make one super fertiliser.
+
 ## Fish pond: carp and trout {#fish}
 
 Carp and trout are **freshwater fish**. They could not live in the sea, so they need a pond of their own. The **fish pond** (\`bau fischteich\`) works from the start.
@@ -3265,6 +3369,8 @@ You can slaughter farm animals. You cook the meat at a hut's hearth or smoke it 
 | Sheep | 3 lamb, 1 sheepskin, 1 tallow, 1 bones |
 | Goat | 2 goat meat, 1 goatskin, 1 bones |
 | Pig | 3 pork, 2 pork belly, 1 lard, 1 bristles, 1 bones |
+| Turkey | 2 turkey meat, 3 feathers |
+| Rabbit | 1 rabbit meat |
 | Cow | 4 beef, 1 beef fillet, 2 leather, 2 tallow, 2 bones |
 
 What becomes of it (\`craft <name>\`):
@@ -3462,7 +3568,7 @@ Jede Insel steht auf einer Stufe: **Fischerdorf**, **Dorf**, **Stadt**, **Netz**
 | --- | --- | --- |
 | Fischerdorf | 0 | Hütte, Hühnerstall, Bienenstock, Regentonne, Vogelscheuche, Steg, Räucherei, Beete, Bäume |
 | Dorf | 15 | Windmühle, Backhaus, Gehege, Webstuhl, Lagerhaus, Steinbruch, Lehmgrube, Ziegelei, Werkstatt, Kapelle, Straße, Äcker, Metzgerei, Salzgarten |
-| Stadt | 40 | Rathaus, Park, Kaufhaus, Kontor, Leuchtturm, Brauerei, Glashütte, Werft, Gewächshaus, Gerberei, Rinder |
+| Stadt | 40 | Rathaus, Park, Kaufhaus, Kontor, Leuchtturm, Brauerei, Glashütte, Werft, Gewächshaus, Gerberei, Kühe |
 | Netz | 80 | Bahnhof, Signalfeuer, Beamen |
 
 Die Schwellen kann der Betreiber ändern, etwa für einen Server mit wenigen Spielern. Gezählt wird jede Weltstunde; ändert sich die Stufe, hören es alle Räume der Insel. Verfällt zu viel, fällt die Insel zurück: was steht, arbeitet weiter (die Mühle mahlt, das Backhaus backt), nur neue Pläne der höheren Stufe warten, bis der Bestand wieder reicht. \`epoche\` zeigt Stufe und Punkte der Insel, auf der du stehst.

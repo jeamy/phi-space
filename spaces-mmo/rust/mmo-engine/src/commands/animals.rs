@@ -111,7 +111,7 @@ async fn house_here(c: &Ctx, d: &Json, prefer: &dyn Fn(&Json) -> bool) -> Result
 				_ if is_pond(d, &h.b) => if h.born == 1.0 { "ist ein junger Fisch".to_owned() } else { format!("sind {} junge Fische", nt(h.born)) },
 				// a young one by its name, the same in the plural (Küken, Ferkel)
 				Some(y) => { let name = proto_name(c, &txt(y)); if h.born == 1.0 { format!("ist ein {name}") } else { format!("sind {} {name}", nt(h.born)) } }
-				None if h.born == 1.0 => format!("ist ein junges {}", txt(j::at(k, "name"))),
+				None if h.born == 1.0 => if j::truthy(j::at(k, "born")) { format!("ist {}", txt(j::at(k, "born"))) } else { format!("ist ein junges {}", txt(j::at(k, "name"))) },
 				None => format!("sind {} junge {}", nt(h.born), txt(j::at(k, "plural"))),
 			}), MsgOpts::default()).await?;
 		}
@@ -504,7 +504,7 @@ fn yield_kinds(c: &Ctx, arg: &str) -> Vec<String> {
 }
 
 /// `oneOf`: "ein Schwein", "eine Ziege", "eine Gans".
-fn one_of(k: &Json) -> String { let name = txt(j::at(k, "name")); format!("{} {name}", if js::re(r"e$|^Gans$", "").test(&name) { "eine" } else { "ein" }) }
+fn one_of(k: &Json) -> String { let name = txt(j::at(k, "name")); format!("{} {name}", if js::re(r"e$|^Gans$|^Kuh$", "").test(&name) { "eine" } else { "ein" }) }
 fn kind_named(c: &Ctx, k: &Json, said: &str) -> bool {
 	let p = j::by(j::a(c.w(), "prototypes"), "key", j::s(k, "proto"));
 	[txt(j::at(k, "key")), txt(j::at(k, "name")), txt(j::at(k, "plural"))].into_iter().chain(p.map_or(&[][..], |p| j::a(p, "aliases")).iter().map(txt)).any(|a| js::lower(&a) == said)
@@ -562,7 +562,7 @@ async fn butchered(c: &mut Ctx, tool: &Json, k: &Json, bonus: f64, at_shop: bool
 	give_back(c, &gives).await?;
 	let got: Vec<String> = gives.iter().map(|(p, n)| { let name = proto_name(c, p); format!("{} {}", nt(*n), if *n == 1.0 { name } else { plural_of(&name, Some(c.w())) }) }).collect();
 	let name = txt(j::at(&c.actor, "name"));
-	msg(c, "*", "emote", &if at_shop { format!("{name} schlachtet in der Metzgerei {}.", one_of(k)) } else { format!("{name} schlachtet im Stall {}.", one_of(k)) }, MsgOpts::default()).await?;
+	msg(c, "*", "emote", &if at_shop { format!("{name} schlachtet in der Metzgerei {}.", acc_of(k)) } else { format!("{name} schlachtet im Stall {}.", acc_of(k)) }, MsgOpts::default()).await?;
 	let shop_name = j::opt(c.w(), "animals").and_then(|a| j::opt(a, "butcher")).and_then(|b| j::opt(b, "shop")).and_then(|s| plan_of(c.w(), j::s(s, "plan"))).map_or_else(|| "Metzgerei".to_owned(), |p| txt(j::at(p, "name")));
 	msg(c, &me, "info", &format!("Du bekommst {}.{}{}", got.join(", "), if bonus != 0.0 { format!(" Die {shop_name} im Ort zerlegt es gut.") } else { String::new() }, if left <= 0.0 { format!(" Dein {} ist stumpf geworden und zerbrochen.", txt(j::at(tool, "name"))) } else { String::new() }), MsgOpts::default()).await
 }
