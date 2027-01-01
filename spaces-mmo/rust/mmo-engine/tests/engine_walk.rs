@@ -1100,6 +1100,37 @@ fn wild_things() {
 	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
 }
 
+/// The observatory (stars.ts) and the goal beside the first (goal.ts `more`).
+#[test]
+fn observatory() {
+	let mut w = Walk::new("observatory", 61, START);
+	w.load(false);
+	let a = w.player_as(1, "sternenkap", (12.0, 11.0), true, false);
+	let b = w.player_as(2, "leuchtklippe", (12.0, 2.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	for (p, k) in [("stein", 4), ("bohle", 3), ("glas", 1), ("treibholz", 2)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), p, &a)); } }
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, who: &str, line: &str, later: f64| {
+		at.set(at.get() + 7_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(who, line, None) };
+		eprintln!("{line} -> {r}");
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["ziel", "ziel gib 2 stein", "ziel gib bohle", "ziel gib glas", "ziel gib treibholz", "ziel gib ei", "ziel"] { run(&mut w, &a, line, 0.0); }
+	run(&mut w, &b, "sterneninsel", 0.0);
+	for (who, part, gave) in [("x", "kiesstrand", obj! { "bohle" => 40.0 }), ("y", "sternwarte", obj! { "stein" => 79.0, "ziegel" => 40.0, "glas" => 20.0, "bohle" => 30.0 })] { w.write(obj! { "type" => "GoalGift", "fields" => obj! { "part" => part, "accountId" => who, "name" => who, "gave" => gave, "worth" => 1.0, "day" => 1.0, "today" => 0.0 } }); }
+	for line in ["ziel gib bohle", "tick orders", "ziel", "ziel gib stein"] { run(&mut w, &a, line, 0.0); }
+	run(&mut w, &b, "sterne", 0.0);
+	run(&mut w, &b, "sterneninsel", 0.0);
+	for _ in 0..16 { for line in ["sterne", "sterne orion", "sterne grosser wagen", "sterne Schwan", "sterne dings"] { run(&mut w, &a, line, 0.0); } run(&mut w, &a, "sternbild leo", 5.0 * 86_400_000.0 + 3.0 * 3_600_000.0); }
+	assert!(said.iter().any(|r| r.contains("nicht am Abendhimmel")) && said.iter().any(|r| r.contains("Solange es hell")), "{said:?}");
+}
+
 /// The vegetable garden and the cottage garden (garden.ts `plots`): laid out once each, planted, harvested with good neighbours and many sorts.
 #[test]
 fn two_gardens() {

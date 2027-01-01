@@ -43,57 +43,75 @@ async fn current<'a>(space: &Space, d: &'a Json) -> Result<Option<&'a Json>> {
 	for p in j::a(d, "parts") { if !freed(space, j::s(p, "key")).await? { return Ok(if j::a(p, "needs").is_empty() { None } else { Some(p) }); } }
 	Ok(None)
 }
+/// `goalsIn`: the goals of the world, each freed part by part beside the others.
+fn goals_in(w: &Json) -> Vec<&Json> { j::opt(w, "goal").map_or_else(Vec::new, |g| std::iter::once(g).chain(j::a(g, "more")).collect()) }
 /// `refuseVeiled`: refuses the way to a part of the goal that still lies in the fog.
 pub async fn refuse_veiled(c: &Ctx, room_id: &str) -> Result<()> {
 	let w = c.w();
-	let Some(d) = j::opt(w, "goal") else { return Ok(()) };
 	let part = j::by(j::ao(w, "allRooms").unwrap_or(j::a(w, "rooms")), "roomId", room_id).and_then(|r| j::so(r, "goal")).filter(|p| !p.is_empty());
+	let Some(d) = part.and_then(|p| goals_in(w).into_iter().find(|g| j::a(g, "parts").iter().any(|x| j::s(x, "key") == p))) else { return Ok(()) };
 	if let Some(p) = part { if !freed(&c.space, p).await? { return refuse(format!("Dort liegt die {} noch im Nebel; kein Kahn findet hin. Ihr holt sie gemeinsam heraus: „ziel“ zeigt, was fehlt.", j::s(d, "name"))); } }
 	Ok(())
 }
 
 /// Runs a command of the module.
 pub async fn run(c: &mut Ctx, _key: &str, arg: &str) -> Result<()> {
-	let Some(d) = j::opt(c.w(), "goal").cloned() else { return refuse("In dieser Welt gibt es kein gemeinsames Ziel.") };
+	let goals: Vec<Json> = goals_in(c.w()).into_iter().cloned().collect();
+	if goals.is_empty() { return refuse("In dieser Welt gibt es kein gemeinsames Ziel."); }
 	let parts: Vec<String> = js::re(r"\s+", "").split(js::trim(arg)).into_iter().map(|p| p.unwrap_or("").to_owned()).collect();
 	let word = parts.first().cloned().unwrap_or_default();
 	if !word.is_empty() {
 		if !js::re(r"^(?:gib|geben|spende|spenden|give)$", "i").test(&word) { return not_understood("So geht es: ziel, ziel gib [n|alle] <ding>."); }
-		return give(c, &d, &parts.get(1..).unwrap_or(&[]).join(" ")).await;
+		return give(c, &goals, &parts.get(1..).unwrap_or(&[]).join(" ")).await;
 	}
-	let mut lines = vec![j::s(&d, "text").to_owned()];
-	if let Some(p) = current(&c.space, &d).await? {
+	let mut lines: Vec<String> = Vec::new();
+	for d in &goals {
+	if !lines.is_empty() { lines.push(String::new()); }
+	lines.push(j::s(d, "text").to_owned());
+	if let Some(p) = current(&c.space, d).await? {
 		let gifts = gifts_in(&spaces_of(c), j::s(p, "key")).await?;
-		let all = j::a(&d, "parts");
+		let all = j::a(d, "parts");
 		let at = all.iter().position(|x| j::s(x, "key") == j::s(p, "key")).unwrap_or(0) + 1;
 		lines.push(format!("Teil {at} von {}: {}. {}", all.len(), j::s(p, "name"), j::s(p, "desc")));
 		for n in j::a(p, "needs") { lines.push(format!("{}: {} von {}", name_of(c.w(), j::s(n, "proto")), nt(j::n(n, "count").min(sum_of(&gifts, j::s(n, "proto")))), nt(j::n(n, "count")))); }
 		lines.push("„ziel gib 10 treibholz“ schickt etwas hin, von jedem Ort aus.".into());
 		if !gifts.is_empty() { lines.push(format!("Geholfen haben: {}.", helpers(&gifts).into_iter().map(|h| h.0).collect::<Vec<_>>().join(", "))); }
-	} else { lines.push("Was sich bis jetzt befreien lässt, ist befreit. Der nächste Teil der Insel kommt bald.".into()); }
+	} else if j::a(d, "parts").iter().all(|p| !j::a(p, "needs").is_empty()) { lines.push("Geschafft! Das habt ihr gemeinsam gebaut.".into()); }
+	else { lines.push("Was sich bis jetzt befreien lässt, ist befreit. Der nächste Teil der Insel kommt bald.".into()); }
+	}
 	let me = c.char_id().to_owned();
 	msg(c, &me, "look", &lines.join("\n"), MsgOpts::default()).await
 }
 
-async fn give(c: &mut Ctx, d: &Json, arg: &str) -> Result<()> {
+async fn give(c: &mut Ctx, goals: &[Json], arg: &str) -> Result<()> {
 	let Some(a) = c.account.as_ref().filter(|a| !j::b(a, "guest")) else { return refuse("Gäste können noch nichts beisteuern; registriere dich dafür.") };
 	let account = j::s(a, "accountId").to_owned();
 	if !human(c) { return refuse("Das machen die Menschen der Inseln."); }
 	let w = c.world.clone();
-	let Some(part) = current(&c.space, d).await? else { return refuse("Gerade wird nichts gebraucht. Der nächste Teil der Insel kommt bald.") };
-	let needs = j::a(part, "needs");
-	let wanted = needs.iter().map(|n| name_of(&w, j::s(n, "proto"))).collect::<Vec<_>>().join(", ");
+	let mut now: Vec<(&Json, &Json)> = Vec::new();
+	for d in goals { if let Some(part) = current(&c.space, d).await? { now.push((d, part)); } }
+	if now.is_empty() { return refuse("Gerade wird nichts gebraucht. Der nächste Teil der Insel kommt bald."); }
+	let all: Vec<&Json> = now.iter().flat_map(|(_, p)| j::a(p, "needs")).collect();
+	let mut names: Vec<String> = Vec::new();
+	for n in &all { let name = name_of(&w, j::s(n, "proto")); if !names.contains(&name) { names.push(name); } }
+	let wanted = names.join(", ");
 	let (asked, name) = amount(arg);
-	let inv: Vec<Json> = inventory(c).await?.into_iter().filter(|i| needs.iter().any(|n| j::s(n, "proto") == j::s(fields(i), "proto")) && !j::truthy(j::at(fields(i), "variety"))).collect();
+	let inv: Vec<Json> = inventory(c).await?.into_iter().filter(|i| all.iter().any(|n| j::s(n, "proto") == j::s(fields(i), "proto")) && !j::truthy(j::at(fields(i), "variety"))).collect();
 	let hit = if name.is_empty() { None } else { items_named(&w, &inv, &name, None).into_iter().next() };
 	let Some(hit) = hit else {
 		return not_understood(if name.is_empty() { format!("Was gibst du? Gebraucht werden: {wanted}. Zum Beispiel: ziel gib 10 {}", js::lower(wanted.split(", ").next().unwrap_or(""))) } else { format!("Davon trägst du nichts, oder es wird gerade nicht gebraucht. Gebraucht werden: {wanted}.") });
 	};
 	let proto = j::s(fields(&hit), "proto").to_owned();
 	let mine: Vec<Json> = inv.iter().map(|i| fields(i).clone()).filter(|x| j::s(x, "proto") == proto).collect();
+	// the first goal that still lacks it, else the first that wanted it
+	let takes: Vec<(&Json, &Json)> = now.into_iter().filter(|(_, p)| j::a(p, "needs").iter().any(|n| j::s(n, "proto") == proto)).collect();
+	let lacks = |p: &Json, g: &[Json]| j::a(p, "needs").iter().find(|n| j::s(n, "proto") == proto).map_or(0.0, |n| j::n(n, "count")) - sum_of(g, &proto);
+	let (mut d, mut part) = takes[0];
+	let mut gifts = gifts_in(&spaces_of(c), j::s(part, "key")).await?;
+	for (od, op) in &takes[1..] { if lacks(part, &gifts) > 0.0 { break; } (d, part) = (od, op); gifts = gifts_in(&spaces_of(c), j::s(part, "key")).await?; }
+	let needs = j::a(part, "needs");
 	let part_key = j::s(part, "key");
-	let gifts = gifts_in(&spaces_of(c), part_key).await?;
-	let missing = needs.iter().find(|n| j::s(n, "proto") == proto).map_or(0.0, |n| j::n(n, "count")) - sum_of(&gifts, &proto);
+	let missing = lacks(part, &gifts);
 	if missing <= 0.0 {
 		let still = needs.iter().filter(|n| sum_of(&gifts, j::s(n, "proto")) < j::n(n, "count")).map(|n| name_of(&w, j::s(n, "proto"))).collect::<Vec<_>>().join(", ");
 		return refuse(format!("{} ist schon genug da. Gebraucht werden noch: {}.", name_of(&w, &proto), if still.is_empty() { "nichts".to_owned() } else { still }));
@@ -130,10 +148,14 @@ async fn give(c: &mut Ctx, d: &Json, arg: &str) -> Result<()> {
 
 /// `goalTick`: a part whose sum over all regions is full is freed here, and everyone here is told (job "orders").
 pub async fn goal_tick(space: &Space, w: &Json, others: &[Space], lease_ms: f64) -> Result<f64> {
-	let Some(d) = j::opt(w, "goal") else { return Ok(0.0) };
-	let Some(part) = current(space, d).await? else { return Ok(0.0) };
 	let spaces: Vec<Space> = std::iter::once(space.clone()).chain(others.iter().cloned()).collect();
-	if !full(part, &gifts_in(&spaces, j::s(part, "key")).await?) { return Ok(0.0); }
+	let mut done = 0.0;
+	for d in goals_in(w) { done += free_next(space, w, d, &spaces, lease_ms).await?; }
+	Ok(done)
+}
+async fn free_next(space: &Space, w: &Json, d: &Json, spaces: &[Space], lease_ms: f64) -> Result<f64> {
+	let Some(part) = current(space, d).await? else { return Ok(0.0) };
+	if !full(part, &gifts_in(spaces, j::s(part, "key")).await?) { return Ok(0.0); }
 	let txn = space.create_transaction(10_000.0).await?;
 	let r: Result<()> = async {
 		space.write_unique(&tmpl("GoalDone", obj! { "part" => j::s(part, "key"), "at" => time_now() }), Some(&txn), FOREVER, &["part"]).await?;
@@ -148,7 +170,14 @@ pub async fn goal_tick(space: &Space, w: &Json, others: &[Space], lease_ms: f64)
 
 /// `goalView`: the goal as the book shows it, for an account.
 pub async fn goal_view(w: &Json, spaces: &[Space], account: &str) -> Result<Json> {
-	let Some(d) = j::opt(w, "goal") else { return Ok(Json::Null) };
+	let mut views = Vec::new();
+	for d in goals_in(w) { views.push(one_goal(w, d, spaces, account).await?); }
+	if views.is_empty() { return Ok(Json::Null); }
+	let mut first = views.remove(0);
+	if !views.is_empty() { j::set(&mut first, "more", Json::Array(views)); }
+	Ok(first)
+}
+async fn one_goal(w: &Json, d: &Json, spaces: &[Space], account: &str) -> Result<Json> {
 	let mut done: HashSet<String> = HashSet::new();
 	for s in spaces { for e in s.read_all(&obj! { "type" => "GoalDone" }, None).await? { done.insert(j::s(fields(&e), "part").to_owned()); } }
 	let day = day_of(time_now()).day;

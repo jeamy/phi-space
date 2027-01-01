@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 74,
+	"version": 75,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -1542,14 +1542,14 @@
 			"name": "Leuchtklippe",
 			"desc": "Ein kahler Fels hoch über dem Wasser. Von hier blickt man hinüber nach Möwenfels.",
 			"ground": [
-				"~~~~~~~~~~~~~~~~~~~~~~~~",
-				"~~~~~~~~~~~~~~~~~~~~~~~~",
-				"~~~~~~~~...~~~~~~~~~~~~.",
-				"~~~............~~~~~~~~.",
-				"~~~................~~~..",
-				"~~~.......,,,,.........,",
-				"~~~~..,,,.,,,,,,,,,,,,,,",
-				"~~~~..,,,.,,,,,,,,,,,,,,",
+				"~~~~~~~~~~~~:~~~~~~~~~~~",
+				"~~~~~~~~~~~~:~~~~~~~~~~~",
+				"~~~~~~~~...~:~~~~~~~~~~.",
+				"~~~.........:..~~~~~~~~.",
+				"~~~.........:......~~~..",
+				"~~~.......,,:,.........,",
+				"~~~~..,,,.,,:,,,,,,,,,,,",
+				"~~~~..,,,.,,:,,,,,,,,,,,",
 				"~~~~..,,,,,,::::::::::::",
 				"~~~~..,,,,,,:,....,,,,,,",
 				"~~~...,,,,,,:,,,,,,,,,,,",
@@ -2087,9 +2087,73 @@
 				"                        ",
 				"                        "
 			]
+		},
+		{
+			"roomId": "sternenkap",
+			"name": "Sternenkap",
+			"desc": "Ein stiller Hügel über dem Meer, weit weg von jedem Licht. In der Mitte steht die Sternwarte mit ihrer runden Kuppel.",
+			"ground": [
+				"~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~.~~~~.......~~~~",
+				"~~~~..~.............~~~~",
+				"~~~~.........,,,,,,.~~~~",
+				"~~....,,,,,,,,,,.....~~~",
+				"~~..,,,,,,,,,,,,,..,.~~~",
+				"~~..,,,,,,,,:,,,,,.,..~~",
+				"~~..,,,,,,,,:,,,,,,,..~~",
+				"~~..,,,,,,,,:,,,,,,..~~~",
+				"~~..,,,,,,,,:,,,,,...~~~",
+				"~~~..,,,,,,,:,,,,,..~~~~",
+				"~~~..,,,,,,,:,,,,,,.~~~~",
+				"~~~..,,,,,,,:,,,,,,.~~~~",
+				"~~~~..,,,,,,:,,,,,,.~~~~"
+			],
+			"spawn": {
+				"x": 12,
+				"y": 8
+			},
+			"map": {
+				"x": 6,
+				"y": -5
+			},
+			"island": "Sterneninsel",
+			"goal": "sternwarte",
+			"decor": [
+				"                        ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"     w                  ",
+				"      i  i              ",
+				"                        ",
+				"          v             ",
+				"                        ",
+				"                        ",
+				"                        ",
+				"                  o     "
+			]
 		}
 	],
 	"scenery": [
+		{
+			"sceneryId": "sternwarte",
+			"room": "sternenkap",
+			"x": 10,
+			"y": 5,
+			"w": 4,
+			"h": 4,
+			"model": "sternwarte",
+			"name": "Sternwarte",
+			"fixed": true,
+			"work": 0,
+			"yields": []
+		},
 		{
 			"sceneryId": "dorf-huette-1",
 			"room": "fischerdorf",
@@ -3459,6 +3523,7 @@
 		}
 	],
 	"sceneryAbout": {
+		"Sternwarte": "Eine runde Kuppel, die sich öffnen lässt. Darin steht ein großes Fernrohr, das ihr gemeinsam gebaut habt. Nachts zeigt es die Sternbilder.",
 		"Hoher Stein": "Ein aufrechter Stein, höher als ein Mann, von Flechten bewachsen. Niemand weiß mehr, wer ihn hier aufgestellt hat.",
 		"Schiefe Hütte": "Eine verlassene Fischerhütte, die sich zur Seite neigt. Das Holz taugt noch.",
 		"Netzgestell": "Ein Gestell, auf dem Fischer ihre Netze zum Trocknen aufhängen.",
@@ -3495,7 +3560,8 @@
 			"islands": [
 				"Möwenfels",
 				"Schären",
-				"Vogelinsel"
+				"Vogelinsel",
+				"Sterneninsel"
 			],
 			"start": "schaerenhafen"
 		},
@@ -8969,6 +9035,27 @@
 			"y": 6
 		},
 		{
+			"itemId": "sternenkap-1",
+			"proto": "treibholz",
+			"room": "sternenkap",
+			"x": 14,
+			"y": 13
+		},
+		{
+			"itemId": "sternenkap-2",
+			"proto": "muschel",
+			"room": "sternenkap",
+			"x": 11,
+			"y": 14
+		},
+		{
+			"itemId": "sternenkap-3",
+			"proto": "tang",
+			"room": "sternenkap",
+			"x": 14,
+			"y": 14
+		},
+		{
 			"itemId": "hain-bernstein",
 			"proto": "bernstein",
 			"room": "verlorener-hain",
@@ -10848,6 +10935,30 @@
 			"fogMax": 2
 		},
 		{
+			"exitId": "leuchtklippe-faehre-sternenkap",
+			"name": "sterneninsel",
+			"aliases": [
+				"stern",
+				"sterne-insel",
+				"sternwarte",
+				"sternenkap",
+				"fähre",
+				"faehre",
+				"ferry",
+				"kahn"
+			],
+			"desc": "Ein Kahn setzt über nach Sterneninsel (Sternenkap).",
+			"room": "leuchtklippe",
+			"destination": "sternenkap",
+			"x": 12,
+			"y": 0,
+			"arrive": {
+				"x": 12,
+				"y": 14
+			},
+			"fogMax": 2
+		},
+		{
 			"exitId": "rauchhafen-faehre-speicher",
 			"name": "kupferhafen",
 			"aliases": [
@@ -10914,6 +11025,30 @@
 			"arrive": {
 				"x": 1,
 				"y": 8
+			},
+			"fogMax": 2
+		},
+		{
+			"exitId": "sternenkap-faehre-leuchtklippe",
+			"name": "schären",
+			"aliases": [
+				"schaeren",
+				"schaer",
+				"robben",
+				"leuchtklippe",
+				"fähre",
+				"faehre",
+				"ferry",
+				"kahn"
+			],
+			"desc": "Ein Kahn setzt über nach Schären (Leuchtklippe).",
+			"room": "sternenkap",
+			"destination": "leuchtklippe",
+			"x": 12,
+			"y": 15,
+			"arrive": {
+				"x": 12,
+				"y": 1
 			},
 			"fogMax": 2
 		}
@@ -19459,6 +19594,1194 @@
 		"maxH": 32,
 		"tile": ","
 	},
+	"sky": {
+		"room": "sternenkap",
+		"figures": [
+			{
+				"key": "grosser-wagen",
+				"name": "Großer Wagen",
+				"latin": "Ursa Major",
+				"aliases": [
+					"wagen",
+					"grosser wagen",
+					"großer bär",
+					"big dipper",
+					"plough"
+				],
+				"seasons": [
+					0,
+					1,
+					2,
+					3
+				],
+				"look": "Sieben helle Sterne: ein Kasten und eine gebogene Deichsel.",
+				"stars": [
+					[
+						85.8,
+						29.9,
+						1.8
+					],
+					[
+						92,
+						47.1,
+						2.4
+					],
+					[
+						69,
+						61.1,
+						2.4
+					],
+					[
+						57.9,
+						50.6,
+						3.3
+					],
+					[
+						40,
+						53.5,
+						1.8
+					],
+					[
+						25.2,
+						54.6,
+						2.2
+					],
+					[
+						8,
+						70.1,
+						1.9
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						0
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					]
+				]
+			},
+			{
+				"key": "kleiner-wagen",
+				"name": "Kleiner Wagen",
+				"latin": "Ursa Minor",
+				"aliases": [
+					"polarstern",
+					"kleiner bär",
+					"little dipper",
+					"pole star"
+				],
+				"seasons": [
+					0,
+					1,
+					2,
+					3
+				],
+				"look": "Ein kleinerer Wagen. Am Ende seiner Deichsel leuchtet der Polarstern.",
+				"stars": [
+					[
+						45.2,
+						8,
+						2
+					],
+					[
+						39.4,
+						25,
+						4.3
+					],
+					[
+						37.1,
+						45.8,
+						4.2
+					],
+					[
+						46.7,
+						65.8,
+						4.3
+					],
+					[
+						37.6,
+						74.2,
+						4.9
+					],
+					[
+						55,
+						92,
+						3
+					],
+					[
+						62.9,
+						80,
+						2.1
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						6,
+						3
+					]
+				]
+			},
+			{
+				"key": "kassiopeia",
+				"name": "Kassiopeia",
+				"latin": "Cassiopeia",
+				"aliases": [
+					"himmels-w",
+					"cassiopeia"
+				],
+				"seasons": [
+					0,
+					1,
+					2,
+					3
+				],
+				"look": "Fünf Sterne im Zickzack, wie ein großes W am Himmel.",
+				"stars": [
+					[
+						92,
+						54.8,
+						2.3
+					],
+					[
+						66.4,
+						75.9,
+						2.2
+					],
+					[
+						51.1,
+						48.4,
+						2.5
+					],
+					[
+						26.9,
+						50.5,
+						2.7
+					],
+					[
+						8,
+						24.1,
+						3.4
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					]
+				]
+			},
+			{
+				"key": "loewe",
+				"name": "Löwe",
+				"latin": "Leo",
+				"aliases": [
+					"leo",
+					"lion"
+				],
+				"seasons": [
+					0
+				],
+				"look": "Eine Sichel aus Sternen wie eine Mähne, dahinter der Körper bis zum Schwanz.",
+				"stars": [
+					[
+						78.5,
+						70.1,
+						1.4
+					],
+					[
+						78.7,
+						56.5,
+						3.5
+					],
+					[
+						70,
+						48.1,
+						2
+					],
+					[
+						71.9,
+						38,
+						3.4
+					],
+					[
+						87.1,
+						29.9,
+						3.9
+					],
+					[
+						92,
+						35.9,
+						3
+					],
+					[
+						34.3,
+						45.4,
+						2.6
+					],
+					[
+						8,
+						60.7,
+						2.1
+					],
+					[
+						33.3,
+						59.8,
+						3.3
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						2,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						7,
+						8
+					],
+					[
+						8,
+						0
+					],
+					[
+						6,
+						8
+					]
+				]
+			},
+			{
+				"key": "jungfrau",
+				"name": "Jungfrau",
+				"latin": "Virgo",
+				"aliases": [
+					"virgo"
+				],
+				"seasons": [
+					0
+				],
+				"look": "Ein schiefes Viereck mit langen Armen, unten funkelt ein heller Stern.",
+				"stars": [
+					[
+						15.7,
+						85.8,
+						1
+					],
+					[
+						50.5,
+						54,
+						2.7
+					],
+					[
+						39.4,
+						38.6,
+						3.4
+					],
+					[
+						34.3,
+						14.2,
+						2.8
+					],
+					[
+						67.9,
+						51.6,
+						3.9
+					],
+					[
+						92,
+						43.7,
+						3.6
+					],
+					[
+						8,
+						51.4,
+						3.4
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						2,
+						6
+					],
+					[
+						6,
+						0
+					]
+				]
+			},
+			{
+				"key": "baerenhueter",
+				"name": "Bärenhüter",
+				"latin": "Bootes",
+				"aliases": [
+					"bootes",
+					"arktur",
+					"herdsman"
+				],
+				"seasons": [
+					0,
+					1
+				],
+				"look": "Ein großer Drachen aus Sternen, unten leuchtet einer orangerot.",
+				"stars": [
+					[
+						62.4,
+						74.4,
+						0
+					],
+					[
+						41.3,
+						50.1,
+						2.4
+					],
+					[
+						21.8,
+						29.7,
+						3.5
+					],
+					[
+						31.8,
+						8,
+						3.5
+					],
+					[
+						49.8,
+						15.2,
+						3
+					],
+					[
+						50.2,
+						40,
+						3.6
+					],
+					[
+						78.2,
+						76.1,
+						2.7
+					],
+					[
+						43.5,
+						92,
+						3.8
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						0
+					],
+					[
+						0,
+						6
+					],
+					[
+						0,
+						7
+					]
+				]
+			},
+			{
+				"key": "leier",
+				"name": "Leier",
+				"latin": "Lyra",
+				"aliases": [
+					"wega",
+					"lyra",
+					"vega"
+				],
+				"seasons": [
+					1,
+					2
+				],
+				"look": "Ein sehr heller, bläulicher Stern und darunter ein kleines schiefes Viereck.",
+				"stars": [
+					[
+						76.8,
+						18.4,
+						0
+					],
+					[
+						58.6,
+						32.9,
+						4.3
+					],
+					[
+						45.6,
+						84.2,
+						3.5
+					],
+					[
+						23.2,
+						92,
+						3.3
+					],
+					[
+						35.3,
+						41.4,
+						4.3
+					],
+					[
+						59.4,
+						8,
+						4.6
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						1
+					],
+					[
+						0,
+						5
+					],
+					[
+						5,
+						1
+					]
+				]
+			},
+			{
+				"key": "schwan",
+				"name": "Schwan",
+				"latin": "Cygnus",
+				"aliases": [
+					"cygnus",
+					"kreuz des nordens",
+					"swan"
+				],
+				"seasons": [
+					1,
+					2
+				],
+				"look": "Ein großes Kreuz: ein Vogel mit langem Hals, der die Milchstraße entlangfliegt.",
+				"stars": [
+					[
+						37,
+						18.6,
+						1.3
+					],
+					[
+						49.4,
+						37.8,
+						2.2
+					],
+					[
+						30.9,
+						60.4,
+						2.5
+					],
+					[
+						74.1,
+						18.5,
+						2.9
+					],
+					[
+						92,
+						81.5,
+						3.1
+					],
+					[
+						69,
+						56.5,
+						3.9
+					],
+					[
+						8,
+						72.4,
+						3.2
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						5
+					],
+					[
+						5,
+						4
+					],
+					[
+						3,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						6
+					]
+				]
+			},
+			{
+				"key": "adler",
+				"name": "Adler",
+				"latin": "Aquila",
+				"aliases": [
+					"aquila",
+					"atair",
+					"eagle"
+				],
+				"seasons": [
+					1,
+					2
+				],
+				"look": "Drei Sterne in einer Reihe, der mittlere ganz hell, daneben die Schwingen.",
+				"stars": [
+					[
+						36.9,
+						30.7,
+						0.8
+					],
+					[
+						41.8,
+						23.1,
+						2.7
+					],
+					[
+						31.8,
+						41.6,
+						3.7
+					],
+					[
+						86.2,
+						8,
+						3
+					],
+					[
+						64.5,
+						56.1,
+						3.4
+					],
+					[
+						86.3,
+						92,
+						3.4
+					],
+					[
+						13.7,
+						73.6,
+						3.2
+					]
+				],
+				"lines": [
+					[
+						1,
+						0
+					],
+					[
+						0,
+						2
+					],
+					[
+						1,
+						3
+					],
+					[
+						2,
+						6
+					],
+					[
+						0,
+						4
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					]
+				]
+			},
+			{
+				"key": "pegasus",
+				"name": "Pegasus",
+				"latin": "Pegasus",
+				"aliases": [
+					"herbstviereck",
+					"geflügeltes pferd"
+				],
+				"seasons": [
+					2
+				],
+				"look": "Ein riesiges Viereck aus vier Sternen, daran ein Hals und ein Kopf.",
+				"stars": [
+					[
+						46.2,
+						56.9,
+						2.5
+					],
+					[
+						46.9,
+						28,
+						2.4
+					],
+					[
+						8,
+						55.1,
+						2.8
+					],
+					[
+						14.1,
+						23,
+						2.1
+					],
+					[
+						58.9,
+						66.7,
+						3.4
+					],
+					[
+						77.2,
+						77,
+						3.5
+					],
+					[
+						92,
+						67.7,
+						2.4
+					],
+					[
+						57.2,
+						23,
+						2.9
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						3
+					],
+					[
+						3,
+						2
+					],
+					[
+						2,
+						0
+					],
+					[
+						0,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						1,
+						7
+					]
+				]
+			},
+			{
+				"key": "andromeda",
+				"name": "Andromeda",
+				"latin": "Andromeda",
+				"aliases": [
+					"andromedagalaxie"
+				],
+				"seasons": [
+					2,
+					3
+				],
+				"look": "Eine Kette von Sternen. Über ihrer Mitte schimmert ein blasser, länglicher Fleck.",
+				"stars": [
+					[
+						92,
+						75.3,
+						2.1
+					],
+					[
+						66.9,
+						70.5,
+						3.3
+					],
+					[
+						43.9,
+						53.4,
+						2.1
+					],
+					[
+						8,
+						24.7,
+						2.1
+					],
+					[
+						53.4,
+						43.2,
+						3.9
+					],
+					[
+						58.1,
+						33.8,
+						4.5
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						2,
+						4
+					],
+					[
+						4,
+						5
+					]
+				]
+			},
+			{
+				"key": "orion",
+				"name": "Orion",
+				"latin": "Orion",
+				"aliases": [
+					"jäger",
+					"himmelsjäger",
+					"hunter"
+				],
+				"seasons": [
+					3
+				],
+				"look": "Drei Sterne dicht in einer Reihe wie ein Gürtel, Schultern darüber, Füße darunter.",
+				"stars": [
+					[
+						28.4,
+						18.8,
+						0.5
+					],
+					[
+						60.3,
+						23.4,
+						1.6
+					],
+					[
+						53,
+						51.8,
+						2.2
+					],
+					[
+						48.5,
+						55.6,
+						1.7
+					],
+					[
+						43.7,
+						58.7,
+						1.8
+					],
+					[
+						36.2,
+						92,
+						2.1
+					],
+					[
+						71.6,
+						85.7,
+						0.1
+					],
+					[
+						49.7,
+						8,
+						3.4
+					]
+				],
+				"lines": [
+					[
+						0,
+						7
+					],
+					[
+						7,
+						1
+					],
+					[
+						0,
+						4
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						4,
+						5
+					],
+					[
+						2,
+						6
+					],
+					[
+						5,
+						6
+					]
+				]
+			},
+			{
+				"key": "stier",
+				"name": "Stier",
+				"latin": "Taurus",
+				"aliases": [
+					"taurus",
+					"aldebaran",
+					"bull"
+				],
+				"seasons": [
+					3
+				],
+				"look": "Ein V aus Sternen mit einem roten Auge, darüber zwei lange Hörner.",
+				"stars": [
+					[
+						60.6,
+						65.9,
+						0.9
+					],
+					[
+						66.9,
+						68.1,
+						3.4
+					],
+					[
+						74.6,
+						68.9,
+						3.7
+					],
+					[
+						71.7,
+						62.1,
+						3.8
+					],
+					[
+						66.8,
+						56.3,
+						3.5
+					],
+					[
+						19.7,
+						20.2,
+						1.7
+					],
+					[
+						8,
+						47,
+						3
+					],
+					[
+						92,
+						79.8,
+						3.5
+					]
+				],
+				"lines": [
+					[
+						0,
+						1
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						0,
+						6
+					],
+					[
+						4,
+						5
+					],
+					[
+						2,
+						7
+					]
+				]
+			},
+			{
+				"key": "zwillinge",
+				"name": "Zwillinge",
+				"latin": "Gemini",
+				"aliases": [
+					"gemini",
+					"kastor",
+					"pollux",
+					"twins"
+				],
+				"seasons": [
+					3,
+					0
+				],
+				"look": "Zwei helle Sterne als Köpfe, und von jedem läuft eine Kette hinunter.",
+				"stars": [
+					[
+						18.9,
+						10.3,
+						1.6
+					],
+					[
+						8,
+						25.5,
+						1.1
+					],
+					[
+						30.2,
+						51.9,
+						3.5
+					],
+					[
+						45.3,
+						58,
+						4
+					],
+					[
+						71,
+						75,
+						1.9
+					],
+					[
+						64.1,
+						39.3,
+						3.1
+					],
+					[
+						84.2,
+						49.2,
+						2.9
+					],
+					[
+						92,
+						48.7,
+						3.3
+					],
+					[
+						63.9,
+						89.7,
+						3.4
+					],
+					[
+						39.5,
+						18.3,
+						4.4
+					]
+				],
+				"lines": [
+					[
+						0,
+						9
+					],
+					[
+						9,
+						5
+					],
+					[
+						5,
+						6
+					],
+					[
+						6,
+						7
+					],
+					[
+						1,
+						2
+					],
+					[
+						2,
+						3
+					],
+					[
+						3,
+						4
+					],
+					[
+						2,
+						8
+					],
+					[
+						0,
+						1
+					]
+				]
+			}
+		]
+	},
 	"treasures": {
 		"perDay": 3,
 		"places": [
@@ -19635,6 +20958,39 @@
 				"key": "falkenfels",
 				"name": "Falkenfels",
 				"desc": "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel."
+			}
+		],
+		"more": [
+			{
+				"name": "Sterneninsel",
+				"perDay": 30,
+				"text": "Nördlich der Schären liegt ein stiller Hügel, auf dem es nachts ganz dunkel ist. Gemeinsam baut ihr dort eine Sternwarte mit einem großen Fernrohr.",
+				"parts": [
+					{
+						"key": "sternwarte",
+						"name": "Sternwarte",
+						"desc": "Eine runde Kuppel aus Ziegeln, darin ein Fernrohr mit geschliffenen Gläsern.",
+						"needs": [
+							{
+								"proto": "stein",
+								"count": 80
+							},
+							{
+								"proto": "ziegel",
+								"count": 40
+							},
+							{
+								"proto": "bohle",
+								"count": 30
+							},
+							{
+								"proto": "glas",
+								"count": 20
+							}
+						],
+						"done": "Die Sternwarte ist fertig! Von der Leuchtklippe setzt jetzt ein Kahn zur Sterneninsel über. Nachts zeigt euch das Fernrohr die Sternbilder."
+					}
+				]
 			}
 		]
 	},
@@ -21046,6 +22402,16 @@
 					"proto": "samen-nebelblume",
 					"count": 3
 				}
+			},
+			{
+				"key": "sternbilder",
+				"part": "sterne",
+				"name": "Sternbilder",
+				"hint": "Nachts zeigt das Fernrohr der Sternwarte auf der Sterneninsel die Sternbilder, zu jeder Jahreszeit andere.",
+				"gift": {
+					"proto": "kette",
+					"count": 2
+				}
 			}
 		],
 		"pages": [
@@ -22450,6 +23816,174 @@
 				"icon": "items/gluehwuermchen.png",
 				"fact": "Es ist kein Wurm, sondern ein Käfer. Mit dem Licht finden Männchen und Weibchen einander, und es ist ganz kalt.",
 				"how": "Mit etwas Glück zu sehen: Torfmoor, Salzwiesen, Moorwald, Verlorener Hain, Klippenpfad, Möwennest, Robbenbank, Werft oder Krabbenbucht. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "grosser-wagen",
+				"chapter": "sternbilder",
+				"name": "Großer Wagen",
+				"latin": "Ursa Major",
+				"of": [
+					"grosser-wagen"
+				],
+				"icon": "items/grosser-wagen.png",
+				"fact": "Er ist ein Teil des Großen Bären. Verlängerst du die Hinterkante des Kastens fünfmal, landest du beim Polarstern, und dort ist Norden.",
+				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+			},
+			{
+				"key": "kleiner-wagen",
+				"chapter": "sternbilder",
+				"name": "Kleiner Wagen",
+				"latin": "Ursa Minor",
+				"of": [
+					"kleiner-wagen"
+				],
+				"icon": "items/kleiner-wagen.png",
+				"fact": "Der Polarstern steht fast genau über dem Nordpol. Darum scheinen sich alle anderen Sterne um ihn zu drehen, und Seeleute fanden mit ihm den Weg.",
+				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+			},
+			{
+				"key": "kassiopeia",
+				"chapter": "sternbilder",
+				"name": "Kassiopeia",
+				"latin": "Cassiopeia",
+				"of": [
+					"kassiopeia"
+				],
+				"icon": "items/kassiopeia.png",
+				"fact": "In der Sage ist sie eine eitle Königin. Sie geht bei uns nie unter und steht dem Großen Wagen gegenüber, mit dem Polarstern dazwischen.",
+				"how": "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit."
+			},
+			{
+				"key": "loewe",
+				"chapter": "sternbilder",
+				"name": "Löwe",
+				"latin": "Leo",
+				"of": [
+					"loewe"
+				],
+				"icon": "items/loewe.png",
+				"fact": "Sein hellster Stern heißt Regulus, kleiner König. Im November kommen aus seiner Richtung die Sternschnuppen der Leoniden.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Frühling."
+			},
+			{
+				"key": "jungfrau",
+				"chapter": "sternbilder",
+				"name": "Jungfrau",
+				"latin": "Virgo",
+				"of": [
+					"jungfrau"
+				],
+				"icon": "items/jungfrau.png",
+				"fact": "Ihr hellster Stern heißt Spica, das bedeutet Kornähre. In ihrer Richtung liegt ein Haufen aus mehr als tausend Galaxien.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Frühling."
+			},
+			{
+				"key": "baerenhueter",
+				"chapter": "sternbilder",
+				"name": "Bärenhüter",
+				"latin": "Bootes",
+				"of": [
+					"baerenhueter"
+				],
+				"icon": "items/baerenhueter.png",
+				"fact": "Sein Stern Arktur ist der hellste am nördlichen Himmel. Du findest ihn, wenn du dem Bogen der Wagendeichsel folgst.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Frühling und im Sommer."
+			},
+			{
+				"key": "leier",
+				"chapter": "sternbilder",
+				"name": "Leier",
+				"latin": "Lyra",
+				"of": [
+					"leier"
+				],
+				"icon": "items/leier.png",
+				"fact": "Der helle Stern heißt Wega. In rund 12.000 Jahren wird er der Polarstern sein, weil die Erdachse langsam kreiselt.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+			},
+			{
+				"key": "schwan",
+				"chapter": "sternbilder",
+				"name": "Schwan",
+				"latin": "Cygnus",
+				"of": [
+					"schwan"
+				],
+				"icon": "items/schwan.png",
+				"fact": "Sein Stern Deneb ist so weit weg, dass sein Licht weit über tausend Jahre zu uns braucht. Und er ist trotzdem einer der hellsten.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+			},
+			{
+				"key": "adler",
+				"chapter": "sternbilder",
+				"name": "Adler",
+				"latin": "Aquila",
+				"of": [
+					"adler"
+				],
+				"icon": "items/adler.png",
+				"fact": "Der helle Stern heißt Atair. Er bildet mit Wega und Deneb das Sommerdreieck und dreht sich in etwa neun Stunden einmal um sich selbst.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst."
+			},
+			{
+				"key": "pegasus",
+				"chapter": "sternbilder",
+				"name": "Pegasus",
+				"latin": "Pegasus",
+				"of": [
+					"pegasus"
+				],
+				"icon": "items/pegasus.png",
+				"fact": "Er ist das geflügelte Pferd der griechischen Sage. Der Stern an einer Ecke des Vierecks gehört heute zum Sternbild Andromeda.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Herbst."
+			},
+			{
+				"key": "andromeda",
+				"chapter": "sternbilder",
+				"name": "Andromeda",
+				"latin": "Andromeda",
+				"of": [
+					"andromeda"
+				],
+				"icon": "items/andromeda.png",
+				"fact": "Der blasse Fleck ist eine ganze Galaxie mit etwa einer Billion Sternen. Ihr Licht ist zweieinhalb Millionen Jahre unterwegs, so weit siehst du mit bloßem Auge.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Herbst und im Winter."
+			},
+			{
+				"key": "orion",
+				"chapter": "sternbilder",
+				"name": "Orion",
+				"latin": "Orion",
+				"of": [
+					"orion"
+				],
+				"icon": "items/orion.png",
+				"fact": "Die linke Schulter, Beteigeuze, ist ein roter Riesenstern, der eines Tages explodieren wird. Unter dem Gürtel entstehen in einem Nebel gerade neue Sterne.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Winter."
+			},
+			{
+				"key": "stier",
+				"chapter": "sternbilder",
+				"name": "Stier",
+				"latin": "Taurus",
+				"of": [
+					"stier"
+				],
+				"icon": "items/stier.png",
+				"fact": "Das rote Auge heißt Aldebaran. Gleich daneben steht das Siebengestirn, die Plejaden, ein Haufen junger Sterne.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Winter."
+			},
+			{
+				"key": "zwillinge",
+				"chapter": "sternbilder",
+				"name": "Zwillinge",
+				"latin": "Gemini",
+				"of": [
+					"zwillinge"
+				],
+				"icon": "items/zwillinge.png",
+				"fact": "Die Köpfe heißen Kastor und Pollux. Kastor sieht aus wie ein Stern, besteht aber aus sechs, die umeinander kreisen.",
+				"how": "Am Fernrohr der Sternwarte, nachts im Winter und im Frühling."
 			},
 			{
 				"key": "flussregenpfeifer",

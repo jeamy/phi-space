@@ -33,7 +33,9 @@ function helpers(gifts: Gifts): Array<{ name: string; n: number }> {
 	for (const g of gifts) by.set(g.accountId, { name: g.name, n: (by.get(g.accountId)?.n ?? 0) + pieces(g) });
 	return [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 }
-const goalOf = (c: CommandCtx): GoalDef => { const d = c.world.goal; if (!d) throw new CommandError("In dieser Welt gibt es kein gemeinsames Ziel."); return d; };
+/** The goals of the world: each is freed part by part, beside the others. */
+export const goalsIn = (w: Pick<WorldDef, "goal">): GoalDef[] => (w.goal ? [w.goal, ...(w.goal.more ?? [])] : []);
+const goalsOf = (c: CommandCtx): GoalDef[] => { const d = goalsIn(c.world); if (!d.length) throw new CommandError("In dieser Welt gibt es kein gemeinsames Ziel."); return d; };
 const spacesOf = (c: CommandCtx) => [c.space, ...(c.elsewhere?.values() ?? [])];
 /** The part being freed now, or null when all that can be freed yet is. */
 async function current(space: SpaceLike, d: GoalDef): Promise<GoalPart | null> {
@@ -44,18 +46,25 @@ async function current(space: SpaceLike, d: GoalDef): Promise<GoalPart | null> {
 /** Refuses the way to a part of the goal that still lies in the fog. */
 export async function refuseVeiled(c: CommandCtx, roomId: string): Promise<void> {
 	const part = (c.world.allRooms ?? c.world.rooms).find((r) => r.roomId === roomId)?.goal;
-	if (part && c.world.goal && !(await freed(c.space, part))) throw new CommandError(`Dort liegt die ${c.world.goal.name} noch im Nebel; kein Kahn findet hin. Ihr holt sie gemeinsam heraus: „ziel“ zeigt, was fehlt.`);
+	const d = part && goalsIn(c.world).find((g) => g.parts.some((p) => p.key === part));
+	if (part && d && !(await freed(c.space, part))) throw new CommandError(`Dort liegt die ${d.name} noch im Nebel; kein Kahn findet hin. Ihr holt sie gemeinsam heraus: „ziel“ zeigt, was fehlt.`);
 }
 
-async function give(c: CommandCtx, d: GoalDef, arg: string): Promise<void> {
+async function give(c: CommandCtx, goals: GoalDef[], arg: string): Promise<void> {
 	if (!c.account || c.account.guest) throw new CommandError("Gäste können noch nichts beisteuern; registriere dich dafür.");
 	if (!human(c)) throw new CommandError("Das machen die Menschen der Inseln.");
-	const w = c.world, part = await current(c.space, d);
-	if (!part) throw new CommandError("Gerade wird nichts gebraucht. Der nächste Teil der Insel kommt bald.");
-	const needs = part.needs!, wanted = needs.map((n) => nameOf(w, n.proto)).join(", ");
-	const { n: asked, name } = amount(arg), inv = (await inventory(c)).filter((i) => needs.some((n) => n.proto === i.f.proto) && !i.f.variety), hit = name ? itemsNamed(w, inv, name)[0] : undefined;
+	const w = c.world, now: Array<{ d: GoalDef; part: GoalPart }> = [];
+	for (const d of goals) { const part = await current(c.space, d); if (part) now.push({ d, part }); }
+	if (!now.length) throw new CommandError("Gerade wird nichts gebraucht. Der nächste Teil der Insel kommt bald.");
+	const all = now.flatMap((x) => x.part.needs!), wanted = [...new Set(all.map((n) => nameOf(w, n.proto)))].join(", ");
+	const { n: asked, name } = amount(arg), inv = (await inventory(c)).filter((i) => all.some((n) => n.proto === i.f.proto) && !i.f.variety), hit = name ? itemsNamed(w, inv, name)[0] : undefined;
 	if (!hit) throw new NotUnderstood(name ? `Davon trägst du nichts, oder es wird gerade nicht gebraucht. Gebraucht werden: ${wanted}.` : `Was gibst du? Gebraucht werden: ${wanted}. Zum Beispiel: ziel gib 10 ${wanted.split(", ")[0]!.toLowerCase()}`);
-	const proto = hit.f.proto, mine = inv.filter((i) => i.f.proto === proto), gifts = await giftsIn(spacesOf(c), part.key), missing = needs.find((n) => n.proto === proto)!.count - sumOf(gifts, proto);
+	// the first goal that still lacks it, else the first that wanted it
+	const proto = hit.f.proto, mine = inv.filter((i) => i.f.proto === proto), takes = now.filter((x) => x.part.needs!.some((n) => n.proto === proto));
+	let at = takes[0]!, gifts = await giftsIn(spacesOf(c), at.part.key);
+	const lacks = (x: { part: GoalPart }, g: Gifts) => x.part.needs!.find((n) => n.proto === proto)!.count - sumOf(g, proto);
+	for (const x of takes.slice(1)) { if (lacks(at, gifts) > 0) break; at = x; gifts = await giftsIn(spacesOf(c), x.part.key); }
+	const { d, part } = at, needs = part.needs!, missing = lacks(at, gifts);
 	if (missing <= 0) throw new CommandError(`${nameOf(w, proto)} ist schon genug da. Gebraucht werden noch: ${needs.filter((n) => sumOf(gifts, n.proto) < n.count).map((n) => nameOf(w, n.proto)).join(", ") || "nichts"}.`);
 	if ((asked ?? 1) < 1 || (asked ?? 0) > mine.length) throw new CommandError(`Davon trägst du nur ${mine.length}.`);
 	const accountId = c.account.accountId, day = today(), left = d.perDay - gifts.filter((g) => g.accountId === accountId && g.day === day).reduce((n, g) => n + g.today, 0);
@@ -80,19 +89,25 @@ const ziel: Command = {
 	key: "ziel", aliases: ["gemeinsames-ziel", "vogelinsel-ziel", "goal"],
 	help: "ziel – was alle gemeinsam erreichen wollen: eine Insel aus dem Nebel holen, was dafür fehlt und wer geholfen hat (ziel gib [n|alle] <ding>: etwas beisteuern, von überall)",
 	async func(c, arg) {
-		const d = goalOf(c), [word = "", ...rest] = arg.trim().split(/\s+/);
+		const goals = goalsOf(c), [word = "", ...rest] = arg.trim().split(/\s+/);
 		if (word) {
 			if (!/^(?:gib|geben|spende|spenden|give)$/i.test(word)) throw new NotUnderstood("So geht es: ziel, ziel gib [n|alle] <ding>.");
-			return give(c, d, rest.join(" "));
+			return give(c, goals, rest.join(" "));
 		}
-		const part = await current(c.space, d), lines = [d.text];
+		const lines: string[] = [];
+		for (const d of goals) {
+		if (lines.length) lines.push("");
+		lines.push(d.text);
+		const part = await current(c.space, d);
 		if (part) {
 			const gifts = await giftsIn(spacesOf(c), part.key);
 			lines.push(`Teil ${d.parts.indexOf(part) + 1} von ${d.parts.length}: ${part.name}. ${part.desc}`);
 			for (const n of part.needs!) lines.push(`${nameOf(c.world, n.proto)}: ${Math.min(n.count, sumOf(gifts, n.proto))} von ${n.count}`);
 			lines.push("„ziel gib 10 treibholz“ schickt etwas hin, von jedem Ort aus.");
 			if (gifts.length) lines.push(`Geholfen haben: ${helpers(gifts).map((h) => h.name).join(", ")}.`);
-		} else lines.push("Was sich bis jetzt befreien lässt, ist befreit. Der nächste Teil der Insel kommt bald.");
+		} else if (!d.parts.every((p) => p.needs?.length)) lines.push("Was sich bis jetzt befreien lässt, ist befreit. Der nächste Teil der Insel kommt bald.");
+		else lines.push("Geschafft! Das habt ihr gemeinsam gebaut.");
+		}
 		await msg(c, c.actor.charId, "look", lines.join("\n"));
 	},
 };
@@ -100,10 +115,14 @@ export const GOAL_COMMANDS: Command[] = [ziel];
 
 /** Each region's job (with the orders): a part whose sum over all regions is full is freed here, and everyone here is told. */
 export async function goalTick(space: SpaceLike, w: WorldDef, others: Iterable<SpaceLike>, leaseMs: number): Promise<number> {
-	const d = w.goal;
-	if (!d) return 0;
+	let done = 0;
+	const all = [space, ...others];
+	for (const d of goalsIn(w)) done += await freeNext(space, w, d, all, leaseMs);
+	return done;
+}
+async function freeNext(space: SpaceLike, w: WorldDef, d: GoalDef, all: SpaceLike[], leaseMs: number): Promise<number> {
 	const part = await current(space, d);
-	if (!part || !full(part, await giftsIn([space, ...others], part.key))) return 0;
+	if (!part || !full(part, await giftsIn(all, part.key))) return 0;
 	const txn = (await space.createTransaction(10_000)).id;
 	try {
 		await space.write({ type: "GoalDone", fields: { part: part.key, at: timeNow() } satisfies GoalDoneFields as never }, txn, FOREVER, { unique: ["part"] });
@@ -115,8 +134,10 @@ export async function goalTick(space: SpaceLike, w: WorldDef, others: Iterable<S
 
 /** The goal as the book shows it (GET /api/ziel), for an account. */
 export async function goalView(w: WorldDef, spaces: SpaceLike[], accountId: string): Promise<GoalView | null> {
-	const d = w.goal;
-	if (!d) return null;
+	const views = await Promise.all(goalsIn(w).map((d) => oneGoal(w, d, spaces, accountId)));
+	return views.length ? { ...views[0]!, ...(views.length > 1 ? { more: views.slice(1) } : {}) } : null;
+}
+async function oneGoal(w: WorldDef, d: GoalDef, spaces: SpaceLike[], accountId: string): Promise<GoalView> {
 	const done = new Set((await Promise.all(spaces.map((s) => s.readAll({ type: "GoalDone" })))).flat().map((e) => fieldsOf<GoalDoneFields>(e).part)), day = today();
 	let open = true, left = d.perDay;
 	const parts: GoalView["parts"] = [];

@@ -125,7 +125,7 @@ test("an older world loaded gives overdue buildings and estates of players a new
 
 test("every page names its plant or animal scientifically, but the flower of this world", () => {
 	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key).filter((k) => !w.nature!.pages.some((p) => p.key === k && p.chapter === "schaetze")), ["nebelblume"]);
-	for (const p of w.nature!.pages) if (p.latin) assert.match(p.latin, /^[A-Z][a-z]+( [a-z-]+){0,2}$/, p.key);
+	for (const p of w.nature!.pages) if (p.latin) assert.match(p.latin, /^[A-Z][a-z]+( [A-Za-z-]+){0,2}$/, p.key);
 });
 
 test("a grey page says how it is found; a chapter made by dividing another gives its gift though its pages were there before", { timeout: 120_000 }, async () => {

@@ -683,6 +683,17 @@
 			"help": "suche – dort, wo eine Insel ihren besonderen Schatz hat, danach suchen: jeden Tag einmal je Ort (nicht als Gast)"
 		},
 		{
+			"module": "stars",
+			"key": "sterne",
+			"aliases": [
+				"sternbild",
+				"sternbilder",
+				"fernrohr",
+				"stars"
+			],
+			"help": "sterne [sternbild] – nachts durch das Fernrohr der Sternwarte schauen: welche Sternbilder gerade am Himmel stehen, oder eins genauer ansehen"
+		},
+		{
 			"module": "signal",
 			"key": "signalfeuer",
 			"aliases": [

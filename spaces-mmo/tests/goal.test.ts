@@ -26,7 +26,7 @@ test("the goal's places and things exist, one can give all of it in some days al
 	for (const p of d.parts) for (const n of p.needs ?? []) assert.ok(w.prototypes.some((x) => x.key === n.proto) && basePrice(w, n.proto) > 0, n.proto);
 	const total = part.needs!.reduce((n, x) => n + x.count, 0);
 	assert.ok(total / d.perDay <= 10, `${total} pieces`);
-	for (const r of w.rooms.filter((x) => x.goal)) assert.ok(d.parts.some((p) => p.key === r.goal && p.done), r.roomId);
+	for (const r of w.rooms.filter((x) => x.goal)) assert.ok([d, ...(d.more ?? [])].some((g) => g.parts.some((p) => p.key === r.goal && p.done)), r.roomId);
 	assert.ok(![...baysOf(w.rooms).values()].some((r) => r.goal));
 	assert.deepEqual(w.ranks!.map((r) => r.points), [...w.ranks!.map((r) => r.points)].sort((a, b) => a - b));
 });
@@ -63,7 +63,7 @@ test("many give from anywhere, a day bounded each; full, the fog opens for all a
 		await b.until((f) => f.t === "msg" && f.m.text.includes("Der Nebel im Westen reißt auf"), 10_000);
 		await a.until((f) => f.t === "atlas" && !f.atlas.rooms.find((r) => r.roomId === "kiesstrand")!.veiled, 10_000);
 		assert.equal((await get<GoalView>(b, "/api/ziel")).parts[0]!.state, "done");
-		await does(a, "ziel gib 1 treibholz", "nichts gebraucht");
+		await does(a, "ziel gib 1 treibholz", "nicht gebraucht");
 		a.send("go vogelinsel");
 		await a.until((f) => f.t === "hello" && f.room.roomId === "kiesstrand", 15_000);
 		let i = 0;

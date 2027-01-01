@@ -473,7 +473,13 @@ function drawFog(s: Scene, roomId: string, objs: Map<string, ObjView>, own: Sp |
 /** Scenery drawn from plain shapes, weathered: the room's huts, nets, boats, barrels and jetties. */
 function sceneryView(p: Px, o: ObjView, ts: number, u: number): InstanceType<Px["Graphics"]> {
 	const x = o.x * ts, y = o.y * ts, w = (o.w ?? 1) * ts, h = (o.h ?? 1) * ts, g = new p.Graphics();
-	if (o.model === "huette") {
+	if (o.model === "sternwarte") {
+		g.rect(x + w * 0.14, y + h * 0.5, w * 0.72, h * 0.46).fill({ color: "#a8553c" }).stroke({ width: 2, color: "#3a1e14" });
+		g.ellipse(x + w / 2, y + h * 0.48, w * 0.4, h * 0.4).fill({ color: "#7d9db4" }).stroke({ width: 2, color: "#2c3e4c" });
+		g.rect(x + w * 0.46, y + h * 0.1, w * 0.08, h * 0.4).fill({ color: "#141c3c" });
+		g.poly([x + w * 0.47, y + h * 0.42, x + w * 0.66, y + 2, x + w * 0.73, y + h * 0.06, x + w * 0.54, y + h * 0.46]).fill({ color: "#c8a048" }).stroke({ width: 1, color: "#4a3a14" });
+		g.rect(x + w * 0.43, y + h * 0.7, w * 0.14, h * 0.26).fill({ color: "#3a2414" });
+	} else if (o.model === "huette") {
 		g.poly([x + 4, y + h * 0.45, x + w - 2, y + h * 0.4, x + w - 4, y + h - 2, x + 6, y + h - 3]).fill({ color: "#6d6256" }).stroke({ width: 2, color: "#2a241d" });
 		g.poly([x - 2, y + h * 0.5, x + w * 0.46, y + 2, x + w + 2, y + h * 0.42]).fill({ color: "#4a4038" }).stroke({ width: 2, color: "#2a241d" });
 		g.rect(x + w * 0.42, y + h * 0.66, 14, h * 0.34 - 3).fill({ color: "#2a241d" });

@@ -79,8 +79,8 @@ function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo
 	if (error) return <div className="panel nature"><h2>Ziel</h2><p className="error">{error}</p></div>;
 	if (!g) return <div className="panel nature"><h2>Ziel</h2><p className="muted">Wird aufgeschlagen …</p></div>;
 	const has = (name: string) => pack.filter((x) => x === name || (name === "Treibholz" && x === "Scheit")).length;
-	return (
-		<div className="panel nature">
+	return <>{[g, ...(g.more ?? [])].map((g) => (
+		<div className="panel nature" key={g.name}>
 			<h2>{`Unser Ziel: ${g.name}`}</h2>
 			<p>{g.text}</p>
 			{g.parts.map((p, i) => <section key={p.name} className={`goal-part ${p.state}`}>
@@ -97,5 +97,5 @@ function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo
 				{p.helpers.length > 0 && <p className="muted"><span>Geholfen haben:</span> <span data-no-tr>{p.helpers.map((h) => `${h.name} (${h.n})`).join(", ")}</span></p>}
 			</section>)}
 		</div>
-	);
+	))}</>;
 }

@@ -8,6 +8,7 @@
 // exist.
 import type { ExitDef, NpcDef, RoomDef, WorldDef } from "../../server/engine/world.ts";
 import { SCENERY, SCENERY_ABOUT } from "./scenery.ts";
+import { STARS } from "./stars.ts";
 import { ARRIVE, DOOR, land, OPPOSITE, plants, scatter, spot, type Cell, type Flora, type LandSpec, type Side } from "./islands.ts";
 
 const ITEM_LOCKS = "get:all();drop:all();give:not guest()";
@@ -24,6 +25,7 @@ const ISLANDS: Record<string, { name: string; ferry: string; aliases: string[]; 
 	rauch: { name: "Rauchholm", ferry: "rauchholm", aliases: ["rauch", "koehler", "köhler"], flora: { flowers: 0.3, bushes: 0.8, trees: 1.5 } },
 	vogel: { name: "Vogelinsel", ferry: "vogelinsel", aliases: ["voegel", "vögel", "vogel"], flora: { flowers: 0.8, bushes: 0.8, trees: 0.4 } },
 	krabbe: { name: "Krabbensand", ferry: "krabbensand", aliases: ["krabben", "krabbe", "watt"], flora: { flowers: 0.8, bushes: 0.4, trees: 0.2 } },
+	stern: { name: "Sterneninsel", ferry: "sterneninsel", aliases: ["stern", "sterne-insel", "sternwarte"], flora: { flowers: 0.6, bushes: 0.3, trees: 0 } },
 };
 
 type Place = { roomId: string; name: string; island: keyof typeof ISLANDS; at: [number, number]; desc: string; sea?: Side[]; beach?: number; soil?: LandSpec["soil"]; plaza?: LandSpec["plaza"]; ground?: string[]; spawn?: Cell; flora?: Flora; /** the part of the common goal it is */ goal?: string };
@@ -121,6 +123,8 @@ const PLACES: Place[] = [
 	{ roomId: "muschelbank", name: "Muschelbank", island: "krabbe", at: [2, 9], sea: ["e", "s"], beach: 3, desc: "Eine Bank aus Miesmuscheln, schwarz und blau. Manchmal steckt eine Perle darin." },
 	// Vogelinsel (west of the Möwennest): in the fog until everybody freed it together, part by part (goal; docs/vogelinsel-plan-2026-12-31.en.md)
 	{ roomId: "kiesstrand", name: "Kiesstrand", island: "vogel", at: [1, -2], sea: ["n", "e", "s"], beach: 4, goal: "kiesstrand", desc: "Runde Kiesel, so weit man sieht, und überall Vogelstimmen. Zwischen den Steinen liegen Eier, die man erst auf den zweiten Blick erkennt." },
+	// the island of the observatory (north of the Schären): one sails there once everybody together has built it
+	{ roomId: "sternenkap", name: "Sternenkap", island: "stern", at: [6, -5], sea: ["n", "e", "w"], beach: 2, goal: "sternwarte", desc: "Ein stiller Hügel über dem Meer, weit weg von jedem Licht. In der Mitte steht die Sternwarte mit ihrer runden Kuppel." },
 ];
 
 /** Ferries (a pier on each side): [room, side of its pier, room, side of its pier]. */
@@ -134,6 +138,7 @@ const FERRIES: Array<[string, Side, string, Side]> = [
 	["speicher", "e", "rauchhafen", "w"],
 	["perlengrund", "s", "krabbenbucht", "n"],
 	["moewennest", "w", "kiesstrand", "e"],
+	["leuchtklippe", "n", "sternenkap", "s"],
 ];
 
 const STEP: Record<Side, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -321,7 +326,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 74,
+	version: 75,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -358,7 +363,7 @@ export const world: WorldDef = {
 	// them, and each has a bay where newcomers start
 	regions: [
 		{ regionId: "west", islands: ["Graue Insel", "Nebelholm"], start: "graue-bucht" },
-		{ regionId: "nord", islands: ["Möwenfels", "Schären", "Vogelinsel"], start: "schaerenhafen" },
+		{ regionId: "nord", islands: ["Möwenfels", "Schären", "Vogelinsel", "Sterneninsel"], start: "schaerenhafen" },
 		{ regionId: "ost", islands: ["Kupferhafen", "Tangriff", "Rauchholm"], start: "rauchhafen" },
 		{ regionId: "sued", islands: ["Krabbensand"], start: "krabbenbucht" },
 	],
@@ -995,6 +1000,26 @@ export const world: WorldDef = {
 	growth: { strip: 4, fullShare: 0.5, minW: 32, minH: 24, maxW: 48, maxH: 32, tile: "," },
 	// docs/siedeln.en.md "Food": there is no hunger, whoever eats only rests less
 	// what everybody works for together (engine/commands/goal.ts): the island of birds, freed part by part
+	// the sky over the observatory (engine/commands/stars.ts): `seasons` in which a figure stands in the evening sky (0 spring to 3 winter)
+	sky: {
+		room: "sternenkap",
+		figures: [
+			{ key: "grosser-wagen", name: "Großer Wagen", latin: "Ursa Major", aliases: ["wagen", "grosser wagen", "großer bär", "big dipper", "plough"], seasons: [0, 1, 2, 3], look: "Sieben helle Sterne: ein Kasten und eine gebogene Deichsel.", ...STARS["grosser-wagen"]! },
+			{ key: "kleiner-wagen", name: "Kleiner Wagen", latin: "Ursa Minor", aliases: ["polarstern", "kleiner bär", "little dipper", "pole star"], seasons: [0, 1, 2, 3], look: "Ein kleinerer Wagen. Am Ende seiner Deichsel leuchtet der Polarstern.", ...STARS["kleiner-wagen"]! },
+			{ key: "kassiopeia", name: "Kassiopeia", latin: "Cassiopeia", aliases: ["himmels-w", "cassiopeia"], seasons: [0, 1, 2, 3], look: "Fünf Sterne im Zickzack, wie ein großes W am Himmel.", ...STARS["kassiopeia"]! },
+			{ key: "loewe", name: "Löwe", latin: "Leo", aliases: ["leo", "lion"], seasons: [0], look: "Eine Sichel aus Sternen wie eine Mähne, dahinter der Körper bis zum Schwanz.", ...STARS["loewe"]! },
+			{ key: "jungfrau", name: "Jungfrau", latin: "Virgo", aliases: ["virgo"], seasons: [0], look: "Ein schiefes Viereck mit langen Armen, unten funkelt ein heller Stern.", ...STARS["jungfrau"]! },
+			{ key: "baerenhueter", name: "Bärenhüter", latin: "Bootes", aliases: ["bootes", "arktur", "herdsman"], seasons: [0, 1], look: "Ein großer Drachen aus Sternen, unten leuchtet einer orangerot.", ...STARS["baerenhueter"]! },
+			{ key: "leier", name: "Leier", latin: "Lyra", aliases: ["wega", "lyra", "vega"], seasons: [1, 2], look: "Ein sehr heller, bläulicher Stern und darunter ein kleines schiefes Viereck.", ...STARS["leier"]! },
+			{ key: "schwan", name: "Schwan", latin: "Cygnus", aliases: ["cygnus", "kreuz des nordens", "swan"], seasons: [1, 2], look: "Ein großes Kreuz: ein Vogel mit langem Hals, der die Milchstraße entlangfliegt.", ...STARS["schwan"]! },
+			{ key: "adler", name: "Adler", latin: "Aquila", aliases: ["aquila", "atair", "eagle"], seasons: [1, 2], look: "Drei Sterne in einer Reihe, der mittlere ganz hell, daneben die Schwingen.", ...STARS["adler"]! },
+			{ key: "pegasus", name: "Pegasus", latin: "Pegasus", aliases: ["herbstviereck", "geflügeltes pferd"], seasons: [2], look: "Ein riesiges Viereck aus vier Sternen, daran ein Hals und ein Kopf.", ...STARS["pegasus"]! },
+			{ key: "andromeda", name: "Andromeda", latin: "Andromeda", aliases: ["andromedagalaxie"], seasons: [2, 3], look: "Eine Kette von Sternen. Über ihrer Mitte schimmert ein blasser, länglicher Fleck.", ...STARS["andromeda"]! },
+			{ key: "orion", name: "Orion", latin: "Orion", aliases: ["jäger", "himmelsjäger", "hunter"], seasons: [3], look: "Drei Sterne dicht in einer Reihe wie ein Gürtel, Schultern darüber, Füße darunter.", ...STARS["orion"]! },
+			{ key: "stier", name: "Stier", latin: "Taurus", aliases: ["taurus", "aldebaran", "bull"], seasons: [3], look: "Ein V aus Sternen mit einem roten Auge, darüber zwei lange Hörner.", ...STARS["stier"]! },
+			{ key: "zwillinge", name: "Zwillinge", latin: "Gemini", aliases: ["gemini", "kastor", "pollux", "twins"], seasons: [3, 0], look: "Zwei helle Sterne als Köpfe, und von jedem läuft eine Kette hinunter.", ...STARS["zwillinge"]! },
+		],
+	},
 	// what is found on one island only, by looking for it (`suche`); none on the islands in the fog, which have their own
 	treasures: {
 		perDay: 3,
@@ -1021,6 +1046,11 @@ export const world: WorldDef = {
 			{ key: "alter-wald", name: "Alter Wald", desc: "Hohe alte Bäume an einem klaren Bach, für Spechte, Eisvogel und Wasseramsel." },
 			{ key: "falkenfels", name: "Falkenfels", desc: "Ein Felsen mit einem alten Leuchtturm. Sein Licht zeigt die nächste Insel." },
 		],
+		// freed beside it, in its own time
+		more: [{
+			name: "Sterneninsel", perDay: 30, text: "Nördlich der Schären liegt ein stiller Hügel, auf dem es nachts ganz dunkel ist. Gemeinsam baut ihr dort eine Sternwarte mit einem großen Fernrohr.",
+			parts: [{ key: "sternwarte", name: "Sternwarte", desc: "Eine runde Kuppel aus Ziegeln, darin ein Fernrohr mit geschliffenen Gläsern.", needs: [{ proto: "stein", count: 80 }, { proto: "ziegel", count: 40 }, { proto: "bohle", count: 30 }, { proto: "glas", count: 20 }], done: "Die Sternwarte ist fertig! Von der Leuchtklippe setzt jetzt ein Kahn zur Sterneninsel über. Nachts zeigt euch das Fernrohr die Sternbilder." }],
+		}],
 	},
 	ranks: [{ name: "Bekannt", points: 50 }, { name: "Geachtet", points: 150 }, { name: "Ehrenbürger_in", points: 400 }, { name: "Inselhüter_in", points: 1500 }, { name: "Legende der Inseln", points: 5000 }],
 	// the meadow's animals (engine/commands/meadow.ts): they settle where someone made them a home, and help the beds there
@@ -1109,6 +1139,7 @@ export const world: WorldDef = {
 			{ key: "selten", part: "tiere", name: "Seltene Tiere der Inseln", hint: "Jede Insel hat ein Tier, das nur dort lebt und sich selten zeigt. Hast du Glück, tippe es an und beobachte es.", gift: { proto: "superduenger", count: 5 } },
 			{ key: "schaetze", part: "schaetze", name: "Schätze der Inseln", hint: "Jede Insel hat einen Ort mit einem besonderen Schatz. Dort findest du unter „Hier“ den Knopf „Nach einem Inselschatz suchen“, jeden Tag einmal.", gift: { proto: "kette", count: 1 } },
 			{ key: "wild", part: "tiere", name: "Wilde Tiere", hint: "Viele kommen aus dem Nebel: Wer eines verscheucht, hat es aus der Nähe gesehen. Hirsch und Wildschwein zeigen sich selten im Wald, dort hilft nur leises Beobachten.", gift: { proto: "samen-nebelblume", count: 3 } },
+			{ key: "sternbilder", part: "sterne", name: "Sternbilder", hint: "Nachts zeigt das Fernrohr der Sternwarte auf der Sterneninsel die Sternbilder, zu jeder Jahreszeit andere.", gift: { proto: "kette", count: 2 } },
 		],
 		pages: [
 			{ key: "wiedehopf", chapter: "selten", name: "Wiedehopf", latin: "Upupa epops", of: ["wiedehopf"], icon: "items/wiedehopf.png", fact: "Mit dem langen, gebogenen Schnabel holt er Larven aus dem Boden. Seine Jungen verteidigen das Nest mit einem Sekret, das furchtbar stinkt." },
@@ -1227,6 +1258,20 @@ export const world: WorldDef = {
 			{ key: "forelle", chapter: "suesswasser", name: "Bachforelle", latin: "Salmo trutta", of: ["forelle", "setzforelle"], icon: "items/forelle.png", fact: "Sie braucht kühles, klares Wasser mit viel Sauerstoff. Zum Laichen schlägt das Weibchen mit dem Schwanz eine Mulde in den Kies." },
 			{ key: "eichhoernchen", chapter: "wiese", name: "Eichhörnchen", latin: "Sciurus vulgaris", of: ["eichhoernchen"], icon: "items/eichhoernchen.png", fact: "In Österreich heißt es Eichkätzchen. Es vergisst viele seiner vergrabenen Nüsse, und daraus wachsen neue Bäume." },
 			{ key: "gluehwuermchen", chapter: "wiese", name: "Glühwürmchen", latin: "Lamprohiza splendidula", of: ["gluehwuermchen"], icon: "items/gluehwuermchen.png", fact: "Es ist kein Wurm, sondern ein Käfer. Mit dem Licht finden Männchen und Weibchen einander, und es ist ganz kalt." },
+			{ key: "grosser-wagen", chapter: "sternbilder", name: "Großer Wagen", latin: "Ursa Major", of: ["grosser-wagen"], icon: "items/grosser-wagen.png", fact: "Er ist ein Teil des Großen Bären. Verlängerst du die Hinterkante des Kastens fünfmal, landest du beim Polarstern, und dort ist Norden.", how: "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit." },
+			{ key: "kleiner-wagen", chapter: "sternbilder", name: "Kleiner Wagen", latin: "Ursa Minor", of: ["kleiner-wagen"], icon: "items/kleiner-wagen.png", fact: "Der Polarstern steht fast genau über dem Nordpol. Darum scheinen sich alle anderen Sterne um ihn zu drehen, und Seeleute fanden mit ihm den Weg.", how: "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit." },
+			{ key: "kassiopeia", chapter: "sternbilder", name: "Kassiopeia", latin: "Cassiopeia", of: ["kassiopeia"], icon: "items/kassiopeia.png", fact: "In der Sage ist sie eine eitle Königin. Sie geht bei uns nie unter und steht dem Großen Wagen gegenüber, mit dem Polarstern dazwischen.", how: "Am Fernrohr der Sternwarte, nachts in jeder Jahreszeit." },
+			{ key: "loewe", chapter: "sternbilder", name: "Löwe", latin: "Leo", of: ["loewe"], icon: "items/loewe.png", fact: "Sein hellster Stern heißt Regulus, kleiner König. Im November kommen aus seiner Richtung die Sternschnuppen der Leoniden.", how: "Am Fernrohr der Sternwarte, nachts im Frühling." },
+			{ key: "jungfrau", chapter: "sternbilder", name: "Jungfrau", latin: "Virgo", of: ["jungfrau"], icon: "items/jungfrau.png", fact: "Ihr hellster Stern heißt Spica, das bedeutet Kornähre. In ihrer Richtung liegt ein Haufen aus mehr als tausend Galaxien.", how: "Am Fernrohr der Sternwarte, nachts im Frühling." },
+			{ key: "baerenhueter", chapter: "sternbilder", name: "Bärenhüter", latin: "Bootes", of: ["baerenhueter"], icon: "items/baerenhueter.png", fact: "Sein Stern Arktur ist der hellste am nördlichen Himmel. Du findest ihn, wenn du dem Bogen der Wagendeichsel folgst.", how: "Am Fernrohr der Sternwarte, nachts im Frühling und im Sommer." },
+			{ key: "leier", chapter: "sternbilder", name: "Leier", latin: "Lyra", of: ["leier"], icon: "items/leier.png", fact: "Der helle Stern heißt Wega. In rund 12.000 Jahren wird er der Polarstern sein, weil die Erdachse langsam kreiselt.", how: "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst." },
+			{ key: "schwan", chapter: "sternbilder", name: "Schwan", latin: "Cygnus", of: ["schwan"], icon: "items/schwan.png", fact: "Sein Stern Deneb ist so weit weg, dass sein Licht weit über tausend Jahre zu uns braucht. Und er ist trotzdem einer der hellsten.", how: "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst." },
+			{ key: "adler", chapter: "sternbilder", name: "Adler", latin: "Aquila", of: ["adler"], icon: "items/adler.png", fact: "Der helle Stern heißt Atair. Er bildet mit Wega und Deneb das Sommerdreieck und dreht sich in etwa neun Stunden einmal um sich selbst.", how: "Am Fernrohr der Sternwarte, nachts im Sommer und im Herbst." },
+			{ key: "pegasus", chapter: "sternbilder", name: "Pegasus", latin: "Pegasus", of: ["pegasus"], icon: "items/pegasus.png", fact: "Er ist das geflügelte Pferd der griechischen Sage. Der Stern an einer Ecke des Vierecks gehört heute zum Sternbild Andromeda.", how: "Am Fernrohr der Sternwarte, nachts im Herbst." },
+			{ key: "andromeda", chapter: "sternbilder", name: "Andromeda", latin: "Andromeda", of: ["andromeda"], icon: "items/andromeda.png", fact: "Der blasse Fleck ist eine ganze Galaxie mit etwa einer Billion Sternen. Ihr Licht ist zweieinhalb Millionen Jahre unterwegs, so weit siehst du mit bloßem Auge.", how: "Am Fernrohr der Sternwarte, nachts im Herbst und im Winter." },
+			{ key: "orion", chapter: "sternbilder", name: "Orion", latin: "Orion", of: ["orion"], icon: "items/orion.png", fact: "Die linke Schulter, Beteigeuze, ist ein roter Riesenstern, der eines Tages explodieren wird. Unter dem Gürtel entstehen in einem Nebel gerade neue Sterne.", how: "Am Fernrohr der Sternwarte, nachts im Winter." },
+			{ key: "stier", chapter: "sternbilder", name: "Stier", latin: "Taurus", of: ["stier"], icon: "items/stier.png", fact: "Das rote Auge heißt Aldebaran. Gleich daneben steht das Siebengestirn, die Plejaden, ein Haufen junger Sterne.", how: "Am Fernrohr der Sternwarte, nachts im Winter." },
+			{ key: "zwillinge", chapter: "sternbilder", name: "Zwillinge", latin: "Gemini", of: ["zwillinge"], icon: "items/zwillinge.png", fact: "Die Köpfe heißen Kastor und Pollux. Kastor sieht aus wie ein Stern, besteht aber aus sechs, die umeinander kreisen.", how: "Am Fernrohr der Sternwarte, nachts im Winter und im Frühling." },
 			{ key: "flussregenpfeifer", chapter: "vogelinsel", name: "Flussregenpfeifer", latin: "Charadrius dubius", of: ["flussregenpfeifer"], icon: "items/flussregenpfeifer.png", fact: "Er legt seine Eier einfach zwischen die Kieselsteine. Sie sehen selbst wie Steine aus, so findet sie kaum jemand." },
 			{ key: "flussuferlaeufer", chapter: "vogelinsel", name: "Flussuferläufer", latin: "Actitis hypoleucos", of: ["flussuferlaeufer"], icon: "items/flussuferlaeufer.png", fact: "Er wippt fast immer mit dem Hinterteil. Beim Fliegen gleitet er ganz dicht über dem Wasser." },
 			{ key: "kormoran", chapter: "vogelinsel", name: "Kormoran", latin: "Phalacrocorax carbo", of: ["kormoran"], icon: "items/kormoran.png", fact: "Seine Federn saugen sich voll Wasser, deshalb taucht er so gut. Danach muss er sie mit ausgebreiteten Flügeln trocknen." },

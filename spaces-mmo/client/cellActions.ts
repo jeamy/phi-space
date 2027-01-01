@@ -378,6 +378,8 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "scenery" && isQuay(o) && o.location === room && covers(o, at)) { if (self && distToArea(self, o) <= BESIDE) quayEntries(o); continue; }
 		// a furnishing inside a building (server: interior.ts): the hearth cooks the building's recipes, the chest is the
 		// owner's chest, the bed is for sleep; each from beside it
+		// the observatory's telescope (server: stars.ts sterne)
+		if (o.kind === "scenery" && o.model === "sternwarte" && o.location === room && covers(o, at)) { if (self && distToArea(self, o) <= SITE_REACH) entries.push({ label: "Durch das Fernrohr schauen", line: "sterne" }); continue; }
 		if (o.kind === "scenery" && o.use && o.location === room && covers(o, at)) {
 			const beside = !!self && Math.max(Math.abs(o.x - self.x), Math.abs(o.y - self.y)) <= BESIDE;
 			// one's own chest beside one: „Truhe ansehen“ opens it (its description would be a second line of the same name)

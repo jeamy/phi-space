@@ -12,6 +12,7 @@ const jetty = (sceneryId: string, room: string, x: number, y: number, w: number,
 
 /** What a piece is, by its name (`look`, "Was ist das?"). */
 export const SCENERY_ABOUT: Record<string, string> = {
+	"Sternwarte": "Eine runde Kuppel, die sich öffnen lässt. Darin steht ein großes Fernrohr, das ihr gemeinsam gebaut habt. Nachts zeigt es die Sternbilder.",
 	"Hoher Stein": "Ein aufrechter Stein, höher als ein Mann, von Flechten bewachsen. Niemand weiß mehr, wer ihn hier aufgestellt hat.",
 	"Schiefe Hütte": "Eine verlassene Fischerhütte, die sich zur Seite neigt. Das Holz taugt noch.",
 	"Netzgestell": "Ein Gestell, auf dem Fischer ihre Netze zum Trocknen aufhängen.",
@@ -56,6 +57,8 @@ const piece = (kind: string, room: string, n: number, x: number, y: number): Sce
 const stone = (sceneryId: string, room: string, x: number, y: number): SceneryDef => ({ sceneryId, room, x, y, w: 1, h: 1, model: "turm", name: "Hoher Stein", fixed: true, work: 0, yields: [] });
 
 export const SCENERY: SceneryDef[] = [
+	// the observatory of the Island of Stars (engine/commands/stars.ts)
+	{ sceneryId: "sternwarte", room: "sternenkap", x: 10, y: 5, w: 4, h: 4, model: "sternwarte", name: "Sternwarte", fixed: true, work: 0, yields: [] },
 	hut("dorf-huette-1", "fischerdorf", 6, 4), hut("dorf-huette-2", "fischerdorf", 16, 5), hut("dorf-huette-3", "fischerdorf", 19, 10),
 	net("dorf-netz-1", "fischerdorf", 11, 3), net("dorf-netz-2", "fischerdorf", 6, 12),
 	boat("dorf-boot", "fischerdorf", 3, 10), barrels("dorf-faesser", "fischerdorf", 20, 4),

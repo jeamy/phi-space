@@ -855,9 +855,27 @@ function kiln(t: T, w: number, d: number): Geo {
 	});
 }
 
+/** The observatory: a round house of brick on a stone plinth, a dome with an open slit, the telescope looking out of it, steps to a door. */
+function observatory(t: T, w: number, d: number): Geo {
+	return cached(`sternwarte:${w}x${d}`, () => {
+		const r = Math.min(w, d) * 0.4, parts: Part[] = [cy(t, r * 1.16, r * 1.1, 0.16, STONE, 0, 0, 0, 20), cy(t, r, r * 0.97, 1, 0xa8553c, 0, 0.16, 0, 20), cy(t, r * 1.05, r * 1.05, 0.09, 0xe8dcc0, 0, 1.16, 0, 20)];
+		for (let i = 0; i < 3; i++) parts.push(cy(t, r * 1.005, r * 1.005, 0.035, 0x8c4430, 0, 0.4 + i * 0.25, 0, 20));
+		// the dome with its slit open towards the front, dark inside
+		parts.push({ g: new t.SphereGeometry(r, 24, 9, Math.PI / 2 + 0.24, Math.PI * 2 - 0.48, 0, Math.PI / 2), c: 0x7d9db4, p: [0, 1.25, 0] }, { g: new t.SphereGeometry(r * 0.95, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), c: 0x18214a, p: [0, 1.25, 0] });
+		for (const s of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.06, r * 1.02, 0.06), c: IRON, p: [s * r * 0.23, 1.25 + r * 0.42, r * 0.72], r: [-0.72, 0, 0] });
+		// the telescope
+		parts.push({ g: new t.CylinderGeometry(0.13, 0.11, r * 1.3, 12), c: 0xc8a048, p: [0, 1.55, r * 0.55], r: [0.95, 0, 0] }, { g: new t.CylinderGeometry(0.16, 0.16, 0.1, 12), c: 0x8a6a2c, p: [0, 1.55 + Math.cos(0.95) * r * 0.65, r * 0.55 + Math.sin(0.95) * r * 0.65], r: [0.95, 0, 0] });
+		// door, windows, steps
+		parts.push(b(t, 0.46, 0.74, 0.08, WOOD_DARK, 0, 0.16, r * 0.98), b(t, 0.58, 0.07, 0.12, 0xe8dcc0, 0, 0.9, r * 0.98), b(t, 0.8, 0.1, 0.3, STONE, 0, 0, r * 1.2), b(t, 0.6, 0.05, 0.16, STONE_DARK, 0, 0.1, r * 1.14));
+		for (const a of [0.9, -0.9, 2.2, -2.2]) parts.push({ g: new t.BoxGeometry(0.28, 0.4, 0.06), c: LAMP, p: [Math.sin(a) * r * 0.985, 0.72, Math.cos(a) * r * 0.985], r: [0, a, 0] });
+		return merge(t, parts, "sternwarte");
+	});
+}
+
 /** The model of a piece of scenery by its model name, null for one without its own (the map draws a ruin or a scaffold). */
 export function sceneryModel(t: T, model: string | undefined, w: number, d: number, variant: number): Geo | null {
 	switch (model) {
+		case "sternwarte": return observatory(t, w, d);
 		case "boot": return boat(t, w, d);
 		case "faesser": return barrels(t, w, d);
 		case "kisten": return crates(t, w, d);
