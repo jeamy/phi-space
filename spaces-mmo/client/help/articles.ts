@@ -2428,7 +2428,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Im Buch blättern {#book}
 
-Das Buch ist in **Pflanzen**, **Tiere**, **Pilze** und **Schätze** geteilt, jeder Teil in Kapitel. So findest du dich zurecht:
+Das Buch ist in **Pflanzen**, **Tiere**, **Pilze**, **Schätze** und **Sterne** geteilt, jeder Teil in Kapitel. So findest du dich zurecht:
 
 - **Blättern:** Zieh eine Seite mit dem Finger oder der Maus herum, nimm die Pfeile unten oder die Pfeiltasten.
 - **Register:** Die farbigen Reiter führen zu den Teilen und Kapiteln, **A–Z** zu allen Namen.
@@ -2511,7 +2511,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Leafing through the book {#book}
 
-The book is divided into **Plants**, **Animals**, **Mushrooms** and **Treasures**, each part into chapters. How to find your way:
+The book is divided into **Plants**, **Animals**, **Mushrooms**, **Treasures** and **Stars**, each part into chapters. How to find your way:
 
 - **Turning pages:** drag a page over with your finger or the mouse, use the arrows below or the arrow keys.
 - **Tabs:** the coloured tabs lead to the parts and chapters, **A–Z** to all names.

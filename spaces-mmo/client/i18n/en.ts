@@ -4442,6 +4442,7 @@ export const EN: Record<string, string> = {
 	"In diesem Teich wohnen Frösche und Libellen; Fische fressen ihre Jungen. Mach aus deinem Teich einen Fischteich („fischteich“, 2 Stein) oder bau einen eigenen („bau fischteich“).": "Frogs and dragonflies live in this pond; fish eat their young. Turn your pond into a fish pond (“fish-pond”, 2 stone) or build one (“build fischteich”).",
 	// the nature book as a book (client/book/)
 	"Pflanzen": "Plants",
+	"Sterne": "Stars",
 	"Schätze": "Treasures",
 	"Inhalt": "Contents",
 	"Notizen": "Notes",

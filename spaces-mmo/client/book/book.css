@@ -27,7 +27,7 @@
 .nb-parts, .nb-tabs { display: flex; gap: 4px; }
 .nb-parts { justify-content: center; flex-wrap: wrap; }
 .nb-parts button, .nb-tabs button { --tab: #cbb78c; background: color-mix(in srgb, var(--tab) 72%, #2b1b0f); color: #221a10; border: 0; white-space: nowrap; font-weight: 600; font-size: max(14px, var(--min-font)); }
-.nb [data-part=pflanzen] { --tab: #9fc07a; } .nb [data-part=tiere] { --tab: #e0a765; } .nb [data-part=pilze] { --tab: #d98c78; } .nb [data-part=schaetze] { --tab: #93b4cf; }
+.nb [data-part=pflanzen] { --tab: #9fc07a; } .nb [data-part=tiere] { --tab: #e0a765; } .nb [data-part=pilze] { --tab: #d98c78; } .nb [data-part=schaetze] { --tab: #93b4cf; } .nb [data-part=sterne] { --tab: #a99ad6; }
 .nb-parts button { border-radius: 8px; padding: 9px 14px; }
 .nb-parts button[aria-current=true], .nb-tabs button[aria-current=true] { background: color-mix(in srgb, var(--tab) 78%, #fff); }
 .nb-desk { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
