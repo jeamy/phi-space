@@ -20354,6 +20354,7 @@
 		"chapters": [
 			{
 				"key": "blumen",
+				"part": "pflanzen",
 				"name": "Blumen und Beetpflanzen",
 				"hint": "Suche mit „sammle samen“ zwischen wilden Blumen, auf jeder Insel wächst etwas anderes. Zwiebeln hat auch Gesa.",
 				"gift": {
@@ -20363,6 +20364,7 @@
 			},
 			{
 				"key": "kuechenkraeuter",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Küchenkräuter",
 				"hint": "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.",
@@ -20373,6 +20375,7 @@
 			},
 			{
 				"key": "heilkraeuter",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Heilkräuter",
 				"hint": "Suche mit „sammle samen“ zwischen wilden Kräutern, auf jeder Insel wächst etwas anderes.",
@@ -20383,6 +20386,7 @@
 			},
 			{
 				"key": "gemuese",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Gemüse",
 				"hint": "Manches wächst wild, Tomatensamen, Kartoffeln und Bohnen hat Gesa am Markt von Kupferhafen.",
@@ -20393,6 +20397,7 @@
 			},
 			{
 				"key": "feldfruechte",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Feldfrüchte",
 				"hint": "Sie wachsen auf dem Acker. Das Saatgut hat Gesa am Markt von Kupferhafen.",
@@ -20403,6 +20408,7 @@
 			},
 			{
 				"key": "farben",
+				"part": "pflanzen",
 				"name": "Färberpflanzen",
 				"hint": "Sie wachsen wild, jede auf anderen Inseln. Gesa am Markt von Kupferhafen hat ein paar Samen.",
 				"gift": {
@@ -20412,6 +20418,7 @@
 			},
 			{
 				"key": "baeume",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Bäume",
 				"hint": "Wo wilde Bäume stehen, findet „sammle samen“ ihre Kerne.",
@@ -20422,6 +20429,7 @@
 			},
 			{
 				"key": "straeucher",
+				"part": "pflanzen",
 				"split": true,
 				"name": "Sträucher",
 				"hint": "Wo wilde Sträucher stehen, findet „sammle samen“ ihre Kerne.",
@@ -20432,6 +20440,7 @@
 			},
 			{
 				"key": "hof",
+				"part": "tiere",
 				"name": "Tiere am Haus",
 				"hint": "Gesa verkauft Tiere; das Rind kommt erst in die Stadt.",
 				"gift": {
@@ -20441,6 +20450,7 @@
 			},
 			{
 				"key": "wiese",
+				"part": "tiere",
 				"name": "Tiere der Wiese",
 				"hint": "Sie kommen von selbst, wenn sie ein Zuhause finden. Tippe ein graues Tier an, dann siehst du, was es sucht.",
 				"gift": {
@@ -20450,6 +20460,7 @@
 			},
 			{
 				"key": "pilze",
+				"part": "pilze",
 				"name": "Pilze",
 				"hint": "Sie wachsen im Wald und auf Wiesen, immer wieder anderswo. Sieh dir auch die giftigen an, damit du sie kennst.",
 				"gift": {
@@ -20459,6 +20470,7 @@
 			},
 			{
 				"key": "suesswasser",
+				"part": "tiere",
 				"name": "Tiere im Süßwasser",
 				"hint": "Bau einen Fischteich. Setzkarpfen und Setzforellen hat Gesa am Markt von Kupferhafen.",
 				"gift": {
@@ -20468,6 +20480,7 @@
 			},
 			{
 				"key": "vogelinsel",
+				"part": "tiere",
 				"name": "Vögel der Vogelinsel",
 				"hint": "Sie leben auf der Insel im Nebel. Auf der Seite „Ziel“ siehst du, wie ihr sie gemeinsam herausholt.",
 				"gift": {
@@ -20477,6 +20490,7 @@
 			},
 			{
 				"key": "selten",
+				"part": "tiere",
 				"name": "Seltene Tiere der Inseln",
 				"hint": "Jede Insel hat ein Tier, das nur dort lebt und sich selten zeigt. Hast du Glück, tippe es an und beobachte es.",
 				"gift": {
@@ -20486,6 +20500,7 @@
 			},
 			{
 				"key": "schaetze",
+				"part": "schaetze",
 				"name": "Schätze der Inseln",
 				"hint": "Jede Insel hat einen Ort mit einem besonderen Schatz. Dort findest du unter „Hier“ den Knopf „Nach einem Inselschatz suchen“, jeden Tag einmal.",
 				"gift": {
@@ -20495,6 +20510,7 @@
 			},
 			{
 				"key": "wild",
+				"part": "tiere",
 				"name": "Wilde Tiere",
 				"hint": "Viele kommen aus dem Nebel: Wer eines verscheucht, hat es aus der Nähe gesehen. Hirsch und Wildschwein zeigen sich selten im Wald, dort hilft nur leises Beobachten.",
 				"gift": {

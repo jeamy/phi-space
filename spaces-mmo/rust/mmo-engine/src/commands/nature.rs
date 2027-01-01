@@ -111,10 +111,12 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 	obj! { "chapters" => Json::Array(j::a(d, "chapters").iter().map(|ch| {
 		let gift = j::at(ch, "gift");
 		let name = j::by(j::a(w, "prototypes"), "key", j::s(gift, "proto")).map_or_else(|| j::s(gift, "proto").to_owned(), |p| txt(j::at(p, "name")));
-		obj! { "name" => j::at(ch, "name").clone(), "hint" => j::at(ch, "hint").clone(), "gift" => format!("{}× {name}", nt(j::n(gift, "count"))), "points" => j::n(d, "points"),
+		let mut v = obj! { "key" => j::at(ch, "key").clone() };
+		if j::truthy(j::at(ch, "part")) { j::set(&mut v, "part", j::at(ch, "part").clone()); }
+		for (k, x) in j::entries(&obj! { "name" => j::at(ch, "name").clone(), "hint" => j::at(ch, "hint").clone(), "gift" => format!("{}× {name}", nt(j::n(gift, "count"))), "points" => j::n(d, "points"),
 			"pages" => Json::Array(j::a(d, "pages").iter().filter(|p| j::at(p, "chapter") == j::at(ch, "key")).map(|p| {
 				let got = has(found, j::s(p, "key"));
-				let mut o = obj! { "name" => j::at(p, "name").clone() };
+				let mut o = obj! { "key" => j::at(p, "key").clone(), "name" => j::at(p, "name").clone() };
 				if j::truthy(j::at(p, "latin")) { j::set(&mut o, "latin", j::at(p, "latin").clone()); }
 				j::set(&mut o, "icon", format!("/assets/{}/{}", j::s(w, "id"), j::s(p, "icon")));
 				j::set(&mut o, "found", got);
@@ -124,6 +126,7 @@ pub fn nature_view(w: &Json, found: &[String]) -> Json {
 					j::set(&mut o, "how", how);
 				}
 				o
-			}).collect()) }
+			}).collect()) }) { j::set(&mut v, k, x.clone()); }
+		v
 	}).collect()) }
 }
