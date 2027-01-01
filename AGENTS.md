@@ -92,7 +92,13 @@ so a relative path still means the repository root (`checks/root-scripts.mjs` ke
 - Help site (`help-site/`: Next.js help, Space-Chat stages, the social swarm; `help-site/README.md`): tests `npm --prefix help-site test`, typecheck `npm --prefix help-site run typecheck` (own tsconfig). The swarm Space is a store and process of its own (`server/space-host.ts` or the Rust `help-space`; containers `swarm-space` on big, `swarm-space-nano` on nano); the hub and the shard engine are its clients (`SWARM_SPACE`). Deploy on big `npm --prefix help-site run docker:prod:rust:up`, on nano `docker:nano:rust:up` (`docker:prod:up`/`docker:nano:up` refuse since 2026-11-12: big and nano run only the Rust implementation, R-D12); never on a shared server without asking.
 - Live examples (real model, cost tokens, ask first): `agent/examples/chat.ts --live`, `npm run example:arxiv`
 
-Run typecheck and tests after every change (root: `npm run typecheck`, `npm test`; agent package: `npm run typecheck:agent`, `npm run test:agent`; the chat and the help site have their own, below).
+**No full test run for a small change** (Lux, decided before and again on 1 January 2027; it holds for every agent): a full run takes long and
+loads the machines others work on. After a change run the typecheck and only the test files that cover it. The full suite runs at most
+once, before a large release (a new world version, changes across the engine or the package), never again after a rebase or for a text, a picture or
+a view, never two at a time, and not while the machine is busy (`uptime`: load above its threads). A test that fails under load is run alone, not
+with the whole suite again.
+
+The commands (root: `npm run typecheck`, `npm test`; agent package: `npm run typecheck:agent`, `npm run test:agent`; the chat and the help site have their own, below).
 
 ## Layout
 

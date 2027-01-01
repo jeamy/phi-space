@@ -24,3 +24,9 @@ restart, give him the link with this machine's LAN address, never `localhost` or
 - The encrypted chat needs https or `localhost` and does not work at this link. To test it from another machine:
   `ssh -N -L 3930:192.168.8.27:3930 lux@192.168.8.27`, then `http://localhost:3930` there.
 - Automated tests ignore `.env` and stay on `127.0.0.1`; big and nano stay behind their nginx.
+
+## Tests: only those that fit the change
+
+Lux has decided it, for every agent: no full `npm test` after small changes. Typecheck, then the test files that cover the change
+(`node --no-warnings --experimental-strip-types --import ./tests/test-env.ts --test tests/<file>.test.ts`). The full suite at most once
+before a new world version goes live, and never while the machine is busy. The rule in full: "Commands" in the root `AGENTS.md`.
