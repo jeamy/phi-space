@@ -1309,6 +1309,40 @@ fn island_balance() {
 	for t in ["Graue Insel fehlt noch: Regentonne", "Ein Tipp: Hier versorgt die Tonne", "Genau das hat Graue Insel gefehlt"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
 }
 
+/// World 82: a lounger and a chair in the open, sat on, taken, left by a step; trees and bushes counted apart; the length of the hair.
+#[test]
+fn outdoor_seats() {
+	let mut w = Walk::regions("outdoor_seats", 95, START, &["west"]);
+	w.region("west");
+	w.load(false);
+	let world = w.w.clone();
+	let a = w.player_as(1, "graue-bucht", (15.0, 12.0), true, false);
+	let b = w.player_as(2, "graue-bucht", (17.0, 14.0), true, false);
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-bucht", "until" => 9e15, "litAt" => 0.0 } });
+	let mut n = 0;
+	for (proto, k) in [("bohle", 8), ("leinen", 3), ("tangseil", 2), ("spaten", 1), ("samen-birke", 1), ("sanddornkern", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("z-{n}"), proto, &a)); } }
+	for k in 0..12 { w.write(obj! { "type" => "Tree", "fields" => obj! { "treeId" => format!("t-{k}"), "sort" => "birke", "room" => "graue-bucht", "x" => 2.0 + k as f64, "y" => 2.0, "w" => 1.0, "h" => 1.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 1.0, "stage" => 0.0, "plantedWorldMs" => START } }); }
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, who: &str, line: &str| {
+		at += 3_600_000.0;
+		w.at(at);
+		let r = w.cmd(who, line, None);
+		eprintln!("{who}: {line} -> {r}");
+		w.compare_all(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	run(&mut w, &a, "setzen");
+	for plan in ["strandliege", "gartensessel"] {
+		for line in [format!("bau {plan}"), "liefere 9 bohle".into(), "liefere 9 leinen".into(), "liefere 9 tangseil".into(), "arbeite".into(), "arbeite".into(), "arbeite".into()] { run(&mut w, &a, &line); }
+	}
+	for (who, line) in [(&a, "setzen sessel"), (&a, "setzen"), (&b, "sit"), (&b, "hinlegen"), (&a, "step 1 0"), (&a, "step 0 1"), (&a, "step 0 1"), (&b, "setzen"), (&a, "setzen liege"), (&a, "lie")] { run(&mut w, who, line); }
+	for line in ["pflanze birkensamen", "pflanze sanddornkern", "avatar haar 4 haarlänge 3", "avatar", "avatar haarlänge 9", "avatar länge 4 hut 2", "avatar"] { run(&mut w, &a, line); }
+	for t in ["im Gartensessel bequem", "Haar Blond (Lang)", "Haar Blond (Zopf)"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
+	assert!(said.iter().any(|r| r.contains("Mehr als 12 Bäume")), "{said:?}");
+}
+
 /// The welcome (welcome.ts): a newcomer's wish and call heard in another region, taken on there, told here; first huts greeted once, and bread and
 /// salt brought by a neighbour.
 #[test]

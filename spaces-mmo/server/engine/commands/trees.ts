@@ -79,8 +79,10 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 	await needRank(c, "siedler", "Bäume pflanzen");
 	if (!(await inventory(c)).some((i) => i.f.proto === d.spade)) throw new CommandError(`Zum Pflanzen brauchst du einen ${protoName(c, d.spade)} („craft ${protoName(c, d.spade).toLowerCase()}“).`);
 	// the limit holds for each place: a planter keeps a grove in every place of an island
-	const mine = await c.space.count({ type: "Tree", fields: { accountId: c.account.accountId, room: c.actor.room } }, c.txn);
-	if (mine >= d.maxTrees) throw new CommandError(`Mehr als ${d.maxTrees} Bäume pflanzt niemand an einem Ort; fälle hier erst einen.`);
+	// trees and bushes are counted apart
+	const isBush = (key: string) => !!d.sorts.find((s) => s.key === key)?.bush, max = sort.bush ? d.maxBushes : d.maxTrees;
+	const mine = (await c.space.readAll({ type: "Tree", fields: { accountId: c.account.accountId, room: c.actor.room } }, { txn: c.txn })).filter((e) => isBush(fieldsOf<TreeFields>(e).sort) === !!sort.bush).length;
+	if (mine >= max) throw new CommandError(`Mehr als ${max} ${sort.bush ? "Sträucher" : "Bäume"} pflanzt niemand an einem Ort; fälle hier erst einen.`);
 	const light = await lightFor(c, d.points);
 	if (typeof light === "string") throw new CommandError(light.replace("gebaut wird", "gepflanzt wird").replace("Bau", "Baum"));
 	await noteBuilder(c, light.beaconId);

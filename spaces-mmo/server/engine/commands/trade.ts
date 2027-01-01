@@ -178,7 +178,7 @@ function refuseGreat(spec: string): void {
 /** How long what the actor posts stays on the board. */
 const listMsOf = (c: CommandCtx) => (c.actor.charId.startsWith("npc-") ? c.world.market.npcListMs : undefined) ?? c.world.market.listMs;
 /** How many wanted notices one may have open on a board. */
-const WANTED_MAX = 5;
+const WANTED_MAX = 15;
 /** A thing of the world by its name, key or alias, also in another form ("ziegen" is the "Ziege"). */
 export function protoNamed(w: WorldDef, name: string): WorldDef["prototypes"][number] | undefined {
 	const n = name.trim().toLowerCase().replace(/^(?:eine?n?|eine[rs]?|a|an)\s+/, "");

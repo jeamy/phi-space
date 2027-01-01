@@ -169,6 +169,17 @@ State in the game: flowers and herbs are chapters of their own, Zitronenfalter, 
 - **Early bloomers** (Bärlauch and the bulbs) may be set in winter and grow only in spring.
 - Wished on the first day already, overlooked in this list until now: olive trees.
 
+## Wishes of the evening of 1 January 2027 (imgrid)
+
+Done in world 82: 12 trees and 12 bushes in a place, 10 pens and coops, 15 wanted notices at a board, the ship lies a world hour, the whole world map, "Meine Lager" on the page Ich,
+lounger, chair, table and parasol (`setzen`), the length of the hair. Coins weigh nothing already.
+
+Still to come, after the Schilfsee and riding:
+
+- **A messenger** who fetches things from one's stores on other islands for coins.
+- **An account** at the counting house (Kontor).
+- **Raised flower banks** between the buildings, so that wild plants, seeds and meadow animals keep their place when many build (a later need, she says).
+
 ## More ideas of 1 January 2027 (imgrid): ranks, festivals, a welcome
 
 - **Ranks:** the book lists all of them with their points. Two above Ehrenbürger_in (400): Inselhüter_in (1500) and Legende der Inseln (5000). The three below stay where they are:

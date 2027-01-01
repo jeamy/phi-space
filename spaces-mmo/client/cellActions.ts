@@ -1,5 +1,6 @@
 // What can be done on a cell of the map: one function for the mouse's menu and the action sheet of a touch screen. Every
 // entry is a text command; `run` is for what stays on the page. Pure, so it is tested without a browser.
+import { SEATS } from "../shared/seats.ts";
 import type { CharView, ItemUses, ObjView, PlanView, Todo } from "../shared/frames.ts";
 import { BESIDE, FEED_FIRE, REACH_POINT, SITE_REACH, MENU_NEAR, bedCapacity, gridScale } from "../shared/rules.ts";
 import { distToArea } from "../shared/grid.ts";
@@ -327,6 +328,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		if (o.kind === "liner") {
 			if (o.location === room && covers(o, at)) {
 				entries.push({ label: "Fahrplan", line: "fahrplan" });
+				if (o.gliding) entries.push({ label: "Mitfahren", line: "#schiff", off: "Das Schiff fährt gerade. Einsteigen kannst du, sobald es still im Hafen liegt; „Fahrplan“ sagt, wann." });
 				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Mitfahren nach ${r.island} · ${o.fare ?? 1} ${o.fare === 1 ? "Münze" : "Münzen"}`, line: `einschiffen ${r.island}` });
 				// working the passage instead of paying it (passage.ts, docs/schiff-plan-2026-12-07.en.md step 3)
 				if (!o.gliding) for (const r of o.routes ?? []) entries.push({ label: `Anheuern nach ${r.island} · eine Aufgabe an Bord`, line: `anheuern ${r.island}` });
@@ -501,6 +503,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			// into one's own building or one invited into (server: interior.ts betrete); its owner sees who is invited
 			if (o.interior && (o.ownerId === me || (o.guestIds ?? []).includes(me))) entries.push({ label: "Hineingehen", line: `betrete ${o.x} ${o.y}` });
 			if (o.interior && o.ownerId === me) entries.push({ label: "Wer darf hinein?", line: here("einladen") });
+			if (SEATS[o.plan ?? ""] && beside) entries.push({ label: SEATS[o.plan!]!.act, line: `setzen ${SEATS[o.plan!]!.words[0]}` });
 			if (o.plan === "teich" && o.ownerId === me && beside) entries.push({ label: "Zum Fischteich machen (2 Stein)", line: "fischteich" });
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {

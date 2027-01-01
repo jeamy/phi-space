@@ -12,6 +12,8 @@ import { tr } from "./i18n/index.ts";
 
 const COLORS: Record<string, string> = { "~": "#1b3a52", ".": "#cdb57e", ",": "#4d7a3c", ":": "#8b8f95" };
 const SEA = "#12283a";
+/** Sea round the whole map, in its cells. */
+const EDGE = 12;
 
 /** The marks of what the player owns: a small picture each (a path in a 16×16 box, for the map and the legend alike, so
  *  they are told apart without their colours) and their words below the map. */
@@ -72,7 +74,9 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 	useEffect(() => { if (!ship || !open) return; const id = setInterval(() => setShipTick((n) => n + 1), 3000); return () => clearInterval(id); }, [!!ship, open]);
 	// the chart and the ship's way over its water, leg by leg (voyage.ts: the view from the rail uses the same)
 	const box = useMemo(() => chartOf(atlas, ship?.t ?? null), [atlas, ship?.t]);
-	const at = (r: { x: number; y: number }) => ({ px: (r.x - box.x0) * W, py: (r.y - box.y0) * H });
+	const at = (r: { x: number; y: number }) => ({ px: (r.x - box.x0) * W + EDGE, py: (r.y - box.y0) * H + EDGE });
+	// a place that has grown reaches past its field, so the picture goes as far as what is drawn, with some sea round it for the rims and names
+	const view = useMemo(() => ({ w: Math.max(box.w, ...atlas.rooms.map((r) => (r.x - box.x0) * W + (r.ground[0]?.length ?? W))) + 2 * EDGE, h: Math.max(box.h, ...atlas.rooms.map((r) => (r.y - box.y0) * H + r.ground.length)) + 2 * EDGE }), [atlas, box]);
 	/** A room's game cells in preview cells, the one conversion (a preview cell is `sample` × `sample` game cells; an older
 	 *  frame has none: 1). */
 	const img = (r: { sample?: number }, v: number) => v / (r.sample ?? 1);
@@ -80,7 +84,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 	const ground = useMemo(() => {
 		if (typeof document === "undefined") return null;
 		const c = document.createElement("canvas");
-		c.width = box.cols * W; c.height = box.rows * H;
+		c.width = view.w; c.height = view.h;
 		const g = c.getContext("2d")!;
 		g.fillStyle = SEA; g.fillRect(0, 0, c.width, c.height);
 		for (const r of atlas.rooms) {
@@ -88,7 +92,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			r.ground.forEach((row, y) => [...row].forEach((t, x) => { g.fillStyle = COLORS[t] ?? "#555"; g.fillRect(px + x, py + y, 1, 1); }));
 		}
 		return c;
-	}, [atlas, box]);
+	}, [atlas, box, view]);
 	const ways = ship ? box.ways : null;
 
 	useEffect(() => {
@@ -124,7 +128,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 		// the large ship's route, a loop over the bays, and the ship on it (engine/liner.ts: a function of the world time)
 		if (ship) {
 			// a point of a way (fine cells) on the canvas
-			const c = (p: { x: number; y: number }) => ({ x: (p.x + 0.5) * s, y: (p.y + 0.5) * s });
+			const c = (p: { x: number; y: number }) => ({ x: (p.x + EDGE + 0.5) * s, y: (p.y + EDGE + 0.5) * s });
 			g.save(); g.setLineDash([3, 7]); g.strokeStyle = "rgba(255,224,150,0.5)"; g.lineWidth = 2; g.beginPath();
 			for (const way of ways ?? []) way.forEach((p, i) => { const q = c(p); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); });
 			g.stroke(); g.restore();
@@ -159,7 +163,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 			const dots = [...Array(Math.min(humans, 6)).fill(DOTS[3][0]), ...Array(Math.min(npcs, 6)).fill(DOTS[4][0])];
 			dots.forEach((color, i) => { g.beginPath(); g.arc((px + 3 + i * 2.6) * s, (py + H - 3) * s, 3.2, 0, Math.PI * 2); g.fillStyle = color; g.fill(); });
 			if (r.roomId === state?.here) {
-				g.strokeStyle = "#ffffff"; g.lineWidth = page ? 6 : 3; g.strokeRect(px * s + 1.5, py * s + 1.5, W * s - 3, H * s - 3);
+				g.strokeStyle = "#ffffff"; g.lineWidth = page ? 6 : 3; g.strokeRect(px * s + 1.5, py * s + 1.5, (r.ground[0]?.length ?? W) * s - 3, r.ground.length * s - 3);
 				here = { x: (px + (me ? img(r, me.x) : W / 2)) * s, y: (py + (me ? img(r, me.y) : H / 2)) * s };
 			}
 		}
@@ -177,7 +181,7 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 		const target = picked ? byId.get(picked) : null;
 		if (target && target.roomId !== state?.here) {
 			const { px, py } = at(target), lit = !!state?.lit.includes(target.roomId);
-			g.strokeStyle = lit ? "#AED83C" : "#ff8a6a"; g.lineWidth = page ? 6 : 3; g.strokeRect(px * s + 1.5, py * s + 1.5, W * s - 3, H * s - 3);
+			g.strokeStyle = lit ? "#AED83C" : "#ff8a6a"; g.lineWidth = page ? 6 : 3; g.strokeRect(px * s + 1.5, py * s + 1.5, (target.ground[0]?.length ?? W) * s - 3, target.ground.length * s - 3);
 			if (here) {
 				g.save(); g.setLineDash([14, 10]); g.lineWidth = page ? 6 : 4; g.beginPath(); g.moveTo(here.x, here.y); g.lineTo((px + W / 2) * s, (py + H / 2) * s); g.stroke(); g.restore();
 			}
@@ -218,8 +222,9 @@ export function Atlas({ atlas, state, ship = null, page = false, me = null, onBe
 	/** The room under the pointer, for the label below the map. */
 	const roomAt = (e: React.PointerEvent<HTMLCanvasElement>) => {
 		const rect = e.currentTarget.getBoundingClientRect();
-		const cx = ((e.clientX - rect.left) / rect.width) * box.cols, cy = ((e.clientY - rect.top) / rect.height) * box.rows;
-		return atlas.rooms.find((r) => r.x - box.x0 === Math.floor(cx) && r.y - box.y0 === Math.floor(cy)) ?? null;
+		const cx = ((e.clientX - rect.left) / rect.width) * view.w, cy = ((e.clientY - rect.top) / rect.height) * view.h;
+		// what is drawn last lies on top
+		return atlas.rooms.findLast((r) => { const { px, py } = at(r); return cx >= px && cy >= py && cx < px + Math.max(W, r.ground[0]?.length ?? W) && cy < py + Math.max(H, r.ground.length); }) ?? null;
 	};
 	const toggle = () => { setOpen((o) => { store("mmo.atlas", !o); return !o; }); };
 	const here = atlas.rooms.find((r) => r.roomId === state?.here);

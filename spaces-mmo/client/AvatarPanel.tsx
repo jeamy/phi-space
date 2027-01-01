@@ -2,7 +2,7 @@
 // The "Figur" panel: the player picks the look of their figure in 3D (server/engine/appearance.ts) and sees it turn in a
 // small preview before it goes out as one `avatar` command (one command, not one per click: the command bucket).
 import { useEffect, useRef, useState } from "react";
-import { appearanceLine, COATS, DEFAULT_APPEARANCE, FIGURES, HAIRS, HATS, SKINS, type Appearance } from "../shared/appearance.ts";
+import { appearanceLine, COATS, DEFAULT_APPEARANCE, FIGURES, HAIRS, hairLength, LENGTHS, HATS, SKINS, type Appearance } from "../shared/appearance.ts";
 import type { WornView } from "../shared/frames.ts";
 import { makeFigure, animateFigure, type Figure } from "./figure3d.ts";
 
@@ -88,6 +88,7 @@ export function AvatarPanel({ charId, look, worn, garments, send, onDone }: { ch
 			{row("Figur", FIGURES, a.body, (i) => set("body", i))}
 			{!worn?.top && row("Kleidung", COATS.map((c) => c.name), a.coat, (i) => set("coat", i), COATS.map((c) => c.color))}
 			{row("Haarfarbe", HAIRS.map((c) => c.name), a.hair, (i) => set("hair", i), HAIRS.map((c) => c.color))}
+			{row("Haarlänge", LENGTHS, hairLength(a), (i) => set("length", i))}
 			{row("Haut", SKINS.map((c) => c.name), a.skin, (i) => set("skin", i), SKINS.map((c) => c.color))}
 			{row("Kopf", HATS.map((h, i) => (i === 0 ? "Ohne" : h)), a.hat, (i) => set("hat", i))}
 			{toggle("Brille", a.glasses, (v) => set("glasses", v))}

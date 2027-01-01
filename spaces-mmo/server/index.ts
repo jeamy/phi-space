@@ -17,6 +17,7 @@
 import http from "node:http";
 import { goalView, meView as ownPage } from "./engine/commands/goal.ts";
 import { postView } from "./engine/commands/post.ts";
+import { storesView } from "./engine/commands/stores.ts";
 import { islandView } from "./engine/commands/balance.ts";
 import { welcomeView } from "./engine/commands/welcome.ts";
 import { natureView } from "./engine/commands/nature.ts";
@@ -227,10 +228,11 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					return json(res, 200, { ...natureView(w, await naturePages(me.charId)), notes: me.guest ? {} : await notesOf(store.space, me.accountId) });
 				}
-				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post" || p === "/api/willkommen" || p === "/api/insel") && req.method === "GET") {
+				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post" || p === "/api/willkommen" || p === "/api/insel" || p === "/api/lager") && req.method === "GET") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					const spaces = regions.entries().map(([, s]) => s);
+					if (p === "/api/lager") return json(res, 200, await storesView(w, spaces, me.accountId));
 					if (p === "/api/insel") {
 						for (const s of spaces) { const at = (await s.readAll({ type: "Character", fields: { charId: me.charId } }))[0]?.fields.room; if (typeof at === "string") return json(res, 200, await islandView(s, w, at)); }
 						return json(res, 200, null);

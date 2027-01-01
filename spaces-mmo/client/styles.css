@@ -600,6 +600,10 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .sky-figure:focus-visible rect { stroke: #e8c870; stroke-width: 1.5; }
 .sky-told { border-left: 3px solid var(--line-strong); padding-left: 10px; }
 .welcome button { min-height: 44px; }
+.stores input { width: 100%; box-sizing: border-box; min-height: 44px; margin-bottom: 8px; }
+.stores summary { min-height: 44px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.stores ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.stores li { display: flex; gap: 6px; align-items: center; }
 .welcome-switch { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
 .welcome-switch input { width: 24px; height: 24px; flex: none; }
 .welcome form button { margin-bottom: 12px; }

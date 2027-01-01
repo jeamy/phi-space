@@ -491,7 +491,7 @@ const reputation: Command = {
 /** The look of one's own figure in 3D (engine/appearance.ts): the page's "Figur" panel sends the whole line. */
 const avatar: Command = {
 	key: "avatar", aliases: ["aussehen", "appearance"],
-	help: "avatar figur <1–4> farbe <1–8> haar <1–8> haut <1–5> hut <1–4> brille ja|nein handschuhe ja|nein – wie deine Figur in 3D aussieht (avatar allein: wie jetzt; avatar zurück: wie zu Beginn)",
+	help: "avatar figur <1–4> farbe <1–8> haar <1–8> haarlänge <1–4> haut <1–5> hut <1–4> brille ja|nein handschuhe ja|nein – wie deine Figur in 3D aussieht (avatar allein: wie jetzt; avatar zurück: wie zu Beginn)",
 	async func(c, arg) {
 		const was = c.actor.look;
 		if (!arg.trim()) return msg(c, c.actor.charId, "info", was ? `Deine Figur: ${describeAppearance(was)}` : "Deine Figur sieht noch aus wie bei ihrer Ankunft. Im Menü unter „Figur“ (oder mit avatar figur 2 farbe 3 …) wählst du ihr Aussehen.");

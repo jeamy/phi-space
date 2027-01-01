@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AtlasState, AtlasView, CharView, ObjView } from "../shared/frames.ts";
 import { AREA_KINDS } from "../shared/footprints.ts";
-import { animateFigure, makeFigure, type Figure } from "./figure3d.ts";
+import { seatAt, type Pose } from "../shared/seats.ts";
+import { animateFigure, makeFigure, poseFigure, type Figure } from "./figure3d.ts";
 import { lighthouseLamp, lighthouseTick, type LighthouseLamp } from "./lighthouse3d.ts";
 import { ease, ROW_IN_MS, ROW_OUT_MS, rowboat, rowOars, rowPath, seatRower } from "./rowing3d.ts";
 import { lookShare, sailboat, sailPlan, sailShare, sailState, sailTick, seatSailor, shorePath, type Sailboat, type SailMode } from "./sailing3d.ts";
@@ -54,7 +55,7 @@ import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type Lab
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
-type Entry = { /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
+type Entry = { /** how it sits or lies on a seat (shared/seats.ts) */ pose?: Pose; /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
 /** What a bed shows: rebuilt when its plants or weeds change. */
 const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
 type Scene3D = {
@@ -725,7 +726,7 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 	for (const [id, e] of s.chars) {
 		const x0 = e.obj.position.x, z0 = e.obj.position.z;
 		e.obj.position.lerp(e.target, id === me ? k : k * 0.9);
-		if (e.fig) animateFigure(e.fig, e.obj.position.x - x0, e.obj.position.z - z0, dt, time);
+		if (e.fig) { animateFigure(e.fig, e.obj.position.x - x0, e.obj.position.z - z0, dt, time); poseFigure(e.fig, e.pose); }
 		if (Math.abs(e.obj.position.x - x0) + Math.abs(e.obj.position.z - z0) > 1e-4 || (e.fig && e.fig.swing > 0.02)) moved = true;
 		if (id === me) {
 			lantern(s, e, time);
@@ -840,7 +841,11 @@ function sync(s: Scene3D, chars: Map<string, CharView>, objs: Map<string, ObjVie
 			e.obj.traverse((o) => { if ((o as import("three").Mesh).isMesh) o.layers.set(MOVING_LAYER); }); if (!s.named) e.obj.traverse((o) => { if (o.userData.label) o.visible = false; }); fitSprites(s, e.obj); s.scene.add(e.obj); s.chars.set(id, e);
 		}
 		e.look = c.look;
+		// on a lounger or a chair: in its middle, lying or sitting
+		const seat = seatAt(c, [...objs.values()].filter((o) => o.location === s.room.roomId));
+		if (e.pose !== seat?.pose) { if (seat) e.pose = seat.pose; else delete e.pose; }
 		e.target.copy(at(s, c.x, c.y, 0));
+		if (seat) { const d = dims(s.room); e.target.x = toWorld(seat.x, d.w); e.target.z = toWorld(seat.y, d.h); }
 		if (snap) e.obj.position.copy(e.target);
 	}
 	// a fire burns down by the clock, not by a change of the objects

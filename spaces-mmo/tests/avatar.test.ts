@@ -4,7 +4,7 @@ import "./test-env.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as t from "three";
-import { appearanceLine, DEFAULT_APPEARANCE, isAppearance, parseAppearance, type Appearance } from "../server/engine/appearance.ts";
+import { hairLength, appearanceLine, DEFAULT_APPEARANCE, isAppearance, parseAppearance, type Appearance } from "../server/engine/appearance.ts";
 import type { CharView, ServerFrame } from "../server/gateway.ts";
 import { Player, startRegions, startWeb } from "./stack.ts";
 
@@ -15,6 +15,9 @@ test("the avatar line is read strictly and round-trips", () => {
 	// English words, any order, only what changes
 	assert.deepEqual(parseAppearance("glasses yes figure 3", DEFAULT_APPEARANCE), { ...DEFAULT_APPEARANCE, glasses: true, body: 2 });
 	for (const bad of ["figur 5", "figur 0", "farbe 9", "hut", "brille vielleicht", "mantel 2", "figur 1.5", ""]) assert.ok("error" in parseAppearance(bad), bad);
+	// the length of the hair came later: a look without it stays one, and shows as it did
+	const long = parseAppearance("haarlänge 4", a as Appearance) as Appearance;
+	assert.deepEqual([long.length, parseAppearance(appearanceLine(long)), isAppearance(long), isAppearance({ ...long, length: 4 }), hairLength(a as Appearance), hairLength(DEFAULT_APPEARANCE)], [3, long, true, false, 2, 0]);
 	assert.ok(isAppearance(DEFAULT_APPEARANCE));
 	assert.ok(!isAppearance({ ...DEFAULT_APPEARANCE, coat: 8 }));
 	assert.ok(!isAppearance({ ...DEFAULT_APPEARANCE, extra: 1 }));

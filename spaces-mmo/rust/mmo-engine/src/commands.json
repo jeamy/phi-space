@@ -143,7 +143,7 @@
 				"aussehen",
 				"appearance"
 			],
-			"help": "avatar figur <1–4> farbe <1–8> haar <1–8> haut <1–5> hut <1–4> brille ja|nein handschuhe ja|nein – wie deine Figur in 3D aussieht (avatar allein: wie jetzt; avatar zurück: wie zu Beginn)"
+			"help": "avatar figur <1–4> farbe <1–8> haar <1–8> haarlänge <1–4> haut <1–5> hut <1–4> brille ja|nein handschuhe ja|nein – wie deine Figur in 3D aussieht (avatar allein: wie jetzt; avatar zurück: wie zu Beginn)"
 		},
 		{
 			"module": "trade",
@@ -713,6 +713,17 @@
 				"greet"
 			],
 			"help": "begrüße – jemanden mit Brot und Salz im neuen Haus willkommen heißen: neben dem Haus, in der ersten Woche (1 Brot, 1 Salz)"
+		},
+		{
+			"module": "seats",
+			"key": "setzen",
+			"aliases": [
+				"hinsetzen",
+				"hinlegen",
+				"sit",
+				"lie"
+			],
+			"help": "setzen [liege|sessel] – dich auf die Strandliege oder in den Gartensessel neben dir setzen; der nächste Schritt steht wieder auf"
 		},
 		{
 			"module": "signal",

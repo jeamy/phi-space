@@ -59,7 +59,7 @@ test("trees count towards the island's stock, eight an account in each place; a 
 		assert.match(await does(p, "epoche", "Punkte"), new RegExp(`Bäume ${w.trees!.maxTrees + 1}\\)`));
 		// eight here are the limit here
 		for (let i = 0; i < w.trees!.maxTrees - 1; i++) await s.write({ type: "Tree", fields: tree(`near-${i}`, c.room, c.accountId, i) as never }, null, FOREVER);
-		assert.match(await does(p, "pflanze birkensamen", "Mehr als"), /Mehr als 8 Bäume pflanzt niemand an einem Ort; fälle hier erst einen\./);
+		assert.match(await does(p, "pflanze birkensamen", "Mehr als"), /Mehr als 12 Bäume pflanzt niemand an einem Ort; fälle hier erst einen\./);
 
 		// a finished road counts while it stands
 		const road = (id: string, until: number): RouteFields => ({ routeId: id, pair: id, island: here.island!, rooms: [c.room, c.room], names: ["A", "B"], cells: [], state: "built", planner: "o", plannerName: "O", accountId: "o", voters: [], yes: [], no: [], voteUntil: 0, needs: [], work: 3, workNeed: 3, by: {}, untilWorldMs: until, at: 0, points: 2 });

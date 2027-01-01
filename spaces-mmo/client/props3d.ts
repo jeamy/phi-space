@@ -1025,7 +1025,34 @@ function compostHeap(t: T): Geo {
 
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
+/** What stands in the open to sit and lie on, the front towards +z: a lounger of slats with a striped cloth, a chair, a round table, a parasol. */
+function outdoors(t: T, plan: string): Geo {
+	return cached(`outdoors:${plan}`, () => {
+		const parts: Part[] = [], box = (w: number, h: number, d: number, c: number, x: number, y: number, z: number, r?: V3) => parts.push({ g: new t.BoxGeometry(w, h, d), c, p: [x, y, z], ...(r ? { r } : {}) });
+		if (plan === "strandliege") {
+			for (const sx of [-1, 1]) { box(0.05, 0.05, 1.56, WOOD_DARK, sx * 0.27, 0.24, 0); for (const z of [-0.62, 0.05, 0.66]) box(0.05, 0.22, 0.05, WOOD_DARK, sx * 0.27, 0.11, z); }
+			for (let i = 0; i < 13; i++) box(0.54, 0.02, 0.09, WOOD, 0, 0.275, -0.72 + i * 0.12);
+			for (let i = 0; i < 12; i++) box(0.46, 0.014, 0.122, i % 2 ? 0xf2ead8 : 0x3f7fa8, 0, 0.292, -0.67 + i * 0.122);
+			box(0.4, 0.06, 0.2, 0xf2ead8, 0, 0.32, -0.6, [0.12, 0, 0]);
+		} else if (plan === "gartensessel") {
+			for (const sx of [-1, 1]) { for (const z of [-0.2, 0.22]) box(0.05, z < 0 ? 0.3 : 0.46, 0.05, WOOD_DARK, sx * 0.27, z < 0 ? 0.15 : 0.23, z); box(0.07, 0.03, 0.52, WOOD, sx * 0.27, 0.47, 0.01); box(0.05, 0.62, 0.05, WOOD_DARK, sx * 0.25, 0.55, -0.25, [-0.14, 0, 0]); }
+			for (let i = 0; i < 4; i++) box(0.52, 0.025, 0.1, WOOD, 0, 0.3, -0.16 + i * 0.115);
+			for (let i = 0; i < 5; i++) box(0.085, 0.52, 0.02, WOOD, -0.2 + i * 0.1, 0.6, -0.25, [-0.14, 0, 0]);
+			box(0.46, 0.04, 0.42, 0xd86a4a, 0, 0.33, 0.01);
+		} else if (plan === "gartentisch") {
+			parts.push({ g: new t.CylinderGeometry(0.4, 0.4, 0.035, 20), c: WOOD, p: [0, 0.46, 0] }, { g: new t.CylinderGeometry(0.035, 0.045, 0.44, 8), c: WOOD_DARK, p: [0, 0.23, 0] });
+			for (const a of [0, 1, 2]) box(0.06, 0.04, 0.34, WOOD_DARK, Math.sin(a * 2.094) * 0.14, 0.03, Math.cos(a * 2.094) * 0.14, [0, a * 2.094, 0]);
+			parts.push({ g: new t.CylinderGeometry(0.05, 0.04, 0.12, 10), c: 0x6f9fb0, p: [0.1, 0.535, 0.06] }, { g: new t.CylinderGeometry(0.09, 0.09, 0.015, 14), c: 0xf2ead8, p: [-0.12, 0.485, -0.02] });
+		} else {
+			parts.push({ g: new t.CylinderGeometry(0.16, 0.19, 0.08, 12), c: STONE, p: [0, 0.04, 0] }, { g: new t.CylinderGeometry(0.022, 0.026, 1.6, 8), c: WOOD, p: [0, 0.84, 0] });
+			for (let i = 0; i < 12; i++) parts.push({ g: new t.ConeGeometry(0.78, 0.3, 2, 1, true, (i * Math.PI) / 6, Math.PI / 6), c: i % 2 ? 0xf2ead8 : 0xd86a4a, p: [0, 1.56, 0] }, { g: new t.ConeGeometry(0.775, 0.285, 2, 1, true, (i * Math.PI) / 6, Math.PI / 6).scale(-1, 1, 1), c: i % 2 ? 0xd8cfba : 0xb0543a, p: [0, 1.555, 0] });
+			parts.push({ g: new t.IcosahedronGeometry(0.035, 0), c: WOOD_DARK, p: [0, 1.73, 0] });
+		}
+		return merge(t, parts, `outdoors:${plan}`);
+	});
+}
 export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
+	if (plan === "strandliege" || plan === "gartensessel" || plan === "gartentisch" || plan === "sonnenschirm") return outdoors(t, plan);
 	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "fischteich" ? pondGeometry(t, w, d, true) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn") : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 

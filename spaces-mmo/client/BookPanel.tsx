@@ -3,7 +3,8 @@
 // nature book, NaturePanel.tsx) and "Ziel" (GET /api/ziel: the island in the fog, engine/commands/goal.ts). The page last
 // opened is kept in the browser.
 import { useCallback, useEffect, useState } from "react";
-import type { IslandView, GoalView, MeView } from "../shared/frames.ts";
+import { tr } from "./i18n/index.ts";
+import type { IslandView, StoresView, GoalView, MeView } from "../shared/frames.ts";
 import { NaturePanel } from "./NaturePanel.tsx";
 
 type Page = "ich" | "natur" | "ziel";
@@ -52,6 +53,7 @@ function Me() {
 				{m.next && <><Bar have={m.total} count={m.total + m.next.missing} /><p className="muted">{`Noch ${m.next.missing} Punkte bis ${m.next.name}.`}</p></>}
 				<ol className="rank-list">{m.ranks.map((r) => <li key={r.name} className={m.total >= r.points ? "got" : ""}><span>{m.total >= r.points ? "✓" : "○"}</span><b>{r.name}</b><small>{`ab ${r.points} Punkten`}</small></li>)}</ol>
 			</section>
+			{!m.guest && <Stores />}
 			<section>
 				<h3><span>Hilfe heute in dieser Gegend</span></h3>
 				<Bar have={m.help.most - m.help.left} count={m.help.most} />
@@ -71,6 +73,24 @@ function Me() {
 function Give({ most, give }: { most: number; give: (n: number) => void }) {
 	const [n, setN] = useState(String(most)), k = Math.min(most, Math.max(1, Math.floor(Number(n) || 1)));
 	return <span className="give">{most > 1 && <input type="number" min={1} max={most} value={n} onChange={(e) => setN(e.target.value)} aria-label="Wie viele geben" />}<button disabled={most < 1} onClick={() => give(k)}>{most > 0 ? `${k} geben` : "Geben"}</button></span>;
+}
+
+/** What one has stored and where: every chest of one's own, and a search over all of them. */
+function Stores() {
+	const { view } = useView<StoresView>("/api/lager", 0), [find, setFind] = useState("");
+	if (!view) return null;
+	const q = find.trim().toLowerCase(), places = view.places.map((p) => ({ ...p, shown: q ? p.things.filter((t) => tr(t.name).toLowerCase().includes(q) || t.name.toLowerCase().includes(q)) : p.things })).filter((p) => !q || p.shown.length);
+	return <section className="stores">
+		<h3><span>Meine Lager</span></h3>
+		{!view.places.length ? <p className="muted">Du hast noch keine Truhe. Eine Hütte hat eine.</p> : <>
+			<input type="search" value={find} placeholder="Ding suchen" aria-label="Ding in deinen Lagern suchen" onChange={(e) => setFind(e.target.value)} />
+			{places.map((p) => <details key={p.id} open={!!q || view.places.length === 1}>
+				<summary><b>{`${p.name}, ${p.place}`}</b> <small>{p.things.length ? `${p.things.reduce((n, t) => n + t.n, 0)} Dinge` : "leer"}</small></summary>
+				<ul>{p.shown.map((t) => <li key={t.name}>{t.icon && <img src={t.icon} alt="" width={24} height={24} />}<span>{t.name}</span> <small>{`${t.n}×`}</small></li>)}</ul>
+			</details>)}
+			{q && !places.length && <p className="muted">Das liegt in keiner deiner Truhen.</p>}
+		</>}
+	</section>;
 }
 
 /** The island one stands on: how far it is to its next stage, and what it lacks (engine/commands/balance.ts). */

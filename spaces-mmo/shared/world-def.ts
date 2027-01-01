@@ -289,7 +289,7 @@ export type TreeSortDef = { key: string; name: string; /** "eine Birke", "ein Ap
 	wild?: { islands?: string[] } };
 /** `points`: the light a tree takes, `maxTrees` per account in each place; `spade` plants, `axe` fells (a tool that wears); `decor`:
  *  the decor cells where wild trees stand (their seeds are found there). */
-export type TreesDef = { points: number; maxTrees: number; spade: string; axe: string; decor: string[]; sorts: TreeSortDef[]; /** How many lots each wild tree has in „sammle samen“ against one of each flower, herb or crop (default 1). */ seedWeight?: number };
+export type TreesDef = { points: number; maxTrees: number; /** the same for bushes, counted apart */ maxBushes: number; spade: string; axe: string; decor: string[]; sorts: TreeSortDef[]; /** How many lots each wild tree has in „sammle samen“ against one of each flower, herb or crop (default 1). */ seedWeight?: number };
 /** The wild from the fog (docs/siedeln.en.md "Wild im Nebel"), first the hares in the beds: every `checkWorldMs` a room
  *  with beds rolls `chance[fog]` (by its fog level 0 to 3; `nightFactor` times that at night) for a hare, at most
  *  `maxPerRoom` at once. A hare eats `eatAfterWorldMs` after it came unless someone within `scareReach` scared it off;

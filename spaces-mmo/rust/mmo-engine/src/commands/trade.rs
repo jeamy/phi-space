@@ -228,7 +228,7 @@ async fn board(space: &Space, ty: &str, id_key: &str, room: &str) -> Result<Vec<
 	Ok(all)
 }
 /// How many wanted notices one may have open on a board.
-const WANTED_MAX: usize = 5;
+const WANTED_MAX: usize = 15;
 /// `protoNamed`: a thing of the world by its name, key or alias, also in another form.
 pub fn proto_named<'a>(w: &'a Json, name: &str) -> Option<&'a Json> {
 	let n = js::re(r"^(?:eine?n?|eine[rs]?|a|an)\s+", "").replace(&js::trim(name).to_lowercase(), "");

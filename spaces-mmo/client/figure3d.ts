@@ -8,7 +8,8 @@ import { aoInstalled, withAo } from "./ao3d.ts";
 import { cached, merge } from "./props3d.ts";
 import { loftGeometry, type Ring } from "./loft3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
-import { COATS, HAIRS, SKINS, type Appearance } from "../shared/appearance.ts";
+import type { Pose } from "../shared/seats.ts";
+import { COATS, hairLength, HAIRS, SKINS, type Appearance } from "../shared/appearance.ts";
 import type { WornView } from "../shared/frames.ts";
 
 type T = typeof import("three");
@@ -162,6 +163,7 @@ export function makeFigure(t: T, look: Look): Figure {
 	const trousers = worn?.legs ? dyed(worn.legs.color) : TROUSERS[(st ? st.coat : s) % TROUSERS.length]!;
 	// a dress or a shirt decides the cut; trousers of one's own show, so no skirt hides them
 	const build = { ...BUILD[st?.body ?? 0]!, ...(worn?.top ? { dress: !!worn.top.dress } : worn?.legs ? { dress: false } : {}) };
+	const length = st ? hairLength(st) : build.long ? 2 : 0;
 	const trim = darker(tunic, 0.62), boots = 0x33261b, sole = 0x1c1611, leather = 0x4a3423;
 	const wear = st ? [-1, 0, 1, 2][st.hat]! : [0, 1, -1, -1][(h >>> 11) % 4]!, felt = HAT[(st ? st.coat : h >>> 13) % HAT.length]!;
 	const cloths = new Set([tunic, trim, trousers, felt, darker(felt, 0.8)]);
@@ -228,7 +230,13 @@ export function makeFigure(t: T, look: Look): Figure {
 		shape(loft(4, [[-0.0275, 0.0175, 0.005, 0, beard ? 0.085 : 0.0785], [-0.0335, 0.011, 0.005, 0, beard ? 0.085 : 0.078]]), mixed(darker(skin, 0.7), 0x8a3f34, 0.5)), // mouth
 	];
 	if (beard) face.push(shape(loft(8, [[-0.008, 0.069, 0.072, 0, 0.007], [-0.03, 0.064, 0.074, 0, 0.0115], [-0.055, 0.047, 0.056, 0, 0.025], [-0.088, 0.022, 0.026, 0, 0.038]]), hair));
-	if (build.long) face.push(shape(loft(8, [[0.03, 0.08, 0.05, 0, -0.045], [-0.05, 0.082, 0.042, 0, -0.056], [-0.13, 0.074, 0.032, 0, -0.068], [-0.18, 0.045, 0.018, 0, -0.07]]), hair)); // long hair down the back
+	// its length: to the shoulders, long down the back, or a plait with a ribbon at its end
+	if (length === 1) face.push(shape(loft(8, [[0.04, 0.083, 0.062, 0, -0.036], [-0.02, 0.087, 0.058, 0, -0.04], [-0.07, 0.084, 0.05, 0, -0.043], [-0.1, 0.066, 0.034, 0, -0.045]]), hair));
+	if (length === 2) face.push(shape(loft(8, [[0.03, 0.08, 0.05, 0, -0.045], [-0.05, 0.082, 0.042, 0, -0.056], [-0.15, 0.08, 0.034, 0, -0.07], [-0.25, 0.07, 0.027, 0, -0.078], [-0.3, 0.042, 0.016, 0, -0.078]]), hair));
+	if (length === 3) {
+		for (let i = 0; i < 5; i++) face.push(shape(bead(6, 0.03 - i * 0.0025, 0.036, 0.026 - i * 0.002), i % 2 ? darker(hair, 0.86) : hair, 0, -0.05 - i * 0.05, -0.078 - i * 0.004));
+		face.push(shape(loft(6, [[-0.268, 0.021, 0.019, 0, -0.096], [-0.284, 0.021, 0.019, 0, -0.096]]), trim), shape(loft(5, [[-0.28, 0.014, 0.013, 0, -0.096], [-0.325, 0.019, 0.015, 0, -0.098], [-0.345, 0.006, 0.005, 0, -0.098]]), hair));
+	}
 	if (st?.glasses) { // two round rims and a bridge, before the eyes
 		for (const side of [-1, 1]) face.push(shape(["Torus", 0.021, 0.004, 6, 16], RIM, side * 0.03, 0.02, 0.092));
 		face.push(shape(["Box", 0.02, 0.005, 0.005], RIM, 0, 0.024, 0.095));
@@ -280,6 +288,20 @@ export function makeFigure(t: T, look: Look): Figure {
 }
 
 const turn = (from: number, to: number, k: number) => { let d = ((to - from + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return from + d * k; };
+
+/** Lays the figure on its back or sits it down, over what animateFigure made of this frame; without a pose it stands. */
+export function poseFigure(f: Figure, pose: Pose | undefined): void {
+	f.body.rotation.x = pose === "lie" ? -Math.PI / 2 + 0.1 : 0;
+	f.body.position.z = pose === "lie" ? 0.56 : 0;
+	if (!pose) return;
+	f.group.rotation.y = f.heading = 0; // seats face the viewer
+	if (pose === "lie") { f.body.position.y = 0.36; f.armL.rotation.x = f.armR.rotation.x = 0.1; f.legL.rotation.x = -0.16; f.shinL.rotation.x = 0.3; return; }
+	f.body.position.y = -0.2;
+	for (const leg of [f.legL, f.legR]) leg.rotation.x = -1.5;
+	for (const shin of [f.shinL, f.shinR]) shin.rotation.x = 1.45;
+	for (const arm of [f.armL, f.armR]) arm.rotation.x = -0.45;
+	for (const fore of [f.foreL, f.foreR]) fore.rotation.x = -0.8;
+}
 
 /** Walks the limbs and turns the figure towards where it goes. `dx`/`dz`: how far it moved this frame, `dt` in seconds. */
 export function animateFigure(f: Figure, dx: number, dz: number, dt: number, time: number): void {

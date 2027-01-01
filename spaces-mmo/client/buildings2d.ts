@@ -252,7 +252,22 @@ function pier(g: Graphics, x: number, y: number, w: number, h: number, ts: numbe
 	for (const [px, py] of [[x + r + 1, y + r + 1], [x + w - r - 1, y + r + 1], [x + r + 1, y + h - r - 1], [x + w - r - 1, y + h - r - 1]] as const) g.circle(px, py, r).fill({ color: WOOD_DARK }).stroke({ width: 1, color: LINE });
 }
 export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string): void {
-	if (plan === "regentonne") barrel(g, x, y, ts);
+	if (plan === "strandliege") {
+		g.roundRect(x + w * 0.2, y + 3, w * 0.6, h - 6, 4).fill({ color: "#a07a50" }).stroke(edge);
+		for (let i = 0; i < 8; i++) g.rect(x + w * 0.25, y + 6 + (i * (h - 12)) / 8, w * 0.5, (h - 12) / 8).fill({ color: i % 2 ? "#f2ead8" : "#3f7fa8" });
+		g.roundRect(x + w * 0.27, y + 7, w * 0.46, h * 0.13, 3).fill({ color: "#ffffff" }).stroke({ width: 1, color: LINE });
+	} else if (plan === "gartensessel") {
+		g.roundRect(x + w * 0.2, y + h * 0.1, w * 0.6, h * 0.35, 3).fill({ color: "#a07a50" }).stroke(edge);
+		g.roundRect(x + w * 0.16, y + h * 0.42, w * 0.68, h * 0.46, 4).fill({ color: "#8a5a30" }).stroke(edge);
+		g.roundRect(x + w * 0.26, y + h * 0.46, w * 0.48, h * 0.34, 3).fill({ color: "#d86a4a" });
+	} else if (plan === "gartentisch") {
+		g.ellipse(x + w / 2, y + h * 0.5, w * 0.4, h * 0.32).fill({ color: "#a07a50" }).stroke(edge);
+		g.circle(x + w * 0.6, y + h * 0.46, w * 0.08).fill({ color: "#6f9fb0" }).stroke({ width: 1, color: LINE });
+	} else if (plan === "sonnenschirm") {
+		const r = Math.min(w, h) * 0.46, cx = x + w / 2, cy = y + h / 2;
+		for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, b = a + Math.PI / 4; g.poly([cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r]).fill({ color: i % 2 ? "#f2ead8" : "#d86a4a" }).stroke({ width: 1, color: LINE }); }
+		g.circle(cx, cy, 2).fill({ color: WOOD_DARK });
+	} else if (plan === "regentonne") barrel(g, x, y, ts);
 	else if (plan === "komposthaufen") compost(g, x, y, ts);
 	else if (plan === "teich" || plan === "fischteich") pond(g, x, y, w, h, ts);
 	else if (plan === "vogelscheuche") scarecrow(g, x, y, ts);

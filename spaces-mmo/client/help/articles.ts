@@ -254,7 +254,7 @@ Mit **Alias** (am Handy unter **⋯**) wählst du, unter welchem Namen dich alle
 
 ## Figur {#avatar}
 
-Unter **Figur** (am Handy unter **⋯**) wählst du, wie deine Figur auf der 3D-Karte aussieht: eine von vier Figuren (Wanderer, Seefahrerin, Kräftig, Schlaksig), die Farbe der Kleidung, Haarfarbe und Haut, dazu Hut, Mütze oder Kapitänsmütze, Brille und Handschuhe. Eine Vorschau dreht sich dabei; **Übernehmen** zeigt sie allen. Getippt geht es auch: \`avatar figur 2 farbe 5 hut 4 brille ja\` (Zahlen ab 1, nur was sich ändern soll), \`avatar\` allein sagt, wie die Figur jetzt aussieht, \`avatar zurück\` macht sie wieder wie zu Beginn. Die 2D-Karte zeigt weiter das Bild der Figur.
+Unter **Figur** (am Handy unter **⋯**) wählst du, wie deine Figur auf der 3D-Karte aussieht: eine von vier Figuren (Wanderer, Seefahrerin, Kräftig, Schlaksig), die Farbe der Kleidung, Haarfarbe, Haarlänge (kurz, schulterlang, lang oder ein Zopf) und Haut, dazu Hut, Mütze oder Kapitänsmütze, Brille und Handschuhe. Eine Vorschau dreht sich dabei; **Übernehmen** zeigt sie allen. Getippt geht es auch: \`avatar figur 2 farbe 5 hut 4 brille ja\` (Zahlen ab 1, nur was sich ändern soll), \`avatar\` allein sagt, wie die Figur jetzt aussieht, \`avatar zurück\` macht sie wieder wie zu Beginn. Die 2D-Karte zeigt weiter das Bild der Figur.
 
 ### Eigene Kleidung {#clothes}
 
@@ -381,7 +381,7 @@ An order ("Aushang") always belongs to a site. Its owner offers a wage there for
 
 ## Figure {#avatar}
 
-**Figure** (on a phone under **⋯**) sets how your figure looks on the 3D map: one of four figures (Wanderer, Seafarer, Sturdy, Lanky), the colour of the clothes, hair and skin, and a hat, cap or captain's cap, glasses and gloves. A preview turns while you choose; **Apply** shows it to everyone. Typed it works too: \`avatar figure 2 color 5 hat 4 glasses yes\` (numbers from 1, only what should change), \`avatar\` alone says how the figure looks now, \`avatar reset\` makes it as at the start again. The 2D map keeps showing the figure's picture.
+**Figure** (on a phone under **⋯**) sets how your figure looks on the 3D map: one of four figures (Wanderer, Seafarer, Sturdy, Lanky), the colour of the clothes, hair and skin, the length of the hair (short, shoulder-length, long or a plait), and a hat, cap or captain's cap, glasses and gloves. A preview turns while you choose; **Apply** shows it to everyone. Typed it works too: \`avatar figure 2 color 5 hat 4 glasses yes\` (numbers from 1, only what should change), \`avatar\` alone says how the figure looks now, \`avatar reset\` makes it as at the start again. The 2D map keeps showing the figure's picture.
 
 ### Clothes of your own {#clothes}
 
@@ -655,6 +655,7 @@ Handel braucht ein Konto. Ausführlich unter [Handel und Handwerk](help.game.tra
 | \`offer <dinge> an <person> [für <dinge>]\` | \`biete\`, \`tausche\` | Tausch anbieten |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Tausch annehmen oder ablehnen |
 | \`schicke [n] <ding> an <person>: <Worte>\` | \`verschicke\` | Ein Geschenk mit der Post schicken, von überall ([So geht es](help.game.trade#post)) |
+| \`setzen\` | \`hinsetzen\`, \`hinlegen\` | Dich auf die Liege oder in den Sessel neben dir setzen ([So geht es](help.game.build#outdoors)) |
 | \`willkommen\` | \`begleitung\`, \`hilferuf\` | Begleitung für die ersten Tage: \`willkommen ja\`, \`willkommen hilf <frage>\`, \`willkommen begleite\` ([So geht es](help.game.start#welcome)) |
 | \`begrüße\` | \`begruesse\` | Jemandem Brot und Salz zum neuen Haus bringen |
 | \`post\` / \`auspacken [person]\` | \`päckchen\` | Welche Päckchen da sind; eins öffnen |
@@ -868,6 +869,7 @@ Trade needs an account. In detail under [Trade and crafting](help.game.trade).
 | \`offer <things> an <person> [für <things>]\` | \`biete\`, \`tausche\` | Offer a swap |
 | \`accept [person]\` / \`decline [person]\` | \`annehmen\` / \`ablehnen\` | Accept or decline a swap |
 | \`schicke [n] <thing> an <person>: <words>\` | \`send\` | Send a present by post, from anywhere ([how it works](help.game.trade#post)) |
+| \`setzen\` | \`sit\`, \`lie\` | Sit down on the lounger or in the chair beside you ([how it works](help.game.build#outdoors)) |
 | \`willkommen\` | \`welcome\` | Company for the first days: \`welcome yes\`, \`welcome help <question>\`, \`welcome accompany\` ([how it works](help.game.start#welcome)) |
 | \`begrüße\` | \`greet\` | Bring somebody bread and salt for a new house |
 | \`post\` / \`auspacken [person]\` | \`unpack\` | Which parcels are there; open one |
@@ -1101,7 +1103,7 @@ Suchst du etwas, das gerade niemand anbietet, hängst du ein **Gesuch** aus. Dei
 
 Auch die **Händler** lesen die Gesuche, wenn sie am Brett stehen (Gesa in Kupferhafen, die Händler auf ihren Wegen). Bietet ein Gesuch mindestens ihren Preis und haben sie das Ding dabei, liefern sie und nehmen nur ihren Preis; den Rest bekommst du zurück. Bietet es zu wenig, antworten sie einmal mit ihrem Preis, etwa „Gesa: ab 8“. Das steht dann unter dem Gesuch, und du bekommst es als Nachricht. Bietet es genug, haben sie das Ding aber gerade nicht, sagen sie das einmal („Gesa: gerade keins“) und liefern, sobald wieder eins da ist: Händler bekommen jeden Welttag ein Stück von dem zurück, womit sie angefangen haben. Führt an diesem Brett kein Händler das Ding, hörst du gleich beim Aushängen, wer es wo verkauft, und am Gesuch steht „kein Händler führt es“: dann kann hier nur ein Spieler liefern. Läuft ein Gesuch ab, ohne dass jemand liefert, bekommst du eine Nachricht und deine Münzen zurück.
 
-Unter **Aktionen → Markt** stehen die Gesuche mit „Liefern“, den Antworten und der Zeit, die sie noch hängen, und ein Feld zum Suchen. Ein Gesuch bleibt wie ein Angebot sieben Tage stehen; danach bekommst du deine Münzen zurück. Du kannst an jedem Brett bis zu fünf Gesuche aushängen.
+Unter **Aktionen → Markt** stehen die Gesuche mit „Liefern“, den Antworten und der Zeit, die sie noch hängen, und ein Feld zum Suchen. Ein Gesuch bleibt wie ein Angebot sieben Tage stehen; danach bekommst du deine Münzen zurück. Du kannst an jedem Brett bis zu fünfzehn Gesuche aushängen.
 
 ## Preise {#prices}
 
@@ -1324,7 +1326,7 @@ If you are looking for something nobody offers right now, post a **wanted notice
 
 The **traders** read the notices too when they stand at the board (Gesa in Kupferhafen, the traders on their routes). If a notice offers at least their price and they carry the thing, they deliver and take only their price; you get the rest back. If it offers too little, they answer once with their price, say „Gesa: ab 8“. That stands under the notice, and you get it as a message. If it offers enough but they have none right now, they say so once („Gesa: gerade keins“) and deliver as soon as one is back: a trader gets back one piece of what it started with every world day. If no trader at this board deals in the thing, you hear at once when you post who sells it where, and the notice says „kein Händler führt es“: then only a player can deliver here. If a notice lapses without a delivery, you get a message and your coins back.
 
-Under **Actions → Market** the notices stand with „Deliver“, their answers and the time they still hang, and a field to seek something. A notice stays up for seven days like an offer; then your coins come back. You can post up to five notices at each board.
+Under **Actions → Market** the notices stand with „Deliver“, their answers and the time they still hang, and a field to seek something. A notice stays up for seven days like an offer; then your coins come back. You can post up to fifteen notices at each board.
 
 ## Prices {#prices}
 
@@ -1489,6 +1491,10 @@ Du wählst einen Plan und einen freien Platz. Das geht mit einem Befehl oder mit
 | Hütte | 2×2 | 6 Treibholz, 2 Tangseil | 20 | 1 | Fischerdorf |
 | Räucherei | 2×2 | 10 Treibholz, 2 Tangseil | 12 | 2 | Fischerdorf |
 | Regentonne | 1×1 | 3 Treibholz, 1 Tangseil | 4 | 1 | Fischerdorf |
+| Strandliege | 1×2 | 3 Bohle, 1 Leinen | 3 | 0 | Fischerdorf |
+| Gartensessel | 1×1 | 2 Bohle, 1 Tangseil | 3 | 0 | Fischerdorf |
+| Gartentisch | 1×1 | 3 Bohle | 3 | 0 | Fischerdorf |
+| Sonnenschirm | 1×1 | 1 Treibholz, 2 Leinen | 3 | 0 | Fischerdorf |
 | Teich | 2×2 | 4 Stein, 2 Tang | 8 | 1 | Fischerdorf |
 | Steg | 2×1 | 6 Treibholz | 6 | 1 | Fischerdorf |
 | Vogelscheuche | 1×1 | 2 Treibholz, 1 Tangseil | 3 | 1 | Fischerdorf |
@@ -1538,6 +1544,10 @@ Liefern und arbeiten geht **aus bis zu zwei Feldern Abstand**, so haben viele um
 Eine Hütte hat eine Truhe für deine Sachen. Was darin liegt, trägst du nicht mehr mit dir herum. Eine Räucherei und eine Metzgerei haben eine Truhe wie die Hütte; sie zählen mit, wenn du mehrere Truhen hast.
 
 Die Hütte hat eine Truhe, die **nur dir** gehört: \`truhe\` zeigt sie, \`verstaue 3 muscheln\` (oder „leg die muscheln in die truhe“) legt etwas hinein, \`entnimm 2 muscheln\` (oder „nimm … aus der truhe“) holt es heraus. Herausnehmen kannst du nur direkt neben der Hütte oder drinnen an der Truhe, hineinlegen **von überall**: Neben einer deiner Hütten geht es in diese, sonst in deine einzige. Hast du mehrere, sagst du welche, mit ihrer Nummer oder ihrem Ort: \`verstaue 3 muscheln in 2\`, \`verstaue 3 muscheln in die hütte am anleger\` (oder „leg 3 muscheln in die truhe 2“). Ohne Angabe nennt \`verstaue\` die Nummern. Unter „Bei dir“ legst du ein gewähltes Ding in die gewählte Truhe: eine Zahl und „Verstauen“ (etwa 300), oder „Alle … verstauen“. Liegt die Hütte in einer anderen Gegend, bringt ein Bote die Sachen hin, das dauert einen Moment.
+
+## Im Freien sitzen und liegen {#outdoors}
+
+Für schöne Abende baust du **Strandliege** (\`bau strandliege\`: 3 Bohlen, 1 Leinen), **Gartensessel** (2 Bohlen, 1 Tangseil), **Gartentisch** (3 Bohlen) und **Sonnenschirm** (1 Treibholz, 2 Leinen). Sie brauchen kein Licht vom Feuer und zählen nicht zu deinen Bauten. Stell dich daneben, tippe die Liege oder den Sessel an und wähle **Auf die Liege legen** oder **In den Sessel setzen** (\`setzen\`). Jeder darf sich setzen, auch auf deine. Der nächste Schritt steht wieder auf.
 
 ## In der Hütte {#inside}
 
@@ -1597,6 +1607,10 @@ You choose a plan and a free spot. You do it with a command or with the right mo
 | Hütte (hut) | 2×2 | 6 driftwood, 2 kelp rope | 20 | 1 | fishing village |
 | Räucherei (smokehouse) | 2×2 | 10 driftwood, 2 kelp rope | 12 | 2 | fishing village |
 | Regentonne (rain barrel) | 1×1 | 3 driftwood, 1 kelp rope | 4 | 1 | fishing village |
+| Strandliege (sun lounger) | 1×2 | 3 plank, 1 linen | 3 | 0 | fishing village |
+| Gartensessel (garden chair) | 1×1 | 2 plank, 1 kelp rope | 3 | 0 | fishing village |
+| Gartentisch (garden table) | 1×1 | 3 plank | 3 | 0 | fishing village |
+| Sonnenschirm (parasol) | 1×1 | 1 driftwood, 2 linen | 3 | 0 | fishing village |
 | Teich (pond) | 2×2 | 4 stone, 2 kelp | 8 | 1 | fishing village |
 | Steg (jetty) | 2×1 | 6 driftwood | 6 | 1 | fishing village |
 | Vogelscheuche (scarecrow) | 1×1 | 2 driftwood, 1 kelp rope | 3 | 1 | fishing village |
@@ -1646,6 +1660,10 @@ Delivering and working work **from up to two cells away**, so many fit around a 
 A hut has a chest for your things. What lies in it you no longer carry around. A smokehouse and a butcher's shop have a chest like the hut's; they count among your chests when you have several.
 
 The hut has a chest that is **yours alone**: \`truhe\` (\`chest\`) shows it, \`verstaue 3 muscheln\` (\`store\`, or “leg die muscheln in die truhe”) puts something in, \`entnimm 2 muscheln\` (\`retrieve\`) takes it out. You take things out only right next to the hut or inside at the chest; you put them in **from anywhere**: beside one of your huts into that one, else into your only one. With several you say which, by its number or its place: \`verstaue 3 muscheln in 2\`, \`verstaue 3 muscheln in die hütte am anleger\` (or “leg 3 muscheln in die truhe 2”). Without it, \`verstaue\` names the numbers. Under “Bei dir” you put a chosen thing into the chosen chest: a number and “Verstauen” (say 300), or “Alle … verstauen”. If the hut lies in another region, a courier brings the things there; that takes a moment.
+
+## Sitting and lying outdoors {#outdoors}
+
+For fine evenings you build a **sun lounger** (\`build strandliege\`: 3 planks, 1 linen), a **garden chair** (\`build gartensessel\`: 2 planks, 1 kelp rope), a **garden table** (\`build gartentisch\`: 3 planks) and a **parasol** (\`build sonnenschirm\`: 1 driftwood, 2 linen). They need no light of the fire and do not count to your buildings. Stand beside one, tap the lounger or the chair and choose **Lie down on the lounger** or **Sit down in the chair** (\`sit\`). Anybody may sit, on yours too. The next step gets up again.
 
 ## Inside the hut {#inside}
 
@@ -1928,6 +1946,10 @@ You can tear down what is yours at any time. You get part of the material back.
 | Hütte (\`bau hütte\`) | Fischerdorf | 2×2, 6 Treibholz, 2 Tangseil, 20 Arbeit | 1 | 40 | Truhe für dich; am Herd kochen (Käse, Kerzen, alle Braten und Suppen, Festessen) |
 | Räucherei (\`bau räucherei\`) | Fischerdorf | 2×2, 10 Treibholz, 2 Tangseil, 12 Arbeit | 2 | 40 | räuchert Fisch und Fleisch; Truhe als Räuchergestell |
 | Regentonne (\`bau regentonne\`) | Fischerdorf | 1×1, 3 Treibholz, 1 Tangseil, 4 Arbeit | 1 | 40 | Wasser für die Beete (\`schöpfe\`) |
+| Strandliege (\`bau strandliege\`) | Fischerdorf | 1×2, 3 Bohle, 1 Leinen, 3 Arbeit | 0 | 40 | darauf liegen ([So geht es](help.game.build#outdoors)) |
+| Gartensessel (\`bau gartensessel\`) | Fischerdorf | 1×1, 2 Bohle, 1 Tangseil, 3 Arbeit | 0 | 40 | darin sitzen ([So geht es](help.game.build#outdoors)) |
+| Gartentisch (\`bau gartentisch\`) | Fischerdorf | 1×1, 3 Bohle, 3 Arbeit | 0 | 40 | für den Garten ([So geht es](help.game.build#outdoors)) |
+| Sonnenschirm (\`bau sonnenschirm\`) | Fischerdorf | 1×1, 1 Treibholz, 2 Leinen, 3 Arbeit | 0 | 40 | spendet Schatten ([So geht es](help.game.build#outdoors)) |
 | Steg (\`bau steg\`) | Fischerdorf | 2×1, 6 Treibholz, 6 Arbeit | 0 | 40 | liegt auf dem Wasser, ein Ende am Ufer; Boote legen an, Regatta (\`rudere\`, \`segle\`, \`luke\`) |
 | Vogelscheuche (\`bau vogelscheuche\`) | Fischerdorf | 1×1, 2 Treibholz, 1 Tangseil, 3 Arbeit | 1 | 40 | hält Hasen drei Felder weit von den Beeten |
 | Backhaus (\`bau backhaus\`) | Dorf | 2×2, 6 Treibholz, 6 Muschel, 1 Tangseil, 12 Arbeit | 2 | 40 | backt Brot (\`backe brot\`) |
@@ -1966,6 +1988,10 @@ You can tear down what is yours at any time. You get part of the material back.
 | Hut (\`bau hütte\`) | Fishing Village | 2×2, 6 driftwood, 2 kelp rope, 20 work | 1 | 40 | a chest of your own; cooking at the hearth (cheese, candles, every roast and soup, the feast) |
 | Smokehouse (\`bau räucherei\`) | Fishing Village | 2×2, 10 driftwood, 2 kelp rope, 12 work | 2 | 40 | smokes fish and meat; its chest is the rack |
 | Rain Barrel (\`bau regentonne\`) | Fishing Village | 1×1, 3 driftwood, 1 kelp rope, 4 work | 1 | 40 | water for the beds (\`schöpfe\`) |
+| Sun Lounger (\`bau strandliege\`) | Fishing Village | 1×2, 3 plank, 1 linen, 3 work | 0 | 40 | lie on it ([how it works](help.game.build#outdoors)) |
+| Garden Chair (\`bau gartensessel\`) | Fishing Village | 1×1, 2 plank, 1 kelp rope, 3 work | 0 | 40 | sit in it ([how it works](help.game.build#outdoors)) |
+| Garden Table (\`bau gartentisch\`) | Fishing Village | 1×1, 3 plank, 3 work | 0 | 40 | for the garden ([how it works](help.game.build#outdoors)) |
+| Parasol (\`bau sonnenschirm\`) | Fishing Village | 1×1, 1 driftwood, 2 linen, 3 work | 0 | 40 | gives shade ([how it works](help.game.build#outdoors)) |
 | Jetty (\`bau steg\`) | Fishing Village | 2×1, 6 driftwood, 6 work | 0 | 40 | lies on the water, one end at the shore; boats land, regatta (\`rudere\`, \`segle\`, \`luke\`) |
 | Scarecrow (\`bau vogelscheuche\`) | Fishing Village | 1×1, 2 driftwood, 1 kelp rope, 3 work | 1 | 40 | keeps hares three cells away from the beds |
 | Bakehouse (\`bau backhaus\`) | Village | 2×2, 6 driftwood, 6 shell, 1 kelp rope, 12 work | 2 | 40 | bakes bread (\`backe brot\`) |
@@ -2130,7 +2156,7 @@ Wer sie gezogen hat, gibt ihr mit \`benenne <name>\` einen Namen, einmal und fü
 
 Bäume wachsen langsam, über Tage, aber dann stehen sie, bis jemand sie fällt. Sie geben Holz, Obst und Eicheln.
 
-Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**, **Weidenstecklinge**, **Apfelkerne**, **Birnenkerne** und **Eicheln**. Mit einem Spaten setzt \`pflanze birkensamen\` (oder \`pflanze eichel <x> <y>\`) einen Baum neben dich, im Licht eines Feuers; er belegt ein Feld und einen Lichtpunkt, zählt damit zum Bestand der Insel wie ein Beet, und jeder hat höchstens acht auf einer Insel. \`baum\` zeigt die Bäume hier und wie weit sie sind: **Setzling**, **junger Baum**, **ausgewachsen**. Die Tage zählen auf der zweiten Uhr, wie das Satt der Tiere: Eine Birke steht in drei Tagen, eine Eiche in sieben, wie schnell die Welt auch läuft. Nebel bremst sie, im Winter warten sie.
+Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**, **Weidenstecklinge**, **Apfelkerne**, **Birnenkerne** und **Eicheln**. Mit einem Spaten setzt \`pflanze birkensamen\` (oder \`pflanze eichel <x> <y>\`) einen Baum neben dich, im Licht eines Feuers; er belegt ein Feld und einen Lichtpunkt, zählt damit zum Bestand der Insel wie ein Beet, und jeder hat an einem Ort höchstens zwölf Bäume und dazu zwölf Sträucher. \`baum\` zeigt die Bäume hier und wie weit sie sind: **Setzling**, **junger Baum**, **ausgewachsen**. Die Tage zählen auf der zweiten Uhr, wie das Satt der Tiere: Eine Birke steht in drei Tagen, eine Eiche in sieben, wie schnell die Welt auch läuft. Nebel bremst sie, im Winter warten sie.
 
 | Baum | Ausgewachsen nach | Gefällt | Trägt |
 | --- | --- | --- | --- |
@@ -2324,7 +2350,7 @@ Whoever bred it names it with \`benenne <name>\`, once and for good. Its seeds a
 
 Trees grow slowly, over days, but then they stand until someone fells them. They give wood, fruit and acorns.
 
-\`sammle samen\` finds their seeds where wild trees stand: **birch seeds**, **willow cuttings**, **apple seeds**, **pear seeds** and **acorns**. With a spade, \`pflanze birkensamen\` (or \`pflanze eichel <x> <y>\`) sets a tree beside you, in a fire's light; it takes one cell and one light point, counts towards the island's stock like a bed, and everyone has at most eight on an island. \`baum\` shows the trees here and how far they are: **seedling**, **young tree**, **grown**. The days count on the second clock, like the animals' feeding: a birch stands in three days, an oak in seven, however fast the world runs. Fog slows them, in winter they wait.
+\`sammle samen\` finds their seeds where wild trees stand: **birch seeds**, **willow cuttings**, **apple seeds**, **pear seeds** and **acorns**. With a spade, \`pflanze birkensamen\` (or \`pflanze eichel <x> <y>\`) sets a tree beside you, in a fire's light; it takes one cell and one light point, counts towards the island's stock like a bed, and everyone has at most twelve trees and twelve bushes besides in one place. \`baum\` shows the trees here and how far they are: **seedling**, **young tree**, **grown**. The days count on the second clock, like the animals' feeding: a birch stands in three days, an oak in seven, however fast the world runs. Fog slows them, in winter they wait.
 
 | Tree | Grown after | Felled | Bears |
 | --- | --- | --- | --- |
@@ -2961,7 +2987,7 @@ Jedes Hoftier braucht ein Zuhause, das dir gehört. Stall, Gehege und Bienenstoc
 | Bienenstock | \`bau bienenstock\` | 1×1 | 2 Treibholz, 2 Tangseil | 4 | 3 Völker |
 | Fischteich | \`bau fischteich\` | 2×2 | 6 Stein, 2 Tang | 8 | 6 Fische einer Art |
 
-In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Truthähne, Kaninchen, Lamas, Pferde, Esel, Schweine oder Kühe. \`einstallen huhn\` bringt ein Tier, das du trägst, in deinen Stall, \`ausstallen\` nimmt eins heraus. \`stall\` zeigt, wie es ihnen geht. Du hältst bis zu fünf Ställe, Gehege und Bienenstöcke zusammen (der Betreiber kann es ändern).
+In einem Gehege lebt immer nur eine Art: Schafe, Ziegen, Enten, Gänse, Truthähne, Kaninchen, Lamas, Pferde, Esel, Schweine oder Kühe. \`einstallen huhn\` bringt ein Tier, das du trägst, in deinen Stall, \`ausstallen\` nimmt eins heraus. \`stall\` zeigt, wie es ihnen geht. Du hältst bis zu zehn Ställe, Gehege und Bienenstöcke zusammen (der Betreiber kann es ändern).
 
 ## Wie oft sie geben {#yields}
 
@@ -3080,7 +3106,7 @@ Karpfen und Forellen sind **Süßwasserfische**. Im Meer könnten sie nicht lebe
 4. \`angle\` holt heraus, was herangewachsen ist. Die Fische, die du eingesetzt hast, bleiben im Teich.
 5. Am Herd einer **Hütte** wird daraus mit einem Treibholz ein **Grillkarpfen** (satt 9 Std.) oder eine **Grillforelle** (8 Std.).
 
-**Und die Frösche?** Fische fressen Froschlaich und die Larven der Libellen. Deshalb ziehen Frosch und Libelle nur an den anderen [Teich](help.game.nature#meadow) (\`bau teich\`), in dem keine Fische sind. Du kannst beide haben. Willst du lieber Fische, tippe deinen Teich an und wähle **„Zum Fischteich machen“** (2 Stein). Jeder hat höchstens drei Fischteiche; zu den fünf Ställen und Gehegen zählen sie nicht.
+**Und die Frösche?** Fische fressen Froschlaich und die Larven der Libellen. Deshalb ziehen Frosch und Libelle nur an den anderen [Teich](help.game.nature#meadow) (\`bau teich\`), in dem keine Fische sind. Du kannst beide haben. Willst du lieber Fische, tippe deinen Teich an und wähle **„Zum Fischteich machen“** (2 Stein). Jeder hat höchstens drei Fischteiche; zu den zehn Ställen und Gehegen zählen sie nicht.
 
 ## Bienen {#bees}
 
@@ -3226,7 +3252,7 @@ Every farm animal needs a home that belongs to you. You build a coop, pen or hiv
 | hive | \`bau bienenstock\` | 1×1 | 2 driftwood, 2 kelp rope | 4 | 3 colonies |
 | fish pond | \`bau fischteich\` | 2×2 | 6 stone, 2 kelp | 8 | 6 fish of one kind |
 
-A pen holds one kind only: sheep, goats, ducks, geese, turkeys, rabbits, llamas, horses, donkeys, pigs or cows. \`stable huhn\` puts an animal you carry into your house, \`unstall\` takes one out. \`stall\` shows how they are. You keep up to five coops, pens and hives together (the operator can change it).
+A pen holds one kind only: sheep, goats, ducks, geese, turkeys, rabbits, llamas, horses, donkeys, pigs or cows. \`stable huhn\` puts an animal you carry into your house, \`unstall\` takes one out. \`stall\` shows how they are. You keep up to ten coops, pens and hives together (the operator can change it).
 
 ## How often they give {#yields}
 
@@ -3345,7 +3371,7 @@ Carp and trout are **freshwater fish**. They could not live in the sea, so they 
 4. \`collect\` angles for what has grown. The fish you put in stay in the pond.
 5. At the hearth of a **hut**, with one driftwood, they become a **grilled carp** (keeps you fed for 9 hrs) or a **grilled trout** (8 hrs).
 
-**And the frogs?** Fish eat frogspawn and the larvae of dragonflies. So frog and dragonfly only come to the other [pond](help.game.nature#meadow) (\`bau teich\`), which has no fish. You can have both. If you would rather have fish, tap your pond and choose **“Turn into a fish pond”** (2 stone). Everyone has three fish ponds at most; they do not count among the five coops and pens.
+**And the frogs?** Fish eat frogspawn and the larvae of dragonflies. So frog and dragonfly only come to the other [pond](help.game.nature#meadow) (\`bau teich\`), which has no fish. You can have both. If you would rather have fish, tap your pond and choose **“Turn into a fish pond”** (2 stone). Everyone has three fish ponds at most; they do not count among the ten coops and pens.
 
 ## Bees {#bees}
 
@@ -3619,6 +3645,8 @@ Im Kontor leiht \`kredit <n> gegen <ding>\` Münzen gegen ein Pfand, bis zum dop
 
 ## Boote, Schiff, Bahn, Karren, Beamen {#travel}
 
+Das große Schiff liegt in jedem Hafen **eine Weltstunde**. Läuft die Weltuhr schneller, ist das in echter Zeit kürzer: Schau mit \`fahrplan\` nach, wann es kommt, und warte schon am Ufer.
+
 - **Ruderboot** (Werkstatt): \`rudere <ort>\` fährt von Steg zu Steg einer Insel, also in einen anderen Ort, in dem auch ein Steg steht. \`rudere hier\` fährt zum anderen Steg im selben Ort. An den **Anlegern der Fähren** liegen Stege, die allen gehören; dort legst du ab, ohne selbst zu bauen.
 - **Segelboot** (Werft, ab Stadt): \`segle <insel>\` fährt vom Steg in die Bucht jeder Insel, auch in eine andere Gegend.
 - **Luke**: Jedes Boot hat eine. Am Steg lädt \`luke lade [n|alle] <ding>\` ein, 8 Dinge im Ruderboot, 20 im Segelboot; \`luke entlade alle\` holt sie heraus. Die Ladung fährt mit dem Boot.
@@ -3691,6 +3719,8 @@ With \`laden bestelle <n> <ding> für <m>\` the owner orders goods, 3 orders of 
 In a counting house \`kredit <n> gegen <ding>\` lends coins against a pledge, up to twice its base price. \`tilge\` pays back within seven days with a tenth of interest; otherwise the pledge goes to the house. \`wechsel <n>\` puts n coins into a **bill of exchange** there (the house keeps one coin): the coins lie in the paper itself, it can be passed on, sold and taken to other regions, and any counting house pays it out with \`wechsel einlösen\`.
 
 ## Boats, ship, railway, carts, beaming {#travel}
+
+The large ship lies in every harbour for **one world hour**. When the world clock runs faster, that is shorter in real time: look with \`timetable\` when it comes, and wait at the shore.
 
 - **Rowing boat** (workshop): \`rudere <ort>\` goes from jetty to jetty of an island, that is to another place that has a jetty too. \`rudere hier\` goes to the other jetty in the same place. At the **landings of the ferries** there are jetties that belong to everybody; you can set off there without building one.
 - **Sailing boat** (shipyard, from the town on): \`segle <insel>\` goes from a jetty to the bay of any island, to another region too.

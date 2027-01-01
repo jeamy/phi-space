@@ -22,6 +22,8 @@ export type CharView = { charId: string; name: string; x: number; y: number; ski
 /** What the page needs to say what a carried thing can do (client/cellActions.ts itemEntries), by the names shown. */
 /** The common goal as the book shows it (GET /api/ziel): `left`: how many pieces one may still give today. */
 export type GoalView = { /** the goals beside this one */ more?: GoalView[]; name: string; text: string; perDay: number; left: number; parts: Array<{ name: string; desc: string; state: "done" | "now" | "later"; needs: Array<{ name: string; icon: string; have: number; count: number }>; helpers: Array<{ name: string; n: number }> }> };
+/** What one has stored and where (GET /api/lager): the chests of one's own buildings on all islands. */
+export type StoresView = { places: Array<{ id: string; name: string; place: string; island: string; things: Array<{ name: string; icon?: string; n: number }> }> };
 /** The island one stands on (GET /api/insel): its stage, its points and what the next takes, and what it lacks (engine/commands/balance.ts). */
 export type IslandView = { island: string; stage: string; points: number; next?: { stage: string; points: number }; lacks: Array<{ key: string; name: string }> };
 /** The welcome (GET /api/willkommen). `fresh`: new and not asked yet; `wants`: what one answered, `helper`: who accompanies one; `offers`: one accompanies others, `charges` whom;
