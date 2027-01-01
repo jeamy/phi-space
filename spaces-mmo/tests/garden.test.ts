@@ -460,3 +460,33 @@ test("early bloomers rest in the soil, without water, and grow only in spring; u
 	advance(g, glass, 6 * H, 0, () => 0.9, 1, null, 0.2, null);
 	assert.equal(glass.plants[0]!.stage, 1);
 });
+
+test("a vegetable garden and a cottage garden besides the beds, one of each: good neighbours and many sorts give more", { timeout: 240_000 }, async () => {
+	for (const [a, b] of g.plots!.gemuese.friends) for (const k of [a, b]) assert.equal(g.sorts.find((x) => x.key === k)?.kind, "nutz", k);
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, p = new Player(srv.url), says = async (line: string, text: string) => { const from = p.frames.length; p.send(line); return ((await p.until((f) => f.t === "msg" && f.m.text.includes(text), 30_000, from)) as Extract<ServerFrame, { t: "msg" }>).m.text; };
+		assert.equal((await p.post("/api/register", { name: "Bäuerin", password: "geheim-123" })).status, 200);
+		const me = (await p.play()).me.charId;
+		await lightFire(s, 3_600_000, "feuer-bucht");
+		const give = async (proto: string, n: number) => { const x = (await resolvePrototype(s, proto))!; for (let i = 0; i < n; i++) await spawn(s, null, w, x, { location: me, x: -1, y: -1 }); };
+		await give("spaten", 1);
+		await says("umgraben bauerngarten", "brauchst du 8 Treibholz");
+		// laid by hand, as the command lays it: what one harvest of each gives
+		const at = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, "the figure"))!.fields as { room: string; x: number; y: number; accountId: string };
+		const lay = (kind: "gemuese" | "bauern", plants: string[], ripe: number): BedFields => ({ kind, ...(kind === "bauern" ? { fenced: true } : {}), bedId: `bed-${kind}`, room: at.room, x: at.x + 1, y: at.y, w: 4, h: kind === "bauern" ? 4 : 3, owner: me, ownerName: "Bäuerin", accountId: at.accountId, beaconId: "x", points: 2, sponsors: [], wateredWorldMs: 0, weedy: false, dueWorldMs: FOREVER, untilWorldMs: FOREVER, at: 0,
+			plants: plants.map((sort, i) => ({ x: at.x + 1 + (i % 4), y: at.y + Math.floor(i / 4), sort, stage: i < ripe ? 2 : 1, dueWorldMs: FOREVER })) }) as unknown as BedFields;
+		await s.write({ type: "Bed", fields: lay("gemuese", ["moehre", "moehre", "strandkohl", "zwiebel"], 3) as never }, null, FOREVER);
+		assert.match(await says("ernte", "erntet den Gemüsegarten"), /14 Möhre/, "6 each and one more with the onion beside them");
+		await p.heard("Gute Nachbarn (Möhre und Zwiebel): 2 mehr.");
+		await give("samen-margerite", 1);
+		await says("pflanze margerite", "In den Gemüsegarten kommen Gemüse und Kräuter");
+		await says("umgraben gemüsegarten", "Einen Gemüsegarten hast du auf diesen Inseln schon");
+		await s.takeIfExists({ type: "Bed", fields: { bedId: "bed-gemuese" } }, 5_000);
+		await s.write({ type: "Bed", fields: lay("bauern", ["lavendel", "moehre", "tomate", "pfingstrose", "margerite"], 1) as never }, null, FOREVER);
+		await says("ernte", "erntet den Bauerngarten");
+		await p.heard("So bunt gefällt es allen (5 Sorten im Bauerngarten): 1 mehr.");
+		assert.equal(await s.count({ type: "Item", fields: { location: me, proto: "lavendel" } }), 4);
+		await says("pflanze margerite", "setzt Margerite in den Bauerngarten");
+	} finally { await srv.close(); }
+});

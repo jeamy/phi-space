@@ -702,6 +702,8 @@ function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: He
 			if (o.fenced) fence2d(g, x, y, o.w ?? 1, o.h ?? 1, ts);
 			for (let fy = y + 6; fy < y + h - 4; fy += 6) g.rect(x + 4, fy, w - 8, 1).fill({ color: "#4e3520" });
 			if (o.weedy) for (const [wx, wy] of [[0.2, 0.3], [0.7, 0.2], [0.45, 0.75], [0.85, 0.8]] as const) g.rect(x + w * wx, y + h * wy, 2, 3).fill({ color: "#5f8a3a" });
+			// the cottage garden's ways cross in its middle
+			if (o.bedKind === "bauern") { g.rect(x + w / 2 - 2, y + 3, 4, h - 6).fill({ color: "#b8a888" }); g.rect(x + 3, y + h / 2 - 2, w - 6, 4).fill({ color: "#b8a888" }); }
 			for (const pl of o.plants ?? []) {
 				const at = plantSpot(pl, o.plants ?? [], { w: o.w ?? 1, h: o.h ?? 1 }), px = x + at.x * ts, py = y + at.y * ts;
 				if (pl.stage === 0) g.circle(px, py + 3, 2).fill({ color: "#2e1e10" });
@@ -709,7 +711,7 @@ function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: He
 				else if (pl.stage === 2) { g.rect(px - 0.5, py, 1.5, 7).fill({ color: "#4f8a3a" }); g.circle(px, py - 2, 5.5).fill({ color: pl.color }).stroke({ width: 1, color: "#1a1410", alpha: 0.6 }); }
 				else g.poly([px - 4, py + 5, px, py - 3, px + 4, py + 5]).fill({ color: "#7a6a4a", alpha: 0.9 });
 			}
-			const label = new p.Text({ text: `Beet von ${o.owner ?? ""}`, resolution: TEXT_RES, style: { fontFamily: "sans-serif", fontSize: 10, fill: "#f0e6d2", stroke: { color: "#000000", width: 3 } } });
+			const label = new p.Text({ text: `${o.bedKind === "gemuese" || o.bedKind === "bauern" ? o.name : "Beet"} von ${o.owner ?? ""}`, resolution: TEXT_RES, style: { fontFamily: "sans-serif", fontSize: 10, fill: "#f0e6d2", stroke: { color: "#000000", width: 3 } } });
 			label.anchor.set(0.5, 0);
 			label.position.set(x + w / 2, y + h);
 			s.objs.addChild(g, label);

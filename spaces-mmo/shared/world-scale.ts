@@ -53,7 +53,7 @@ export function scaleWorld(w: WorldDef, s: number): WorldDef {
 	};
 	if (w.scenery) out.scenery = w.scenery.map((x) => area(x, s));
 	if (w.building) out.building = { ...w.building, plans: w.building.plans.map((p) => ({ ...size(p, s), ...(p.interior ? { interior: scaleInterior(p.interior, s) } : {}) })) };
-	if (w.garden) out.garden = { ...w.garden, bed: size(w.garden.bed, s), commons: size(w.garden.commons, s), ...(w.garden.greenhouse ? { greenhouse: { ...w.garden.greenhouse, reach: w.garden.greenhouse.reach * s } } : {}) };
+	if (w.garden) out.garden = { ...w.garden, bed: size(w.garden.bed, s), commons: size(w.garden.commons, s), ...(w.garden.plots ? { plots: { gemuese: size(w.garden.plots.gemuese, s), bauern: size(w.garden.plots.bauern, s) } } : {}), ...(w.garden.greenhouse ? { greenhouse: { ...w.garden.greenhouse, reach: w.garden.greenhouse.reach * s } } : {}) };
 	if (w.wild) out.wild = { ...w.wild, scareReach: w.wild.scareReach * s, scarecrowReach: w.wild.scarecrowReach * s };
 	if (w.townhall) out.townhall = { ...w.townhall, zoneRadius: w.townhall.zoneRadius * s };
 	if (w.growth) out.growth = { ...w.growth, strip: w.growth.strip * s, maxW: w.growth.maxW * s, maxH: w.growth.maxH * s, ...(w.growth.minW !== undefined ? { minW: w.growth.minW * s } : {}), ...(w.growth.minH !== undefined ? { minH: w.growth.minH * s } : {}) };

@@ -6,7 +6,7 @@ use phi_json::{obj, Json};
 use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, site_reach};
 use super::epoch::need_epoch;
 use super::food::sated_factor;
-use super::garden::{bed_here, bed_name, grow_factor, may_tend, write_bed};
+use super::garden::{bed_here, grow_factor, may_tend, the_bed, write_bed};
 use super::settlement::need_rank;
 use crate::clock::{decay_now_of, frozen_until, patience_of, world_now_of};
 use crate::context::{inventory, msg, msg_transient, room_of, Ctx, MsgOpts};
@@ -403,7 +403,7 @@ async fn dung_bed(c: &mut Ctx, rich: &Json, good: &[Json]) -> Result<()> {
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(it, "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse(format!("{name} ist gerade nicht greifbar; bitte noch einmal.")); }
 	j::set(&mut b, "dung", j::n(rich, "bedPlants"));
 	write_bed(c, &b).await?;
-	msg(c, "*", "emote", &format!("{} streut {name} auf das {}: Es wächst schneller, braucht seltener Wasser und gibt mehr.", txt(j::at(&c.actor, "name")), bed_name(&b)), MsgOpts::default()).await
+	msg(c, "*", "emote", &format!("{} streut {name} auf {}: Es wächst schneller, braucht seltener Wasser und gibt mehr.", txt(j::at(&c.actor, "name")), the_bed(&b)), MsgOpts::default()).await
 }
 
 async fn tell(space: &Space, lease_ms: f64, room: &str, text: &str, txn: &str) -> Result<()> {

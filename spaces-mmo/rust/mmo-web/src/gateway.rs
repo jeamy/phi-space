@@ -859,7 +859,7 @@ impl Gateway {
 			}
 			"Bed" => {
 				let kind = j::s(f, "kind");
-				let mut o = obj_of(obj! { "id" => j::at(f, "bedId").clone(), "kind" => "bed", "name" => match kind { "gemein" => "Gemeinschaftsbeet", "zier" => "Zierbeet", _ => "Beet" } });
+				let mut o = obj_of(obj! { "id" => j::at(f, "bedId").clone(), "kind" => "bed", "name" => mmo_engine::commands::garden::kind_word(kind) });
 				if j::truthy(j::at(f, "kind")) { o.insert("bedKind", j::at(f, "kind").clone()); }
 				if j::truthy(j::at(f, "fenced")) { o.insert("fenced", Json::Bool(true)); }
 				for k in ["x", "y", "w", "h"] { if k == "x" { o.insert("location", j::at(f, "room").clone()); } put_some(&mut o, k, f.get(k)); }

@@ -18,7 +18,7 @@ import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
 import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
-import { bedPlantsView } from "./engine/commands/garden.ts";
+import { bedWord, bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
 import { fieldView, restingView } from "./engine/commands/field.ts";
 import { wildKinds } from "./engine/commands/wild.ts";
@@ -627,7 +627,7 @@ export class Gateway {
 		}
 		else if (type === "Bed") {
 			const b = fields as unknown as BedFields;
-			this.#setObj(id, { id: b.bedId, kind: "bed", name: b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet", ...(b.kind ? { bedKind: b.kind } : {}), ...(b.fenced ? { fenced: true } : {}), location: b.room, x: b.x, y: b.y, w: b.w, h: b.h, owner: this.#shownName(b.owner, b.ownerName), ownerId: b.owner, plants: bedPlantsView(this.w, b), wateredWorldMs: b.wateredWorldMs, thirstMs: this.w.garden ? thirstOf(this.w.garden, b) : 0, ...(b.dung ? { dunged: true } : {}), weedy: b.weedy, sponsors: b.sponsors.map((x) => this.#shownName(x.charId, x.name)), sponsorIds: b.sponsors.map((x) => x.charId) });
+			this.#setObj(id, { id: b.bedId, kind: "bed", name: bedWord(b.kind), ...(b.kind ? { bedKind: b.kind } : {}), ...(b.fenced ? { fenced: true } : {}), location: b.room, x: b.x, y: b.y, w: b.w, h: b.h, owner: this.#shownName(b.owner, b.ownerName), ownerId: b.owner, plants: bedPlantsView(this.w, b), wateredWorldMs: b.wateredWorldMs, thirstMs: this.w.garden ? thirstOf(this.w.garden, b) : 0, ...(b.dung ? { dunged: true } : {}), weedy: b.weedy, sponsors: b.sponsors.map((x) => this.#shownName(x.charId, x.name)), sponsorIds: b.sponsors.map((x) => x.charId) });
 		}
 		else if (type === "Field") {
 			const f = fields as unknown as FieldFields, v = fieldView(this.w, f), resting = restingView(this.w, f);

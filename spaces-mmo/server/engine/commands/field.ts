@@ -26,7 +26,7 @@ import { fogOf } from "../fire.ts";
 import type { CompostDef, CropDef, FieldDef, WorldDef } from "../world.ts";
 import { blessed } from "./chapel.ts";
 import { ARTICLE, besides, cells, distTo, freeCells, giveBack, human, lightFor, noteBuilder, plural, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
-import { bedHere, bedName, growFactor, mayTend, writeBed } from "./garden.ts";
+import { bedHere, growFactor, mayTend, theBed, writeBed } from "./garden.ts";
 import { spendRested } from "./sleep.ts";
 import { randomBytes, timeNow } from "../source.ts";
 import { SITE_REACH } from "../../../shared/rules.ts";
@@ -316,7 +316,7 @@ async function dungBed(c: CommandCtx, rich: CompostDef, good: Awaited<ReturnType
 	if (b.dung) throw new CommandError("Dieses Beet ist noch gut gedüngt.");
 	if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: it.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError(`${name} ist gerade nicht greifbar; bitte noch einmal.`);
 	await writeBed(c, { ...b, dung: rich.bedPlants });
-	await msg(c, "*", "emote", `${c.actor.name} streut ${name} auf das ${bedName(b)}: Es wächst schneller, braucht seltener Wasser und gibt mehr.`);
+	await msg(c, "*", "emote", `${c.actor.name} streut ${name} auf ${theBed(b)}: Es wächst schneller, braucht seltener Wasser und gibt mehr.`);
 }
 
 export const FIELD_COMMANDS: Command[] = [flur, bestelle, duenge];

@@ -839,7 +839,7 @@
 				"umgrabe",
 				"dig-bed"
 			],
-			"help": "umgraben [zier|gemeinschaft] [x y] – mit einem Spaten neben dir ein Beet anlegen (im Licht eines Feuers): ein Gartenbeet, ein Zierbeet (nur Blumen, sie kreuzen sich) oder ein Gemeinschaftsbeet (3×3, eins je Feuer, für alle)"
+			"help": "umgraben [zier|gemüsegarten|bauerngarten|gemeinschaft] [x y] – mit einem Spaten neben dir ein Beet anlegen (im Licht eines Feuers): ein Gartenbeet, ein Zierbeet (nur Blumen, sie kreuzen sich), einen Gemüsegarten, einen Bauerngarten (8 Treibholz für den Zaun) oder ein Gemeinschaftsbeet (3×3, eins je Feuer, für alle)"
 		},
 		{
 			"module": "garden",

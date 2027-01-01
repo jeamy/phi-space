@@ -7,7 +7,7 @@ use phi_json::{obj, Json};
 use super::animals::settle_herd;
 use super::build::{dist_to, plan_of, put_back, take_near, Rect};
 use super::field::{crop_of, field_name, harvest_of};
-use super::garden::{bed_here, bed_name, grow_factor, may_tend, next_due, proto_name, sort_of, write_bed};
+use super::garden::{bed_here, bed_name, grow_factor, may_tend, next_due, proto_name, sort_of, the_bed, write_bed};
 use crate::clock::{decay_now_of, world_now_of};
 use crate::context::{inventory, msg, msg_transient, Ctx, MsgOpts};
 use crate::fire::{fog_of, key_text};
@@ -148,7 +148,7 @@ async fn eat(space: &Space, w: &Json, lease_ms: f64, a: &Json, s: &Seen) -> Resu
 			if let Some(bed) = s.beds.iter().find(|b| j::at(b, "bedId") == j::at(a, "bedId")) {
 				text = Some(back.clone());
 				if fled.is_some() || sheltered(wd, bed, &s.scarecrows) {
-					text = Some(fled.clone().unwrap_or_else(|| format!("{} schnuppert {} {} und {} in den Nebel zurück.", cap(&the(&k)), if j::b(bed, "fenced") { "am Zaun um das" } else { "an der Vogelscheuche beim" }, bed_name(bed), goes(&k))));
+					text = Some(fled.clone().unwrap_or_else(|| format!("{} schnuppert {} und {} in den Nebel zurück.", cap(&the(&k)), if j::b(bed, "fenced") { format!("am Zaun um {}", the_bed(bed)) } else { format!("an der Vogelscheuche beim {}", bed_name(bed)) }, goes(&k))));
 				} else if j::a(bed, "plants").iter().filter(|p| j::n(p, "stage") < 3.0).count() >= 2 {
 					match space.take_if_exists(&tmpl("Bed", obj! { "bedId" => j::at(bed, "bedId").clone() }), NO_WAIT, Some(&txn)).await? {
 						None => if wait { space.abort(&txn).await?; return Ok(None); },
@@ -391,7 +391,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 	let name = txt(j::at(&c.actor, "name"));
 	if near(read("Bed").await?).iter().any(|b| may_tend(c, b)) {
 		let b = bed_here(c, false, Some(&|x: &Json| may_tend(c, x)), Some(1.0)).await?;
-		if j::b(&b, "fenced") { return refuse(format!("Um das {} steht schon ein Zaun.", bed_name(&b))); }
+		if j::b(&b, "fenced") { return refuse(format!("Um {} steht schon ein Zaun.", the_bed(&b))); }
 		pay_fence(c, j::a(&wd, "fence"), j::ao(&wd, "fenceAlt")).await?;
 		let keep = j::opt(c.w(), "garden").map_or(0.0, |g| j::no(j::at(g, "bed"), "keepWorldMs").unwrap_or(0.0));
 		let until = j::n(&b, "untilWorldMs").max(decay_now_of(&c.space, c.txn()).await? + keep);
@@ -399,7 +399,7 @@ async fn zaeune(c: &mut Ctx) -> Result<()> {
 		j::set(&mut nb, "fenced", true);
 		j::set(&mut nb, "untilWorldMs", until);
 		write_bed(c, &nb).await?;
-		return msg(c, "*", "emote", &format!("{name} setzt einen Zaun um das {}; kein Hase kommt mehr hinein.", bed_name(&b)), MsgOpts::default()).await;
+		return msg(c, "*", "emote", &format!("{name} setzt einen Zaun um {}; kein Hase kommt mehr hinein.", the_bed(&b)), MsgOpts::default()).await;
 	}
 	let acc = c.account.as_ref().map(|a| j::at(a, "accountId").clone());
 	let mine_field = |f: &Json| acc.as_ref() == Some(j::at(f, "accountId")) || j::b(f, "open");

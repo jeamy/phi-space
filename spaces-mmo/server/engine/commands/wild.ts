@@ -26,7 +26,7 @@ import { walkable, type FieldDef, type GardenDef, type PreyDef, type WildDef, ty
 import { settleHerd } from "./animals.ts";
 import { atCell, distTo, planOf, putBack, takeNear, type Rect } from "./build.ts";
 import { cropOf, fieldName, harvestOf } from "./field.ts";
-import { bedHere, bedName, growFactor, mayTend, nextDue, protoName, sortOf, writeBed } from "./garden.ts";
+import { bedHere, bedName, growFactor, mayTend, nextDue, protoName, sortOf, writeBed, theBed } from "./garden.ts";
 import { random, randomBytes, timeNow } from "../source.ts";
 import { BESIDE } from "../../../shared/rules.ts";
 
@@ -138,7 +138,7 @@ async function eat(space: SpaceLike, w: WorldDef, leaseMs: number, a: AnimalFiel
 			const bed = s.beds.find((b) => b.bedId === a.bedId);
 			if (bed) {
 				text = back;
-				if (fled || sheltered(wd, bed, s.scarecrows)) text = fled ?? `${cap(k.the)} schnuppert ${bed.fenced ? "am Zaun um das" : "an der Vogelscheuche beim"} ${bedName(bed)} und ${k.goes} in den Nebel zurück.`;
+				if (fled || sheltered(wd, bed, s.scarecrows)) text = fled ?? `${cap(k.the)} schnuppert ${bed.fenced ? `am Zaun um ${theBed(bed)}` : `an der Vogelscheuche beim ${bedName(bed)}`} und ${k.goes} in den Nebel zurück.`;
 				else if (bed.plants.filter((p) => p.stage < 3).length >= 2) {
 					const t = await space.takeIfExists({ type: "Bed", fields: { bedId: bed.bedId } }, NO_WAIT, { txn });
 					if (!t) { if (await held()) return null; }
@@ -330,10 +330,10 @@ const zaeune: Command = {
 		const beds = near((await c.space.readAll({ type: "Bed", fields: room })).map((e) => fieldsOf<BedFields>(e))).filter((b) => mayTend(c, b));
 		if (beds.length) {
 			const b = await bedHere(c, { may: (x) => mayTend(c, x), reach: 1 });
-			if (b.fenced) throw new CommandError(`Um das ${bedName(b)} steht schon ein Zaun.`);
+			if (b.fenced) throw new CommandError(`Um ${theBed(b)} steht schon ein Zaun.`);
 			await payFence(c, wd.fence, wd.fenceAlt);
 			await writeBed(c, { ...b, fenced: true, untilWorldMs: Math.max(b.untilWorldMs, (await decayNowOf(c.space, c.txn)) + (c.world.garden?.bed.keepWorldMs ?? 0)) });
-			return msg(c, "*", "emote", `${c.actor.name} setzt einen Zaun um das ${bedName(b)}; kein Hase kommt mehr hinein.`);
+			return msg(c, "*", "emote", `${c.actor.name} setzt einen Zaun um ${theBed(b)}; kein Hase kommt mehr hinein.`);
 		}
 		const mineField = (f: FieldFields) => f.accountId === c.account?.accountId || !!f.open;
 		if (wd.fieldFence && near((await c.space.readAll({ type: "Field", fields: room })).map((e) => fieldsOf<FieldFields>(e))).some(mineField)) {

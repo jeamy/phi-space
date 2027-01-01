@@ -1013,6 +1013,8 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		// the seeds and stalks of plants without a model are one mesh, their flower heads (a little smoother) another
 		const parts: Part[] = [], heads: Part[] = [], stem = 0x4f8a3a;
 		if (obj.fenced) group.add(propMesh(t, fenceGeometry(t, w, d))); // hares keep out (wild.ts)
+		// the cottage garden's ways of pale stone cross in its middle
+		if (obj.bedKind === "bauern") for (const [across, long] of [[true, w], [false, d]] as const) { const n = Math.round(long * 3); for (let i = 0; i < n; i++) { const at = -long / 2 + ((i + 0.5) / n) * long; parts.push({ g: new t.BoxGeometry(across ? long / n - 0.04 : 0.22, 0.035, across ? 0.22 : long / n - 0.04), c: i % 2 ? 0xb8ab8c : 0xa89a7c, p: [across ? at : 0, SOIL_TOP + 0.03, across ? 0 : at] }); } }
 		// each plant in the middle of its cell of the bed (p.x, p.y cells from the bed's corner), alone in a block of a cell
 		// of scale 1 in that block's middle (bed-spots.ts); `obj` is world-sized, its area in cells is w, d over the edge
 		const edge = cellEdge(), cellsOf = { w: Math.round(w / edge), h: Math.round(d / edge) };

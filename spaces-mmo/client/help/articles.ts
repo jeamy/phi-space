@@ -1121,6 +1121,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Kuchen | Marta (Markt von Kupferhafen) 16, Hauke (Schärenhafen) 16, Bente (Rauchhafen) 16, Momme (Krabbenbucht) 16 | – | 23 |
 | Kürbiskernöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
 | Lammbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
+| Lavendelsäckchen | Hauke (Schärenhafen) 7, Bente (Rauchhafen) 7, Momme (Krabbenbucht) 7 | – | 14 |
 | Leder | Wilma (Markt von Kupferhafen) 5, Gesa (Hafenviertel) 5 | Gesa 7 | 8 |
 | Lederstiefel | Marta (Markt von Kupferhafen) 14 | Marta 16 | 19 |
 | Ledertasche | Marta (Markt von Kupferhafen) 12 | Marta 14 | 17 |
@@ -1326,6 +1327,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Hummus | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Jerusalem artichoke soup | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Kelp Rope | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Piet (Shipyard) 2, Hauke (Skerry Harbour) 3, Momme (Crab Bay) 3 | Jorin 3, Kalle 5, Marta 5, Hauke 5, Momme 5 | 3 |
+| Lavender sachet | Hauke (Skerry Harbour) 7, Bente (Smoke Harbour) 7, Momme (Crab Bay) 7 | – | 14 |
 | Leather | Wilma (Copper Harbour Market) 5, Gesa (Harbour Quarter) 5 | Gesa 7 | 8 |
 | Leather Bag | Marta (Copper Harbour Market) 12 | Marta 14 | 17 |
 | Leather Boots | Marta (Copper Harbour Market) 14 | Marta 16 | 19 |
@@ -1670,6 +1672,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Grillhähnchen (\`craft grillhaehnchen\`) | 1 Hähnchen, 1 Treibholz | Hütte | satt 8 Std. |
 | Grillkarpfen (\`craft grillkarpfen\`) | 1 Karpfen, 1 Treibholz | Hütte | satt 9 Std. |
 | Pilzpfanne ×2 (\`craft pilzpfanne\`) | 1 Pfifferling, 1 Wiesenchampignon, 1 Steinpilz, 1 Treibholz | Hütte | satt 10 Std. |
+| Lavendelsäckchen ×2 (\`craft lavendelsaeckchen\`) | 3 Lavendel, 1 Leinen | überall | zum Verschenken |
 | Sonnenblumenöl (\`craft sonnenblumenoel\`) | 4 Sonnenblumenkerne | Windmühle | für die Küche |
 | Rapsöl (\`craft rapsoel\`) | 4 Rapssamen | Windmühle | für die Küche |
 | Kürbiskernöl (\`craft kuerbiskernoel\`) | 4 Kürbiskerne | Windmühle | für die Küche |
@@ -1769,6 +1772,7 @@ You can tear down what is yours at any time. You get part of the material back.
 | Grillhähnchen (roast chicken) (\`craft grillhaehnchen\`) | 1 chicken meat, 1 driftwood | Hut | sated 8 h |
 | Grillkarpfen (grilled carp) (\`craft grillkarpfen\`) | 1 carp, 1 driftwood | Hut | sated 9 h |
 | Pilzpfanne (mushroom pan) ×2 (\`craft pilzpfanne\`) | 1 chanterelle, 1 field mushroom, 1 porcini, 1 driftwood | Hut | sated 10 h |
+| Lavendelsäckchen (lavender sachet) ×2 (\`craft lavendelsaeckchen\`) | 3 lavender, 1 linen | anywhere | to give away |
 | Sonnenblumenöl (sunflower oil) (\`craft sonnenblumenoel\`) | 4 sunflower seeds | Windmill | for the kitchen |
 | Rapsöl (rapeseed oil) (\`craft rapsoel\`) | 4 rape seeds | Windmill | for the kitchen |
 | Kürbiskernöl (pumpkin seed oil) (\`craft kuerbiskernoel\`) | 4 pumpkin seeds | Windmill | for the kitchen |
@@ -1977,6 +1981,10 @@ Samen findest du in der wilden Natur der Inseln, oder du kaufst sie bei Gesa. Ni
 | Krokus (Knolle) | Tangriff, Krabbensand; Gesa | 3 Krokusse |
 | Bärlauch | Nebelholm, Rauchholm | 6 Bärlauch |
 | Brunnenkresse | Graue Insel, Nebelholm | 6 Brunnenkresse |
+| Zwiebel (Steckzwiebeln) | Gesa | 6 Zwiebeln |
+| Lavendel | Rauchholm, Tangriff; Gesa | 3 Lavendel |
+| Pfingstrose (Knolle) | Gesa | 3 Pfingstrosen |
+| Margerite | Möwenfels, Graue Insel, Kupferhafen; Gesa | 3 Margeriten |
 
 \`pflanze strandnelke\` setzt einen Samen in dein Beet, eine Pflanze je Feld (\`pflanze kohl <x> <y>\` in ein bestimmtes). Jede Ernte gibt neue Samen, manchmal zwei.
 
@@ -2029,6 +2037,25 @@ Darin geht alles wie draußen: \`pflanze\`, \`gieße\`, \`jäte\`, \`ernte\`, \`
 
 Auch draußen hilft das Gewächshaus: Beete bis drei Felder daneben wachsen im Winter ebenfalls weiter.
 
+## Gemüsegarten und Bauerngarten {#plots}
+
+Zusätzlich zu deinen drei Beeten darfst du zwei größere Gärten haben, von jedem einen. Du brauchst dafür einen Spaten und das Licht eines Feuers.
+
+| Garten | Größe | Was wächst darin | Was er kann |
+| --- | --- | --- | --- |
+| **Gemüsegarten** (\`umgraben gemüsegarten\`) | 4×3 | Gemüse und Kräuter | gute Nachbarn helfen einander |
+| **Bauerngarten** (\`umgraben bauerngarten\`) | 4×4 | alles durcheinander | ab 5 Sorten gibt jede Pflanze eins mehr |
+
+**Gute Nachbarn:** Wachsen zwei davon zusammen im Gemüsegarten, gibt jede reife Pflanze der beiden eins mehr.
+
+- Möhren und Zwiebeln, Möhren und Schnittlauch
+- Meerkohl und Kamille, Meerkohl und Minze
+- Tomaten und Schnittlauch, Tomaten und Zwiebeln
+
+**Der Bauerngarten** hat einen Zaun gegen die Hasen (dafür brauchst du 8 Treibholz) und ein Wegkreuz in der Mitte, wie seit Jahrhunderten. Blumen kreuzen sich nur im Zierbeet, nicht hier.
+
+**Warum das so ist:** In alten Gärten setzt man Pflanzen nebeneinander, die sich nicht im Weg stehen. Der Geruch von Zwiebeln soll die Möhrenfliege verwirren, und viele verschiedene Blüten locken Bienen und Schmetterlinge an.
+
 ## Kreuzen und Benennen {#breeding}
 
 Blumen können sich kreuzen und eine ganz neue Sorte ergeben. Wer sie zieht, darf ihr einen Namen geben.
@@ -2052,6 +2079,8 @@ Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**
 | Eiche | 7 Tagen | 10 Scheite | alle 2 Tage 3 Eicheln |
 | Sanddorn (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 3 Sanddornbeeren, manchmal Kerne |
 | Kornelkirsche (Strauch) | 4 Tagen | 2 Scheite, treibt wieder aus | jeden Tag 3 Kornelkirschen, manchmal Kerne |
+| Flieder (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | alle zwei Tage 3 Fliederblüten, manchmal ein Steckling |
+| Hortensie (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | alle zwei Tage 3 Hortensienblüten, manchmal ein Steckling |
 
 \`fälle\` fällt deinen ausgewachsenen Baum neben dir mit einer **Axt** (\`craft axt\`: 2 Treibholz, 1 Stein, 1 Tangseil; sie nutzt sich ab), danach ruhst du wie nach der Arbeit. Ein **Scheit** zählt überall wie Treibholz: für Bauten, Rezepte und das Feuer, und die Hüter kaufen es wie Treibholz. \`ernte baum\` (oder einfach \`ernte\`, wenn kein Beet und kein Acker nah ist) holt, was dein Baum trägt; danach trägt er wieder. Nur wer einen Baum gepflanzt hat, erntet und fällt ihn.
 
@@ -2146,6 +2175,10 @@ You find seeds in the wild plants of the islands, or you buy them from Gesa. Not
 | Crocus (corm) | Tangriff, Krabbensand; Gesa | 3 crocuses |
 | Ramsons | Nebelholm, Rauchholm | 6 ramsons |
 | Watercress | Grey Island, Nebelholm | 6 watercress |
+| Zwiebel (onion, sets) | Gesa | 6 onions |
+| Lavendel (lavender) | Rauchholm, Tangriff; Gesa | 3 lavender |
+| Pfingstrose (peony, root) | Gesa | 3 peonies |
+| Margerite (ox-eye daisy) | Möwenfels, Grey Island, Kupferhafen; Gesa | 3 ox-eye daisies |
 
 \`pflanze strandnelke\` (\`plant\`) puts a seed into your bed, one plant per cell (\`pflanze kohl <x> <y>\` into a given one). Every harvest gives new seeds, sometimes two.
 
@@ -2198,6 +2231,25 @@ Everything works as outside: \`pflanze\`, \`gieße\`, \`jäte\`, \`ernte\`, \`pa
 
 Outside, too, the greenhouse helps: beds up to three cells beside it grow on in winter as well.
 
+## Vegetable garden and cottage garden {#plots}
+
+Besides your three beds you may have two larger gardens, one of each. You need a spade for them and the light of a fire.
+
+| Garden | Size | What grows in it | What it can do |
+| --- | --- | --- | --- |
+| **Vegetable garden** (\`dig-bed vegetable\`) | 4×3 | vegetables and herbs | good neighbours help each other |
+| **Cottage garden** (\`dig-bed cottage\`) | 4×4 | everything side by side | from 5 sorts on each plant gives one more |
+
+**Good neighbours:** when two of them grow together in the vegetable garden, each ripe plant of the two gives one more.
+
+- carrots and onions, carrots and chives
+- sea kale and chamomile, sea kale and mint
+- tomatoes and chives, tomatoes and onions
+
+**The cottage garden** has a fence against the hares (for which you need 8 driftwood) and ways that cross in the middle, as for centuries. Flowers cross only in the flower bed, not here.
+
+**Why it is so:** in old gardens one sets plants side by side that do not stand in each other's way. The smell of onions is said to confuse the carrot fly, and many different flowers draw bees and butterflies.
+
 ## Crossing and naming {#breeding}
 
 Flowers can cross and give a completely new sort. Whoever breeds it may name it.
@@ -2221,6 +2273,8 @@ Trees grow slowly, over days, but then they stand until someone fells them. They
 | Oak | 7 days | 10 logs | 3 acorns every 2 days |
 | Sanddorn (sea buckthorn, a shrub) | 3 days | 1 log, sprouts again | 3 sea buckthorn berries a day, sometimes seeds |
 | Kornelkirsche (cornelian cherry, a shrub) | 4 days | 2 logs, sprouts again | 3 cornelian cherries a day, sometimes stones |
+| Flieder (lilac, a shrub) | 3 days | 1 log, sprouts again | 3 lilac blossoms every two days, sometimes a cutting |
+| Hortensie (hydrangea, a shrub) | 3 days | 1 log, sprouts again | 3 hydrangea blossoms every two days, sometimes a cutting |
 
 \`fälle\` fells your grown tree beside you with an **axe** (\`craft axt\`: 2 driftwood, 1 stone, 1 kelp rope; it wears), after which you rest as after work. A **log** counts as driftwood everywhere: for buildings, recipes and the fire, and the keepers buy it as driftwood. \`ernte baum\` (or just \`ernte\` when no bed or field is near) takes what your tree bears; then it bears again. Only who planted a tree harvests and fells it.
 
@@ -2397,7 +2451,7 @@ Das Buch ist in **Pflanzen**, **Tiere**, **Pilze** und **Schätze** geteilt, jed
 
 ## Volle Kapitel {#chapters}
 
-Es gibt siebzehn Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln und wilde Tiere. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt neunzehn Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Farne, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln und wilde Tiere. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2480,7 +2534,7 @@ The book is divided into **Plants**, **Animals**, **Mushrooms** and **Treasures*
 
 ## Full chapters {#chapters}
 
-There are seventeen chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands and wild animals. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are nineteen chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, ferns, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands and wild animals. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 

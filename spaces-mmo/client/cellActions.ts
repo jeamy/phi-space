@@ -9,6 +9,8 @@ import { distToArea } from "../shared/grid.ts";
 const cells = (n: number): string => `${n * gridScale()}×${n * gridScale()}`;
 export const fieldLabel = (): string => `Acker anlegen (${cells(4)})`;
 export const commonsLabel = (): string => `Gemeinschaftsbeet anlegen (${cells(3)}, eins je Feuer)`;
+/** The two gardens one has once each besides the beds (server: world.garden.plots). */
+export const plotLabel = (kind: "gemuese" | "bauern"): string => (kind === "gemuese" ? `Gemüsegarten anlegen (${cells(4)[0] === "8" ? "8×6" : "4×3"}, gute Nachbarn helfen sich)` : `Bauerngarten anlegen (${cells(4)}, 8 Treibholz für den Zaun)`);
 
 export type CellEntry = { label: string; line: string; run?: () => void; /** asked before the line is sent (what cannot be undone) */ confirm?: string; /** why it cannot be chosen now: shown grey, with this below it */ off?: string };
 export type CellInput = {
@@ -102,6 +104,7 @@ export function mayPlantIn(kind: ObjView["bedKind"], n: string, beds: ItemUses["
 	if (!/samen$/i.test(n) && !beds?.flowers.includes(n) && !beds?.plants.includes(n)) return false;
 	if (!beds) return true;
 	if (beds.field.includes(n)) return false;
+	if (kind === "gemuese") return beds.plants.includes(n);
 	if (beds.plants.includes(n)) return kind !== "zier";
 	return true;
 }
@@ -112,7 +115,7 @@ const NEEDS: Record<string, string[]> = { "Kanne Wasser": ["gieße"], Spitzhacke
  *  (a price in brackets counts when all of it is carried), and what only the thing brings: feeding, offering, the chest, recipes,
  *  people beside one and the market board. */
 /** The seeds a tree grows from (world.ts trees: their prototypes' names). */
-const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel"];
+const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel", "Sanddornkerne", "Kornelkerne", "Fliedersteckling", "Hortensiensteckling"];
 
 export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans">, uses: ItemUses, o: { fuels: string[]; market?: () => void; /** opens the post with this thing */ post?: () => void }): CellEntry[] {
 	const { objs, chars, self, room, me, guest, offer } = input;
@@ -152,7 +155,7 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 		if (b.plan === "kapelle" && uses.offerings.includes(name)) add({ label: `${name} opfern`, line: `opfere ${name}` });
 		if (!KEEPERS.includes(name) && (uses.stores.includes(b.plan ?? "") || (uses.chests.includes(b.plan ?? "") && b.ownerId === me))) add({ label: uses.stores.includes(b.plan ?? "") ? "Ins Lager legen" : "In die Truhe legen", line: `verstaue ${name}` });
 	}
-	if (name === "Spaten" && !guest) { add({ label: "Beet umgraben", line: "umgraben" }); add({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: "umgraben zier" }); add({ label: commonsLabel(), line: "umgraben gemeinschaft" }); }
+	if (name === "Spaten" && !guest) { add({ label: "Beet umgraben", line: "umgraben" }); add({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: "umgraben zier" }); add({ label: plotLabel("gemuese"), line: "umgraben gemüsegarten" }); add({ label: plotLabel("bauern"), line: "umgraben bauerngarten" }); add({ label: commonsLabel(), line: "umgraben gemeinschaft" }); }
 	// a tool whose work wants a building beside it: offered anywhere (beside one the bar's own entry comes first), away from one
 	// the server says where it works (quarry.ts breche, fishing.ts wirf netz)
 	if (name === "Spitzhacke") add({ label: "Stein brechen", line: "breche" });
@@ -199,7 +202,7 @@ const GREEN: ReadonlySet<string> = new Set(["Phacelia", "Buchweizen", "Ramtillkr
 const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
 /** Plants and mushrooms among the meadow's kinds: one looks at them (props3d.ts ROOTED, which this page does not load for a list). */
-const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
+const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
 const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein"];
@@ -582,7 +585,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 	// a cell nothing covers: build here (the plan's top left corner; the server says why not when it does not fit)
 	const covered = around.some((o) => o.location === room && o.kind !== "item" && at.x >= o.x && at.y >= o.y && at.x < o.x + (o.w ?? 1) && at.y < o.y + (o.h ?? 1));
 	if (!guest && plans.length && !covered) entries.push({ label: "Bauen …", line: "#bau", run: onPlans });
-	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: commonsLabel(), line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: fieldLabel(), line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
+	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) { entries.push({ label: "Beet umgraben", line: `umgraben ${at.x} ${at.y}` }); entries.push({ label: "Zierbeet umgraben (nur Blumen, sie kreuzen sich)", line: `umgraben zier ${at.x} ${at.y}` }); entries.push({ label: plotLabel("gemuese"), line: `umgraben gemüsegarten ${at.x} ${at.y}` }, { label: plotLabel("bauern"), line: `umgraben bauerngarten ${at.x} ${at.y}` }); entries.push({ label: commonsLabel(), line: `umgraben gemeinschaft ${at.x} ${at.y}` }); entries.push({ label: fieldLabel(), line: self && self.x === at.x && self.y === at.y ? "flur anlegen" : `flur anlegen ${at.x} ${at.y}` }); }
 	// a tree's seed on a free cell, with a spade (server: trees.ts plantTree; the light and the cell the server checks)
 	if (!guest && !covered && pack.some((o) => o.name === "Spaten")) for (const n of [...new Set(pack.filter((o) => TREE_SEEDS.includes(o.name)).map((o) => o.name))]) entries.push({ label: `${n} hier pflanzen (ein Baum)`, line: `pflanze ${n.toLowerCase()} ${at.x} ${at.y}` });
 	// on the own figure: what works without anything more

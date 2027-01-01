@@ -36,6 +36,7 @@ import { collect, meansYield } from "./animals.ts";
 import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { random, randomBytes, randomInt, timeNow } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
+import { consume } from "./trade.ts";
 import { dayOf } from "../../../shared/tradeship.ts";
 import { besideArea, distToArea } from "../../../shared/grid.ts";
 import { roadCellsIn } from "./road.ts";
@@ -62,7 +63,14 @@ const helpedToday = (b: BedFields) => (b.helped?.day === dayOf(timeNow()).day ? 
 const noteHelp = (c: CommandCtx, b: BedFields) => { if (b.kind === "gemein") b.helped = { day: dayOf(timeNow()).day, by: [...new Set([...helpedToday(b), c.actor.charId])] }; };
 /** Planting: the owner, and at a community bed everyone with an account. */
 const mayPlant = (c: CommandCtx, b: BedFields) => mine(c, b) || (b.kind === "gemein" && !!c.account && !c.account.guest);
-export const bedName = (b: BedFields) => (b.kind === "gemein" ? "Gemeinschaftsbeet" : `${b.kind === "zier" ? "Zierbeet" : "Beet"} von ${b.ownerName}`);
+export const bedWord = (kind: BedFields["kind"]) => (kind === "gemein" ? "Gemeinschaftsbeet" : kind === "zier" ? "Zierbeet" : kind === "gemuese" ? "Gemüsegarten" : kind === "bauern" ? "Bauerngarten" : "Beet");
+export const bedName = (b: BedFields) => (b.kind === "gemein" ? "Gemeinschaftsbeet" : `${bedWord(b.kind)} von ${b.ownerName}`);
+const isPlot = (kind: BedFields["kind"]): kind is "gemuese" | "bauern" => kind === "gemuese" || kind === "bauern";
+/** A bed with its article, as one waters it ("das Beet", "den Gemüsegarten"). */
+const the = (b: BedFields) => (isPlot(b.kind) ? "den" : "das");
+export const theBed = (b: BedFields) => `${the(b)} ${bedName(b)}`;
+/** The same as what it is ("das Beet", "der Gemüsegarten"). */
+const isBed = (b: BedFields) => `${isPlot(b.kind) ? "der" : "das"} ${bedName(b)}`;
 /** What a plant is: its variety, else its sort (two plants of one sort but different varieties cross). */
 const strain = (p: BedPlant) => p.variety?.id ?? p.sort;
 const plantName = (g: GardenDef, p: BedPlant) => p.variety?.name || (p.variety ? `Kreuzung (${sortOf(g, p.sort)?.name ?? p.sort})` : sortOf(g, p.sort)?.name ?? p.sort);
@@ -135,8 +143,8 @@ const describe = async (c: CommandCtx, g: GardenDef, b: BedFields, now: number) 
 	return `${bedName(b)}${b.kind === "gemein" && b.owner !== VILLAGE ? `, angelegt von ${b.ownerName}` : ""} (${b.w}×${b.h}): ${plants}; ${water}${b.weedy ? ", voller Unkraut" : ""}${b.dung ? ", gut gedüngt" : ""}${b.sponsors.length ? `; Paten: ${b.sponsors.map((s) => s.name).join(", ")}` : ""}.`;
 };
 
-/** The word that names a kind of bed: a flower bed or a community bed (none: a garden bed). */
-const KIND_WORD = /^(?:(zier(?:beet)?|blumen(?:beet)?|flowers?)|(gemeinschaft(?:sbeet)?|gemeinsam|gemein|community))(?:\s+|$)/i;
+/** The word that names a kind of bed: a flower bed, a community bed, a vegetable garden or a cottage garden (none: a garden bed). */
+const KIND_WORD = /^(?:(zier(?:beet)?|blumen(?:beet)?|flowers?)|(gemeinschaft(?:sbeet)?|gemeinsam|gemein|community)|(gem(?:ü|ue)se(?:garten|beet)?|vegetables?)|(bauern(?:garten)?|cottage))(?:\s+|$)/i;
 
 /** A bed goes back to grass: its cells, its light and, for a community bed, the fire's place for one. */
 async function freeBed(space: SpaceLike, txn: string, b: BedFields): Promise<void> {
@@ -149,9 +157,10 @@ async function freeBed(space: SpaceLike, txn: string, b: BedFields): Promise<voi
 async function dig(c: CommandCtx, arg: string): Promise<void> {
 	const g = garden(c);
 	const k = KIND_WORD.exec(arg.trim());
-	const kind = k?.[1] ? "zier" as const : k?.[2] ? "gemein" as const : undefined;
+	const kind = k?.[1] ? "zier" as const : k?.[2] ? "gemein" as const : k?.[3] ? "gemuese" as const : k?.[4] ? "bauern" as const : undefined;
 	const at = k ? arg.trim().slice(k[0].length) : arg;
-	const size = kind === "gemein" ? g.commons : g.bed;
+	if (isPlot(kind) && !g.plots) throw new CommandError("In dieser Welt gibt es keine solchen Gärten.");
+	const size = kind === "gemein" ? g.commons : isPlot(kind) ? g.plots![kind] : g.bed;
 	// an inside has its beds laid with it (a greenhouse's, interior.ts)
 	if (c.actor.room.startsWith("in-")) throw new CommandError("Drinnen gräbt man nicht um; die Beete eines Gewächshauses liegen schon da, „beet“ zeigt sie.");
 	if (!c.account || c.account.guest) throw new CommandError("Gäste können als Pate gießen und ernten, aber kein eigenes Beet anlegen; registriere dich dafür.");
@@ -159,7 +168,12 @@ async function dig(c: CommandCtx, arg: string): Promise<void> {
 	await needRank(c, "siedler", "Beete anlegen");
 	if (!(await inventory(c)).some((i) => i.f.proto === g.spade)) throw new CommandError(`Zum Umgraben brauchst du einen ${protoName(c, g.spade)} („craft ${protoName(c, g.spade).toLowerCase()}“).`);
 	// a community bed is no one's and a greenhouse's beds are its building's: neither counts to the digger's beds
-	if (kind !== "gemein" && (await c.space.readAll({ type: "Bed", fields: { accountId: c.account.accountId } })).map((e) => fieldsOf<BedFields>(e)).filter((b) => b.kind !== "gemein" && !b.of).length >= g.maxBeds) throw new CommandError(`Mehr als ${g.maxBeds} Beete pflegt niemand (ein Gemeinschaftsbeet und die Beete im Gewächshaus zählen nicht dazu).`);
+	const own = (await c.space.readAll({ type: "Bed", fields: { accountId: c.account.accountId } })).map((e) => fieldsOf<BedFields>(e)).filter((b) => b.kind !== "gemein" && !b.of);
+	// each of the two gardens once, besides the beds
+	if (isPlot(kind) && own.some((b) => b.kind === kind)) throw new CommandError(`Einen ${bedWord(kind)} hast du auf diesen Inseln schon; mehr als einen pflegt niemand.`);
+	const needs = kind === "bauern" ? g.plots!.bauern.needs : undefined, wood = needs ? (await inventory(c)).filter((i) => i.f.proto === needs.proto).slice(0, needs.count) : [];
+	if (needs && wood.length < needs.count) throw new CommandError(`Für den Zaun um den Bauerngarten brauchst du ${needs.count} ${protoName(c, needs.proto)}.`);
+	if (kind !== "gemein" && !isPlot(kind) && own.filter((b) => !isPlot(b.kind)).length >= g.maxBeds) throw new CommandError(`Mehr als ${g.maxBeds} Beete pflegt niemand (ein Gemeinschaftsbeet und die Beete im Gewächshaus zählen nicht dazu).`);
 	const light = await lightFor(c, size.points);
 	if (typeof light === "string") throw new CommandError(light.replace("gebaut wird", "gegärtnert wird").replace("Bau", "Beet"));
 	await noteBuilder(c, light.beaconId); // who gardens widens the fire's light like who builds
@@ -182,17 +196,20 @@ async function dig(c: CommandCtx, arg: string): Promise<void> {
 		catch (e) { if (/unique entry already exists/.test((e as Error).message)) throw new CommandError("Im Licht dieses Feuers hat gerade jemand ein Gemeinschaftsbeet angelegt."); throw e; }
 	}
 	await useLight(c, light.beaconId, size.points);
-	const b: BedFields = { ...(kind ? { kind } : {}), bedId, room: room.roomId, ...rect, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points: size.points,
+	for (const i of wood) await consume(c, i.f, c.actor.charId);
+	const b: BedFields = { ...(kind ? { kind } : {}), ...(kind === "bauern" ? { fenced: true } : {}), bedId, room: room.roomId, ...rect, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points: size.points,
 		sponsors: [], plants: [], wateredWorldMs: now, weedy: false, dueWorldMs: FOREVER, untilWorldMs: (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs, at: now };
 	await writeBed(c, b);
 	await msg(c, "*", "info", kind === "gemein" ? `${c.actor.name} legt ein Gemeinschaftsbeet an (${rect.w}×${rect.h}): pflanzen darf jeder mit Konto, gießen und jäten alle, und ernten darf, wer an dem Tag geholfen hat.`
+		: kind === "gemuese" ? `${c.actor.name} legt einen Gemüsegarten an (${rect.w}×${rect.h}): Gemüse und Kräuter wachsen darin, und gute Nachbarn helfen einander.`
+		: kind === "bauern" ? `${c.actor.name} legt einen Bauerngarten an (${rect.w}×${rect.h}), mit Zaun und Wegkreuz: Blumen, Kräuter und Gemüse wachsen darin bunt durcheinander.`
 		: kind === "zier" ? `${c.actor.name} gräbt ein Zierbeet um (${rect.w}×${rect.h}): nur Blumen wachsen darin, und nebeneinander kreuzen sie sich manchmal.`
 		: `${c.actor.name} gräbt ein Beet um (${rect.w}×${rect.h}). „pflanze <samen>“ setzt etwas hinein.`);
 }
 
 const umgraben: Command = {
 	key: "umgraben", aliases: ["umgrabe", "dig-bed"],
-	help: "umgraben [zier|gemeinschaft] [x y] – mit einem Spaten neben dir ein Beet anlegen (im Licht eines Feuers): ein Gartenbeet, ein Zierbeet (nur Blumen, sie kreuzen sich) oder ein Gemeinschaftsbeet (3×3, eins je Feuer, für alle)",
+	help: "umgraben [zier|gemüsegarten|bauerngarten|gemeinschaft] [x y] – mit einem Spaten neben dir ein Beet anlegen (im Licht eines Feuers): ein Gartenbeet, ein Zierbeet (nur Blumen, sie kreuzen sich), einen Gemüsegarten, einen Bauerngarten (8 Treibholz für den Zaun) oder ein Gemeinschaftsbeet (3×3, eins je Feuer, für alle)",
 	func: (c, arg) => dig(c, arg),
 };
 
@@ -217,8 +234,8 @@ const beet: Command = {
 			// what grows in it is lost: asked first, „beet aufgeben ja“ does it (the map's menu asks on the page and sends that)
 			if (!/^(?:ja|yes)$/i.test(rest[0] ?? "")) { await writeBed(c, b); return msg(c, c.actor.charId, "info", "Das Beet wirklich aufgeben? Was darin wächst, geht verloren, und dort wächst wieder Gras. „beet aufgeben ja“ gibt es auf."); }
 			await freeBed(c.space, c.txn, b);
-			if (b.owner !== c.actor.charId) await msg(c, b.owner, "info", `${c.actor.name} hat dein ${b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet"} in ${(await roomOf(c)).name} aufgelöst; dort wächst wieder Gras.`);
-			return msg(c, "*", "info", `${c.actor.name} gibt das ${b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet"} auf; dort wächst wieder Gras.`);
+			if (b.owner !== c.actor.charId) await msg(c, b.owner, "info", `${c.actor.name} hat ${isPlot(b.kind) ? "deinen" : "dein"} ${bedWord(b.kind)} in ${(await roomOf(c)).name} aufgelöst; dort wächst wieder Gras.`);
+			return msg(c, "*", "info", `${c.actor.name} gibt ${the(b)} ${bedWord(b.kind)} auf; dort wächst wieder Gras.`);
 		}
 		// "beet ansehen x y": the one bed at that cell (the map's menu), else all of the room
 		const [x, y] = /^(?:ansehen|look)$/i.test(word) ? rest.map(Number) : [];
@@ -245,7 +262,9 @@ const pflanze: Command = {
 		const seeds = (await inventory(c)).filter((i) => g.sorts.some((s) => s.seed === i.f.proto));
 		// a sort's name means its plain seeds before a crossing of it, unless it is the crossing's own name
 		const said = m[1].replace(ARTICLE, "").trim().toLowerCase(), hits = itemsNamed(c.world, seeds, said);
-		const hit = hits.find((i) => !i.f.variety || [i.f.name, ...i.f.aliases].some((a) => a.toLowerCase() === said)) ?? hits[0];
+		const hit = hits.find((i) => !i.f.variety || [i.f.name, ...i.f.aliases].some((a) => a.toLowerCase() === said)) ?? hits[0]
+			// the plant named, not its seed: „pflanze lavendel“ means the lavender seeds
+			?? seeds.find((i) => { const x = g.sorts.find((y) => y.seed === i.f.proto)!; return !i.f.variety && [x.key, x.name, ...x.aliases].some((a) => a.toLowerCase() === said); });
 		if (!hit && (await sowOnField(c, said))) return;
 		if (!hit) throw new NotUnderstood(seeds.length ? `Du hast keinen Samen, der „${m[1].slice(0, 30)}“ heißt. Du trägst: ${[...new Set(seeds.map((s) => s.f.name))].join(", ")}.` : "Du trägst keine Samen. „sammle samen“ sucht welche in der wilden Flora.");
 		const sort = g.sorts.find((s) => s.seed === hit.f.proto)!;
@@ -254,6 +273,7 @@ const pflanze: Command = {
 			throw e;
 		});
 		if (b.kind === "zier" && sort.kind !== "zier") throw new CommandError(`Ins Zierbeet kommen nur Blumen; ${sort.name} gehört in ein Gartenbeet.`);
+		if (b.kind === "gemuese" && sort.kind === "zier") throw new CommandError(`In den Gemüsegarten kommen Gemüse und Kräuter; ${sort.name} gehört in ein Beet oder in einen Bauerngarten.`);
 		// a bed holds bedCapacity plants (at a finer grid fewer than its cells), in any of its free cells
 		const left = bedCapacity(b) - b.plants.length;
 		// at a finer grid the corner of each block of gridScale × gridScale cells (a cell of scale 1) first, so that the
@@ -265,11 +285,10 @@ const pflanze: Command = {
 		if (first < 0 || !free.length) throw new CommandError(free.length ? "Diese Zelle gehört nicht zum Beet oder ist schon bepflanzt." : "Das Beet ist voll; ernte erst oder jäte das Welke aus.");
 		// the named cell first, then the next free ones
 		const targets = [...free.slice(first), ...free.slice(0, first)].slice(0, Math.min(want, left));
-		const same = hits.filter((i) => i.f.proto === hit.f.proto && (i.f.variety ?? "") === (hit.f.variety ?? ""));
+		const same = seeds.filter((i) => i.f.proto === hit.f.proto && (i.f.variety ?? "") === (hit.f.variety ?? ""));
 		const label = want > 1 ? `${want} ${pluralOf(hit.f.name, c.world)}` : hit.f.name;
 		if (same.length < want) throw new CommandError(`Du trägst nur ${same.length}× ${hit.f.name}.`);
-		const bedWord = b.kind === "gemein" ? "Gemeinschaftsbeet" : b.kind === "zier" ? "Zierbeet" : "Beet";
-		if (targets.length < want) throw new CommandError(targets.length === 1 ? `Im ${bedWord} ist nur eine Zelle frei, nicht genug für ${label}.` : `Im ${bedWord} sind nur ${targets.length} Zellen frei, nicht genug für ${label}.`);
+		if (targets.length < want) throw new CommandError(targets.length === 1 ? `Im ${bedWord(b.kind)} ist nur eine Zelle frei, nicht genug für ${label}.` : `Im ${bedWord(b.kind)} sind nur ${targets.length} Zellen frei, nicht genug für ${label}.`);
 		for (const seed of same.slice(0, want)) if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: seed.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Der Samen ist gerade nicht greifbar; bitte noch einmal.");
 		const now = await worldNowOf(c.space, c.txn), factor = growNow(await fogOf(c.space, b.room), b), patient = await patienceOf(c.space, c.txn);
 		for (const cell of targets) b.plants.push({ x: cell.x, y: cell.y, sort: sort.key, stage: 0, dueWorldMs: now + stageMs(g, sort, 0, factor, patient), ...(hit.f.variety ? { variety: hit.f.variety } : {}) });
@@ -281,7 +300,7 @@ const pflanze: Command = {
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
 		const what = hit.f.variety ? plantName(g, b.plants.at(-1)!) : sort.name;
-		await msg(c, "*", "emote", `${c.actor.name} setzt ${want > 1 ? `${want} ${pluralOf(what, c.world)}` : what} ins ${bedWord}.`);
+		await msg(c, "*", "emote", `${c.actor.name} setzt ${want > 1 ? `${want} ${pluralOf(what, c.world)}` : what} ${isPlot(b.kind) ? "in den" : "ins"} ${bedWord(b.kind)}.`);
 	},
 };
 
@@ -293,7 +312,7 @@ const giesse: Command = {
 		const can = (await inventory(c)).find((i) => i.f.proto === g.can);
 		if (!can) throw new CommandError(`Du hast keine ${protoName(c, g.can)}. An einer Regentonne füllt „schöpfe“ eine.`);
 		const b = await tendedBed(c);
-		if (!mayHelp(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
+		if (!mayHelp(c, b)) throw new CommandError(`Das ist ${isBed(b)}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
 		if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: can.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Die Kanne ist gerade nicht greifbar; bitte noch einmal.");
 		const now = await worldNowOf(c.space, c.txn);
 		// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
@@ -304,7 +323,7 @@ const giesse: Command = {
 		await writeBed(c, b);
 		if (dry && b.kind === "gemein") await creditDeed(c, "beet");
 		else if (dry && !mine(c, b)) await creditDeed(c, "garten");
-		await msg(c, "*", "emote", mine(c, b) ? `${c.actor.name} gießt das ${b.kind === "gemein" ? "Gemeinschaftsbeet" : "Beet"}.` : `${c.actor.name} gießt das ${bedName(b)}.`);
+		await msg(c, "*", "emote", mine(c, b) ? `${c.actor.name} gießt ${the(b)} ${b.kind === "zier" ? "Beet" : bedWord(b.kind)}.` : `${c.actor.name} gießt ${theBed(b)}.`);
 	},
 };
 
@@ -314,7 +333,7 @@ const jaete: Command = {
 	async func(c) {
 		const g = garden(c);
 		const b = await tendedBed(c);
-		if (!mayHelp(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
+		if (!mayHelp(c, b)) throw new CommandError(`Das ist ${isBed(b)}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.`);
 		const wilted = b.plants.filter((p) => p.stage === 3).length;
 		if (!b.weedy && !wilted) throw new CommandError("Das Beet ist sauber; hier gibt es nichts zu jäten.");
 		const waste = wilted + (b.weedy ? 1 : 0);
@@ -396,7 +415,7 @@ const ernte: Command = {
 		// no bed near, but a field or a tree that bears: its harvest (field.ts, trees.ts)
 		const b = await tendedBed(c).catch(async (e) => { if (e instanceof NotUnderstood && ((await harvestField(c)) || (await harvestTree(c, false)))) return null; throw e; });
 		if (!b) return;
-		if (!mayTend(c, b)) throw new CommandError(`Das ist das ${bedName(b)}; ernten dürfen der Besitzer und seine Paten.`);
+		if (!mayTend(c, b)) throw new CommandError(`Das ist ${isBed(b)}; ernten dürfen der Besitzer und seine Paten.`);
 		const allRipe = b.plants.filter((p) => p.stage === 2);
 		if (!allRipe.length) throw new CommandError("Im Beet ist noch nichts reif.");
 		// whoever takes from what is everybody's has done something for it
@@ -410,13 +429,18 @@ const ernte: Command = {
 		const got: Array<{ proto: string; count: number; variety?: Variety }> = [], news: string[] = [];
 		// the pollinators that live here (meadow.ts)
 		const bees = await meadowHelp(c.space, c.world, b.room, "harvest"), chance = bees.length ? pollinated(c.world.meadow!, bees.length) : 0;
-		let brought = 0;
+		let brought = 0, helped = 0;
+		// what grows in it before this harvest: in a vegetable garden the neighbours that like each other, in a cottage garden how many sorts
+		const alive = new Set(b.plants.filter((p) => p.stage < 3).map((p) => p.sort)), pairs = new Set<string>(), many = b.kind === "bauern" && !!g.plots && alive.size >= g.plots.bauern.sorts;
+		const friendOf = (sort: string) => (b.kind === "gemuese" ? g.plots?.gemuese.friends.find((f) => f.includes(sort) && alive.has(f[0] === sort ? f[1] : f[0])) : undefined);
 		for (const p of ripe) {
 			const sort = sortOf(g, p.sort);
 			if (!sort) continue;
 			// in a community bed one of its seeds goes back into the ground
 			const seeds = 1 + (randomInt(0, 10) < 3 ? 1 : 0) - (b.kind === "gemein" ? 1 : 0), other = crossed.get(p);
-			const extra = chance > 0 && random() < chance ? 1 : 0, more = (b.dung ? 1 : 0) + extra;
+			const extra = chance > 0 && random() < chance ? 1 : 0, friend = friendOf(p.sort), more = (b.dung ? 1 : 0) + extra + (friend || many ? 1 : 0);
+			if (friend) pairs.add(friend.map((k) => sortOf(g, k)?.name ?? k).join(" und "));
+			if (friend || many) helped++;
 			brought += extra;
 			if (b.dung) { b.dung--; if (!b.dung) delete b.dung; }
 			got.push({ ...sort.yields, count: sort.yields.count * (g.perPlant ?? 1) + more, ...(p.variety ? { variety: p.variety } : {}) }, { proto: sort.seed, count: other ? seeds - 1 : seeds, ...(p.variety ? { variety: p.variety } : {}) });
@@ -435,8 +459,9 @@ const ernte: Command = {
 		b.untilWorldMs = (await decayNowOf(c.space, c.txn)) + g.bed.keepWorldMs;
 		await writeBed(c, b);
 		if (b.kind === "gemein") await creditDeed(c, "beet");
-		await msg(c, "*", "emote", `${c.actor.name} erntet ${mine(c, b) && b.kind !== "gemein" ? `das ${b.kind === "zier" ? "Zierbeet" : "Beet"}` : `das ${bedName(b)}`}: ${names.join(", ")}.`);
+		await msg(c, "*", "emote", `${c.actor.name} erntet ${mine(c, b) && b.kind !== "gemein" ? `${the(b)} ${bedWord(b.kind)}` : theBed(b)}: ${names.join(", ")}.`);
 		if (brought) await msg(c, c.actor.charId, "info", `Gut bestäubt (${bees.map((k) => k.name).join(", ")}): ${brought} mehr.`);
+		if (helped) await msg(c, c.actor.charId, "info", many ? `So bunt gefällt es allen (${alive.size} Sorten im Bauerngarten): ${helped} mehr.` : `Gute Nachbarn (${[...pairs].join(", ")}): ${helped} mehr.`);
 		if (left) await msg(c, c.actor.charId, "info", `Am Gemeinschaftsbeet nimmt jeder nur einen Teil: ${left === 1 ? "eine reife Pflanze bleibt" : `${left} reife Pflanzen bleiben`} für die anderen.`);
 		if (news.length) await msg(c, c.actor.charId, "info", `Unter den Samen ${news.length === 1 ? "ist eine Kreuzung" : "sind Kreuzungen"} aus ${news.join("; aus ")}! Was daraus wächst, hat eine eigene Farbe; „benenne <name>“ gibt der neuen Sorte einen Namen.`);
 	},

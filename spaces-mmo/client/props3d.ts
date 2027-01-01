@@ -23,11 +23,11 @@ export const TINTED = -1;
 
 export type PlantModel = "tree" | "conifer" | "bush" | "berrybush" | "flower" | "herb" | "grass" | "fern" | "palm" | TreeSortModel;
 /** The forms of the planted tree sorts (world trees.sorts[].model): each its own trunk and crown. */
-export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel";
-export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak", "buckthorn", "cornel"]);
+export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel" | "lilac" | "hydrangea";
+export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak", "buckthorn", "cornel", "lilac", "hydrangea"]);
 /** Where a ripe crop hangs on a grown tree of each form (MapView3D): how far out, from which height, and how much higher. */
 export const FRUIT_AT: Record<string, { out: number; low: number; step: number }> = {
-	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 }, buckthorn: { out: 0.36, low: 0.4, step: 0.2 }, cornel: { out: 0.38, low: 0.5, step: 0.2 },
+	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 }, buckthorn: { out: 0.36, low: 0.4, step: 0.2 }, cornel: { out: 0.38, low: 0.5, step: 0.2 }, lilac: { out: 0.36, low: 0.62, step: 0.2 }, hydrangea: { out: 0.4, low: 0.42, step: 0.16 },
 };
 /** How many shapes of each plant there are; a place picks one. */
 export const PLANT_VARIANTS = 3;
@@ -337,7 +337,7 @@ function treeSort(t: T, parts: Part[], model: TreeSortModel, variant: number, r:
 		crown(t, parts, balls, r, 0.11, [0x5a9a48, 0x4a8a3c, 0x62a250]);
 		return;
 	}
-	if (model === "buckthorn" || model === "cornel") {
+	if (model === "buckthorn" || model === "cornel" || model === "lilac" || model === "hydrangea") {
 		// a shrub: several stems from the ground, spreading; the buckthorn narrow silver leaves, the cornel a round green crown
 		const silver = model === "buckthorn", green = silver ? [0x8fa58a, 0x9db396, 0x7f967c] : [0x4a8a42, 0x5a9a4c, 0x3f7c38], stems = 5 + (variant % 2), balls: Array<{ radius: number; c: number; p: V3 }> = [];
 		for (let i = 0; i < stems; i++) {
@@ -494,7 +494,7 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 }
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
-export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder";
+export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder" | "lavender" | "peony" | "daisy" | "onion";
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
@@ -518,6 +518,28 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 					parts.push({ g: fixed(t, new t.CylinderGeometry(0.026, 0.018, 0.045, 8)), c: 0xf09a20, p: [tip[0], tip[1] + 0.02, tip[2]] });
 				}
 			}
+		} else if (model === "lavender") {
+			// a grey-green tuft, the violet spikes above it
+			for (let i = 0; i < 12; i++) leaf(t, parts, [0, 0.02, 0], i * 0.52 + r(), 0.15, i % 2 ? 0x8aa088 : 0x728a70, 1);
+			for (let i = 0; i < (modelLevel() === "far" ? 7 : 13); i++) {
+				const a = i * 2.4, k = Math.sqrt(i / 13) * 0.08, tip = stem(t, parts, Math.cos(a) * k, Math.sin(a) * k, 0.26 + r() * 0.08, a, 0.06, 0x7f9a78, 0.006);
+				for (let q = 0; q < 3; q++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.016, 0)), c: q === 1 ? color : 0x7a5fc8, p: [tip[0], tip[1] + q * 0.024, tip[2]], s: [1, 1.15, 1] });
+			}
+		} else if (model === "peony") {
+			// dark divided leaves, two or three heavy balls of petals
+			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.05 + (i % 3) * 0.05, 0], i * 0.7 + r(), 0.24, i % 2 ? 0x2f6a38 : 0x3f7d3a, 0.6);
+			for (let i = 0; i < 3; i++) {
+				const a = i * 2.1 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.27 + r() * 0.07, a, 0.08, 0x4a7a3a, 0.013);
+				parts.push({ g: new t.IcosahedronGeometry(0.066, 1), c: color, p: [tip[0], tip[1] + 0.03, tip[2]], s: [1.1, 0.85, 1.1] });
+				for (let k = 0; k < 6; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.036, 0)), c: k % 2 ? 0xf6a0c0 : color, p: [tip[0] + Math.cos(k * 1.05) * 0.055, tip[1] + 0.022, tip[2] + Math.sin(k * 1.05) * 0.055], s: [1, 0.7, 1] });
+			}
+		} else if (model === "daisy") {
+			for (let i = 0; i < 6; i++) leaf(t, parts, [0, 0.02, 0], i * 1.05 + r(), 0.16, green, 0.5);
+			for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), tip = stem(t, parts, Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.28 + r() * 0.1, a, 0.05, 0x5f9a4a, 0.008); blossom(t, parts, tip, 0.056, color, r() * 6.28, 0xf0c020); }
+		} else if (model === "onion") {
+			// the bulb half out of the soil, round hollow leaves above it
+			parts.push({ g: new t.IcosahedronGeometry(0.085, 1), c: color, p: [0, 0.05, 0], s: [1, 0.85, 1] }, { g: new t.ConeGeometry(0.035, 0.08, 7), c: 0xb8803a, p: [0, 0.14, 0] });
+			for (let i = 0; i < 7; i++) stem(t, parts, 0, 0, 0.28 + r() * 0.1, i * 0.9 + r(), 0.09, i % 2 ? 0x4f9a58 : 0x6aae5e, 0.012);
 		} else if (model === "crocus") {
 			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.01, 0], i * 0.7 + r(), 0.15, 0x3f7d3a, 1.1);
 			for (let i = 0; i < 5; i++) {
@@ -1098,7 +1120,7 @@ function gullGeometry(t: T, variant: number): Geo {
 /** The kinds of the meadow (engine/commands/meadow.ts) that fly about their place. */
 export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "zitronenfalter", "blaeuling", "hummel", "marienkaefer", "libelle"]);
 /** Plants and mushrooms among them: they stand still and are looked at, not watched. */
-export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
+export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
 /** An animal of the meadow, facing +z; those that fly are built round their own middle (MapView3D lifts them). */
 export function meadowGeometry(t: T, kind: string): Geo | null {
 	const songbird = (back: number, breast: number, beak: number, size: number, crest = false): Part[] => {
@@ -1226,6 +1248,9 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 		},
 		// a place for the pointer and the picture of the model list; the lights themselves are MapView3D's
 		gluehwuermchen: () => [{ g: new t.IcosahedronGeometry(0.018, 0), c: 0xd8ff6a, p: [0, 0, 0] }],
+		wurmfarn: () => { const parts: Part[] = []; for (let f = 0; f < 9; f++) { const a = f * 0.7, n = modelLevel() === "far" ? 5 : 9; for (let i = 1; i <= n; i++) { const k = i / n, o = 0.06 + k * 0.3, y = 0.5 * Math.sin(k * 1.9) * 0.95; for (const s of [-1, 1]) leaf(t, parts, [Math.cos(a) * o, y, Math.sin(a) * o], a + s * 1.15, 0.15 * (1.12 - k), f % 2 ? 0x3f7d33 : 0x4f8f3a, 0.15); } } for (let i = 0; i < 2; i++) parts.push({ g: new t.TorusGeometry(0.03, 0.011, 5, 10), c: 0x8aa850, p: [0.05 - i * 0.1, 0.24 + i * 0.05, 0.02], r: [0, i * 1.4, 0] }, { g: new t.CylinderGeometry(0.01, 0.012, 0.22 + i * 0.05, 5), c: 0x8aa050, p: [0.05 - i * 0.1, 0.11 + i * 0.02, 0.02] }); return parts; },
+		frauenfarn: () => { const parts: Part[] = []; for (let f = 0; f < 11; f++) { const a = f * 0.571, n = modelLevel() === "far" ? 5 : 10; for (let i = 1; i <= n; i++) { const k = i / n, o = 0.04 + k * 0.33, y = 0.4 * Math.sin(k * 2.3); for (const s of [-1, 1]) leaf(t, parts, [Math.cos(a) * o, y, Math.sin(a) * o], a + s * 1.05, 0.12 * (1.1 - k), f % 2 ? 0x7cb858 : 0x92c86a, 0.05); } } return parts; },
+		hirschzunge: () => { const parts: Part[] = [{ g: new t.IcosahedronGeometry(0.16, 0), c: STONE, p: [-0.08, 0.05, -0.06], s: [1.2, 0.7, 1] }, { g: new t.IcosahedronGeometry(0.1, 0), c: STONE_DARK, p: [0.14, 0.03, -0.1] }]; for (let i = 0; i < 9; i++) { const a = i * 0.7, lean = 0.5 + (i % 3) * 0.15; parts.push({ g: new t.IcosahedronGeometry(0.17, 1), c: i % 2 ? 0x3f9a44 : 0x2f7d38, p: [Math.cos(a) * 0.1, 0.17, Math.sin(a) * 0.1], s: [0.24, 1, 0.07], r: [Math.sin(a) * lean, -a + Math.PI / 2, -Math.cos(a) * lean] }); } return parts; },
 		// the rare animals, one on each island
 		wiedehopf: () => [...songbird(0xd89a62, 0xe0a878, 0x3a3028, 1.05), { g: new t.ConeGeometry(0.01, 0.13, 5), c: 0x3a3028, p: [0, 0.26, 0.22], r: [Math.PI / 2 + 0.25, 0, 0] },
 			...[-2, -1, 0, 1, 2].flatMap((i): Part[] => [{ g: new t.BoxGeometry(0.012, 0.13, 0.022), c: 0xd88a4a, p: [0, 0.36 - Math.abs(i) * 0.012, 0.075 - i * 0.026], r: [i * -0.28, 0, 0] }, { g: new t.BoxGeometry(0.014, 0.03, 0.024), c: 0x1e1a18, p: [0, 0.425 - Math.abs(i) * 0.02, 0.08 - i * 0.045], r: [i * -0.28, 0, 0] }]),

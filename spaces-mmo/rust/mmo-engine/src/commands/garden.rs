@@ -31,7 +31,7 @@ fn nt(n: f64) -> String { phi_json::number_text(n) }
 const STAGES: [&str; 4] = ["Saat", "Keim", "reif", "welk"];
 /// The most plants one who did not dig a community bed takes from it at one harvest.
 const COMMONS_TAKE: f64 = 2.0;
-const KIND_WORD: &str = r"^(?:(zier(?:beet)?|blumen(?:beet)?|flowers?)|(gemeinschaft(?:sbeet)?|gemeinsam|gemein|community))(?:\s+|$)";
+const KIND_WORD: &str = r"^(?:(zier(?:beet)?|blumen(?:beet)?|flowers?)|(gemeinschaft(?:sbeet)?|gemeinsam|gemein|community)|(gem(?:ü|ue)se(?:garten|beet)?|vegetables?)|(bauern(?:garten)?|cottage))(?:\s+|$)";
 
 fn garden(c: &Ctx) -> Result<Json> { match j::opt(c.w(), "garden") { Some(g) => Ok(g.clone()), None => refuse("In dieser Welt wächst nichts in Beeten.") } }
 pub fn sort_of<'a>(g: &'a Json, key: &str) -> Option<&'a Json> { j::by(j::a(g, "sorts"), "key", key) }
@@ -43,8 +43,14 @@ fn kind(b: &Json) -> &str { j::s(b, "kind") }
 pub fn may_tend(c: &Ctx, b: &Json) -> bool { kind(b) == "gemein" || mine(c, b) || j::a(b, "sponsors").iter().any(|s| j::s(s, "charId") == c.char_id()) }
 fn may_plant(c: &Ctx, b: &Json) -> bool { mine(c, b) || (kind(b) == "gemein" && c.account.as_ref().is_some_and(|a| !j::b(a, "guest"))) }
 /// `bedName`.
-pub fn bed_name(b: &Json) -> String { if kind(b) == "gemein" { "Gemeinschaftsbeet".into() } else { format!("{} von {}", if kind(b) == "zier" { "Zierbeet" } else { "Beet" }, txt(j::at(b, "ownerName"))) } }
-fn bed_word(b: &Json) -> &'static str { match kind(b) { "gemein" => "Gemeinschaftsbeet", "zier" => "Zierbeet", _ => "Beet" } }
+pub fn bed_name(b: &Json) -> String { if kind(b) == "gemein" { "Gemeinschaftsbeet".into() } else { format!("{} von {}", bed_word(b), txt(j::at(b, "ownerName"))) } }
+pub fn bed_word(b: &Json) -> &'static str { kind_word(kind(b)) }
+pub fn kind_word(kind: &str) -> &'static str { match kind { "gemein" => "Gemeinschaftsbeet", "zier" => "Zierbeet", "gemuese" => "Gemüsegarten", "bauern" => "Bauerngarten", _ => "Beet" } }
+fn is_plot(kind: &str) -> bool { kind == "gemuese" || kind == "bauern" }
+/// `the`, `theBed`: a bed with its article, as one waters it; `isBed`: as what it is.
+fn the(b: &Json) -> &'static str { if is_plot(kind(b)) { "den" } else { "das" } }
+pub fn the_bed(b: &Json) -> String { format!("{} {}", the(b), bed_name(b)) }
+fn is_bed(b: &Json) -> String { format!("{} {}", if is_plot(kind(b)) { "der" } else { "das" }, bed_name(b)) }
 fn variety(p: &Json) -> Option<&Json> { j::opt(p, "variety").filter(|v| j::truthy(v)) }
 fn strain(p: &Json) -> Json { variety(p).map_or_else(|| j::at(p, "sort").clone(), |v| j::at(v, "id").clone()) }
 fn sort_name(g: &Json, p: &Json) -> String { sort_of(g, j::s(p, "sort")).map_or_else(|| txt(j::at(p, "sort")), |s| txt(j::at(s, "name"))) }
@@ -178,9 +184,12 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	let g = garden(c)?;
 	let trimmed = js::trim(arg);
 	let k = js::re(KIND_WORD, "i").exec(trimmed);
-	let kind = k.as_ref().and_then(|m| if m.group(trimmed, 1).is_some_and(|s| !s.is_empty()) { Some("zier") } else if m.group(trimmed, 2).is_some_and(|s| !s.is_empty()) { Some("gemein") } else { None });
+	let kind = k.as_ref().and_then(|m| [(1, "zier"), (2, "gemein"), (3, "gemuese"), (4, "bauern")].into_iter().find(|(i, _)| m.group(trimmed, *i).is_some_and(|s| !s.is_empty())).map(|(_, k)| k));
+	let plot = kind.is_some_and(is_plot);
+	let plots = j::opt(&g, "plots").cloned();
+	if plot && plots.is_none() { return refuse("In dieser Welt gibt es keine solchen Gärten."); }
 	let at = k.as_ref().map_or(arg, |m| &trimmed[m.end..]).to_owned();
-	let size = j::at(&g, if kind == Some("gemein") { "commons" } else { "bed" }).clone();
+	let size = if let (true, Some(k), Some(p)) = (plot, kind, &plots) { j::at(p, k).clone() } else { j::at(&g, if kind == Some("gemein") { "commons" } else { "bed" }).clone() };
 	// an inside has its beds laid with it (a greenhouse's, interior.rs)
 	if c.room().starts_with("in-") { return refuse("Drinnen gräbt man nicht um; die Beete eines Gewächshauses liegen schon da, „beet“ zeigt sie."); }
 	let Some(account) = c.account.clone().filter(|a| !j::b(a, "guest")) else { return refuse("Gäste können als Pate gießen und ernten, aber kein eigenes Beet anlegen; registriere dich dafür.") };
@@ -190,7 +199,17 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	if !inventory(c).await?.iter().any(|i| j::s(fields(i), "proto") == spade) { let n = proto_name(c, &spade); return refuse(format!("Zum Umgraben brauchst du einen {n} („craft {}“).", js::lower(&n))); }
 	let acc = j::at(&account, "accountId").clone();
 	// a community bed is no one's and a greenhouse's beds are its building's: neither counts to the digger's beds
-	if kind != Some("gemein") && c.space.read_all(&tmpl("Bed", obj! { "accountId" => acc.clone() }), None).await?.iter().filter(|e| j::s(fields(e), "kind") != "gemein" && !j::truthy(j::at(fields(e), "of"))).count() as f64 >= j::n(&g, "maxBeds") {
+	let own: Vec<String> = c.space.read_all(&tmpl("Bed", obj! { "accountId" => acc.clone() }), None).await?.iter().map(fields).filter(|b| j::s(b, "kind") != "gemein" && !j::truthy(j::at(b, "of"))).map(|b| j::s(b, "kind").to_owned()).collect();
+	// each of the two gardens once, besides the beds
+	if let Some(k) = kind.filter(|k| plot && own.iter().any(|o| o == k)) { return refuse(format!("Einen {} hast du auf diesen Inseln schon; mehr als einen pflegt niemand.", kind_word(k))); }
+	let needs = if kind == Some("bauern") { plots.as_ref().map(|p| j::at(j::at(p, "bauern"), "needs").clone()) } else { None };
+	let mut wood: Vec<Json> = Vec::new();
+	if let Some(n) = &needs {
+		let count = j::n(n, "count");
+		wood = inventory(c).await?.iter().map(|i| fields(i).clone()).filter(|i| j::at(i, "proto") == j::at(n, "proto")).take(count as usize).collect();
+		if (wood.len() as f64) < count { return refuse(format!("Für den Zaun um den Bauerngarten brauchst du {} {}.", nt(count), proto_name(c, j::s(n, "proto")))); }
+	}
+	if kind != Some("gemein") && !plot && own.iter().filter(|k| !is_plot(k)).count() as f64 >= j::n(&g, "maxBeds") {
 		return refuse(format!("Mehr als {} Beete pflegt niemand (ein Gemeinschaftsbeet und die Beete im Gewächshaus zählen nicht dazu).", txt(j::at(&g, "maxBeds"))));
 	}
 	let points = j::n(&size, "points");
@@ -217,8 +236,11 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 		if let Err(e) = c.space.write_unique(&tmpl("BedCommons", obj! { "beaconId" => light.beacon_id.as_str(), "bedId" => bed_id.as_str() }), c.txn(), FOREVER, &["beaconId"]).await { unique_or(e, "Im Licht dieses Feuers hat gerade jemand ein Gemeinschaftsbeet angelegt.")?; }
 	}
 	use_light(c, &light, points).await?;
+	let digger = c.char_id().to_owned();
+	for i in &wood { super::trade::consume(c, i, &digger).await?; }
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(j::at(&g, "bed"), "keepWorldMs");
 	let mut b = match kind { Some(k) => obj! { "kind" => k }, None => obj! {} };
+	if kind == Some("bauern") { j::set(&mut b, "fenced", Json::Bool(true)); }
 	for (k, v) in [("bedId", Json::from(bed_id.as_str())), ("room", Json::from(room_id.as_str())), ("x", Json::from(rect.x)), ("y", Json::from(rect.y)), ("w", Json::from(rect.w)), ("h", Json::from(rect.h)), ("owner", Json::from(c.char_id())), ("ownerName", j::at(&c.actor, "name").clone()), ("accountId", acc), ("beaconId", Json::from(light.beacon_id.as_str())), ("points", Json::from(points)),
 		("sponsors", Json::Array(vec![])), ("plants", Json::Array(vec![])), ("wateredWorldMs", Json::from(now)), ("weedy", Json::Bool(false)), ("dueWorldMs", Json::from(FOREVER)), ("untilWorldMs", Json::from(until)), ("at", Json::from(now))] { j::set(&mut b, k, v); }
 	write_bed(c, &b).await?;
@@ -226,6 +248,8 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	let (rw, rh) = (nt(rect.w), nt(rect.h));
 	msg(c, "*", "info", &match kind {
 		Some("gemein") => format!("{me} legt ein Gemeinschaftsbeet an ({rw}×{rh}): pflanzen darf jeder mit Konto, gießen und jäten alle, und ernten darf, wer an dem Tag geholfen hat."),
+		Some("gemuese") => format!("{me} legt einen Gemüsegarten an ({rw}×{rh}): Gemüse und Kräuter wachsen darin, und gute Nachbarn helfen einander."),
+		Some("bauern") => format!("{me} legt einen Bauerngarten an ({rw}×{rh}), mit Zaun und Wegkreuz: Blumen, Kräuter und Gemüse wachsen darin bunt durcheinander."),
 		Some(_) => format!("{me} gräbt ein Zierbeet um ({rw}×{rh}): nur Blumen wachsen darin, und nebeneinander kreuzen sie sich manchmal."),
 		None => format!("{me} gräbt ein Beet um ({rw}×{rh}). „pflanze <samen>“ setzt etwas hinein."),
 	}, MsgOpts::default()).await
@@ -283,10 +307,10 @@ async fn beet(c: &mut Ctx, arg: &str) -> Result<()> {
 		free_bed(&c.space, &txn, &b).await?;
 		if j::s(&b, "owner") != c.char_id() {
 			let room = room_of(c, None).await?;
-			let text = format!("{} hat dein {} in {} aufgelöst; dort wächst wieder Gras.", txt(j::at(&c.actor, "name")), bed_word(&b), txt(j::at(&room, "name")));
+			let text = format!("{} hat {} {} in {} aufgelöst; dort wächst wieder Gras.", txt(j::at(&c.actor, "name")), if is_plot(kind(&b)) { "deinen" } else { "dein" }, bed_word(&b), txt(j::at(&room, "name")));
 			msg(c, j::s(&b, "owner"), "info", &text, MsgOpts::default()).await?;
 		}
-		return msg(c, "*", "info", &format!("{} gibt das {} auf; dort wächst wieder Gras.", txt(j::at(&c.actor, "name")), bed_word(&b)), MsgOpts::default()).await;
+		return msg(c, "*", "info", &format!("{} gibt {} {} auf; dort wächst wieder Gras.", txt(j::at(&c.actor, "name")), the(&b), bed_word(&b)), MsgOpts::default()).await;
 	}
 	let at: Option<(f64, f64)> = if js::re(r"^(?:ansehen|look)$", "i").test(&word) { match (rest.first(), rest.get(1)) { (Some(x), Some(y)) => Some((js::to_number(x), js::to_number(y))), _ => None } } else { None };
 	let one = |b: &Json| at.is_none_or(|(x, y)| x >= j::n(b, "x") && y >= j::n(b, "y") && x < j::n(b, "x") + j::n(b, "w") && y < j::n(b, "y") + j::n(b, "h"));
@@ -318,7 +342,9 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	let said = js::lower(js::trim(&no_article(&m1)));
 	let hits = items_named(c.w(), &seeds, &said, None);
 	let names_said = |f: &Json| std::iter::once(j::s(f, "name")).chain(j::a(f, "aliases").iter().filter_map(Json::as_str)).any(|a| js::lower(a) == said);
-	let hit = hits.iter().find(|i| { let f = fields(i); !j::b(f, "variety") || names_said(f) }).or(hits.first()).cloned();
+	let hit = hits.iter().find(|i| { let f = fields(i); !j::b(f, "variety") || names_said(f) }).or(hits.first())
+		// the plant named, not its seed: „pflanze lavendel“ means the lavender seeds
+		.or_else(|| seeds.iter().find(|i| !j::b(fields(i), "variety") && sorts.iter().find(|s| j::at(s, "seed") == j::at(fields(i), "proto")).is_some_and(|x| [j::s(x, "key"), j::s(x, "name")].into_iter().chain(j::strs(j::a(x, "aliases"))).any(|a| js::lower(a) == said)))).cloned();
 	let Some(hit) = hit else {
 		if sow_on_field(c, &said).await? { return Ok(()); }
 		if seeds.is_empty() { return not_understood("Du trägst keine Samen. „sammle samen“ sucht welche in der wilden Flora."); }
@@ -336,6 +362,7 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 		r => r?,
 	};
 	if kind(&b) == "zier" && j::s(&sort, "kind") != "zier" { return refuse(format!("Ins Zierbeet kommen nur Blumen; {} gehört in ein Gartenbeet.", txt(j::at(&sort, "name")))); }
+	if kind(&b) == "gemuese" && j::s(&sort, "kind") == "zier" { return refuse(format!("In den Gemüsegarten kommen Gemüse und Kräuter; {} gehört in ein Beet oder in einen Bauerngarten.", txt(j::at(&sort, "name")))); }
 	let mut plants = plants_of(&b);
 	// a bed holds bed_capacity plants (at a finer grid fewer than its cells), in any of its free cells
 	let left = crate::rules::bed_capacity(j::n(&b, "w"), j::n(&b, "h")) - plants.len() as f64;
@@ -354,7 +381,7 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	let targets: Vec<(f64, f64)> = free[first..].iter().chain(free[..first].iter()).take(want.min(left) as usize).copied().collect();
 	let hv = variety(&hf).cloned();
 	// the oracle compares the variety objects themselves: a crossing's seed is the same only as itself
-	let same: Vec<&Json> = hits.iter().filter(|i| { let f = fields(i); j::at(f, "proto") == j::at(&hf, "proto") && match (&hv, j::opt(f, "variety")) { (None, None) => true, (Some(_), Some(_)) => j::at(f, "itemId") == j::at(&hf, "itemId"), _ => false } }).collect();
+	let same: Vec<&Json> = seeds.iter().filter(|i| { let f = fields(i); j::at(f, "proto") == j::at(&hf, "proto") && match (&hv, j::opt(f, "variety")) { (None, None) => true, (Some(_), Some(_)) => j::at(f, "itemId") == j::at(&hf, "itemId"), _ => false } }).collect();
 	let hit_name = txt(j::at(&hf, "name"));
 	let label = if want > 1.0 { format!("{} {}", nt(want), plural_of(&hit_name, Some(c.w()))) } else { hit_name.clone() };
 	if (same.len() as f64) < want { return refuse(format!("Du trägst nur {}× {hit_name}.", same.len())); }
@@ -380,7 +407,7 @@ async fn pflanze(c: &mut Ctx, arg: &str) -> Result<()> {
 	write_bed(c, &b).await?;
 	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; }
 	let said_what = if want > 1.0 { format!("{} {}", nt(want), plural_of(&what, Some(c.w()))) } else { what };
-	msg(c, "*", "emote", &format!("{} setzt {said_what} ins {word}.", txt(j::at(&c.actor, "name"))), MsgOpts::default()).await
+	msg(c, "*", "emote", &format!("{} setzt {said_what} {} {word}.", txt(j::at(&c.actor, "name")), if is_plot(kind(&b)) { "in den" } else { "ins" }), MsgOpts::default()).await
 }
 
 async fn giesse(c: &mut Ctx) -> Result<()> {
@@ -388,7 +415,7 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 	let can_proto = j::s(&g, "can").to_owned();
 	let Some(can) = inventory(c).await?.into_iter().find(|i| j::s(fields(i), "proto") == can_proto) else { return refuse(format!("Du hast keine {}. An einer Regentonne füllt „schöpfe“ eine.", proto_name(c, &can_proto))) };
 	let mut b = tended_bed(c).await?;
-	if !may_help(c, &b) { return refuse(format!("Das ist das {}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", bed_name(&b))); }
+	if !may_help(c, &b) { return refuse(format!("Das ist {}; als Gast gießt du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", is_bed(&b))); }
 	if c.space.take_if_exists(&tmpl("Item", obj! { "itemId" => j::at(fields(&can), "itemId").clone(), "location" => c.char_id() }), NO_WAIT, c.txn()).await?.is_none() { return refuse("Die Kanne ist gerade nicht greifbar; bitte noch einmal."); }
 	let now = world_now_of(&c.space, c.txn()).await?;
 	// one more can on a wet bed helps nobody: it counts from a third of the time it lasts
@@ -401,13 +428,13 @@ async fn giesse(c: &mut Ctx) -> Result<()> {
 	write_bed(c, &b).await?;
 	if dry && kind(&b) == "gemein" { credit_deed(c, "beet").await?; } else if dry && !mine(c, &b) { credit_deed(c, "garten").await?; }
 	let me = txt(j::at(&c.actor, "name"));
-	msg(c, "*", "emote", &if mine(c, &b) { format!("{me} gießt das {}.", if kind(&b) == "gemein" { "Gemeinschaftsbeet" } else { "Beet" }) } else { format!("{me} gießt das {}.", bed_name(&b)) }, MsgOpts::default()).await
+	msg(c, "*", "emote", &if mine(c, &b) { format!("{me} gießt {} {}.", the(&b), if kind(&b) == "zier" { "Beet" } else { bed_word(&b) }) } else { format!("{me} gießt {}.", the_bed(&b)) }, MsgOpts::default()).await
 }
 
 async fn jaete(c: &mut Ctx) -> Result<()> {
 	let g = garden(c)?;
 	let mut b = tended_bed(c).await?;
-	if !may_help(c, &b) { return refuse(format!("Das ist das {}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", bed_name(&b))); }
+	if !may_help(c, &b) { return refuse(format!("Das ist {}; als Gast jätest du am Gemeinschaftsbeet. Registriere dich, dann hilfst du an allen Beeten.", is_bed(&b))); }
 	let wilted = j::a(&b, "plants").iter().filter(|p| j::n(p, "stage") == 3.0).count() as f64;
 	if !j::b(&b, "weedy") && wilted == 0.0 { return refuse("Das Beet ist sauber; hier gibt es nichts zu jäten."); }
 	let waste = wilted + if j::b(&b, "weedy") { 1.0 } else { 0.0 };
@@ -513,7 +540,7 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		Err(Error::NotUnderstood(t)) => { if harvest_field(c).await? || harvest_tree(c, false).await? { return Ok(()); } return Err(Error::NotUnderstood(t)); }
 		r => r?,
 	};
-	if !may_tend(c, &b) { return refuse(format!("Das ist das {}; ernten dürfen der Besitzer und seine Paten.", bed_name(&b))); }
+	if !may_tend(c, &b) { return refuse(format!("Das ist {}; ernten dürfen der Besitzer und seine Paten.", is_bed(&b))); }
 	let mut plants = plants_of(&b);
 	let all_ripe: Vec<usize> = (0..plants.len()).filter(|&i| j::n(&plants[i], "stage") == 2.0).collect();
 	if all_ripe.is_empty() { return refuse("Im Beet ist noch nichts reif."); }
@@ -533,7 +560,13 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	let w = c.world.clone();
 	let bees = super::meadow::meadow_help(&c.space, &w, j::s(&b, "room"), "harvest").await?;
 	let chance = if bees.is_empty() { 0.0 } else { super::meadow::pollinated(j::at(&w, "meadow"), bees.len()) };
-	let mut brought = 0.0;
+	let (mut brought, mut helped) = (0.0, 0.0);
+	// what grows in it before this harvest: in a vegetable garden the neighbours that like each other, in a cottage garden how many sorts
+	let alive: HashSet<String> = plants.iter().filter(|p| j::n(p, "stage") < 3.0).map(|p| j::s(p, "sort").to_owned()).collect();
+	let plots = j::at(&g, "plots").clone();
+	let many = kind(&b) == "bauern" && j::opt(&g, "plots").is_some() && alive.len() as f64 >= j::n(j::at(&plots, "bauern"), "sorts");
+	let friends: &[Json] = if kind(&b) == "gemuese" { j::a(j::at(&plots, "gemuese"), "friends") } else { &[] };
+	let mut pairs: Vec<String> = Vec::new();
 	for &i in &ripe {
 		let p = &plants[i];
 		let Some(sort) = sort_of(&g, j::s(p, "sort")) else { continue };
@@ -544,9 +577,13 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		let y = j::at(sort, "yields");
 		let extra = if chance > 0.0 && random() < chance { 1.0 } else { 0.0 };
 		brought += extra;
+		let friend = friends.iter().filter_map(Json::as_array).find(|f| { let (a, o) = (f[0].as_str().unwrap_or(""), f[1].as_str().unwrap_or("")); let me = j::s(p, "sort"); (a == me || o == me) && alive.contains(if a == me { o } else { a }) });
+		if let Some(f) = friend { let name = f.iter().map(|k| sort_of(&g, k.as_str().unwrap_or("")).map_or_else(String::new, |s| txt(j::at(s, "name")))).collect::<Vec<_>>().join(" und "); if !pairs.contains(&name) { pairs.push(name); } }
+		let more = if friend.is_some() || many { 1.0 } else { 0.0 };
+		helped += more;
 		let dung = j::no(&b, "dung").unwrap_or(0.0);
 		if dung == 1.0 { b = j::without(&b, "dung"); } else if dung != 0.0 { j::set(&mut b, "dung", dung - 1.0); }
-		got.push((txt(j::at(y, "proto")), j::n(y, "count") * per_plant(&g) + if dung != 0.0 { 1.0 } else { 0.0 } + extra, v.clone()));
+		got.push((txt(j::at(y, "proto")), j::n(y, "count") * per_plant(&g) + if dung != 0.0 { 1.0 } else { 0.0 } + extra + more, v.clone()));
 		got.push((txt(j::at(sort, "seed")), if other.is_some() { seeds - 1.0 } else { seeds }, v));
 		if let Some(o) = other {
 			let id = format!("var-{}", hex(&random_bytes(6)));
@@ -567,10 +604,11 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 	for (k, v) in [("plants", Json::Array(kept)), ("dueWorldMs", Json::from(due)), ("untilWorldMs", Json::from(until))] { j::set(&mut b, k, v); }
 	write_bed(c, &b).await?;
 	if kind(&b) == "gemein" { credit_deed(c, "beet").await?; }
-	let which = if mine(c, &b) && kind(&b) != "gemein" { format!("das {}", if kind(&b) == "zier" { "Zierbeet" } else { "Beet" }) } else { format!("das {}", bed_name(&b)) };
+	let which = if mine(c, &b) && kind(&b) != "gemein" { format!("{} {}", the(&b), bed_word(&b)) } else { the_bed(&b) };
 	msg(c, "*", "emote", &format!("{} erntet {which}: {}.", txt(j::at(&c.actor, "name")), names.join(", ")), MsgOpts::default()).await?;
 	let me = c.char_id().to_owned();
 	if brought > 0.0 { msg(c, &me, "info", &format!("Gut bestäubt ({}): {} mehr.", bees.iter().map(|k| txt(j::at(k, "name"))).collect::<Vec<_>>().join(", "), nt(brought)), MsgOpts::default()).await?; }
+	if helped > 0.0 { msg(c, &me, "info", &if many { format!("So bunt gefällt es allen ({} Sorten im Bauerngarten): {} mehr.", alive.len(), nt(helped)) } else { format!("Gute Nachbarn ({}): {} mehr.", pairs.join(", "), nt(helped)) }, MsgOpts::default()).await?; }
 	if left != 0 { msg(c, &me, "info", &format!("Am Gemeinschaftsbeet nimmt jeder nur einen Teil: {} für die anderen.", if left == 1 { "eine reife Pflanze bleibt".to_owned() } else { format!("{left} reife Pflanzen bleiben") }), MsgOpts::default()).await?; }
 	if !news.is_empty() { msg(c, &me, "info", &format!("Unter den Samen {} aus {}! Was daraus wächst, hat eine eigene Farbe; „benenne <name>“ gibt der neuen Sorte einen Namen.", if news.len() == 1 { "ist eine Kreuzung" } else { "sind Kreuzungen" }, news.join("; aus ")), MsgOpts::default()).await?; }
 	Ok(())

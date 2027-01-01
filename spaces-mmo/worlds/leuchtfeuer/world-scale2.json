@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 73,
+	"version": 74,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -7852,6 +7852,231 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "steckzwiebel",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Steckzwiebeln",
+			"desc": "Kleine Zwiebeln zum Setzen.",
+			"aliases": [
+				"steckzwiebel",
+				"onion sets"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c88a3a"
+			},
+			"icon": "items/steckzwiebel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "zwiebel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Zwiebel",
+			"desc": "Eine goldbraune Zwiebel. Beim Schneiden tränen die Augen.",
+			"aliases": [
+				"zwiebeln",
+				"küchenzwiebel",
+				"onion",
+				"onions"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d89a44"
+			},
+			"icon": "items/zwiebel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-lavendel",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Lavendelsamen",
+			"desc": "Kleine braune Samen, die schon ein wenig duften.",
+			"aliases": [
+				"lavender seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a78c0"
+			},
+			"icon": "items/samen-lavendel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lavendel",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Lavendel",
+			"desc": "Ein Bund violetter Lavendel. Sein Duft beruhigt.",
+			"aliases": [
+				"lavender"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#8f78d8"
+			},
+			"icon": "items/lavendel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-pfingstrose",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Pfingstrosenknolle",
+			"desc": "Eine knorrige Wurzelknolle mit roten Knospen.",
+			"aliases": [
+				"pfingstrosenknollen",
+				"pfingstrosensamen",
+				"peony root"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a84a5a"
+			},
+			"icon": "items/samen-pfingstrose.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfingstrose",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Pfingstrose",
+			"desc": "Eine üppige rosa Blüte, schwer vor lauter Blättern.",
+			"aliases": [
+				"pfingstrosen",
+				"peony"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#e86a9a"
+			},
+			"icon": "items/pfingstrose.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-margerite",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Margeritensamen",
+			"desc": "Ein Tütchen schmaler, gerippter Samen.",
+			"aliases": [
+				"ox-eye daisy seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8d0b0"
+			},
+			"icon": "items/samen-margerite.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "margerite",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Margerite",
+			"desc": "Weiße Blütenblätter um eine gelbe Mitte.",
+			"aliases": [
+				"margeriten",
+				"ox-eye daisy"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#fafaf0"
+			},
+			"icon": "items/margerite.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "fliedersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Fliedersteckling",
+			"desc": "Ein junger Zweig mit Wurzeln. Gepflanzt wächst daraus ein Flieder.",
+			"aliases": [
+				"fliederstecklinge",
+				"lilac cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a8a5a"
+			},
+			"icon": "items/fliedersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "flieder",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Fliederblüten",
+			"desc": "Dichte violette Rispen, die nach Frühling duften.",
+			"aliases": [
+				"flieder",
+				"fliederblüte",
+				"lilac",
+				"lilac blossom"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#b088d8"
+			},
+			"icon": "items/flieder.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hortensiensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Hortensiensteckling",
+			"desc": "Ein junger Trieb mit zwei großen Blättern. Gepflanzt wächst daraus eine Hortensie.",
+			"aliases": [
+				"hortensienstecklinge",
+				"hydrangea cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a9a5a"
+			},
+			"icon": "items/hortensiensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hortensie",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Hortensienblüten",
+			"desc": "Ein großer runder Ball aus blauen Blüten.",
+			"aliases": [
+				"hortensie",
+				"hortensienblüte",
+				"hydrangea",
+				"hydrangea blossom"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#6a9ae8"
+			},
+			"icon": "items/hortensie.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lavendelsaeckchen",
+			"parent": "ding",
+			"typeclass": "Gear",
+			"name": "Lavendelsäckchen",
+			"desc": "Ein Säckchen aus Leinen, mit Lavendel gefüllt. Es hält die Motten vom Kleiderschrank fern.",
+			"aliases": [
+				"lavendelsäckchen",
+				"lavender sachet"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#b8a8e0"
+			},
+			"icon": "items/lavendelsaeckchen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "salzblume",
 			"parent": "ding",
 			"typeclass": "Gem",
@@ -14081,6 +14306,54 @@
 					1,
 					2
 				],
+				"steckzwiebel": [
+					1,
+					2
+				],
+				"samen-lavendel": [
+					1,
+					2
+				],
+				"samen-margerite": [
+					1,
+					2
+				],
+				"zwiebel": [
+					1,
+					2
+				],
+				"samen-pfingstrose": [
+					1,
+					3
+				],
+				"fliedersteckling": [
+					1,
+					3
+				],
+				"hortensiensteckling": [
+					1,
+					3
+				],
+				"lavendel": [
+					2,
+					4
+				],
+				"margerite": [
+					2,
+					4
+				],
+				"pfingstrose": [
+					3,
+					5
+				],
+				"flieder": [
+					2,
+					4
+				],
+				"hortensie": [
+					2,
+					4
+				],
 				"mais": [
 					1,
 					2
@@ -14370,6 +14643,30 @@
 				{
 					"proto": "bohne",
 					"count": 8
+				},
+				{
+					"proto": "steckzwiebel",
+					"count": 4
+				},
+				{
+					"proto": "samen-lavendel",
+					"count": 4
+				},
+				{
+					"proto": "samen-margerite",
+					"count": 4
+				},
+				{
+					"proto": "samen-pfingstrose",
+					"count": 4
+				},
+				{
+					"proto": "fliedersteckling",
+					"count": 4
+				},
+				{
+					"proto": "hortensiensteckling",
+					"count": 4
 				},
 				{
 					"proto": "mais",
@@ -14853,6 +15150,10 @@
 					5,
 					0
 				],
+				"lavendelsaeckchen": [
+					7,
+					0
+				],
 				"sonnenblumenoel": [
 					5,
 					0
@@ -15110,6 +15411,10 @@
 				],
 				"pilzpfanne": [
 					5,
+					0
+				],
+				"lavendelsaeckchen": [
+					7,
 					0
 				],
 				"sonnenblumenoel": [
@@ -15381,6 +15686,10 @@
 				],
 				"pilzpfanne": [
 					5,
+					0
+				],
+				"lavendelsaeckchen": [
+					7,
 					0
 				],
 				"sonnenblumenoel": [
@@ -16913,6 +17222,19 @@
 		"load": {
 			"muschel": 0.5,
 			"perle": 0.5,
+			"steckzwiebel": 0.5,
+			"zwiebel": 0.5,
+			"samen-lavendel": 0.5,
+			"lavendel": 0.5,
+			"samen-pfingstrose": 0.5,
+			"pfingstrose": 0.5,
+			"samen-margerite": 0.5,
+			"margerite": 0.5,
+			"fliedersteckling": 0.5,
+			"flieder": 0.5,
+			"hortensiensteckling": 0.5,
+			"hortensie": 0.5,
+			"lavendelsaeckchen": 0.5,
 			"hirse": 0.5,
 			"sonnenblumenkerne": 0.5,
 			"rapssamen": 0.5,
@@ -18551,6 +18873,49 @@
 		"barrel": "regentonne",
 		"barrelCap": 6,
 		"barrelFillWorldMs": 28800000,
+		"plots": {
+			"gemuese": {
+				"w": 8,
+				"h": 6,
+				"points": 2,
+				"friends": [
+					[
+						"moehre",
+						"zwiebel"
+					],
+					[
+						"moehre",
+						"schnittlauch"
+					],
+					[
+						"strandkohl",
+						"kamille"
+					],
+					[
+						"strandkohl",
+						"minze"
+					],
+					[
+						"tomate",
+						"schnittlauch"
+					],
+					[
+						"tomate",
+						"zwiebel"
+					]
+				]
+			},
+			"bauern": {
+				"w": 8,
+				"h": 8,
+				"points": 2,
+				"needs": {
+					"proto": "treibholz",
+					"count": 8
+				},
+				"sorts": 5
+			}
+		},
 		"thirstWorldMs": 129600000,
 		"seedRestWorldMs": 600000,
 		"seedChance": 0.5,
@@ -18974,6 +19339,104 @@
 					"islands": [
 						"Graue Insel",
 						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "zwiebel",
+				"model": "onion",
+				"name": "Zwiebel",
+				"aliases": [
+					"zwiebeln",
+					"onion"
+				],
+				"kind": "nutz",
+				"seed": "steckzwiebel",
+				"grow": [
+					36000000,
+					79200000
+				],
+				"ripeWorldMs": 345600000,
+				"yields": {
+					"proto": "zwiebel",
+					"count": 2
+				},
+				"color": "#d89a44"
+			},
+			{
+				"key": "lavendel",
+				"model": "lavender",
+				"name": "Lavendel",
+				"aliases": [
+					"lavender"
+				],
+				"kind": "zier",
+				"seed": "samen-lavendel",
+				"grow": [
+					36000000,
+					93600000
+				],
+				"ripeWorldMs": 777600000,
+				"yields": {
+					"proto": "lavendel",
+					"count": 1
+				},
+				"color": "#8f78d8",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Rauchholm",
+						"Tangriff"
+					]
+				}
+			},
+			{
+				"key": "pfingstrose",
+				"model": "peony",
+				"name": "Pfingstrose",
+				"aliases": [
+					"pfingstrosen",
+					"peony"
+				],
+				"kind": "zier",
+				"seed": "samen-pfingstrose",
+				"grow": [
+					43200000,
+					115200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "pfingstrose",
+					"count": 1
+				},
+				"color": "#e86a9a"
+			},
+			{
+				"key": "margerite",
+				"model": "daisy",
+				"name": "Margerite",
+				"aliases": [
+					"margeriten",
+					"ox-eye daisy"
+				],
+				"kind": "zier",
+				"seed": "samen-margerite",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "margerite",
+					"count": 1
+				},
+				"color": "#fafaf0",
+				"wild": {
+					"decor": "flowers",
+					"islands": [
+						"Möwenfels",
+						"Graue Insel",
+						"Kupferhafen"
 					]
 				}
 			},
@@ -20052,6 +20515,84 @@
 						"Rauchholm"
 					]
 				}
+			},
+			{
+				"key": "flieder",
+				"model": "lilac",
+				"bush": true,
+				"name": "Flieder",
+				"a": "ein Flieder",
+				"the": "den Flieder",
+				"aliases": [
+					"fliederstrauch",
+					"lilac"
+				],
+				"seed": "fliedersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "flieder",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 172800000,
+					"seedChance": 0.3
+				},
+				"fruit": "Blüten",
+				"color": "#b088d8",
+				"wild": {
+					"islands": [
+						"Kupferhafen",
+						"Graue Insel"
+					]
+				}
+			},
+			{
+				"key": "hortensie",
+				"model": "hydrangea",
+				"bush": true,
+				"name": "Hortensie",
+				"a": "eine Hortensie",
+				"the": "die Hortensie",
+				"aliases": [
+					"hortensien",
+					"hydrangea"
+				],
+				"seed": "hortensiensteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "hortensie",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 172800000,
+					"seedChance": 0.3
+				},
+				"fruit": "Blüten",
+				"color": "#6a9ae8"
 			}
 		]
 	},
@@ -21234,6 +21775,79 @@
 				}
 			},
 			{
+				"key": "wurmfarn",
+				"name": "Wurmfarn",
+				"the": "der Wurmfarn",
+				"none": "kein Wurmfarn",
+				"aliases": [
+					"male fern"
+				],
+				"icon": "items/wurmfarn.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"koehlerwald",
+							"moorwald",
+							"verlorener-hain"
+						]
+					}
+				],
+				"wish": "Köhlerwald, Moorwald oder Verlorener Hain",
+				"comes": "Zwischen den Bäumen steht ein großer Wurmfarn.",
+				"look": "Der Wurmfarn breitet seine Wedel aus wie einen Trichter. Die jungen sind noch eingerollt wie Schnecken.",
+				"hint": "Giftig! Nur ansehen."
+			},
+			{
+				"key": "frauenfarn",
+				"name": "Frauenfarn",
+				"the": "der Frauenfarn",
+				"none": "kein Frauenfarn",
+				"aliases": [
+					"lady fern"
+				],
+				"icon": "items/frauenfarn.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"moorwald",
+							"koehlerwald"
+						]
+					}
+				],
+				"wish": "Moorwald oder Köhlerwald",
+				"comes": "An einer feuchten Stelle wächst ein zarter Frauenfarn.",
+				"look": "Die Wedel des Frauenfarns sind hellgrün und fein wie Spitze. Sie zittern beim kleinsten Windhauch.",
+				"hint": "Nur ansehen, nicht essen."
+			},
+			{
+				"key": "hirschzunge",
+				"name": "Hirschzunge",
+				"the": "die Hirschzunge",
+				"none": "keine Hirschzunge",
+				"aliases": [
+					"hart's-tongue",
+					"harts-tongue fern"
+				],
+				"icon": "items/hirschzunge.png",
+				"needs": [
+					{
+						"what": "wild",
+						"count": 1,
+						"of": [
+							"vogelklippen"
+						]
+					}
+				],
+				"wish": "Vogelklippen",
+				"comes": "In einer schattigen Felsspalte glänzt eine Hirschzunge.",
+				"look": "Die Hirschzunge hat lange, glänzende Blätter ohne jede Zacke, geformt wie eine Zunge.",
+				"hint": "Sie ist selten und steht in Deutschland unter Schutz: nur ansehen."
+			},
+			{
 				"key": "wiedehopf",
 				"name": "Wiedehopf",
 				"the": "der Wiedehopf",
@@ -21774,6 +22388,26 @@
 				"gift": {
 					"proto": "kornelkern",
 					"count": 2
+				}
+			},
+			{
+				"key": "stauden",
+				"part": "pflanzen",
+				"name": "Stauden",
+				"hint": "Stauden kommen jedes Jahr aus derselben Wurzel wieder. Pflanz sie in ein Beet oder in einen Bauerngarten.",
+				"gift": {
+					"proto": "samen-lavendel",
+					"count": 3
+				}
+			},
+			{
+				"key": "farne",
+				"part": "pflanzen",
+				"name": "Farne",
+				"hint": "Farne wachsen im Schatten: im Wald und in feuchten Felsspalten. Tippe einen an und sieh ihn dir an.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 3
 				}
 			},
 			{
@@ -22773,6 +23407,120 @@
 				"how": "Wächst wild auf: Nebelholm, Kupferhafen, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
+				"key": "lavendel",
+				"chapter": "heilkraeuter",
+				"name": "Lavendel",
+				"latin": "Lavandula angustifolia",
+				"of": [
+					"lavendel",
+					"samen-lavendel"
+				],
+				"icon": "items/lavendel.png",
+				"fact": "Er ist ein kleiner Strauch aus dem Mittelmeerraum und mag es trocken und sonnig. Bienen und Schmetterlinge lieben ihn, Motten mögen seinen Duft nicht.",
+				"how": "Wächst wild auf: Rauchholm, Tangriff. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "zwiebel",
+				"chapter": "gemuese",
+				"name": "Zwiebel",
+				"latin": "Allium cepa",
+				"of": [
+					"zwiebel",
+					"steckzwiebel"
+				],
+				"icon": "items/zwiebel.png",
+				"fact": "Beim Schneiden entsteht ein Gas, das in den Augen brennt. Gärtner setzen sie gern neben Möhren, weil ihr Geruch die Möhrenfliege verwirren soll.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "flieder",
+				"chapter": "straeucher",
+				"name": "Flieder",
+				"latin": "Syringa vulgaris",
+				"of": [
+					"flieder",
+					"fliedersteckling"
+				],
+				"icon": "items/flieder.png",
+				"fact": "Er stammt vom Balkan und ist mit dem Olivenbaum verwandt. Blüten mit fünf statt vier Zipfeln sollen Glück bringen.",
+				"how": "Wächst wild auf: Kupferhafen, Graue Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "hortensie",
+				"chapter": "straeucher",
+				"name": "Hortensie",
+				"latin": "Hydrangea macrophylla",
+				"of": [
+					"hortensie",
+					"hortensiensteckling"
+				],
+				"icon": "items/hortensie.png",
+				"fact": "Viele Sorten blühen in saurer Erde blau und in kalkhaltiger rosa. Sie ist leicht giftig und trinkt an heißen Tagen sehr viel.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "pfingstrose",
+				"chapter": "stauden",
+				"name": "Pfingstrose",
+				"latin": "Paeonia officinalis",
+				"of": [
+					"pfingstrose",
+					"samen-pfingstrose"
+				],
+				"icon": "items/pfingstrose.png",
+				"fact": "Sie blüht um Pfingsten und kann viele Jahrzehnte am selben Platz wachsen. Sie steht seit Jahrhunderten in Bauerngärten und ist leicht giftig.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "margerite",
+				"chapter": "stauden",
+				"name": "Margerite",
+				"latin": "Leucanthemum vulgare",
+				"of": [
+					"margerite",
+					"samen-margerite"
+				],
+				"icon": "items/margerite.png",
+				"fact": "Was wie eine Blüte aussieht, sind Hunderte: Jedes weiße Blatt und jedes gelbe Pünktchen ist eine eigene. Sie kommt jedes Jahr wieder.",
+				"how": "Wächst wild auf: Möwenfels, Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "wurmfarn",
+				"chapter": "farne",
+				"name": "Echter Wurmfarn",
+				"latin": "Dryopteris filix-mas",
+				"of": [
+					"wurmfarn"
+				],
+				"icon": "items/wurmfarn.png",
+				"fact": "Farne blühen nie. Sie vermehren sich mit winzigen Sporen, die in braunen Häufchen unter den Wedeln sitzen.",
+				"how": "Mit etwas Glück zu sehen: Köhlerwald, Moorwald oder Verlorener Hain. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "frauenfarn",
+				"chapter": "farne",
+				"name": "Wald-Frauenfarn",
+				"latin": "Athyrium filix-femina",
+				"of": [
+					"frauenfarn"
+				],
+				"icon": "items/frauenfarn.png",
+				"fact": "Früher hielt man ihn für die Frau des Wurmfarns, weil er zarter ist. Daher hat er seinen Namen, verwandt sind sie nur entfernt.",
+				"how": "Mit etwas Glück zu sehen: Moorwald oder Köhlerwald. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "hirschzunge",
+				"chapter": "farne",
+				"name": "Hirschzunge",
+				"latin": "Asplenium scolopendrium",
+				"of": [
+					"hirschzunge"
+				],
+				"icon": "items/hirschzunge.png",
+				"fact": "Fast alle Farne haben gefiederte Wedel, sie nicht. Sie wächst an schattigen, feuchten Kalkfelsen und bleibt auch im Winter grün.",
+				"how": "Mit etwas Glück zu sehen: Vogelklippen. Tippe es dort an und sieh es dir an."
+			},
+			{
 				"key": "huhn",
 				"chapter": "hof",
 				"name": "Huhn",
@@ -23493,6 +24241,7 @@
 			"grillkarpfen": 5,
 			"grillforelle": 5,
 			"pilzpfanne": 7,
+			"lavendelsaeckchen": 14,
 			"sonnenblumenoel": 7,
 			"rapsoel": 7,
 			"kuerbiskernoel": 8,
@@ -23737,6 +24486,12 @@
 		"fieldFactor": 2,
 		"takes": {
 			"gruenabfall": 1,
+			"zwiebel": 1,
+			"lavendel": 1,
+			"pfingstrose": 1,
+			"margerite": 1,
+			"flieder": 1,
+			"hortensie": 1,
 			"mais": 1,
 			"hirse": 1,
 			"sonnenblumenkerne": 1,
@@ -24339,7 +25094,9 @@
 					"strandnelke",
 					"duenenrose",
 					"nebelblume",
-					"hopfen"
+					"hopfen",
+					"lavendel",
+					"margerite"
 				],
 				"breedWorldMs": 864000000
 			},
@@ -25174,6 +25931,22 @@
 			"makes": "pilzpfanne",
 			"count": 2,
 			"at": "huette"
+		},
+		{
+			"key": "lavendelsaeckchen",
+			"name": "Lavendelsäckchen",
+			"needs": [
+				{
+					"proto": "lavendel",
+					"count": 3
+				},
+				{
+					"proto": "leinen",
+					"count": 1
+				}
+			],
+			"makes": "lavendelsaeckchen",
+			"count": 2
 		},
 		{
 			"key": "sonnenblumenoel",

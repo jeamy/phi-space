@@ -1100,6 +1100,38 @@ fn wild_things() {
 	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
 }
 
+/// The vegetable garden and the cottage garden (garden.ts `plots`): laid out once each, planted, harvested with good neighbours and many sorts.
+#[test]
+fn two_gardens() {
+	let mut w = Walk::new("two_gardens", 29, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	let mut give = |w: &mut Walk, proto: &str, k: usize| { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, "c-walk1")); } };
+	for (p, k) in [("spaten", 1), ("samen-moehre", 3), ("steckzwiebel", 2), ("samen-margerite", 3), ("samen-lavendel", 1), ("samen-pfingstrose", 1), ("samen-tomate", 2), ("samen-schnittlauch", 2), ("samen-nebelblume", 1), ("wasserkanne", 9)] { give(&mut w, p, k); }
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-bucht", "until" => 9e15, "litAt" => 0.0 } });
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, line: &str, later: f64| {
+		at.set(at.get() + 7_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(&a, line, None) };
+		if r != "tick" { eprintln!("{line} -> {r}"); }
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["umgraben gemüsegarten", "umgraben vegetable", "umgraben bauerngarten"] { run(&mut w, line, 0.0); }
+	give(&mut w, "treibholz", 9);
+	for line in ["pflanze 3 möhrensamen", "pflanze steckzwiebeln", "pflanze margerite", "pflanze tomate", "beet", "gieße", "umgraben cottage", "umgraben bauern", "beet"] { run(&mut w, line, 0.0); }
+	for i in 0..6 { run(&mut w, "tick garden", 9.0 * 3_600_000.0); if i % 2 == 1 { run(&mut w, "gieße", 0.0); } }
+	for line in ["beet", "ernte", "jäte", "beet aufgeben ja", "pflanze lavendel", "pflanze 2 margerite", "pflanze pfingstrose", "pflanze schnittlauch", "pflanze tomate", "pflanze nebelblume", "pflanze zwiebel", "zäune", "beet"] { run(&mut w, line, 0.0); }
+	for i in 0..6 { run(&mut w, "tick garden", 9.0 * 3_600_000.0); if i % 2 == 1 { run(&mut w, "gieße", 0.0); } }
+	for line in ["ernte", "beet", "beet aufgeben ja", "beet"] { run(&mut w, line, 0.0); }
+	assert!(w.entries_with("Gute Nachbarn") + w.entries_with("So bunt") >= 1, "{said:?}");
+}
+
 /// Green manure and the other new crops (field.ts `green`, `hardy`), through a winter, and the early bloomers of a bed (garden.ts `spring`).
 #[test]
 fn green_manure() {
