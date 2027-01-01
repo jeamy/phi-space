@@ -3,7 +3,7 @@
 // nature book, NaturePanel.tsx) and "Ziel" (GET /api/ziel: the island in the fog, engine/commands/goal.ts). The page last
 // opened is kept in the browser.
 import { useCallback, useEffect, useState } from "react";
-import type { GoalView, MeView } from "../shared/frames.ts";
+import type { IslandView, GoalView, MeView } from "../shared/frames.ts";
 import { NaturePanel } from "./NaturePanel.tsx";
 
 type Page = "ich" | "natur" | "ziel";
@@ -73,13 +73,24 @@ function Give({ most, give }: { most: number; give: (n: number) => void }) {
 	return <span className="give">{most > 1 && <input type="number" min={1} max={most} value={n} onChange={(e) => setN(e.target.value)} aria-label="Wie viele geben" />}<button disabled={most < 1} onClick={() => give(k)}>{most > 0 ? `${k} geben` : "Geben"}</button></span>;
 }
 
+/** The island one stands on: how far it is to its next stage, and what it lacks (engine/commands/balance.ts). */
+function Island() {
+	const { view: i } = useView<IslandView | null>("/api/insel", 0);
+	if (!i) return null;
+	return <div className="panel nature">
+		<h2>{`Diese Insel: ${i.island}`}</h2>
+		{i.next ? <><Bar have={Math.min(i.points, i.next.points)} count={i.next.points} /><p className="muted">{`${i.stage}, ${i.points} Punkte. Ab ${i.next.points} Punkten: ${i.next.stage}.`}</p></> : <p className="muted">{`${i.stage}, ${i.points} Punkte. Mehr geht nicht!`}</p>}
+		{i.lacks.length > 0 && <p><span>Der Insel fehlt noch:</span> <b>{i.lacks.map((l) => l.name).join(", ")}</b>. <span>Wer so etwas baut, bekommt einen Punkt extra.</span></p>}
+	</div>;
+}
+
 function Goal({ guest, send, pack }: { guest: boolean; send: (line: string, echo?: boolean) => void; pack: string[] }) {
 	const [again, setAgain] = useState(0), { view: g, error } = useView<GoalView | null>("/api/ziel", again);
 	const give = useCallback((line: string) => { send(line, false); for (const ms of [900, 2_500]) setTimeout(() => setAgain((n) => n + 1), ms); }, [send]);
 	if (error) return <div className="panel nature"><h2>Ziel</h2><p className="error">{error}</p></div>;
 	if (!g) return <div className="panel nature"><h2>Ziel</h2><p className="muted">Wird aufgeschlagen …</p></div>;
 	const has = (name: string) => pack.filter((x) => x === name || (name === "Treibholz" && x === "Scheit")).length;
-	return <>{[g, ...(g.more ?? [])].map((g) => (
+	return <><Island />{[g, ...(g.more ?? [])].map((g) => (
 		<div className="panel nature" key={g.name}>
 			<h2>{`Unser Ziel: ${g.name}`}</h2>
 			<p>{g.text}</p>

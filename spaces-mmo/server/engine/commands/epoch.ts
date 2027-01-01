@@ -16,6 +16,7 @@ import { peek } from "../../space.ts";
 import { setting } from "../../settings.ts";
 import type { WorldDef } from "../world.ts";
 import { timeNow } from "../source.ts";
+import { areasOf, lacksOf, weighed } from "./balance.ts";
 
 /** The island a room belongs to (undefined: none, then it has no epoch). */
 export const islandOf = (w: WorldDef, roomId: string) => (w.allRooms ?? w.rooms).find((r) => r.roomId === roomId)?.island;
@@ -36,9 +37,12 @@ export async function islandPoints(space: SpaceLike, w: WorldDef, now: number): 
 		const i = islandOf(w, room), t = i ? out.get(i) : undefined;
 		if (t) { t.points += points ?? 1; t[what] += points ?? 1; }
 	};
-	for (const e of await space.readAll({ type: "Building" })) { const b = fieldsOf<BuildingFields>(e); if (b.untilWorldMs > now) add(b.room, b.points, "buildings"); }
-	for (const e of await space.readAll({ type: "Bed" })) { const b = fieldsOf<BedFields>(e); if (b.untilWorldMs > now) add(b.room, b.points, "beds"); }
-	for (const e of await space.readAll({ type: "Field" })) { const f = fieldsOf<FieldFields>(e); if (f.untilWorldMs > now) add(f.room, f.points, "fields"); }
+	const standing = (await space.readAll({ type: "Building" })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => b.untilWorldMs > now);
+	const beds = (await space.readAll({ type: "Bed" })).map((e) => fieldsOf<BedFields>(e)), fields = (await space.readAll({ type: "Field" })).map((e) => fieldsOf<FieldFields>(e));
+	const counts = weighed(w, standing, areasOf(beds, fields, now)); // a scarecrow nobody needs counts nothing (balance.ts)
+	for (const b of standing) add(b.room, counts.get(b.buildId), "buildings");
+	for (const b of beds) if (b.untilWorldMs > now) add(b.room, b.points, "beds");
+	for (const f of fields) if (f.untilWorldMs > now) add(f.room, f.points, "fields");
 	// a planted tree takes light like a bed and counts like one (trees.ts)
 	for (const e of await space.readAll({ type: "Tree" })) { const t = fieldsOf<TreeFields>(e); add(t.room, t.points, "trees"); }
 	// a finished road counts as a building of its island while it stands (road.ts)
@@ -124,6 +128,8 @@ const epoche: Command = {
 		const forced = (await setting(c.space, "epoch.force")) > 0;
 		const due = forced ? " (Zum Testen festgesetzt: Einstellung „Epoche erzwingen“.)" : epochFor(t.points, limits, last) !== epoch ? " (Die Zählung holt das bald nach.)" : "";
 		await msg(c, c.actor.charId, "info", `${island} ist ${a(c.world, epoch)} (Epoche ${epoch}): ${t.points} Punkte gehaltener Bestand (${parts}).${next}${due}`);
+		const lacks = await lacksOf(c.space, c.world, island, epoch);
+		if (lacks.length) await msg(c, c.actor.charId, "info", `${island} fehlt noch: ${lacks.map((l) => l.name).join(", ")}. Wer so etwas baut, bringt der Insel und sich einen Punkt extra.`);
 	},
 };
 

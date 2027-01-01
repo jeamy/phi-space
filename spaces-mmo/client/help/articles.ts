@@ -3573,6 +3573,10 @@ Jede Insel steht auf einer Stufe: **Fischerdorf**, **Dorf**, **Stadt**, **Netz**
 
 Die Schwellen kann der Betreiber ändern, etwa für einen Server mit wenigen Spielern. Gezählt wird jede Weltstunde; ändert sich die Stufe, hören es alle Räume der Insel. Verfällt zu viel, fällt die Insel zurück: was steht, arbeitet weiter (die Mühle mahlt, das Backhaus backt), nur neue Pläne der höheren Stufe warten, bis der Bestand wieder reicht. \`epoche\` zeigt Stufe und Punkte der Insel, auf der du stehst.
 
+**Eine Insel im Gleichgewicht.** Eine neue **Vogelscheuche** zählt nur, wenn sie ein Beet oder einen Acker bewacht (höchstens drei Schritte entfernt), den noch keine andere bewacht. Eine neue **Regentonne** zählt genauso, sie versorgt Beete bis sechs Schritte weit. Kommt später ein Beet dazu, zählt sie doch. Was schon stand, zählt weiter wie bisher.
+
+**Was fehlt:** \`epoche\`, das Buch unter **Ziel** und die Liste der Baupläne zeigen, was deiner Insel noch fehlt. Wer so etwas baut, bekommt einen Punkt Ruf extra, und die Insel zählt den Bau um einen Punkt höher, solange er steht.
+
 ## Siedlung gründen {#settlement}
 
 Eine Siedlung ist eine Gemeinschaft an einem Ort, mit Namen und eigenen Regeln. Sie entsteht, wenn dort genug Nachbarn Hütten gebaut haben. Der Boden gehört weiter niemandem, und jeder Bau bleibt bei seinem Besitzer.
@@ -3641,6 +3645,10 @@ Every island stands at a stage: **fishing village**, **village**, **town**, **ne
 | Net | 80 | station, signal fire, beaming |
 
 The operator can change the thresholds, say for a server with few players. The count runs every world hour; when the stage changes, every room of the island hears it. If too much decays, the island falls back: what stands goes on working (the mill grinds, the bakery bakes), only new plans of the higher stage wait until the stock is enough again. \`epoche\` shows the stage and points of the island you stand on.
+
+**An island in balance.** A new **scarecrow** counts only if it guards a bed or field (three steps away at most) that no other guards yet. A new **rain barrel** counts likewise; it serves beds up to six steps away. If a bed is added later, it counts after all. What stood before counts as ever.
+
+**What is missing:** \`epoch\`, the book under **Goal** and the list of plans show what your island still lacks. Whoever builds such a thing gets a point of reputation extra, and the island counts the building one point higher as long as it stands.
 
 ## Founding a settlement {#settlement}
 

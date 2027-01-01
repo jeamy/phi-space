@@ -1276,6 +1276,39 @@ fn llamas_and_friends() {
 	for t in ["schlachtet im Stall einen Truthahn", "Blauer Poncho", "Lamas werden nicht geschlachtet", "Lamawolle"] { assert!(w.entries_with(t) > 0 || said.iter().any(|r| r.contains(t)), "{t}: {said:?}"); }
 }
 
+/// An island in balance (balance.ts): what it lacks is told and worth a point more, a scarecrow and a barrel count only where they serve, what stood
+/// counts as ever, the islanders' too.
+#[test]
+fn island_balance() {
+	let mut w = Walk::regions("island_balance", 94, START, &["west"]);
+	w.region("west");
+	w.load(false);
+	let world = w.w.clone();
+	let a = w.player_as(1, "graue-bucht", (15.0, 12.0), true, false);
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-bucht", "until" => 9e15, "litAt" => 0.0 } });
+	let mut n = 0;
+	for (proto, k) in [("treibholz", 60), ("tangseil", 20), ("spaten", 1)] { for _ in 0..k { n += 1; w.write(thing(&world, &format!("z-{n}"), proto, &a)); } }
+	let house = |id: &str, plan: &str, account: &str, x: f64, y: f64| obj! { "type" => "Building", "fields" => obj! { "buildId" => id, "plan" => plan, "name" => plan, "room" => "graue-bucht", "x" => x, "y" => y, "w" => 1.0, "h" => 1.0, "owner" => "c-x", "ownerName" => "X", "accountId" => account, "beaconId" => "feuer-bucht", "points" => 1.0, "by" => obj! {}, "untilWorldMs" => 9e15, "builtAt" => 0.0 } };
+	w.write(house("o-1", "vogelscheuche", "npc-siedler-1", 24.0, 3.0));
+	w.compare_all("setup");
+	let mut at = START;
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, line: &str| {
+		at += 3_600_000.0;
+		w.at(at);
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(&a, line, None) };
+		eprintln!("{line} -> {r}");
+		w.compare_all(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for plan in ["regentonne", "vogelscheuche", "regentonne", "huehnerstall"] {
+		for line in ["epoche".to_owned(), format!("bau {plan}"), "liefere 9 treibholz".into(), "liefere 9 tangseil".into()] { run(&mut w, &line); }
+		for _ in 0..7 { run(&mut w, "arbeite"); }
+	}
+	for line in ["move 17 13", "umgraben", "epoche", "bau vogelscheuche", "reputation", "tick epoch"] { run(&mut w, line); }
+	for t in ["Graue Insel fehlt noch: Regentonne", "Ein Tipp: Hier versorgt die Tonne", "Genau das hat Graue Insel gefehlt"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
+}
+
 /// The welcome (welcome.ts): a newcomer's wish and call heard in another region, taken on there, told here; first huts greeted once, and bread and
 /// salt brought by a neighbour.
 #[test]

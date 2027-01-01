@@ -326,7 +326,7 @@ const NPCS: NpcDef[] = [
 export const world: WorldDef = {
 	id: "leuchtfeuer",
 	title: "Leuchtfeuer",
-	version: 80,
+	version: 81,
 	startHour: 8, // the world's clock starts at 08:00 of day 0 (docs/weltzeit.en.md)
 	evening: { hour: 20 }, // a daily evening event
 	tileSize: 32,
@@ -974,7 +974,10 @@ export const world: WorldDef = {
 	// are village plans
 	// docs/siedeln.en.md "Siedlungen und Besitz", step 4 part 2: three huts of two owners in a room may found a settlement
 	settlement: { plan: "huette", huts: 3, owners: 2 },
-	epochs: { names: ["Fischerdorf", "Dorf", "Stadt", "Netz"], a: ["ein Fischerdorf", "ein Dorf", "eine Stadt", "ein Netz"], checkWorldMs: 3600_000 },
+	epochs: { names: ["Fischerdorf", "Dorf", "Stadt", "Netz"], a: ["ein Fischerdorf", "ein Dorf", "eine Stadt", "ein Netz"], checkWorldMs: 3600_000,
+		// an island in balance (docs/naturliste-2026-12-31.en.md): a new scarecrow or barrel counts where it serves a bed or field no older one serves; the first
+		// plans of `wants` that stand nowhere on the island are what it lacks, and building one is worth a point more
+		balance: { reach: { vogelscheuche: 3, regentonne: 6 }, show: 3, points: 1, wants: ["regentonne", "vogelscheuche", "huehnerstall", "komposthaufen", "bienenstock", "raeucherei", "teich", "gehege", "webstuhl", "werkstatt", "windmuehle", "backhaus", "steinbruch", "lehmgrube", "ziegelei", "metzgerei", "salzgarten", "kapelle", "lagerhaus", "gewaechshaus", "park", "leuchtturm", "rathaus", "brauerei", "glashuette", "gerberei", "kaufhaus", "kontor", "werft"] } },
 	// docs/siedeln.en.md "Wild im Nebel", step 2 part 3: hares at the beds of rooms in fog, none while the fire burns
 	wild: {
 		checkWorldMs: 20 * 60_000, chance: [0, 0.04, 0.12, 0.25], nightFactor: 2, maxPerRoom: 2, eatAfterWorldMs: 30 * 60_000, scareReach: 3,

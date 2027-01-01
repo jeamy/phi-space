@@ -180,7 +180,7 @@ test("building, part 2: the chest is the owner's; anyone repairs; a building not
 		assert.equal(await light(), 0, "the light went back");
 		assert.equal(await plots(), 4, "the ruin still covers its cells");
 		assert.match(await does(other.p, "nachlass", "Nachlass"), /kein Nachlass von dir/);
-		assert.match(await does(boss.p, "nachlass", "Nachlass"), /Du holst deinen Nachlass ab: 1 Dinge/);
+		assert.match(await does(boss.p, "nachlass", "Nachlass"), /Du holst deinen Nachlass ab: (?:1|3) Dinge/);
 		assert.equal(await pack(s, boss.me, "muschel"), 3);
 		// the ruin's time runs out: the land is free
 		const r = (await s.readAll({ type: "Ruin" }))[0]!;

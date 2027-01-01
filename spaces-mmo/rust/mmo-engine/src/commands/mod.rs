@@ -41,6 +41,7 @@ pub mod clothes;
 pub mod goal;
 pub mod post;
 pub mod stars;
+pub mod balance;
 pub mod welcome;
 pub mod treasure;
 pub mod village;

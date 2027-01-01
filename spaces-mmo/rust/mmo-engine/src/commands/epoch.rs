@@ -58,13 +58,16 @@ pub struct Stock { pub points: f64, pub buildings: f64, pub beds: f64, pub field
 pub async fn island_points(space: &Space, w: &Json, now: f64) -> Result<Vec<(String, Stock)>> {
 	let mut out: Vec<(String, Stock)> = Vec::new();
 	for r in j::a(w, "rooms") { if let Some(i) = j::so(r, "island").filter(|i| !i.is_empty()) { if !out.iter().any(|(k, _)| k == i) { out.push((i.to_owned(), Stock::default())); } } }
-	for (ty, what) in [("Building", 0), ("Bed", 1), ("Field", 2)] {
-		for e in space.read_all(&obj! { "type" => ty }, None).await? {
-			let b = fields(&e);
-			if j::n(b, "untilWorldMs").partial_cmp(&now) != Some(std::cmp::Ordering::Greater) { continue; }
+	let mut held: [Vec<Json>; 3] = Default::default();
+	for (i, ty) in ["Building", "Bed", "Field"].into_iter().enumerate() { held[i] = space.read_all(&obj! { "type" => ty }, None).await?.iter().map(|e| fields(e).clone()).filter(|b| j::n(b, "untilWorldMs") > now).collect(); }
+	// a scarecrow nobody needs counts nothing (balance.rs)
+	let areas: Vec<Json> = held[1].iter().chain(&held[2]).cloned().collect();
+	let counts = super::balance::weighed(w, &held[0], &areas);
+	for (what, list) in held.iter().enumerate() {
+		for (n, b) in list.iter().enumerate() {
 			let Some(i) = island_of(w, j::s(b, "room")).filter(|i| !i.is_empty()) else { continue };
 			let Some((_, t)) = out.iter_mut().find(|(k, _)| *k == i) else { continue };
-			let p = j::no(b, "points").unwrap_or(1.0);
+			let p = if what == 0 { counts[n] } else { j::no(b, "points").unwrap_or(1.0) };
 			t.points += p;
 			match what { 0 => t.buildings += p, 1 => t.beds += p, _ => t.fields += p }
 		}
@@ -151,5 +154,8 @@ pub async fn epoche(c: &mut Ctx, _arg: &str) -> Result<()> {
 	let forced = setting(&c.space, "epoch.force").await? > 0.0;
 	let due = if forced { " (Zum Testen festgesetzt: Einstellung „Epoche erzwingen“.)" } else if epoch_for(t.points, &limits, last) != epoch { " (Die Zählung holt das bald nach.)" } else { "" };
 	let me = c.char_id().to_owned();
-	msg(c, &me, "info", &format!("{island} ist {} (Epoche {}): {} Punkte gehaltener Bestand ({parts}).{next}{due}", epoch_a(c.w(), epoch), nt(epoch), nt(t.points)), MsgOpts::default()).await
+	msg(c, &me, "info", &format!("{island} ist {} (Epoche {}): {} Punkte gehaltener Bestand ({parts}).{next}{due}", epoch_a(c.w(), epoch), nt(epoch), nt(t.points)), MsgOpts::default()).await?;
+	let lacks = super::balance::lacks_of(&c.space, c.w(), &island, epoch).await?;
+	if lacks.is_empty() { return Ok(()); }
+	msg(c, &me, "info", &format!("{island} fehlt noch: {}. Wer so etwas baut, bringt der Insel und sich einen Punkt extra.", lacks.iter().map(|l| j::s(l, "name")).collect::<Vec<_>>().join(", ")), MsgOpts::default()).await
 }

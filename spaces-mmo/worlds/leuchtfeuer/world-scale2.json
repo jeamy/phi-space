@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 80,
+	"version": 81,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -21108,7 +21108,46 @@
 			"eine Stadt",
 			"ein Netz"
 		],
-		"checkWorldMs": 3600000
+		"checkWorldMs": 3600000,
+		"balance": {
+			"reach": {
+				"vogelscheuche": 6,
+				"regentonne": 12
+			},
+			"show": 3,
+			"points": 1,
+			"wants": [
+				"regentonne",
+				"vogelscheuche",
+				"huehnerstall",
+				"komposthaufen",
+				"bienenstock",
+				"raeucherei",
+				"teich",
+				"gehege",
+				"webstuhl",
+				"werkstatt",
+				"windmuehle",
+				"backhaus",
+				"steinbruch",
+				"lehmgrube",
+				"ziegelei",
+				"metzgerei",
+				"salzgarten",
+				"kapelle",
+				"lagerhaus",
+				"gewaechshaus",
+				"park",
+				"leuchtturm",
+				"rathaus",
+				"brauerei",
+				"glashuette",
+				"gerberei",
+				"kaufhaus",
+				"kontor",
+				"werft"
+			]
+		}
 	},
 	"wild": {
 		"checkWorldMs": 1200000,

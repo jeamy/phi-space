@@ -121,7 +121,7 @@ export type WorldDef = {
 	wild?: WildDef;
 	/** The epochs of an island (docs/siedeln.en.md "Epochen"): their names from the first on (`a`: with the article, "ein
 	 *  Dorf"), and how often the count runs. The thresholds are settings (epoch.dorf, epoch.stadt, epoch.netz). */
-	epochs?: { names: string[]; a: string[]; checkWorldMs: number };
+	epochs?: { names: string[]; a: string[]; checkWorldMs: number; balance?: BalanceDef };
 	/** The settlers (docs/siedeln.en.md "Wenige Spieler"): what share of a fire's light they leave free for people, and how
 	 *  many beds each digs. How many play at once is the setting settlers.min, less the people online. */
 	settlers?: { reserve: number; maxBeds: number };
@@ -256,6 +256,9 @@ export type MeadowKind = { key: string; name: string; the: string; none: string;
 export type NatureDef = { points: number; chapters: Array<{ key: string; name: string; hint: string; gift: { proto: string; count: number }; /** the part of the book it stands in (its tabs) */ part?: "pflanzen" | "tiere" | "pilze" | "schaetze" | "sterne"; /** came by dividing an older chapter: its gift is given though its pages were found before */ split?: true }>; pages: NaturePage[] };
 export type NaturePage = { key: string; chapter: string; name: string; /** its scientific name (a genus or order where the page is about several kinds); none for what lives in this world only */ latin?: string; of: string[]; icon: string; fact: string; /** what people told of it: a legend, where its name comes from */ story?: string; /** how the page is found, shown while it is grey (without it the chapter's hint) */ how?: string };
 export type PlanDef = { /** Its inside, which the owner and its guests go into (`betrete`). */ interior?: InteriorDef; /** It must stand beside an exit (a road). */ atExit?: boolean; /** A room holds one of it at most, built or staked (a station). */ onePerRoom?: boolean; /** It must touch water. */ shore?: boolean; /** It lies on the water, one end at the shore (a jetty; engine/commands/build.ts waterRefusal). */ water?: boolean; /** Light points it adds to its fire (a lighthouse). */ lightBonus?: number; /** A signal fire: those in rooms one way apart form a chain, and the fires of a burning one share their light (fire.ts chainsOf). */ signal?: boolean; /** A lighthouse: its fire also covers the rooms up to this many ways from its room, on its island (fire.ts coversOf). */ lightRooms?: number; /** The admin's setting in world days that replaces `keepWorldMs` (server/settings.ts). */ keepSetting?: string; /** A green zone of a town hall admits it. */ green?: boolean; sparesTools?: boolean; store?: boolean; epoch?: number; dative?: string; key: string; name: string; aliases: string[]; w: number; h: number; needs: Array<{ proto: string; count: number }>; work: number; points: number; keepWorldMs: number; color: string; chest?: number; repair: Array<{ proto: string; count: number }> };
+/** What keeps an island in balance (engine/commands/balance.ts): plans that count only within `reach` cells of a bed or field no older one of the plan serves; the
+ *  plans an island wants one of, the most useful first; it shows the first `show` it lacks, and one of these is worth `points` more. */
+export type BalanceDef = { reach: Record<string, number>; show: number; points: number; wants: string[] };
 /** `lightPoints`: what a fire's light carries; `siteWorldMs`: how long a site waits for progress; `maxSites`: open sites per
  *  account; `maxBuildings`: buildings and sites per account where no setting `build.max<epoch>` answers (the operator's,
  *  by the epoch of the island built on); `uncounted`: plans that do not count towards it (small things, animal houses). */

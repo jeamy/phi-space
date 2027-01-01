@@ -276,9 +276,16 @@ impl Web {
 					if self.accounts.resolve(sid.as_deref()).await?.is_none() { return Err(WebError::Auth(401, "Bitte erst anmelden".into())); }
 					return Ok(json(200, &self.stats.get().await, &[]));
 				}
-				"/api/ich" | "/api/ziel" | "/api/post" | "/api/willkommen" => {
+				"/api/ich" | "/api/ziel" | "/api/post" | "/api/willkommen" | "/api/insel" => {
 					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
 					let spaces: Vec<_> = self.regions.entries().iter().map(|(_, s)| s.clone()).collect();
+					if p == "/api/insel" {
+						for s in &spaces {
+							let Some(at) = s.read_all(&phi_json::obj! { "type" => "Character", "fields" => phi_json::obj! { "charId" => me.char_id.as_str() } }, None).await?.first().and_then(|e| mmo_engine::j::so(mmo_engine::space::fields(e), "room").map(str::to_owned)) else { continue };
+							return Ok(json(200, &mmo_engine::commands::balance::island_view(s, &self.w, &at).await?, &[]));
+						}
+						return Ok(json(200, &Json::Null, &[]));
+					}
 					if p == "/api/willkommen" { return Ok(json(200, &mmo_engine::commands::welcome::welcome_view(&spaces, &me.char_id, &me.account_id, me.guest).await?, &[])); }
 					if p == "/api/post" { return Ok(json(200, &mmo_engine::commands::post::post_view(&self.w, &spaces, &me.char_id, &me.account_id, me.guest).await?, &[])); }
 					let view = if p == "/api/ziel" { mmo_engine::commands::goal::goal_view(&self.w, &spaces, &me.account_id).await? } else { mmo_engine::commands::goal::me_view(&self.w, &spaces, &me.char_id, &me.account_id, me.alias.as_deref().unwrap_or(&me.name), me.guest).await };

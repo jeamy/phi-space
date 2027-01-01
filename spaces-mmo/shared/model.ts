@@ -134,7 +134,7 @@ export type ParkCareFields = { room: string; accountId: string; charName: string
  *  often. "beet": planted, watered, weeded or harvested the community bed; "bau": repaired someone else's building;
  *  "tiere": fed someone else's animals; "pflege", "lohn": days of care done and paid for (care.ts); "vorrat", "fest": gifts to the
  *  village's stock and parts of large orders (village.ts), these four in points. They count for the reputation beside the beacons and the parks. */
-export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur" | "wiese" | "garten" | "ziel" | "willkommen"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
+export type DeedFields = { accountId: string; kind: "beet" | "bau" | "tiere" | "schiff" | "pflege" | "lohn" | "vorrat" | "fest" | "natur" | "wiese" | "garten" | "ziel" | "willkommen" | "insel"; charName: string; points: number; lastAt: number; /** the points of the day (shared/tradeship.ts dayOf) `day`, for the most a day gives (DAY_MOST) */ day?: number; today?: number };
 /** What a figure owes the shipping line of the large ship: a crew member that landed with tasks owed and without the fare
  *  (docs/schiff-plan-2026-12-07.en.md step 3). Its own state: it goes along to another region (handover.ts FIGURE_STATES). */
 export type ShipDebtFields = { charId: string; coins: number };
@@ -264,6 +264,8 @@ export type SiteFields = { buildId: string; plan: string; name: string; room: st
 	needs: Array<{ proto: string; name: string; count: number; have: number }>; work: number; workNeed: number; human: number; other: number; beaconId: string; points: number; by: Record<string, number>; untilWorldMs: number; at: number };
 /** A finished building; it stands while it is kept (`untilWorldMs`, renewed by repairs). `by`: who built it, with what they gave. */
 export type BuildingFields = { buildId: string; plan: string; name: string; room: string; x: number; y: number; w: number; h: number; owner: string; ownerName: string; accountId: string; beaconId: string; points: number; by: Record<string, number>; untilWorldMs: number; builtAt: number;
+	/** It counts to the island's stock only where it serves a bed or field (engine/commands/balance.ts); points it counts more, as the island lacked it. */
+	near?: true; extra?: number;
 	/** A rain barrel's cans at `waterAtWorldMs`; it gains one every so often (engine/commands/garden.ts barrelWater). */
 	water?: number; waterAtWorldMs?: number;
 	/** A mill's: when the last load waiting is ground (engine/commands/mill.ts); a new load starts there. */

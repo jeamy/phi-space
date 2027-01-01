@@ -17,6 +17,7 @@
 import http from "node:http";
 import { goalView, meView as ownPage } from "./engine/commands/goal.ts";
 import { postView } from "./engine/commands/post.ts";
+import { islandView } from "./engine/commands/balance.ts";
 import { welcomeView } from "./engine/commands/welcome.ts";
 import { natureView } from "./engine/commands/nature.ts";
 import { notesOf, writeNote } from "./notes.ts";
@@ -226,10 +227,14 @@ export async function startServer(o: { port?: number; bind?: string; space?: str
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					return json(res, 200, { ...natureView(w, await naturePages(me.charId)), notes: me.guest ? {} : await notesOf(store.space, me.accountId) });
 				}
-				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post" || p === "/api/willkommen") && req.method === "GET") {
+				if ((p === "/api/ich" || p === "/api/ziel" || p === "/api/post" || p === "/api/willkommen" || p === "/api/insel") && req.method === "GET") {
 					const me = await accounts.resolve(cookieOf(req, COOKIE));
 					if (!me) throw new AuthError(401, "Bitte erst anmelden");
 					const spaces = regions.entries().map(([, s]) => s);
+					if (p === "/api/insel") {
+						for (const s of spaces) { const at = (await s.readAll({ type: "Character", fields: { charId: me.charId } }))[0]?.fields.room; if (typeof at === "string") return json(res, 200, await islandView(s, w, at)); }
+						return json(res, 200, null);
+					}
 					if (p === "/api/willkommen") return json(res, 200, await welcomeView(spaces, me));
 					if (p === "/api/post") return json(res, 200, await postView(w, spaces, me));
 					return json(res, 200, p === "/api/ziel" ? await goalView(w, spaces, me.accountId) : await ownPage(w, spaces, { charId: me.charId, accountId: me.accountId, name: me.alias ?? me.name, guest: me.guest }));

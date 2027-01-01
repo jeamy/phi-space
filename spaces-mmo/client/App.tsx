@@ -7,7 +7,7 @@ import { ThemeControls } from "./ThemeControls.tsx";
 import { tr } from "./i18n/index.ts";
 import { AdminPanel } from "./AdminPanel.tsx";
 import { useTheme } from "./lib/theme.ts";
-import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, PostView, ServerFrame, TradeView, WelcomeView } from "../shared/frames.ts";
+import type { AtlasState, AtlasView, CharView, ClientFrame, ItemUses, MsgView, ObjView, PlanView, IslandView, PostView, ServerFrame, TradeView, WelcomeView } from "../shared/frames.ts";
 import { Atlas } from "./Atlas.tsx";
 import { VoyageView3D } from "./VoyageView3D.tsx";
 import { abeam, chartOf, shipOn } from "./voyage.ts";
@@ -246,6 +246,8 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 	const [step, setStep] = useState<"plans" | PlanView | { take: string; count: number } | null>(null);
 	const [takeN, setTakeN] = useState("");
 	useEffect(() => setStep(null), [at]);
+	const [lacks, setLacks] = useState<IslandView["lacks"]>([]), planning = step === "plans";
+	useEffect(() => { if (planning) void fetch("/api/insel").then(async (r) => { if (r.ok) setLacks(((await r.json()) as IslandView | null)?.lacks ?? []); }).catch(() => { /* the list without the hint */ }); }, [planning]);
 	const fuel = fuelIn(objs, me);
 	const entries = cellEntries({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, recipes, grinds, beachAt, admin, todos, feed, fed, decay, tired, account, onPlans: () => setStep("plans"), onOrders, onTake: (take, count) => { setTakeN(""); setStep({ take, count }); } });
 	const taking = step && typeof step === "object" && "take" in step ? step : null;
@@ -255,8 +257,9 @@ function CellMenu({ at, beachAt, admin, todos, feed, fed, decay, tired, account,
 		entries.push({ label: "Zurück", line: "#zurück", run: () => setStep(null) });
 	} else if (step === "plans") {
 		entries.length = 0;
-		// alphabetical, as one looks for a name
-		for (const p of [...plans].sort((a, b) => a.name.localeCompare(b.name, "de"))) entries.push({ label: `${p.name} (${p.w}×${p.h}${p.epoch ? `, ab ${p.epoch}` : ""})`, line: `#plan ${p.key}`, run: () => setStep(p) });
+		// what the island lacks first (a point more, engine/commands/balance.ts), then alphabetical, as one looks for a name
+		const wanted = new Set(lacks.map((l) => l.key));
+		for (const p of [...plans].sort((a, b) => Number(wanted.has(b.key)) - Number(wanted.has(a.key)) || a.name.localeCompare(b.name, "de"))) entries.push({ label: wanted.has(p.key) ? `${p.name}: fehlt der Insel, 1 Punkt extra` : `${p.name} (${p.w}×${p.h}${p.epoch ? `, ab ${p.epoch}` : ""})`, line: `#plan ${p.key}`, run: () => setStep(p) });
 		entries.push({ label: "Zurück", line: "#zurück", run: () => setStep(null) });
 	} else if (step && "w" in step) {
 		entries.length = 0;

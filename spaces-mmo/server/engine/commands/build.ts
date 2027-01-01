@@ -16,6 +16,7 @@
 import { hutsIn, needRank, rankOf, settlementIn } from "./settlement.ts";
 import { giveYield, pondRefusal, settleHerd, yieldText } from "./animals.ts";
 import { epochName, epochOf, islandOf, needEpoch } from "./epoch.ts";
+import { isNear, lacksOf, wouldCount } from "./balance.ts";
 import { blessed } from "./chapel.ts";
 import { zoneRefusal } from "./townhall.ts";
 import { satedFactor } from "./food.ts";
@@ -35,7 +36,7 @@ import { setting, workRestMs } from "../../settings.ts";
 import { chestOrder, fmtLoad, loadAt, loadOf, loadOfAll, packMax } from "../pack.ts";
 import type { CourierFields } from "../courier.ts";
 import { randomBytes, timeNow } from "../source.ts";
-import { creditDeed } from "../deeds.ts";
+import { creditDeed, creditFor } from "../deeds.ts";
 import { noteNature } from "./nature.ts";
 import { villageLight } from "./village.ts";
 import { baysOf, berth, SHIP_LENGTH } from "../liner.ts";
@@ -375,11 +376,20 @@ export async function settle(c: CommandCtx, s: SiteFields): Promise<void> {
 	if (s.needs.every((n) => n.have >= n.count) && s.work >= s.workNeed) {
 		const plan = planOf(c.world, s.plan);
 		const b: BuildingFields = { buildId: s.buildId, plan: s.plan, name: s.name, room: s.room, x: s.x, y: s.y, w: s.w, h: s.h, owner: s.owner, ownerName: s.ownerName, accountId: s.accountId, beaconId: s.beaconId, points: s.points, by: s.by, untilWorldMs: kept + (await keepOf(c, plan)), builtAt: now };
+		// what the island lacks is worth more, what serves nobody counts nothing (balance.ts)
+		const island = islandOf(c.world, s.room), people = !s.accountId.startsWith("npc-");
+		const extra = island && people && (await lacksOf(c.space, c.world, island, await epochOf(c.space, island, c.txn))).some((l) => l.key === s.plan) ? c.world.epochs!.balance!.points : 0;
+		if (isNear(c.world, s.plan, s.accountId)) b.near = true;
+		if (extra) b.extra = extra;
 		await c.space.write({ type: "Building", fields: b as never }, c.txn, FOREVER);
 		await makeInterior(c.space, c.txn, c.world, b); // its inside, when its plan has one (interior.ts)
 		await closeOrders(c.space, c.txn, s, kept + (c.world.building?.estateWorldMs ?? 30 * 24 * 3600_000));
 		const helpers = Object.entries(s.by).sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`).join(", ");
 		await msg(c, "*", "world", `Die ${s.name} von ${s.ownerName} steht! Mitgebaut: ${helpers}.`);
+		if (extra) {
+			await creditFor(c.space, c.txn, s.accountId, s.ownerName, "insel", extra);
+			await msg(c, "*", "world", `Genau das hat ${island} gefehlt: ein Punkt extra für die Insel und für ${s.ownerName}.`);
+		}
 		return;
 	}
 	await c.space.write({ type: "Site", fields: { ...s, untilWorldMs: kept + (c.world.building?.siteWorldMs ?? 2 * 24 * 3600_000) } as never }, c.txn, FOREVER);
@@ -460,6 +470,7 @@ export const bau: Command = {
 		// standing on it, the builder steps off onto the nearest free cell beside it
 		if (distTo(c.actor, rect) === 0) { const off = await placeIn(c, room, c.actor, { avoid: cells(rect).map(cellKey), exits: false }); await relocate(c, { room: room.roomId, ...off }, { spot: false }); }
 		await msg(c, "*", "info", `${c.actor.name} steckt eine Baustelle ab: ${plan.name}. Es fehlen ${missing(s).join(", ")} – liefern („liefere <ding>“) und mitarbeiten („arbeite“) können alle.`);
+		if (isNear(c.world, plan.key, s.accountId) && !(await wouldCount(c.space, c.world, { ...s, near: true, builtAt: now }))) await msg(c, c.actor.charId, "info", plan.key === "regentonne" ? "Ein Tipp: Hier versorgt die Tonne kein Beet und keinen Acker, die nicht schon eine andere versorgt. Sie zählt dann nicht für den Bestand der Insel. Näher an einem Beet ohne Tonne zählt sie." : "Ein Tipp: Hier bewacht sie kein Beet und keinen Acker, die nicht schon eine andere bewacht. Sie zählt dann nicht für den Bestand der Insel. Näher an einem Beet ohne Vogelscheuche zählt sie.");
 	},
 };
 

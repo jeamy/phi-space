@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 use phi_json::{obj, Json, Object};
 
+use super::balance::{is_near, lacks_of, would_count};
 use super::chapel::blessed;
 use super::default::{place_in, relocate};
 use super::epoch::{epoch_name, epoch_of, island_of, need_epoch};
@@ -16,7 +17,7 @@ use super::siteorder::{close_orders, kept_until, order_line, orders_of_site, pay
 use super::townhall::zone_refusal;
 use crate::clock::{decay_now_of, world_now_of};
 use crate::context::{exits_here, inventory, items_named, msg, room_of, Ctx, MsgOpts};
-use crate::deeds::credit_deed;
+use crate::deeds::{credit_deed, credit_for};
 use crate::fire::{covers_of, flame_of, is_lit, key_text};
 use crate::j;
 use crate::js;
@@ -517,6 +518,16 @@ pub async fn settle(c: &Ctx, s: &Json) -> Result<()> {
 		for k in ["buildId", "plan", "name", "room", "x", "y", "w", "h", "owner", "ownerName", "accountId", "beaconId", "points", "by"] { if let Some(v) = s.get(k) { b.insert(k, v.clone()); } }
 		b.insert("untilWorldMs", Json::from(kept + keep_of(c, plan).await?));
 		b.insert("builtAt", Json::from(now));
+		// what the island lacks is worth more, what serves nobody counts nothing (balance.rs)
+		let (owner, key) = (j::s(s, "accountId"), j::s(s, "plan"));
+		let island = island_of(c.w(), j::s(s, "room")).filter(|i| !i.is_empty());
+		let mut extra = 0.0;
+		if let Some(i) = island.as_deref().filter(|_| !owner.starts_with("npc-")) {
+			let epoch = epoch_of(&c.space, Some(i), c.txn()).await?;
+			if lacks_of(&c.space, c.w(), i, epoch).await?.iter().any(|l| j::s(l, "key") == key) { extra = j::n(j::at(j::at(c.w(), "epochs"), "balance"), "points"); }
+		}
+		if is_near(c.w(), key, owner) { b.insert("near", Json::Bool(true)); }
+		if extra > 0.0 { b.insert("extra", Json::from(extra)); }
 		let b = Json::Object(b);
 		c.space.write(&tmpl("Building", b.clone()), c.txn(), FOREVER).await?;
 		super::interior::make_interior(&c.space, &c.txn, c.w(), &b).await?; // its inside, when its plan has one
@@ -524,7 +535,10 @@ pub async fn settle(c: &Ctx, s: &Json) -> Result<()> {
 		let mut by: Vec<(&str, f64)> = j::entries(j::at(s, "by")).map(|(k, v)| (k, j::number(v))).collect();
 		by.sort_by(|a, b| (b.1 - a.1).partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal));
 		let helpers = by.iter().map(|(n, k)| format!("{n} ({})", nt(*k))).collect::<Vec<_>>().join(", ");
-		return msg(c, "*", "world", &format!("Die {} von {} steht! Mitgebaut: {helpers}.", txt(j::at(s, "name")), txt(j::at(s, "ownerName"))), info()).await;
+		msg(c, "*", "world", &format!("Die {} von {} steht! Mitgebaut: {helpers}.", txt(j::at(s, "name")), txt(j::at(s, "ownerName"))), info()).await?;
+		if extra == 0.0 { return Ok(()); }
+		credit_for(&c.space, c.txn(), owner, j::at(s, "ownerName"), "insel", extra).await?;
+		return msg(c, "*", "world", &format!("Genau das hat {} gefehlt: ein Punkt extra für die Insel und für {}.", island.unwrap_or_default(), txt(j::at(s, "ownerName"))), info()).await;
 	}
 	let mut f = j::object(s);
 	f.insert("untilWorldMs", Json::from(kept + j::no(j::at(c.w(), "building"), "siteWorldMs").unwrap_or(2.0 * WORLD_DAY)));
@@ -677,7 +691,14 @@ pub async fn bau(c: &mut Ctx, arg: &str) -> Result<()> {
 		let off = place_in(c, &room, xy(&c.actor), false, &avoid).await?;
 		relocate(c, &room_id, off, false, None).await?;
 	}
-	msg(c, "*", "info", &format!("{} steckt eine Baustelle ab: {pname}. Es fehlen {} – liefern („liefere <ding>“) und mitarbeiten („arbeite“) können alle.", txt(j::at(&c.actor, "name")), missing(&s).join(", ")), info()).await
+	msg(c, "*", "info", &format!("{} steckt eine Baustelle ab: {pname}. Es fehlen {} – liefern („liefere <ding>“) und mitarbeiten („arbeite“) können alle.", txt(j::at(&c.actor, "name")), missing(&s).join(", ")), info()).await?;
+	let (key, owner) = (j::s(&s, "plan"), j::s(&s, "accountId"));
+	if !is_near(&w, key, owner) { return Ok(()); }
+	let mut b = s.clone();
+	j::set(&mut b, "near", true);
+	j::set(&mut b, "builtAt", now);
+	if would_count(&c.space, &w, &b).await? { return Ok(()); }
+	msg(c, &me, "info", if key == "regentonne" { "Ein Tipp: Hier versorgt die Tonne kein Beet und keinen Acker, die nicht schon eine andere versorgt. Sie zählt dann nicht für den Bestand der Insel. Näher an einem Beet ohne Tonne zählt sie." } else { "Ein Tipp: Hier bewacht sie kein Beet und keinen Acker, die nicht schon eine andere bewacht. Sie zählt dann nicht für den Bestand der Insel. Näher an einem Beet ohne Vogelscheuche zählt sie." }, MsgOpts::default()).await
 }
 
 async fn liefere(c: &mut Ctx, arg: &str) -> Result<()> {
