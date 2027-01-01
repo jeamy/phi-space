@@ -166,4 +166,4 @@ by the script `items-src/clothes.py` (same license as this project).
 
 ## The nature book's drawings (`nature/`)
 
-One SVG for each page of the nature book, by the page's key, drawn for this world (same license as this project).
+One SVG for each page of the nature book, by the page's key, drawn for this world as `items-src/nature-drawings.md` says (same license as this project).
