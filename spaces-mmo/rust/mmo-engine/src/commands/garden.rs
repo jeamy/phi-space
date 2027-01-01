@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use phi_json::{obj, Json};
 
 use super::animals::{collect, means_yield};
-use super::build::{besides, building_here, cells, free_cells, give_back, human, light_for, no_article, plural, put_back, refusal, release_light, take_near, use_light, Rect, site_reach};
+use super::build::{building_here, cells, free_cells, give_back, human, light_for, no_article, plural, put_back, release_light, take_near, use_light, Rect, site_reach};
 use super::field::{harvest_field, sow_on_field};
 use super::trees::{harvest_tree, means_tree, plant_tree};
 use super::settlement::need_rank;
@@ -218,13 +218,8 @@ async fn dig(c: &mut Ctx, arg: &str) -> Result<()> {
 	if kind == Some("gemein") && c.space.peek(&tmpl("BedCommons", obj! { "beaconId" => light.beacon_id.as_str() }), None).await?.is_some() { return refuse("Im Licht dieses Feuers liegt schon ein Gemeinschaftsbeet; pflanze dort mit („beet“ zeigt es)."); }
 	let room = room_of(c, None).await?;
 	let (w, h) = (j::n(&size, "w"), j::n(&size, "h"));
-	let tries = match js::caps(&js::re(r"^(\d+)\s+(\d+)$", ""), js::trim(&at)) {
-		Some(m) => vec![Rect { x: js::to_number(m[1].as_deref().unwrap_or("")), y: js::to_number(m[2].as_deref().unwrap_or("")), w, h }],
-		None => besides(c, w, h),
-	};
-	let (mut rect, mut why) = (None, String::new());
-	for r in tries { match refusal(c, &room, r, true, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
-	let Some(rect) = rect else { return refuse(format!("Hier passt kein Beet hin: {why}")) };
+	let cell = js::caps(&js::re(r"^(\d+)\s+(\d+)$", ""), js::trim(&at)).map(|m| (js::to_number(m[1].as_deref().unwrap_or("")), js::to_number(m[2].as_deref().unwrap_or(""))));
+	let rect = match super::build::find_place(c, &room, w, h, cell, true).await? { Ok(r) => r, Err(why) => return refuse(format!("Hier passt kein Beet hin: {why}")) };
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
 	if let Some(again) = super::build::refusal_locked(c, &room, rect, true, true, None, true).await? { return refuse(format!("Hier passt kein Beet hin: {again}")); }

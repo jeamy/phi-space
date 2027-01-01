@@ -25,7 +25,7 @@ import { CommandError, inventory, itemsNamed, msg, msgOptions, NotUnderstood, ro
 import { fogOf } from "../fire.ts";
 import type { CompostDef, CropDef, FieldDef, WorldDef } from "../world.ts";
 import { blessed } from "./chapel.ts";
-import { ARTICLE, besides, cells, distTo, freeCells, giveBack, human, lightFor, noteBuilder, plural, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
+import { ARTICLE, cells, distTo, findPlace, freeCells, giveBack, human, lightFor, noteBuilder, plural, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { bedHere, growFactor, mayTend, theBed, writeBed } from "./garden.ts";
 import { spendRested } from "./sleep.ts";
 import { randomBytes, timeNow } from "../source.ts";
@@ -115,14 +115,6 @@ const describe = (d: FieldDef, f: FieldFields, now: number) => {
 	return `${fieldName(f)} (${f.w}×${f.h}${f.open ? ", offen für alle" : ""}${f.fenced ? ", eingezäunt" : ""}): ${what}${soil}${rich}${advice}${grazed}${dunged}.`;
 };
 
-/** The rectangles that cover the cell (x, y), the one with its corner there first, then those shifted by the fewest cells, so a cell
- *  beside a way or the water finds the room on the side that has some. */
-export const around = (x: number, y: number, d: Pick<FieldDef, "w" | "h">): Rect[] => {
-	const out: Rect[] = [];
-	for (let dy = 0; dy < d.h; dy++) for (let dx = 0; dx < d.w; dx++) out.push({ x: x - dx, y: y - dy, w: d.w, h: d.h });
-	return out.sort((a, b) => (x - a.x) + (y - a.y) - ((x - b.x) + (y - b.y)));
-};
-
 /** `[x y]`: a field beside the actor (or at x y), on Plot cells in the light of a fire. */
 async function stake(c: CommandCtx, at: string): Promise<void> {
 	const d = fieldDef(c), g = c.world.garden;
@@ -139,10 +131,9 @@ async function stake(c: CommandCtx, at: string): Promise<void> {
 	const m = /^(\d+)\s+(\d+)$/.exec(at.trim());
 	// "flur anlegen x y": a field that covers that cell (its corner there first); on the cell one stands on, which may be a way,
 	// it lies beside the figure, as without a cell
-	const tries: Rect[] = !m || (Number(m[1]) === c.actor.x && Number(m[2]) === c.actor.y) ? besides(c, d) : around(Number(m[1]), Number(m[2]), d);
-	let rect: Rect | null = null, why = "";
-	for (const r of tries) { const no = await refusal(c, room, r, false, true); if (!no) { rect = r; break; } why ||= no; }
-	if (!rect) throw new CommandError(`Hier passt kein Acker hin (${d.w}×${d.h}): ${why}`);
+	const place = await findPlace(c, room, d, !m || (Number(m[1]) === c.actor.x && Number(m[2]) === c.actor.y) ? null : { x: Number(m[1]), y: Number(m[2]) }, false);
+	if ("why" in place) throw new CommandError(`Hier passt kein Acker hin (${d.w}×${d.h}): ${place.why}`);
+	const rect = place.rect;
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	await holdRoomOrRefuse(c, room.roomId);
 	const again = await refusal(c, room, rect, false, true, undefined, true);

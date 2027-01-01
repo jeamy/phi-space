@@ -3,7 +3,7 @@
 //! garden.rs); crop rotation tires the soil; `field_tick` (in the garden job) moves a field on when its date comes.
 use phi_json::{obj, Json};
 
-use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, plural, refusal, release_light, take_near, use_light, Rect, site_reach};
+use super::build::{dist_to, free_cells, give_back, human, light_for, no_article, plural, release_light, take_near, use_light, Rect, site_reach};
 use super::epoch::need_epoch;
 use super::food::sated_factor;
 use super::garden::{bed_here, grow_factor, may_tend, the_bed, write_bed};
@@ -126,15 +126,6 @@ pub fn resting_soil<'a>(d: &'a Json, f: &Json) -> Option<(String, f64, Vec<&'a J
 	Some((group.to_owned(), j::n(f, "lastHarvestWorldMs") + j::n(d, "fallowWorldMs"), tires, suits))
 }
 
-/// `around`: the rectangles that cover the cell, the one with its corner there first, then those shifted by the fewest.
-pub fn around(x: f64, y: f64, w: f64, h: f64) -> Vec<Rect> {
-	let mut out = Vec::new();
-	let mut dy = 0.0;
-	while dy < h { let mut dx = 0.0; while dx < w { out.push(Rect { x: x - dx, y: y - dy, w, h }); dx += 1.0; } dy += 1.0; }
-	out.sort_by(|a, b| ((x - a.x) + (y - a.y)).partial_cmp(&((x - b.x) + (y - b.y))).unwrap_or(std::cmp::Ordering::Equal));
-	out
-}
-
 /// `stake`: a field beside the actor (or at x y), on Plot cells in the light of a fire.
 async fn stake(c: &mut Ctx, at: &str) -> Result<()> {
 	let d = field_def(c)?;
@@ -155,10 +146,8 @@ async fn stake(c: &mut Ctx, at: &str) -> Result<()> {
 	let (fw, fh) = (j::n(&d, "w"), j::n(&d, "h"));
 	let m = js::caps(&js::re(r"^(\d+)\s+(\d+)$", ""), js::trim(at));
 	let cell = m.map(|m| (js::to_number(m[1].as_deref().unwrap_or("")), js::to_number(m[2].as_deref().unwrap_or(""))));
-	let tries = match cell { Some((x, y)) if !(x == j::n(&c.actor, "x") && y == j::n(&c.actor, "y")) => around(x, y, fw, fh), _ => besides(c, fw, fh) };
-	let (mut rect, mut why) = (None, String::new());
-	for r in tries { match refusal(c, &room, r, false, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
-	let Some(rect) = rect else { return refuse(format!("Hier passt kein Acker hin ({}×{}): {why}", nt(fw), nt(fh))) };
+	let at = cell.filter(|(x, y)| !(*x == j::n(&c.actor, "x") && *y == j::n(&c.actor, "y")));
+	let rect = match super::build::find_place(c, &room, fw, fh, at, false).await? { Ok(r) => r, Err(why) => return refuse(format!("Hier passt kein Acker hin ({}×{}): {why}", nt(fw), nt(fh))) };
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
 	if let Some(again) = super::build::refusal_locked(c, &room, rect, false, true, None, true).await? { return refuse(format!("Hier passt kein Acker hin ({}×{}): {again}", nt(fw), nt(fh))); }

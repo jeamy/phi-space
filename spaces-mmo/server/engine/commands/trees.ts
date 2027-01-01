@@ -17,7 +17,7 @@ import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, levelOf, msg, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { fogOf } from "../fire.ts";
 import type { TreeSortDef, TreesDef, WorldDef } from "../world.ts";
-import { ARTICLE, besides, distTo, freeCells, giveBack, human, lightFor, noteBuilder, refusal, releaseLight, rested, takeNear, tire, useLight, type Rect } from "./build.ts";
+import { ARTICLE, findPlace, distTo, freeCells, giveBack, human, lightFor, noteBuilder, refusal, releaseLight, rested, takeNear, tire, useLight, type Rect } from "./build.ts";
 import { growFactor, protoName } from "./garden.ts";
 import { needRank } from "./settlement.ts";
 import { creditDeed } from "../deeds.ts";
@@ -87,10 +87,9 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 	const room = await roomOf(c);
 	// a tree stands on gridScale × gridScale cells, as a 1×1 one of scale 1 (plan section 2.1, "Single objects")
 	const size = gridScale();
-	const tries: Rect[] = m[2] !== undefined ? [{ x: Number(m[2]), y: Number(m[3]), w: size, h: size }] : besides(c, { w: size, h: size });
-	let rect: Rect | null = null, why = "";
-	for (const r of tries) { const no = await refusal(c, room, r, true, true); if (!no) { rect = r; break; } why ||= no; }
-	if (!rect) throw new CommandError(`Hier passt kein Baum hin: ${why}`);
+	const place = await findPlace(c, room, { w: size, h: size }, m[2] !== undefined ? { x: Number(m[2]), y: Number(m[3]) } : null, true);
+	if ("why" in place) throw new CommandError(`Hier passt kein Baum hin: ${place.why}`);
+	const rect = place.rect;
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	await holdRoomOrRefuse(c, room.roomId);
 	const again = await refusal(c, room, rect, true, true, undefined, true);

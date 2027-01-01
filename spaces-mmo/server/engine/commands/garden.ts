@@ -33,7 +33,7 @@ import { harvestField, sowOnField } from "./field.ts";
 import { harvestTree, meansTree, plantTree } from "./trees.ts";
 import { furnishingFor } from "./interior.ts";
 import { collect, meansYield } from "./animals.ts";
-import { ARTICLE, besides, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
+import { ARTICLE, findPlace, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
 import { random, randomBytes, randomInt, timeNow } from "../source.ts";
 import { creditDeed } from "../deeds.ts";
 import { consume } from "./trade.ts";
@@ -180,10 +180,9 @@ async function dig(c: CommandCtx, arg: string): Promise<void> {
 	if (kind === "gemein" && (await peek(c.space, { type: "BedCommons", fields: { beaconId: light.beaconId } }))) throw new CommandError("Im Licht dieses Feuers liegt schon ein Gemeinschaftsbeet; pflanze dort mit („beet“ zeigt es).");
 	const room = await roomOf(c);
 	const m = /^(\d+)\s+(\d+)$/.exec(at.trim());
-	const tries: Rect[] = m ? [{ x: Number(m[1]), y: Number(m[2]), w: size.w, h: size.h }] : besides(c, size);
-	let rect: Rect | null = null, why = "";
-	for (const r of tries) { const no = await refusal(c, room, r, true, true); if (!no) { rect = r; break; } why ||= no; }
-	if (!rect) throw new CommandError(`Hier passt kein Beet hin: ${why}`);
+	const place = await findPlace(c, room, size, m ? { x: Number(m[1]), y: Number(m[2]) } : null, true);
+	if ("why" in place) throw new CommandError(`Hier passt kein Beet hin: ${place.why}`);
+	const rect = place.rect;
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	await holdRoomOrRefuse(c, room.roomId);
 	const again = await refusal(c, room, rect, true, true, undefined, true);

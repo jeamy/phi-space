@@ -298,6 +298,46 @@ fn besides_of(p: (f64, f64), w: f64, h: f64) -> Vec<Rect> {
 	out
 }
 
+/// `around`: the rectangles that cover the cell (x, y), the one with its corner there first, then those shifted by the fewest cells.
+pub fn around(x: f64, y: f64, w: f64, h: f64) -> Vec<Rect> {
+	let mut out = Vec::new();
+	let mut dy = 0.0;
+	while dy < h { let mut dx = 0.0; while dx < w { out.push(Rect { x: x - dx, y: y - dy, w, h }); dx += 1.0; } dy += 1.0; }
+	out.sort_by(|a, b| ((x - a.x) + (y - a.y)).partial_cmp(&((x - b.x) + (y - b.y))).unwrap_or(std::cmp::Ordering::Equal));
+	out
+}
+/// How far off (in cells of scale 1) a place may lie when none covers the cell meant, and how many places are looked at thoroughly.
+const PLACE_NEAR: f64 = 3.0;
+const PLACE_TRIES: usize = 24;
+/// `findPlace`: where something dug or planted of `w`×`h` goes: over the cell `at` (without one right beside the actor), else the nearest
+/// place a few cells off; or why not, which is what speaks against the first place. What is taken or no ground is left out at
+/// a glance, the rest asked thoroughly (`refusal`).
+pub async fn find_place(c: &Ctx, room: &Json, w: f64, h: f64, at: Option<(f64, f64)>, green: bool) -> Result<std::result::Result<Rect, String>> {
+	let from = at.unwrap_or(xy(&c.actor));
+	let first = match at { Some((x, y)) => around(x, y, w, h), None => besides(c, w, h) };
+	let near = PLACE_NEAR * rules::grid_scale();
+	let mut more = Vec::new();
+	let mut y = from.1 - h - near + 1.0;
+	while y <= from.1 + near {
+		let mut x = from.0 - w - near + 1.0;
+		while x <= from.0 + near { let r = Rect { x, y, w, h }; if dist_to(from, r) >= 1.0 && !first.iter().any(|f| f.x == x && f.y == y) { more.push(r); } x += 1.0; }
+		y += 1.0;
+	}
+	let off = |r: &Rect| dist_to(from, *r) * 100.0 + (r.x + r.w / 2.0 - 0.5 - from.0).abs() + (r.y + r.h / 2.0 - 0.5 - from.1).abs();
+	more.sort_by(|a, b| off(a).partial_cmp(&off(b)).unwrap_or(std::cmp::Ordering::Equal));
+	let ground = rows(j::at(room, "ground"));
+	let blocked = blocked_in_txn(&c.space, j::s(room, "roomId"), None).await?;
+	let open = |r: Rect| cells(r).iter().all(|p| walkable(c.w(), &ground, p.0, p.1) && tile(&ground, p.0, p.1).as_deref() != Some(PATH) && !blocked.contains(&cell_key(p.0, p.1)));
+	let (mut why, mut left) = (String::new(), PLACE_TRIES);
+	for r in first.into_iter().chain(more) {
+		let fits = open(r);
+		if !fits && !why.is_empty() { continue; }
+		if fits { if left == 0 { break; } left -= 1; }
+		match refusal(c, room, r, green, true).await? { None => return Ok(Ok(r)), Some(no) => if why.is_empty() { why = no; } }
+	}
+	Ok(Err(why))
+}
+
 async fn active_builders(c: &Ctx, beacon_id: &str, more: &Json) -> Result<f64> {
 	let now = decay_now_of(&c.space, c.txn()).await?;
 	Ok(c.space.read_all(&tmpl("FireBuilder", obj! { "beaconId" => beacon_id }), c.txn()).await?.iter().filter(|e| j::n(fields(e), "atWorldMs") + j::n(more, "activeMs") > now).count() as f64)

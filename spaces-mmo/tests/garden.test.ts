@@ -423,6 +423,35 @@ test("a bed is dug under people's feet, and they walk off over it", { timeout: 1
 	} finally { await srv.close(); }
 });
 
+test("a bed finds the room there is: the cell tapped need not be its corner, and something beside it does not stop it", { timeout: 120_000 }, async () => {
+	// Lux, 1 January 2027, at the shipyard: free ground all round, and "Hier passt kein Beet hin: Dort steht schon etwas"
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, anna = await player(srv.url, "Graeberin");
+		await lightFire(s, 600_000, "feuer-bucht");
+		await give(s, anna.me, "spaten", 1);
+		await walk(anna, s, 18, 14);
+		const all: Array<[number, number]> = []; for (let x = 12; x < 23; x++) for (let y = 9; y < 17; y++) all.push([x, y]);
+		const gone = async (type: string, fields: Record<string, unknown>) => { for (const e of await s.readAll({ type, fields: fields as never })) await s.takeIfExists({ id: e.id }, 1_000); };
+		/** Digs at the cell with `rock` standing there; where the bed lies then, or what was said. */
+		const dig = async (x: number, y: number, rock?: { x: number; y: number; w: number; h: number }) => {
+			await clear(s, all);
+			if (rock) await placeFootprint(s, "graue-bucht", "rock", rock);
+			const said = await does(anna.p, `umgraben ${x} ${y}`, /gräbt ein Beet|passt kein Beet/), bed = (await s.readAll({ type: "Bed", fields: { owner: anna.me } }))[0]?.fields as unknown as BedFields | undefined;
+			if (bed) { await gone("Bed", { bedId: bed.bedId }); await gone("Footprint", { of: bed.bedId }); }
+			await gone("Footprint", { of: "rock" });
+			return bed ? { x: bed.x, y: bed.y } : said;
+		};
+		const covers = (b: unknown, x: number, y: number) => { const r = b as { x: number; y: number }; return typeof b === "object" && x >= r.x && x < r.x + 2 && y >= r.y && y < r.y + 2; };
+		assert.deepEqual(await dig(18, 11), { x: 18, y: 11 }, "its corner where one taps, as long as it fits there");
+		const moved = await dig(18, 11, { x: 19, y: 11, w: 1, h: 2 });
+		assert.ok(covers(moved, 18, 11), `over the cell tapped, away from the rock: ${JSON.stringify(moved)}`);
+		const beside = await dig(18, 11, { x: 18, y: 11, w: 1, h: 1 });
+		assert.ok(typeof beside === "object" && !covers(beside, 18, 11) && Math.abs(beside.x - 18) <= 3 && Math.abs(beside.y - 11) <= 3, `the cell tapped is taken: right beside it: ${JSON.stringify(beside)}`);
+		assert.match(String(await dig(17, 11, { x: 11, y: 5, w: 14, h: 8 })), /Hier passt kein Beet hin: Dort steht schon etwas/, "no room far and wide: it says why");
+	} finally { await srv.close(); }
+});
+
 test("one's own bed is watered though a stranger's lies within reach too, and the stranger's stays dry", { timeout: 120_000 }, async () => {
 	const srv = await startServer();
 	try {

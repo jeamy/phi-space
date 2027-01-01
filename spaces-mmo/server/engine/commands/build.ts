@@ -44,7 +44,7 @@ import { spendRested } from "./sleep.ts";
 import { interiorOf, interiorSweep, isInterior, makeInterior, nearBuildings } from "./interior.ts";
 import { COMMAND_LOCK_WAIT_MS, holdRoom, holdRoomOrRefuse } from "../room-lock.ts";
 import { areaCells, besideArea, closing, distToArea, indexOf, reachIn, walkGrid } from "../../../shared/grid.ts";
-import { BESIDE, FIRE_CLEARANCE, SITE_REACH, EXIT_REACH, MOVE_BUILDING, MOVE_WINDOW, onRing } from "../../../shared/rules.ts";
+import { gridScale, BESIDE, FIRE_CLEARANCE, SITE_REACH, EXIT_REACH, MOVE_BUILDING, MOVE_WINDOW, onRing } from "../../../shared/rules.ts";
 
 export const ARTICLE = /^(?:eine?n?|einem|der|die|das|den|dem|a|an|the)\s+/i;
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -139,6 +139,38 @@ function besidesOf(p: { x: number; y: number }, plan: Pick<PlanDef, "w" | "h">):
 	}
 	const side = (r: Rect) => (r.y === y + 1 ? 0 : r.x === x + 1 ? 1 : r.x + r.w === x ? 2 : 3) * 10 + Math.abs(r.x + r.w / 2 - 0.5 - x) + Math.abs(r.y + r.h / 2 - 0.5 - y);
 	return out.sort((a, b) => side(a) - side(b));
+}
+
+/** The rectangles that cover the cell (x, y), the one with its corner there first, then those shifted by the fewest cells, so a cell
+ *  beside a way or the water finds the room on the side that has some. */
+export const around = (x: number, y: number, d: Pick<PlanDef, "w" | "h">): Rect[] => {
+	const out: Rect[] = [];
+	for (let dy = 0; dy < d.h; dy++) for (let dx = 0; dx < d.w; dx++) out.push({ x: x - dx, y: y - dy, w: d.w, h: d.h });
+	return out.sort((a, b) => (x - a.x) + (y - a.y) - ((x - b.x) + (y - b.y)));
+};
+/** How far off (in cells of scale 1) a place may lie when none covers the cell meant, and how many places are looked at thoroughly. */
+const PLACE_NEAR = 3, PLACE_TRIES = 24;
+/** Where something dug or planted of `size` goes: over the cell `at` (without one right beside the actor), else the nearest place a few cells
+ *  off; or why not, which is what speaks against the first place. What is taken or no ground is left out at a glance, the
+ *  rest asked thoroughly (`refusal`). */
+export async function findPlace(c: CommandCtx, room: RoomFields, size: Pick<PlanDef, "w" | "h">, at: { x: number; y: number } | null, green: boolean): Promise<{ rect: Rect } | { why: string }> {
+	const from = at ?? { x: c.actor.x, y: c.actor.y }, first = at ? around(at.x, at.y, size) : besides(c, size), near = PLACE_NEAR * gridScale();
+	const key = (r: Rect) => `${r.x},${r.y}`, had = new Set(first.map(key)), more: Rect[] = [];
+	for (let y = from.y - size.h - near + 1; y <= from.y + near; y++) for (let x = from.x - size.w - near + 1; x <= from.x + near; x++) { const r = { x, y, w: size.w, h: size.h }; if (!had.has(key(r)) && distTo(from, r) >= 1) more.push(r); }
+	const off = (r: Rect) => distTo(from, r) * 100 + Math.abs(r.x + r.w / 2 - 0.5 - from.x) + Math.abs(r.y + r.h / 2 - 0.5 - from.y);
+	more.sort((a, b) => off(a) - off(b));
+	const blocked = await blockedIn(c.space, c.world, room.roomId, null);
+	const open = (r: Rect) => cells(r).every((p) => walkable(c.world, room.ground, p.x, p.y) && room.ground[p.y]?.[p.x] !== PATH && !blocked.has(cellKey(p)));
+	let why = "", left = PLACE_TRIES;
+	for (const r of [...first, ...more]) {
+		const fits = open(r);
+		if (!fits && why) continue;
+		if (fits && left-- <= 0) break;
+		const no = await refusal(c, room, r, green, true);
+		if (!no) return { rect: r };
+		why ||= no;
+	}
+	return { why };
 }
 
 /** A fire's own light (the setting light.base, else the world's), and what each epoch of its island above the first adds

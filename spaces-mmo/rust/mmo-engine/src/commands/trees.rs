@@ -4,7 +4,7 @@
 //! `tree_tick` writes it only when that date has come.
 use phi_json::{obj, Json};
 
-use super::build::{besides, dist_to, free_cells, give_back, human, light_for, no_article, refusal, release_light, rested, take_near, tire, use_light, Rect, site_reach};
+use super::build::{dist_to, free_cells, give_back, human, light_for, no_article, release_light, rested, take_near, tire, use_light, Rect, site_reach};
 use super::garden::{grow_factor, proto_name};
 use super::settlement::need_rank;
 use super::trade::{consume, move_item};
@@ -86,13 +86,8 @@ pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
 	let room = room_of(c, None).await?;
 	// a tree stands on grid_scale × grid_scale cells, as a 1×1 one of scale 1 (plan section 2.1, "Single objects")
 	let size = crate::rules::grid_scale();
-	let tries = match (&m[2], &m[3]) {
-		(Some(x), Some(y)) => vec![Rect { x: js::to_number(x), y: js::to_number(y), w: size, h: size }],
-		_ => besides(c, size, size),
-	};
-	let (mut rect, mut why) = (None, String::new());
-	for r in tries { match refusal(c, &room, r, true, true).await? { None => { rect = Some(r); break; } Some(n) => if why.is_empty() { why = n; } } }
-	let Some(rect) = rect else { return refuse(format!("Hier passt kein Baum hin: {why}")) };
+	let cell = match (&m[2], &m[3]) { (Some(x), Some(y)) => Some((js::to_number(x), js::to_number(y))), _ => None };
+	let rect = match super::build::find_place(c, &room, size, size, cell, true).await? { Ok(r) => r, Err(why) => return refuse(format!("Hier passt kein Baum hin: {why}")) };
 	// the search ran without the room's lock; with it the chosen place is checked again as the space holds it now
 	crate::room_lock::hold_room_or_refuse(&c.space, &c.txn, j::s(&room, "roomId")).await?;
 	if let Some(again) = super::build::refusal_locked(c, &room, rect, true, true, None, true).await? { return refuse(format!("Hier passt kein Baum hin: {again}")); }
