@@ -146,7 +146,7 @@ const MODELS: Record<string, Make> = {
 	},
 	flachs(t, parts, r) { for (let i = 0; i < by(5, 14, 22); i++) { const z = (r() - 0.5) * 0.1, y = 0.02 + r() * 0.07; limb(t, parts, [-0.24, y, z * 1.6], [0.22 + r() * 0.05, y + 0.01, z * 2], 0.008, 0.006, i % 3 ? 0xb8a860 : 0x9aa052, "none"); } parts.push({ g: fixed(t, new t.TorusGeometry(0.07, 0.012, 4, by(6, 10, 14))), c: ROPE, m: "none", p: [0, 0.055, 0], r: [0, Math.PI / 2, 0] }); },
 	strandnelke(t, parts, r) { posy(t, parts, r, 0xe88fb0); },
-	duenenrose(t, parts, r) { posy(t, parts, r, 0xd9476b); },
+	duenenrose(t, parts, r) { posy(t, parts, r, 0xf6efd8); },
 	nebelblume(t, parts, r) { posy(t, parts, r, 0x9fb6e8); },
 };
 /** A picked bunch lying on its side. */

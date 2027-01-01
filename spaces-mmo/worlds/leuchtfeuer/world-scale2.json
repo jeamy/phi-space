@@ -5033,7 +5033,7 @@
 			],
 			"glyph": {
 				"shape": "circle",
-				"color": "#b0485e"
+				"color": "#4a2a30"
 			},
 			"icon": "items/samen-duenenrose.png",
 			"locks": "get:all();drop:all();give:not guest()"
@@ -5136,7 +5136,7 @@
 			"parent": "ding",
 			"typeclass": "Flower",
 			"name": "Dünenrose",
-			"desc": "Eine dornige Dünenrose, tiefrot und duftend.",
+			"desc": "Eine dornige Dünenrose, cremeweiß und duftend.",
 			"aliases": [
 				"dune rose",
 				"rosen",
@@ -5144,7 +5144,7 @@
 			],
 			"glyph": {
 				"shape": "diamond",
-				"color": "#d9476b"
+				"color": "#f6efd8"
 			},
 			"icon": "items/duenenrose.png",
 			"locks": "get:all();drop:all();give:not guest()"
@@ -18609,7 +18609,7 @@
 					"proto": "duenenrose",
 					"count": 1
 				},
-				"color": "#d9476b",
+				"color": "#f6efd8",
 				"wild": {
 					"decor": "flowers",
 					"islands": [
@@ -22088,7 +22088,7 @@
 					"samen-duenenrose"
 				],
 				"icon": "items/duenenrose.png",
-				"fact": "Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C.",
+				"fact": "Sie blüht cremeweiß, und ihre Hagebutten sind fast schwarz. Ihre Wurzeln laufen weit durch den Sand und halten die Düne fest. In den Hagebutten steckt viel Vitamin C.",
 				"how": "Wächst wild auf: Graue Insel, Krabbensand, Möwenfels. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{

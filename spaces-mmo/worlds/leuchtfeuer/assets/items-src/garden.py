@@ -642,9 +642,9 @@ def casing():
 out = sys.argv[1]
 things = {
     "spaten": spade(), "wasserkanne": can(),
-    "samen-strandnelke": seeds("#e88fb0"), "samen-duenenrose": seeds("#d9476b"), "samen-nebelblume": seeds("#9fb6e8"),
+    "samen-strandnelke": seeds("#e88fb0"), "samen-duenenrose": seeds("#4a2a30"), "samen-nebelblume": seeds("#9fb6e8"),
     "samen-strandkohl": seeds("#7fae6a"), "samen-moehre": seeds("#e8902c"), "samen-hopfen": seeds("#a8d070"), "hopfen": hops(),
-    "strandnelke": flower("#e88fb0", 6), "duenenrose": flower("#d9476b", 5), "nebelblume": flower("#9fb6e8", 4),
+    "strandnelke": flower("#e88fb0", 6), "duenenrose": flower("#f6efd8", 5), "nebelblume": flower("#9fb6e8", 4),
     "kohl": cabbage(), "moehre": carrot(), "hase": hare(),
     "weizen": ears("#d9b44a"), "gerste": ears("#c8b06a", awns=True), "hafer": ears("#cdbf8a", loose=True),
     "kartoffel": potato(), "ruebe": beet(), "samen-ruebe": seeds("#9a3a5a"), "flachs": flax(), "leinsamen": seeds("#6a8fd0"),
