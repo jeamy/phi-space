@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 72,
+	"version": 73,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -6090,6 +6090,552 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "mais",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Maiskolben",
+			"desc": "Ein goldgelber Kolben, in grüne Blätter gewickelt.",
+			"aliases": [
+				"mais",
+				"maize",
+				"corn cob"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8b82a"
+			},
+			"icon": "items/mais.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hirse",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hirse",
+			"desc": "Winzige gelbe Körner. Man kocht sie, oder man sät sie.",
+			"aliases": [
+				"millet"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8a83a"
+			},
+			"icon": "items/hirse.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sonnenblumenkerne",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Sonnenblumenkerne",
+			"desc": "Schwarz-weiß gestreifte Kerne aus einer großen Blüte.",
+			"aliases": [
+				"sonnenblumenkern",
+				"sunflower seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a3632"
+			},
+			"icon": "items/sonnenblumenkerne.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rapssamen",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rapssamen",
+			"desc": "Kleine dunkle Kugeln voller Öl.",
+			"aliases": [
+				"raps",
+				"rape seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2e2a2a"
+			},
+			"icon": "items/rapssamen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kuerbiskerne",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kürbiskerne",
+			"desc": "Flache grüne Kerne ohne harte Schale.",
+			"aliases": [
+				"kürbiskern",
+				"ölkürbiskerne",
+				"pumpkin seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5a7a3a"
+			},
+			"icon": "items/kuerbiskerne.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lupine",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Süßlupine",
+			"desc": "Helle, flache Samen der Süßlupine.",
+			"aliases": [
+				"süßlupinen",
+				"lupinen",
+				"lupinensamen",
+				"sweet lupin seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0e0a8"
+			},
+			"icon": "items/lupine.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kichererbse",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kichererbse",
+			"desc": "Eine runde, beige Erbse mit einem kleinen Schnabel.",
+			"aliases": [
+				"kichererbsen",
+				"chickpea"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8b878"
+			},
+			"icon": "items/kichererbse.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "ackerbohne",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Ackerbohne",
+			"desc": "Eine dicke, flache Bohne aus einer weich gepolsterten Hülse.",
+			"aliases": [
+				"ackerbohnen",
+				"saubohne",
+				"broad bean"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8aa85a"
+			},
+			"icon": "items/ackerbohne.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sojabohne",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Sojabohne",
+			"desc": "Eine kleine, runde Bohne, hellgelb und hart.",
+			"aliases": [
+				"sojabohnen",
+				"soybean"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0cc8a"
+			},
+			"icon": "items/sojabohne.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "topinambur",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Topinamburknolle",
+			"desc": "Eine knubbelige Knolle, die ein wenig nach Nuss schmeckt.",
+			"aliases": [
+				"topinambur",
+				"topinamburknollen",
+				"jerusalem artichoke tuber"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8a07a"
+			},
+			"icon": "items/topinambur.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "sonnenblumenoel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Sonnenblumenöl",
+			"desc": "Ein Krug klares, goldenes Öl.",
+			"aliases": [
+				"sunflower oil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f2c82e"
+			},
+			"icon": "items/sonnenblumenoel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rapsoel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rapsöl",
+			"desc": "Ein Krug mildes, gelbes Öl.",
+			"aliases": [
+				"rapeseed oil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0b020"
+			},
+			"icon": "items/rapsoel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kuerbiskernoel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kürbiskernöl",
+			"desc": "Ein Krug dunkelgrünes Öl, das nach gerösteten Nüssen duftet.",
+			"aliases": [
+				"kernöl",
+				"pumpkin seed oil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2a4a24"
+			},
+			"icon": "items/kuerbiskernoel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "polenta",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Polenta",
+			"desc": "Goldgelber Maisbrei, warm aus dem Topf.",
+			"aliases": [
+				"maisbrei"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0c440"
+			},
+			"icon": "items/polenta.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hirsebrei",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hirsebrei",
+			"desc": "Ein süßer Brei aus Hirse und Milch.",
+			"aliases": [
+				"millet porridge"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#ecd08a"
+			},
+			"icon": "items/hirsebrei.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hummus",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hummus",
+			"desc": "Eine cremige Paste aus Kichererbsen, mit einem Tropfen Öl darauf.",
+			"aliases": [
+				"kichererbsenpaste"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8b070"
+			},
+			"icon": "items/hummus.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "bohnenpuffer",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Bohnenpuffer",
+			"desc": "Knusprige Puffer aus Ackerbohnen.",
+			"aliases": [
+				"bean fritters"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a8803a"
+			},
+			"icon": "items/bohnenpuffer.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "tofu",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Tofu",
+			"desc": "Ein weißer, fester Block aus Sojamilch.",
+			"aliases": [
+				"bohnenkäse"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4f0e4"
+			},
+			"icon": "items/tofu.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "topinambursuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Topinambursuppe",
+			"desc": "Eine sämige Suppe mit einem Faden Kernöl.",
+			"aliases": [
+				"jerusalem artichoke soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8c090"
+			},
+			"icon": "items/topinambursuppe.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "lupinenkaffee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Lupinenkaffee",
+			"desc": "Ein dunkles, heißes Getränk aus gerösteten Lupinen, ganz ohne Koffein.",
+			"aliases": [
+				"lupin coffee"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5a3a24"
+			},
+			"icon": "items/lupinenkaffee.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-phacelia",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Phaceliasamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"phacelia seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a7ae0"
+			},
+			"icon": "items/samen-phacelia.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-buchweizen",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Buchweizensamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"buckwheat seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0d8d8"
+			},
+			"icon": "items/samen-buchweizen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-ramtillkraut",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Ramtillkrautsamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"niger seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f2c830"
+			},
+			"icon": "items/samen-ramtillkraut.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-oellein",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Ölleinsamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"linseed seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a9ae0"
+			},
+			"icon": "items/samen-oellein.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-alexandrinerklee",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Alexandrinerkleesamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"berseem clover seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0ecd0"
+			},
+			"icon": "items/samen-alexandrinerklee.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-perserklee",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Perserkleesamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"persian clover seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8a0c8"
+			},
+			"icon": "items/samen-perserklee.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-saatwicke",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Saatwickensamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"common vetch seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b868c0"
+			},
+			"icon": "items/samen-saatwicke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-inkarnatklee",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Inkarnatkleesamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"crimson clover seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d82a3a"
+			},
+			"icon": "items/samen-inkarnatklee.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-winterwicke",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Winterwickensamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"hairy vetch seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a4ab8"
+			},
+			"icon": "items/samen-winterwicke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-wintererbse",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Wintererbsensamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"winter peas seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c878b0"
+			},
+			"icon": "items/samen-wintererbse.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-oelrettich",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Ölrettichsamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"oil radish seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4f0f8"
+			},
+			"icon": "items/samen-oelrettich.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-gelbsenf",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Gelbsenfsamen",
+			"desc": "Ein Beutel Samen für die Gründüngung.",
+			"aliases": [
+				"white mustard seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0dc2a"
+			},
+			"icon": "items/samen-gelbsenf.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "salzblume",
 			"parent": "ding",
 			"typeclass": "Gem",
@@ -12117,6 +12663,94 @@
 					1,
 					2
 				],
+				"mais": [
+					1,
+					2
+				],
+				"hirse": [
+					1,
+					2
+				],
+				"sonnenblumenkerne": [
+					1,
+					2
+				],
+				"rapssamen": [
+					1,
+					2
+				],
+				"kuerbiskerne": [
+					1,
+					2
+				],
+				"lupine": [
+					1,
+					2
+				],
+				"kichererbse": [
+					1,
+					2
+				],
+				"ackerbohne": [
+					1,
+					2
+				],
+				"sojabohne": [
+					1,
+					2
+				],
+				"topinambur": [
+					1,
+					2
+				],
+				"samen-phacelia": [
+					1,
+					2
+				],
+				"samen-buchweizen": [
+					1,
+					2
+				],
+				"samen-ramtillkraut": [
+					1,
+					2
+				],
+				"samen-oellein": [
+					1,
+					2
+				],
+				"samen-alexandrinerklee": [
+					1,
+					2
+				],
+				"samen-perserklee": [
+					1,
+					2
+				],
+				"samen-saatwicke": [
+					1,
+					2
+				],
+				"samen-inkarnatklee": [
+					1,
+					2
+				],
+				"samen-winterwicke": [
+					1,
+					2
+				],
+				"samen-wintererbse": [
+					1,
+					2
+				],
+				"samen-oelrettich": [
+					1,
+					2
+				],
+				"samen-gelbsenf": [
+					1,
+					2
+				],
 				"kamille": [
 					1,
 					2
@@ -12318,6 +12952,94 @@
 				{
 					"proto": "bohne",
 					"count": 8
+				},
+				{
+					"proto": "mais",
+					"count": 8
+				},
+				{
+					"proto": "hirse",
+					"count": 8
+				},
+				{
+					"proto": "sonnenblumenkerne",
+					"count": 8
+				},
+				{
+					"proto": "rapssamen",
+					"count": 8
+				},
+				{
+					"proto": "kuerbiskerne",
+					"count": 8
+				},
+				{
+					"proto": "lupine",
+					"count": 8
+				},
+				{
+					"proto": "kichererbse",
+					"count": 8
+				},
+				{
+					"proto": "ackerbohne",
+					"count": 8
+				},
+				{
+					"proto": "sojabohne",
+					"count": 8
+				},
+				{
+					"proto": "topinambur",
+					"count": 8
+				},
+				{
+					"proto": "samen-phacelia",
+					"count": 4
+				},
+				{
+					"proto": "samen-buchweizen",
+					"count": 4
+				},
+				{
+					"proto": "samen-ramtillkraut",
+					"count": 4
+				},
+				{
+					"proto": "samen-oellein",
+					"count": 4
+				},
+				{
+					"proto": "samen-alexandrinerklee",
+					"count": 4
+				},
+				{
+					"proto": "samen-perserklee",
+					"count": 4
+				},
+				{
+					"proto": "samen-saatwicke",
+					"count": 4
+				},
+				{
+					"proto": "samen-inkarnatklee",
+					"count": 4
+				},
+				{
+					"proto": "samen-winterwicke",
+					"count": 4
+				},
+				{
+					"proto": "samen-wintererbse",
+					"count": 4
+				},
+				{
+					"proto": "samen-oelrettich",
+					"count": 4
+				},
+				{
+					"proto": "samen-gelbsenf",
+					"count": 4
 				},
 				{
 					"proto": "schaf",
@@ -12713,6 +13435,46 @@
 					5,
 					0
 				],
+				"sonnenblumenoel": [
+					5,
+					0
+				],
+				"rapsoel": [
+					5,
+					0
+				],
+				"kuerbiskernoel": [
+					5,
+					0
+				],
+				"polenta": [
+					3,
+					0
+				],
+				"hirsebrei": [
+					3,
+					0
+				],
+				"hummus": [
+					4,
+					0
+				],
+				"bohnenpuffer": [
+					5,
+					0
+				],
+				"tofu": [
+					4,
+					0
+				],
+				"topinambursuppe": [
+					4,
+					0
+				],
+				"lupinenkaffee": [
+					3,
+					0
+				],
 				"spaten": [
 					6,
 					0
@@ -12930,6 +13692,46 @@
 				],
 				"pilzpfanne": [
 					5,
+					0
+				],
+				"sonnenblumenoel": [
+					5,
+					0
+				],
+				"rapsoel": [
+					5,
+					0
+				],
+				"kuerbiskernoel": [
+					5,
+					0
+				],
+				"polenta": [
+					3,
+					0
+				],
+				"hirsebrei": [
+					3,
+					0
+				],
+				"hummus": [
+					4,
+					0
+				],
+				"bohnenpuffer": [
+					5,
+					0
+				],
+				"tofu": [
+					4,
+					0
+				],
+				"topinambursuppe": [
+					4,
+					0
+				],
+				"lupinenkaffee": [
+					3,
 					0
 				],
 				"spaten": [
@@ -13161,6 +13963,46 @@
 				],
 				"pilzpfanne": [
 					5,
+					0
+				],
+				"sonnenblumenoel": [
+					5,
+					0
+				],
+				"rapsoel": [
+					5,
+					0
+				],
+				"kuerbiskernoel": [
+					5,
+					0
+				],
+				"polenta": [
+					3,
+					0
+				],
+				"hirsebrei": [
+					3,
+					0
+				],
+				"hummus": [
+					4,
+					0
+				],
+				"bohnenpuffer": [
+					5,
+					0
+				],
+				"tofu": [
+					4,
+					0
+				],
+				"topinambursuppe": [
+					4,
+					0
+				],
+				"lupinenkaffee": [
+					3,
 					0
 				],
 				"spaten": [
@@ -14653,6 +15495,22 @@
 		"load": {
 			"muschel": 0.5,
 			"perle": 0.5,
+			"hirse": 0.5,
+			"sonnenblumenkerne": 0.5,
+			"rapssamen": 0.5,
+			"kuerbiskerne": 0.5,
+			"samen-phacelia": 0.5,
+			"samen-buchweizen": 0.5,
+			"samen-ramtillkraut": 0.5,
+			"samen-oellein": 0.5,
+			"samen-alexandrinerklee": 0.5,
+			"samen-perserklee": 0.5,
+			"samen-saatwicke": 0.5,
+			"samen-inkarnatklee": 0.5,
+			"samen-winterwicke": 0.5,
+			"samen-wintererbse": 0.5,
+			"samen-oelrettich": 0.5,
+			"samen-gelbsenf": 0.5,
 			"salzblume": 0.5,
 			"ammonit": 0.5,
 			"malachit": 0.5,
@@ -16532,6 +17390,7 @@
 			},
 			{
 				"key": "tulpe",
+				"spring": true,
 				"model": "tulip",
 				"name": "Tulpe",
 				"aliases": [
@@ -16560,6 +17419,7 @@
 			},
 			{
 				"key": "narzisse",
+				"spring": true,
 				"model": "daffodil",
 				"name": "Narzisse",
 				"aliases": [
@@ -16589,6 +17449,7 @@
 			},
 			{
 				"key": "krokus",
+				"spring": true,
 				"model": "crocus",
 				"name": "Krokus",
 				"aliases": [
@@ -16617,6 +17478,7 @@
 			},
 			{
 				"key": "baerlauch",
+				"spring": true,
 				"model": "ramsons",
 				"name": "Bärlauch",
 				"aliases": [
@@ -16979,6 +17841,472 @@
 					}
 				],
 				"color": "#4f8a34"
+			},
+			{
+				"key": "mais",
+				"model": "maize",
+				"name": "Mais",
+				"aliases": [
+					"maize",
+					"corn"
+				],
+				"group": "Mais",
+				"seed": "mais",
+				"growWorldMs": 259200000,
+				"yields": [
+					{
+						"proto": "mais",
+						"perCell": 1.25
+					}
+				],
+				"color": "#e8b82a"
+			},
+			{
+				"key": "hirse",
+				"model": "grain",
+				"name": "Hirse",
+				"aliases": [
+					"millet"
+				],
+				"group": "Getreide",
+				"seed": "hirse",
+				"growWorldMs": 216000000,
+				"yields": [
+					{
+						"proto": "hirse",
+						"perCell": 1
+					}
+				],
+				"color": "#d8a83a"
+			},
+			{
+				"key": "sonnenblume",
+				"model": "sunflower",
+				"name": "Sonnenblumen",
+				"aliases": [
+					"sonnenblume",
+					"sunflower",
+					"sunflowers"
+				],
+				"group": "Korbblütler",
+				"seed": "sonnenblumenkerne",
+				"growWorldMs": 302400000,
+				"yields": [
+					{
+						"proto": "sonnenblumenkerne",
+						"perCell": 1.25
+					}
+				],
+				"color": "#f2b81c"
+			},
+			{
+				"key": "raps",
+				"model": "rape",
+				"name": "Raps",
+				"aliases": [
+					"rapeseed",
+					"canola"
+				],
+				"group": "Kreuzblütler",
+				"enriches": 1.15,
+				"seed": "rapssamen",
+				"growWorldMs": 259200000,
+				"yields": [
+					{
+						"proto": "rapssamen",
+						"perCell": 1.25
+					}
+				],
+				"color": "#f0d820"
+			},
+			{
+				"key": "oelkuerbis",
+				"model": "pumpkin",
+				"name": "Ölkürbisse",
+				"aliases": [
+					"ölkürbis",
+					"oelkuerbis",
+					"kürbis",
+					"kürbisse",
+					"oil pumpkin",
+					"pumpkin"
+				],
+				"group": "Kürbisse",
+				"seed": "kuerbiskerne",
+				"growWorldMs": 302400000,
+				"yields": [
+					{
+						"proto": "kuerbiskerne",
+						"perCell": 1
+					}
+				],
+				"color": "#e8862a"
+			},
+			{
+				"key": "lupine",
+				"model": "bean",
+				"name": "Süßlupinen",
+				"aliases": [
+					"süßlupine",
+					"lupinen",
+					"lupin",
+					"lupins",
+					"sweet lupin"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "lupine",
+				"growWorldMs": 216000000,
+				"yields": [
+					{
+						"proto": "lupine",
+						"perCell": 1
+					}
+				],
+				"color": "#8a6ad8"
+			},
+			{
+				"key": "kichererbse",
+				"model": "pea",
+				"name": "Kichererbsen",
+				"aliases": [
+					"kichererbse",
+					"chickpea",
+					"chickpeas"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "kichererbse",
+				"growWorldMs": 216000000,
+				"yields": [
+					{
+						"proto": "kichererbse",
+						"perCell": 1.25
+					}
+				],
+				"color": "#d8b878"
+			},
+			{
+				"key": "ackerbohne",
+				"model": "bean",
+				"name": "Ackerbohnen",
+				"aliases": [
+					"ackerbohne",
+					"saubohne",
+					"puffbohne",
+					"broad bean",
+					"broad beans"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "ackerbohne",
+				"growWorldMs": 216000000,
+				"yields": [
+					{
+						"proto": "ackerbohne",
+						"perCell": 1.25
+					}
+				],
+				"color": "#8a9a4a"
+			},
+			{
+				"key": "sojabohne",
+				"model": "bean",
+				"name": "Sojabohnen",
+				"aliases": [
+					"sojabohne",
+					"soja",
+					"soybean",
+					"soybeans"
+				],
+				"group": "Hülsenfrüchte",
+				"enriches": 1.25,
+				"seed": "sojabohne",
+				"growWorldMs": 259200000,
+				"yields": [
+					{
+						"proto": "sojabohne",
+						"perCell": 1.25
+					}
+				],
+				"color": "#c8b060"
+			},
+			{
+				"key": "topinambur",
+				"model": "sunflower",
+				"name": "Topinambur",
+				"aliases": [
+					"erdbirne",
+					"jerusalem artichoke",
+					"jerusalem artichokes",
+					"topinamburs"
+				],
+				"group": "Korbblütler",
+				"seed": "topinambur",
+				"growWorldMs": 259200000,
+				"yields": [
+					{
+						"proto": "topinambur",
+						"perCell": 1.5
+					}
+				],
+				"color": "#f0c838"
+			},
+			{
+				"key": "phacelia",
+				"green": true,
+				"model": "clover",
+				"name": "Phacelia",
+				"aliases": [
+					"bienenfreund",
+					"phazelie"
+				],
+				"group": "Gründüngungspflanzen",
+				"enriches": 1.3,
+				"seed": "samen-phacelia",
+				"growWorldMs": 129600000,
+				"yields": [
+					{
+						"proto": "samen-phacelia",
+						"perCell": 0.375
+					}
+				],
+				"color": "#8a7ae0"
+			},
+			{
+				"key": "buchweizen",
+				"green": true,
+				"model": "clover",
+				"name": "Buchweizen",
+				"aliases": [
+					"buckwheat"
+				],
+				"group": "Gründüngungspflanzen",
+				"enriches": 1.3,
+				"seed": "samen-buchweizen",
+				"growWorldMs": 108000000,
+				"yields": [
+					{
+						"proto": "samen-buchweizen",
+						"perCell": 0.375
+					}
+				],
+				"color": "#f0d8d8"
+			},
+			{
+				"key": "ramtillkraut",
+				"green": true,
+				"model": "clover",
+				"name": "Ramtillkraut",
+				"aliases": [
+					"ramtilkraut",
+					"ramtill",
+					"niger"
+				],
+				"group": "Gründüngungspflanzen",
+				"enriches": 1.3,
+				"seed": "samen-ramtillkraut",
+				"growWorldMs": 129600000,
+				"yields": [
+					{
+						"proto": "samen-ramtillkraut",
+						"perCell": 0.375
+					}
+				],
+				"color": "#f2c830"
+			},
+			{
+				"key": "oellein",
+				"green": true,
+				"model": "flax",
+				"name": "Öllein",
+				"aliases": [
+					"linseed"
+				],
+				"group": "Gründüngungspflanzen",
+				"enriches": 1.3,
+				"seed": "samen-oellein",
+				"growWorldMs": 144000000,
+				"yields": [
+					{
+						"proto": "samen-oellein",
+						"perCell": 0.375
+					}
+				],
+				"color": "#7a9ae0"
+			},
+			{
+				"key": "alexandrinerklee",
+				"green": true,
+				"model": "clover",
+				"name": "Alexandrinerklee",
+				"aliases": [
+					"berseem clover",
+					"egyptian clover"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-alexandrinerklee",
+				"growWorldMs": 129600000,
+				"yields": [
+					{
+						"proto": "samen-alexandrinerklee",
+						"perCell": 0.375
+					}
+				],
+				"color": "#f0ecd0"
+			},
+			{
+				"key": "perserklee",
+				"green": true,
+				"model": "clover",
+				"name": "Perserklee",
+				"aliases": [
+					"persian clover"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-perserklee",
+				"growWorldMs": 129600000,
+				"yields": [
+					{
+						"proto": "samen-perserklee",
+						"perCell": 0.375
+					}
+				],
+				"color": "#e8a0c8"
+			},
+			{
+				"key": "saatwicke",
+				"green": true,
+				"model": "pea",
+				"name": "Saatwicken",
+				"aliases": [
+					"saatwicke",
+					"sommerwicke",
+					"common vetch"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-saatwicke",
+				"growWorldMs": 144000000,
+				"yields": [
+					{
+						"proto": "samen-saatwicke",
+						"perCell": 0.375
+					}
+				],
+				"color": "#b868c0"
+			},
+			{
+				"key": "inkarnatklee",
+				"green": true,
+				"hardy": true,
+				"model": "clover",
+				"name": "Inkarnatklee",
+				"aliases": [
+					"crimson clover"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-inkarnatklee",
+				"growWorldMs": 172800000,
+				"yields": [
+					{
+						"proto": "samen-inkarnatklee",
+						"perCell": 0.375
+					}
+				],
+				"color": "#d82a3a"
+			},
+			{
+				"key": "winterwicke",
+				"green": true,
+				"hardy": true,
+				"model": "pea",
+				"name": "Winterwicken",
+				"aliases": [
+					"winterwicke",
+					"zottelwicke",
+					"hairy vetch"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-winterwicke",
+				"growWorldMs": 172800000,
+				"yields": [
+					{
+						"proto": "samen-winterwicke",
+						"perCell": 0.375
+					}
+				],
+				"color": "#7a4ab8"
+			},
+			{
+				"key": "wintererbse",
+				"green": true,
+				"hardy": true,
+				"model": "pea",
+				"name": "Wintererbsen",
+				"aliases": [
+					"wintererbse",
+					"winter pea",
+					"winter peas"
+				],
+				"group": "Klee und Wicken",
+				"enriches": 1.4,
+				"seed": "samen-wintererbse",
+				"growWorldMs": 172800000,
+				"yields": [
+					{
+						"proto": "samen-wintererbse",
+						"perCell": 0.375
+					}
+				],
+				"color": "#c878b0"
+			},
+			{
+				"key": "oelrettich",
+				"green": true,
+				"model": "rape",
+				"name": "Ölrettich",
+				"aliases": [
+					"meliorationsrettich",
+					"oil radish"
+				],
+				"group": "Kreuzblütler",
+				"enriches": 1.3,
+				"seed": "samen-oelrettich",
+				"growWorldMs": 129600000,
+				"yields": [
+					{
+						"proto": "samen-oelrettich",
+						"perCell": 0.375
+					}
+				],
+				"color": "#f4f0f8"
+			},
+			{
+				"key": "gelbsenf",
+				"green": true,
+				"model": "rape",
+				"name": "Gelbsenf",
+				"aliases": [
+					"senf",
+					"mustard",
+					"white mustard"
+				],
+				"group": "Kreuzblütler",
+				"enriches": 1.3,
+				"seed": "samen-gelbsenf",
+				"growWorldMs": 108000000,
+				"yields": [
+					{
+						"proto": "samen-gelbsenf",
+						"perCell": 0.375
+					}
+				],
+				"color": "#f0dc2a"
 			}
 		]
 	},
@@ -18964,6 +20292,16 @@
 				}
 			},
 			{
+				"key": "gruenduengung",
+				"part": "pflanzen",
+				"name": "Gründüngung",
+				"hint": "Säe sie auf deinem Acker und arbeite sie ein, wenn sie gewachsen ist. Danach wächst dort alles andere besser. Die Samen hat Gesa am Markt von Kupferhafen.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 5
+				}
+			},
+			{
 				"key": "farben",
 				"part": "pflanzen",
 				"name": "Färberpflanzen",
@@ -19598,6 +20936,270 @@
 				],
 				"icon": "items/flachs.png",
 				"fact": "Jede blaue Blüte ist nur einen Vormittag lang offen. Aus den Fasern der Stängel wird Leinen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "mais",
+				"chapter": "feldfruechte",
+				"name": "Mais",
+				"latin": "Zea mays",
+				"of": [
+					"mais"
+				],
+				"icon": "items/mais.png",
+				"fact": "Jeder seidige Faden am Kolben gehört zu einem Korn. Der Wind trägt den Blütenstaub von der Spitze der Pflanze zu den Fäden.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "hirse",
+				"chapter": "feldfruechte",
+				"name": "Hirse",
+				"latin": "Panicum miliaceum",
+				"of": [
+					"hirse"
+				],
+				"icon": "items/hirse.png",
+				"fact": "Sie kommt mit wenig Wasser aus und enthält kein Gluten. In Europa war Hirsebrei lange ein Essen für jeden Tag.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "sonnenblume",
+				"chapter": "feldfruechte",
+				"name": "Sonnenblume",
+				"latin": "Helianthus annuus",
+				"of": [
+					"sonnenblumenkerne"
+				],
+				"icon": "items/sonnenblumenkerne.png",
+				"fact": "Junge Sonnenblumen drehen sich mit der Sonne von Ost nach West. Ausgewachsen schauen die meisten nach Osten.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "raps",
+				"chapter": "feldfruechte",
+				"name": "Raps",
+				"latin": "Brassica napus",
+				"of": [
+					"rapssamen"
+				],
+				"icon": "items/rapssamen.png",
+				"fact": "Er ist mit dem Kohl verwandt. Seine Wurzeln reichen tief und lockern den Boden, und seine gelben Blüten geben den Bienen viel Nektar.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "oelkuerbis",
+				"chapter": "feldfruechte",
+				"name": "Ölkürbis",
+				"latin": "Cucurbita pepo",
+				"of": [
+					"kuerbiskerne"
+				],
+				"icon": "items/kuerbiskerne.png",
+				"fact": "Der Steirische Ölkürbis hat Kerne ohne harte Schale. Aus ihnen presst man das dunkelgrüne Kernöl.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "lupine",
+				"chapter": "feldfruechte",
+				"name": "Weiße Lupine",
+				"latin": "Lupinus albus",
+				"of": [
+					"lupine"
+				],
+				"icon": "items/lupine.png",
+				"fact": "Achtung: Lupinen aus dem Ziergarten sind giftig! Essen kann man nur Süßlupinen, die dafür gezüchtet wurden. Ihre Wurzeln düngen den Boden.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "kichererbse",
+				"chapter": "feldfruechte",
+				"name": "Kichererbse",
+				"latin": "Cicer arietinum",
+				"of": [
+					"kichererbse"
+				],
+				"icon": "items/kichererbse.png",
+				"fact": "In jeder kleinen Hülse stecken meist nur ein oder zwei Samen. Sie wächst gern warm und trocken.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "ackerbohne",
+				"chapter": "feldfruechte",
+				"name": "Ackerbohne",
+				"latin": "Vicia faba",
+				"of": [
+					"ackerbohne"
+				],
+				"icon": "items/ackerbohne.png",
+				"fact": "Sie heißt auch Saubohne oder Puffbohne und verträgt leichten Frost. Hummeln beißen manchmal ein Loch in die Blüte, um an den Nektar zu kommen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "sojabohne",
+				"chapter": "feldfruechte",
+				"name": "Sojabohne",
+				"latin": "Glycine max",
+				"of": [
+					"sojabohne"
+				],
+				"icon": "items/sojabohne.png",
+				"fact": "Sie enthält besonders viel Eiweiß. Aus ihrer Milch macht man Tofu, fast so wie Käse.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "topinambur",
+				"chapter": "feldfruechte",
+				"name": "Topinambur",
+				"latin": "Helianthus tuberosus",
+				"of": [
+					"topinambur"
+				],
+				"icon": "items/topinambur.png",
+				"fact": "Er ist eine Schwester der Sonnenblume und bildet Knollen unter der Erde. Bleibt eine im Boden, treibt sie im nächsten Jahr wieder aus.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "phacelia",
+				"chapter": "gruenduengung",
+				"name": "Phacelia",
+				"latin": "Phacelia tanacetifolia",
+				"of": [
+					"samen-phacelia"
+				],
+				"icon": "items/phacelia.png",
+				"fact": "Sie heißt auch Bienenfreund, weil Bienen ihre Blüten lieben. Sie ist mit keiner unserer Feldfrüchte nah verwandt und passt darum fast überall.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "buchweizen",
+				"chapter": "gruenduengung",
+				"name": "Buchweizen",
+				"latin": "Fagopyrum esculentum",
+				"of": [
+					"samen-buchweizen"
+				],
+				"icon": "items/buchweizen.png",
+				"fact": "Er bedeckt den Boden sehr schnell und lässt dem Unkraut kein Licht. Trotz seines Namens ist er kein Weizen, sondern mit dem Rhabarber verwandt.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "ramtillkraut",
+				"chapter": "gruenduengung",
+				"name": "Ramtillkraut",
+				"latin": "Guizotia abyssinica",
+				"of": [
+					"samen-ramtillkraut"
+				],
+				"icon": "items/ramtillkraut.png",
+				"fact": "Es stammt aus Äthiopien, wo man Öl aus seinen Samen presst. Schon der erste Frost lässt es absterben.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "oellein",
+				"chapter": "gruenduengung",
+				"name": "Öllein",
+				"latin": "Linum usitatissimum",
+				"of": [
+					"samen-oellein"
+				],
+				"icon": "items/oellein.png",
+				"fact": "Er ist dieselbe Art wie der Flachs, aber kürzer und mit mehr Samen. Jede Blüte öffnet sich nur für einen Vormittag.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "alexandrinerklee",
+				"chapter": "gruenduengung",
+				"name": "Alexandrinerklee",
+				"latin": "Trifolium alexandrinum",
+				"of": [
+					"samen-alexandrinerklee"
+				],
+				"icon": "items/alexandrinerklee.png",
+				"fact": "Er wächst im Sommer schnell und friert im Winter ab. Knöllchen an seinen Wurzeln binden Stickstoff aus der Luft.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "perserklee",
+				"chapter": "gruenduengung",
+				"name": "Perserklee",
+				"latin": "Trifolium resupinatum",
+				"of": [
+					"samen-perserklee"
+				],
+				"icon": "items/perserklee.png",
+				"fact": "Seine rosa Blüten duften nach Honig. Nach dem Mähen treibt er mehrmals wieder aus.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "saatwicke",
+				"chapter": "gruenduengung",
+				"name": "Saatwicke",
+				"latin": "Vicia sativa",
+				"of": [
+					"samen-saatwicke"
+				],
+				"icon": "items/saatwicke.png",
+				"fact": "Sie klettert mit kleinen Ranken an ihren Nachbarn hoch. Darum sät man sie gern zusammen mit Getreide.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "inkarnatklee",
+				"chapter": "gruenduengung",
+				"name": "Inkarnatklee",
+				"latin": "Trifolium incarnatum",
+				"of": [
+					"samen-inkarnatklee"
+				],
+				"icon": "items/inkarnatklee.png",
+				"fact": "Seine leuchtend roten Blüten stehen wie kleine Fackeln. Er ist winterhart und blüht schon früh im Jahr.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "winterwicke",
+				"chapter": "gruenduengung",
+				"name": "Winterwicke",
+				"latin": "Vicia villosa",
+				"of": [
+					"samen-winterwicke"
+				],
+				"icon": "items/winterwicke.png",
+				"fact": "Sie heißt auch Zottelwicke, weil sie ganz behaart ist. Sie übersteht den Winter und deckt den Boden bis zum Frühjahr.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "wintererbse",
+				"chapter": "gruenduengung",
+				"name": "Wintererbse",
+				"latin": "Pisum sativum",
+				"of": [
+					"samen-wintererbse"
+				],
+				"icon": "items/wintererbse.png",
+				"fact": "Junge Pflanzen überstehen Frost, wenn der Schnee sie zudeckt. Im Frühjahr wachsen sie dann als Erste los.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "oelrettich",
+				"chapter": "gruenduengung",
+				"name": "Ölrettich",
+				"latin": "Raphanus sativus",
+				"of": [
+					"samen-oelrettich"
+				],
+				"icon": "items/oelrettich.png",
+				"fact": "Seine dicke Pfahlwurzel bohrt sich tief in festen Boden und hinterlässt Gänge für Luft und Wasser. Nicht vor Raps oder Kohl säen, sie bekommen dieselben Krankheiten.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "gelbsenf",
+				"chapter": "gruenduengung",
+				"name": "Gelbsenf",
+				"latin": "Sinapis alba",
+				"of": [
+					"samen-gelbsenf"
+				],
+				"icon": "items/gelbsenf.png",
+				"fact": "Aus seinen Körnern macht man Senf. Er wächst auch spät im Jahr noch schnell und friert sicher ab.",
 				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
@@ -20241,6 +21843,13 @@
 		"foods": {
 			"kraeutertee": 14400000,
 			"pilzpfanne": 36000000,
+			"polenta": 28800000,
+			"hirsebrei": 28800000,
+			"hummus": 28800000,
+			"bohnenpuffer": 36000000,
+			"tofu": 28800000,
+			"topinambursuppe": 32400000,
+			"lupinenkaffee": 10800000,
 			"baerlauch": 3600000,
 			"brunnenkresse": 3600000,
 			"tomatensuppe": 21600000,
@@ -20309,6 +21918,7 @@
 			"proto": "fass",
 			"keeps": [
 				"kraeutertee",
+				"topinambursuppe",
 				"apfelsaft",
 				"birnensaft",
 				"sanddornsaft",
@@ -20350,6 +21960,11 @@
 				"grillkarpfen",
 				"grillforelle",
 				"pilzpfanne",
+				"polenta",
+				"hirsebrei",
+				"hummus",
+				"bohnenpuffer",
+				"tofu",
 				"entenbraten",
 				"gaensebraten",
 				"lammbraten",
@@ -20435,6 +22050,16 @@
 			"grillkarpfen": 5,
 			"grillforelle": 5,
 			"pilzpfanne": 7,
+			"sonnenblumenoel": 7,
+			"rapsoel": 7,
+			"kuerbiskernoel": 8,
+			"polenta": 4,
+			"hirsebrei": 5,
+			"hummus": 6,
+			"bohnenpuffer": 7,
+			"tofu": 5,
+			"topinambursuppe": 6,
+			"lupinenkaffee": 4,
 			"ruehrei": 8,
 			"pfannkuchen": 7,
 			"kuchen": 23,
@@ -20669,6 +22294,16 @@
 		"fieldFactor": 2,
 		"takes": {
 			"gruenabfall": 1,
+			"mais": 1,
+			"hirse": 1,
+			"sonnenblumenkerne": 1,
+			"rapssamen": 1,
+			"kuerbiskerne": 1,
+			"lupine": 1,
+			"kichererbse": 1,
+			"ackerbohne": 1,
+			"sojabohne": 1,
+			"topinambur": 1,
 			"tang": 1,
 			"waid": 1,
 			"krapp": 1,
@@ -21084,7 +22719,10 @@
 					"weizen",
 					"gerste",
 					"hafer",
-					"kraftfutter"
+					"kraftfutter",
+					"mais",
+					"hirse",
+					"sonnenblumenkerne"
 				],
 				"breedWorldMs": 345600000,
 				"slaughter": [
@@ -21213,7 +22851,10 @@
 					"gerste",
 					"ruebe",
 					"kohl",
-					"kraftfutter"
+					"kraftfutter",
+					"mais",
+					"ackerbohne",
+					"sojabohne"
 				],
 				"breedWorldMs": 2592000000,
 				"slaughter": [
@@ -21274,7 +22915,8 @@
 					"hafer",
 					"kartoffel",
 					"erbse",
-					"kraftfutter"
+					"kraftfutter",
+					"mais"
 				],
 				"breedWorldMs": 518400000
 			},
@@ -21309,7 +22951,11 @@
 					"gerste",
 					"eichel",
 					"apfel",
-					"kraftfutter"
+					"kraftfutter",
+					"mais",
+					"topinambur",
+					"ackerbohne",
+					"lupine"
 				],
 				"breedWorldMs": 432000000,
 				"slaughter": [
@@ -22083,6 +23729,185 @@
 				}
 			],
 			"makes": "pilzpfanne",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "sonnenblumenoel",
+			"name": "Sonnenblumenöl",
+			"needs": [
+				{
+					"proto": "sonnenblumenkerne",
+					"count": 4
+				}
+			],
+			"makes": "sonnenblumenoel",
+			"at": "windmuehle"
+		},
+		{
+			"key": "rapsoel",
+			"name": "Rapsöl",
+			"needs": [
+				{
+					"proto": "rapssamen",
+					"count": 4
+				}
+			],
+			"makes": "rapsoel",
+			"at": "windmuehle"
+		},
+		{
+			"key": "kuerbiskernoel",
+			"name": "Kürbiskernöl",
+			"needs": [
+				{
+					"proto": "kuerbiskerne",
+					"count": 4
+				}
+			],
+			"makes": "kuerbiskernoel",
+			"at": "windmuehle"
+		},
+		{
+			"key": "polenta",
+			"name": "Polenta",
+			"needs": [
+				{
+					"proto": "mais",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "polenta",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "hirsebrei",
+			"name": "Hirsebrei",
+			"needs": [
+				{
+					"proto": "hirse",
+					"count": 3
+				},
+				{
+					"proto": "milch",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "hirsebrei",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "hummus",
+			"name": "Hummus",
+			"needs": [
+				{
+					"proto": "kichererbse",
+					"count": 3
+				},
+				{
+					"proto": "sonnenblumenoel",
+					"count": 1
+				}
+			],
+			"makes": "hummus",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "bohnenpuffer",
+			"name": "Bohnenpuffer",
+			"needs": [
+				{
+					"proto": "ackerbohne",
+					"count": 3
+				},
+				{
+					"proto": "mehl",
+					"count": 1
+				},
+				{
+					"proto": "rapsoel",
+					"count": 1
+				}
+			],
+			"makes": "bohnenpuffer",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "tofu",
+			"name": "Tofu",
+			"needs": [
+				{
+					"proto": "sojabohne",
+					"count": 4
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "salz",
+					"count": 1
+				}
+			],
+			"makes": "tofu",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "topinambursuppe",
+			"name": "Topinambursuppe",
+			"needs": [
+				{
+					"proto": "topinambur",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "kuerbiskernoel",
+					"count": 1
+				}
+			],
+			"makes": "topinambursuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "lupinenkaffee",
+			"name": "Lupinenkaffee",
+			"needs": [
+				{
+					"proto": "lupine",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "lupinenkaffee",
 			"count": 2,
 			"at": "huette"
 		},

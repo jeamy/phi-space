@@ -1100,6 +1100,43 @@ fn wild_things() {
 	assert!(said.iter().any(|r| r.contains("Giftig")) && said.iter().any(|r| r.contains("wohnen Frösche")), "{said:?}");
 }
 
+/// Green manure and the other new crops (field.ts `green`, `hardy`), through a winter, and the early bloomers of a bed (garden.ts `spring`).
+#[test]
+fn green_manure() {
+	let mut w = Walk::new("green_manure", 83, START);
+	w.load(false);
+	let a = w.player_as(1, "graue-bucht", (5.0, 13.0), true, false);
+	let world = w.w.clone();
+	let mut n = 0;
+	let mut give = |w: &mut Walk, proto: &str, k: usize| { for _ in 0..k { n += 1; w.write(thing(&world, &format!("t-{n}"), proto, "c-walk1")); } };
+	for (p, k) in [("samen-inkarnatklee", 4), ("mais", 4), ("samen-phacelia", 4), ("zwiebel-tulpe", 1), ("samen-strandnelke", 1)] { give(&mut w, p, k); }
+	let field = |id: &str, crop: &str, x: f64, due: f64| obj! { "type" => "Field", "fields" => obj! { "fieldId" => id, "room" => "graue-bucht", "x" => x, "y" => 14.0, "w" => 4.0, "h" => 4.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "feuer-bucht", "points" => 2.0,
+		"stage" => if crop.is_empty() { "brach" } else { "waechst" }, "crop" => if crop.is_empty() { Json::Null } else { Json::from(crop) }, "seeds" => 0.0, "seedNeed" => 0.0, "work" => 0.0, "workNeed" => 0.0, "yields" => Json::Array(vec![]), "soil" => 1.0, "by" => obj! {}, "human" => 0.0, "other" => 0.0,
+		"lastGroup" => Json::Null, "tired" => 0.0, "lastHarvestWorldMs" => 0.0, "dueWorldMs" => due, "untilWorldMs" => 9e15, "at" => 0.0 } };
+	w.write(field("f-1", "", 3.0, 9e15));
+	let bed = |id: &str, x: f64| obj! { "type" => "Bed", "fields" => obj! { "bedId" => id, "room" => "anleger", "x" => x, "y" => 8.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "x", "points" => 1.0, "sponsors" => Json::Array(vec![]),
+		"plants" => Json::Array(["tulpe", "strandnelke", "baerlauch"].iter().enumerate().map(|(i, s)| obj! { "x" => x + i as f64 % 2.0, "y" => 8.0, "sort" => *s, "stage" => 0.0, "dueWorldMs" => 1.0 }).collect()), "wateredWorldMs" => 0.0, "weedy" => false, "dueWorldMs" => 1.0, "untilWorldMs" => 9e15, "at" => 0.0 } };
+	w.write(bed("b-1", 4.0));
+	w.write(field("f-2", "raps", 12.0, 1.0));
+	w.write(field("f-3", "winterwicke", 18.0, 1.0));
+	w.compare("setup");
+	let at = std::cell::Cell::new(START);
+	let mut said = Vec::new();
+	let mut run = |w: &mut Walk, line: &str, later: f64| {
+		at.set(at.get() + 7_000.0 + later);
+		w.at(at.get());
+		let r = if let Some(job) = line.strip_prefix("tick ") { w.tick(job); "tick".to_owned() } else { w.cmd(&a, line, None) };
+		if r != "tick" { eprintln!("{line} -> {r}"); }
+		w.compare(&format!("{line} -> {r}"));
+		said.push(r);
+	};
+	for line in ["bestelle", "bestelle inkarnatklee", "flur"] { run(&mut w, line, 0.0); }
+	for line in ["bestelle", "tick garden", "flur", "ernte"] { run(&mut w, line, 3_600_000.0); }
+	// two days at a time through a whole year: what grows in winter, what stands still, what waits for the spring
+	for i in 0..30 { run(&mut w, "tick garden", 2.0 * 86_400_000.0); if i == 2 { for line in ["flur", "ernte flur", "ernte flur", "ernte flur", "flur", "bestelle mais", "bestelle", "flur"] { run(&mut w, line, 3_600_000.0); } } }
+	assert!(said.iter().filter(|r| *r == "ran").count() >= 9, "{said:?}");
+}
+
 /// The treasures of the islands (treasure.ts): a place once a day, three places a day over two regions, and the search that is sure to find.
 #[test]
 fn island_treasures() {

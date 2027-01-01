@@ -120,7 +120,9 @@ fn describe(d: &Json, f: &Json, now: f64) -> String {
 /// `restingSoil`: while the soil still remembers its last crop: its group, until when, the crops that would tire it, those that suit.
 pub fn resting_soil<'a>(d: &'a Json, f: &Json) -> Option<(String, f64, Vec<&'a Json>, Vec<&'a Json>)> {
 	let group = j::so(f, "lastGroup").filter(|g| !g.is_empty() && j::s(f, "stage") == "brach")?;
-	let (tires, suits) = j::a(d, "crops").iter().partition(|x| j::s(x, "group") == group);
+	let crops = j::a(d, "crops");
+	let tires = crops.iter().filter(|x| j::s(x, "group") == group).collect();
+	let suits = crops.iter().enumerate().filter(|(i, x)| j::s(x, "group") != group && crops.iter().position(|y| j::s(y, "group") == j::s(x, "group")) == Some(*i)).map(|(_, x)| x).collect();
 	Some((group.to_owned(), j::n(f, "lastHarvestWorldMs") + j::n(d, "fallowWorldMs"), tires, suits))
 }
 
@@ -237,8 +239,11 @@ pub async fn bestelle(c: &mut Ctx, arg: &str) -> Result<()> {
 	if stage == "brach" {
 		if !mine(c, &f) { return refuse("Was auf dem Acker wächst, wählt, wer sie angelegt hat."); }
 		let Some(crop) = (if said.is_empty() { None } else { crop_named(&d, &said) }).cloned() else {
-			let all = j::a(&d, "crops").iter().map(|x| format!("{} (Saatgut: {})", txt(j::at(x, "name")), proto_name(c.w(), j::s(x, "seed")))).collect::<Vec<_>>().join(", ");
-			return not_understood(format!("Was säst du? {all}. Zum Beispiel: bestelle {}", j::a(&d, "crops").first().map_or_else(String::new, |x| js::lower(&txt(j::at(x, "name"))))));
+			let carried: Vec<String> = inventory(c).await?.iter().map(|i| j::s(fields(i), "proto").to_owned()).collect();
+			let names = |l: Vec<&Json>| l.into_iter().map(|x| txt(j::at(x, "name"))).collect::<Vec<_>>().join(", ");
+			let ready: Vec<&Json> = j::a(&d, "crops").iter().filter(|x| carried.iter().any(|p| p == j::s(x, "seed"))).collect();
+			let all = if ready.is_empty() { format!("Auf dem Acker wachsen: {}", names(j::a(&d, "crops").iter().collect())) } else { format!("Saatgut hast du für: {}", names(ready)) };
+			return not_understood(format!("Was säst du? {all}. Zum Beispiel: bestelle {}", j::a(&d, "crops").iter().find(|x| carried.iter().any(|p| p == j::s(x, "seed"))).or(j::a(&d, "crops").first()).map_or_else(String::new, |x| js::lower(&txt(j::at(x, "name"))))));
 		};
 		let n = j::n(&f, "w") * j::n(&f, "h");
 		f = fresh(&f);
@@ -325,12 +330,14 @@ pub async fn harvest_field(c: &mut Ctx) -> Result<bool> {
 	let until = decay_now_of(&c.space, c.txn()).await? + j::n(&d, "keepWorldMs");
 	j::set(&mut f, "untilWorldMs", until);
 	let crop_word = crop.as_ref().map_or_else(|| "Ernte".to_owned(), |x| txt(j::at(x, "name")));
+	let green = crop.as_ref().is_some_and(|x| j::b(x, "green"));
 	if j::n(&f, "work") >= need {
 		let helpers = helpers(&f);
 		let mut g = fresh(&f);
 		for (k, v) in [("stage", Json::from("brach")), ("crop", Json::Null), ("seeds", Json::from(0.0)), ("seedNeed", Json::from(0.0)), ("yields", Json::Array(vec![])), ("soil", Json::from(1.0)), ("dunged", Json::Bool(false)), ("lastGroup", crop.as_ref().map_or(Json::Null, |x| j::at(x, "group").clone())), ("lastHarvestWorldMs", Json::from(now)), ("dueWorldMs", Json::from(FOREVER))] { j::set(&mut g, k, v); }
 		write_field(c, &g).await?;
-		msg(c, "*", "world", &format!("Die {crop_word} des {} ist eingebracht! Geerntet haben {helpers}.", field_name(&f).replacen("Acker", "Ackers", 1)), MsgOpts::default()).await?;
+		let text = if green { format!("{crop_word} auf dem {}: eingearbeitet von {helpers}. Was als Nächstes dort wächst, gibt mehr, wenn es eine andere Art ist.", field_name(&f)) } else { format!("Die {crop_word} des {} ist eingebracht! Geerntet haben {helpers}.", field_name(&f).replacen("Acker", "Ackers", 1)) };
+		msg(c, "*", "world", &text, MsgOpts::default()).await?;
 	} else {
 		write_field(c, &f).await?;
 		// nothing in this point: the yield was smaller than the work (tired soil, overripe), and all of it is in already
@@ -339,7 +346,7 @@ pub async fn harvest_field(c: &mut Ctx) -> Result<bool> {
 			let all = if all.is_empty() { "nichts".to_owned() } else { all.join(", ") };
 			format!("nichts mehr; {} gab nur {all} für {} Gänge.{}", if j::n(&f, "soil") < 1.0 { "der ausgelaugte Boden" } else { "der Acker" }, txt(j::at(&f, "workNeed")), if late { " Überreif geht die Hälfte verloren." } else { "" })
 		} else { format!("{}.", got.join(", ")) };
-		msg(c, "*", "emote", &format!("{} erntet auf dem Acker ({}/{}): {said}", txt(j::at(&c.actor, "name")), txt(j::at(&f, "work")), txt(j::at(&f, "workNeed"))), MsgOpts::default()).await?;
+		msg(c, "*", "emote", &format!("{} {} ({}/{}): {said}", txt(j::at(&c.actor, "name")), if green { "arbeitet die Gründüngung in den Boden ein" } else { "erntet auf dem Acker" }, txt(j::at(&f, "work")), txt(j::at(&f, "workNeed"))), MsgOpts::default()).await?;
 	}
 	Ok(true)
 }
@@ -433,12 +440,14 @@ pub async fn field_tick(space: &Space, w: &Json, lease_ms: f64) -> Result<f64> {
 				free_cells(space, &txn, &room, j::at(&f, "fieldId")).await?;
 				release_light(space, &txn, j::at(&f, "beaconId"), j::n(&f, "points")).await?;
 				tell(space, lease_ms, &room, &format!("Der {} ist verwildert; dort wächst wieder Gras.", field_name(&f)), &txn).await?;
-			} else if let Some(winter) = winter.filter(|_| stage != "brach") {
+			} else if let Some(winter) = winter.filter(|_| stage != "brach" && !crop_of(d, j::at(&f, "crop")).is_some_and(|x| j::b(x, "hardy"))) {
 				space.write(&tmpl("Field", with(vec![("dueWorldMs", Json::from(winter))])), Some(&txn), FOREVER).await?; // it stands still until the spring
 			} else if stage == "waechst" {
-				let need = (j::n(&f, "w") * j::n(&f, "h") / j::n(d, "harvestPerCells")).ceil();
+				let green = crop_of(d, j::at(&f, "crop")).is_some_and(|x| j::b(x, "green"));
+				let need = (j::n(&f, "w") * j::n(&f, "h") / j::n(d, if green { "sowPerCells" } else { "harvestPerCells" })).ceil();
 				space.write(&tmpl("Field", with(vec![("stage", Json::from("reif")), ("workNeed", Json::from(need)), ("dueWorldMs", Json::from(now + j::n(d, "windowWorldMs") * patient))])), Some(&txn), FOREVER).await?;
-				tell(space, lease_ms, &room, &format!("{crop} auf dem {} ist reif: {} Hände-Stunden Ernte („ernte“ am Acker){}.", field_name(&f), nt(need), if j::b(&f, "open") { ", jeder darf mithelfen" } else { "" }), &txn).await?;
+				if green { tell(space, lease_ms, &room, &format!("{crop} auf dem {} ist gewachsen und kann in den Boden eingearbeitet werden („ernte“ am Acker).", field_name(&f)), &txn).await?; }
+				else { tell(space, lease_ms, &room, &format!("{crop} auf dem {} ist reif: {} Hände-Stunden Ernte („ernte“ am Acker){}.", field_name(&f), nt(need), if j::b(&f, "open") { ", jeder darf mithelfen" } else { "" }), &txn).await?; }
 			} else if stage == "reif" {
 				space.write(&tmpl("Field", with(vec![("stage", Json::from("spaet")), ("dueWorldMs", Json::from(now + j::n(d, "windowWorldMs") * patient))])), Some(&txn), FOREVER).await?;
 				tell(space, lease_ms, &room, &format!("{crop} auf dem {} ist überreif; was jetzt noch geerntet wird, ist weniger.", field_name(&f)), &txn).await?;

@@ -133,7 +133,7 @@ test("a grey page says how it is found; a chapter made by dividing another gives
 	try {
 		const s = srv.stack.space, p = new Player(srv.url);
 		assert.equal((await p.post("/api/register", { name: "Baumfreundin", password: "geheim-123" })).status, 200);
-		const me = (await p.play()).me.charId, at = (await s.readAll({ type: "Character", fields: { charId: me } }))[0]!.fields, trees = w.nature!.pages.filter((x) => x.chapter === "baeume").map((x) => x.key);
+		const me = (await p.play()).me.charId, at = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: me } }))[0], 10_000, "the figure"))!.fields, trees = w.nature!.pages.filter((x) => x.chapter === "baeume").map((x) => x.key);
 		const view = (await (await fetch(`${srv.url}/api/naturbuch`, { headers: { cookie: p.cookie } })).json()) as NatureView, all = view.chapters.flatMap((c) => c.pages), how = (n: string) => all.find((x) => x.name === n)?.how ?? "";
 		assert.deepEqual(view.chapters.map((c) => [c.key, c.part]), w.nature!.chapters.map((c) => [c.key, c.part]));
 		assert.ok(view.chapters.every((c) => c.part) && all.every((x) => w.nature!.pages.some((y) => y.key === x.key && y.name === x.name)));

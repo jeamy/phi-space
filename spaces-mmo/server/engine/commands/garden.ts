@@ -23,7 +23,7 @@ import { needRank } from "./settlement.ts";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { fieldsOf, type BedFields, type BedPlant, type BuildingFields, type ItemFields, type SeedRestFields, type Variety, type VarietyFields } from "../../model.ts";
 import { peek } from "../../space.ts";
-import { decayNowOf, frozenUntil, patienceOf, worldNowOf } from "../clock.ts";
+import { decayNowOf, frozenUntil, patienceOf, springFrom, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, levelOf, msg, NotUnderstood, pluralOf, roomOf, type CommandCtx } from "../context.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
@@ -86,7 +86,7 @@ export const nextDue = (plants: BedPlant[]) => plants.reduce((m, p) => Math.min(
 export const WEEDS = 0.2;
 /** The plants whose date has come move on (or wilt, dry or past their time); true when anything changed. Each plant that
  *  sprouts or ripens may bring weeds. */
-export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1, frozen: number | null = null, weeds = WEEDS): boolean {
+export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rnd: () => number = random, patient = 1, frozen: number | null = null, weeds = WEEDS, spring: number | null = null): boolean {
 	let changed = false;
 	const factor = growNow(fog, b); // weeds of this round count from the next: plants that move on together keep one date
 	for (const p of b.plants) {
@@ -95,7 +95,9 @@ export function advance(g: GardenDef, b: BedFields, now: number, fog: number, rn
 		// winter: it stands still and is not lost; from the spring on it goes on, watered
 		if (frozen !== null) { if (p.stage < 3) { p.dueWorldMs = frozen; b.wateredWorldMs = frozen; } continue; }
 		const sort = sortOf(g, p.sort);
-		if (!sort || p.stage >= 2 || now - b.wateredWorldMs > thirstOf(g, b) * patient) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
+		// an early bloomer rests in the soil until the spring, and needs no water there
+		if (sort?.spring && spring !== null && p.stage < 2) { p.dueWorldMs = spring; continue; }
+		if (!sort || p.stage >= 2 || (!sort.spring && now - b.wateredWorldMs > thirstOf(g, b) * patient)) { p.stage = 3; p.dueWorldMs = FOREVER; continue; }
 		p.stage = (p.stage + 1) as 1 | 2;
 		p.dueWorldMs = now + (p.stage === 1 ? stageMs(g, sort, 1, factor, patient) : sort.ripeWorldMs * patient);
 		if (!b.weedy && rnd() < weeds) b.weedy = true;
@@ -571,8 +573,8 @@ export const GARDEN_COMMANDS: Command[] = [beet, umgraben, pflanze, giesse, jaet
 export async function gardenTick(space: SpaceLike, w: WorldDef): Promise<number> {
 	const g = w.garden;
 	if (!g) return 0;
-	const now = await worldNowOf(space), kept = await decayNowOf(space), patient = await patienceOf(space), winter = await frozenUntil(space, now), glass = g.greenhouse;
-	const houses = winter === null || !glass ? [] : (await space.readAll({ type: "Building", fields: { plan: glass.plan } })).map((e) => fieldsOf<BuildingFields>(e));
+	const now = await worldNowOf(space), kept = await decayNowOf(space), patient = await patienceOf(space), winter = await frozenUntil(space, now), spring = await springFrom(space, now), glass = g.greenhouse;
+	const houses = (winter === null && spring === null) || !glass ? [] : (await space.readAll({ type: "Building", fields: { plan: glass.plan } })).map((e) => fieldsOf<BuildingFields>(e));
 	let written = 0;
 	// a bed of a greenhouse's inside (`of`) stays while its building stands (interior.ts takes it with it) and never freezes
 	const lasts = (b: BedFields) => !!b.of || b.untilWorldMs > kept;
@@ -591,7 +593,8 @@ export async function gardenTick(space: SpaceLike, w: WorldDef): Promise<number>
 			if (!lasts(bed) && !lapses) { await space.abort(txn); continue; } // it lapsed since the read: the next tick, with the lock
 			if (!lasts(bed)) await freeBed(space, txn, bed);
 			else {
-				advance(g, bed, now, await fogOf(space, bed.room), random, patient, bed.of || houses.some((h) => h.room === bed.room && Math.max(h.x - (bed.x + bed.w - 1), bed.x - (h.x + h.w - 1), h.y - (bed.y + bed.h - 1), bed.y - (h.y + h.h - 1)) <= glass!.reach) ? null : winter, WEEDS * (w.meadow ? weedsLeft(w.meadow, (await meadowHelp(space, w, bed.room, "weeds")).length) : 1));
+				const sheltered = !!bed.of || (!!glass && houses.some((h) => h.room === bed.room && Math.max(h.x - (bed.x + bed.w - 1), bed.x - (h.x + h.w - 1), h.y - (bed.y + bed.h - 1), bed.y - (h.y + h.h - 1)) <= glass.reach));
+				advance(g, bed, now, await fogOf(space, bed.room), random, patient, sheltered ? null : winter, WEEDS * (w.meadow ? weedsLeft(w.meadow, (await meadowHelp(space, w, bed.room, "weeds")).length) : 1), sheltered ? null : spring);
 				await space.write({ type: "Bed", fields: bed as never }, txn, FOREVER);
 			}
 			await space.commit(txn);

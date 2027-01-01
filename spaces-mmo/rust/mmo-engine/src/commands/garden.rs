@@ -11,7 +11,7 @@ use super::build::{besides, building_here, cells, free_cells, give_back, human, 
 use super::field::{harvest_field, sow_on_field};
 use super::trees::{harvest_tree, means_tree, plant_tree};
 use super::settlement::need_rank;
-use crate::clock::{decay_now_of, frozen_until, patience_of, world_now_of};
+use crate::clock::{decay_now_of, frozen_until, patience_of, spring_from, world_now_of};
 use crate::context::{inventory, items_named, msg, plural_of, room_of, Ctx, MsgOpts};
 use crate::deeds::credit_deed;
 use crate::fire::{fog_of, key_text};
@@ -94,7 +94,8 @@ pub fn next_due(plants: &[Json]) -> f64 { plants.iter().fold(FOREVER, |m, p| m.m
 
 /// `advance`: the plants whose date has come move on (or wilt); true when anything changed.
 pub const WEEDS: f64 = 0.2;
-pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen: Option<f64>, weeds: f64) -> bool {
+#[allow(clippy::too_many_arguments)]
+pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen: Option<f64>, weeds: f64, spring: Option<f64>) -> bool {
 	let mut changed = false;
 	let factor = grow_now(fog, b);
 	let mut plants = j::a(b, "plants").to_vec();
@@ -103,7 +104,10 @@ pub fn advance(g: &Json, b: &mut Json, now: f64, fog: f64, patient: f64, frozen:
 		changed = true;
 		if let Some(fr) = frozen { if j::n(p, "stage") < 3.0 { j::set(p, "dueWorldMs", fr); j::set(b, "wateredWorldMs", fr); } continue; }
 		let sort = sort_of(g, j::s(p, "sort"));
-		let Some(sort) = sort.filter(|_| !(j::n(p, "stage") >= 2.0 || now - j::n(b, "wateredWorldMs") > thirst_of(g, b) * patient)) else { j::set(p, "stage", 3.0); j::set(p, "dueWorldMs", FOREVER); continue; };
+		let early = sort.is_some_and(|s| j::b(s, "spring"));
+		// an early bloomer rests in the soil until the spring, and needs no water there
+		if let Some(at) = spring.filter(|_| early && j::n(p, "stage") < 2.0) { j::set(p, "dueWorldMs", at); continue; }
+		let Some(sort) = sort.filter(|_| !(j::n(p, "stage") >= 2.0 || !early && now - j::n(b, "wateredWorldMs") > thirst_of(g, b) * patient)) else { j::set(p, "stage", 3.0); j::set(p, "dueWorldMs", FOREVER); continue; };
 		let stage = j::n(p, "stage") + 1.0;
 		j::set(p, "stage", stage);
 		j::set(p, "dueWorldMs", now + if stage == 1.0 { stage_ms(g, sort, 1, factor, patient) } else { j::n(sort, "ripeWorldMs") * patient });
@@ -754,8 +758,9 @@ pub async fn garden_tick(space: &Space, w: &Json) -> Result<f64> {
 	let kept = decay_now_of(space, None).await?;
 	let patient = patience_of(space, None).await?;
 	let winter = frozen_until(space, now).await?;
+	let spring = spring_from(space, now).await?;
 	let glass = j::opt(g, "greenhouse");
-	let houses: Vec<Json> = match (winter, glass) { (Some(_), Some(gl)) => space.read_all(&tmpl("Building", obj! { "plan" => j::at(gl, "plan").clone() }), None).await?.iter().map(|e| fields(e).clone()).collect(), _ => Vec::new() };
+	let houses: Vec<Json> = match (winter.or(spring), glass) { (Some(_), Some(gl)) => space.read_all(&tmpl("Building", obj! { "plan" => j::at(gl, "plan").clone() }), None).await?.iter().map(|e| fields(e).clone()).collect(), _ => Vec::new() };
 	let mut written = 0.0;
 	// a bed of a greenhouse's inside (`of`) stays while its building stands (interior.rs takes it with it) and never freezes
 	let lasts = |b: &Json| j::truthy(j::at(b, "of")) || j::n(b, "untilWorldMs") > kept;
@@ -777,7 +782,7 @@ pub async fn garden_tick(space: &Space, w: &Json) -> Result<f64> {
 				let (bx, by, bw, bh) = (j::n(&bed, "x"), j::n(&bed, "y"), j::n(&bed, "w"), j::n(&bed, "h"));
 				let sheltered = j::truthy(j::at(&bed, "of")) || houses.iter().any(|h| j::at(h, "room") == j::at(&bed, "room") && (j::n(h, "x") - (bx + bw - 1.0)).max(bx - (j::n(h, "x") + j::n(h, "w") - 1.0)).max(j::n(h, "y") - (by + bh - 1.0)).max(by - (j::n(h, "y") + j::n(h, "h") - 1.0)) <= reach);
 				let keep = match j::opt(w, "meadow") { Some(d) => super::meadow::weeds_left(d, super::meadow::meadow_help(space, w, j::s(&bed, "room"), "weeds").await?.len()), None => 1.0 };
-				advance(g, &mut bed, now, fog, patient, if sheltered { None } else { winter }, WEEDS * keep);
+				advance(g, &mut bed, now, fog, patient, if sheltered { None } else { winter }, WEEDS * keep, if sheltered { None } else { spring });
 				space.write(&tmpl("Bed", bed), Some(&txn), FOREVER).await?;
 			}
 			Ok(true)

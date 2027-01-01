@@ -88,7 +88,7 @@ test("a field: staked out with a spade, sown with seed and work, brought in by t
 		await boss.p.until((f) => f.t === "obj" && f.o.kind === "field" && f.o.fieldStage === "brach" && f.o.w === 4, 10_000);
 
 		// sowing: the owner chooses, seed and work; a stranger may not until the field is open
-		assert.match(await does(boss.p, "bestelle", "Was säst du"), /Gerste/);
+		assert.match(await does(boss.p, "bestelle", "Was säst du"), /Hafer/);
 		await give(s, boss.me, "gerste", 5);
 		// blessed at a chapel: the rest after field work is half as long, as at a site (chapel.ts)
 		await s.write({ type: "Blessing", fields: { charId: boss.me, untilWorldMs: (await worldNowOf(s)) + 24 * 3600_000 } }, null, FOREVER);
@@ -198,4 +198,26 @@ test("a field asked for at a cell covers that cell, its corner there first, then
 	assert.deepEqual(rects[0], { x: 10, y: 7, w: 4, h: 4 });
 	assert.ok(rects.every((r) => r.x <= 10 && r.y <= 7 && r.x + r.w > 10 && r.y + r.h > 7), "each covers the cell");
 	assert.deepEqual(rects.at(-1), { x: 7, y: 4, w: 4, h: 4 }, "the most shifted last");
+});
+
+test("green manure: little work to work it in, some seed stays, and what comes next gives more; its kin is the same kind", { timeout: 180_000 }, async () => {
+	const d = w.fields!, crop = (k: string) => d.crops.find((x) => x.key === k)!, after = (g: string) => ({ lastGroup: g, tired: 0, lastHarvestWorldMs: 0 });
+	assert.ok(d.crops.filter((x) => x.green).length === 12 && d.crops.filter((x) => x.hardy).every((x) => x.green));
+	assert.equal(soilFor(d, after(crop("perserklee").group), crop("weizen"), 1).factor, 1.4);
+	assert.ok(soilFor(d, after(crop("gelbsenf").group), crop("raps"), 1).factor < 1, "mustard before rape: both of the cabbage family");
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, a = await player(srv.url, "Ackerfrau");
+		const c = (await eventually(async () => (await s.readAll({ type: "Character", fields: { charId: a.me } }))[0], 10_000, "the figure"))!.fields as { room: string; x: number; y: number; accountId: string };
+		const now = await worldNowOf(s), f = { fieldId: "f-green", room: c.room, x: c.x + 1, y: c.y, w: 4, h: 4, owner: a.me, ownerName: "Ackerfrau", accountId: c.accountId, beaconId: "x", points: 2, stage: "waechst", crop: "phacelia", seeds: 0, seedNeed: 0, work: 0, workNeed: 0,
+			yields: [{ proto: "samen-phacelia", count: 6 }], soil: 1, by: {}, human: 0, other: 0, lastGroup: null, tired: 0, lastHarvestWorldMs: 0, dueWorldMs: now - 1, untilWorldMs: FOREVER, at: now };
+		await s.write({ type: "Field", fields: f as never }, null, FOREVER);
+		await a.p.until((x) => x.t === "msg" && /Phacelia auf dem Acker von Ackerfrau ist gewachsen und kann in den Boden eingearbeitet werden/.test(x.m.text), 90_000);
+		assert.equal((await theField(s))!.workNeed, 2);
+		await does(a.p, "ernte", "arbeitet die Gründüngung in den Boden ein (1/2)");
+		await rested(s);
+		await does(a.p, "ernte", "eingearbeitet von Ackerfrau (2)");
+		assert.equal(await pack(s, a.me, "samen-phacelia"), 6);
+		assert.match(await does(a.p, "flur", "liegt brach"), /zuletzt Gründüngungspflanzen; Gründüngungspflanzen haben den Boden gedüngt.*gut wären jetzt Weizen, Kartoffeln, Rüben/);
+	} finally { await srv.close(); }
 });

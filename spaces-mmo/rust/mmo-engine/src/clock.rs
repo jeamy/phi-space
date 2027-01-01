@@ -74,6 +74,11 @@ pub async fn frozen_until(space: &Space, now: f64) -> Result<Option<f64>> {
 	let year_days = setting(space, "year.days").await?;
 	Ok((season_index(now, year_days) == Some(3.0)).then(|| next_spring(now, year_days)))
 }
+/// `springFrom`: when the next spring begins; None while it is spring and without seasons.
+pub async fn spring_from(space: &Space, now: f64) -> Result<Option<f64>> {
+	let year_days = setting(space, "year.days").await?;
+	Ok(season_index(now, year_days).filter(|s| *s != 0.0).map(|_| next_spring(now, year_days)))
+}
 /// `seasonNow`.
 pub async fn season_now(space: &Space, now: f64) -> Result<Option<f64>> { Ok(season_index(now, setting(space, "year.days").await?)) }
 

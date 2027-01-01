@@ -445,3 +445,18 @@ test("one's own bed is watered though a stranger's lies within reach too, and th
 		assert.match(await does(bert.p, "gieße", /gießt|dürfen/), /Giesser gießt das Beet von Nachbarin/);
 	} finally { await srv.close(); }
 });
+
+test("early bloomers rest in the soil, without water, and grow only in spring; under glass always", () => {
+	const early = g.sorts.filter((s) => s.spring).map((s) => s.key);
+	assert.deepEqual(early, ["tulpe", "narzisse", "krokus", "baerlauch"]);
+	const plant = (sort: string, stage: 0 | 1 = 0): BedPlant => ({ x: 0, y: 0, sort, stage, dueWorldMs: 6 * H });
+	const bed = (...plants: BedPlant[]): BedFields => ({ bedId: "b", room: "r", x: 0, y: 0, w: 2, h: 2, owner: "o", ownerName: "O", accountId: "a", beaconId: "f", points: 1, sponsors: [], plants, wateredWorldMs: 0, weedy: false, dueWorldMs: 6 * H, untilWorldMs: 1e15, at: 0 }) as unknown as BedFields;
+	const a = bed(plant("tulpe"), plant("strandnelke"));
+	advance(g, a, 6 * H, 0, () => 0.9, 1, null, 0.2, 500 * H);
+	assert.deepEqual(a.plants.map((p) => [p.stage, p.stage ? 0 : p.dueWorldMs]), [[0, 500 * H], [1, 0]], "the tulip waits, the thrift grows");
+	advance(g, a, 500 * H, 0, () => 0.9, 1, null, 0.2, null);
+	assert.deepEqual(a.plants.map((p) => p.stage), [1, 3], "in spring it sprouts, dry as it is");
+	const glass = bed(plant("baerlauch"));
+	advance(g, glass, 6 * H, 0, () => 0.9, 1, null, 0.2, null);
+	assert.equal(glass.plants[0]!.stage, 1);
+});

@@ -62,6 +62,11 @@ export async function frozenUntil(space: SpaceLike, now: number): Promise<number
 	const yearDays = await setting(space, "year.days");
 	return seasonIndex(now, yearDays) === 3 ? nextSpring(now, yearDays) : null;
 }
+/** When the next spring begins, for what grows only then; null while it is spring and in a world without seasons. */
+export async function springFrom(space: SpaceLike, now: number): Promise<number | null> {
+	const yearDays = await setting(space, "year.days");
+	return (seasonIndex(now, yearDays) ?? 0) === 0 ? null : nextSpring(now, yearDays);
+}
 /** The season now, for a word: null in a world without seasons. */
 export const seasonNow = async (space: SpaceLike, now: number) => seasonIndex(now, await setting(space, "year.days"));
 

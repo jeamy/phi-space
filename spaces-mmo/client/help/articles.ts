@@ -1087,6 +1087,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Blaue Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Bohle | Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 5 |
 | Bohneneintopf | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
+| Bohnenpuffer | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Bratwurst | Wilma (Markt von Kupferhafen) 2 | Wilma 4 | 3 |
 | Brot | Marta (Markt von Kupferhafen) 2 | Marta 4 | 3 |
 | Daunendecke | Marta (Markt von Kupferhafen) 22 | Marta 30 | 30 |
@@ -1104,9 +1105,11 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Grillforelle | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
 | Grillkarpfen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
+| Hirsebrei | Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 5 |
 | Holzbündel | Hinnerk (Graue Bucht) 5, Kalle (Graue Bucht) 4, Mats (Anleger) 5, Svea (Alte Warte) 5, Greta (Markt von Kupferhafen) 5, Marta (Markt von Kupferhafen) 4, Nele (Riffdorf) 6, Arne (Schärenhafen) 5, Frida (Rauchhafen) 4, Bente (Rauchhafen) 3, Thies (Krabbenbucht) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
 | Honigbrot | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | Marta 5 | 4 |
 | Hühnersuppe | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
+| Hummus | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Karren | Marta (Markt von Kupferhafen) 21 | – | 31 |
 | Käse | Marta (Markt von Kupferhafen) 7 | Marta 10 | 10 |
 | Kerze | Marta (Markt von Kupferhafen) 4 | Marta 7 | 7 |
@@ -1116,6 +1119,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Kraftfutter | Gesa (Hafenviertel) 2 | Gesa 4 | 3 |
 | Kräutertee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Kuchen | Marta (Markt von Kupferhafen) 16, Hauke (Schärenhafen) 16, Bente (Rauchhafen) 16, Momme (Krabbenbucht) 16 | – | 23 |
+| Kürbiskernöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
 | Lammbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Leder | Wilma (Markt von Kupferhafen) 5, Gesa (Hafenviertel) 5 | Gesa 7 | 8 |
 | Lederstiefel | Marta (Markt von Kupferhafen) 14 | Marta 16 | 19 |
@@ -1124,6 +1128,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Leinenhemd | Marta (Markt von Kupferhafen) 17 | – | 24 |
 | Leinenhose | Marta (Markt von Kupferhafen) 17 | – | 24 |
 | Leinenkleid | Marta (Markt von Kupferhafen) 26 | – | 36 |
+| Lupinenkaffee | Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
 | Mausefalle | Kalle (Graue Bucht) 8, Marta (Markt von Kupferhafen) 8 | – | 12 |
 | Met | Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Muschelmesser | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5 | Jorin 5 | 8 |
@@ -1132,6 +1137,8 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Pfannkuchen | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pilzpfanne | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pökelfleisch | Marta (Markt von Kupferhafen) 5, Wilma (Markt von Kupferhafen) 5 | Marta 8, Wilma 8 | 8 |
+| Polenta | Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
+| Rapsöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Räucherfisch | Gesa (Hafenviertel) 2 | Gesa 4 | 4 |
 | Räucherwurst | Marta (Markt von Kupferhafen) 4, Wilma (Markt von Kupferhafen) 3 | Marta 7, Wilma 6 | 6 |
 | Rinderbraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
@@ -1145,6 +1152,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Schmalzbrot | Wilma (Markt von Kupferhafen) 2 | – | 3 |
 | Schweinebraten | Wilma (Markt von Kupferhafen) 10, Hauke (Schärenhafen) 10, Bente (Rauchhafen) 10, Momme (Krabbenbucht) 10 | – | 14 |
 | Segelboot | Marta (Markt von Kupferhafen) 66 | – | 95 |
+| Sonnenblumenöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Spaten | Kalle (Graue Bucht) 6, Marta (Markt von Kupferhafen) 6, Hauke (Schärenhafen) 6, Bente (Rauchhafen) 6, Momme (Krabbenbucht) 6 | – | 9 |
 | Speck | Marta (Markt von Kupferhafen) 6, Wilma (Markt von Kupferhafen) 6 | Marta 9, Wilma 9 | 9 |
 | Speiseschrank | Marta (Markt von Kupferhafen) 21 | – | 36 |
@@ -1154,7 +1162,9 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Tangseil | Kalle (Graue Bucht) 3, Marta (Markt von Kupferhafen) 3, Piet (Werft) 2, Hauke (Schärenhafen) 3, Momme (Krabbenbucht) 3 | Jorin 3, Kalle 5, Marta 5, Hauke 5, Momme 5 | 3 |
 | Tauwerk | Marta (Markt von Kupferhafen) 8 | – | 12 |
 | Tisch | Marta (Markt von Kupferhafen) 12 | – | 20 |
+| Tofu | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Tomatensuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
+| Topinambursuppe | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Trockenfleisch | Marta (Markt von Kupferhafen) 6 | Marta 9 | 9 |
 | Tuch | Marta (Markt von Kupferhafen) 8 | Marta 12 | 12 |
 | Ziegel | Marta (Markt von Kupferhafen) 2 | – | 3 |
@@ -1281,6 +1291,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Axe | Marta (Copper Harbour Market) 7 | – | 9 |
 | Bacon | Marta (Copper Harbour Market) 6, Wilma (Copper Harbour Market) 6 | Marta 9, Wilma 9 | 9 |
 | Barrel | Marta (Copper Harbour Market) 14 | – | 24 |
+| Bean fritters | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Bean stew | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Beer | Marta (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Blue dye | Marta (Copper Harbour Market) 3 | – | 4 |
@@ -1312,6 +1323,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Ham | Marta (Copper Harbour Market) 10, Wilma (Copper Harbour Market) 10 | Marta 14, Wilma 14 | 14 |
 | Herbal tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Honey bread | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
+| Hummus | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
+| Jerusalem artichoke soup | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Kelp Rope | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Piet (Shipyard) 2, Hauke (Skerry Harbour) 3, Momme (Crab Bay) 3 | Jorin 3, Kalle 5, Marta 5, Hauke 5, Momme 5 | 3 |
 | Leather | Wilma (Copper Harbour Market) 5, Gesa (Harbour Quarter) 5 | Gesa 7 | 8 |
 | Leather Bag | Marta (Copper Harbour Market) 12 | Marta 14 | 17 |
@@ -1320,7 +1333,9 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Linen dress | Marta (Copper Harbour Market) 26 | – | 36 |
 | Linen shirt | Marta (Copper Harbour Market) 17 | – | 24 |
 | Linen trousers | Marta (Copper Harbour Market) 17 | – | 24 |
+| Lupin coffee | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Mead | Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
+| Millet porridge | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
 | Mousetrap | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8 | – | 12 |
 | Mushroom pan | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Net | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8, Ruben (Harbour Quarter) 8, Hauke (Skerry Harbour) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
@@ -1329,6 +1344,9 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Pear juice | Marta (Copper Harbour Market) 3 | Marta 5 | 4 |
 | Pickaxe | Marta (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Plank | Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
+| Polenta | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
+| Pumpkin seed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 8 |
+| Rapeseed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Red dye | Marta (Copper Harbour Market) 3 | – | 4 |
 | Roast beef | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Roast chicken | Wilma (Copper Harbour Market) 4, Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | Wilma 7 | 5 |
@@ -1353,7 +1371,9 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Stewed apples | Marta (Copper Harbour Market) 4 | Marta 7 | 6 |
 | Stewed pears | Marta (Copper Harbour Market) 4 | Marta 7 | 6 |
 | Strong feed | Gesa (Harbour Quarter) 2 | Gesa 4 | 3 |
+| Sunflower oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Table | Marta (Copper Harbour Market) 12 | – | 20 |
+| Tofu | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 5 |
 | Tomato soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Wood Bundle | Hinnerk (Grey Bay) 5, Kalle (Grey Bay) 4, Mats (Landing) 5, Svea (Old Watch) 5, Greta (Copper Harbour Market) 5, Marta (Copper Harbour Market) 4, Nele (Reef Village) 6, Arne (Skerry Harbour) 5, Frida (Smoke Harbour) 4, Bente (Smoke Harbour) 3, Thies (Crab Bay) 6 | Jorin 5, Kalle 6, Marta 6, Bente 5 | 8 |
 | Yellow dye | Marta (Copper Harbour Market) 3 | – | 4 |
@@ -1650,6 +1670,16 @@ You can tear down what is yours at any time. You get part of the material back.
 | Grillhähnchen (\`craft grillhaehnchen\`) | 1 Hähnchen, 1 Treibholz | Hütte | satt 8 Std. |
 | Grillkarpfen (\`craft grillkarpfen\`) | 1 Karpfen, 1 Treibholz | Hütte | satt 9 Std. |
 | Pilzpfanne ×2 (\`craft pilzpfanne\`) | 1 Pfifferling, 1 Wiesenchampignon, 1 Steinpilz, 1 Treibholz | Hütte | satt 10 Std. |
+| Sonnenblumenöl (\`craft sonnenblumenoel\`) | 4 Sonnenblumenkerne | Windmühle | für die Küche |
+| Rapsöl (\`craft rapsoel\`) | 4 Rapssamen | Windmühle | für die Küche |
+| Kürbiskernöl (\`craft kuerbiskernoel\`) | 4 Kürbiskerne | Windmühle | für die Küche |
+| Polenta ×2 (\`craft polenta\`) | 3 Maiskolben, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 8 Std. |
+| Hirsebrei ×2 (\`craft hirsebrei\`) | 3 Hirse, 1 Milch, 1 Treibholz | Hütte | satt 8 Std. |
+| Hummus ×2 (\`craft hummus\`) | 3 Kichererbse, 1 Sonnenblumenöl | Hütte | satt 8 Std. |
+| Bohnenpuffer ×2 (\`craft bohnenpuffer\`) | 3 Ackerbohne, 1 Mehl, 1 Rapsöl | Hütte | satt 10 Std. |
+| Tofu ×2 (\`craft tofu\`) | 4 Sojabohne, 1 Kanne Wasser, 1 Salz | Hütte | satt 8 Std. |
+| Topinambursuppe ×2 (\`craft topinambursuppe\`) | 3 Topinamburknolle, 1 Kanne Wasser, 1 Kürbiskernöl | Hütte | satt 9 Std. |
+| Lupinenkaffee ×2 (\`craft lupinenkaffee\`) | 3 Süßlupine, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Grillforelle (\`craft grillforelle\`) | 1 Forelle, 1 Treibholz | Hütte | satt 8 Std. |
 | Honigbrot ×2 (\`craft honigbrot\`) | 1 Honig, 1 Brot | Hütte | satt 8 Std. |
 | Hühnersuppe ×2 (\`craft huehnersuppe\`) | 1 Hähnchen, 1 Möhre, 1 Kohl, 1 Kanne Wasser | Hütte | satt 8 Std. |
@@ -1739,6 +1769,16 @@ You can tear down what is yours at any time. You get part of the material back.
 | Grillhähnchen (roast chicken) (\`craft grillhaehnchen\`) | 1 chicken meat, 1 driftwood | Hut | sated 8 h |
 | Grillkarpfen (grilled carp) (\`craft grillkarpfen\`) | 1 carp, 1 driftwood | Hut | sated 9 h |
 | Pilzpfanne (mushroom pan) ×2 (\`craft pilzpfanne\`) | 1 chanterelle, 1 field mushroom, 1 porcini, 1 driftwood | Hut | sated 10 h |
+| Sonnenblumenöl (sunflower oil) (\`craft sonnenblumenoel\`) | 4 sunflower seeds | Windmill | for the kitchen |
+| Rapsöl (rapeseed oil) (\`craft rapsoel\`) | 4 rape seeds | Windmill | for the kitchen |
+| Kürbiskernöl (pumpkin seed oil) (\`craft kuerbiskernoel\`) | 4 pumpkin seeds | Windmill | for the kitchen |
+| Polenta (polenta) ×2 (\`craft polenta\`) | 3 corn cob, 1 can of water, 1 driftwood | Hut | sated 8 h |
+| Hirsebrei (millet porridge) ×2 (\`craft hirsebrei\`) | 3 millet, 1 milk, 1 driftwood | Hut | sated 8 h |
+| Hummus (hummus) ×2 (\`craft hummus\`) | 3 chickpea, 1 sunflower oil | Hut | sated 8 h |
+| Bohnenpuffer (bean fritters) ×2 (\`craft bohnenpuffer\`) | 3 broad bean, 1 flour, 1 rapeseed oil | Hut | sated 10 h |
+| Tofu (tofu) ×2 (\`craft tofu\`) | 4 soybean, 1 can of water, 1 salt | Hut | sated 8 h |
+| Topinambursuppe (jerusalem artichoke soup) ×2 (\`craft topinambursuppe\`) | 3 jerusalem artichoke tuber, 1 can of water, 1 pumpkin seed oil | Hut | sated 9 h |
+| Lupinenkaffee (lupin coffee) ×2 (\`craft lupinenkaffee\`) | 3 sweet lupin seeds, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Grillforelle (grilled trout) (\`craft grillforelle\`) | 1 trout, 1 driftwood | Hut | sated 8 h |
 | Honigbrot (honey bread) ×2 (\`craft honigbrot\`) | 1 honey, 1 bread | Hut | sated 8 h |
 | Hühnersuppe (chicken soup) ×2 (\`craft huehnersuppe\`) | 1 chicken meat, 1 carrot, 1 cabbage, 1 can of water | Hut | sated 8 h |
@@ -2347,7 +2387,7 @@ Was du schon hast, zählt sofort: Öffne das Buch, und es schaut in dein Gepäck
 
 ## Volle Kapitel {#chapters}
 
-Es gibt sechzehn Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Färberpflanzen, Bäume, Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln und wilde Tiere. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt siebzehn Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, seltene Tiere der Inseln, Schätze der Inseln und wilde Tiere. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2420,7 +2460,7 @@ What you have already counts at once: open the book, and it looks at your pack, 
 
 ## Full chapters {#chapters}
 
-There are sixteen chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, dyers' plants, trees, shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands and wild animals. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are seventeen chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, rare animals of the islands, treasures of the islands and wild animals. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 
@@ -2492,6 +2532,16 @@ Wer den Acker anlegte, wählt die Frucht mit \`bestelle gerste\`. Dann braucht s
 | Flachs | Leinsamen | wild, wo Blumen blühen | Flachs | 16 Flachs, 8 Leinsamen |
 | Erbsen | Erbse | wild: Graue Insel, Kupferhafen, Krabbensand | Hülsenfrüchte | 20 Erbsen |
 | Buschbohnen | Buschbohne | Gesa | Hülsenfrüchte | 20 Buschbohnen |
+| Mais | Maiskolben | Gesa | Mais | 20 Maiskolben |
+| Hirse | Hirse | Gesa | Getreide | 16 Hirse |
+| Sonnenblumen | Sonnenblumenkerne | Gesa | Korbblütler | 20 Sonnenblumenkerne |
+| Raps | Rapssamen | Gesa | Kreuzblütler | 20 Rapssamen |
+| Ölkürbisse | Kürbiskerne | Gesa | Kürbisse | 16 Kürbiskerne |
+| Süßlupinen | Süßlupine | Gesa | Hülsenfrüchte | 16 Süßlupine |
+| Kichererbsen | Kichererbse | Gesa | Hülsenfrüchte | 20 Kichererbse |
+| Ackerbohnen | Ackerbohne | Gesa | Hülsenfrüchte | 20 Ackerbohne |
+| Sojabohnen | Sojabohne | Gesa | Hülsenfrüchte | 20 Sojabohne |
+| Topinambur | Topinamburknolle | Gesa | Korbblütler | 24 Topinamburknolle |
 
 ## Ernteeinsatz {#gang}
 
@@ -2507,11 +2557,17 @@ Der Boden wird müde, wenn immer dasselbe auf ihm wächst. Wechselt die Frucht, 
 
 | Art | Dazu gehören |
 |---|---|
-| Getreide | Weizen, Gerste, Hafer |
+| Getreide | Weizen, Gerste, Hafer, Hirse |
 | Hackfrucht | Kartoffel |
 | Rüben | Rübe |
 | Flachs | Flachs |
-| Hülsenfrüchte | Erbsen, Buschbohnen |
+| Hülsenfrüchte | Erbsen, Buschbohnen, Süßlupinen, Kichererbsen, Ackerbohnen, Sojabohnen |
+| Mais | Mais |
+| Korbblütler | Sonnenblumen, Topinambur |
+| Kreuzblütler | Raps, Ölrettich, Gelbsenf |
+| Kürbisse | Ölkürbisse |
+| Gründüngungspflanzen | Phacelia, Buchweizen, Ramtillkraut, Öllein |
+| Klee und Wicken | Alexandrinerklee, Perserklee, Inkarnatklee, Saatwicken, Winterwicken, Wintererbsen |
 
 Dieselbe Art zweimal hintereinander macht den Boden müde, er gibt nur noch 60 %, beim dritten Mal 35 %. Eine andere Art oder drei Tage Brache heilen ihn: Getreide, dann Kartoffeln, dann Rüben oder Ruhe. \`flur\` zeigt den Boden und was jetzt gut wäre. Im Menü des Ackers sind Samen, die ihn müde machen würden, grau, mit dem Grund darunter.
 
@@ -2520,6 +2576,19 @@ Dieselbe Art zweimal hintereinander macht den Boden müde, er gibt nur noch 60 %
 **Warum das so ist:** Jede Pflanze holt andere Nährstoffe aus der Erde, und jede hat ihre eigenen Schädlinge. Wächst immer dasselbe, fehlt bald etwas, und die Schädlinge bleiben. Bäuerinnen und Bauern wechseln deshalb seit Jahrhunderten ab. An den Wurzeln von Erbsen und Bohnen leben Bakterien, die Stickstoff aus der Luft holen, und davon wächst die nächste Pflanze besser.
 
 Ein Acker, an dem zwei Wochen niemand arbeitet, verwildert.
+
+## Gründüngung {#green}
+
+**Gründüngung isst man nicht, sie ist Futter für den Boden.** Du säst sie nach der Ernte, lässt sie wachsen und arbeitest sie in den Boden ein. Was danach dort wächst, gibt mehr. Die Samen hat Gesa.
+
+| Pflanze | Hilft so | Danach |
+| --- | --- | --- |
+| Phacelia, Buchweizen, Ramtillkraut, Öllein | passen fast überall, decken den Boden rasch | 30 % mehr |
+| Alexandrinerklee, Perserklee, Saatwicken | holen Stickstoff aus der Luft | 40 % mehr |
+| Inkarnatklee, Winterwicken, Wintererbsen | dasselbe, und sie wachsen auch im Winter | 40 % mehr |
+| Ölrettich, Gelbsenf | lockern den Boden tief; nicht vor Raps, sie sind verwandt | 30 % mehr |
+
+Sie braucht wie jede Frucht 4 Saatgut und 2 Arbeit, zum Einarbeiten aber nur **2 Arbeit statt 8**. Ein paar Samen bleiben dir für das nächste Mal.
 
 ## Mühle und Backhaus {#mill}
 
@@ -2558,6 +2627,16 @@ Whoever made the field chooses the crop with \`plough gerste\` (\`plough\`). The
 | Flax | linseed | wild, where flowers bloom | flax | 16 flax, 8 linseed |
 | Erbsen (peas) | pea | wild: Graue Insel, Kupferhafen, Krabbensand | legumes | 20 peas |
 | Buschbohnen (beans) | bean | Gesa | legumes | 20 beans |
+| Mais (maize) | corn cob | Gesa | maize | 20 corn cob |
+| Hirse (millet) | millet | Gesa | grain | 16 millet |
+| Sonnenblumen (sunflowers) | sunflower seeds | Gesa | daisy family | 20 sunflower seeds |
+| Raps (rapeseed) | rape seeds | Gesa | cabbage family | 20 rape seeds |
+| Ölkürbisse (oil pumpkins) | pumpkin seeds | Gesa | pumpkins | 16 pumpkin seeds |
+| Süßlupinen (sweet lupins) | sweet lupin seeds | Gesa | legumes | 16 sweet lupin seeds |
+| Kichererbsen (chickpeas) | chickpea | Gesa | legumes | 20 chickpea |
+| Ackerbohnen (broad beans) | broad bean | Gesa | legumes | 20 broad bean |
+| Sojabohnen (soybeans) | soybean | Gesa | legumes | 20 soybean |
+| Topinambur (jerusalem artichokes) | jerusalem artichoke tuber | Gesa | daisy family | 24 jerusalem artichoke tuber |
 
 ## Harvest gang {#gang}
 
@@ -2573,11 +2652,17 @@ The soil tires when the same thing keeps growing on it. Change the crop and it g
 
 | Kind | What belongs to it |
 |---|---|
-| Grain | wheat, barley, oats |
+| Grain | wheat, barley, oats, millet |
 | Root crop | potato |
 | Beets | beet |
 | Flax | flax |
-| Legumes | peas, beans |
+| Legumes | peas, beans, sweet lupins, chickpeas, broad beans, soybeans |
+| Maize | maize |
+| Daisy family | sunflowers, Jerusalem artichokes |
+| Cabbage family | rapeseed, oil radish, white mustard |
+| Pumpkins | oil pumpkins |
+| Green manure plants | phacelia, buckwheat, niger, linseed |
+| Clover and vetches | berseem, Persian and crimson clover, common and hairy vetch, winter peas |
 
 The same kind twice in a row tires the soil, it gives only 60 %, the third time 35 %. Another kind or three days of rest heal it: grain, then potatoes, then beets or rest. \`field\` shows the soil and what would suit it now. In the field's menu, seeds that would tire it are grey, with the reason below.
 
@@ -2586,6 +2671,19 @@ The same kind twice in a row tires the soil, it gives only 60 %, the third time 
 **Why it is so:** every plant takes other nutrients from the earth, and each has its own pests. When the same grows again and again, something runs short and the pests stay. Farmers have rotated their crops for centuries. Bacteria live at the roots of peas and beans and fetch nitrogen from the air, and the next plant grows better for it.
 
 A field nobody works for two weeks runs wild.
+
+## Green manure {#green}
+
+**Green manure is not eaten, it is food for the soil.** You sow it after the harvest, let it grow and work it into the soil. What grows there afterwards gives more. Gesa has the seeds.
+
+| Plant | How it helps | Afterwards |
+| --- | --- | --- |
+| Phacelia, buckwheat, niger, linseed | fit nearly everywhere, cover the soil quickly | 30 % more |
+| Berseem clover, Persian clover, common vetch | fetch nitrogen from the air | 40 % more |
+| Crimson clover, hairy vetch, winter peas | the same, and they grow in winter too | 40 % more |
+| Oil radish, white mustard | loosen the soil deep down; not before rapeseed, they are related | 30 % more |
+
+Like every crop it needs 4 seed and 2 work, but only **2 work instead of 8** to work it in. A few seeds are left for the next time.
 
 ## Mill and bakery {#mill}
 

@@ -600,11 +600,45 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 }
 
 /** What stands on a field: its form, by the crop (world.fields.crops[].model). */
-export type FieldModel = "grain" | "tuber" | "beet" | "flax" | "pea" | "bean";
+export type FieldModel = "grain" | "tuber" | "beet" | "flax" | "pea" | "bean" | "maize" | "sunflower" | "rape" | "pumpkin" | "clover";
 /** A field's crop w×d in rows along x: `grown` 0.4 for young plants, 1 ripe; `color` its colour then, `limp` when it stands too long. */
+/** The taller and the creeping crops of a field: maize with its cobs, sunflowers, rape in bloom, pumpkins on their vines, a carpet of clover. */
+function tallCrop(t: T, model: FieldModel, w: number, d: number, grown: number, color: number, limp: boolean, r: () => number): Part[] {
+	const parts: Part[] = [], ripe = grown === 1, green = limp ? 0x8a7a44 : 0x4f8f34, near = modelLevel() === "near";
+	const each = model === "clover" ? 5 : model === "rape" ? 4 : model === "pumpkin" ? 1 : 2, rows = model === "pumpkin" ? d : d * (model === "clover" ? 4 : 2);
+	for (let row = 0; row < rows; row++) for (let i = 0; i < w * each; i++) {
+		const x = -w / 2 + ((i + 0.5) / (w * each)) * w + (r() - 0.5) * 0.08, z = -d / 2 + ((row + 0.5) / rows) * d + (r() - 0.5) * 0.08, turn = r() * 6.28;
+		if (model === "maize" || model === "sunflower") {
+			const high = (model === "maize" ? 0.95 : 0.9) * grown * (0.88 + r() * 0.2), tip = stem(t, parts, x, z, high, turn, limp ? 0.2 : 0.02, green, 0.018);
+			for (let k = 0; k < 4; k++) leaf(t, parts, [x, high * (0.18 + k * 0.17), z], turn + k * 1.9, (model === "maize" ? 0.3 : 0.2) * (0.5 + grown / 2), green, limp ? 0.1 : 0.5);
+			if (ripe && model === "maize") {
+				parts.push({ g: fixed(t, new t.CylinderGeometry(0.03, 0.036, 0.17, 7)), c: limp ? 0xa08a50 : color, p: [x + Math.cos(turn) * 0.045, high * 0.52, z + Math.sin(turn) * 0.045], r: [0, 0, -0.25 * Math.cos(turn)] }, { g: fixed(t, new t.ConeGeometry(0.035, 0.14, 5)), c: 0xc8b070, p: [tip[0], tip[1] + 0.05, tip[2]] });
+				if (near) for (let k = 0; k < 3; k++) parts.push({ g: new t.ConeGeometry(0.008, 0.12, 3), c: 0xd8c488, p: [tip[0] + Math.cos(k * 2.1) * 0.03, tip[1] + 0.05, tip[2] + Math.sin(k * 2.1) * 0.03], r: [Math.sin(k * 2.1) * 0.5, 0, -Math.cos(k * 2.1) * 0.5] });
+			}
+			if (ripe && model === "sunflower") {
+				const petals = near ? 12 : 7;
+				parts.push({ g: fixed(t, new t.CylinderGeometry(0.062, 0.062, 0.022, 10)), c: 0x5a3a1c, p: [tip[0], tip[1], tip[2] + 0.02], r: [limp ? 2.4 : 1.15, 0, 0] });
+				for (let k = 0; k < petals; k++) { const a = (k / petals) * 6.28, q = Math.cos(limp ? 2.4 : 1.15), v = Math.sin(limp ? 2.4 : 1.15); parts.push({ g: new t.IcosahedronGeometry(0.032, 0), c: limp ? 0xa88a3a : color, p: [tip[0] + Math.cos(a) * 0.088, tip[1] + Math.sin(a) * 0.088 * v, tip[2] + 0.012 - Math.sin(a) * 0.088 * q], s: [0.75, 0.75, 0.3] }); }
+			}
+		} else if (model === "rape") {
+			const high = 0.52 * grown * (0.85 + r() * 0.3), tip = stem(t, parts, x, z, high, turn, limp ? 0.16 : 0.04, green, 0.011);
+			leaf(t, parts, [x, high * 0.3, z], turn, 0.14, green, 0.5); leaf(t, parts, [x, high * 0.55, z], turn + 2.6, 0.11, green, 0.5);
+			if (ripe) for (let k = 0; k < (near ? 6 : 3); k++) parts.push({ g: new t.IcosahedronGeometry(0.019, 0), c: limp ? 0x9a8a4a : color, p: [tip[0] + Math.cos(k * 1.3) * 0.03, tip[1] - k * 0.014, tip[2] + Math.sin(k * 1.3) * 0.03] });
+		} else if (model === "pumpkin") {
+			for (let k = 0; k < 7; k++) { const a = turn + k * 0.9, o = 0.12 + (k % 3) * 0.13; leaf(t, parts, [x + Math.cos(a) * o * grown, 0.05, z + Math.sin(a) * o * grown], a, 0.22 * grown, green, limp ? 0.05 : 0.5); }
+			if (ripe) { const c = limp ? 0x8a6a3a : color; for (let k = 0; k < (near ? 6 : 4); k++) { const a = (k / (near ? 6 : 4)) * 3.14; parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.125, 1)), c, p: [x, 0.11, z], s: [0.62, 0.84, 1.12], r: [0, a, 0] }); } parts.push({ g: new t.CylinderGeometry(0.014, 0.02, 0.07, 5), c: 0x5a6a2a, p: [x, 0.235, z], r: [0.2, 0, 0.2] }); }
+		} else {
+			const high = 0.24 * grown * (0.8 + r() * 0.4), tip = stem(t, parts, x, z, high, turn, limp ? 0.1 : 0.03, green, 0.008);
+			for (let k = 0; k < 3; k++) leaf(t, parts, [x, high * 0.55, z], turn + k * 2.1, 0.09, green, 0.4);
+			if (ripe && (i + row) % 2 === 0) parts.push({ g: new t.IcosahedronGeometry(0.027, near ? 1 : 0), c: limp ? 0x9a8a6a : color, p: [tip[0], tip[1] + 0.015, tip[2]], s: [0.85, 1.35, 0.85] });
+		}
+	}
+	return parts;
+}
 export function fieldCropGeometry(t: T, model: FieldModel, w: number, d: number, grown: number, color: number, limp: boolean): Geo {
 	return cached(`field:${model}:${w}:${d}:${grown}:${color}:${limp}`, () => {
 		const r = rand(`field:${model}:${w}:${d}`), parts: Part[] = [], rows = Math.max(2, d * 2), each = model === "grain" || model === "flax" ? 6 : 3;
+		if (model === "maize" || model === "sunflower" || model === "rape" || model === "pumpkin" || model === "clover") return merge(t, tallCrop(t, model, w, d, grown, color, limp, r), `field:${model}`);
 		const pods = model === "pea" || model === "bean", c = grown < 1 || (pods && !limp) ? 0x5f9a3a : color, high = (model === "grain" ? 0.5 : model === "flax" ? 0.46 : model === "pea" ? 0.4 : model === "bean" ? 0.34 : 0.26) * grown;
 		for (let row = 0; row < rows; row++) for (let i = 0; i < w * each; i++) {
 			const x = -w / 2 + ((i + 0.5) / (w * each)) * w + (r() - 0.5) * 0.05, z = -d / 2 + ((row + 0.5) / rows) * d + (r() - 0.5) * 0.06;

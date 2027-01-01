@@ -190,7 +190,10 @@ export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans
 
 
 /** What a field is sown with, and the crop's word for `bestelle` (server: world.fields.crops). */
-const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer: "hafer", Kartoffel: "kartoffel", "Rübensamen": "rüben", Leinsamen: "flachs" };
+const SOWN: Record<string, string> = { Weizen: "weizen", Gerste: "gerste", Hafer: "hafer", Kartoffel: "kartoffel", "Rübensamen": "rüben", Leinsamen: "flachs", Erbse: "erbse", Buschbohne: "bohne",
+	Maiskolben: "mais", Hirse: "hirse", Sonnenblumenkerne: "sonnenblume", Rapssamen: "raps", Kürbiskerne: "oelkuerbis", Süßlupine: "lupine", Kichererbse: "kichererbse", Ackerbohne: "ackerbohne", Sojabohne: "sojabohne", Topinamburknolle: "topinambur", Phaceliasamen: "phacelia", Buchweizensamen: "buchweizen", Ramtillkrautsamen: "ramtillkraut", Ölleinsamen: "oellein", Alexandrinerkleesamen: "alexandrinerklee", Perserkleesamen: "perserklee", Saatwickensamen: "saatwicke", Inkarnatkleesamen: "inkarnatklee", Winterwickensamen: "winterwicke", Wintererbsensamen: "wintererbse", Ölrettichsamen: "oelrettich", Gelbsenfsamen: "gelbsenf" };
+/** The green manures by name: worked into the soil, not brought in (server: world.fields.crops `green`). */
+const GREEN: ReadonlySet<string> = new Set(["Phacelia", "Buchweizen", "Ramtillkraut", "Öllein", "Alexandrinerklee", "Perserklee", "Saatwicken", "Inkarnatklee", "Winterwicken", "Wintererbsen", "Ölrettich", "Gelbsenf"]);
 /** The houses of animals by plan, with the animals (as their things are named) each takes in (server: world animals). */
 // with the young ones that grow up in them (Küken, Ferkel)
 const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Rind", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
@@ -436,7 +439,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 					if (!seeds.length) entries.push({ label: "Bestellen …", line: here("bestelle") });
 				}
 				if (o.fieldStage === "saat") entries.push({ label: "Bestellen (Saatgut, Arbeit)", line: here("bestelle") });
-				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: "Ernten", line: here("ernte flur") });
+				if (o.fieldStage === "reif" || o.fieldStage === "spaet") entries.push({ label: GREEN.has(/\((.+)\)$/.exec(o.name)?.[1] ?? "") ? "In den Boden einarbeiten" : "Ernten", line: here("ernte flur") });
 				// bone meal on a growing field, once a crop (server: field.ts dünge)
 				const dung = o.fieldStage === "waechst" ? ["Superdünger", "Knochenmehl"].find((n) => pack.filter((i) => i.name === n).length >= 2) : undefined;
 				if (dung) entries.push({ label: `Düngen (2 ${dung})`, line: here("dünge acker") });

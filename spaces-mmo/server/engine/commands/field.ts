@@ -56,10 +56,10 @@ export function soilFor(d: FieldDef, f: Pick<FieldFields, "lastGroup" | "tired" 
 }
 /** How much more the next crop of another group gives after `group` (peas and beans feed the soil: CropDef.enriches); 1 for all others. */
 export const richness = (d: FieldDef, group: string | null) => Math.max(1, ...d.crops.filter((x) => x.group === group).map((x) => x.enriches ?? 1));
-/** While the soil still remembers its last crop: until when, which seeds would tire it, and which crops suit it now. */
+/** While the soil still remembers its last crop: until when, which seeds would tire it, and which crops suit it now (the first of each other group). */
 export function restingSoil(d: FieldDef, f: Pick<FieldFields, "stage" | "lastGroup" | "lastHarvestWorldMs">): { group: string; until: number; tires: CropDef[]; suits: CropDef[] } | null {
 	if (f.stage !== "brach" || !f.lastGroup) return null;
-	return { group: f.lastGroup, until: f.lastHarvestWorldMs + d.fallowWorldMs, tires: d.crops.filter((x) => x.group === f.lastGroup), suits: d.crops.filter((x) => x.group !== f.lastGroup) };
+	return { group: f.lastGroup, until: f.lastHarvestWorldMs + d.fallowWorldMs, tires: d.crops.filter((x) => x.group === f.lastGroup), suits: d.crops.filter((x, i) => x.group !== f.lastGroup && d.crops.findIndex((y) => y.group === x.group) === i) };
 }
 /** What the whole harvest gives: per yield the cells times its count per cell times the soil's factor. */
 export const harvestOf = (crop: CropDef, cellCount: number, factor: number) => crop.yields.map((y) => ({ proto: y.proto, count: Math.floor(cellCount * y.perCell * factor) }));
@@ -205,7 +205,8 @@ const bestelle: Command = {
 		if (f.stage === "brach") {
 			if (!mine(c, f)) throw new CommandError("Was auf dem Acker wächst, wählt, wer sie angelegt hat.");
 			const crop = said ? cropNamed(d, said) : undefined;
-			if (!crop) throw new NotUnderstood(`Was säst du? ${d.crops.map((x) => `${x.name} (Saatgut: ${c.world.prototypes.find((p) => p.key === x.seed)?.name ?? x.seed})`).join(", ")}. Zum Beispiel: bestelle ${d.crops[0]?.name.toLowerCase() ?? ""}`);
+			const carried = new Set((await inventory(c)).map((i) => i.f.proto)), ready = d.crops.filter((x) => carried.has(x.seed));
+			if (!crop) throw new NotUnderstood(`Was säst du? ${ready.length ? `Saatgut hast du für: ${ready.map((x) => x.name).join(", ")}` : `Auf dem Acker wachsen: ${d.crops.map((x) => x.name).join(", ")}`}. Zum Beispiel: bestelle ${(ready[0] ?? d.crops[0])?.name.toLowerCase() ?? ""}`);
 			const n = f.w * f.h;
 			Object.assign(f, { ...fresh(f), stage: "saat", crop: crop.key, seeds: 0, seedNeed: Math.ceil(n / d.seedPerCells), workNeed: Math.ceil(n / d.sowPerCells) });
 		} else if (f.stage !== "saat") throw new CommandError(f.stage === "waechst" ? `Auf dem Acker wächst schon ${cropOf(d, f.crop)?.name ?? f.crop}.` : `Der Acker ist ${STAGE[f.stage]}; jetzt wird geerntet („ernte“).`);
@@ -258,13 +259,13 @@ export async function harvestField(c: CommandCtx): Promise<boolean> {
 	if (f.work >= f.workNeed) {
 		const helpers = Object.entries(f.by).sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`).join(", ");
 		await writeField(c, { ...fresh(f), stage: "brach", crop: null, seeds: 0, seedNeed: 0, yields: [], soil: 1, dunged: false, lastGroup: crop?.group ?? null, lastHarvestWorldMs: now, dueWorldMs: FOREVER });
-		await msg(c, "*", "world", `Die ${crop?.name ?? "Ernte"} des ${fieldName(f).replace("Acker", "Ackers")} ist eingebracht! Geerntet haben ${helpers}.`);
+		await msg(c, "*", "world", crop?.green ? `${crop.name} auf dem ${fieldName(f)}: eingearbeitet von ${helpers}. Was als Nächstes dort wächst, gibt mehr, wenn es eine andere Art ist.` : `Die ${crop?.name ?? "Ernte"} des ${fieldName(f).replace("Acker", "Ackers")} ist eingebracht! Geerntet haben ${helpers}.`);
 	} else {
 		await writeField(c, f);
 		// nothing in this point: the yield was smaller than the work (tired soil, overripe), and all of it is in already
 		const all = f.yields.filter((y) => y.count > 0).map((y) => `${y.count} ${c.world.prototypes.find((p) => p.key === y.proto)?.name ?? y.proto}`).join(", ") || "nichts";
 		const why = `nichts mehr; ${f.soil < 1 ? "der ausgelaugte Boden" : "der Acker"} gab nur ${all} für ${f.workNeed} Gänge.${late ? " Überreif geht die Hälfte verloren." : ""}`;
-		await msg(c, "*", "emote", `${c.actor.name} erntet auf dem Acker (${f.work}/${f.workNeed}): ${got.length ? `${got.join(", ")}.` : why}`);
+		await msg(c, "*", "emote", `${c.actor.name} ${crop?.green ? "arbeitet die Gründüngung in den Boden ein" : "erntet auf dem Acker"} (${f.work}/${f.workNeed}): ${got.length ? `${got.join(", ")}.` : why}`);
 	}
 	return true;
 }
@@ -349,12 +350,12 @@ export async function fieldTick(space: SpaceLike, w: WorldDef, leaseMs: number):
 				await freeCells(space, txn, f.room, f.fieldId);
 				await releaseLight(space, txn, f.beaconId, f.points);
 				await tell(space, leaseMs, f.room, `Der ${fieldName(f)} ist verwildert; dort wächst wieder Gras.`, txn);
-			} else if (winter !== null && f.stage !== "brach") {
+			} else if (winter !== null && f.stage !== "brach" && !cropOf(d, f.crop)?.hardy) {
 				await space.write({ type: "Field", fields: { ...f, dueWorldMs: winter } as never }, txn, FOREVER); // it stands still until the spring
 			} else if (f.stage === "waechst") {
-				const need = Math.ceil((f.w * f.h) / d.harvestPerCells);
+				const green = cropOf(d, f.crop)?.green, need = Math.ceil((f.w * f.h) / (green ? d.sowPerCells : d.harvestPerCells));
 				await space.write({ type: "Field", fields: { ...f, stage: "reif", workNeed: need, dueWorldMs: now + d.windowWorldMs * patient } as never }, txn, FOREVER);
-				await tell(space, leaseMs, f.room, `${crop} auf dem ${fieldName(f)} ist reif: ${need} Hände-Stunden Ernte („ernte“ am Acker)${f.open ? ", jeder darf mithelfen" : ""}.`, txn);
+				await tell(space, leaseMs, f.room, green ? `${crop} auf dem ${fieldName(f)} ist gewachsen und kann in den Boden eingearbeitet werden („ernte“ am Acker).` : `${crop} auf dem ${fieldName(f)} ist reif: ${need} Hände-Stunden Ernte („ernte“ am Acker)${f.open ? ", jeder darf mithelfen" : ""}.`, txn);
 			} else if (f.stage === "reif") {
 				await space.write({ type: "Field", fields: { ...f, stage: "spaet", dueWorldMs: now + d.windowWorldMs * patient } as never }, txn, FOREVER);
 				await tell(space, leaseMs, f.room, `${crop} auf dem ${fieldName(f)} ist überreif; was jetzt noch geerntet wird, ist weniger.`, txn);
