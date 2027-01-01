@@ -221,6 +221,17 @@ test("the room's block shows a seabed behind its sea sides and fish that stay in
 	}
 });
 
+test("the fish of a pond swim round in its water, each its own way, never over the stones, and look where they go", async () => {
+	const { pondPath } = await import("../client/fish3d.ts");
+	for (let i = 0; i < 4; i++) for (let time = 0; time < 400; time += 0.5) {
+		const p = pondPath(i, 2, 2, time), q = pondPath(i, 2, 2, time + 0.1);
+		// the water reaches 0.405 of the pond's width from its middle, half a large fish is 0.22 long
+		assert.ok(Math.hypot(p.x, p.z) < 0.405 * 2 - 0.22, `fish ${i} at ${time}`);
+		assert.ok(Math.hypot(q.x - p.x, q.z - p.z) < 0.06, "slowly");
+	}
+	assert.ok(Math.hypot(pondPath(0, 2, 2, 0).x - pondPath(1, 2, 2, 0).x, pondPath(0, 2, 2, 0).z - pondPath(1, 2, 2, 0).z) > 0.2);
+});
+
 test("fish: three kinds with a body and a tail at every detail level, finer up close; fish items lie as models", async () => {
 	const t = await import("three");
 	const { FISH_KINDS, fishBody, fishTail, fishItem } = await import("../client/fish3d.ts");

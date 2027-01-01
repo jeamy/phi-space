@@ -1002,7 +1002,7 @@ function compostHeap(t: T): Geo {
 /** A building by its plan: the hut, the rain barrel, the scarecrow, the windmill, the bakery, the coop, the pen (with
  *  its `herd`), the loom, the jetty (a pier into the water), any other plan a hut in its colour. */
 export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
-	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "fischteich" ? pondGeometry(t, w, d, herd ?? "none") : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn") : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
+	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "fischteich" ? pondGeometry(t, w, d, true) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn") : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 
 /** A hare, sitting up a little, its nose towards +z: body, haunches, head, long ears, a white scut. About 0.4 high. */
@@ -1339,9 +1339,9 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 	return parts && cached(`meadow:${kind}`, () => merge(t, parts(), `meadow:${kind}`));
 }
 /** A pond w×d: stones round dark water, reeds and lily pads. */
-/** `fish`: a fish pond with a plank to angle from, and the backs of its carp or trout ("none": still empty). */
-export function pondGeometry(t: T, w: number, d: number, fish?: string): Geo {
-	return cached(`pond:${w}x${d}:${fish ?? ""}`, () => {
+/** `fish`: a fish pond with a plank to angle from; its fish swim in it by themselves (fish3d.ts pondFish). */
+export function pondGeometry(t: T, w: number, d: number, fish = false): Geo {
+	return cached(`pond:${w}x${d}:${fish ? "fish" : ""}`, () => {
 		const r = rand("pond"), parts: Part[] = [
 			{ g: new t.CylinderGeometry(0.5, 0.46, 0.05, 20), c: 0x4a3a28, p: [0, 0.02, 0], s: [w * 0.92, 1, d * 0.92] },
 			{ g: new t.CylinderGeometry(0.44, 0.44, 0.03, 20), c: 0x3f86b0, m: "none", p: [0, 0.045, 0], s: [w * 0.92, 1, d * 0.92] },
@@ -1353,11 +1353,6 @@ export function pondGeometry(t: T, w: number, d: number, fish?: string): Geo {
 		if (fish) {
 			for (const [x, z] of [[0.2, 0.38], [0.36, 0.38]] as const) parts.push({ g: new t.CylinderGeometry(0.03, 0.03, 0.2, 6), c: WOOD_DARK, p: [x * w, 0.06, z * d] });
 			for (let i = 0; i < 5; i++) parts.push({ g: new t.BoxGeometry(w * 0.22, 0.03, d * 0.055), c: i % 2 ? WOOD : WOOD_DARK, p: [0.28 * w, 0.17, (0.46 - i * 0.062) * d] });
-		}
-		const back = fish === "karpfen" ? 0xb08a34 : fish === "forelle" ? 0x6e6a42 : null;
-		if (back) for (const [x, z, turn] of [[0.02, -0.14, 0.5], [0.16, 0.02, 2.4], [-0.1, -0.24, 3.6]] as const) {
-			const c = Math.cos(turn), s = Math.sin(turn), at = (l: number, y: number): V3 => [x * w + c * l, y, z * d - s * l];
-			parts.push({ g: new t.IcosahedronGeometry(0.07, 1), c: back, p: at(0, 0.055), s: [1.9, 0.3, fish === "karpfen" ? 0.75 : 0.5], r: [0, turn, 0] }, { g: new t.ConeGeometry(0.05, 0.09, 4), c: back, p: at(-0.16, 0.06), s: [1, 1, 0.3], r: [0, turn, -Math.PI / 2] }, { g: new t.BoxGeometry(0.07, 0.03, 0.008), c: 0x5a4a20, p: at(0, 0.08), r: [0, turn, 0] });
 		}
 		return merge(t, parts, "pond");
 	});

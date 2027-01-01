@@ -5,14 +5,17 @@
 import { cached, merge, type Geo, type Part, type T } from "./props3d.ts";
 import { modelLevel } from "./modelDetail3d.ts";
 
-export type FishKind = "hering" | "dorsch" | "scholle";
-export const FISH_KINDS: readonly FishKind[] = ["hering", "dorsch", "scholle"];
+export type FishKind = "hering" | "dorsch" | "scholle" | "karpfen" | "forelle";
+export const FISH_KINDS: readonly FishKind[] = ["hering", "dorsch", "scholle", "karpfen", "forelle"];
 
 /** Each kind's length (nose at +x/2, tail root at −x/2), height, width and colours: back, belly, fins. */
 const SHAPE: Record<FishKind, { len: number; high: number; wide: number; back: number; belly: number; fin: number }> = {
 	hering: { len: 0.26, high: 0.05, wide: 0.03, back: 0x35607e, belly: 0xd6e0e6, fin: 0x8fa6b4 },
 	dorsch: { len: 0.34, high: 0.07, wide: 0.044, back: 0x6c7448, belly: 0xe6dfc8, fin: 0x5c6440 },
 	// the plaice lies flat: its "high" is its thickness, its "wide" the breadth of the disc
+	// those of the fish pond (pondFish)
+	karpfen: { len: 0.32, high: 0.09, wide: 0.075, back: 0x9a7428, belly: 0xe2c070, fin: 0xa8603a },
+	forelle: { len: 0.3, high: 0.062, wide: 0.05, back: 0x6a6a3c, belly: 0xe0d6a8, fin: 0x8a7440 },
 	scholle: { len: 0.28, high: 0.022, wide: 0.11, back: 0x7a6448, belly: 0xeeeae0, fin: 0x86704f },
 };
 /** Smoked: golden brown, darker on the back. */
@@ -43,6 +46,11 @@ export function fishBody(t: T, kind: FishKind, smoked = false): Geo {
 		if (!far) for (const side of [-1, 1]) parts.push({ g: new t.ConeGeometry(f.high * 0.18, f.high * 0.45, 3), c: col.fin, p: [L * 0.35, -f.high * 0.15, side * f.wide * 0.45], r: [side * 1.2, 0, 2.2], s: [1, 1, 0.3] });
 		if (!far && !smoked) for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(f.high * 0.13, near ? 1 : 0), c: 0xf2efe6, p: [L * 0.68, f.high * 0.1, side * f.wide * 0.36] });
 		for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(f.high * 0.08, 0), c: smoked ? 0x2a1a0c : 0x111111, p: [L * 0.7, f.high * 0.1, side * f.wide * 0.43] });
+		// the trout's red spots
+		if (kind === "forelle" && !far && !smoked) for (const side of [-1, 1]) for (const [x, y] of [[0.5, 0.22], [0.22, 0.3], [-0.06, 0.2], [-0.34, 0.28], [-0.6, 0.16]] as const) {
+			const round = Math.sqrt(Math.max(0, 1 - x * x - y * y * 4)) * f.wide / 2;
+			parts.push({ g: new t.IcosahedronGeometry(0.0065, 0), c: 0xc8402c, p: [x * L, y * f.high + 0.001, side * (round + 0.003)] });
+		}
 		if (near) {
 			// up close: the gill cover's edge, the lateral line, the cod's barbel and its mottling
 			for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.004, f.high * 0.62, 0.004), c: col.back, p: [L * 0.45, 0, side * f.wide * 0.47], r: [0, 0, 0.2] });
@@ -89,4 +97,34 @@ export function fishItem(icon: string | undefined): { kind: FishKind; smoked: bo
 	if (/(^|\/)raeucherfisch\.png$/.test(icon)) return { kind: "hering", smoked: true };
 	if (/(^|\/)fisch\.png$/.test(icon)) return { kind: "dorsch", smoked: false };
 	return null;
+}
+
+/** The fish of a pond (a building's herd): each goes its own slow round under the water's surface, seen from above. */
+export type PondFish = { group: import("three").Group; swim(time: number): void };
+/** Height of the water in a pond (props3d.ts pondGeometry). */
+const POND_TOP = 0.06;
+/** How many are seen, whatever lives in it. */
+const SEEN = 4;
+/** Where fish `i` of a pond w×d is at `time`: a round of its own, now closer to the bank, now to the middle, never on the stones. */
+export function pondPath(i: number, w: number, d: number, time: number): { x: number; z: number } {
+	const way = i % 2 ? -1 : 1, a = way * (time * (0.2 + i * 0.03) + Math.sin(time * 0.31 + i * 2.1) * 0.5) + i * 1.7, r = 0.18 + 0.07 * Math.sin(time * 0.17 + i * 2.9);
+	return { x: Math.cos(a) * r * w + Math.sin(a * 0.6 + i) * 0.03 * w, z: Math.sin(a) * r * d };
+}
+export function pondFish(t: T, kind: "karpfen" | "forelle", w: number, d: number, seed: number, material: import("three").Material): PondFish {
+	const group = new t.Group(), fish = Array.from({ length: SEEN }, (_, i) => {
+		const f = fishModel(t, kind, material), scale = 1.35 + ((seed + i * 7) % 5) * 0.08;
+		// the pond's water is not to be seen through: the fish lie flat on it, as one sees them from above just under the surface
+		f.group.scale.set(scale, scale * 0.4, scale); f.group.position.y = POND_TOP + 0.008;
+		// in the water nothing casts a shadow (MapView3D shade)
+		f.group.traverse((o) => { o.userData.unshaded = true; });
+		group.add(f.group);
+		return f;
+	});
+	return { group, swim(time) {
+		fish.forEach((f, i) => {
+			const at = time + (seed % 97) * 3.1, p = pondPath(i, w, d, at), q = pondPath(i, w, d, at + 0.08), dx = q.x - p.x, dz = q.z - p.z;
+			f.group.position.x = p.x; f.group.position.z = p.z; f.group.rotation.y = Math.atan2(-dz, dx);
+			f.tail.rotation.y = Math.sin(time * (5 + 60 * Math.hypot(dx, dz)) + i * 2) * 0.4;
+		});
+	} };
 }

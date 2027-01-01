@@ -39,7 +39,7 @@ import { grass, grassTick, grassTufts, windForce } from "./grass3d.ts";
 import { terraceMeshes, type TerraceLook } from "./terraces3d.ts";
 import { cameraElevation, clampTilt, clampZoom, daylightAt, intoFrame, shadowLightAt, wheelView, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./camera3d.ts";
 import { calendar, shownWorldMs, WORLD_HOUR_MS } from "../shared/worldtime.ts";
-import { fishItem, fishModel, type FishKind } from "./fish3d.ts";
+import { fishItem, fishModel, type FishKind, pondFish, type PondFish } from "./fish3d.ts";
 import { blockUnder, fishFor, fishSchool, islandBlock, nameCard, swimFish, type Fish, type SeaEdge } from "./block3d.ts";
 import { loadDecorLooks, loadTileLooks, type TileLook } from "./tiles3d.ts";
 import { cellEdge, toCell, toWorld } from "./cell3d.ts";
@@ -54,7 +54,7 @@ import { CREATURE_PX, liftLabels, nearestSeen, touchPick, touchTargets, type Lab
 
 type T = typeof import("three");
 type O3 = import("three").Object3D;
-type Entry = { /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
+type Entry = { /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
 /** What a bed shows: rebuilt when its plants or weeds change. */
 const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
 type Scene3D = {
@@ -761,6 +761,8 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 			e.flame.light.intensity = on ? (4 + 6 * dark) * flicker : 0; e.flame.light.distance = 4 + 3 * dark;
 		}
 		if (e.beam) lighthouseTick(e.beam, s.light, time);
+		// from far off the fish of a pond are too small to see
+		if (e.pond) { e.pond.group.visible = s.zoom > 0.4; if (e.pond.group.visible) e.pond.swim(time); }
 	}
 	return moved;
 }
@@ -1115,6 +1117,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		// a coop with a fence round it (foxes keep out), a dog or cat on guard at its front corner (wild.ts, animals.ts)
 		if (obj.kind === "building" && obj.fenced) group.add(propMesh(t, fenceGeometry(t, w + 0.5, d + 0.5)));
 		if (obj.kind === "building" && obj.plan === "leuchtturm") e.beam = lighthouseLamp(t, group);
+		if (obj.kind === "building" && obj.plan === "fischteich" && (obj.herd === "karpfen" || obj.herd === "forelle")) { e.pond = pondFish(t, obj.herd, w, d, obj.x * 31 + obj.y, propMaterial(t)); e.pond.swim(0); group.add(e.pond.group); }
 		if (obj.kind === "building" && obj.plan === "gewaechshaus") group.add(glassPanes(t, greenhouseGlass(t, w, d)));
 		if (obj.kind === "building" && obj.keeper) { const k = propMesh(t, keeperGeometry(t, obj.keeper, variant)); k.position.set(w / 2 + 0.05, 0, d / 2 + 0.05); k.rotation.y = 0.6; group.add(k); }
 		return e;
