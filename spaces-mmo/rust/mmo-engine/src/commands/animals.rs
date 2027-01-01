@@ -48,7 +48,9 @@ fn herd_of(b: &Json) -> Option<&Json> { j::opt(b, "herd").filter(|h| j::truthy(h
 pub fn herd_now(k: &Json, d: &Json, h: &Json, n: f64, max: f64, now: f64) -> (Json, f64) {
 	let at = j::n(h, "atWorldMs");
 	let dt = 0f64.max(now.min(j::n(h, "fedUntilWorldMs")) - at);
-	let goods = (n * j::n(d, "nestMax")).min(j::n(h, "goods") + (dt * n) / j::n(k, "everyWorldMs"));
+	// the limit is for what comes to it: what lies there already stays when an animal is taken out or slaughtered
+	let had = j::n(h, "goods");
+	let goods = had.max((n * j::n(d, "nestMax")).min(had + (dt * n) / j::n(k, "everyWorldMs")));
 	let mut bred = if n >= 2.0 && n < max { j::n(h, "bred") + dt / j::n(k, "breedWorldMs") } else { 0.0 };
 	let born = 0f64.max(bred.floor().min(max - n));
 	bred -= born;
@@ -268,9 +270,15 @@ async fn ausstallen(c: &mut Ctx, arg: &str) -> Result<()> {
 	let Some(e) = e else { return refuse("Das Tier ist gerade nicht greifbar; bitte noch einmal.") };
 	let me = c.char_id().to_owned();
 	c.space.write(&anew_at(&e, &me), c.txn(), FOREVER).await?;
-	// the last one out: the house is empty again
-	if n + small == 1.0 { put_back(c, &j::without(&b, "herd")).await?; } else { put_back(c, &b).await?; }
-	msg(c, "*", "emote", &format!("{} nimmt {} aus dem {}.", txt(j::at(&c.actor, "name")), if wants_young { txt(j::at(fields(&e), "name")) } else { acc_of(&k) }, home_of(&d, &b)), MsgOpts::default()).await
+	// the last one out: the house is empty again, and what still lay ready goes along with it
+	let mut got = Vec::new();
+	if n + small == 1.0 {
+		put_back(c, &j::without(&b, "herd")).await?;
+		got = give_yield(c, &k, herd_of(&b).map_or(0.0, |h| j::n(h, "goods").floor())).await?;
+	} else { put_back(c, &b).await?; }
+	msg(c, "*", "emote", &format!("{} nimmt {} aus dem {}.", txt(j::at(&c.actor, "name")), if wants_young { txt(j::at(fields(&e), "name")) } else { acc_of(&k) }, home_of(&d, &b)), MsgOpts::default()).await?;
+	if !got.is_empty() { msg(c, &me, "info", &yield_text(&d, &b, &got), MsgOpts::default()).await?; }
+	Ok(())
 }
 
 /// `FEED_LINE`: what "füttere" takes, a count or "alle", then the feed (both may be missing).
@@ -454,7 +462,8 @@ pub async fn collect(c: &mut Ctx, arg: &str) -> Result<()> {
 	}
 	let House { b, k, n, now, .. } = house_here(c, &d, &|h| mine(c, h) && herd_of(h).is_some() && named(h)).await?;
 	if !mine(c, &b) { let o = txt(j::at(&b, "ownerName")); return refuse(format!("Was die Tiere von {o} geben, sammelt {o}.")); }
-	let (Some(k), Some(herd)) = (k.filter(|_| n != 0.0), herd_of(&b).cloned()) else { return refuse(format!("Im {} ist kein Tier.", home_of(&d, &b))) };
+	let ready = herd_of(&b).map_or(0.0, |h| j::n(h, "goods").floor());
+	let (Some(k), Some(herd)) = (k.filter(|_| n != 0.0 || ready != 0.0), herd_of(&b).cloned()) else { return refuse(format!("Im {} ist kein Tier.", home_of(&d, &b))) };
 	let goods = j::n(&herd, "goods");
 	let whole = goods.floor();
 	let y = proto_name(c, j::s(&k, "yields"));
@@ -467,14 +476,21 @@ pub async fn collect(c: &mut Ctx, arg: &str) -> Result<()> {
 	let mut nb = b.clone();
 	j::set(&mut nb, "herd", h);
 	put_back(c, &nb).await?;
-	let also = j::opt(&k, "also").filter(|a| j::truthy(a)).cloned();
-	let extra = also.as_ref().map_or(0.0, |a| { let per = j::n(a, "per"); (whole / per).floor() + if random_int(0.0, per) < whole % per { 1.0 } else { 0.0 } });
-	let mut what = vec![(txt(j::at(&k, "yields")), whole)];
-	if let Some(a) = also.as_ref().filter(|_| extra != 0.0) { what.push((txt(j::at(a, "proto")), extra)); }
-	let got = give_back(c, &what).await?;
+	let got = give_yield(c, &k, whole).await?;
 	let me = c.char_id().to_owned();
-	msg(c, &me, "info", &if is_pond(&d, &b) { format!("Du angelst {} aus dem Teich.", got.join(", ")) } else { format!("Du sammelst {} im Stall.", got.join(", ")) }, MsgOpts::default()).await
+	msg(c, &me, "info", &yield_text(&d, &b, &got), MsgOpts::default()).await
 }
+/// `giveYield`: `whole` pieces of what a kind gives into the actor's pack, with what comes along (wax with honey); what it was.
+pub async fn give_yield(c: &Ctx, k: &Json, whole: f64) -> Result<Vec<String>> {
+	if whole == 0.0 { return Ok(Vec::new()); }
+	let also = j::opt(k, "also").filter(|a| j::truthy(a)).cloned();
+	let extra = also.as_ref().map_or(0.0, |a| { let per = j::n(a, "per"); (whole / per).floor() + if random_int(0.0, per) < whole % per { 1.0 } else { 0.0 } });
+	let mut what = vec![(txt(j::at(k, "yields")), whole)];
+	if let Some(a) = also.as_ref().filter(|_| extra != 0.0) { what.push((txt(j::at(a, "proto")), extra)); }
+	give_back(c, &what).await
+}
+/// `yieldText`: what one is told of it.
+pub fn yield_text(d: &Json, b: &Json, got: &[String]) -> String { if is_pond(d, b) { format!("Du angelst {} aus dem Teich.", got.join(", ")) } else { format!("Du sammelst {} im Stall.", got.join(", ")) } }
 
 /// `meansYield`: whether "sammle <arg>" means a yield of the animals.
 pub fn means_yield(c: &Ctx, arg: &str) -> bool { !yield_kinds(c, arg).is_empty() }

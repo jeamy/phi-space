@@ -41,7 +41,8 @@ const houseNames = (c: CommandCtx, d: AnimalsDef) => Object.keys(d.houses).map((
 /** The herd brought up to `now`: what the fed time since `atWorldMs` gave, and the young born (at most up to `max`). */
 export function herdNow(k: AnimalKindDef, d: AnimalsDef, h: HerdFields, n: number, max: number, now: number): HerdFields & { born: number } {
 	const dt = Math.max(0, Math.min(now, h.fedUntilWorldMs) - h.atWorldMs);
-	const goods = Math.min(n * d.nestMax, h.goods + (dt * n) / k.everyWorldMs);
+	// the limit is for what comes to it: what lies there already stays when an animal is taken out or slaughtered
+	const goods = Math.max(h.goods, Math.min(n * d.nestMax, h.goods + (dt * n) / k.everyWorldMs));
 	let bred = n >= 2 && n < max ? h.bred + dt / k.breedWorldMs : 0;
 	const born = Math.max(0, Math.min(Math.floor(bred), max - n));
 	bred -= born;
@@ -157,9 +158,12 @@ const ausstallen: Command = {
 		if (!e) throw new CommandError("Das Tier ist gerade nicht greifbar; bitte noch einmal.");
 		await c.space.write({ type: e.type, types: e.types.slice(1), fields: { ...e.fields, location: c.actor.charId, x: -1, y: -1 } as never }, c.txn, FOREVER);
 		// the last one out: the house is empty again (the map shows no animals, another kind may come in)
-		if (n + small === 1) { const { herd: _, ...empty } = b; await putBack(c, empty); }
+		// what still lay ready goes along with it
+		let got: string[] = [];
+		if (n + small === 1) { const { herd, ...empty } = b; await putBack(c, empty); got = await giveYield(c, k, Math.floor(herd?.goods ?? 0)); }
 		else await putBack(c, b);
 		await msg(c, "*", "emote", `${c.actor.name} nimmt ${wantsYoung ? String(e.fields.name) : accOf(k)} aus dem ${homeOf(d, b.plan)}.`);
+		if (got.length) await msg(c, c.actor.charId, "info", yieldText(d, b.plan, got));
 	},
 };
 
@@ -313,6 +317,13 @@ const wache: Command = {
 	},
 };
 
+/** `whole` pieces of what a kind gives into the actor's pack, with what comes along (wax with honey); what it was. */
+export async function giveYield(c: CommandCtx, k: AnimalKindDef, whole: number): Promise<string[]> {
+	if (!whole) return [];
+	const extra = k.also ? Math.floor(whole / k.also.per) + (randomInt(0, k.also.per) < whole % k.also.per ? 1 : 0) : 0;
+	return giveBack(c, [{ proto: k.yields, count: whole }, ...(k.also && extra ? [{ proto: k.also.proto, count: extra }] : [])]);
+}
+export const yieldText = (d: AnimalsDef, plan: string, got: string[]) => (d.ponds?.includes(plan) ? `Du angelst ${got.join(", ")} aus dem Teich.` : `Du sammelst ${got.join(", ")} im Stall.`);
 /** Collects what the herd beside the actor gave (the owner only); also reached from "sammle eier" (garden.ts). */
 export async function collect(c: CommandCtx, arg = ""): Promise<void> {
 	const d = animalsOf(c);
@@ -326,16 +337,14 @@ export async function collect(c: CommandCtx, arg = ""): Promise<void> {
 	}
 	const { b, k, n, now } = await houseHere(c, d, (h) => mine(c, h) && !!h.herd && named(h));
 	if (!mine(c, b)) throw new CommandError(`Was die Tiere von ${b.ownerName} geben, sammelt ${b.ownerName}.`);
-	if (!k || !n || !b.herd) throw new CommandError(`Im ${homeOf(d, b.plan)} ist kein Tier.`);
-	const whole = Math.floor(b.herd.goods);
+	const whole = Math.floor(b.herd?.goods ?? 0);
+	if (!k || !b.herd || (!n && !whole)) throw new CommandError(`Im ${homeOf(d, b.plan)} ist kein Tier.`);
 	if (!whole) {
 		const next = b.herd.fedUntilWorldMs <= now ? "sie sind hungrig („füttere“)" : `das nächste in etwa ${hours(((1 - (b.herd.goods % 1)) * k.everyWorldMs) / n)}`;
 		throw new CommandError(`Noch kein ${d.ponds?.includes(b.plan) ? "Fisch" : protoName(c, k.yields)} bereit; ${next}.`);
 	}
 	await putBack(c, { ...b, herd: { ...b.herd, goods: b.herd.goods - whole } });
-	const extra = k.also ? Math.floor(whole / k.also.per) + (randomInt(0, k.also.per) < whole % k.also.per ? 1 : 0) : 0;
-	const got = await giveBack(c, [{ proto: k.yields, count: whole }, ...(k.also && extra ? [{ proto: k.also.proto, count: extra }] : [])]);
-	await msg(c, c.actor.charId, "info", d.ponds?.includes(b.plan) ? `Du angelst ${got.join(", ")} aus dem Teich.` : `Du sammelst ${got.join(", ")} im Stall.`);
+	await msg(c, c.actor.charId, "info", yieldText(d, b.plan, await giveYield(c, k, whole)));
 }
 
 const einsammeln: Command = {

@@ -26,6 +26,10 @@ test("a herd brought up to now: fed time gives the yield (up to the nest's limit
 	const hen = kind("huhn"), h = (over: Partial<HerdFields> = {}): HerdFields => ({ kind: "huhn", fedUntilWorldMs: 10 * DAY, atWorldMs: 0, goods: 0, bred: 0, ...over });
 	assert.equal(herdNow(hen, d, h(), 3, 6, DAY).goods, 3, "three hens, a fed day: three eggs");
 	assert.equal(herdNow(hen, d, h(), 3, 6, 9 * DAY).goods, 3 * d.nestMax, "the nest holds a few per hen");
+	// Lux, 1 January 2027: four trout with twelve fish ready, one taken out, and three of the twelve were gone
+	assert.equal(herdNow(hen, d, h({ goods: 12 }), 3, 6, DAY).goods, 12, "what lies there stays when one leaves, and nothing comes to it");
+	assert.equal(herdNow(hen, d, h({ goods: 12 }), 0, 6, DAY).goods, 12, "also when all are gone");
+	assert.equal(herdNow(hen, d, h({ goods: 8.5 }), 3, 6, 9 * DAY).goods, 9, "up to the limit of those left");
 	assert.equal(herdNow(hen, d, h({ fedUntilWorldMs: 0 }), 3, 6, DAY).goods, 0, "hungry: nothing");
 	assert.equal(herdNow(hen, d, h({ fedUntilWorldMs: DAY / 2 }), 2, 6, DAY).goods, 1, "fed half the day");
 	assert.equal(herdNow(hen, d, h(), 2, 6, hen.breedWorldMs).born, 1, "two fed ones: a young one");
@@ -145,6 +149,35 @@ test("a fish pond: young carp are put in, eat grain, and what grows is angled fo
 		assert.ok(w.recipes.some((r) => r.key === "grillkarpfen" && r.at === "huette") && w.food!.foods.grillkarpfen && !w.food!.foods.karpfen);
 		assert.ok(!w.meadow!.kinds.some((k) => k.needs.some((n) => n.of?.includes("fischteich"))));
 		await ina.p.leave();
+	} finally { await srv.close(); }
+});
+
+test("what lies ready is not lost when animals leave: it stays, goes along with the last one, and with the house torn down", { timeout: 300_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, anna = await player(srv.url, "Teichwirtin");
+		const accountId = String((await s.readAll({ type: "Character", fields: { charId: anna.me } }))[0]!.fields.accountId);
+		const pond = await building(s, { buildId: "teich-9", plan: "fischteich", name: "Fischteich", x: 16, y: 12, w: 2, h: 2, owner: anna.me, ownerName: anna.name, accountId });
+		await walkBeside(anna, s, pond, new Set());
+		const goods = async (n?: number) => {
+			const e = (await s.readAll({ type: "Building", fields: { buildId: pond.buildId } }))[0]!, f = e.fields as unknown as BuildingFields;
+			if (n !== undefined) { await s.take({ id: e.id }, 5_000); await s.write({ type: e.type, types: e.types.slice(1), fields: { ...f, herd: { ...f.herd!, goods: n } } as never }, null, FOREVER); }
+			return Math.floor(f.herd?.goods ?? 0);
+		};
+		await give(s, anna.me, "setzforelle", 2);
+		for (const n of [1, 2]) await does(anna.p, "einstallen setzforelle", `(${n} Forelle`);
+		await goods(6);
+		await does(anna.p, "ausstallen", "nimmt");
+		assert.equal(await goods(), 6, "one trout left, and all six fish");
+		const from = anna.p.frames.length;
+		await does(anna.p, "ausstallen", "nimmt");
+		await anna.p.until((f) => f.t === "msg" && /Du angelst 6 Forelle/.test(f.m.text), 10_000, from);
+		assert.equal(await pack(s, anna.me, "forelle"), 6, "the last one brings them along");
+		await give(s, anna.me, "setzforelle", 1);
+		await does(anna.p, "einstallen setzforelle", "(1 Forelle)");
+		await goods(3);
+		await does(anna.p, "abriss fischteich", "reißt");
+		assert.equal(await pack(s, anna.me, "forelle"), 9, "torn down: the three as well");
 	} finally { await srv.close(); }
 });
 

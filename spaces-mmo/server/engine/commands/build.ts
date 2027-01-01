@@ -14,7 +14,7 @@
 // - At most half of what a site gets may come from NPCs or automata.
 // - A site without progress lapses at its world time (the sweep, buildSweep); work makes a figure rest a while (WorkRest).
 import { hutsIn, needRank, rankOf, settlementIn } from "./settlement.ts";
-import { pondRefusal } from "./animals.ts";
+import { giveYield, pondRefusal, settleHerd, yieldText } from "./animals.ts";
 import { epochName, epochOf, islandOf, needEpoch } from "./epoch.ts";
 import { blessed } from "./chapel.ts";
 import { zoneRefusal } from "./townhall.ts";
@@ -862,8 +862,12 @@ const abriss: Command = {
 		if (plan?.store && (await settlementIn(c.space, c.actor.room, c.txn)) && (await chestOf(c, b.buildId)).length) throw new CommandError("Im Lager liegt noch, was der Siedlung gehört. Erst wenn es leer ist, kann es weg.");
 		// half of the material comes back; what lay in the chest goes into the pack
 		const back = await giveBack(c, (plan?.needs ?? []).map((n) => ({ proto: n.proto, count: Math.floor(n.count / 2) })));
+		// what the animals in it gave until now
+		const pen = b.herd && c.world.animals?.houses[b.plan] ? await settleHerd(c.space, c.txn, c.world, b, await worldNowOf(c.space, c.txn)) : null;
+		const gave = pen?.k ? await giveYield(c, pen.k, Math.floor(pen.b.herd?.goods ?? 0)) : [];
 		let kept = 0;
-		const inside = await c.space.readAll({ type: "Item", fields: { location: b.buildId } });
+		// with the young born in this very moment (settleHerd)
+		const inside = await c.space.readAll({ type: "Item", fields: { location: b.buildId } }, pen ? { txn: c.txn } : {});
 		// more than one transaction moves stays where it lies: an estate of that very place, nothing changes hands
 		const waits = inside.length > SWEEP_PART ? inside.length : 0;
 		if (waits) await c.space.write({ type: "Estate", fields: estateOf(b, b.buildId, await keptUntil(c)) as never }, c.txn, FOREVER);
@@ -871,6 +875,7 @@ const abriss: Command = {
 		await freeCells(c.space, c.txn, b.room, b.buildId);
 		await releaseLight(c.space, c.txn, b.beaconId, b.points ?? 1);
 		const stopped = await stopLoads(c.space, c.txn, b.buildId, await worldNowOf(c.space, c.txn));
+		if (gave.length) await msg(c, c.actor.charId, "info", yieldText(c.world.animals!, b.plan, gave));
 		logGone(b, `torn down by ${c.actor.name}`);
 		await msg(c, "*", "info", `${c.actor.name} reißt die ${b.name} ab; die Fläche ist frei.${back.length ? ` Zurück: ${back.join(", ")}.` : ""}${waits ? ` Was in der Truhe lag, wartet hier auf ${c.actor.name} („nachlass“): ${waits} Dinge.` : kept ? ` Aus der Truhe: ${kept} Dinge.` : ""}${stopped ? " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." : ""}`);
 	},

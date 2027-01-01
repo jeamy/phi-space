@@ -2146,6 +2146,20 @@ fn keeping_animals() {
 		(&a, "füttere @17,16"), (&a, "füttere @15,18"), (&a, "stall @14,16"), (&a, "stall @15,18"), (&a, "stall"), (&a, "ausstallen @14,16"), (&a, "repariere @15,18"), (&a, "repariere @17,16"),
 		(&a, "füttere @3,3"), (&a, "stall @3,3"), (&a, "zäune @15,18"), (&a, "einsammeln 17 16"), (&a, "sag hallo @1,2"), (&a, "füttere"),
 	] { run(&mut w, who, line, 0.0); }
+	// what lies ready stays when animals leave, goes along with the last one and with the house torn down
+	let now = w.peek(obj! { "type" => "Building", "fields" => obj! { "buildId" => "s-2" } }).is_some();
+	assert!(now, "the coop stands");
+	let mut pond = building("t-1", "fischteich", "Fischteich", 22.0, 10.0, 1);
+	walk::j_set(pond.get_mut("fields").unwrap(), "herd", obj! { "kind" => "forelle", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 9.4, "bred" => 0.0 });
+	w.write(pond);
+	give(&mut w, "t-1", "setzforelle", 3);
+	stand(&mut w, 1, "graue-bucht", 21.0, 11.0);
+	for line in ["stall", "ausstallen", "stall", "ausstallen", "einsammeln", "ausstallen", "stall", "inventory"] { run(&mut w, &a, line, 0.0); }
+	let mut hive = building("b-9", "bienenstock", "Bienenstock", 20.0, 11.0, 1);
+	walk::j_set(hive.get_mut("fields").unwrap(), "herd", obj! { "kind" => "biene", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 4.0, "bred" => 0.0 });
+	w.write(hive);
+	give(&mut w, "b-9", "bienenvolk", 1);
+	for line in ["stall @20,11", "abriss bienenstock", "inventory"] { run(&mut w, &a, line, 0.0); }
 	// a pen with only a young one in it is a pen of its kind: no other kind goes in
 	w.write(building("p-9", "gehege", "Gehege", 20.0, 14.0, 1));
 	stand(&mut w, 1, "graue-bucht", 19.0, 14.0);

@@ -1163,8 +1163,15 @@ async fn abriss(c: &mut Ctx, arg: &str) -> Result<()> {
 	let back = give_back(c, &plan.map(|p| j::a(p, "needs").iter().map(|n| (txt(j::at(n, "proto")), (j::n(n, "count") / 2.0).floor())).collect::<Vec<_>>()).unwrap_or_default()).await?;
 	let bid = txt(j::at(&b, "buildId"));
 	let who = c.char_id().to_owned();
+	// what the animals in it gave until now
+	let pen = if b.get("herd").is_some_and(j::truthy) && j::opt(&w, "animals").is_some_and(|d| j::b(j::at(d, "houses"), j::s(&b, "plan"))) {
+		let now = world_now_of(&c.space, c.txn()).await?;
+		Some(super::animals::settle_herd(&c.space, &c.txn, &w, &b, now).await?)
+	} else { None };
+	let gave = match pen.as_ref().and_then(|p| p.k.as_ref().map(|k| (p, k))) { Some((p, k)) => super::animals::give_yield(c, k, j::n(j::at(&p.b, "herd"), "goods").floor()).await?, None => Vec::new() };
 	let mut kept = 0;
-	let inside = c.space.read_all(&tmpl("Item", obj! { "location" => bid.as_str() }), None).await?;
+	// with the young born in this very moment (settle_herd)
+	let inside = c.space.read_all(&tmpl("Item", obj! { "location" => bid.as_str() }), if pen.is_some() { c.txn() } else { None }).await?;
 	// more than one transaction moves stays where it lies: an estate of that very place, nothing changes hands
 	let waits = if inside.len() > SWEEP_PART { inside.len() } else { 0 };
 	if waits > 0 {
@@ -1175,6 +1182,7 @@ async fn abriss(c: &mut Ctx, arg: &str) -> Result<()> {
 	release_light(&c.space, &c.txn, j::at(&b, "beaconId"), points_of(&b)).await?;
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let stopped = stop_loads(&c.space, &c.txn, j::at(&b, "buildId"), now).await?;
+	if !gave.is_empty() { msg(c, &who, "info", &super::animals::yield_text(j::at(&w, "animals"), &b, &gave), info()).await?; }
 	log_gone(&b, &format!("torn down by {actor}"));
 	let text = format!("{actor} reißt die {} ab; die Fläche ist frei.{}{}{}", txt(j::at(&b, "name")), if back.is_empty() { String::new() } else { format!(" Zurück: {}.", back.join(", ")) }, if waits > 0 { format!(" Was in der Truhe lag, wartet hier auf {actor} („nachlass“): {waits} Dinge.") } else if kept > 0 { format!(" Aus der Truhe: {kept} Dinge.") } else { String::new() }, if stopped > 0 { " Das Korn, das noch nicht gemahlen war, holen die, die es brachten, hier ab („abholen“)." } else { "" });
 	msg(c, "*", "info", &text, info()).await
