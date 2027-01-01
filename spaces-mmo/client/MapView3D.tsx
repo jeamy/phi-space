@@ -742,13 +742,15 @@ function step(s: Scene3D, dt: number, time: number, me: string): boolean {
 	return moved;
 }
 
+/** How far a glow-worm's shine reaches around it. */
+const GLOW = 0.11;
 let glowParts: { core: import("three").Mesh; halo: import("three").Mesh } | null = null;
 /** Glow-worms: a handful of small green lights that need no lamp, each a bright point in a soft ball (the materials are shared by all). */
 function glowing(t: T): O3 {
 	if (!glowParts) {
 		const core = new t.MeshBasicMaterial({ color: 0xf0ffb0, fog: false }), halo = new t.MeshBasicMaterial({ color: 0x9ee83a, transparent: true, opacity: 0.28, depthWrite: false, blending: t.AdditiveBlending, fog: false });
 		core.userData.shared = halo.userData.shared = true; core.userData.noAo = halo.userData.noAo = true;
-		const small = new t.IcosahedronGeometry(0.022, 1), wide = new t.IcosahedronGeometry(0.11, 2); small.userData.shared = wide.userData.shared = true;
+		const small = new t.IcosahedronGeometry(0.022, 1), wide = new t.IcosahedronGeometry(GLOW, 2); small.userData.shared = wide.userData.shared = true;
 		glowParts = { core: new t.Mesh(small, core), halo: new t.Mesh(wide, halo) };
 	}
 	const body = new t.Group(); body.name = "body";
@@ -1595,11 +1597,20 @@ function pointer(s: Scene3D, latest: { current: MapRendererProps }, view: { curr
 	/** The cell of the meadow's animal drawn under the pointer, or none: a ladybird flies over its cell and beside it, so the ray
 	 *  meets the grass behind it, and it is far smaller than a finger. */
 	const creatureAt = (e: PointerEvent) => {
-		const l = latest.current, r = s.canvas.getBoundingClientRect(), seen: Array<{ x: number; y: number; cell: { x: number; y: number } }> = [], v = new t.Vector3();
+		const l = latest.current, r = s.canvas.getBoundingClientRect(), seen: Array<{ x: number; y: number; size?: number; cell: { x: number; y: number } }> = [], v = new t.Vector3(), edge = new t.Vector3();
 		s.camera.updateMatrixWorld();
 		for (const [id, entry] of s.objs) {
 			const o = entry.friend && l.objs.get(id);
 			if (!o) continue;
+			// glow-worms: each light flies a way off their cell, and one taps a light; one that is dark just now is not seen
+			if (entry.friend === "glows") {
+				for (const light of entry.body?.children ?? []) {
+					if (light.scale.x < 0.35) continue;
+					light.getWorldPosition(v); edge.setFromMatrixColumn(s.camera.matrixWorld, 0).multiplyScalar(GLOW * light.getWorldScale(new t.Vector3()).x).add(v).project(s.camera); v.project(s.camera);
+					if (v.z <= 1) seen.push({ x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, size: Math.hypot((edge.x - v.x) * r.width, (edge.y - v.y) * r.height) / 2, cell: { x: o.x, y: o.y } });
+				}
+				continue;
+			}
 			(entry.body ?? entry.obj).getWorldPosition(v).project(s.camera);
 			if (v.z <= 1) seen.push({ x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, cell: { x: o.x, y: o.y } });
 		}

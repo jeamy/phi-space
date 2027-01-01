@@ -75,4 +75,7 @@ test("a small animal is named by its picture on the screen: the nearest within t
 	assert.equal(nearestSeen({ x: 106, y: 104 }, seen, 16)?.id, "ladybird");
 	assert.equal(nearestSeen({ x: 112, y: 100 }, seen, 16)?.id, "bumblebee");
 	assert.equal(nearestSeen({ x: 100, y: 130 }, seen, 26), null);
+	// a glow-worm's light is as large as its shine: a tap on the edge of it still means it
+	assert.equal(nearestSeen({ x: 250, y: 100 }, [{ x: 200, y: 100, size: 40, id: "glow" }], 16)?.id, "glow");
+	assert.equal(nearestSeen({ x: 260, y: 100 }, [{ x: 200, y: 100, size: 40, id: "glow" }], 16), null);
 });

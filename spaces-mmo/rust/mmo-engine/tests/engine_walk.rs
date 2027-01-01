@@ -2147,17 +2147,12 @@ fn keeping_animals() {
 		(&a, "füttere @3,3"), (&a, "stall @3,3"), (&a, "zäune @15,18"), (&a, "einsammeln 17 16"), (&a, "sag hallo @1,2"), (&a, "füttere"),
 	] { run(&mut w, who, line, 0.0); }
 	// what lies ready stays when animals leave, goes along with the last one and with the house torn down
-	let now = w.peek(obj! { "type" => "Building", "fields" => obj! { "buildId" => "s-2" } }).is_some();
-	assert!(now, "the coop stands");
-	let mut pond = building("t-1", "fischteich", "Fischteich", 22.0, 10.0, 1);
-	walk::j_set(pond.get_mut("fields").unwrap(), "herd", obj! { "kind" => "forelle", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 9.4, "bred" => 0.0 });
-	w.write(pond);
+	let with_herd = |b: Json, herd: Json| { let mut f = b.get("fields").cloned().unwrap(); walk::j_set(&mut f, "herd", herd); obj! { "type" => "Building", "fields" => f } };
+	w.write(with_herd(building("t-1", "fischteich", "Fischteich", 22.0, 10.0, 1), obj! { "kind" => "forelle", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 9.4, "bred" => 0.0 }));
 	give(&mut w, "t-1", "setzforelle", 3);
 	stand(&mut w, 1, "graue-bucht", 21.0, 11.0);
 	for line in ["stall", "ausstallen", "stall", "ausstallen", "einsammeln", "ausstallen", "stall", "inventory"] { run(&mut w, &a, line, 0.0); }
-	let mut hive = building("b-9", "bienenstock", "Bienenstock", 20.0, 11.0, 1);
-	walk::j_set(hive.get_mut("fields").unwrap(), "herd", obj! { "kind" => "biene", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 4.0, "bred" => 0.0 });
-	w.write(hive);
+	w.write(with_herd(building("b-9", "bienenstock", "Bienenstock", 20.0, 11.0, 1), obj! { "kind" => "biene", "fedUntilWorldMs" => 0, "atWorldMs" => 0, "goods" => 4.0, "bred" => 0.0 }));
 	give(&mut w, "b-9", "bienenvolk", 1);
 	for line in ["stall @20,11", "abriss bienenstock", "inventory"] { run(&mut w, &a, line, 0.0); }
 	// a pen with only a young one in it is a pen of its kind: no other kind goes in

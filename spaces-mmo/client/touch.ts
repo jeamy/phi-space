@@ -65,10 +65,11 @@ export function touchPick(cell: Cell | null, tap: Cell, targets: TouchTarget[], 
 
 /** How far from the drawn picture of a small animal a finger and a mouse still name it (CSS pixels on the screen). */
 export const CREATURE_PX = { touch: 26, mouse: 16 } as const;
-/** The one of `seen` (places on the screen) nearest to `tap` within `radius`, or none. */
-export function nearestSeen<T extends Cell>(tap: Cell, seen: Iterable<T>, radius: number): T | null {
+/** The one of `seen` (places on the screen) nearest to `tap` within `radius`, or none; `size`: how far it reaches around its place
+ *  (the shine of a glow-worm), the radius counts from there. */
+export function nearestSeen<T extends Cell & { size?: number }>(tap: Cell, seen: Iterable<T>, radius: number): T | null {
 	let best: T | null = null, near = radius;
-	for (const p of seen) { const d = Math.hypot(p.x - tap.x, p.y - tap.y); if (d <= near) { near = d; best = p; } }
+	for (const p of seen) { const d = Math.hypot(p.x - tap.x, p.y - tap.y) - (p.size ?? 0); if (d <= near) { near = d; best = p; } }
 	return best;
 }
 
