@@ -176,11 +176,11 @@ const faelle: Command = {
 };
 
 /** The crop of one's tree within reach (`ernte baum`, or `ernte` without a bed or field near): what it bears, and now and
- *  then a seed with it. False when no tree that bears stands within reach and `named` is false. */
-export async function harvestTree(c: CommandCtx, named: boolean): Promise<boolean> {
+ *  then a seed with it; `sorts`: of these sorts only. False when no tree that bears stands within reach and `named` is false. */
+export async function harvestTree(c: CommandCtx, named: boolean, sorts: readonly string[] = []): Promise<boolean> {
 	const d = c.world.trees;
 	if (!d) return false;
-	const bears = (t: TreeFields) => !!sortOfTree(d, t.sort)?.crop;
+	const bears = (t: TreeFields) => !!sortOfTree(d, t.sort)?.crop && (!sorts.length || sorts.includes(t.sort));
 	const near = (await c.space.readAll({ type: "Tree", fields: { room: c.actor.room } })).map((e) => fieldsOf<TreeFields>(e)).filter((t) => bears(t) && distTo(c.actor, t) <= SITE_REACH);
 	if (!near.length) { if (named) throw new NotUnderstood("Hier steht kein Baum, der etwas trägt (höchstens zwei Schritte entfernt)."); return false; }
 	const own = near.filter((t) => mine(c, t));
@@ -190,7 +190,7 @@ export async function harvestTree(c: CommandCtx, named: boolean): Promise<boolea
 		const s = sortOfTree(d, next.sort)!;
 		throw new CommandError(next.stage < 2 ? `${s.name}: noch zu jung zum Tragen; ausgewachsen in etwa ${span(Math.max(0, next.dueWorldMs - now))}.` : `${s.name}: noch nichts reif; in etwa ${span(Math.max(0, next.dueWorldMs - now))} wieder.`);
 	}
-	const r = await takeNear<TreeFields>(c, "Tree", "treeId", SITE_REACH, (t) => mine(c, t) && !!t.ripe);
+	const r = await takeNear<TreeFields>(c, "Tree", "treeId", SITE_REACH, (t) => bears(t) && mine(c, t) && !!t.ripe);
 	if (!("f" in r)) throw new CommandError("Der Baum ist gerade nicht greifbar; bitte noch einmal.");
 	const t = r.f, s = sortOfTree(d, t.sort)!, crop = s.crop!;
 	const now = await worldNowOf(c.space, c.txn);
@@ -202,12 +202,14 @@ export async function harvestTree(c: CommandCtx, named: boolean): Promise<boolea
 	return true;
 }
 
-/** A line of `ernte` that means a tree: "baum", "obst", a sort or what it bears. */
-export function meansTree(w: WorldDef, arg: string): boolean {
+/** A line of `ernte` that means a tree: [] for "baum" or "obst" (any), the sorts of a name or of what they bear; null for none. */
+export function treesMeant(w: WorldDef, arg: string): string[] | null {
 	const d = w.trees, said = arg.trim().replace(ARTICLE, "").trim().toLowerCase();
-	if (!d || !said) return false;
-	if (/^(?:baum|bäume|baeume|obst|früchte|fruechte|ruten|tree|trees|fruit)$/.test(said)) return true;
-	return d.sorts.some((s) => [s.key, s.name, ...s.aliases, ...(s.fruit ? [s.fruit] : [])].some((n) => n.toLowerCase() === said));
+	if (!d || !said) return null;
+	if (/^(?:baum|bäume|baeume|obst|früchte|fruechte|ruten|tree|trees|fruit)$/.test(said)) return [];
+	const borne = (s: TreeSortDef) => (s.crop?.yields ?? []).flatMap((y) => [y.proto, w.prototypes.find((p) => p.key === y.proto)?.name ?? y.proto]);
+	const sorts = d.sorts.filter((s) => [s.key, s.name, ...s.aliases, ...(s.fruit ? [s.fruit] : []), ...borne(s)].some((n) => n.toLowerCase() === said)).map((s) => s.key);
+	return sorts.length ? sorts : null;
 }
 
 export const TREE_COMMANDS: Command[] = [baum, faelle];

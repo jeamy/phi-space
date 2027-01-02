@@ -129,6 +129,14 @@ async function standsAs(space: SpaceLike, of: string): Promise<string> {
 	return "was dort steht";
 }
 
+/** The rectangles of `plan`'s size that cover the cell `at`, the one with its corner there first, then the least shifted: a large plan named at a
+ *  cell near a tree or a road stands beside it instead of being refused. */
+export function covering(at: { x: number; y: number }, plan: Pick<PlanDef, "w" | "h">): Rect[] {
+	const out: Array<Rect & { d: number }> = [];
+	for (let dy = 0; dy < plan.h; dy++) for (let dx = 0; dx < plan.w; dx++) out.push({ x: at.x - dx, y: at.y - dy, w: plan.w, h: plan.h, d: dx + dy });
+	return out.sort((a, b) => a.d - b.d).map(({ d: _, ...r }) => r);
+}
+
 /** The rectangles beside the actor where `plan` could go, nearest sides first (below, right, left, above, corners). */
 export function besides(c: CommandCtx, plan: Pick<PlanDef, "w" | "h">): Rect[] { return besidesOf(c.actor, plan); }
 /** The rects of `plan`'s size right beside the cell `p`, in the order of `besides`. */
@@ -451,7 +459,7 @@ export const bau: Command = {
 		await noteBuilder(c, light.beaconId);
 		const room = await roomOf(c);
 		const at = m[2] !== undefined ? { x: Number(m[2]), y: Number(m[3]) } : undefined;
-		const tries = plan.water ? jettyTries(c, plan, at) : at ? [{ ...at, w: plan.w, h: plan.h }] : besides(c, plan);
+		const tries = plan.water ? jettyTries(c, plan, at) : at ? covering(at, plan) : besides(c, plan);
 		let rect: Rect | null = null, why = "";
 		const exits = plan.atExit ? await exitsHere(c) : [];
 		for (const r of tries) { const no = plan.water ? await waterRefusal(c, room, r) : (await refusal(c, room, r, !!plan.green, !!plan.green)) ?? (plan.shore && !touchesWater(c.world, room, r) ? "Das muss ans Wasser grenzen." : plan.atExit && !exits.some((x) => distTo(x.f, r) <= EXIT_REACH) ? "Das gehört neben einen Ausgang." : null); if (!no) { rect = r; break; } why ||= no; }

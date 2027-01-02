@@ -21,6 +21,13 @@ const is = (e: Taken, type: string) => e.types.includes(type);
 type Rect = { x: number; y: number; w?: number; h?: number };
 const crosses = (r: Rect, s: RoomGrowthStep) => r[s.axis] < s.at && r[s.axis] + (s.axis === "x" ? r.w ?? 1 : r.h ?? 1) > s.at;
 
+/** Whether what a seam would cut can stay where it is, its far end on the new land: that is grass under all of it, and the strip reaches
+ *  further than the thing does, so one still walks round it. A room built up to its edge grows so (Ufer von Nebelholm could not, 2 January 2027). */
+function standsOn(r: Rect, s: RoomGrowthStep, tile: string): boolean {
+	const [from, n] = s.axis === "x" ? [r.y, r.h ?? 1] : [r.x, r.w ?? 1], over = r[s.axis] + (s.axis === "x" ? r.w ?? 1 : r.h ?? 1) - s.at;
+	return over < s.size && s.fill.slice(from, from + n).every((t) => t === tile);
+}
+
 /** Whether a room is still smaller along `axis` than every room is to be (WorldDef.growth minW, minH). */
 const small = (w: WorldDef, room: RoomFields, axis: "x" | "y") => (axis === "x" ? room.ground[0]!.length < (w.growth!.minW ?? 0) : room.ground.length < (w.growth!.minH ?? 0));
 
@@ -133,7 +140,7 @@ async function growRoads(space: SpaceLike, txn: string, roomId: string, step: Ro
 const rectanglesOf = (roomId: string, entries: Taken[]): Rect[] => entries.filter((x) => x.fields.room === roomId).flatMap((x) => is(x, "Motion") && x.fields.zone ? [x.fields.zone as unknown as Rect] : typeof x.fields.w === "number" && typeof x.fields.h === "number" ? [x.fields as unknown as Rect] : []);
 
 /** What growth decides for a room from its entries (the room's positioned entries and its exits): the step, or null
- *  (too little land taken, no candidate, none that crosses no rectangle and keeps the room joined). */
+ *  (too little land taken, no candidate, none that keeps the room joined and leaves every rectangle whole: one it crosses nothing at, else one where what it crosses stands on the new grass). */
 export function growthStep(w: WorldDef, room: RoomFields, entries: Taken[]): RoomGrowthStep | null {
 	const d = w.growth!, exits = entries.filter((x) => is(x, "Exit") && x.fields.location === room.roomId).map(fieldsOf<ExitFields>);
 	const land = new Set<string>();
@@ -146,7 +153,8 @@ export function growthStep(w: WorldDef, room: RoomFields, entries: Taken[]): Roo
 	if (!full && !small(w, room, "x") && !small(w, room, "y")) return null;
 	const rectangles = rectanglesOf(room.roomId, entries);
 	const safe = seamCheck(w, room, entries);
-	return [...candidates(w, room, exits, !full)].find((s) => !rectangles.some((r) => crosses(r, s)) && safe(s)) ?? null;
+	const all = [...candidates(w, room, exits, !full)];
+	return all.find((s) => !rectangles.some((r) => crosses(r, s)) && safe(s)) ?? all.find((s) => rectangles.every((r) => !crosses(r, s) || standsOn(r, s, w.growth!.tile)) && safe(s)) ?? null;
 }
 
 /** Everything growthStep reads of a room, as one text (plan section 3, growth step 2): the room's lock version (every

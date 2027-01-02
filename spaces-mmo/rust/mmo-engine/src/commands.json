@@ -726,6 +726,15 @@
 			"help": "setzen [liege|sessel] – dich auf die Strandliege oder in den Gartensessel neben dir setzen; der nächste Schritt steht wieder auf"
 		},
 		{
+			"module": "seats",
+			"key": "drehe",
+			"aliases": [
+				"drehen",
+				"turn"
+			],
+			"help": "drehe [liege|sessel] – deine Strandliege oder deinen Gartensessel neben dir um ein Viertel drehen"
+		},
+		{
 			"module": "ride",
 			"key": "reite",
 			"aliases": [

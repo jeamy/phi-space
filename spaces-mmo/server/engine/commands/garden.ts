@@ -30,7 +30,7 @@ import { resolvePrototype, spawn } from "../prototypes.ts";
 import { fogOf } from "../fire.ts";
 import { walkable, type GardenDef, type SortDef, type WorldDef } from "../world.ts";
 import { harvestField, sowOnField } from "./field.ts";
-import { harvestTree, meansTree, plantTree } from "./trees.ts";
+import { harvestTree, plantTree, treesMeant } from "./trees.ts";
 import { furnishingFor } from "./interior.ts";
 import { collect, meansYield } from "./animals.ts";
 import { ARTICLE, findPlace, buildingHere, cells, freeCells, giveBack, human, lightFor, noteBuilder, plural, putBack, refusal, releaseLight, takeNear, useLight, type Rect } from "./build.ts";
@@ -410,7 +410,8 @@ const ernte: Command = {
 			throw new NotUnderstood("Hier ist kein Acker. „flur anlegen“ legt eine an (mit einem Spaten, im Licht eines Feuers).");
 		}
 		// a tree named: its crop (trees.ts)
-		if (meansTree(c.world, arg) && (await harvestTree(c, true))) return;
+		const trees = treesMeant(c.world, arg);
+		if (trees && (await harvestTree(c, true, trees))) return;
 		// no bed near, but a field or a tree that bears: its harvest (field.ts, trees.ts)
 		const b = await tendedBed(c).catch(async (e) => { if (e instanceof NotUnderstood && ((await harvestField(c)) || (await harvestTree(c, false)))) return null; throw e; });
 		if (!b) return;

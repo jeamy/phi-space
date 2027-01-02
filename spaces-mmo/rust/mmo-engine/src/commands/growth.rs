@@ -35,6 +35,14 @@ fn crosses(r: &Json, s: &Json) -> bool {
 	let ext = j::no(r, if axis == "x" { "w" } else { "h" }).unwrap_or(1.0);
 	v < at && v + ext > at
 }
+/// `standsOn`: what a seam would cut stays where it is, its far end on the new grass, and the strip reaches further than it does.
+fn stands_on(r: &Json, s: &Json, tile: &str) -> bool {
+	let x = j::s(s, "axis") == "x";
+	let (w, h) = (j::no(r, "w").unwrap_or(1.0), j::no(r, "h").unwrap_or(1.0));
+	let (from, n) = if x { (j::n(r, "y"), h) } else { (j::n(r, "x"), w) };
+	let over = j::n(r, j::s(s, "axis")) + if x { w } else { h } - j::n(s, "at");
+	over < j::n(s, "size") && j::a(s, "fill").iter().skip(from as usize).take(n as usize).all(|t| t.as_str() == Some(tile))
+}
 /// A cell of the ground as JavaScript indexes a row (a UTF-16 unit), null outside.
 fn cell_at(ground: &[String], row: usize, col: usize) -> Json {
 	match ground.get(row) { Some(r) if col < js::len16(r) => Json::from(js::slice16(r, col as isize, Some(col as isize + 1))), _ => Json::Null }
@@ -217,7 +225,7 @@ fn rectangles_of(room_id: &str, entries: &[Json]) -> Vec<Json> {
 }
 
 /// `growthStep`: what growth decides for a room from its entries (its positioned entries and its exits): the step, or
-/// None (too little land taken, no candidate, none that crosses no rectangle and keeps the room joined).
+/// None (too little land taken, no candidate, none that keeps the room joined and leaves every rectangle whole, see `stands_on`).
 pub fn growth_step(w: &Json, room: &Json, entries: &[Json]) -> Option<Json> {
 	let d = j::at(w, "growth");
 	let room_id = j::s(room, "roomId");
@@ -238,7 +246,9 @@ pub fn growth_step(w: &Json, room: &Json, entries: &[Json]) -> Option<Json> {
 	if !full && !small(w, &ground, "x") && !small(w, &ground, "y") { return None; }
 	let rects = rectangles_of(room_id, entries);
 	let safe = seam_check(w, room, &ground, entries);
-	candidates(w, &ground, &exits, !full).into_iter().find(|s| !rects.iter().any(|r| crosses(r, s)) && safe(s))
+	let all = candidates(w, &ground, &exits, !full);
+	let tile = j::s(d, "tile");
+	all.iter().find(|s| !rects.iter().any(|r| crosses(r, s)) && safe(s)).or_else(|| all.iter().find(|s| rects.iter().all(|r| !crosses(r, s) || stands_on(r, s, tile)) && safe(s))).cloned()
 }
 
 /// `growthKey`: everything `growth_step` reads of a room, as one text: the lock's version, the Room entry's id, and as

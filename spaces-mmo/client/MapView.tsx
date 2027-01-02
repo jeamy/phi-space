@@ -796,7 +796,7 @@ function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: He
 			const w = (o.w ?? 1) * ts, h = (o.h ?? 1) * ts, color = o.color ?? "#8a6a44";
 			const g = new p.Graphics();
 			if (o.kind === "building") {
-				building2d(g, o.plan, x, y, w, h, u, color);
+				building2d(g, o.plan, x, y, w, h, u, color, o.turn);
 				if (o.fenced) fence2d(g, x, y, o.w ?? 1, o.h ?? 1, ts);
 			} else {
 				// one's own site stands out at once: a bright border, and its label says so

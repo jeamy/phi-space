@@ -23,11 +23,11 @@ export const TINTED = -1;
 
 export type PlantModel = "tree" | "conifer" | "bush" | "berrybush" | "flower" | "herb" | "grass" | "fern" | "reed" | "palm" | TreeSortModel;
 /** The forms of the planted tree sorts (world trees.sorts[].model): each its own trunk and crown. */
-export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel" | "lilac" | "hydrangea";
-export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak", "buckthorn", "cornel", "lilac", "hydrangea"]);
+export type TreeSortModel = "birch" | "willow" | "apple" | "pear" | "oak" | "buckthorn" | "cornel" | "lilac" | "hydrangea" | "olive" | "berry" | "heath";
+export const TREE_SORT_MODELS: ReadonlySet<string> = new Set<TreeSortModel>(["birch", "willow", "apple", "pear", "oak", "buckthorn", "cornel", "lilac", "hydrangea", "olive", "berry", "heath"]);
 /** Where a ripe crop hangs on a grown tree of each form (MapView3D): how far out, from which height, and how much higher. */
 export const FRUIT_AT: Record<string, { out: number; low: number; step: number }> = {
-	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 }, buckthorn: { out: 0.36, low: 0.4, step: 0.2 }, cornel: { out: 0.38, low: 0.5, step: 0.2 }, lilac: { out: 0.36, low: 0.62, step: 0.2 }, hydrangea: { out: 0.4, low: 0.42, step: 0.16 },
+	tree: { out: 0.42, low: 0.75, step: 0.18 }, apple: { out: 0.55, low: 0.62, step: 0.16 }, pear: { out: 0.3, low: 0.85, step: 0.26 }, buckthorn: { out: 0.36, low: 0.4, step: 0.2 }, cornel: { out: 0.38, low: 0.5, step: 0.2 }, lilac: { out: 0.36, low: 0.62, step: 0.2 }, hydrangea: { out: 0.4, low: 0.42, step: 0.16 }, olive: { out: 0.42, low: 0.7, step: 0.14 }, berry: { out: 0.31, low: 0.3, step: 0.11 }, heath: { out: 0.33, low: 0.16, step: 0.06 },
 };
 /** How many shapes of each plant there are; a place picks one. */
 export const PLANT_VARIANTS = 3;
@@ -337,6 +337,31 @@ function treeSort(t: T, parts: Part[], model: TreeSortModel, variant: number, r:
 		crown(t, parts, balls, r, 0.11, [0x5a9a48, 0x4a8a3c, 0x62a250]);
 		return;
 	}
+	if (model === "olive") {
+		// an old, twisted trunk that parts low, a loose silver-green crown
+		const grey = [0x8a9a78, 0x9aa88a, 0x768868], bark = 0x7a6c58;
+		limb(t, parts, [0, 0, 0], [0.07, 0.24, 0.03], 0.14, 0.1, bark, "bark"); limb(t, parts, [0.07, 0.22, 0.03], [-0.02, 0.5, 0], 0.1, 0.075, bark, "bark");
+		const balls: Array<{ radius: number; c: number; p: V3 }> = [{ radius: 0.28, c: grey[variant % 3]!, p: [0, 1.0, 0] }];
+		for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 + r(), x = Math.cos(a) * 0.34, z = Math.sin(a) * 0.34, y = 0.78 + r() * 0.2; limb(t, parts, [-0.02, 0.46, 0], [x * 0.8, y, z * 0.8], 0.045, 0.02, bark, "bark"); balls.push({ radius: 0.2 + r() * 0.05, c: grey[(variant + i) % 3]!, p: [x, y, z] }); }
+		crown(t, parts, balls, r, 0.075, grey);
+		return;
+	}
+	if (model === "berry") {
+		// long canes that bow over, with leaves all along them
+		const green = [0x5a9a4c, 0x6aa858, 0x4a8a42], canes = 13 + variant;
+		for (let i = 0; i < canes; i++) {
+			const a = i * 2.4 + r() * 0.5, foot = 0.04 + (i % 4) * 0.035, out = 0.16 + r() * 0.16, high = 0.42 + r() * 0.24; let last: V3 = [Math.cos(a) * foot, 0, Math.sin(a) * foot];
+			for (let k = 1; k <= 5; k++) { const f = k / 5, o = foot + out * f * f, y = high * Math.sin(f * 2.1) * 1.08, to: V3 = [Math.cos(a) * o, y, Math.sin(a) * o]; limb(t, parts, last, to, 0.012, 0.009, 0x7a5a44, "none"); for (const s of [-1, 0, 1]) leaf(t, parts, to, a + s * 1.9 + r(), 0.17, green[(i + k + s + 3) % 3]!, 0.35); last = to; }
+		}
+		return;
+	}
+	if (model === "heath") {
+		// knee-high and dense, small leaves
+		const green = [0x4f8a44, 0x62984e, 0x3f7638], balls: Array<{ radius: number; c: number; p: V3 }> = [];
+		for (let i = 0; i < 7; i++) { const a = i * 2.4, o = i ? 0.24 : 0; balls.push({ radius: 0.14 + r() * 0.04, c: green[(variant + i) % 3]!, p: [Math.cos(a) * o, 0.15 + r() * 0.08, Math.sin(a) * o] }); limb(t, parts, [Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04], [Math.cos(a) * o, 0.15, Math.sin(a) * o], 0.014, 0.008, 0x6a4e38, "none"); }
+		crown(t, parts, balls, r, 0.055, green);
+		return;
+	}
 	if (model === "buckthorn" || model === "cornel" || model === "lilac" || model === "hydrangea") {
 		// a shrub: several stems from the ground, spreading; the buckthorn narrow silver leaves, the cornel a round green crown
 		const silver = model === "buckthorn", green = silver ? [0x8fa58a, 0x9db396, 0x7f967c] : [0x4a8a42, 0x5a9a4c, 0x3f7c38], stems = 5 + (variant % 2), balls: Array<{ radius: number; c: number; p: V3 }> = [];
@@ -504,7 +529,7 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 }
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
-export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder" | "lavender" | "peony" | "daisy" | "onion";
+export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder" | "lavender" | "peony" | "daisy" | "onion" | "poppy" | "dandelion" | "bellis" | "teasel" | "carnation" | "strawberry" | "fullrose";
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
@@ -550,6 +575,48 @@ export function cropGeometry(t: T, model: CropModel, stage: number, color: numbe
 			// the bulb half out of the soil, round hollow leaves above it
 			parts.push({ g: new t.IcosahedronGeometry(0.085, 1), c: color, p: [0, 0.05, 0], s: [1, 0.85, 1] }, { g: new t.ConeGeometry(0.035, 0.08, 7), c: 0xb8803a, p: [0, 0.14, 0] });
 			for (let i = 0; i < 7; i++) stem(t, parts, 0, 0, 0.28 + r() * 0.1, i * 0.9 + r(), 0.09, i % 2 ? 0x4f9a58 : 0x6aae5e, 0.012);
+		} else if (model === "poppy") {
+			for (let i = 0; i < 6; i++) leaf(t, parts, [0, 0.02, 0], i * 1.05 + r(), 0.17, 0x6a9a58, 0.6);
+			for (let i = 0; i < 4; i++) {
+				const a = i * 1.57 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.3 + r() * 0.1, a, 0.06, 0x6a9a58, 0.007);
+				for (let k = 0; k < 4; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.05, 1)), c: color, p: [tip[0] + Math.cos(k * 1.57) * 0.032, tip[1] + 0.012, tip[2] + Math.sin(k * 1.57) * 0.032], s: [1, 0.3, 1], r: [Math.sin(k * 1.57) * -0.35, 0, Math.cos(k * 1.57) * 0.35] });
+				parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.02, 0)), c: 0x1e1a20, p: [tip[0], tip[1] + 0.022, tip[2]] });
+			}
+		} else if (model === "dandelion" || model === "bellis") {
+			// a flat rosette; the dandelion's thick yellow heads, the daisy's small white ones low over the grass
+			const lion = model === "dandelion";
+			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.01, 0], i * 0.7 + r(), lion ? 0.2 : 0.11, i % 2 ? green : 0x5c9c42, 0.2);
+			for (let i = 0; i < (lion ? 3 : 6); i++) {
+				const a = i * 2.1 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, (lion ? 0.2 : 0.12) + r() * 0.06, a, 0.05, 0x8ab068, 0.008);
+				if (lion) for (let k = 0; k < 9; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.018, 0)), c: k % 2 ? 0xf8da50 : color, p: [tip[0] + Math.cos(k * 2.4) * Math.sqrt(k / 9) * 0.045, tip[1] + 0.01 - k * 0.0015, tip[2] + Math.sin(k * 2.4) * Math.sqrt(k / 9) * 0.045], s: [1, 0.7, 1] });
+				else blossom(t, parts, tip, 0.036, color, r() * 6.28, 0xf4c820);
+			}
+		} else if (model === "teasel") {
+			for (let i = 0; i < 7; i++) leaf(t, parts, [0, 0.02, 0], i * 0.9 + r(), 0.2, 0x6a8a4a, 0.3);
+			for (let i = 0; i < 3; i++) {
+				const a = i * 2.1 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.42 + r() * 0.1, a, 0.05, 0x7a8a4a, 0.01);
+				parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.035, 1)), c: color, p: [tip[0], tip[1] + 0.045, tip[2]], s: [1, 1.7, 1] }, { g: fixed(t, new t.CylinderGeometry(0.037, 0.037, 0.014, 9)), c: 0xb090d8, p: [tip[0], tip[1] + 0.05, tip[2]] });
+				for (let k = 0; k < 5; k++) parts.push({ g: fixed(t, new t.ConeGeometry(0.005, 0.1, 3)), c: 0x8a9a58, p: [tip[0] + Math.cos(k * 1.26) * 0.05, tip[1] + 0.03, tip[2] + Math.sin(k * 1.26) * 0.05], r: [Math.sin(k * 1.26) * 0.6, 0, -Math.cos(k * 1.26) * 0.6] });
+			}
+		} else if (model === "carnation") {
+			for (let i = 0; i < 10; i++) leaf(t, parts, [0, 0.02, 0], i * 0.63 + r(), 0.16, i % 2 ? 0x7a9a80 : 0x8aa890, 0.9);
+			for (let i = 0; i < 4; i++) {
+				const a = i * 1.57 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.27 + r() * 0.08, a, 0.06, 0x7a9a80, 0.009);
+				for (let k = 0; k < 8; k++) parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.024, 0)), c: k % 3 ? color : 0xf8b8d0, p: [tip[0] + Math.cos(k * 2.4) * Math.sqrt(k / 8) * 0.045, tip[1] + 0.02 - k * 0.002, tip[2] + Math.sin(k * 2.4) * Math.sqrt(k / 8) * 0.045], s: [1, 0.75, 1] });
+			}
+		} else if (model === "fullrose") {
+			// a small bush, its blossoms cupped and full: petals in two rings round a darker heart
+			const deep = ((color >> 16) * 0.68 << 16) | (((color >> 8) & 255) * 0.62 << 8) | ((color & 255) * 0.66 | 0);
+			for (let i = 0; i < 12; i++) leaf(t, parts, [0, 0.05 + (i % 4) * 0.05, 0], i * 0.9 + r(), 0.18, i % 2 ? 0x2f6a34 : 0x3f8040, 0.5);
+			for (let i = 0; i < 4; i++) {
+				const a = i * 1.57 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.27 + r() * 0.1, a, 0.08, 0x3a6a34, 0.011);
+				parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.034, 1)), c: deep, p: [tip[0], tip[1] + 0.03, tip[2]], s: [1, 0.9, 1] });
+				for (const [n, out, up, size] of [[5, 0.03, 0.03, 0.03], [7, 0.05, 0.014, 0.034]] as const) for (let k = 0; k < n; k++) { const q = (k / n) * 6.28 + n; parts.push({ g: fixed(t, new t.IcosahedronGeometry(size, 1)), c: k % 3 ? color : deep, p: [tip[0] + Math.cos(q) * out, tip[1] + up, tip[2] + Math.sin(q) * out], s: [1, 0.8, 1] }); }
+			}
+		} else if (model === "strawberry") {
+			for (let i = 0; i < 12; i++) leaf(t, parts, [0, 0.06 + (i % 3) * 0.03, 0], i * 0.52 + r(), 0.17, i % 2 ? green : 0x5c9c42, 0.55);
+			for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), o = 0.15 + r() * 0.05; parts.push({ g: fixed(t, new t.ConeGeometry(0.034, 0.065, 7)), c: color, p: [Math.cos(a) * o, 0.045, Math.sin(a) * o], r: [Math.PI, 0, 0] }, { g: fixed(t, new t.IcosahedronGeometry(0.02, 0)), c: 0x4f9a48, p: [Math.cos(a) * o, 0.08, Math.sin(a) * o], s: [1.3, 0.4, 1.3] }); }
+			for (let i = 0; i < 2; i++) { const a = i * 3 + r(), tip = stem(t, parts, Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0.18, a, 0.06, 0x8ab068, 0.006); blossom(t, parts, tip, 0.03, 0xfafaf4, a, 0xf4c820); }
 		} else if (model === "crocus") {
 			for (let i = 0; i < 9; i++) leaf(t, parts, [0, 0.01, 0], i * 0.7 + r(), 0.15, 0x3f7d3a, 1.1);
 			for (let i = 0; i < 5; i++) {

@@ -258,11 +258,11 @@ test("the builder is not in the way of its own site: it stakes it out where it s
 		await lightFire(s, 600_000, "feuer-bucht");
 		const boss = await player(srv.url, "Baumeister"), other = await player(srv.url, "Zaungast");
 		const foot: Array<[number, number]> = [[16, 12], [17, 12], [16, 13], [17, 13]];
-		// someone else on the plot: refused
+		// someone else on the cell named: refused (beside them it would stand aside, build.ts covering)
 		await walk(other, s, 17, 13);
 		await walk(boss, s, 16, 12);
 		await clear(s, foot);
-		assert.match(await does(boss.p, "bau hütte 16 12", "passt keine Hütte"), /Dort steht jemand/);
+		assert.match(await does(boss.p, "bau hütte 17 13", "passt keine Hütte"), /Dort steht jemand/);
 		await walk(other, s, 20, 10);
 		// only the builder on it: staked out, and the builder stands beside it, not on it
 		let staked = "";

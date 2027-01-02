@@ -116,7 +116,7 @@ const NEEDS: Record<string, string[]> = { "Kanne Wasser": ["gieße"], Spitzhacke
  *  (a price in brackets counts when all of it is carried), and what only the thing brings: feeding, offering, the chest, recipes,
  *  people beside one and the market board. */
 /** The seeds a tree grows from (world.ts trees: their prototypes' names). */
-const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel", "Sanddornkerne", "Kornelkerne", "Fliedersteckling", "Hortensiensteckling"];
+const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel", "Sanddornkerne", "Kornelkerne", "Fliedersteckling", "Hortensiensteckling", "Kirschkerne", "Marillenkerne", "Pfirsichkerne", "Quittenkerne", "Nashikerne", "Olivensteckling", "Himbeerrute", "Brombeerrute", "Stachelbeersteckling", "Heidelbeersteckling", "Preiselbeersteckling", "Haselnuss", "Holundersteckling", "Schlehenkerne", "Weißdornkerne"];
 
 export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans">, uses: ItemUses, o: { fuels: string[]; market?: () => void; /** opens the post with this thing */ post?: () => void }): CellEntry[] {
 	const { objs, chars, self, room, me, guest, offer } = input;
@@ -520,6 +520,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (o.interior && (o.ownerId === me || (o.guestIds ?? []).includes(me))) entries.push({ label: "Hineingehen", line: `betrete ${o.x} ${o.y}` });
 			if (o.interior && o.ownerId === me) entries.push({ label: "Wer darf hinein?", line: here("einladen") });
 			if (SEATS[o.plan ?? ""] && beside) entries.push({ label: SEATS[o.plan!]!.act, line: `setzen ${SEATS[o.plan!]!.words[0]}` });
+			if (SEATS[o.plan ?? ""] && beside && o.ownerId === me) entries.push({ label: "Drehen", line: `drehe ${SEATS[o.plan!]!.words[0]}` });
 			if (o.plan === "teich" && o.ownerId === me && beside) entries.push({ label: "Zum Fischteich machen (2 Stein)", line: "fischteich" });
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {

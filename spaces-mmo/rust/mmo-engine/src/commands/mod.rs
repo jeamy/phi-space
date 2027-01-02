@@ -181,7 +181,7 @@ pub async fn run(c: &mut Ctx, cmd: &Command, arg: &str, merged: &Merged, exits: 
 		("stars", key) => stars::run(c, key, arg).await,
 		("welcome", key) => welcome::run(c, key, arg).await,
 		("ride", key) => ride::run(c, key).await,
-		("seats", _) => seats::setzen(c, arg).await,
+		("seats", key) => seats::run(c, key, arg).await,
 		("clothes", key) => clothes::run(c, key, arg).await,
 		("meadow", key) => meadow::run(c, key, arg).await,
 		("nature", key) => nature::run(c, key, arg).await,

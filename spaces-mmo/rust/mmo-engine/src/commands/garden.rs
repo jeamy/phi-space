@@ -9,7 +9,7 @@ use phi_json::{obj, Json};
 use super::animals::{collect, means_yield};
 use super::build::{building_here, cells, free_cells, give_back, human, light_for, no_article, plural, put_back, release_light, take_near, use_light, Rect, site_reach};
 use super::field::{harvest_field, sow_on_field};
-use super::trees::{harvest_tree, means_tree, plant_tree};
+use super::trees::{harvest_tree, plant_tree, trees_meant};
 use super::settlement::need_rank;
 use crate::clock::{decay_now_of, frozen_until, patience_of, spring_from, world_now_of};
 use crate::context::{inventory, items_named, msg, plural_of, room_of, Ctx, MsgOpts};
@@ -530,9 +530,9 @@ async fn ernte(c: &mut Ctx, arg: &str) -> Result<()> {
 		return not_understood("Hier ist kein Acker. „flur anlegen“ legt eine an (mit einem Spaten, im Licht eines Feuers).");
 	}
 	// a tree named: its crop (trees.rs)
-	if means_tree(c.w(), arg) && harvest_tree(c, true).await? { return Ok(()); }
+	if let Some(trees) = trees_meant(c.w(), arg) { if harvest_tree(c, true, &trees).await? { return Ok(()); } }
 	let mut b = match tended_bed(c).await {
-		Err(Error::NotUnderstood(t)) => { if harvest_field(c).await? || harvest_tree(c, false).await? { return Ok(()); } return Err(Error::NotUnderstood(t)); }
+		Err(Error::NotUnderstood(t)) => { if harvest_field(c).await? || harvest_tree(c, false, &[]).await? { return Ok(()); } return Err(Error::NotUnderstood(t)); }
 		r => r?,
 	};
 	if !may_tend(c, &b) { return refuse(format!("Das ist {}; ernten dürfen der Besitzer und seine Paten.", is_bed(&b))); }

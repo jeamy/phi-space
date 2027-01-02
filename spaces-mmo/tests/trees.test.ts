@@ -140,3 +140,24 @@ test("a birch and an apple tree: planted with a spade in the light, felled with 
 		}
 	} finally { await srv.close(); }
 });
+
+test("berries, a hazel: of two ripe bushes the one that was named is picked", { timeout: 120_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, anna = await player(srv.url, "Beerenfrau");
+		await walk(anna, s, 16, 11);
+		await give(s, anna.me, "spaten", 1);
+		await give(s, anna.me, "haselnuss", 1);
+		await give(s, anna.me, "himbeerrute", 1);
+		await lightFire(s, 600_000, "feuer-bucht");
+		await clear(s, "graue-bucht", [[16, 12], [18, 12]]);
+		assert.match(await does(anna.p, "pflanze haselnuss 16 12", "pflanzt"), /Hier wächst bald ein Haselstrauch/);
+		await walk(anna, s, 17, 11);
+		assert.match(await does(anna.p, "pflanze himbeerrute 18 12", "pflanzt"), /Hier wächst bald ein Himbeerstrauch/);
+		for (const x of [16, 18]) await set(s, await treeAt(s, x, 12), { stage: 2, ripe: true, dueWorldMs: FOREVER });
+		assert.match(await does(anna.p, "ernte himbeeren", "erntet"), /erntet den Himbeerstrauch: 4 Himbeeren/);
+		assert.match(await does(anna.p, "ernte himbeerstrauch", "reif"), /Himbeerstrauch: noch nichts reif/);
+		assert.match(await does(anna.p, "ernte haselstrauch", "erntet"), /erntet den Haselstrauch: 3 Haseln/);
+		assert.match(await does(anna.p, "ernte kirschbaum", "Baum"), /Hier steht kein Baum, der etwas trägt/);
+	} finally { await srv.close(); }
+});

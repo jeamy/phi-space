@@ -204,10 +204,10 @@ async fn faelle(c: &mut Ctx, arg: &str) -> Result<()> {
 }
 
 /// `harvestTree`: the crop of one's tree within reach; false when no tree that bears stands within reach and `named` is false.
-pub async fn harvest_tree(c: &mut Ctx, named: bool) -> Result<bool> {
+pub async fn harvest_tree(c: &mut Ctx, named: bool, sorts: &[String]) -> Result<bool> {
 	let Some(d) = j::opt(c.w(), "trees").cloned() else { return Ok(false) };
 	let me_at = (j::n(&c.actor, "x"), j::n(&c.actor, "y"));
-	let bears = |t: &Json| sort_of_tree(&d, j::s(t, "sort")).and_then(crop).is_some();
+	let bears = |t: &Json| sort_of_tree(&d, j::s(t, "sort")).and_then(crop).is_some() && (sorts.is_empty() || sorts.iter().any(|s| s == j::s(t, "sort")));
 	let near: Vec<Json> = c.space.read_all(&tmpl("Tree", obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).filter(|t| bears(t) && dist_to(me_at, Rect::of(t)) <= site_reach()).collect();
 	if near.is_empty() { if named { return not_understood("Hier steht kein Baum, der etwas trägt (höchstens zwei Schritte entfernt)."); } return Ok(false); }
 	let own: Vec<&Json> = near.iter().filter(|t| mine(c, t)).collect();
@@ -219,7 +219,7 @@ pub async fn harvest_tree(c: &mut Ctx, named: bool) -> Result<bool> {
 		let left = span(0f64.max(j::n(next, "dueWorldMs") - now));
 		return refuse(if j::n(next, "stage") < 2.0 { format!("{name}: noch zu jung zum Tragen; ausgewachsen in etwa {left}.") } else { format!("{name}: noch nichts reif; in etwa {left} wieder.") });
 	}
-	let Ok(t) = take_near(c, "Tree", "treeId", site_reach(), &|t: &Json| mine(c, t) && j::b(t, "ripe")).await? else { return refuse("Der Baum ist gerade nicht greifbar; bitte noch einmal.") };
+	let Ok(t) = take_near(c, "Tree", "treeId", site_reach(), &|t: &Json| bears(t) && mine(c, t) && j::b(t, "ripe")).await? else { return refuse("Der Baum ist gerade nicht greifbar; bitte noch einmal.") };
 	let s = sort_of_tree(&d, j::s(&t, "sort")).cloned().unwrap_or(Json::Null);
 	let cr = crop(&s).cloned().unwrap_or(Json::Null);
 	let now = world_now_of(&c.space, c.txn()).await?;
@@ -236,16 +236,18 @@ pub async fn harvest_tree(c: &mut Ctx, named: bool) -> Result<bool> {
 	Ok(true)
 }
 
-/// `meansTree`: a line of `ernte` that means a tree: "baum", "obst", a sort or what it bears.
-pub fn means_tree(w: &Json, arg: &str) -> bool {
-	let Some(d) = j::opt(w, "trees") else { return false };
+/// `treesMeant`: a line of `ernte` that means a tree: none for "baum" or "obst" (any), the sorts of a name or of what they bear.
+pub fn trees_meant(w: &Json, arg: &str) -> Option<Vec<String>> {
+	let d = j::opt(w, "trees")?;
 	let said = js::lower(js::trim(&no_article(js::trim(arg))));
-	if said.is_empty() { return false; }
-	if js::re(r"^(?:baum|bäume|baeume|obst|früchte|fruechte|ruten|tree|trees|fruit)$", "").test(&said) { return true; }
-	j::a(d, "sorts").iter().any(|s| {
-		let names = [j::s(s, "key"), j::s(s, "name")].into_iter().chain(j::strs(j::a(s, "aliases"))).chain(j::so(s, "fruit").filter(|f| !f.is_empty()));
+	if said.is_empty() { return None; }
+	if js::re(r"^(?:baum|bäume|baeume|obst|früchte|fruechte|ruten|tree|trees|fruit)$", "").test(&said) { return Some(Vec::new()); }
+	let sorts: Vec<String> = j::a(d, "sorts").iter().filter(|s| {
+		let borne = crop(s).map(|cr| j::a(cr, "yields")).unwrap_or_default().iter().flat_map(|y| { let k = j::s(y, "proto"); [k, j::a(w, "prototypes").iter().find(|p| j::s(p, "key") == k).map_or(k, |p| j::s(p, "name"))] });
+		let names = [j::s(s, "key"), j::s(s, "name")].into_iter().chain(j::strs(j::a(s, "aliases"))).chain(j::so(s, "fruit").filter(|f| !f.is_empty())).chain(borne);
 		names.into_iter().any(|n| js::lower(n) == said)
-	})
+	}).map(|s| txt(j::at(s, "key"))).collect();
+	(!sorts.is_empty()).then_some(sorts)
 }
 
 /// `treeTick`: trees whose date has come grow on or bear, each in a transaction of its own. How many were written.

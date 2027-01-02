@@ -48,6 +48,8 @@ export async function ensureTokens(space: SpaceLike): Promise<number> {
 const ROOMS_PER_TXN = 12;
 /** Prototypes and help topics one transaction writes at most (200 prototypes outgrew a commit, version 72). */
 const TEXTS_PER_TXN = 80;
+/** The things in the packs of the NPCs per transaction. */
+const THINGS_PER_TXN = 100;
 
 /** `fn` in a transaction of its own that holds the world lock. */
 async function underLock<T>(space: SpaceLike, txnMs: number, fn: (txn: string) => Promise<T>): Promise<T> {
@@ -144,6 +146,7 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 	// in a region (engine/regions.ts) an NPC is created where it starts, once: a marker stays when it walks on into
 	// another region, so this region does not make it a second time
 	const here = new Set(w.rooms.map((r) => r.roomId));
+	const packs: Array<{ charId: string; proto: string; itemId: string }> = [];
 	for (let i = 0; i < w.npcs.length; i += ROOMS_PER_TXN) await underLock(space, txnMs, async (txn) => {
 		for (const n of w.npcs.slice(i, i + ROOMS_PER_TXN)) {
 			if (w.region && !here.has(n.room)) continue;
@@ -158,15 +161,19 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 				await space.write({ type: "Character", fields: { charId, accountId: charId, name: n.name, room: n.room, ...await at(txn, n.room, { x: n.x, y: n.y }), skin: n.skin, guest: false } satisfies CharacterFields as never }, txn, FOREVER);
 				await space.write(actorToken(charId), txn, FOREVER);
 			}
-			// what it has in its pack from the start (a trader's purse), each thing by a fixed itemId: with the character,
-			// and with a newer world version again what exists nowhere any more (sold on and used up, it comes back like a
-			// placed thing), so a new thing in the world file reaches an NPC that is already there
-			if (!exists || replace) for (const c of n.carry ?? []) for (let i = 0; i < c.count; i++) {
-				const itemId = `${charId}-${c.proto}-${i + 1}`;
-				try { if (await readExisting(space, { type: "Item", fields: { itemId } }, { txn })) continue; } catch (e) { if (e instanceof StillHeld) continue; throw e; }
-				if (await elsewhere(itemId)) continue;
-				await spawn(space, txn, w, resolveFrom(w.prototypes, c.proto)!, { itemId, location: charId, x: -1, y: -1 });
-			}
+			if (!exists || replace) for (const c of n.carry ?? []) for (let k = 1; k <= c.count; k++) packs.push({ charId, proto: c.proto, itemId: `${charId}-${c.proto}-${k}` });
+		}
+	});
+	// what they have in their packs from the start (a trader's purse), each thing by a fixed itemId: with the character,
+	// and with a newer world version again what exists nowhere any more (sold on and used up, it comes back like a
+	// placed thing), so a new thing in the world file reaches an NPC that is already there. In transactions of their own:
+	// one trader's wares alone may come near one commit's limit. A start cut short between them has no marker of this
+	// version yet, so the next one fills up the rest
+	for (let i = 0; i < packs.length; i += THINGS_PER_TXN) await underLock(space, txnMs, async (txn) => {
+		for (const { charId, proto, itemId } of packs.slice(i, i + THINGS_PER_TXN)) {
+			try { if (await readExisting(space, { type: "Item", fields: { itemId } }, { txn })) continue; } catch (e) { if (e instanceof StillHeld) continue; throw e; }
+			if (await elsewhere(itemId)) continue;
+			await spawn(space, txn, w, resolveFrom(w.prototypes, proto)!, { itemId, location: charId, x: -1, y: -1 });
 		}
 	});
 	await graceOverdue(space, w, txnMs);

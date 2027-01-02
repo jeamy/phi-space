@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 83,
+	"version": 84,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -8517,6 +8517,1248 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "kirschkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Kirschkerne",
+			"desc": "Glatte, runde Kerne.",
+			"aliases": [
+				"kirschkern",
+				"cherry stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b81e34"
+			},
+			"icon": "items/kirschkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kirsche",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kirschen",
+			"desc": "Dunkelrote, süße Kirschen.",
+			"aliases": [
+				"kirsche",
+				"cherry",
+				"cherries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b81e34"
+			},
+			"icon": "items/kirsche.png",
+			"turns": {
+				"afterMs": 432000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "marillenkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Marillenkerne",
+			"desc": "Flache braune Kerne.",
+			"aliases": [
+				"marillenkern",
+				"aprikosenkerne",
+				"apricot stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0a03a"
+			},
+			"icon": "items/marillenkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "marille",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Marillen",
+			"desc": "Weiche, samtige Marillen. Anderswo heißen sie Aprikosen.",
+			"aliases": [
+				"marille",
+				"aprikose",
+				"aprikosen",
+				"apricot",
+				"apricots"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0a03a"
+			},
+			"icon": "items/marille.png",
+			"turns": {
+				"afterMs": 432000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfirsichkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Pfirsichkerne",
+			"desc": "Tief gefurchte Kerne.",
+			"aliases": [
+				"pfirsichkern",
+				"peach stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f08a5a"
+			},
+			"icon": "items/pfirsichkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfirsich",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Pfirsiche",
+			"desc": "Saftige Pfirsiche mit weichem Flaum.",
+			"aliases": [
+				"pfirsich",
+				"peach",
+				"peaches"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f08a5a"
+			},
+			"icon": "items/pfirsich.png",
+			"turns": {
+				"afterMs": 432000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "quittenkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Quittenkerne",
+			"desc": "Dunkle, klebrige Kerne.",
+			"aliases": [
+				"quittenkern",
+				"quince pips"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8c83a"
+			},
+			"icon": "items/quittenkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "quitte",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Quitten",
+			"desc": "Gelbe, harte Früchte mit herrlichem Duft. Roh sind sie zu hart zum Essen.",
+			"aliases": [
+				"quitte",
+				"quince",
+				"quinces"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8c83a"
+			},
+			"icon": "items/quitte.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "nashikern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Nashikerne",
+			"desc": "Kleine schwarze Kerne.",
+			"aliases": [
+				"nashikern",
+				"nashi pips"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8b060"
+			},
+			"icon": "items/nashikern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "nashi",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Nashis",
+			"desc": "Runde, knackige Birnen aus Ostasien.",
+			"aliases": [
+				"nashi",
+				"nashibirne",
+				"nashi pear",
+				"nashi pears",
+				"asian pear"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8b060"
+			},
+			"icon": "items/nashi.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "olivensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Olivensteckling",
+			"desc": "Ein junger Zweig mit silbrigen Blättern.",
+			"aliases": [
+				"olivenstecklinge",
+				"olive cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a7a34"
+			},
+			"icon": "items/olivensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "olive",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Oliven",
+			"desc": "Grüne und dunkle Oliven. Frisch sind sie sehr bitter.",
+			"aliases": [
+				"olive",
+				"olives"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#6a7a34"
+			},
+			"icon": "items/olive.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "himbeerrute",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Himbeerrute",
+			"desc": "Eine junge Rute mit Wurzeln.",
+			"aliases": [
+				"himbeerruten",
+				"raspberry cane"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8385a"
+			},
+			"icon": "items/himbeerrute.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "himbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Himbeeren",
+			"desc": "Zarte rote Himbeeren.",
+			"aliases": [
+				"himbeere",
+				"raspberry",
+				"raspberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8385a"
+			},
+			"icon": "items/himbeere.png",
+			"turns": {
+				"afterMs": 259200000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "brombeerrute",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Brombeerrute",
+			"desc": "Eine stachlige Ranke mit Wurzeln.",
+			"aliases": [
+				"brombeerruten",
+				"blackberry cane"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a2444"
+			},
+			"icon": "items/brombeerrute.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "brombeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Brombeeren",
+			"desc": "Schwarze, glänzende Brombeeren.",
+			"aliases": [
+				"brombeere",
+				"blackberry",
+				"blackberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a2444"
+			},
+			"icon": "items/brombeere.png",
+			"turns": {
+				"afterMs": 259200000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "stachelbeersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Stachelbeersteckling",
+			"desc": "Ein stachliger junger Zweig.",
+			"aliases": [
+				"stachelbeerstecklinge",
+				"gooseberry cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a8c05a"
+			},
+			"icon": "items/stachelbeersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "stachelbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Stachelbeeren",
+			"desc": "Grüne Stachelbeeren mit feinen Streifen.",
+			"aliases": [
+				"stachelbeere",
+				"gooseberry",
+				"gooseberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a8c05a"
+			},
+			"icon": "items/stachelbeere.png",
+			"turns": {
+				"afterMs": 432000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "heidelbeersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Heidelbeersteckling",
+			"desc": "Ein kleiner Zweig aus dem Moor.",
+			"aliases": [
+				"heidelbeerstecklinge",
+				"bilberry cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4a5a9a"
+			},
+			"icon": "items/heidelbeersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "heidelbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Heidelbeeren",
+			"desc": "Blaue Heidelbeeren, die die Zunge färben.",
+			"aliases": [
+				"heidelbeere",
+				"blaubeeren",
+				"blaubeere",
+				"bilberry",
+				"bilberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4a5a9a"
+			},
+			"icon": "items/heidelbeere.png",
+			"turns": {
+				"afterMs": 345600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "preiselbeersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Preiselbeersteckling",
+			"desc": "Ein Zweig mit ledrigen Blättern.",
+			"aliases": [
+				"preiselbeerstecklinge",
+				"lingonberry cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8202c"
+			},
+			"icon": "items/preiselbeersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "preiselbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Preiselbeeren",
+			"desc": "Kleine rote Beeren, herb und sauer.",
+			"aliases": [
+				"preiselbeere",
+				"lingonberry",
+				"lingonberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8202c"
+			},
+			"icon": "items/preiselbeere.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "haselnuss",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Haselnuss",
+			"desc": "Eine braune Haselnuss. Man kann sie essen oder pflanzen.",
+			"aliases": [
+				"haselnüsse",
+				"haselnuesse",
+				"hazelnut",
+				"hazelnuts"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0783c"
+			},
+			"icon": "items/haselnuss.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "holundersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Holundersteckling",
+			"desc": "Ein Zweig mit weichem Mark.",
+			"aliases": [
+				"holunderstecklinge",
+				"elder cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2a1e34"
+			},
+			"icon": "items/holundersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "holunder",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Holunderbeeren",
+			"desc": "Schwarze Holunderbeeren. Roh machen sie Bauchweh, gekocht schmecken sie gut.",
+			"aliases": [
+				"holunder",
+				"holunderbeere",
+				"hollerbeeren",
+				"elderberry",
+				"elderberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2a1e34"
+			},
+			"icon": "items/holunder.png",
+			"turns": {
+				"afterMs": 345600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "schlehenkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Schlehenkerne",
+			"desc": "Kleine, runde Kerne.",
+			"aliases": [
+				"schlehenkern",
+				"sloe stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3c4a78"
+			},
+			"icon": "items/schlehenkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "schlehen",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Schlehen",
+			"desc": "Blaue, sehr herbe Früchte. Nach dem Frost werden sie milder.",
+			"aliases": [
+				"schlehe",
+				"sloe",
+				"sloes"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3c4a78"
+			},
+			"icon": "items/schlehen.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "weissdornkern",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Weißdornkerne",
+			"desc": "Harte kleine Kerne.",
+			"aliases": [
+				"weißdornkern",
+				"hawthorn stones"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b8242c"
+			},
+			"icon": "items/weissdornkern.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "weissdornbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Weißdornbeeren",
+			"desc": "Mehlige rote Früchte.",
+			"aliases": [
+				"weißdornbeere",
+				"haw",
+				"haws"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b8242c"
+			},
+			"icon": "items/weissdornbeere.png",
+			"turns": {
+				"afterMs": 604800000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "erdbeerpflanze",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Erdbeerpflänzchen",
+			"desc": "Ein Ausläufer mit kleinen Wurzeln.",
+			"aliases": [
+				"erdbeerpflanze",
+				"erdbeerpflanzen",
+				"strawberry plant"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8302e"
+			},
+			"icon": "items/erdbeerpflanze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "erdbeere",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Erdbeeren",
+			"desc": "Süße rote Erdbeeren.",
+			"aliases": [
+				"erdbeere",
+				"strawberry",
+				"strawberries"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8302e"
+			},
+			"icon": "items/erdbeere.png",
+			"turns": {
+				"afterMs": 259200000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-rotkohl",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Rotkohlsamen",
+			"desc": "Kleine dunkle Samen.",
+			"aliases": [
+				"red cabbage seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a3a78"
+			},
+			"icon": "items/samen-rotkohl.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rotkohl",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rotkohl",
+			"desc": "Ein fester, violetter Kopf.",
+			"aliases": [
+				"blaukraut",
+				"red cabbage"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#7a3a78"
+			},
+			"icon": "items/rotkohl.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-klatschmohn",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Mohnsamen",
+			"desc": "Winzige, blaugraue Samen.",
+			"aliases": [
+				"klatschmohnsamen",
+				"poppy seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#d8302a"
+			},
+			"icon": "items/samen-klatschmohn.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "klatschmohn",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Klatschmohn",
+			"desc": "Blütenblätter so dünn wie rotes Seidenpapier.",
+			"aliases": [
+				"mohn",
+				"poppy"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#d8302a"
+			},
+			"icon": "items/klatschmohn.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-loewenzahn",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Pusteblume",
+			"desc": "Lauter kleine Schirmchen. Nicht pusten!",
+			"aliases": [
+				"löwenzahnsamen",
+				"dandelion clock"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4c81c"
+			},
+			"icon": "items/samen-loewenzahn.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "loewenzahn",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Löwenzahn",
+			"desc": "Eine leuchtend gelbe Blüte.",
+			"aliases": [
+				"dandelion"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f4c81c"
+			},
+			"icon": "items/loewenzahn.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-gaensebluemchen",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Gänseblümchensamen",
+			"desc": "Flache, helle Samen.",
+			"aliases": [
+				"daisy seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#fafaf6"
+			},
+			"icon": "items/samen-gaensebluemchen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "gaensebluemchen",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Gänseblümchen",
+			"desc": "Ein kleines Blümchen mit rosa Spitzen.",
+			"aliases": [
+				"tausendschön",
+				"daisy"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#fafaf6"
+			},
+			"icon": "items/gaensebluemchen.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-maedesuess",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Mädesüßsamen",
+			"desc": "Kleine, gedrehte Samen.",
+			"aliases": [
+				"meadowsweet seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f6f0dc"
+			},
+			"icon": "items/samen-maedesuess.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "maedesuess",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Mädesüß",
+			"desc": "Cremeweiße Blütenwolken, die nach Honig und Mandeln duften.",
+			"aliases": [
+				"meadowsweet"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f6f0dc"
+			},
+			"icon": "items/maedesuess.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-weberkarde",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Kardensamen",
+			"desc": "Kantige braune Samen.",
+			"aliases": [
+				"weberkardensamen",
+				"teasel seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#9a7a5a"
+			},
+			"icon": "items/samen-weberkarde.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "weberkarde",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Weberkarde",
+			"desc": "Ein stachliger Kopf mit kleinen Haken.",
+			"aliases": [
+				"karde",
+				"teasel"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#9a7a5a"
+			},
+			"icon": "items/weberkarde.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-aster",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Asternsamen",
+			"desc": "Längliche, helle Samen.",
+			"aliases": [
+				"aster seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8a78e0"
+			},
+			"icon": "items/samen-aster.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "aster",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Aster",
+			"desc": "Ein violetter Blütenstern.",
+			"aliases": [
+				"astern"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#8a78e0"
+			},
+			"icon": "items/aster.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-gartennelke",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Gartennelkensamen",
+			"desc": "Flache schwarze Samen.",
+			"aliases": [
+				"carnation seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f08ab0"
+			},
+			"icon": "items/samen-gartennelke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "gartennelke",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Gartennelke",
+			"desc": "Eine gefranste rosa Blüte, die nach Gewürz duftet.",
+			"aliases": [
+				"landnelke",
+				"carnation"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f08ab0"
+			},
+			"icon": "items/gartennelke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "damaszenerrosensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Damaszenerrosensteckling",
+			"desc": "Ein dorniger junger Zweig.",
+			"aliases": [
+				"damaszenerrosenstecklinge",
+				"damask rose cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f08aac"
+			},
+			"icon": "items/damaszenerrosensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "damaszenerrose",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Damaszenerrose",
+			"desc": "Eine gefüllte rosa Rose mit starkem Duft.",
+			"aliases": [
+				"damaszener-rose",
+				"damask rose"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#f08aac"
+			},
+			"icon": "items/damaszenerrose.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rosensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Rosensteckling",
+			"desc": "Ein junger Zweig einer roten Rose.",
+			"aliases": [
+				"rosenstecklinge",
+				"rose cutting",
+				"red rose cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#a8142c"
+			},
+			"icon": "items/rosensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rote-rose",
+			"parent": "ding",
+			"typeclass": "Flower",
+			"name": "Rote Rose",
+			"desc": "Eine tiefrote Rose mit samtigen Blättern.",
+			"aliases": [
+				"edelrose",
+				"red rose"
+			],
+			"glyph": {
+				"shape": "diamond",
+				"color": "#a8142c"
+			},
+			"icon": "items/rote-rose.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "himbeermarmelade",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Himbeermarmelade",
+			"desc": "Ein Glas süße Himbeermarmelade.",
+			"aliases": [
+				"raspberry jam"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/himbeermarmelade.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "erdbeermarmelade",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Erdbeermarmelade",
+			"desc": "Ein Glas Erdbeermarmelade mit ganzen Früchten.",
+			"aliases": [
+				"strawberry jam"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/erdbeermarmelade.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "preiselbeerkompott",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Preiselbeerkompott",
+			"desc": "Herb und fruchtig, gut zu einem Braten.",
+			"aliases": [
+				"lingonberry compote"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/preiselbeerkompott.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "quittengelee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Quittengelee",
+			"desc": "Goldenes Gelee. Die Quitte bringt ihr Pektin selbst mit.",
+			"aliases": [
+				"quince jelly"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/quittengelee.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rosengelee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rosengelee",
+			"desc": "Zartrosa Gelee aus Rosenblüten.",
+			"aliases": [
+				"rose jelly"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/rosengelee.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rotkraut",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rotkraut",
+			"desc": "Rotkohl mit Apfel, lange geschmort.",
+			"aliases": [
+				"apfelrotkohl",
+				"braised red cabbage"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/rotkraut.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rote-gruetze",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rote Grütze",
+			"desc": "Eine Schüssel voll roter Beeren.",
+			"aliases": [
+				"rote grütze",
+				"red berry pudding"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/rote-gruetze.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "heidelbeerkuchen",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Heidelbeerkuchen",
+			"desc": "Ein Kuchen, der die Zunge blau macht.",
+			"aliases": [
+				"bilberry cake"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/heidelbeerkuchen.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kirschkuchen",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kirschkuchen",
+			"desc": "Ein saftiger Kuchen voller Kirschen.",
+			"aliases": [
+				"cherry cake"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/kirschkuchen.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "nusskuchen",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Nusskuchen",
+			"desc": "Ein dunkler Kuchen mit Haselnüssen.",
+			"aliases": [
+				"haselnusskuchen",
+				"nut cake"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/nusskuchen.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "marillenknoedel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Marillenknödel",
+			"desc": "Warme Knödel, in jedem steckt eine Marille.",
+			"aliases": [
+				"marillenknödel",
+				"apricot dumplings"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/marillenknoedel.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "holundersaft",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Holundersaft",
+			"desc": "Dunkler, heißer Saft gegen kalte Tage.",
+			"aliases": [
+				"hollersaft",
+				"elderberry juice"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/holundersaft.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "schlehensaft",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Schlehensaft",
+			"desc": "Herber Saft aus Schlehen.",
+			"aliases": [
+				"sloe juice"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/schlehensaft.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "weissdorntee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Weißdorntee",
+			"desc": "Ein milder Tee aus roten Früchten.",
+			"aliases": [
+				"weißdorntee",
+				"hawthorn tea"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/weissdorntee.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pektin",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Pektin",
+			"desc": "Macht Gelee fest. Man kocht es aus Äpfeln.",
+			"aliases": [
+				"pectin"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/pektin.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "olivenoel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Olivenöl",
+			"desc": "Grüngoldenes Öl aus der Mühle.",
+			"aliases": [
+				"olivenöl",
+				"olive oil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/olivenoel.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "salzblume",
 			"parent": "ding",
 			"typeclass": "Gem",
@@ -13894,6 +15136,18 @@
 					2,
 					0
 				],
+				"weissdorntee": [
+					2,
+					0
+				],
+				"schlehensaft": [
+					2,
+					0
+				],
+				"holundersaft": [
+					2,
+					0
+				],
 				"kornelkonfituere": [
 					3,
 					0
@@ -14912,11 +16166,59 @@
 					1,
 					2
 				],
+				"rotkohl": [
+					1,
+					2
+				],
 				"samen-lavendel": [
 					1,
 					2
 				],
 				"samen-margerite": [
+					1,
+					2
+				],
+				"rosensteckling": [
+					1,
+					2
+				],
+				"damaszenerrosensteckling": [
+					1,
+					2
+				],
+				"samen-gartennelke": [
+					1,
+					2
+				],
+				"samen-aster": [
+					1,
+					2
+				],
+				"samen-weberkarde": [
+					1,
+					2
+				],
+				"samen-maedesuess": [
+					1,
+					2
+				],
+				"samen-gaensebluemchen": [
+					1,
+					2
+				],
+				"samen-loewenzahn": [
+					1,
+					2
+				],
+				"samen-klatschmohn": [
+					1,
+					2
+				],
+				"samen-rotkohl": [
+					1,
+					2
+				],
+				"erdbeerpflanze": [
 					1,
 					2
 				],
@@ -14932,6 +16234,62 @@
 					1,
 					3
 				],
+				"weissdornkern": [
+					1,
+					3
+				],
+				"schlehenkern": [
+					1,
+					3
+				],
+				"holundersteckling": [
+					1,
+					3
+				],
+				"preiselbeersteckling": [
+					1,
+					3
+				],
+				"heidelbeersteckling": [
+					1,
+					3
+				],
+				"stachelbeersteckling": [
+					1,
+					3
+				],
+				"brombeerrute": [
+					1,
+					3
+				],
+				"himbeerrute": [
+					1,
+					3
+				],
+				"olivensteckling": [
+					1,
+					3
+				],
+				"nashikern": [
+					1,
+					3
+				],
+				"quittenkern": [
+					1,
+					3
+				],
+				"pfirsichkern": [
+					1,
+					3
+				],
+				"marillenkern": [
+					1,
+					3
+				],
+				"kirschkern": [
+					1,
+					3
+				],
 				"hortensiensteckling": [
 					1,
 					3
@@ -14941,6 +16299,42 @@
 					4
 				],
 				"margerite": [
+					2,
+					4
+				],
+				"rote-rose": [
+					2,
+					4
+				],
+				"damaszenerrose": [
+					2,
+					4
+				],
+				"gartennelke": [
+					2,
+					4
+				],
+				"aster": [
+					2,
+					4
+				],
+				"weberkarde": [
+					2,
+					4
+				],
+				"maedesuess": [
+					2,
+					4
+				],
+				"gaensebluemchen": [
+					2,
+					4
+				],
+				"loewenzahn": [
+					2,
+					4
+				],
+				"klatschmohn": [
 					2,
 					4
 				],
@@ -15057,6 +16451,70 @@
 					2
 				],
 				"sanddorn": [
+					1,
+					2
+				],
+				"erdbeere": [
+					1,
+					2
+				],
+				"weissdornbeere": [
+					1,
+					2
+				],
+				"schlehen": [
+					1,
+					2
+				],
+				"holunder": [
+					1,
+					2
+				],
+				"haselnuss": [
+					1,
+					2
+				],
+				"preiselbeere": [
+					1,
+					2
+				],
+				"heidelbeere": [
+					1,
+					2
+				],
+				"stachelbeere": [
+					1,
+					2
+				],
+				"brombeere": [
+					1,
+					2
+				],
+				"himbeere": [
+					1,
+					2
+				],
+				"olive": [
+					1,
+					2
+				],
+				"nashi": [
+					1,
+					2
+				],
+				"quitte": [
+					1,
+					2
+				],
+				"pfirsich": [
+					1,
+					2
+				],
+				"marille": [
+					1,
+					2
+				],
+				"kirsche": [
 					1,
 					2
 				],
@@ -15287,11 +16745,111 @@
 					"count": 4
 				},
 				{
+					"proto": "rosensteckling",
+					"count": 4
+				},
+				{
+					"proto": "damaszenerrosensteckling",
+					"count": 4
+				},
+				{
+					"proto": "samen-gartennelke",
+					"count": 4
+				},
+				{
+					"proto": "samen-aster",
+					"count": 4
+				},
+				{
+					"proto": "samen-weberkarde",
+					"count": 4
+				},
+				{
+					"proto": "samen-maedesuess",
+					"count": 4
+				},
+				{
+					"proto": "samen-gaensebluemchen",
+					"count": 4
+				},
+				{
+					"proto": "samen-loewenzahn",
+					"count": 4
+				},
+				{
+					"proto": "samen-klatschmohn",
+					"count": 4
+				},
+				{
+					"proto": "samen-rotkohl",
+					"count": 4
+				},
+				{
+					"proto": "erdbeerpflanze",
+					"count": 4
+				},
+				{
 					"proto": "samen-pfingstrose",
 					"count": 4
 				},
 				{
 					"proto": "fliedersteckling",
+					"count": 4
+				},
+				{
+					"proto": "weissdornkern",
+					"count": 4
+				},
+				{
+					"proto": "schlehenkern",
+					"count": 4
+				},
+				{
+					"proto": "holundersteckling",
+					"count": 4
+				},
+				{
+					"proto": "preiselbeersteckling",
+					"count": 4
+				},
+				{
+					"proto": "heidelbeersteckling",
+					"count": 4
+				},
+				{
+					"proto": "stachelbeersteckling",
+					"count": 4
+				},
+				{
+					"proto": "brombeerrute",
+					"count": 4
+				},
+				{
+					"proto": "himbeerrute",
+					"count": 4
+				},
+				{
+					"proto": "olivensteckling",
+					"count": 4
+				},
+				{
+					"proto": "nashikern",
+					"count": 4
+				},
+				{
+					"proto": "quittenkern",
+					"count": 4
+				},
+				{
+					"proto": "pfirsichkern",
+					"count": 4
+				},
+				{
+					"proto": "marillenkern",
+					"count": 4
+				},
+				{
+					"proto": "kirschkern",
 					"count": 4
 				},
 				{
@@ -15808,6 +17366,14 @@
 					5,
 					0
 				],
+				"olivenoel": [
+					5,
+					0
+				],
+				"pektin": [
+					5,
+					0
+				],
 				"rapsoel": [
 					5,
 					0
@@ -15825,6 +17391,50 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"marillenknoedel": [
+					4,
+					0
+				],
+				"nusskuchen": [
+					4,
+					0
+				],
+				"kirschkuchen": [
+					4,
+					0
+				],
+				"heidelbeerkuchen": [
+					4,
+					0
+				],
+				"rote-gruetze": [
+					4,
+					0
+				],
+				"rotkraut": [
+					4,
+					0
+				],
+				"rosengelee": [
+					4,
+					0
+				],
+				"quittengelee": [
+					4,
+					0
+				],
+				"preiselbeerkompott": [
+					4,
+					0
+				],
+				"erdbeermarmelade": [
+					4,
+					0
+				],
+				"himbeermarmelade": [
 					4,
 					0
 				],
@@ -15881,6 +17491,18 @@
 					0
 				],
 				"sanddornsaft": [
+					2,
+					0
+				],
+				"weissdorntee": [
+					2,
+					0
+				],
+				"schlehensaft": [
+					2,
+					0
+				],
+				"holundersaft": [
 					2,
 					0
 				],
@@ -16071,6 +17693,14 @@
 					5,
 					0
 				],
+				"olivenoel": [
+					5,
+					0
+				],
+				"pektin": [
+					5,
+					0
+				],
 				"rapsoel": [
 					5,
 					0
@@ -16088,6 +17718,50 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"marillenknoedel": [
+					4,
+					0
+				],
+				"nusskuchen": [
+					4,
+					0
+				],
+				"kirschkuchen": [
+					4,
+					0
+				],
+				"heidelbeerkuchen": [
+					4,
+					0
+				],
+				"rote-gruetze": [
+					4,
+					0
+				],
+				"rotkraut": [
+					4,
+					0
+				],
+				"rosengelee": [
+					4,
+					0
+				],
+				"quittengelee": [
+					4,
+					0
+				],
+				"preiselbeerkompott": [
+					4,
+					0
+				],
+				"erdbeermarmelade": [
+					4,
+					0
+				],
+				"himbeermarmelade": [
 					4,
 					0
 				],
@@ -16144,6 +17818,18 @@
 					0
 				],
 				"sanddornsaft": [
+					2,
+					0
+				],
+				"weissdorntee": [
+					2,
+					0
+				],
+				"schlehensaft": [
+					2,
+					0
+				],
+				"holundersaft": [
 					2,
 					0
 				],
@@ -16346,6 +18032,14 @@
 					5,
 					0
 				],
+				"olivenoel": [
+					5,
+					0
+				],
+				"pektin": [
+					5,
+					0
+				],
 				"rapsoel": [
 					5,
 					0
@@ -16363,6 +18057,50 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"marillenknoedel": [
+					4,
+					0
+				],
+				"nusskuchen": [
+					4,
+					0
+				],
+				"kirschkuchen": [
+					4,
+					0
+				],
+				"heidelbeerkuchen": [
+					4,
+					0
+				],
+				"rote-gruetze": [
+					4,
+					0
+				],
+				"rotkraut": [
+					4,
+					0
+				],
+				"rosengelee": [
+					4,
+					0
+				],
+				"quittengelee": [
+					4,
+					0
+				],
+				"preiselbeerkompott": [
+					4,
+					0
+				],
+				"erdbeermarmelade": [
+					4,
+					0
+				],
+				"himbeermarmelade": [
 					4,
 					0
 				],
@@ -16419,6 +18157,18 @@
 					0
 				],
 				"sanddornsaft": [
+					2,
+					0
+				],
+				"weissdorntee": [
+					2,
+					0
+				],
+				"schlehensaft": [
+					2,
+					0
+				],
+				"holundersaft": [
 					2,
 					0
 				],
@@ -17873,14 +19623,49 @@
 			"muschel": 0.5,
 			"perle": 0.5,
 			"steckzwiebel": 0.5,
+			"rotkohl": 0.5,
 			"zwiebel": 0.5,
 			"samen-lavendel": 0.5,
 			"lavendel": 0.5,
 			"samen-pfingstrose": 0.5,
 			"pfingstrose": 0.5,
 			"samen-margerite": 0.5,
+			"rosensteckling": 0.5,
+			"damaszenerrosensteckling": 0.5,
+			"samen-gartennelke": 0.5,
+			"samen-aster": 0.5,
+			"samen-weberkarde": 0.5,
+			"samen-maedesuess": 0.5,
+			"samen-gaensebluemchen": 0.5,
+			"samen-loewenzahn": 0.5,
+			"samen-klatschmohn": 0.5,
+			"samen-rotkohl": 0.5,
+			"erdbeerpflanze": 0.5,
 			"margerite": 0.5,
+			"rote-rose": 0.5,
+			"damaszenerrose": 0.5,
+			"gartennelke": 0.5,
+			"aster": 0.5,
+			"weberkarde": 0.5,
+			"maedesuess": 0.5,
+			"gaensebluemchen": 0.5,
+			"loewenzahn": 0.5,
+			"klatschmohn": 0.5,
 			"fliedersteckling": 0.5,
+			"weissdornkern": 0.5,
+			"schlehenkern": 0.5,
+			"holundersteckling": 0.5,
+			"preiselbeersteckling": 0.5,
+			"heidelbeersteckling": 0.5,
+			"stachelbeersteckling": 0.5,
+			"brombeerrute": 0.5,
+			"himbeerrute": 0.5,
+			"olivensteckling": 0.5,
+			"nashikern": 0.5,
+			"quittenkern": 0.5,
+			"pfirsichkern": 0.5,
+			"marillenkern": 0.5,
+			"kirschkern": 0.5,
 			"flieder": 0.5,
 			"hortensiensteckling": 0.5,
 			"hortensie": 0.5,
@@ -20236,6 +22021,272 @@
 				}
 			},
 			{
+				"key": "erdbeere",
+				"model": "strawberry",
+				"name": "Erdbeere",
+				"aliases": [
+					"erdbeeren",
+					"strawberry"
+				],
+				"kind": "nutz",
+				"seed": "erdbeerpflanze",
+				"grow": [
+					28800000,
+					72000000
+				],
+				"ripeWorldMs": 259200000,
+				"yields": {
+					"proto": "erdbeere",
+					"count": 2
+				},
+				"color": "#d8302e",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "rotkohl",
+				"model": "cabbage",
+				"name": "Rotkohl",
+				"aliases": [
+					"blaukraut",
+					"rotkraut pflanze",
+					"red cabbage"
+				],
+				"kind": "nutz",
+				"seed": "samen-rotkohl",
+				"grow": [
+					28800000,
+					93600000
+				],
+				"ripeWorldMs": 432000000,
+				"yields": {
+					"proto": "rotkohl",
+					"count": 2
+				},
+				"color": "#7a3a78"
+			},
+			{
+				"key": "klatschmohn",
+				"model": "poppy",
+				"name": "Klatschmohn",
+				"aliases": [
+					"mohn",
+					"mohnblume",
+					"poppy"
+				],
+				"kind": "zier",
+				"seed": "samen-klatschmohn",
+				"grow": [
+					21600000,
+					57600000
+				],
+				"ripeWorldMs": 345600000,
+				"yields": {
+					"proto": "klatschmohn",
+					"count": 1
+				},
+				"color": "#d8302a",
+				"wild": {
+					"decor": "flowers",
+					"islands": [
+						"Graue Insel",
+						"Kupferhafen"
+					]
+				}
+			},
+			{
+				"key": "loewenzahn",
+				"model": "dandelion",
+				"name": "Löwenzahn",
+				"aliases": [
+					"pusteblume",
+					"dandelion"
+				],
+				"kind": "zier",
+				"seed": "samen-loewenzahn",
+				"grow": [
+					18000000,
+					50400000
+				],
+				"ripeWorldMs": 432000000,
+				"yields": {
+					"proto": "loewenzahn",
+					"count": 1
+				},
+				"color": "#f4c81c",
+				"wild": {
+					"decor": "flowers"
+				}
+			},
+			{
+				"key": "gaensebluemchen",
+				"model": "bellis",
+				"name": "Gänseblümchen",
+				"aliases": [
+					"tausendschön",
+					"daisy"
+				],
+				"kind": "zier",
+				"seed": "samen-gaensebluemchen",
+				"grow": [
+					18000000,
+					43200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "gaensebluemchen",
+					"count": 1
+				},
+				"color": "#fafaf6",
+				"wild": {
+					"decor": "flowers"
+				}
+			},
+			{
+				"key": "maedesuess",
+				"model": "woad",
+				"name": "Mädesüß",
+				"aliases": [
+					"spierstaude",
+					"meadowsweet"
+				],
+				"kind": "zier",
+				"seed": "samen-maedesuess",
+				"grow": [
+					28800000,
+					86400000
+				],
+				"ripeWorldMs": 604800000,
+				"yields": {
+					"proto": "maedesuess",
+					"count": 1
+				},
+				"color": "#f6f0dc",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "weberkarde",
+				"model": "teasel",
+				"name": "Weberkarde",
+				"aliases": [
+					"karde",
+					"teasel"
+				],
+				"kind": "zier",
+				"seed": "samen-weberkarde",
+				"grow": [
+					36000000,
+					100800000
+				],
+				"ripeWorldMs": 777600000,
+				"yields": {
+					"proto": "weberkarde",
+					"count": 1
+				},
+				"color": "#9a7a5a"
+			},
+			{
+				"key": "aster",
+				"model": "daisy",
+				"name": "Aster",
+				"aliases": [
+					"astern",
+					"herbstaster"
+				],
+				"kind": "zier",
+				"seed": "samen-aster",
+				"grow": [
+					28800000,
+					86400000
+				],
+				"ripeWorldMs": 691200000,
+				"yields": {
+					"proto": "aster",
+					"count": 1
+				},
+				"color": "#8a78e0",
+				"wild": {
+					"decor": "flowers",
+					"islands": [
+						"Schären",
+						"Tangriff"
+					]
+				}
+			},
+			{
+				"key": "gartennelke",
+				"model": "carnation",
+				"name": "Gartennelke",
+				"aliases": [
+					"landnelke",
+					"carnation"
+				],
+				"kind": "zier",
+				"seed": "samen-gartennelke",
+				"grow": [
+					28800000,
+					86400000
+				],
+				"ripeWorldMs": 604800000,
+				"yields": {
+					"proto": "gartennelke",
+					"count": 1
+				},
+				"color": "#f08ab0"
+			},
+			{
+				"key": "damaszenerrose",
+				"model": "fullrose",
+				"name": "Damaszenerrose",
+				"aliases": [
+					"damaszener-rose",
+					"damask rose"
+				],
+				"kind": "zier",
+				"seed": "damaszenerrosensteckling",
+				"grow": [
+					43200000,
+					115200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "damaszenerrose",
+					"count": 1
+				},
+				"color": "#f08aac"
+			},
+			{
+				"key": "rote-rose",
+				"model": "fullrose",
+				"name": "Rote Rose",
+				"aliases": [
+					"edelrose",
+					"red rose"
+				],
+				"kind": "zier",
+				"seed": "rosensteckling",
+				"grow": [
+					43200000,
+					115200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "rote-rose",
+					"count": 1
+				},
+				"color": "#a8142c"
+			},
+			{
 				"key": "waid",
 				"model": "woad",
 				"name": "Färberwaid",
@@ -21390,6 +23441,624 @@
 				},
 				"fruit": "Blüten",
 				"color": "#6a9ae8"
+			},
+			{
+				"key": "kirschbaum",
+				"model": "apple",
+				"name": "Kirschbaum",
+				"a": "ein Kirschbaum",
+				"the": "den Kirschbaum",
+				"aliases": [
+					"kirschbäume",
+					"kirschbaeume",
+					"cherry tree"
+				],
+				"seed": "kirschkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "kirsche",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Kirschen",
+				"color": "#b81e34",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "marillenbaum",
+				"model": "apple",
+				"name": "Marillenbaum",
+				"a": "ein Marillenbaum",
+				"the": "den Marillenbaum",
+				"aliases": [
+					"aprikosenbaum",
+					"marillenbäume",
+					"apricot tree"
+				],
+				"seed": "marillenkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "marille",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Marillen",
+				"color": "#f0a03a",
+				"wild": {
+					"islands": [
+						"Kupferhafen"
+					]
+				}
+			},
+			{
+				"key": "pfirsichbaum",
+				"model": "apple",
+				"name": "Pfirsichbaum",
+				"a": "ein Pfirsichbaum",
+				"the": "den Pfirsichbaum",
+				"aliases": [
+					"pfirsichbäume",
+					"peach tree"
+				],
+				"seed": "pfirsichkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "pfirsich",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Pfirsiche",
+				"color": "#f08a5a",
+				"wild": {
+					"islands": [
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "quittenbaum",
+				"model": "pear",
+				"name": "Quittenbaum",
+				"a": "ein Quittenbaum",
+				"the": "den Quittenbaum",
+				"aliases": [
+					"quittenbäume",
+					"quince tree"
+				],
+				"seed": "quittenkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "quitte",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Quitten",
+				"color": "#e8c83a",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Kupferhafen"
+					]
+				}
+			},
+			{
+				"key": "nashibaum",
+				"model": "pear",
+				"name": "Nashibaum",
+				"a": "ein Nashibaum",
+				"the": "den Nashibaum",
+				"aliases": [
+					"nashibäume",
+					"nashi pear tree"
+				],
+				"seed": "nashikern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "nashi",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Nashis",
+				"color": "#d8b060",
+				"wild": {
+					"islands": [
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "olivenbaum",
+				"model": "olive",
+				"name": "Olivenbaum",
+				"a": "ein Olivenbaum",
+				"the": "den Olivenbaum",
+				"aliases": [
+					"ölbaum",
+					"olivenbäume",
+					"olive tree"
+				],
+				"seed": "olivensteckling",
+				"grow": [
+					259200000,
+					345600000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 3
+					}
+				],
+				"crop": {
+					"yields": [
+						{
+							"proto": "olive",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Oliven",
+				"color": "#6a7a34"
+			},
+			{
+				"key": "himbeerstrauch",
+				"model": "berry",
+				"bush": true,
+				"name": "Himbeerstrauch",
+				"a": "ein Himbeerstrauch",
+				"the": "den Himbeerstrauch",
+				"aliases": [
+					"himbeersträucher",
+					"raspberry bush"
+				],
+				"seed": "himbeerrute",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "himbeere",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#d8385a",
+				"wild": {
+					"islands": [
+						"Nebelholm",
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "brombeerstrauch",
+				"model": "berry",
+				"bush": true,
+				"name": "Brombeerstrauch",
+				"a": "ein Brombeerstrauch",
+				"the": "den Brombeerstrauch",
+				"aliases": [
+					"brombeersträucher",
+					"blackberry bush"
+				],
+				"seed": "brombeerrute",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "brombeere",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#3a2444",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "stachelbeerstrauch",
+				"model": "cornel",
+				"bush": true,
+				"name": "Stachelbeerstrauch",
+				"a": "ein Stachelbeerstrauch",
+				"the": "den Stachelbeerstrauch",
+				"aliases": [
+					"stachelbeersträucher",
+					"gooseberry bush"
+				],
+				"seed": "stachelbeersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "stachelbeere",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#a8c05a",
+				"wild": {
+					"islands": [
+						"Kupferhafen",
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "heidelbeerstrauch",
+				"model": "heath",
+				"bush": true,
+				"name": "Heidelbeerstrauch",
+				"a": "ein Heidelbeerstrauch",
+				"the": "den Heidelbeerstrauch",
+				"aliases": [
+					"heidelbeersträucher",
+					"blaubeerstrauch",
+					"bilberry bush"
+				],
+				"seed": "heidelbeersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "heidelbeere",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#4a5a9a",
+				"wild": {
+					"islands": [
+						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "preiselbeerstrauch",
+				"model": "heath",
+				"bush": true,
+				"name": "Preiselbeerstrauch",
+				"a": "ein Preiselbeerstrauch",
+				"the": "den Preiselbeerstrauch",
+				"aliases": [
+					"preiselbeersträucher",
+					"lingonberry bush"
+				],
+				"seed": "preiselbeersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "preiselbeere",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#c8202c",
+				"wild": {
+					"islands": [
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "haselstrauch",
+				"model": "cornel",
+				"bush": true,
+				"name": "Haselstrauch",
+				"a": "ein Haselstrauch",
+				"the": "den Haselstrauch",
+				"aliases": [
+					"haselsträucher",
+					"hasel",
+					"hazel bush",
+					"hazel"
+				],
+				"seed": "haselnuss",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "haselnuss",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 172800000
+				},
+				"fruit": "Nüsse",
+				"color": "#b0783c",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Rauchholm",
+						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "holunderstrauch",
+				"model": "cornel",
+				"bush": true,
+				"name": "Holunderstrauch",
+				"a": "ein Holunderstrauch",
+				"the": "den Holunderstrauch",
+				"aliases": [
+					"holundersträucher",
+					"hollerstrauch",
+					"elder bush",
+					"elder"
+				],
+				"seed": "holundersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "holunder",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#2a1e34",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Kupferhafen"
+					]
+				}
+			},
+			{
+				"key": "schlehe",
+				"model": "cornel",
+				"bush": true,
+				"name": "Schlehdorn",
+				"a": "ein Schlehdorn",
+				"the": "den Schlehdorn",
+				"aliases": [
+					"schwarzdorn",
+					"schlehenstrauch",
+					"blackthorn"
+				],
+				"seed": "schlehenkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "schlehen",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Schlehen",
+				"color": "#3c4a78",
+				"wild": {
+					"islands": [
+						"Möwenfels",
+						"Schären",
+						"Graue Insel"
+					]
+				}
+			},
+			{
+				"key": "weissdorn",
+				"model": "cornel",
+				"bush": true,
+				"name": "Weißdorn",
+				"a": "ein Weißdorn",
+				"the": "den Weißdorn",
+				"aliases": [
+					"weißdornstrauch",
+					"hagedorn",
+					"hawthorn"
+				],
+				"seed": "weissdornkern",
+				"grow": [
+					172800000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "weissdornbeere",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Früchte",
+				"color": "#b8242c",
+				"wild": {
+					"islands": [
+						"Krabbensand",
+						"Kupferhafen"
+					]
+				}
 			}
 		]
 	},
@@ -21739,8 +24408,8 @@
 	"growth": {
 		"strip": 8,
 		"fullShare": 0.5,
-		"minW": 64,
-		"minH": 48,
+		"minW": 80,
+		"minH": 56,
 		"maxW": 96,
 		"maxH": 64,
 		"tile": ","
@@ -24291,7 +26960,8 @@
 						"what": "tree",
 						"count": 1,
 						"of": [
-							"eiche"
+							"eiche",
+							"haselstrauch"
 						]
 					}
 				],
@@ -25667,6 +28337,56 @@
 				}
 			},
 			{
+				"key": "obst",
+				"part": "pflanzen",
+				"name": "Obstbäume",
+				"hint": "Ihre Kerne findet „sammle samen“, wo wilde Bäume stehen, und Gesa am Markt von Kupferhafen verkauft sie.",
+				"gift": {
+					"proto": "quittenkern",
+					"count": 3
+				}
+			},
+			{
+				"key": "beeren",
+				"part": "pflanzen",
+				"name": "Beeren",
+				"hint": "Pflanz Beerensträucher neben dich und Erdbeeren in ein Beet. Junge Pflanzen hat Gesa am Markt von Kupferhafen.",
+				"gift": {
+					"proto": "himbeerrute",
+					"count": 3
+				}
+			},
+			{
+				"key": "hecke",
+				"part": "pflanzen",
+				"name": "Wilde Sträucher",
+				"hint": "In ihrem Dickicht finden Vögel Schutz und Futter. Pflanzen dafür hat Gesa, manche findet auch „sammle samen“.",
+				"gift": {
+					"proto": "haselnuss",
+					"count": 3
+				}
+			},
+			{
+				"key": "wildblumen",
+				"part": "pflanzen",
+				"name": "Wildblumen",
+				"hint": "Sie wachsen auf Wiesen und an Wegen. Ihre Samen findet „sammle samen“, oder du kaufst sie bei Gesa.",
+				"gift": {
+					"proto": "samen-klatschmohn",
+					"count": 3
+				}
+			},
+			{
+				"key": "gartenblumen",
+				"part": "pflanzen",
+				"name": "Rosen und Gartenblumen",
+				"hint": "Pflanz sie in ein Zierbeet oder in den Bauerngarten. Samen und Stecklinge hat Gesa am Markt von Kupferhafen.",
+				"gift": {
+					"proto": "superduenger",
+					"count": 3
+				}
+			},
+			{
 				"key": "farne",
 				"part": "pflanzen",
 				"name": "Farne",
@@ -26791,6 +29511,343 @@
 				"how": "Wächst wild auf: Möwenfels, Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
+				"key": "kirschbaum",
+				"chapter": "obst",
+				"name": "Kirschbaum",
+				"latin": "Prunus avium",
+				"of": [
+					"kirsche",
+					"kirschkern"
+				],
+				"icon": "items/kirsche.png",
+				"fact": "Alle Süßkirschen stammen von der wilden Vogelkirsche ab. Vögel fressen die Früchte und tragen die Kerne weit fort.",
+				"how": "Wächst wild auf: Graue Insel, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "marillenbaum",
+				"chapter": "obst",
+				"name": "Marillenbaum",
+				"latin": "Prunus armeniaca",
+				"of": [
+					"marille",
+					"marillenkern"
+				],
+				"icon": "items/marille.png",
+				"fact": "In Österreich heißt sie Marille, in Deutschland Aprikose. Sie blüht sehr früh, deshalb ist ihr später Frost gefährlich.",
+				"how": "Wächst wild auf: Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "pfirsichbaum",
+				"chapter": "obst",
+				"name": "Pfirsichbaum",
+				"latin": "Prunus persica",
+				"of": [
+					"pfirsich",
+					"pfirsichkern"
+				],
+				"icon": "items/pfirsich.png",
+				"fact": "Sein Name heißt persischer Apfel, doch er stammt aus China. Die Nektarine ist ein Pfirsich ohne Flaum.",
+				"how": "Wächst wild auf: Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "quittenbaum",
+				"chapter": "obst",
+				"name": "Quittenbaum",
+				"latin": "Cydonia oblonga",
+				"of": [
+					"quitte",
+					"quittenkern"
+				],
+				"icon": "items/quitte.png",
+				"fact": "Aus dem portugiesischen Namen der Quitte, Marmelo, wurde unser Wort Marmelade. Sie enthält viel Pektin, das Gelee fest macht.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "nashibaum",
+				"chapter": "obst",
+				"name": "Nashibaum",
+				"latin": "Pyrus pyrifolia",
+				"of": [
+					"nashi",
+					"nashikern"
+				],
+				"icon": "items/nashi.png",
+				"fact": "Sie sieht aus wie ein Apfel, ist aber eine Birne. Nashi ist einfach das japanische Wort für Birne.",
+				"how": "Wächst wild auf: Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "olivenbaum",
+				"chapter": "obst",
+				"name": "Olivenbaum",
+				"latin": "Olea europaea",
+				"of": [
+					"olive",
+					"olivensteckling"
+				],
+				"icon": "items/olive.png",
+				"fact": "Olivenbäume können über tausend Jahre alt werden. Grüne und schwarze Oliven wachsen am selben Baum, die schwarzen sind reifer.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "himbeerstrauch",
+				"chapter": "beeren",
+				"name": "Himbeerstrauch",
+				"latin": "Rubus idaeus",
+				"of": [
+					"himbeere",
+					"himbeerrute"
+				],
+				"icon": "items/himbeere.png",
+				"fact": "Jede Himbeere besteht aus vielen winzigen Steinfrüchten. Beim Pflücken bleibt der weiße Zapfen am Strauch, bei der Brombeere nicht.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "brombeerstrauch",
+				"chapter": "beeren",
+				"name": "Brombeerstrauch",
+				"latin": "Rubus fruticosus",
+				"of": [
+					"brombeere",
+					"brombeerrute"
+				],
+				"icon": "items/brombeere.png",
+				"fact": "Was man für Dornen hält, sind Stacheln: Sie sitzen nur auf der Rinde. In ihrem Gestrüpp brüten viele Vögel sicher.",
+				"how": "Wächst wild auf: Graue Insel, Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "stachelbeerstrauch",
+				"chapter": "beeren",
+				"name": "Stachelbeerstrauch",
+				"latin": "Ribes uva-crispa",
+				"of": [
+					"stachelbeere",
+					"stachelbeersteckling"
+				],
+				"icon": "items/stachelbeere.png",
+				"fact": "Sie ist eng mit der Johannisbeere verwandt. Anders als bei der Rose sind ihre Spitzen echte Dornen.",
+				"how": "Wächst wild auf: Kupferhafen, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "heidelbeerstrauch",
+				"chapter": "beeren",
+				"name": "Heidelbeerstrauch",
+				"latin": "Vaccinium myrtillus",
+				"of": [
+					"heidelbeere",
+					"heidelbeersteckling"
+				],
+				"icon": "items/heidelbeere.png",
+				"fact": "Die wilde Heidelbeere ist innen blau und färbt die Zähne, die große aus dem Garten ist innen hell. Sie braucht sauren Boden.",
+				"how": "Wächst wild auf: Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "preiselbeerstrauch",
+				"chapter": "beeren",
+				"name": "Preiselbeerstrauch",
+				"latin": "Vaccinium vitis-idaea",
+				"of": [
+					"preiselbeere",
+					"preiselbeersteckling"
+				],
+				"icon": "items/preiselbeere.png",
+				"fact": "Sie bleibt auch im Winter grün. Ihre Beeren halten lange, weil in ihnen von Natur aus ein Stoff gegen das Verderben steckt.",
+				"how": "Wächst wild auf: Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "haselstrauch",
+				"chapter": "hecke",
+				"name": "Haselstrauch",
+				"latin": "Corylus avellana",
+				"of": [
+					"haselnuss"
+				],
+				"icon": "items/haselnuss.png",
+				"fact": "Ihre Kätzchen blühen oft schon im Februar. Eichhörnchen vergraben die Nüsse, und aus vergessenen wachsen neue Sträucher.",
+				"how": "Wächst wild auf: Graue Insel, Rauchholm, Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "holunderstrauch",
+				"chapter": "hecke",
+				"name": "Holunderstrauch",
+				"latin": "Sambucus nigra",
+				"of": [
+					"holunder",
+					"holundersteckling"
+				],
+				"icon": "items/holunder.png",
+				"fact": "In Österreich heißt er Holler. Früher pflanzte man ihn ans Haus, weil man glaubte, er beschütze die Familie. Rohe Beeren sind leicht giftig.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "schlehe",
+				"chapter": "hecke",
+				"name": "Schlehdorn",
+				"latin": "Prunus spinosa",
+				"of": [
+					"schlehen",
+					"schlehenkern"
+				],
+				"icon": "items/schlehen.png",
+				"fact": "Er blüht weiß, bevor die Blätter kommen. In seinem dornigen Dickicht sind kleine Vögel vor Katzen sicher.",
+				"how": "Wächst wild auf: Möwenfels, Schären, Graue Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "weissdorn",
+				"chapter": "hecke",
+				"name": "Weißdorn",
+				"latin": "Crataegus monogyna",
+				"of": [
+					"weissdornbeere",
+					"weissdornkern"
+				],
+				"icon": "items/weissdornbeere.png",
+				"fact": "Er kann mehrere Hundert Jahre alt werden. Viele Insekten leben von seinen Blüten und viele Vögel im Winter von seinen Früchten.",
+				"how": "Wächst wild auf: Krabbensand, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "erdbeere",
+				"chapter": "beeren",
+				"name": "Erdbeere",
+				"latin": "Fragaria vesca",
+				"of": [
+					"erdbeere",
+					"erdbeerpflanze"
+				],
+				"icon": "items/erdbeere.png",
+				"fact": "Botanisch ist sie gar keine Beere: Die eigentlichen Früchte sind die kleinen gelben Nüsschen außen.",
+				"how": "Wächst wild auf: Graue Insel, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "rotkohl",
+				"chapter": "gemuese",
+				"name": "Rotkohl",
+				"latin": "Brassica oleracea",
+				"of": [
+					"rotkohl",
+					"samen-rotkohl"
+				],
+				"icon": "items/rotkohl.png",
+				"fact": "Sein Farbstoff wechselt die Farbe: Mit Essig wird er rot, mit Natron blau. Darum heißt er auch Blaukraut.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "klatschmohn",
+				"chapter": "wildblumen",
+				"name": "Klatschmohn",
+				"latin": "Papaver rhoeas",
+				"of": [
+					"klatschmohn",
+					"samen-klatschmohn"
+				],
+				"icon": "items/klatschmohn.png",
+				"fact": "Eine Blüte hält oft nur wenige Tage. Die Pflanze ist leicht giftig. Ihre Samen können viele Jahrzehnte im Boden warten.",
+				"how": "Wächst wild auf: Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "loewenzahn",
+				"chapter": "wildblumen",
+				"name": "Löwenzahn",
+				"latin": "Taraxacum officinale",
+				"of": [
+					"loewenzahn",
+					"samen-loewenzahn"
+				],
+				"icon": "items/loewenzahn.png",
+				"fact": "Aus der gelben Blüte wird die Pusteblume. Jeder Same fliegt an einem eigenen Schirmchen davon, manchmal kilometerweit.",
+				"how": "Wächst wild auf jeder Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "gaensebluemchen",
+				"chapter": "wildblumen",
+				"name": "Gänseblümchen",
+				"latin": "Bellis perennis",
+				"of": [
+					"gaensebluemchen",
+					"samen-gaensebluemchen"
+				],
+				"icon": "items/gaensebluemchen.png",
+				"fact": "Abends und bei Regen schließt es seine Blüte. Es blüht fast das ganze Jahr.",
+				"how": "Wächst wild auf jeder Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "maedesuess",
+				"chapter": "wildblumen",
+				"name": "Mädesüß",
+				"latin": "Filipendula ulmaria",
+				"of": [
+					"maedesuess",
+					"samen-maedesuess"
+				],
+				"icon": "items/maedesuess.png",
+				"fact": "Es wächst an Bächen und auf nassen Wiesen. Früher süßte man damit den Met, daher kommt wohl auch der Name.",
+				"how": "Wächst wild auf: Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "weberkarde",
+				"chapter": "wildblumen",
+				"name": "Weberkarde",
+				"latin": "Dipsacus sativus",
+				"of": [
+					"weberkarde",
+					"samen-weberkarde"
+				],
+				"icon": "items/weberkarde.png",
+				"fact": "Mit ihren Köpfen rauten die Tuchmacher früher Wollstoff auf, damit er weich und warm wurde. Stieglitze lieben ihre Samen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "aster",
+				"chapter": "gartenblumen",
+				"name": "Aster",
+				"latin": "Aster amellus",
+				"of": [
+					"aster",
+					"samen-aster"
+				],
+				"icon": "items/aster.png",
+				"fact": "Ihr Name ist das griechische Wort für Stern. Viele Astern blühen im Herbst, wenn die Bienen sonst kaum noch etwas finden.",
+				"how": "Wächst wild auf: Schären, Tangriff. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "gartennelke",
+				"chapter": "gartenblumen",
+				"name": "Gartennelke",
+				"latin": "Dianthus caryophyllus",
+				"of": [
+					"gartennelke",
+					"samen-gartennelke"
+				],
+				"icon": "items/gartennelke.png",
+				"fact": "Sie duftet ähnlich wie die Gewürznelke, ist aber nicht mit ihr verwandt. Die Gewürznelke ist die Knospe eines Baums.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "damaszenerrose",
+				"chapter": "gartenblumen",
+				"name": "Damaszenerrose",
+				"latin": "Rosa × damascena",
+				"of": [
+					"damaszenerrose",
+					"damaszenerrosensteckling"
+				],
+				"icon": "items/damaszenerrose.png",
+				"fact": "Aus ihren Blüten gewinnt man Rosenöl. Für ein Kilo Öl braucht man mehrere Tausend Kilo Blüten.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "rote-rose",
+				"chapter": "gartenblumen",
+				"name": "Rote Rose",
+				"latin": "Rosa × hybrida",
+				"of": [
+					"rote-rose",
+					"rosensteckling"
+				],
+				"icon": "items/rote-rose.png",
+				"fact": "Rosen haben Stacheln und keine Dornen, auch wenn das Märchen Dornröschen anders heißt. Rote Rosen stehen für die Liebe.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
 				"key": "wurmfarn",
 				"chapter": "farne",
 				"name": "Echter Wurmfarn",
@@ -27900,6 +30957,17 @@
 			"polenta": 28800000,
 			"hirsebrei": 28800000,
 			"hummus": 28800000,
+			"marillenknoedel": 28800000,
+			"nusskuchen": 28800000,
+			"kirschkuchen": 28800000,
+			"heidelbeerkuchen": 28800000,
+			"rote-gruetze": 28800000,
+			"rotkraut": 28800000,
+			"rosengelee": 28800000,
+			"quittengelee": 28800000,
+			"preiselbeerkompott": 28800000,
+			"erdbeermarmelade": 28800000,
+			"himbeermarmelade": 28800000,
 			"bohnenpuffer": 36000000,
 			"tofu": 28800000,
 			"topinambursuppe": 32400000,
@@ -27910,10 +30978,24 @@
 			"erbsensuppe": 28800000,
 			"bohneneintopf": 28800000,
 			"sanddornsaft": 10800000,
+			"weissdorntee": 10800000,
+			"schlehensaft": 10800000,
+			"holundersaft": 10800000,
 			"kornelkonfituere": 14400000,
 			"tomate": 7200000,
 			"erbse": 3600000,
 			"sanddorn": 3600000,
+			"erdbeere": 3600000,
+			"haselnuss": 3600000,
+			"preiselbeere": 3600000,
+			"heidelbeere": 3600000,
+			"stachelbeere": 3600000,
+			"brombeere": 3600000,
+			"himbeere": 3600000,
+			"nashi": 3600000,
+			"pfirsich": 3600000,
+			"marille": 3600000,
+			"kirsche": 3600000,
 			"kornelkirsche": 3600000,
 			"grillhaehnchen": 28800000,
 			"grillkarpfen": 32400000,
@@ -27978,6 +31060,9 @@
 				"apfelsaft",
 				"birnensaft",
 				"sanddornsaft",
+				"weissdorntee",
+				"schlehensaft",
+				"holundersaft",
 				"tomatensuppe",
 				"erbsensuppe",
 				"bohneneintopf",
@@ -28006,6 +31091,22 @@
 				"birne",
 				"tomate",
 				"sanddorn",
+				"erdbeere",
+				"weissdornbeere",
+				"schlehen",
+				"holunder",
+				"haselnuss",
+				"preiselbeere",
+				"heidelbeere",
+				"stachelbeere",
+				"brombeere",
+				"himbeere",
+				"olive",
+				"nashi",
+				"quitte",
+				"pfirsich",
+				"marille",
+				"kirsche",
 				"kornelkirsche"
 			],
 			"factor": 2
@@ -28021,6 +31122,17 @@
 				"polenta",
 				"hirsebrei",
 				"hummus",
+				"marillenknoedel",
+				"nusskuchen",
+				"kirschkuchen",
+				"heidelbeerkuchen",
+				"rote-gruetze",
+				"rotkraut",
+				"rosengelee",
+				"quittengelee",
+				"preiselbeerkompott",
+				"erdbeermarmelade",
+				"himbeermarmelade",
 				"bohnenpuffer",
 				"tofu",
 				"entenbraten",
@@ -28114,11 +31226,24 @@
 			"pilzpfanne": 7,
 			"lavendelsaeckchen": 14,
 			"sonnenblumenoel": 7,
+			"olivenoel": 7,
+			"pektin": 7,
 			"rapsoel": 7,
 			"kuerbiskernoel": 8,
 			"polenta": 4,
 			"hirsebrei": 5,
 			"hummus": 6,
+			"marillenknoedel": 6,
+			"nusskuchen": 6,
+			"kirschkuchen": 6,
+			"heidelbeerkuchen": 6,
+			"rote-gruetze": 6,
+			"rotkraut": 6,
+			"rosengelee": 6,
+			"quittengelee": 6,
+			"preiselbeerkompott": 6,
+			"erdbeermarmelade": 6,
+			"himbeermarmelade": 6,
 			"bohnenpuffer": 7,
 			"tofu": 5,
 			"topinambursuppe": 6,
@@ -28169,6 +31294,9 @@
 			"erbsensuppe": 4,
 			"bohneneintopf": 4,
 			"sanddornsaft": 3,
+			"weissdorntee": 3,
+			"schlehensaft": 3,
+			"holundersaft": 3,
 			"kornelkonfituere": 4,
 			"kohlsuppe": 3,
 			"kohlroulade": 5,
@@ -28219,6 +31347,22 @@
 			"erbse": 2,
 			"bohne": 2,
 			"sanddorn": 2,
+			"erdbeere": 2,
+			"weissdornbeere": 2,
+			"schlehen": 2,
+			"holunder": 2,
+			"haselnuss": 2,
+			"preiselbeere": 2,
+			"heidelbeere": 2,
+			"stachelbeere": 2,
+			"brombeere": 2,
+			"himbeere": 2,
+			"olive": 2,
+			"nashi": 2,
+			"quitte": 2,
+			"pfirsich": 2,
+			"marille": 2,
+			"kirsche": 2,
 			"kornelkirsche": 2,
 			"kohl": 2,
 			"moehre": 2,
@@ -28374,9 +31518,19 @@
 			"gruenabfall": 1,
 			"mist": 2,
 			"zwiebel": 1,
+			"rotkohl": 1,
 			"lavendel": 1,
 			"pfingstrose": 1,
 			"margerite": 1,
+			"rote-rose": 1,
+			"damaszenerrose": 1,
+			"gartennelke": 1,
+			"aster": 1,
+			"weberkarde": 1,
+			"maedesuess": 1,
+			"gaensebluemchen": 1,
+			"loewenzahn": 1,
+			"klatschmohn": 1,
 			"flieder": 1,
 			"hortensie": 1,
 			"mais": 1,
@@ -28400,6 +31554,22 @@
 			"minze": 1,
 			"schnittlauch": 1,
 			"sanddorn": 1,
+			"erdbeere": 1,
+			"weissdornbeere": 1,
+			"schlehen": 1,
+			"holunder": 1,
+			"haselnuss": 1,
+			"preiselbeere": 1,
+			"heidelbeere": 1,
+			"stachelbeere": 1,
+			"brombeere": 1,
+			"himbeere": 1,
+			"olive": 1,
+			"nashi": 1,
+			"quitte": 1,
+			"pfirsich": 1,
+			"marille": 1,
+			"kirsche": 1,
 			"kornelkirsche": 1,
 			"kohl": 2,
 			"moehre": 2,
@@ -28988,7 +32158,11 @@
 					"nebelblume",
 					"hopfen",
 					"lavendel",
-					"margerite"
+					"margerite",
+					"klatschmohn",
+					"loewenzahn",
+					"aster",
+					"gaensebluemchen"
 				],
 				"breedWorldMs": 864000000
 			},
@@ -30083,6 +33257,361 @@
 			"makes": "hummus",
 			"count": 2,
 			"at": "huette"
+		},
+		{
+			"key": "himbeermarmelade",
+			"name": "Himbeermarmelade",
+			"needs": [
+				{
+					"proto": "himbeere",
+					"count": 3
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "himbeermarmelade",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "erdbeermarmelade",
+			"name": "Erdbeermarmelade",
+			"needs": [
+				{
+					"proto": "erdbeere",
+					"count": 3
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "erdbeermarmelade",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "preiselbeerkompott",
+			"name": "Preiselbeerkompott",
+			"needs": [
+				{
+					"proto": "preiselbeere",
+					"count": 3
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "preiselbeerkompott",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "quittengelee",
+			"name": "Quittengelee",
+			"needs": [
+				{
+					"proto": "quitte",
+					"count": 3
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "quittengelee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "rosengelee",
+			"name": "Rosengelee",
+			"needs": [
+				{
+					"proto": "damaszenerrose",
+					"count": 3
+				},
+				{
+					"proto": "pektin",
+					"count": 1
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				}
+			],
+			"makes": "rosengelee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "rotkraut",
+			"name": "Rotkraut",
+			"needs": [
+				{
+					"proto": "rotkohl",
+					"count": 2
+				},
+				{
+					"proto": "apfel",
+					"count": 1
+				},
+				{
+					"proto": "salz",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "rotkraut",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "rote-gruetze",
+			"name": "Rote Grütze",
+			"needs": [
+				{
+					"proto": "himbeere",
+					"count": 1
+				},
+				{
+					"proto": "brombeere",
+					"count": 1
+				},
+				{
+					"proto": "stachelbeere",
+					"count": 1
+				},
+				{
+					"proto": "erdbeere",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "rote-gruetze",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "heidelbeerkuchen",
+			"name": "Heidelbeerkuchen",
+			"needs": [
+				{
+					"proto": "heidelbeere",
+					"count": 3
+				},
+				{
+					"proto": "mehl",
+					"count": 2
+				},
+				{
+					"proto": "ei",
+					"count": 1
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				}
+			],
+			"makes": "heidelbeerkuchen",
+			"count": 2,
+			"at": "backhaus"
+		},
+		{
+			"key": "kirschkuchen",
+			"name": "Kirschkuchen",
+			"needs": [
+				{
+					"proto": "kirsche",
+					"count": 3
+				},
+				{
+					"proto": "mehl",
+					"count": 2
+				},
+				{
+					"proto": "ei",
+					"count": 1
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				}
+			],
+			"makes": "kirschkuchen",
+			"count": 2,
+			"at": "backhaus"
+		},
+		{
+			"key": "nusskuchen",
+			"name": "Nusskuchen",
+			"needs": [
+				{
+					"proto": "haselnuss",
+					"count": 3
+				},
+				{
+					"proto": "mehl",
+					"count": 2
+				},
+				{
+					"proto": "ei",
+					"count": 1
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				}
+			],
+			"makes": "nusskuchen",
+			"count": 2,
+			"at": "backhaus"
+		},
+		{
+			"key": "marillenknoedel",
+			"name": "Marillenknödel",
+			"needs": [
+				{
+					"proto": "marille",
+					"count": 3
+				},
+				{
+					"proto": "mehl",
+					"count": 1
+				},
+				{
+					"proto": "ei",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "marillenknoedel",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "holundersaft",
+			"name": "Holundersaft",
+			"needs": [
+				{
+					"proto": "holunder",
+					"count": 4
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "holundersaft",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "schlehensaft",
+			"name": "Schlehensaft",
+			"needs": [
+				{
+					"proto": "schlehen",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "schlehensaft",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "weissdorntee",
+			"name": "Weißdorntee",
+			"needs": [
+				{
+					"proto": "weissdornbeere",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "weissdorntee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "pektin",
+			"name": "Pektin",
+			"needs": [
+				{
+					"proto": "apfel",
+					"count": 4
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "pektin",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "olivenoel",
+			"name": "Olivenöl",
+			"needs": [
+				{
+					"proto": "olive",
+					"count": 4
+				}
+			],
+			"makes": "olivenoel",
+			"at": "windmuehle"
 		},
 		{
 			"key": "bohnenpuffer",

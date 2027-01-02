@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { pinTerrain } from "../server/engine/room-growth.ts";
-import { freeSide, grownDecor, grownGround, growthTick } from "../server/engine/commands/growth.ts";
+import { freeSide, grownDecor, grownGround, growthStep, growthTick } from "../server/engine/commands/growth.ts";
 import { loadIntoSpace } from "../server/engine/loader.ts";
 import { roadCellsEntries, roadEntries, roadReport } from "../server/engine/commands/road.ts";
 import { saveSettings } from "../server/settings.ts";
@@ -90,8 +90,8 @@ test("a fire carries 20 and grows with a builder; five animal houses are the mos
 		await s.write({ type: "FireBuilder", fields: { beaconId: "feuer-bucht", accountId: "someone", atWorldMs: Date.now() * 2 } as never }, null, FOREVER);
 		assert.doesNotMatch(await does(p, "bau regentonne", /steckt eine Baustelle ab|passt keine?/), /Licht/, "a builder here widened the light");
 		for (const e of await s.readAll({ type: "Site" })) await s.takeIfExists({ id: e.id }, 0);
-		for (const i of [0, 1, 2, 3, 4]) await s.write({ type: "Building", fields: { buildId: `stall${i}`, plan: "huehnerstall", name: "Hühnerstall", room: c.room, x: 1, y: 1 + i, w: 1, h: 1, owner: me, ownerName: "Ole", accountId: key, beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
-		assert.match(await does(p, "bau hühnerstall", "Ställe"), /Mehr als 5 Ställe, Gehege und Bienenstöcke/);
+		for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) await s.write({ type: "Building", fields: { buildId: `stall${i}`, plan: "huehnerstall", name: "Hühnerstall", room: c.room, x: 1, y: 1 + i, w: 1, h: 1, owner: me, ownerName: "Ole", accountId: key, beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
+		assert.match(await does(p, "bau hühnerstall", "Ställe"), /Mehr als 10 Ställe, Gehege und Bienenstöcke/);
 		// the animal houses do not count towards the buildings: ten in the fishing village (the operator's setting), then no more
 		for (let i = 0; i < 10; i++) await s.write({ type: "Building", fields: { buildId: `hut${i}`, plan: "huette", name: "Hütte", room: "nowhere", x: i, y: 0, w: 1, h: 1, owner: me, ownerName: "Ole", accountId: key, beaconId: "feuer-bucht", points: 1, by: {}, untilWorldMs: FOREVER, builtAt: 0 } as never }, null, FOREVER);
 		assert.match(await does(p, "bau hütte", "Bauten"), /Mehr als 10 Bauten hat hier niemand \(Fischerdorf\); Steg, Regentonne/);
@@ -135,6 +135,16 @@ test("room growth refreshes the open map and atlas with the persisted fire posit
 	} finally { await p.leave().catch(() => {}); await srv.close(); }
 });
 
+test("a room built up to its edge grows too: what the only seam would cut keeps its place, its end on the new grass", () => {
+	const small = { ...w, growth: { ...w.growth!, minW: 0, minH: 20 } }, r = { ...room(grass(24, 16)), spawn: { x: 1, y: 1 } };
+	const pens = Array.from({ length: 3 }, (_, i) => ({ x: 3 + i * 6, y: 7 + i * 3, w: 3, h: 3 })), entry = (type: string, f: object) => ({ id: "", type, types: [type], fields: { room: "r", ...f } }) as never;
+	const exit = entry("Exit", { location: "r", x: 10, y: 15, destination: "s" });
+	const of = (rects: typeof pens) => growthStep(small, r, [exit, ...rects.flatMap((p) => [entry("Building", p), entry("Footprint", { of: "x", ...p })])]);
+	assert.deepEqual([of(pens)?.axis, of(pens)?.at], ["y", 13], "no seam is cut where one is free");
+	const edge = of([{ x: 3, y: 7, w: 3, h: 3 }, { x: 9, y: 10, w: 3, h: 3 }, { x: 15, y: 12, w: 3, h: 3 }, { x: 19, y: 8, w: 3, h: 3 }]);
+	assert.deepEqual([edge?.axis, edge?.at], ["y", 14], "the third stands over the seam and stays");
+});
+
 test("every place grows to twice its size on its own, a strip a run, and a road through the seam stays one way; the operator can keep that off", { timeout: 180_000 }, async () => {
 	const stack = await startStack({ worlds: 0 });
 	try {
@@ -149,10 +159,10 @@ test("every place grows to twice its size on its own, a strip a run, and a road 
 		const all = async (type: string) => (await s.readAll({ type })).map((e) => e.fields as Record<string, any>);
 		assert.equal(await growthTick(s, w, 60_000), 0, "switched off, nothing full: nothing grows");
 		await saveSettings(s, { "land.min": 1 });
-		for (let i = 0; i < 6; i++) await growthTick(s, w, 60_000);
+		for (let i = 0; i < 10; i++) await growthTick(s, w, 60_000);
 		const rooms = await all("Room");
-		assert.ok(rooms.every((x) => x.ground[0].length === (w.rooms.find((r) => r.roomId === x.roomId)!.goal ? 24 : 32)), "all as wide as they are to be, but the islands for nature");
-		assert.ok(rooms.filter((x) => x.ground.length === 24).length >= 34, "and high, but for those the sea leaves no meadow to the south");
+		assert.ok(rooms.every((x) => x.ground[0].length === (w.rooms.find((r) => r.roomId === x.roomId)!.goal ? 24 : 40)), "all as wide as they are to be, but the islands for nature");
+		assert.ok(rooms.filter((x) => x.ground.length === 28).length >= 30, "and high, but for those the sea leaves no meadow to the south");
 		assert.equal(await growthTick(s, w, 60_000), 0, "then they rest");
 		const route = (await all("Route"))[0] as RouteFields;
 		assert.deepEqual(roadReport((await Promise.all(["Route", "Road", "RoadCells"].map((type) => s.readAll({ type })))).flat() as never), []);

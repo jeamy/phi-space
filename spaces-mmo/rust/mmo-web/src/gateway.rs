@@ -943,6 +943,7 @@ impl Gateway {
 					o.insert("missing", Json::from(miss.join(", ")));
 				}
 				if let Some(c) = plan.as_ref().and_then(|p| j::opt(p, "color")).filter(|c| j::truthy(c)) { o.insert("color", c.clone()); }
+				if !site && j::truthy(j::at(f, "turn")) { o.insert("turn", j::at(f, "turn").clone()); }
 				if !site && j::truthy(j::at(f, "herd")) { o.insert("herd", j::at(j::at(f, "herd"), "kind").clone()); o.insert("fedUntil", j::at(j::at(f, "herd"), "fedUntilWorldMs").clone()); }
 				if !site && j::truthy(j::at(f, "keeper")) { o.insert("keeper", j::at(j::at(f, "keeper"), "kind").clone()); o.insert("keeperFedUntil", j::at(j::at(f, "keeper"), "fedUntilWorldMs").clone()); }
 				if !site && j::truthy(j::at(f, "fenced")) { o.insert("fenced", Json::Bool(true)); }

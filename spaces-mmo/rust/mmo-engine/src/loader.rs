@@ -18,6 +18,8 @@ use crate::worldtime::{initial_clock, time_scale, world_at, DEFAULT_START_HOUR};
 const ROOMS_PER_TXN: usize = 12;
 /// Prototypes and help topics one transaction writes at most.
 const TEXTS_PER_TXN: usize = 80;
+/// The things in the packs of the NPCs per transaction.
+const THINGS_PER_TXN: usize = 100;
 
 /// What a load did.
 #[derive(Debug, Clone, PartialEq)]
@@ -221,6 +223,7 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 	let region = j::b(w, "region");
 	let here: Vec<&str> = rooms.iter().map(|r| j::s(r, "roomId")).collect();
 	let prototypes = j::a(w, "prototypes");
+	let mut packs: Vec<(String, &str, String)> = Vec::new();
 	for chunk in j::a(w, "npcs").chunks(ROOMS_PER_TXN) {
 		under_lock!(space, txn_ms, |txn| {
 			for n in chunk {
@@ -244,16 +247,19 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 					space.write(&actor_token(&char_id), Some(txn), FOREVER).await?;
 				}
 				if !exists || replace {
-					for c in j::a(n, "carry") {
-						for i in 0..j::n(c, "count") as usize {
-							let item_id = format!("{char_id}-{}-{}", j::s(c, "proto"), i + 1);
-							match exists_or_held(space, &tmpl("Item", obj! { "itemId" => item_id.as_str() }), txn).await? { Some(false) => {} _ => continue }
-							if let Some(others) = &o.elsewhere { if elsewhere(space, others, &item_id).await? { continue; } }
-							let p = resolve_from(prototypes, j::s(c, "proto")).ok_or_else(|| Error::Other(format!("unknown prototype {}", j::s(c, "proto"))))?;
-							spawn(space, Some(txn), w, &p, At { item_id: Some(item_id), location: char_id.clone(), x: -1.0, y: -1.0, ..At::default() }, &Json::Null).await?;
-						}
-					}
+					for c in j::a(n, "carry") { for i in 0..j::n(c, "count") as usize { packs.push((char_id.clone(), j::s(c, "proto"), format!("{char_id}-{}-{}", j::s(c, "proto"), i + 1))); } }
 				}
+			}
+		});
+	}
+	// what they have in their packs from the start, in transactions of their own (loader.ts)
+	for chunk in packs.chunks(THINGS_PER_TXN) {
+		under_lock!(space, txn_ms, |txn| {
+			for (char_id, proto, item_id) in chunk {
+				match exists_or_held(space, &tmpl("Item", obj! { "itemId" => item_id.as_str() }), txn).await? { Some(false) => {} _ => continue }
+				if let Some(others) = &o.elsewhere { if elsewhere(space, others, item_id).await? { continue; } }
+				let p = resolve_from(prototypes, proto).ok_or_else(|| Error::Other(format!("unknown prototype {proto}")))?;
+				spawn(space, Some(txn), w, &p, At { item_id: Some(item_id.clone()), location: char_id.clone(), x: -1.0, y: -1.0, ..At::default() }, &Json::Null).await?;
 			}
 		});
 	}

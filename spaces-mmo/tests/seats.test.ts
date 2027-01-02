@@ -14,7 +14,7 @@ const w = await loadWorld();
 test("a seat is found under the figure, in its middle", () => {
 	for (const k of Object.keys(SEATS)) assert.ok(w.building!.plans.some((p) => p.key === k), k);
 	const o = { kind: "building", plan: "strandliege", x: 4, y: 6, w: 2, h: 4 };
-	assert.deepEqual(seatAt({ x: 5, y: 9 }, [o]), { pose: "lie", x: 4.5, y: 7.5 });
+	assert.deepEqual(seatAt({ x: 5, y: 9 }, [o]), { pose: "lie", x: 4.5, y: 7.5, turn: 0 });
 	assert.equal(seatAt({ x: 6, y: 9 }, [o]), null);
 	assert.equal(seatAt({ x: 4, y: 6 }, [{ ...o, plan: "huette" }]), null);
 });
@@ -33,6 +33,8 @@ test("the kind one names is sat on, a step gets up; the stores list every chest 
 		await does("setzen liege", "legt sich auf die Strandliege");
 		assert.deepEqual([(await at()).x, (await at()).y], [x, y - 1]);
 		await does("setzen", "schon bequem");
+		await does("drehe liege", "Gedreht"); await does("drehe liege", "Gedreht");
+		assert.equal((await s.readAll({ type: "Building", fields: { buildId: "b-lounger" } }))[0]!.fields.turn, 2);
 		for (const proto of ["moehre", "moehre", "brot"]) await spawn(s, null, w, (await eventually(() => resolvePrototype(s, proto), 10_000, proto))!, { location: "hut", x: -1, y: -1 });
 		const got = (await (await fetch(`${srv.url}/api/lager`, { headers: { cookie: p.cookie } })).json()) as StoresView;
 		assert.deepEqual(got.places.map((q) => [q.id, q.things]), [["hut", [{ name: "Brot", icon: "/assets/leuchtfeuer/items/brot.png", n: 1 }, { name: "Möhre", icon: "/assets/leuchtfeuer/items/moehre.png", n: 2 }]]]);

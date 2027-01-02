@@ -1376,7 +1376,7 @@ fn outdoor_seats() {
 	for plan in ["strandliege", "gartensessel"] {
 		for line in [format!("bau {plan}"), "liefere 9 bohle".into(), "liefere 9 leinen".into(), "liefere 9 tangseil".into(), "arbeite".into(), "arbeite".into(), "arbeite".into()] { run(&mut w, &a, &line); }
 	}
-	for (who, line) in [(&a, "setzen sessel"), (&a, "setzen"), (&b, "sit"), (&b, "hinlegen"), (&a, "step 1 0"), (&a, "step 0 1"), (&a, "step 0 1"), (&b, "setzen"), (&a, "setzen liege"), (&a, "lie")] { run(&mut w, who, line); }
+	for (who, line) in [(&a, "setzen sessel"), (&a, "setzen"), (&b, "sit"), (&b, "hinlegen"), (&a, "step 1 0"), (&a, "step 0 1"), (&a, "step 0 1"), (&b, "setzen"), (&b, "drehe"), (&a, "drehe sessel"), (&a, "drehe liege"), (&a, "drehe liege"), (&a, "drehe"), (&a, "turn chair"), (&a, "setzen liege"), (&a, "lie"), (&a, "drehe liege")] { run(&mut w, who, line); }
 	for line in ["pflanze birkensamen", "pflanze sanddornkern", "avatar haar 4 haarlänge 3", "avatar", "avatar haarlänge 9", "avatar länge 4 hut 2", "avatar"] { run(&mut w, &a, line); }
 	for t in ["im Gartensessel bequem", "Haar Blond (Lang)", "Haar Blond (Zopf)"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
 	assert!(said.iter().any(|r| r.contains("Mehr als 12 Bäume")), "{said:?}");
@@ -1817,7 +1817,7 @@ fn islands_grow() {
 		w.write(obj! { "type" => "Route", "fields" => r });
 	}
 	w.compare("setup");
-	for i in 1..=6 {
+	for i in 1..=10 {
 		w.at(START + f64::from(i) * 60_000.0);
 		w.tick("epoch");
 		w.compare(&format!("run {i}"));
@@ -1825,7 +1825,7 @@ fn islands_grow() {
 	let entries = |w: &Walk, ty: &str| w.run(w.space.read_all(&obj! { "type" => ty }, None)).unwrap();
 	let rooms = entries(&w, "Room");
 	let size = |e: &Json| { let g = e.get("fields").and_then(|f| f.get("ground")).and_then(Json::as_array).unwrap(); (g[0].as_str().unwrap().len(), g.len()) };
-	assert!(rooms.iter().filter(|e| size(e) == (32, 24)).count() >= 34, "{:?}", rooms.iter().map(size).collect::<Vec<_>>());
+	assert!(rooms.iter().filter(|e| size(e) == (40, 28)).count() >= 30, "{:?}", rooms.iter().map(size).collect::<Vec<_>>());
 	let all: Vec<Json> = ["Route", "Road", "RoadCells"].iter().flat_map(|t| entries(&w, t)).collect();
 	assert_eq!(mmo_engine::commands::road::road_report(&all), Vec::<String>::new());
 	for r in entries(&w, "Route") {

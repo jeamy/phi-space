@@ -290,11 +290,11 @@ export function makeFigure(t: T, look: Look): Figure {
 const turn = (from: number, to: number, k: number) => { let d = ((to - from + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return from + d * k; };
 
 /** Lays the figure on its back or sits it down, over what animateFigure made of this frame; without a pose it stands. */
-export function poseFigure(f: Figure, pose: Pose | undefined): void {
+export function poseFigure(f: Figure, pose: Pose | undefined, facing = 0): void {
 	f.body.rotation.x = pose === "lie" ? -Math.PI / 2 + 0.1 : 0;
 	f.body.position.z = pose === "lie" ? 0.56 : 0;
 	if (!pose) return;
-	f.group.rotation.y = f.heading = 0; // seats face the viewer
+	f.group.rotation.y = f.heading = facing; // as its seat is turned (shared/seats.ts turned)
 	if (pose === "lie") { f.body.position.y = 0.36; f.armL.rotation.x = f.armR.rotation.x = 0.1; f.legL.rotation.x = -0.16; f.shinL.rotation.x = 0.3; return; }
 	f.body.position.y = -0.2;
 	for (const leg of [f.legL, f.legR]) leg.rotation.x = -1.5;

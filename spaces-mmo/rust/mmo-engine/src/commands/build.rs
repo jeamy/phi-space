@@ -282,7 +282,15 @@ async fn site_near(c: &Ctx) -> Result<bool> {
 	Ok(c.space.read_all(&tmpl("Site", obj! { "room" => c.room() }), c.txn()).await?.iter().any(|e| dist_to(me, Rect::of(fields(e))) <= site_reach()))
 }
 
+/// `covering`: the rectangles of `w`×`h` that cover the cell `at`, its corner there first, then the least shifted.
+fn covering(at: (f64, f64), w: f64, h: f64) -> Vec<Rect> {
+	let mut out: Vec<(usize, Rect)> = Vec::new();
+	for dy in 0..h as usize { for dx in 0..w as usize { out.push((dx + dy, Rect { x: at.0 - dx as f64, y: at.1 - dy as f64, w, h })); } }
+	out.sort_by_key(|(d, _)| *d);
+	out.into_iter().map(|(_, r)| r).collect()
+}
 /// `besides`: the rectangles beside the actor where a plan of `w`×`h` could go, nearest sides first.
+#[doc(hidden)]
 pub fn besides(c: &Ctx, w: f64, h: f64) -> Vec<Rect> { besides_of(xy(&c.actor), w, h) }
 /// The rects of size `w`×`h` right beside the cell `p`, in the order of `besides`.
 fn besides_of(p: (f64, f64), w: f64, h: f64) -> Vec<Rect> {
@@ -656,7 +664,7 @@ pub async fn bau(c: &mut Ctx, arg: &str) -> Result<()> {
 	let (pw, ph) = (j::n(plan, "w"), j::n(plan, "h"));
 	let at = match (m.get(2).cloned().flatten(), m.get(3).cloned().flatten()) { (Some(x), Some(y)) => Some((js::to_number(&x), js::to_number(&y))), _ => None };
 	let water = j::b(plan, "water");
-	let tries = if water { jetty_tries(c, pw, ph, at) } else { match at { Some(p) => vec![Rect { x: p.0, y: p.1, w: pw, h: ph }], None => besides(c, pw, ph) } };
+	let tries = if water { jetty_tries(c, pw, ph, at) } else { match at { Some(p) => covering(p, pw, ph), None => besides(c, pw, ph) } };
 	let exits = if j::b(plan, "atExit") { fields_of(exits_here(c, None).await?) } else { vec![] };
 	let (green, mut rect, mut why) = (j::b(plan, "green"), None, String::new());
 	for r in tries {

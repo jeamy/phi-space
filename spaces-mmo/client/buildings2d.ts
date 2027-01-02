@@ -251,7 +251,14 @@ function pier(g: Graphics, x: number, y: number, w: number, h: number, ts: numbe
 	const r = Math.max(2, ts * 0.08);
 	for (const [px, py] of [[x + r + 1, y + r + 1], [x + w - r - 1, y + r + 1], [x + r + 1, y + h - r - 1], [x + w - r - 1, y + h - r - 1]] as const) g.circle(px, py, r).fill({ color: WOOD_DARK }).stroke({ width: 1, color: LINE });
 }
-export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string): void {
+export function building2d(g: Graphics, plan: string | undefined, x: number, y: number, w: number, h: number, ts: number, color: string, turn = 0): void {
+	if (turn) { // a seat turned by quarters (shared/seats.ts): drawn as it was, round its middle
+		const a = turn % 2 ? h : w, b = turn % 2 ? w : h;
+		g.save().translateTransform(x + w / 2, y + h / 2).rotateTransform((turn * Math.PI) / 2);
+		building2d(g, plan, -a / 2, -b / 2, a, b, ts, color);
+		g.restore();
+		return;
+	}
 	if (plan === "strandliege") {
 		g.roundRect(x + w * 0.2, y + 3, w * 0.6, h - 6, 4).fill({ color: "#a07a50" }).stroke(edge);
 		for (let i = 0; i < 8; i++) g.rect(x + w * 0.25, y + 6 + (i * (h - 12)) / 8, w * 0.5, (h - 12) / 8).fill({ color: i % 2 ? "#f2ead8" : "#3f7fa8" });
