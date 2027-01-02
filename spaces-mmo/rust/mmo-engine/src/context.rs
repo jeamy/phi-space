@@ -214,7 +214,9 @@ pub fn by_name(list: &[Json], name: &str, near: Option<(f64, f64)>) -> Vec<Json>
 	if n.is_empty() { return vec![]; }
 	let names: Vec<Vec<String>> = list.iter().map(|e| names_of(crate::space::fields(e))).collect();
 	let pick = |ok: &dyn Fn(&[String]) -> bool| -> Vec<usize> { (0..list.len()).filter(|&i| ok(&names[i])).collect() };
-	let exact = pick(&|ns| ns.contains(&n));
+	// what bears the name itself goes before what only answers to it ("möhre" is the carrot, not its seeds)
+	let mut exact = pick(&|ns| ns.contains(&n));
+	if near.is_none() && exact.iter().any(|&i| names[i][0] == n) { exact.retain(|&i| names[i][0] == n); }
 	let prefix = if !exact.is_empty() { exact } else { pick(&|ns| ns.iter().any(|s| s.starts_with(&n))) };
 	let sn = stem(&n);
 	let stems: Vec<Vec<String>> = if prefix.is_empty() { names.iter().map(|ns| ns.iter().map(|s| stem(s)).collect()).collect() } else { vec![] };
@@ -226,7 +228,8 @@ pub fn by_name(list: &[Json], name: &str, near: Option<(f64, f64)>) -> Vec<Json>
 	let mut hits: Vec<Json> = hits.into_iter().map(|i| list[i].clone()).collect();
 	if let Some((x, y)) = near {
 		let d = |e: &Json| { let g = crate::space::fields(e); if g.get("x").is_some() { (j::number(j::at(g, "x")) - x).abs().max((j::number(j::at(g, "y")) - y).abs()) } else { 0.0 } };
-		hits.sort_by(|a, b| d(a).partial_cmp(&d(b)).unwrap_or(std::cmp::Ordering::Equal));
+		let own = |e: &Json| j::s(crate::space::fields(e), "name").to_lowercase() == n;
+		hits.sort_by(|a, b| d(a).partial_cmp(&d(b)).unwrap_or(std::cmp::Ordering::Equal).then_with(|| own(b).cmp(&own(a))));
 	}
 	hits
 }

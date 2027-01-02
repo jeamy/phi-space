@@ -179,10 +179,14 @@ test("a large order is filled by several and thanks them; a full stock brings a 
 		assert.equal(await s.count({ type: "Feast", fields: { room } }), 0);
 		await does(a.p, "vorrat gib treibholz", "Du trägst nichts");
 		await does(a.p, "vorrat gib 1 kuchen", "7 % gefüllt");
+		// the button „Möhre“ gives a carrot, whatever seeds lie before it in the pack
+		await give(s, b.me, "samen-moehre", 3); await give(s, b.me, "moehre", 2);
+		await does(b.p, "vorrat gib 1 Möhre", "gefüllt");
+		assert.deepEqual([await has(s, b.me, "samen-moehre"), await has(s, b.me, "moehre")], [3, 1]);
 		await give(s, b.me, "brot", 100);
 		await does(b.p, "vorrat gib alle brot", "Dorffest");
 		const v = (await s.readAll({ type: "VillageStock" }))[0]!.fields as unknown as VillageStockFields;
-		assert.deepEqual([v.level, v.points, stockGoal(w, 0), stockGoal(w, 1)], [1, 23, 300, 600]);
+		assert.deepEqual([v.level, v.points, stockGoal(w, 0), stockGoal(w, 1)], [1, 25, 300, 600]);
 		assert.ok(v.festUntilWorldMs > (await worldNowOf(s)));
 		await does(a.p, "vorrat", "Das Dorf feiert");
 		await Promise.all([a.p.leave(), b.p.leave()]);

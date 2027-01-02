@@ -1708,6 +1708,9 @@ fn village_life() {
 	for (who, line) in [(&b, "vorrat"), (&b, "vorrat gib"), (&b, "vorrat gib xyzzy"), (&b, "vorrat gib 200 brot"), (&g, "vorrat gib tang"), (&d, "vorrat"), (&b, "vorrat tanze"), (&b, "vorrat gib 7 brot"), (&b, "vorrat gib brot"), (&b, "vorrat"), (&a, "vorrat gib kraftfutter"), (&b, "vorrat gib alle brot"), (&b, "vorrat")] { run(&mut w, who, line, 0.0); }
 	give(&mut w, &a, "festessen", 40);
 	run(&mut w, &a, "vorrat gib alle festessen", 0.0);
+	// the seeds answer to "möhre" and "kohl" too, the carrot and the cabbage bear the name: given, hung up and sent is the thing itself
+	for (p, n) in [("samen-moehre", 3), ("moehre", 4), ("samen-strandkohl", 2), ("kohl", 2), ("scheit", 2), ("treibholz", 2)] { give(&mut w, &a, p, n); }
+	for (who, line) in [(&a, "vorrat gib 1 Möhre"), (&a, "vorrat gib 1 karotte"), (&a, "vorrat gib 1 Kohl"), (&a, "markt biete 2 Möhre für 2"), (&a, "markt biete 2 Treibholz für 2"), (&a, "markt suche 1 Möhre für 2"), (&a, "offer 3 Möhre an Wanderer2 für 1 münze"), (&a, "vorrat gib alle möhre"), (&a, "vorrat gib möhre")] { run(&mut w, who, line, 0.0); }
 	give(&mut w, &a, "kaese", 10);
 	for (who, line) in [(&a, "vorrat gib alle käse"), (&a, "vorrat"), (&d, "mähe"), (&a, "reputation"), (&b, "reputation"), (&a, "umgraben")] { run(&mut w, who, line, 0.0); }
 	assert!(said.iter().filter(|r| r.as_str() == "ran").count() > 45 && said.iter().filter(|r| r.starts_with("refused")).count() > 25, "{said:?}");

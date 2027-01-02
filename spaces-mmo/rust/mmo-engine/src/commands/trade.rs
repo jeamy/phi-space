@@ -72,6 +72,8 @@ fn pick(inv: &[Json], spec: &[Want], world: &Json) -> Picked {
 	for want in spec {
 		let free: Vec<Json> = inv.iter().filter(|i| !used.contains(&item_id(i))).cloned().collect();
 		let mut hits: Vec<&Json> = free.iter().filter(|i| names(f(i)).contains(&want.name) || j::s(f(i), "proto") == want.name).collect();
+		// the thing of that name, never mixed with one that only answers to it (the carrot and its seeds)
+		if hits.iter().any(|i| j::s(f(i), "name").to_lowercase() == want.name) { hits.retain(|i| j::s(f(i), "name").to_lowercase() == want.name); }
 		if hits.is_empty() {
 			if let Some(near) = items_named(world, &free, &want.name, None).into_iter().next() {
 				let proto = j::at(f(&near), "proto").clone();
@@ -234,7 +236,7 @@ pub fn proto_named<'a>(w: &'a Json, name: &str) -> Option<&'a Json> {
 	let n = js::re(r"^(?:eine?n?|eine[rs]?|a|an)\s+", "").replace(&js::trim(name).to_lowercase(), "");
 	let all = |p: &'a Json| std::iter::once(j::s(p, "name")).chain(j::strs(j::a(p, "aliases")));
 	let protos = j::a(w, "prototypes");
-	protos.iter().find(|p| j::s(p, "key") == n || all(p).any(|a| a.to_lowercase() == n)).or_else(|| { let sn = stem(&n); protos.iter().find(|p| all(p).any(|a| stem(a) == sn)) })
+	protos.iter().find(|p| j::s(p, "key") == n || j::s(p, "name").to_lowercase() == n).or_else(|| protos.iter().find(|p| all(p).any(|a| a.to_lowercase() == n))).or_else(|| { let sn = stem(&n); protos.iter().find(|p| all(p).any(|a| stem(a) == sn)) })
 }
 fn coins(n: f64) -> String { format!("{} Münze{}", nt(n), if n == 1.0 { "" } else { "n" }) }
 /// `replyText`: "Gesa: ab 8", or "Gesa: gerade keins".

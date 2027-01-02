@@ -143,7 +143,10 @@ async fn vorrat(c: &mut Ctx, arg: &str) -> Result<()> {
 	let account_id = member(c)?;
 	let (asked, name) = amount(&parts.get(1..).unwrap_or(&[]).join(" "));
 	let inv = inventory(c).await?;
-	let hit = if name.is_empty() { None } else { items_named(&w, &inv, &name, None).into_iter().next() };
+	let hit = if name.is_empty() { None } else {
+		let food: Vec<Json> = inv.iter().filter(|e| takes(j::s(fields(e), "proto"))).cloned().collect();
+		items_named(&w, &food, &name, None).into_iter().next().or_else(|| items_named(&w, &inv, &name, None).into_iter().next())
+	};
 	let Some(hit) = hit else { return not_understood(if name.is_empty() { "Was gibst du? Zum Beispiel: vorrat gib 5 brot".to_owned() } else { format!("Du trägst nichts, was „{}“ heißt.", js::slice16(&name, 0, Some(30))) }) };
 	let proto = j::s(fields(&hit), "proto").to_owned();
 	if !takes(&proto) { return refuse(format!("{} gehört nicht in den Dorfvorrat; gebraucht werden Lebensmittel.", name_of(&w, &proto))); }

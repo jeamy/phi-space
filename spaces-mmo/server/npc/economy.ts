@@ -89,7 +89,7 @@ const protoName = (w: WorldDef, proto: string) => w.prototypes.find((p) => p.key
 const protoOf = (w: WorldDef, name: string) => {
 	const n = name.trim().toLowerCase();
 	const all = (p: WorldDef["prototypes"][number]) => [p.key, p.name.toLowerCase(), ...p.aliases];
-	return (w.prototypes.find((p) => all(p).includes(n)) ?? w.prototypes.find((p) => all(p).some((s) => stem(s) === stem(n))))?.key;
+	return (w.prototypes.find((p) => p.name.toLowerCase() === n) ?? w.prototypes.find((p) => all(p).includes(n)) ?? w.prototypes.find((p) => all(p).some((s) => stem(s) === stem(n))))?.key;
 };
 const roomName = (w: WorldDef, roomId: string) => w.rooms.find((r) => r.roomId === roomId)?.name ?? roomId;
 const islandOf = (w: WorldDef, roomId: string) => w.rooms.find((r) => r.roomId === roomId)?.island ?? w.title;

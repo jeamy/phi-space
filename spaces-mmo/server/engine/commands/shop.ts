@@ -91,7 +91,7 @@ const laden: Command = {
 			if (b.accountId !== c.account?.accountId) throw new CommandError("Bestellen darf nur der Besitzer.");
 			const m = /^(\d+)\s+(.+?)\s+(?:für|fuer|for)\s+(\d+)$/i.exec(tail);
 			if (!m) throw new NotUnderstood("So geht es: laden bestelle 5 fisch für 2 (Münzen je Stück).");
-			const n = Number(m[1]), reward = Number(m[3]), p = c.world.prototypes.find((x) => d.prices[x.key] && (x.key === m[2]!.toLowerCase() || x.name.toLowerCase() === m[2]!.toLowerCase() || x.aliases?.some((a) => a.toLowerCase() === m[2]!.toLowerCase())));
+			const n = Number(m[1]), reward = Number(m[3]), said = m[2]!.toLowerCase(), sold = c.world.prototypes.filter((x) => d.prices[x.key]), p = sold.find((x) => x.key === said || x.name.toLowerCase() === said) ?? sold.find((x) => x.aliases?.some((a) => a.toLowerCase() === said));
 			if (!p) throw new CommandError(`${m[2]!.slice(0, 30)} führt das Kaufhaus nicht.`);
 			if (n < 1 || n > d.orderMax || reward < 1) throw new CommandError(`Bestellt werden 1 bis ${d.orderMax} Stück für mindestens 1 Münze.`);
 			if (orders.length >= d.orders) throw new CommandError(`Ein Kaufhaus hat höchstens ${d.orders} Bestellungen offen; „laden storniere <ding>“ nimmt eine zurück.`);

@@ -107,7 +107,7 @@ const vorrat: Command = {
 			].join("\n"));
 		}
 		if (!/^(?:gib|geben|spende|spenden|give)$/i.test(word)) throw new NotUnderstood("So geht es: vorrat, vorrat gib [n|alle] <ding>.");
-		const accountId = member(c), { n: asked, name } = amount(rest.join(" ")), inv = await inventory(c), hit = name ? itemsNamed(w, inv, name)[0] : undefined;
+		const accountId = member(c), { n: asked, name } = amount(rest.join(" ")), inv = await inventory(c), hit = name ? itemsNamed(w, inv.filter((i) => takes(i.f.proto)), name)[0] ?? itemsNamed(w, inv, name)[0] : undefined;
 		if (!hit) throw new NotUnderstood(name ? `Du trägst nichts, was „${name.slice(0, 30)}“ heißt.` : "Was gibst du? Zum Beispiel: vorrat gib 5 brot");
 		if (!takes(hit.f.proto)) throw new CommandError(`${nameOf(w, hit.f.proto)} gehört nicht in den Dorfvorrat; gebraucht werden Lebensmittel.`);
 		const mine = inv.filter((i) => i.f.proto === hit.f.proto && sellable(w, i.f));

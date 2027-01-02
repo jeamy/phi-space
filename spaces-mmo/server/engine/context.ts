@@ -124,12 +124,13 @@ export function itemsNamed<T extends { name: string; aliases: string[]; proto: s
 }
 
 /** Things named `name` (name or alias, case-insensitive; exact matches first, then prefixes, then the same word in
- *  another form ("hölzer" is the "holz"), then names with a typo or two: "feur" is the fire), nearest first. */
+ *  another form ("hölzer" is the "holz"), then names with a typo or two: "feur" is the fire), nearest first. What bears the name itself goes before
+ *  what only answers to it: "möhre" is the carrot, and the carrot seeds (an alias of theirs) only where no carrot is. */
 export function byName<T extends { name: string; aliases: string[] }>(list: Array<{ e: Taken; f: T }>, name: string, near?: { x: number; y: number }): Array<{ e: Taken; f: T }> {
 	const n = name.trim().toLowerCase();
 	if (!n) return [];
 	const names = (f: T) => [f.name, ...f.aliases].map((s) => s.toLowerCase());
-	const exact = list.filter((i) => names(i.f).includes(n));
+	const own = (f: T) => f.name.toLowerCase() === n, called = list.filter((i) => names(i.f).includes(n)), exact = !near && called.some((i) => own(i.f)) ? called.filter((i) => own(i.f)) : called;
 	const prefix = exact.length ? exact : list.filter((i) => names(i.f).some((s) => s.startsWith(n)));
 	const forms = prefix.length ? prefix : list.filter((i) => names(i.f).some((s) => stem(s) === stem(n)));
 	// a typo in the word or in its stem: "feur" is the "feuer", "holstücke" the "holz"
@@ -138,7 +139,7 @@ export function byName<T extends { name: string; aliases: string[] }>(list: Arra
 	const near1 = (s: string) => typos(n, s, tolerance(n)) <= tolerance(n) || (st > 0 && typos(sn, stem(s), st) <= st);
 	const hits = forms.length || !tolerance(n) ? forms : list.filter((i) => names(i.f).some(near1));
 	const d = (f: T) => (near && "x" in f ? Math.max(Math.abs((f as unknown as { x: number }).x - near.x), Math.abs((f as unknown as { y: number }).y - near.y)) : 0);
-	return hits.sort((a, b) => d(a.f) - d(b.f));
+	return hits.sort((a, b) => d(a.f) - d(b.f) || Number(own(b.f)) - Number(own(a.f)));
 }
 
 export async function itemsHere(c: CommandCtx): Promise<Array<{ e: Taken; f: ItemFields }>> {

@@ -97,6 +97,20 @@ test("plural and umlauts: \"hölzer\" is the wood, \"muscheln\" the shell, \"mü
 	assert.deepEqual(one("brennstücke"), [], "another word stays unknown (the model may read it)");
 });
 
+test("what bears a name goes before what only answers to it: the carrot, not its seeds; the seeds where no carrot is", async () => {
+	const { byName, itemsNamed } = await import("../server/engine/context.ts"), { protoNamed } = await import("../server/engine/commands/trade.ts"), { loadWorld } = await import("../server/engine/world.ts");
+	const w = await loadWorld(), t = (proto: string, x?: number) => { const p = w.prototypes.find((q) => q.key === proto)!; return { e: {} as never, f: { name: p.name, aliases: p.aliases, proto, ...(x === undefined ? {} : { x, y: 0 }) } }; };
+	// every thing of the world whose name is an alias of another one
+	const both = w.prototypes.flatMap((p) => w.prototypes.filter((q) => q !== p && q.name !== p.name && q.aliases.some((a) => a.toLowerCase() === p.name.toLowerCase())).map((q) => [p, q] as const));
+	assert.ok(both.length >= 8);
+	for (const [p, q] of both) {
+		assert.deepEqual(itemsNamed(w, [t(q.key), t(p.key)], p.name).map((i) => i.f.proto), [p.key], `${p.name}, not ${q.name}`);
+		assert.deepEqual(itemsNamed(w, [t(q.key)], p.name).map((i) => i.f.proto), [q.key], `${q.name} where no ${p.name} is`);
+		assert.equal(protoNamed(w, p.name)!.key, p.key);
+	}
+	assert.deepEqual(byName([t("samen-moehre", 1), t("moehre", 5), t("moehre", 1)], "möhre", { x: 0, y: 0 }).map((i) => [i.f.proto, (i.f as unknown as { x: number }).x]), [["moehre", 1], ["samen-moehre", 1], ["moehre", 5]], "lying about: the nearest first");
+});
+
 test("a name that is a thing of the world means that thing: \"tang\" is never the Tangseil, \"treib\" still the driftwood", async () => {
 	const { itemsNamed } = await import("../server/engine/context.ts");
 	const world = { prototypes: [{ key: "tang", name: "Tang", aliases: ["seetang"] }, { key: "tangseil", name: "Tangseil", aliases: ["seil"] }, { key: "treibholz", name: "Treibholz", aliases: ["holz"] }] } as never;

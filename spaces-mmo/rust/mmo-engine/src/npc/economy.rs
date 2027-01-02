@@ -122,7 +122,7 @@ pub fn proto_of(w: &Json, name: &str) -> Option<String> {
 	let n = js::trim(name).to_lowercase();
 	let all = |p: &Json| -> Vec<String> { let mut v = vec![j::s(p, "key").to_owned(), j::s(p, "name").to_lowercase()]; v.extend(j::strs(j::a(p, "aliases")).into_iter().map(str::to_owned)); v };
 	let ps = j::a(w, "prototypes");
-	ps.iter().find(|p| all(p).contains(&n)).or_else(|| { let sn = stem(&n); ps.iter().find(|p| all(p).iter().any(|s| stem(s) == sn)) }).map(|p| j::s(p, "key").to_owned())
+	ps.iter().find(|p| j::s(p, "name").to_lowercase() == n).or_else(|| ps.iter().find(|p| all(p).contains(&n))).or_else(|| { let sn = stem(&n); ps.iter().find(|p| all(p).iter().any(|s| stem(s) == sn)) }).map(|p| j::s(p, "key").to_owned())
 }
 fn room_name(w: &Json, room: &str) -> String { j::by(j::a(w, "rooms"), "roomId", room).map_or_else(|| room.to_owned(), |r| txt(j::at(r, "name"))) }
 fn island_of(w: &Json, room: &str) -> String { island(w, room).unwrap_or_else(|| j::s(w, "title").to_owned()) }

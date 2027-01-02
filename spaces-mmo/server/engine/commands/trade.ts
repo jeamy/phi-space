@@ -49,6 +49,8 @@ function pick(inv: Inv, spec: Array<{ name: string; count: number }>, world: Wor
 	for (const want of spec) {
 		const free = inv.filter((i) => !used.has(i.f.itemId));
 		let hits = free.filter((i) => names(i.f).includes(want.name) || i.f.proto === want.name);
+		// the thing of that name, never mixed with one that only answers to it (the carrot and its seeds)
+		if (hits.some((i) => i.f.name.toLowerCase() === want.name)) hits = hits.filter((i) => i.f.name.toLowerCase() === want.name);
 		const near = hits.length ? undefined : itemsNamed(world, free, want.name)[0];
 		if (near) hits = free.filter((i) => i.f.proto === near.f.proto);
 		if (hits.length < want.count) return { missing: `${want.count}× ${hits[0]?.f.name ?? want.name}`, unknown: !hits.length };
@@ -182,7 +184,7 @@ const WANTED_MAX = 15;
 /** A thing of the world by its name, key or alias, also in another form ("ziegen" is the "Ziege"). */
 export function protoNamed(w: WorldDef, name: string): WorldDef["prototypes"][number] | undefined {
 	const n = name.trim().toLowerCase().replace(/^(?:eine?n?|eine[rs]?|a|an)\s+/, "");
-	return w.prototypes.find((p) => p.key === n || [p.name, ...(p.aliases ?? [])].some((a) => a.toLowerCase() === n))
+	return w.prototypes.find((p) => p.key === n || p.name.toLowerCase() === n) ?? w.prototypes.find((p) => [p.name, ...(p.aliases ?? [])].some((a) => a.toLowerCase() === n))
 		?? w.prototypes.find((p) => [p.name, ...(p.aliases ?? [])].some((a) => stem(a) === stem(n)));
 }
 const coins = (n: number) => `${n} Münze${n === 1 ? "" : "n"}`;

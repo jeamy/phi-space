@@ -128,7 +128,8 @@ async fn laden(c: &mut Ctx, arg: &str) -> Result<()> {
 		let (n, reward) = (js::to_number(m[1].as_deref().unwrap_or("")), js::to_number(m[3].as_deref().unwrap_or("")));
 		let what = m[2].clone().unwrap_or_default();
 		let lw = js::lower(&what);
-		let Some(p) = j::a(&w, "prototypes").iter().find(|x| priced(j::s(x, "key")) && (j::s(x, "key") == lw || js::lower(&txt(j::at(x, "name"))) == lw || j::a(x, "aliases").iter().any(|a| a.as_str().is_some_and(|a| js::lower(a) == lw)))).cloned() else { return refuse(format!("{} führt das Kaufhaus nicht.", js::slice16(&what, 0, Some(30)))) };
+		let sold: Vec<&Json> = j::a(&w, "prototypes").iter().filter(|x| priced(j::s(x, "key"))).collect();
+		let Some(p) = sold.iter().find(|x| j::s(x, "key") == lw || js::lower(&txt(j::at(x, "name"))) == lw).or_else(|| sold.iter().find(|x| j::a(x, "aliases").iter().any(|a| a.as_str().is_some_and(|a| js::lower(a) == lw)))).map(|p| (*p).clone()) else { return refuse(format!("{} führt das Kaufhaus nicht.", js::slice16(&what, 0, Some(30)))) };
 		let max = j::n(&d, "orderMax");
 		if n < 1.0 || n > max || reward < 1.0 { return refuse(format!("Bestellt werden 1 bis {} Stück für mindestens 1 Münze.", nt(max))); }
 		if orders.len() as f64 >= j::n(&d, "orders") { return refuse(format!("Ein Kaufhaus hat höchstens {} Bestellungen offen; „laden storniere <ding>“ nimmt eine zurück.", txt(j::at(&d, "orders")))); }
