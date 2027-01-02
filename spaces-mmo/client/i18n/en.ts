@@ -459,6 +459,7 @@ export const EN: Record<string, string> = {
 	"{0} ({1}): Niemand hat geliefert, deine Münzen sind zurück.": "{0} ({1}): nobody delivered, your coins are back.",
 	"Dein Gesuch nach {0} bietet jetzt {1}.": "Your notice for {0} now offers {1}.",
 	"Dein Gesuch bietet schon {0}.": "Your notice offers {0} already.",
+	"Zum Erhöhen brauchst du noch {0}.": "To raise it you need {0} more.",
 	"Dafür brauchst du noch {0}.": "You need {0} more for that.",
 	"So geht es: markt suche erhöhe <nr> auf <n>": "It goes like this: market want raise <no> to <n>",
 	"Wer gegeben hat": "Who gave",

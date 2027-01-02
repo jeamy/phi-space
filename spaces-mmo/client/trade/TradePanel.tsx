@@ -30,6 +30,7 @@ function MyWanted({ trade, purse, board }: { trade: TradeView; purse: number; bo
 				{w.replies.map((r) => <b key={r.name} className="wanted-state">{r.ask ? `${r.name} liefert ab ${coins(r.ask)}` : `${r.name} hat gerade keins und liefert, sobald etwas da ist`}</b>)}
 				{!w.replies.length && <b className="wanted-state">{w.traded ? "wartet auf jemanden, der liefert" : "Kein Händler führt es, nur andere Spieler können liefern."}</b>}
 				{w.until !== null && <span>{hours(w.until)}</span>}
+				{w.nr !== null && to !== null && purse < to - w.price && <span>{`Zum Erhöhen brauchst du noch ${coins(to - w.price - purse)}.`}</span>}
 				{w.nr === null && <span>{`Ändern geht am Marktbrett: ${w.place}`}</span>}
 			</>}>{w.nr !== null && <>{to !== null && <button className="primary" disabled={purse < to - w.price} title={purse < to - w.price ? `Dafür brauchst du noch ${coins(to - w.price)}.` : ""} onClick={() => board(`markt suche erhöhe ${w.id} auf ${to}`)}>{`Auf ${coins(to)} erhöhen`}</button>}<button onClick={() => board(`markt suche zurück ${w.id}`)}>Zurücknehmen</button></>}</Row>; })}
 			{trade.wantedDone.map((d) => <Row key={d.id} what={lot(d)} {...(d.by ? { price: coins(d.paid) } : {})} about={<><span>{d.place}</span><b className="wanted-state">{d.by ? `✓ erfüllt von ${d.by}` : "abgelaufen, deine Münzen sind zurück"}</b><span>{new Date(d.at).toLocaleDateString()}</span></>} />)}
