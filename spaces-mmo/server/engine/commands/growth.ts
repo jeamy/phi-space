@@ -1,7 +1,7 @@
 // Full rooms gain land at an edge or at a safe seam before the coast. Geometry and positions commit together.
 import { holdIsland, holdRoomVersion, lockVersion, roomLock } from "../room-lock.ts";
 import { FOREVER, NO_WAIT, type SpaceLike, type Taken, type Template } from "phi-spaces";
-import { fieldsOf, GROWTH_TURN, WORLD_LOCK, type ExitFields, type FootprintFields, type RoomFields, type RoadCellsFields, type RoomGrowthFields, type RoomGrowthStep, type RouteFields } from "../../model.ts";
+import { fieldsOf, type BedFields, GROWTH_TURN, WORLD_LOCK, type ExitFields, type FootprintFields, type RoomFields, type RoadCellsFields, type RoomGrowthFields, type RoomGrowthStep, type RouteFields } from "../../model.ts";
 import { msgOptions } from "../context.ts";
 import { PATH } from "./build.ts";
 import { footprintCells, isPassage } from "../occupancy.ts";
@@ -95,10 +95,15 @@ export function seamCheck(w: WorldDef, room: RoomFields, entries: Taken[]): (s: 
 	};
 }
 
-/** Changes only absolute coordinates. Bed plants, room overview slots and carried items keep their local coordinates. */
+/** Changes only absolute coordinates: a bed's plants go with it. Room overview slots and carried items keep their local coordinates. */
 function moved(e: Taken, room: string, before: RoomGrowthFields, step: RoomGrowthStep): Taken["fields"] {
 	const f = structuredClone(e.fields) as Taken["fields"] & { room?: string; location?: string; destination?: string; x?: number; y?: number; zone?: Rect; arrive?: { x: number; y: number }; arriveGrowthRevision?: number }, g = { east: 0, south: 0, steps: [step] };
-	if ((f.room === room || (is(e, "Item") || is(e, "Exit")) && f.location === room) && typeof f.x === "number" && typeof f.y === "number") Object.assign(f, grownPoint({ x: f.x, y: f.y }, g));
+	if ((f.room === room || (is(e, "Item") || is(e, "Exit")) && f.location === room) && typeof f.x === "number" && typeof f.y === "number") {
+		const was = { x: f.x, y: f.y };
+		Object.assign(f, grownPoint(was, g));
+		// by as much as the bed, which the seam never cuts
+		if (is(e, "Bed")) for (const p of (f as unknown as BedFields).plants ?? []) { p.x += f.x - was.x; p.y += f.y - was.y; }
+	}
 	if (is(e, "Motion") && f.room === room && f.zone) f.zone = grownPoint(f.zone, g);
 	if (is(e, "Exit") && f.destination === room && f.arrive) {
 		f.arrive = grownPoint(grownPoint(f.arrive, before, f.arriveGrowthRevision ?? 0), g);

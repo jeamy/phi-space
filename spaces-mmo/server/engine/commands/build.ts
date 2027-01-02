@@ -22,7 +22,7 @@ import { zoneRefusal } from "./townhall.ts";
 import { satedFactor } from "./food.ts";
 import { closeOrders, keptUntil, orderLine, ordersOfSite, payFor } from "./siteorder.ts";
 import { FOREVER, NO_WAIT, StillHeld, takeExisting, type SpaceLike, type Taken, type Template } from "phi-spaces";
-import { fieldsOf, type AccountFields, type SiteOrderFields, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
+import { fieldsOf, type AccountFields, type SiteOrderFields, type BedFields, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
 import { peek, readExisting } from "../../space.ts";
 import { decayNowOf, patienceOf, worldNowOf } from "../clock.ts";
@@ -1005,6 +1005,14 @@ async function lapseAhead(space: SpaceLike, inTxn: (run: (txn: string) => Promis
 }
 /** The spaces whose jetties of old were looked at since the start (buildSweep). */
 const jettiesMoved = new WeakSet<SpaceLike>();
+/** The plants of a bed with those that lie outside it on its free places, row by row; null when all lie in it (or none is free). */
+export function plantsInBed(b: Pick<BedFields, "x" | "y" | "w" | "h" | "plants">): BedFields["plants"] | null {
+	const g = gridScale(), isIn = (p: { x: number; y: number }) => p.x >= b.x && p.y >= b.y && p.x < b.x + b.w && p.y < b.y + b.h;
+	const out = b.plants.filter((p) => !isIn(p)).sort((p, q) => p.y - q.y || p.x - q.x), taken = new Set(b.plants.filter(isIn).map(cellKey));
+	const free: Array<{ x: number; y: number }> = [];
+	for (let y = b.y; y < b.y + b.h; y += g) for (let x = b.x; x < b.x + b.w; x += g) if (!taken.has(cellKey({ x, y }))) free.push({ x, y });
+	return out.length && free.length >= out.length ? b.plants.map((p) => (isIn(p) ? p : { ...p, ...free[out.indexOf(p)]! })) : null;
+}
 export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> {
 	const now = await decayNowOf(space), life = await worldNowOf(space);
 	const inTxn = async (run: (txn: string) => Promise<boolean>) => {
@@ -1035,6 +1043,13 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 			return true;
 		});
 	}
+	// a bed whose plants a growing room left behind (until 2027-01-02): each on a free place in it again
+	for (const e of await space.readAll({ type: "Bed" })) if (plantsInBed(fieldsOf<BedFields>(e))) await inTxn(async (txn) => {
+		const t = await space.takeIfExists({ id: e.id }, NO_WAIT, { txn }), plants = t && plantsInBed(fieldsOf<BedFields>(t));
+		if (!t || !plants) return false;
+		await space.write({ type: t.type, types: t.types.slice(1), fields: { ...t.fields, plants } as never }, txn, FOREVER);
+		return true;
+	});
 	// an order whose site is gone (from before a site took its orders along): its coins wait for whoever hung it out. A site held by a command
 	// just now is there (readExisting waits for it; held longer: the next sweep)
 	for (const e of await space.readAll({ type: "SiteOrder" })) {

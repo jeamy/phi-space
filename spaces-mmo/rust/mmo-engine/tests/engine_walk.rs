@@ -255,14 +255,6 @@ fn building() {
 		(&a, "baustelle"), (&b, "abriss"), (&a, "abriss die hütte"), (&a, "baustelle"), (&a, "inventory"),
 		(&a, "bau hühnerstall"), (&a, "abriss baustelle"), (&a, "abriss"), (&a, "nachlass"), (&a, "verstaue muschel"), (&a, "entnimm muschel"),
 	] { run(&mut w, who, line); }
-	// orders whose sites are gone: the coins come into the pack of who hung them out, and stay where nobody of the name is
-	for (id, name) in [("so-gone-1", "Wanderer1"), ("so-gone-2", "Niemand")] {
-		w.write(obj! { "type" => "SiteOrder", "fields" => obj! { "orderId" => id, "buildId" => format!("gone-{id}"), "siteName" => "Hütte", "room" => "duenen", "x" => 1.0, "y" => 1.0, "w" => 2.0, "h" => 2.0, "ownerName" => name, "proto" => "", "name" => "Arbeit", "left" => 2.0, "pay" => 1.0, "at" => 1.0 } });
-		give(&mut w, id, "muenze", 2);
-	}
-	w.tick("sweep");
-	w.compare("the orders without a site");
-	assert!(w.entries_with(r#""orderId":"so-gone-1""#) == 0 && w.entries_with(r#""orderId":"so-gone-2""#) == 1, "the orders without a site");
 	w.write(hut("h-3", "salzwiesen"));
 	give(&mut w, &a, "muschel", 3);
 	for (who, line) in [(&a, "verstaue muschel"), (&a, "verstaue muschel in hütte"), (&a, "verstaue muschel in 2"), (&a, "verstaue muschel in die hütte in den salzwiesen"), (&a, "verstaue muschel in die hütte in den dünen"), (&a, "verstaue muschel in die hütte am kai")] { run(&mut w, who, line); }
@@ -299,6 +291,21 @@ fn building() {
 	assert!(said.last().is_some_and(|r| r.contains("Ein Feuer trägt höchstens einen Bau „Leuchtturm“")), "{:?}", said.last());
 	assert!(said.iter().any(|r| r == "ran") && said.iter().filter(|r| r.starts_with("refused")).count() > 20, "{said:?}");
 	assert!(w.entries_with("steht! Mitgebaut") >= 1, "the hut never stood");
+	// orders whose sites are gone: the coins come into the pack of who hung them out, and stay where nobody of the name is
+	for (id, name) in [("so-gone-1", "Wanderer1"), ("so-gone-2", "Niemand")] {
+		w.write(obj! { "type" => "SiteOrder", "fields" => obj! { "orderId" => id, "buildId" => format!("gone-{id}"), "siteName" => "Hütte", "room" => "duenen", "x" => 1.0, "y" => 1.0, "w" => 2.0, "h" => 2.0, "ownerName" => name, "proto" => "", "name" => "Arbeit", "left" => 2.0, "pay" => 1.0, "at" => 1.0 } });
+		give(&mut w, id, "muenze", 2);
+	}
+	w.tick("sweep");
+	w.compare("the orders without a site");
+	assert!(w.entries_with(r#""orderId":"so-gone-1""#) == 0 && w.entries_with(r#""orderId":"so-gone-2""#) == 1, "the orders without a site");
+	// a bed of a room that grew before its plants went with it: the sweep puts them back into it, one sown since keeps its place
+	let plant = |x: f64, y: f64, sort: &str| obj! { "x" => x, "y" => y, "sort" => sort, "stage" => 0.0, "dueWorldMs" => 9e15 };
+	w.write(obj! { "type" => "Bed", "fields" => obj! { "bedId" => "bed-stray", "room" => "duenen", "x" => 10.0, "y" => 12.0, "w" => 2.0, "h" => 2.0, "owner" => "c-walk1", "ownerName" => "Wanderer1", "accountId" => "a-walk1", "beaconId" => "", "points" => 0.0, "sponsors" => Json::Array(vec![]),
+		"plants" => Json::Array(vec![plant(11.0, 4.0, "moehre"), plant(10.0, 12.0, "tulpe"), plant(10.0, 4.0, "strandkohl")]), "wateredWorldMs" => 1.0, "weedy" => false, "dueWorldMs" => 9e15, "untilWorldMs" => 9e15, "at" => 1.0 } });
+	w.tick("sweep");
+	w.compare("the plants in their bed");
+	assert!(w.entries_with(r#""y":4,"sort""#) == 0 && w.entries_with("bed-stray") >= 1, "the plants stay outside");
 }
 
 /// Trade (trade.ts): offers between two with their refusals, the market board's listings and wanted notices (answered,

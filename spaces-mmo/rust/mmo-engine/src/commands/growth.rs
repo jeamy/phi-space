@@ -147,14 +147,21 @@ pub fn seam_check(w: &Json, room: &Json, ground: &[String], entries: &[Json]) ->
 	}
 }
 
-/// `moved`: an entry's fields with its absolute coordinates in the grown room (things carried, bed plants and overview
+/// `moved`: an entry's fields with its absolute coordinates in the grown room, a bed's plants with it (things carried and overview
 /// slots keep their local ones).
 fn moved(e: &Json, room: &str, before: &Json, step: &Json) -> Json {
 	let mut f = fields(e).clone();
 	let g = obj! { "east" => 0.0, "south" => 0.0, "steps" => Json::Array(vec![step.clone()]) };
 	let here = j::so(&f, "room") == Some(room) || ((is(e, "Item") || is(e, "Exit")) && j::so(&f, "location") == Some(room));
 	if here && j::no(&f, "x").is_some() && j::no(&f, "y").is_some() {
-		let q = grown_point(&pt(j::n(&f, "x"), j::n(&f, "y")), &g, 0);
+		let (x, y) = (j::n(&f, "x"), j::n(&f, "y"));
+		let q = grown_point(&pt(x, y), &g, 0);
+		// by as much as the bed, which the seam never cuts
+		if is(e, "Bed") {
+			let (dx, dy) = (j::n(&q, "x") - x, j::n(&q, "y") - y);
+			let plants: Vec<Json> = j::a(&f, "plants").iter().map(|p| { let mut p = p.clone(); let (px, py) = (j::n(&p, "x") + dx, j::n(&p, "y") + dy); j::set(&mut p, "x", px); j::set(&mut p, "y", py); p }).collect();
+			j::set(&mut f, "plants", Json::Array(plants));
+		}
 		j::set(&mut f, "x", j::at(&q, "x").clone());
 		j::set(&mut f, "y", j::at(&q, "y").clone());
 	}

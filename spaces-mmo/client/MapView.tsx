@@ -729,7 +729,7 @@ function drawObjs(s: Scene, roomId: string, ground: readonly string[], tiles: He
 			if (o.bedKind === "bauern") { g.rect(x + w / 2 - 2, y + 3, 4, h - 6).fill({ color: "#b8a888" }); g.rect(x + 3, y + h / 2 - 2, w - 6, 4).fill({ color: "#b8a888" }); }
 			for (const pl of o.plants ?? []) {
 				const at = plantSpot(pl, o.plants ?? [], { w: o.w ?? 1, h: o.h ?? 1 }), px = x + at.x * ts, py = y + at.y * ts;
-				if (pl.stage === 0) g.circle(px, py + 3, 2).fill({ color: "#2e1e10" });
+				if (pl.stage === 0) { g.ellipse(px, py + 4, 4, 2.4).fill({ color: "#8a6442" }); g.rect(px - 0.7, py - 4, 1.4, 7).fill({ color: "#d8b888" }); g.rect(px - 3, py - 6, 6, 3).fill({ color: "#f2e6c8" }); }
 				else if (pl.stage === 1) { g.rect(px - 0.5, py - 1, 1.5, 6).fill({ color: "#4f8a3a" }); g.ellipse(px - 3, py - 1, 3, 1.6).fill({ color: "#6fb04a" }); g.ellipse(px + 3, py - 2, 3, 1.6).fill({ color: "#6fb04a" }); }
 				else if (pl.stage === 2) { g.rect(px - 0.5, py, 1.5, 7).fill({ color: "#4f8a3a" }); g.circle(px, py - 2, 5.5).fill({ color: pl.color }).stroke({ width: 1, color: "#1a1410", alpha: 0.6 }); }
 				else g.poly([px - 4, py + 5, px, py - 3, px + 4, py + 5]).fill({ color: "#7a6a4a", alpha: 0.9 });

@@ -74,3 +74,10 @@ test("a newer world loads over rooms grown to their most: no transaction is larg
 		assert.equal(((await s.readAll({ type: "Room", fields: { roomId: "anleger" } }))[0]!.fields.ground as string[]).length, 56);
 	} finally { await stack.close(); }
 });
+
+test("plants a growing room left outside their bed come back into it, row by row; what was sown since keeps its place", async () => {
+	const { plantsInBed } = await import("../server/engine/commands/build.ts"), p = (x: number, y: number, sort: string) => ({ x, y, sort, stage: 0 as const, dueWorldMs: 0 });
+	const bed = { x: 10, y: 12, w: 2, h: 2 };
+	assert.equal(plantsInBed({ ...bed, plants: [p(10, 12, "a"), p(11, 13, "b")] }), null);
+	assert.deepEqual(plantsInBed({ ...bed, plants: [p(11, 4, "c"), p(10, 12, "a"), p(10, 4, "b")] })!.map((q) => [q.sort, q.x, q.y]), [["c", 10, 13], ["a", 10, 12], ["b", 11, 12]]);
+});

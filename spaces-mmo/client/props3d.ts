@@ -530,11 +530,16 @@ function small(t: T, model: PlantModel, parts: Part[], r: () => number, variant:
 
 /** What grows in a bed: its form, by the sort (world.garden.sorts[].model). */
 export type CropModel = "flower" | "tulip" | "daffodil" | "crocus" | "ramsons" | "rose" | "mist" | "cabbage" | "carrot" | "hops" | "tomato" | "chamomile" | "mint" | "chives" | "woad" | "madder" | "lavender" | "peony" | "daisy" | "onion" | "poppy" | "dandelion" | "bellis" | "teasel" | "carnation" | "strawberry" | "fullrose";
+/** What is sown and not up yet: a mound of fine earth and a pale wooden marker, so that one sees how many a bed holds. */
+export const sown = (t: T, p: [number, number, number] = [0, 0, 0]): Part[] => [
+	{ g: new t.IcosahedronGeometry(0.13, 1), c: 0x8a6442, p: [p[0], p[1] + 0.02, p[2]], s: [1, 0.5, 1] },
+	{ g: new t.BoxGeometry(0.035, 0.24, 0.02), c: 0xd8b888, p: [p[0], p[1] + 0.14, p[2] - 0.13] }, { g: new t.BoxGeometry(0.13, 0.08, 0.022), c: 0xf2e6c8, p: [p[0], p[1] + 0.25, p[2] - 0.13] },
+];
 /** A plant in a bed by its stage: seed (a mound), sprout, grown, wilted; `color` that of the sort or the variety. */
 export function cropGeometry(t: T, model: CropModel, stage: number, color: number): Geo {
 	return cached(`crop:${model}:${stage}:${color}`, () => {
 		const r = rand(`crop:${model}:${stage}`), parts: Part[] = [], green = 0x4f8a3a, dry = 0x7a6a4a;
-		if (stage === 0) parts.push({ g: new t.IcosahedronGeometry(0.1, 0), c: 0x4e3420, p: [0, 0.02, 0], s: [1, 0.45, 1] });
+		if (stage === 0) parts.push(...sown(t));
 		else if (stage === 1) { for (let i = 0; i < 3; i++) leaf(t, parts, [0, 0.02, 0], (i / 3) * 6.28 + r(), 0.15, 0x6fb04a, 1); }
 		else if (stage === 3) {
 			for (let i = 0; i < 4; i++) leaf(t, parts, [0, 0.02, 0], (i / 4) * 6.28 + r(), 0.2, dry, 0.1);

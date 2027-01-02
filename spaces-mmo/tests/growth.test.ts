@@ -157,6 +157,12 @@ test("every place grows to twice its size on its own, a strip a run, and a road 
 		for (const e of [...roadEntries(r), ...roadCellsEntries(r)]) await s.write(e as never, null, FOREVER);
 		await placeFootprint(s, "graue-bucht", "hut", { x: 18, y: 13, w: 2, h: 2 });
 		const all = async (type: string) => (await s.readAll({ type })).map((e) => e.fields as Record<string, any>);
+		// beds behind both seams: their plants go with them
+		const plant = (x: number, y: number) => ({ x, y, sort: "moehre", stage: 0, dueWorldMs: 9e15 }), far = [["graue-bucht", 21, 12], ["duenen", 21, 12], ["klippenpfad", 3, 12]] as const;
+		for (const [room, x, y] of far) {
+			await s.write({ type: "Bed", fields: { bedId: `bed-${room}`, room, x, y, w: 2, h: 2, owner: "c", ownerName: "C", accountId: "a", beaconId: "", points: 0, sponsors: [], plants: [plant(x, y), plant(x + 1, y + 1)], wateredWorldMs: 0, weedy: false, dueWorldMs: 9e15, untilWorldMs: 9e15, at: 0 } } as never, null, FOREVER);
+			await placeFootprint(s, room, `bed-${room}`, { x, y, w: 2, h: 2 });
+		}
 		assert.equal(await growthTick(s, w, 60_000), 0, "switched off, nothing full: nothing grows");
 		await saveSettings(s, { "land.min": 1 });
 		for (let i = 0; i < 10; i++) await growthTick(s, w, 60_000);
@@ -164,6 +170,9 @@ test("every place grows to twice its size on its own, a strip a run, and a road 
 		assert.ok(rooms.every((x) => x.ground[0].length === (w.rooms.find((r) => r.roomId === x.roomId)!.goal ? 24 : 40)), "all as wide as they are to be, but the islands for nature");
 		assert.ok(rooms.filter((x) => x.ground.length === 28).length >= 30, "and high, but for those the sea leaves no meadow to the south");
 		assert.equal(await growthTick(s, w, 60_000), 0, "then they rest");
+		const beds = (await all("Bed")).filter((b) => b.ownerName === "C");
+		assert.ok(beds.filter((b) => { const at = far.find((f) => f[0] === b.room)!; return b.x !== at[1] || b.y !== at[2]; }).length >= 2, "beds moved");
+		for (const b of beds) assert.deepEqual(b.plants.map((p: { x: number; y: number }) => [p.x - b.x, p.y - b.y]), [[0, 0], [1, 1]], b.room);
 		const route = (await all("Route"))[0] as RouteFields;
 		assert.deepEqual(roadReport((await Promise.all(["Route", "Road", "RoadCells"].map((type) => s.readAll({ type })))).flat() as never), []);
 		for (const id of r.rooms) {

@@ -21,7 +21,7 @@ import { tr } from "./i18n/index.ts";
 import { buildingModel, greenhouseGlass, linerGeometry, sceneryModel } from "./buildings3d.ts";
 import { outfitKey } from "./clothes2d.ts";
 import { headsOut, isFerry } from "./exits.ts";
-import { FLIERS, horseGeometry, RIDE_LEGS, ROOTED, SWIMMERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
+import { FLIERS, horseGeometry, sown, RIDE_LEGS, ROOTED, SWIMMERS, buildingGeometry, cropGeometry, fenceGeometry, fieldCropGeometry, fireGeometry, jettyGeometry, keeperGeometry, PLANT_VARIANTS, FRUIT_AT, TREE_SORT_MODELS, willowRods, placeLook, plantGeometry, prepareModelDetails, propMaterial, contactShadow, propMesh, merge, cached, plainMaterial, solidMesh, propShadow, propShadows, setNight, TINTED, ruinGeometry, signGeometry, siteGeometry, wildGeometry, type Part, type PlantModel } from "./props3d.ts";
 import { railPoints, sleeperSpots, stepsAt } from "./trackShape.ts";
 import { shadowSizeAt, closeBlur, fixedRatio, frameSummary, SHARP, sharpen, sharpness, type Sharpness } from "./closeup3d.ts";
 import { Blooms, type BloomPlace } from "./bloom3d.ts";
@@ -1062,7 +1062,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		for (const p of obj.plants ?? []) {
 			const spot = plantSpot(p, obj.plants ?? [], cellsOf), px = spot.x * edge - w / 2, pz = spot.y * edge - d / 2;
 			if (p.model) { const crop = propMesh(t, cropGeometry(t, p.model, p.stage, Number.parseInt(p.color.slice(1), 16))); crop.position.set(px, SOIL_TOP, pz); crop.rotation.y = placeLook(`${obj.id}:${p.x}:${p.y}`).turn; group.add(crop); continue; }
-			if (p.stage === 0) { parts.push({ g: new t.SphereGeometry(0.04, 6, 4), c: 0x2e1e10, p: [px, 0.1, pz] }); continue; }
+			if (p.stage === 0) { parts.push(...sown(t, [px, SOIL_TOP, pz])); continue; }
 			const tall = p.stage === 1 ? 0.2 : p.stage === 2 ? 0.38 : 0.15;
 			parts.push({ g: new t.CylinderGeometry(0.03, 0.03, tall, 5), c: p.stage === 3 ? 0x7a6a4a : stem, p: [px, 0.08 + tall / 2, pz] });
 			if (p.stage === 2) heads.push({ g: new t.SphereGeometry(0.17, 10, 8), c: Number.parseInt(p.color.slice(1), 16), p: [px, 0.08 + tall + 0.08, pz] });

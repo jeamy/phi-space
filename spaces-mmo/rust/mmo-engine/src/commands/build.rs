@@ -1387,6 +1387,21 @@ thread_local! {
 
 /// `buildSweep`: sites without progress, buildings not kept (a ruin, what lay inside an estate), freight nobody fetched,
 /// ruins and estates whose time is up, and the rests and loads that lapsed.
+/// `plantsInBed`: the plants of a bed with those that lie outside it on its free places, row by row; None when all lie in it.
+pub fn plants_in_bed(b: &Json) -> Option<Vec<Json>> {
+	let g = crate::rules::grid_scale();
+	let r = Rect::of(b);
+	let at = |p: &Json| (j::n(p, "x"), j::n(p, "y"));
+	let is_in = |p: &Json| { let (x, y) = at(p); x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h };
+	let plants = j::a(b, "plants");
+	let mut out: Vec<usize> = (0..plants.len()).filter(|&i| !is_in(&plants[i])).collect();
+	out.sort_by(|&i, &k| { let (p, q) = (at(&plants[i]), at(&plants[k])); p.1.total_cmp(&q.1).then(p.0.total_cmp(&q.0)) });
+	let mut free = Vec::new();
+	let mut y = r.y;
+	while y < r.y + r.h { let mut x = r.x; while x < r.x + r.w { if !plants.iter().any(|p| at(p) == (x, y)) { free.push((x, y)); } x += g; } y += g; }
+	if out.is_empty() || free.len() < out.len() { return None; }
+	Some(plants.iter().enumerate().map(|(i, p)| { let mut p = p.clone(); if let Some(k) = out.iter().position(|&o| o == i) { j::set(&mut p, "x", free[k].0); j::set(&mut p, "y", free[k].1); } p }).collect())
+}
 pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 	let now = decay_now_of(space, None).await?;
 	let life = world_now_of(space, None).await?;
@@ -1410,6 +1425,18 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 			close_orders(space, &txn, s, estate).await?;
 			free_cells(space, &txn, j::s(s, "room"), j::at(s, "buildId")).await?;
 			release_light(space, &txn, j::at(s, "beaconId"), j::no(s, "points").unwrap_or(1.0)).await?;
+			Ok(true)
+		} }).await?;
+	}
+	// a bed whose plants a growing room left behind (until 2027-01-02): each on a free place in it again
+	for (e, b) in all_of(space.read_all(&obj! { "type" => "Bed" }, None).await?) {
+		if plants_in_bed(&b).is_none() { continue; }
+		in_txn(space, |txn| { let e = &e; async move {
+			let Some(t) = space.take_if_exists(&obj! { "id" => j::at(e, "id").clone() }, NO_WAIT, Some(&txn)).await? else { return Ok(false) };
+			let Some(plants) = plants_in_bed(fields(&t)) else { return Ok(false) };
+			let mut f = fields(&t).clone();
+			j::set(&mut f, "plants", Json::Array(plants));
+			space.write(&obj! { "type" => j::at(&t, "type").clone(), "types" => Json::Array(j::a(&t, "types").iter().skip(1).cloned().collect()), "fields" => f }, Some(&txn), FOREVER).await?;
 			Ok(true)
 		} }).await?;
 	}
