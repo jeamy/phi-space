@@ -1173,7 +1173,8 @@ epoch, road, cart and island railway. What crosses regions needs the handover or
      delivers or works gets them in the same transaction, person or NPC, first come first paid. What was not paid goes back on
      `aushang ab`, on completion, demolition and decay, or waits as an estate while the owner is in another region. `baustelle`
      and the region's boards show the orders. Gatherers bring what their rooms pay for; four day labourers (Wolter, Bertje,
-     Hinrich, Tette) work only for a wage. The NPC half limit still holds. Deviations: no `heuere`; traders do not buy for
+     Hinrich, Tette) work only for a wage, anywhere on their island. Settlers take paid work of their island too, once their fire and
+     their own site are seen to; a figure stays until the work is done, two at most at a site (`CREW`, `server/npc/settlers.ts`). The NPC half limit still holds. Deviations: no `heuere`; traders do not buy for
      sites yet; the wage comes from the owner only; one labourer per region. Automata wait for phase 6.
    - **Part 4, clay and bricks (built, `server/engine/commands/quarry.ts`):** A clay pit gives 3 clay with `steche` and a
      spade, then a rest; the spade does not wear. Beside a brickworks `craft ziegel` burns 3 clay and 1 driftwood into 3
