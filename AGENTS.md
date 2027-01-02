@@ -108,6 +108,9 @@ The commands (root: `npm run typecheck`, `npm test`; agent package: `npm run typ
 - No `pkill`, `killall` or `kill` by name or pattern. It can hit yourself, the running script or someone else's server.
 - Stop containers only by your own project's name.
 - Every command that waits needs a time limit (`timeout 60 …`, a loop with a last round).
+- Before you start a program, look up in its source or docs which parameters it takes (`spaces/rust/phi-space-server/src/main.rs`, `src/standalone.ts`).
+  Never try `--help` on a server: our servers ignore what they do not know and start, with the store of the `.env` (2 January 2027: `mmo-space --help`
+  ran for over an hour on the local world and held an agent up). If you must try it, `timeout 5 …`.
 
 ## Layout
 
