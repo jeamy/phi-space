@@ -1273,7 +1273,7 @@ export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "zitronenfa
 /** The birds that swim on a lake (server: meadow.ts `swims`): they stand for no shadow and drift about. */
 export const SWIMMERS: ReadonlySet<string> = new Set(["stockente", "reiherente", "tafelente", "gaensesaeger", "hoeckerschwan", "haubentaucher", "zwergtaucher", "blaesshuhn", "teichralle"]);
 /** Plants and mushrooms among them: they stand still and are looked at, not watched. */
-export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
+export const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen", "ameisenhuegel"]);
 /** An animal of the meadow, facing +z; those that fly are built round their own middle (MapView3D lifts them). */
 export function meadowGeometry(t: T, kind: string): Geo | null {
 	const songbird = (back: number, breast: number, beak: number, size: number, crest = false): Part[] => {
@@ -1583,6 +1583,12 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 		kaisermantel: () => [...wings(0xe8882e, 0x5a3418, 0.082), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
 		schachbrett: () => [...wings(0xf4f2ea, 0x26222a, 0.068), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
 		trauermantel: () => [...wings(0x5a2430, 0xf4e6a8, 0.086), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		// a heap of needles with its ants on it, a stump beside
+		ameisenhuegel: () => [
+			{ g: new t.ConeGeometry(0.3, 0.3, 12), c: 0x8a6238, p: [0, 0.14, 0] }, { g: new t.IcosahedronGeometry(0.15, 1), c: 0x7a5630, p: [0, 0.2, 0], s: [1, 0.8, 1] }, { g: new t.CylinderGeometry(0.08, 0.1, 0.16, 8), c: 0x6b4a2e, p: [0.24, 0.07, -0.16] }, { g: new t.CylinderGeometry(0.07, 0.07, 0.012, 8), c: 0xc8a06a, p: [0.24, 0.155, -0.16] },
+			...Array.from({ length: modelLevel() === "far" ? 10 : 46 }, (_, i): Part => { const a = i * 2.4, k = (i + 1) / 47, o = 0.29 * k; return { g: fixed(t, new t.BoxGeometry(0.06, 0.006, 0.006)), c: [0xb08850, 0x5a3c20, 0xc8a468][i % 3]!, p: [Math.cos(a) * o, 0.295 - k * 0.27, Math.sin(a) * o], r: [0, i * 1.7, 0.5 - (i % 3) * 0.4] }; }),
+			...Array.from({ length: modelLevel() === "far" ? 0 : 12 }, (_, i): Part => { const a = i * 1.9, k = 0.25 + (i % 5) * 0.17, o = 0.3 * k; return { g: fixed(t, new t.IcosahedronGeometry(0.011, 0)), c: i % 2 ? 0x8a2f1e : 0x2a1612, p: [Math.cos(a) * o, 0.312 - k * 0.27, Math.sin(a) * o], r: [0, a, 0], s: [0.8, 0.7, 1.8] }; }),
+		],
 		// it never lands: a dark crescent in the air
 		mauersegler: () => [{ g: new t.IcosahedronGeometry(0.045, 1), c: 0x3a342e, p: [0, 0.3, 0], s: [0.9, 0.8, 2.2] }, ...[-1, 1].flatMap((s): Part[] => [{ g: new t.BoxGeometry(0.15, 0.01, 0.06), c: 0x3a342e, p: [s * 0.09, 0.32, 0.01], r: [0, s * 0.3, s * 0.1] }, { g: new t.BoxGeometry(0.17, 0.008, 0.035), c: 0x2e2a26, p: [s * 0.23, 0.33, -0.06], r: [0, s * 0.65, s * 0.05] }, { g: new t.BoxGeometry(0.014, 0.008, 0.09), c: 0x3a342e, p: [s * 0.022, 0.3, -0.13], r: [0, s * -0.25, 0] }])],
 		laubfrosch: () => toad(0x6ac83a, 0xf0ecd0, 0.8),

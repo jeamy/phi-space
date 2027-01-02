@@ -204,7 +204,7 @@ const GREEN: ReadonlySet<string> = new Set(["Phacelia", "Buchweizen", "Ramtillkr
 const HOUSES: Record<string, string[]> = { huehnerstall: ["Huhn", "Küken"], gehege: ["Schaf", "Ziege", "Ente", "Gans", "Kuh", "Rind", "Lama", "Pferd", "Esel", "Truthahn", "Kaninchen", "Schwein", "Ferkel"], bienenstock: ["Bienenvolk"], fischteich: ["Setzkarpfen", "Setzforelle"] };
 /** The animals that are slaughtered, as their things are named (server: world animals with `slaughter`; the young grow up first). */
 /** Plants and mushrooms among the meadow's kinds: one looks at them (props3d.ts ROOTED, which this page does not load for a list). */
-const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen"]);
+const ROOTED: ReadonlySet<string> = new Set(["kuhschelle", "aronstab", "wurmfarn", "frauenfarn", "hirschzunge", "pfifferling", "champignon", "steinpilz", "knollenblaetterpilz", "fliegenpilz", "seepferdchen", "ameisenhuegel"]);
 /** A dog or cat: it guards a building (einstallen), it is no thing for a chest (server: build.ts verstaue, chestOf). */
 export const KEEPERS = ["Hund", "Katze"];
 const SLAUGHTERED = ["Huhn", "Schaf", "Ziege", "Ente", "Gans", "Kuh", "Rind", "Truthahn", "Kaninchen", "Schwein"];

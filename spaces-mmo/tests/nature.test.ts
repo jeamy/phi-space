@@ -124,7 +124,7 @@ test("an older world loaded gives overdue buildings and estates of players a new
 });
 
 test("every page names its plant or animal scientifically, but the flower of this world", () => {
-	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key).filter((k) => !w.nature!.pages.some((p) => p.key === k && (p.chapter === "schaetze" || p.chapter === "planeten"))), ["nebelblume"]);
+	assert.deepEqual(w.nature!.pages.filter((p) => !p.latin).map((p) => p.key).filter((k) => !w.nature!.pages.some((p) => p.key === k && (p.chapter === "strandfunde" || p.chapter === "schaetze" || p.chapter === "planeten"))), ["nebelblume"]);
 	for (const p of w.nature!.pages) if (p.latin) assert.match(p.latin, /^[A-Z][a-z]+( [A-Za-z×-]+){0,2}$/, p.key);
 });
 

@@ -5,9 +5,9 @@ import type { NatureView } from "../../shared/frames.ts";
 
 export type Chapter = NatureView["chapters"][number];
 export type Entry = Chapter["pages"][number];
-export type PartKey = "pflanzen" | "tiere" | "pilze" | "schaetze" | "sterne";
+export type PartKey = "strand" | "pflanzen" | "tiere" | "pilze" | "schaetze" | "sterne";
 /** The parts of the book in their order; a part without a chapter is left out. */
-export const PARTS: ReadonlyArray<{ key: PartKey; name: string }> = [{ key: "pflanzen", name: "Pflanzen" }, { key: "tiere", name: "Tiere" }, { key: "pilze", name: "Pilze" }, { key: "schaetze", name: "Schätze" }, { key: "sterne", name: "Sterne" }];
+export const PARTS: ReadonlyArray<{ key: PartKey; name: string }> = [{ key: "strand", name: "Strand" }, { key: "pflanzen", name: "Pflanzen" }, { key: "tiere", name: "Tiere" }, { key: "pilze", name: "Pilze" }, { key: "schaetze", name: "Schätze" }, { key: "sterne", name: "Sterne" }];
 /** The part a chapter stands in: the world says it, an older server's book is told by the chapter's name. */
 export function partOf(c: Pick<Chapter, "name" | "part">): PartKey {
 	if (c.part && PARTS.some((p) => p.key === c.part)) return c.part as PartKey;

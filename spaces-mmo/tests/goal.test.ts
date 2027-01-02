@@ -68,7 +68,7 @@ test("many give from anywhere, a day bounded each; full, the fog opens for all a
 		await a.until((f) => f.t === "hello" && f.room.roomId === "kiesstrand", 15_000);
 		let i = 0;
 		assert.equal((await meadowTick(s, w, 60_000, () => [0, 0.3 + (i % 7) * 0.05, 0.5][i++ % 3]!)).came, 5, "herons, plover, sandpiper and cormorant");
-		assert.match(await does(a, "wiese", "Arten"), /Kiesstrand: 5 von 57 Arten[\s\S]*Hier leben: Flussregenpfeifer/);
+		assert.match(await does(a, "wiese", "Arten"), /Kiesstrand: 5 von 58 Arten[\s\S]*Hier leben: Flussregenpfeifer/);
 		// the second part: closed until it is full, then one walks there from the first, and its birds come, the swimmers onto the lake
 		const lake = d.parts[1]!;
 		assert.deepEqual((await get<GoalView>(b, "/api/ziel")).parts[1]!.needs.map((n) => [n.name, n.count]), [["Stein", 120], ["Tang", 80], ["Weidensteckling", 30]]);

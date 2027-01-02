@@ -1125,6 +1125,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 
 | Ding | Händler zahlen | Händler verlangen | Kaufhaus |
 | --- | --- | --- | --- |
+| Alanthonig | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Apfelkompott | Marta (Markt von Kupferhafen) 4 | Marta 7 | 6 |
 | Apfelsaft | Marta (Markt von Kupferhafen) 3 | Marta 5 | 4 |
 | Axt | Marta (Markt von Kupferhafen) 7 | – | 9 |
@@ -1139,6 +1140,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Bratwurst | Wilma (Markt von Kupferhafen) 2 | Wilma 4 | 3 |
 | Brot | Marta (Markt von Kupferhafen) 2 | Marta 4 | 3 |
 | Daunendecke | Marta (Markt von Kupferhafen) 22 | Marta 30 | 30 |
+| Dillfisch | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Eintopf | Wilma (Markt von Kupferhafen) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
 | Entenbraten | Wilma (Markt von Kupferhafen) 5 | – | 7 |
 | Erbsensuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 4 |
@@ -1150,6 +1152,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Gänsebraten | Wilma (Markt von Kupferhafen) 10 | – | 14 |
 | Gehäuse | Marta (Markt von Kupferhafen) 17 | – | 25 |
 | Gelbe Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
+| Gewürzbrot | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Glas | Marta (Markt von Kupferhafen) 3 | – | 5 |
 | Grillforelle | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
@@ -1167,6 +1170,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Hummus | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Kaninchenbraten | Wilma (Markt von Kupferhafen) 5 | – | 7 |
 | Karren | Marta (Markt von Kupferhafen) 21 | – | 31 |
+| Kartoffelsuppe | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Käse | Marta (Markt von Kupferhafen) 7 | Marta 10 | 10 |
 | Kerze | Marta (Markt von Kupferhafen) 4 | Marta 7 | 7 |
 | Kirschkuchen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
@@ -1174,6 +1178,8 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Kohlsuppe | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Kornelkonfitüre | Kalle (Graue Bucht) 3, Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 4 |
 | Kraftfutter | Gesa (Hafenviertel) 2 | Gesa 4 | 3 |
+| Kräutersalz | Hauke (Schärenhafen) 7, Bente (Rauchhafen) 7, Momme (Krabbenbucht) 7 | – | 14 |
+| Kräutersuppe | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Kräutertee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Kuchen | Marta (Markt von Kupferhafen) 16, Hauke (Schärenhafen) 16, Bente (Rauchhafen) 16, Momme (Krabbenbucht) 16 | – | 23 |
 | Kürbiskernöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
@@ -1191,12 +1197,14 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Marillenknödel | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Mausefalle | Kalle (Graue Bucht) 8, Marta (Markt von Kupferhafen) 8 | – | 12 |
 | Met | Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
+| Minztee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Muschelmesser | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5 | Jorin 5 | 8 |
 | Netz | Kalle (Graue Bucht) 8, Marta (Markt von Kupferhafen) 8, Ruben (Hafenviertel) 8, Hauke (Schärenhafen) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
 | Nusskuchen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Obstkiste | Marta (Markt von Kupferhafen) 9 | – | 15 |
 | Olivenöl | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pektin | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
+| Pesto | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Pfannkuchen | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pilzpfanne | Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 7 |
 | Pökelfleisch | Marta (Markt von Kupferhafen) 5, Wilma (Markt von Kupferhafen) 5 | Marta 8, Wilma 8 | 8 |
@@ -1212,6 +1220,7 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Rote Farbe | Marta (Markt von Kupferhafen) 3 | – | 4 |
 | Rote Grütze | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Rotkraut | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
+| Rucolasalat | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Ruderboot | Marta (Markt von Kupferhafen) 22 | – | 31 |
 | Rührei | Kalle (Graue Bucht) 5, Marta (Markt von Kupferhafen) 5, Hauke (Schärenhafen) 5, Bente (Rauchhafen) 5, Momme (Krabbenbucht) 5 | – | 8 |
 | Sanddornsaft | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
@@ -1399,10 +1408,12 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Cordage | Marta (Copper Harbour Market) 8 | – | 12 |
 | Cornelian jam | Kalle (Grey Bay) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Cured Meat | Marta (Copper Harbour Market) 5, Wilma (Copper Harbour Market) 5 | Marta 8, Wilma 8 | 8 |
+| Dill fish | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Down Quilt | Marta (Copper Harbour Market) 22 | Marta 30 | 30 |
 | Dried Meat | Marta (Copper Harbour Market) 6 | Marta 9 | 9 |
 | Dripping bread | Wilma (Copper Harbour Market) 2 | – | 3 |
 | Elderberry juice | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
+| Elecampane honey | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Feast | Wilma (Copper Harbour Market) 38 | – | 55 |
 | Feather Pillow | Marta (Copper Harbour Market) 12 | Marta 16 | 16 |
 | Food cupboard | Marta (Copper Harbour Market) 21 | – | 36 |
@@ -1412,6 +1423,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Grilled trout | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 5 |
 | Ham | Marta (Copper Harbour Market) 10, Wilma (Copper Harbour Market) 10 | Marta 14, Wilma 14 | 14 |
 | Hawthorn tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
+| Herb salt | Hauke (Skerry Harbour) 7, Bente (Smoke Harbour) 7, Momme (Crab Bay) 7 | – | 14 |
+| Herb soup | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Herbal tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Honey bread | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
 | Hummus | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
@@ -1430,6 +1443,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Lupin coffee | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Mead | Marta (Copper Harbour Market) 5, Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Millet porridge | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
+| Mint tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Mousetrap | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8 | – | 12 |
 | Mushroom pan | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
 | Net | Kalle (Grey Bay) 8, Marta (Copper Harbour Market) 8, Ruben (Harbour Quarter) 8, Hauke (Skerry Harbour) 8 | Kalle 11, Marta 12, Piet 10, Ruben 11, Hauke 11 | 11 |
@@ -1439,10 +1453,12 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Pea soup | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 4 |
 | Pear juice | Marta (Copper Harbour Market) 3 | Marta 5 | 4 |
 | Pectin | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
+| Pesto | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Pickaxe | Marta (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Plank | Marta (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 5 |
 | Polenta | Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
 | Poncho | Marta (Copper Harbour Market) 17 | – | 24 |
+| Potato soup | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Pumpkin seed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 8 |
 | Quince jelly | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Rapeseed oil | Hauke (Skerry Harbour) 5, Bente (Smoke Harbour) 5, Momme (Crab Bay) 5 | – | 7 |
@@ -1457,6 +1473,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Roast pork | Wilma (Copper Harbour Market) 10, Hauke (Skerry Harbour) 10, Bente (Smoke Harbour) 10, Momme (Crab Bay) 10 | – | 14 |
 | Roast rabbit | Wilma (Copper Harbour Market) 5 | – | 7 |
 | Roast turkey | Wilma (Copper Harbour Market) 10 | – | 14 |
+| Rocket salad | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Rose jelly | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Rosehip jam | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Rosehip tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
@@ -1472,6 +1489,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Smoked fish | Gesa (Harbour Quarter) 2 | Gesa 4 | 4 |
 | Smoked sausage | Marta (Copper Harbour Market) 4, Wilma (Copper Harbour Market) 3 | Marta 7, Wilma 6 | 6 |
 | Spade | Kalle (Grey Bay) 6, Marta (Copper Harbour Market) 6, Hauke (Skerry Harbour) 6, Bente (Smoke Harbour) 6, Momme (Crab Bay) 6 | – | 9 |
+| Spiced bread | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
 | Spindle | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3 | – | 5 |
 | Steak | Wilma (Copper Harbour Market) 5 | – | 7 |
 | Stew | Wilma (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | – | 4 |
@@ -1817,6 +1835,15 @@ You can tear down what is yours at any time. You get part of the material back.
 | Holundersaft ×2 (\`craft holundersaft\`) | 4 Holunderbeeren, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Schlehensaft ×2 (\`craft schlehensaft\`) | 3 Schlehen, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Weißdorntee ×2 (\`craft weissdorntee\`) | 3 Weißdornbeeren, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
+| Kräutersalz (\`craft kraeutersalz\`) | 2 Salz, 1 Thymian, 1 Rosmarin, 1 Majoran | überall | zum Würzen und Verschenken |
+| Pesto ×2 (\`craft pesto\`) | 3 Basilikum, 1 Haselnuss, 1 Olivenöl | Hütte | satt 8 Std. |
+| Kräutersuppe ×2 (\`craft kraeutersuppe\`) | 1 Petersilie, 1 Kerbel, 1 Liebstöckel, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 8 Std. |
+| Kartoffelsuppe ×2 (\`craft kartoffelsuppe\`) | 3 Kartoffel, 1 Majoran, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 8 Std. |
+| Rucolasalat ×2 (\`craft rucolasalat\`) | 2 Rucola, 2 Tomate, 1 Olivenöl | Hütte | satt 8 Std. |
+| Dillfisch ×2 (\`craft dillfisch\`) | 2 Fisch, 1 Dill, 1 Treibholz | Hütte | satt 8 Std. |
+| Gewürzbrot ×2 (\`craft gewuerzbrot\`) | 3 Mehl, 1 Koriander, 1 Knoblauchsrauke, 1 Salz | Backhaus | satt 8 Std. |
+| Minztee ×2 (\`craft minztee\`) | 1 Pfefferminze, 1 Zitronenminze, 1 Kanne Wasser | Hütte | satt 3 Std. |
+| Alanthonig ×2 (\`craft alanthonig\`) | 2 Alant, 1 Honig | Hütte | satt 8 Std. |
 | Hagebuttentee ×2 (\`craft hagebuttentee\`) | 3 Hagebutten, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Hagebuttenmus ×2 (\`craft hagebuttenmus\`) | 4 Hagebutten, 1 Honig, 1 Treibholz | Hütte | satt 8 Std. |
 | Herbstkranz (\`craft herbstkranz\`) | 2 Hartriegelzweig, 1 Roter Holunderzweig, 1 Pfaffenhütchenzweig | überall | zum Verschenken |
@@ -1940,6 +1967,15 @@ You can tear down what is yours at any time. You get part of the material back.
 | Holundersaft (elderberry juice) ×2 (\`craft holundersaft\`) | 4 elderberries, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Schlehensaft (sloe juice) ×2 (\`craft schlehensaft\`) | 3 sloes, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Weißdorntee (hawthorn tea) ×2 (\`craft weissdorntee\`) | 3 haws, 1 can of water, 1 driftwood | Hut | sated 3 h |
+| Kräutersalz (herb salt) (\`craft kraeutersalz\`) | 2 salt, 1 thyme, 1 rosemary, 1 marjoram | anywhere | for seasoning and giving away |
+| Pesto (pesto) ×2 (\`craft pesto\`) | 3 basil, 1 hazelnut, 1 olive oil | Hut | sated 8 h |
+| Kräutersuppe (herb soup) ×2 (\`craft kraeutersuppe\`) | 1 parsley, 1 chervil, 1 lovage, 1 can of water, 1 driftwood | Hut | sated 8 h |
+| Kartoffelsuppe (potato soup) ×2 (\`craft kartoffelsuppe\`) | 3 potato, 1 marjoram, 1 can of water, 1 driftwood | Hut | sated 8 h |
+| Rucolasalat (rocket salad) ×2 (\`craft rucolasalat\`) | 2 rocket, 2 tomato, 1 olive oil | Hut | sated 8 h |
+| Dillfisch (dill fish) ×2 (\`craft dillfisch\`) | 2 fish, 1 dill, 1 driftwood | Hut | sated 8 h |
+| Gewürzbrot (spiced bread) ×2 (\`craft gewuerzbrot\`) | 3 flour, 1 coriander, 1 garlic mustard, 1 salt | Bakehouse | sated 8 h |
+| Minztee (mint tea) ×2 (\`craft minztee\`) | 1 peppermint, 1 lemon mint, 1 can of water | Hut | sated 3 h |
+| Alanthonig (elecampane honey) ×2 (\`craft alanthonig\`) | 2 elecampane, 1 honey | Hut | sated 8 h |
 | Hagebuttentee (rosehip tea) ×2 (\`craft hagebuttentee\`) | 3 rosehips, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Hagebuttenmus (rosehip jam) ×2 (\`craft hagebuttenmus\`) | 4 rosehips, 1 honey, 1 driftwood | Hut | sated 8 h |
 | Herbstkranz (autumn wreath) (\`craft herbstkranz\`) | 2 dogwood twig, 1 red elder twig, 1 spindle twig | anywhere | to give away |
@@ -2157,6 +2193,21 @@ Samen findest du in der wilden Natur der Inseln, oder du kaufst sie bei Gesa. Ni
 | Krokus (Knolle) | Tangriff, Krabbensand; Gesa | 3 Krokusse |
 | Bärlauch | Nebelholm, Rauchholm | 6 Bärlauch |
 | Brunnenkresse | Graue Insel, Nebelholm | 6 Brunnenkresse |
+| Petersilie | Gesa | 6 Petersilie |
+| Thymian | Möwenfels, Kupferhafen; Gesa | 6 Thymian |
+| Majoran | Krabbensand; Gesa | 6 Majoran |
+| Kerbel | Rauchholm; Gesa | 6 Kerbel |
+| Liebstöckel | Gesa | 6 Liebstöckel |
+| Basilikum | Gesa | 6 Basilikum |
+| Alant | Kupferhafen, Tangriff; Gesa | 6 Alant |
+| Knoblauchsrauke | Graue Insel, Nebelholm; Gesa | 6 Knoblauchsrauke |
+| Rucola | Gesa | 6 Rucola |
+| Dill | Krabbensand; Gesa | 6 Dill |
+| Bohnenkraut | Gesa | 6 Bohnenkraut |
+| Pfefferminze | Gesa | 6 Pfefferminze |
+| Zitronenminze | Gesa | 6 Zitronenminze |
+| Rosmarin | Gesa | 6 Rosmarin |
+| Koriander | Gesa | 6 Koriander |
 | Zwiebel (Steckzwiebeln) | Gesa | 6 Zwiebeln |
 | Lavendel | Rauchholm, Tangriff; Gesa | 3 Lavendel |
 | Pfingstrose (Knolle) | Gesa | 3 Pfingstrosen |
@@ -2698,7 +2749,7 @@ Ohne Bild geht es auch: \`sterne sydney\` nennt, was über Sydney zu finden ist,
 
 ## Volle Kapitel {#chapters}
 
-Es gibt einunddreißig Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Gartenvögel, Schmetterlinge, Tiere am Teich, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt zweiunddreißig Kapitel: Strandfunde, Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Gartenvögel, Schmetterlinge, Tiere am Teich, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2731,6 +2782,7 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 | Zitronenfalter | ein ausgewachsener Strauch und eine blühende Zierblume | manchmal eins mehr bei der Ernte |
 | Bläuling | zwei blühende Zierblumen und Kamille oder Schnittlauch | manchmal eins mehr bei der Ernte |
 | Maulwurf | Komposthaufen und vier Pflanzen in den Beeten | schön anzusehen |
+| Ameisenhügel | einen ausgewachsenen Baum und vier Pflanzen in den Beeten | weniger Unkraut |
 | Kohlmeise | zwei ausgewachsene Bäume | schön anzusehen |
 | Blaumeise | einen ausgewachsenen Baum und einen ausgewachsenen Strauch | schön anzusehen |
 | Buchfink | zwei ausgewachsene Birken oder Eichen | schön anzusehen |
@@ -2830,7 +2882,7 @@ It works without the picture too: \`stars sydney\` tells what is to be found ove
 
 ## Full chapters {#chapters}
 
-There are thirty-one chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, garden birds, butterflies, animals by the pond, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are thirty-two chapters: beach finds, flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, garden birds, butterflies, animals by the pond, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 
@@ -2863,6 +2915,7 @@ Birds, insects, hedgehogs and frogs come **by themselves** when a place has what
 | Zitronenfalter (brimstone) | a grown shrub and an ornamental flower in bloom | sometimes one more at the harvest |
 | Bläuling (common blue) | two ornamental flowers in bloom and chamomile or chives | sometimes one more at the harvest |
 | Maulwurf (mole) | compost heap and four plants in the beds | lovely to watch |
+| Ameisenhügel (ant hill) | a grown tree and four plants in the beds | fewer weeds |
 | Kohlmeise (great tit) | two grown trees | lovely to watch |
 | Blaumeise (blue tit) | a grown tree and a grown shrub | lovely to watch |
 | Buchfink (chaffinch) | two grown birches or oaks | lovely to watch |

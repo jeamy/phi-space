@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 86,
+	"version": 87,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -8675,6 +8675,668 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "samen-petersilie",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Petersiliesamen",
+			"desc": "Ein Tütchen mit Samen: Petersilie.",
+			"aliases": [
+				"parsley seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4fa03c"
+			},
+			"icon": "items/samen-petersilie.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "petersilie",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Petersilie",
+			"desc": "Krause, sattgrüne Blätter. Sie passt fast überall dazu.",
+			"aliases": [
+				"parsley"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4fa03c"
+			},
+			"icon": "items/petersilie.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-thymian",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Thymiansamen",
+			"desc": "Ein Tütchen mit Samen: Thymian.",
+			"aliases": [
+				"thyme seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8a0e0"
+			},
+			"icon": "items/samen-thymian.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "thymian",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Thymian",
+			"desc": "Kleine, würzige Blättchen an dünnen Zweigen.",
+			"aliases": [
+				"thyme"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#c8a0e0"
+			},
+			"icon": "items/thymian.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-majoran",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Majoransamen",
+			"desc": "Ein Tütchen mit Samen: Majoran.",
+			"aliases": [
+				"marjoram seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4f0ea"
+			},
+			"icon": "items/samen-majoran.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "majoran",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Majoran",
+			"desc": "Weiche, graugrüne Blätter. In Österreich gehört er in die Erdäpfelsuppe.",
+			"aliases": [
+				"marjoram"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f4f0ea"
+			},
+			"icon": "items/majoran.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-kerbel",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Kerbelsamen",
+			"desc": "Ein Tütchen mit Samen: Kerbel.",
+			"aliases": [
+				"chervil seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#fafaf4"
+			},
+			"icon": "items/samen-kerbel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kerbel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kerbel",
+			"desc": "Zarte, gefiederte Blätter mit einem Hauch von Anis.",
+			"aliases": [
+				"chervil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#fafaf4"
+			},
+			"icon": "items/kerbel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-liebstoeckel",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Liebstöckelsamen",
+			"desc": "Ein Tütchen mit Samen: Liebstöckel.",
+			"aliases": [
+				"lovage seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a7a34"
+			},
+			"icon": "items/samen-liebstoeckel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "liebstoeckel",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Liebstöckel",
+			"desc": "Große, kräftige Blätter. Viele kennen ihn als Maggikraut.",
+			"aliases": [
+				"maggikraut",
+				"liebstoeckel",
+				"lovage"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#3a7a34"
+			},
+			"icon": "items/liebstoeckel.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-basilikum",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Basilikumsamen",
+			"desc": "Ein Tütchen mit Samen: Basilikum.",
+			"aliases": [
+				"basil seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4aa838"
+			},
+			"icon": "items/samen-basilikum.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "basilikum",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Basilikum",
+			"desc": "Glänzende, weiche Blätter, die nach Sommer duften.",
+			"aliases": [
+				"basil"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4aa838"
+			},
+			"icon": "items/basilikum.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-alant",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Alantsamen",
+			"desc": "Ein Tütchen mit Samen: Alant.",
+			"aliases": [
+				"elecampane seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0c020"
+			},
+			"icon": "items/samen-alant.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "alant",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Alant",
+			"desc": "Große gelbe Blüten mit feinen Strahlen. In Honig eingelegt, schmeckt Alant würzig und süß.",
+			"aliases": [
+				"echter alant",
+				"elecampane"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#f0c020"
+			},
+			"icon": "items/alant.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-knoblauchsrauke",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Knoblauchsraukesamen",
+			"desc": "Ein Tütchen mit Samen: Knoblauchsrauke.",
+			"aliases": [
+				"garlic mustard seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#fafaf6"
+			},
+			"icon": "items/samen-knoblauchsrauke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "knoblauchsrauke",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Knoblauchsrauke",
+			"desc": "Herzförmige Blätter. Zerreibt man sie, riechen sie nach Knoblauch.",
+			"aliases": [
+				"garlic mustard"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#fafaf6"
+			},
+			"icon": "items/knoblauchsrauke.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-rucola",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Rucolasamen",
+			"desc": "Ein Tütchen mit Samen: Rucola.",
+			"aliases": [
+				"rocket seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4f9040"
+			},
+			"icon": "items/samen-rucola.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rucola",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rucola",
+			"desc": "Gezackte Blätter, scharf und ein wenig nussig.",
+			"aliases": [
+				"ruccola",
+				"rauke",
+				"rocket",
+				"arugula"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#4f9040"
+			},
+			"icon": "items/rucola.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-dill",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Dillsamen",
+			"desc": "Ein Tütchen mit Samen: Dill.",
+			"aliases": [
+				"dill seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d840"
+			},
+			"icon": "items/samen-dill.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "dill",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Dill",
+			"desc": "Feine Fäden, fast wie Federn. Er gehört zu Fisch und Gurken.",
+			"aliases": [
+				"gurkenkraut"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d840"
+			},
+			"icon": "items/dill.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-bohnenkraut",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Bohnenkrautsamen",
+			"desc": "Ein Tütchen mit Samen: Bohnenkraut.",
+			"aliases": [
+				"summer savory seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d0f0"
+			},
+			"icon": "items/samen-bohnenkraut.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "bohnenkraut",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Bohnenkraut",
+			"desc": "Schmale Blätter mit pfeffrigem Geschmack.",
+			"aliases": [
+				"pfefferkraut",
+				"savory",
+				"summer savory"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e8d0f0"
+			},
+			"icon": "items/bohnenkraut.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-pfefferminze",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Pfefferminzesamen",
+			"desc": "Ein Tütchen mit Samen: Pfefferminze.",
+			"aliases": [
+				"peppermint seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2f8a50"
+			},
+			"icon": "items/samen-pfefferminze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfefferminze",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Pfefferminze",
+			"desc": "Dunkelgrüne Blätter, kühl und scharf.",
+			"aliases": [
+				"peppermint"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2f8a50"
+			},
+			"icon": "items/pfefferminze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-zitronenminze",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Zitronenminzesamen",
+			"desc": "Ein Tütchen mit Samen: Zitronenminze.",
+			"aliases": [
+				"lemon mint seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8ac850"
+			},
+			"icon": "items/samen-zitronenminze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "zitronenminze",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Zitronenminze",
+			"desc": "Hellgrüne Blätter, die nach Minze und Zitrone duften.",
+			"aliases": [
+				"lemon mint"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8ac850"
+			},
+			"icon": "items/zitronenminze.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-rosmarin",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Rosmarinsamen",
+			"desc": "Ein Tütchen mit Samen: Rosmarin.",
+			"aliases": [
+				"rosemary seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8aa0e8"
+			},
+			"icon": "items/samen-rosmarin.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rosmarin",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rosmarin",
+			"desc": "Ein Zweig mit schmalen, harten Nadeln. Er duftet nach Harz und Meer.",
+			"aliases": [
+				"rosemary"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#8aa0e8"
+			},
+			"icon": "items/rosmarin.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "samen-koriander",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Koriandersamen",
+			"desc": "Ein Tütchen mit Samen: Koriander.",
+			"aliases": [
+				"coriander seeds"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5cae44"
+			},
+			"icon": "items/samen-koriander.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "koriander",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Koriander",
+			"desc": "Frische, grüne Blätter. Die einen lieben ihn, die anderen finden, er schmeckt nach Seife.",
+			"aliases": [
+				"coriander",
+				"cilantro"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#5cae44"
+			},
+			"icon": "items/koriander.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kraeutersalz",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kräutersalz",
+			"desc": "Salz mit Thymian, Rosmarin und Majoran.",
+			"aliases": [
+				"herb salt"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/kraeutersalz.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pesto",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Pesto",
+			"desc": "Eine grüne Paste aus Basilikum, Nüssen und Öl.",
+			"aliases": [
+				"pesto sauce"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/pesto.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kraeutersuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kräutersuppe",
+			"desc": "Eine grüne Suppe mit Petersilie, Kerbel und Liebstöckel.",
+			"aliases": [
+				"kräutersuppe",
+				"herb soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/kraeutersuppe.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "kartoffelsuppe",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Kartoffelsuppe",
+			"desc": "Dicke Suppe mit Majoran, in Österreich Erdäpfelsuppe genannt.",
+			"aliases": [
+				"erdäpfelsuppe",
+				"potato soup"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/kartoffelsuppe.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "rucolasalat",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Rucolasalat",
+			"desc": "Rucola mit Tomaten und Olivenöl.",
+			"aliases": [
+				"salat",
+				"rocket salad"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/rucolasalat.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "dillfisch",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Dillfisch",
+			"desc": "Gebratener Fisch mit frischem Dill.",
+			"aliases": [
+				"dill fish"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/dillfisch.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "gewuerzbrot",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Gewürzbrot",
+			"desc": "Brot mit Koriander und Knoblauchsrauke.",
+			"aliases": [
+				"gewürzbrot",
+				"spiced bread"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/gewuerzbrot.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "minztee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Minztee",
+			"desc": "Kühler Tee aus Pfefferminze und Zitronenminze.",
+			"aliases": [
+				"pfefferminztee",
+				"mint tea"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/minztee.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "alanthonig",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Alanthonig",
+			"desc": "Honig, in dem Alant gezogen hat.",
+			"aliases": [
+				"elecampane honey"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/alanthonig.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "salzblume",
 			"parent": "ding",
 			"typeclass": "Gem",
@@ -9749,7 +10411,6 @@
 			"desc": "Ein Bund Minze. Zerreibt man ein Blatt, riecht die ganze Hand danach.",
 			"aliases": [
 				"minzen",
-				"pfefferminze",
 				"mint"
 			],
 			"glyph": {
@@ -13846,6 +14507,10 @@
 					2,
 					0
 				],
+				"minztee": [
+					2,
+					0
+				],
 				"hagebuttentee": [
 					2,
 					0
@@ -14888,6 +15553,66 @@
 					1,
 					2
 				],
+				"samen-koriander": [
+					1,
+					2
+				],
+				"samen-rosmarin": [
+					1,
+					2
+				],
+				"samen-zitronenminze": [
+					1,
+					2
+				],
+				"samen-pfefferminze": [
+					1,
+					2
+				],
+				"samen-bohnenkraut": [
+					1,
+					2
+				],
+				"samen-dill": [
+					1,
+					2
+				],
+				"samen-rucola": [
+					1,
+					2
+				],
+				"samen-knoblauchsrauke": [
+					1,
+					2
+				],
+				"samen-alant": [
+					1,
+					2
+				],
+				"samen-basilikum": [
+					1,
+					2
+				],
+				"samen-liebstoeckel": [
+					1,
+					2
+				],
+				"samen-kerbel": [
+					1,
+					2
+				],
+				"samen-majoran": [
+					1,
+					2
+				],
+				"samen-thymian": [
+					1,
+					2
+				],
+				"samen-petersilie": [
+					1,
+					2
+				],
 				"rosensteckling": [
 					1,
 					2
@@ -15173,6 +15898,66 @@
 					2
 				],
 				"schnittlauch": [
+					1,
+					2
+				],
+				"koriander": [
+					1,
+					2
+				],
+				"rosmarin": [
+					1,
+					2
+				],
+				"zitronenminze": [
+					1,
+					2
+				],
+				"pfefferminze": [
+					1,
+					2
+				],
+				"bohnenkraut": [
+					1,
+					2
+				],
+				"dill": [
+					1,
+					2
+				],
+				"rucola": [
+					1,
+					2
+				],
+				"knoblauchsrauke": [
+					1,
+					2
+				],
+				"alant": [
+					1,
+					2
+				],
+				"basilikum": [
+					1,
+					2
+				],
+				"liebstoeckel": [
+					1,
+					2
+				],
+				"kerbel": [
+					1,
+					2
+				],
+				"majoran": [
+					1,
+					2
+				],
+				"thymian": [
+					1,
+					2
+				],
+				"petersilie": [
 					1,
 					2
 				],
@@ -15484,6 +16269,66 @@
 				},
 				{
 					"proto": "samen-margerite",
+					"count": 4
+				},
+				{
+					"proto": "samen-koriander",
+					"count": 4
+				},
+				{
+					"proto": "samen-rosmarin",
+					"count": 4
+				},
+				{
+					"proto": "samen-zitronenminze",
+					"count": 4
+				},
+				{
+					"proto": "samen-pfefferminze",
+					"count": 4
+				},
+				{
+					"proto": "samen-bohnenkraut",
+					"count": 4
+				},
+				{
+					"proto": "samen-dill",
+					"count": 4
+				},
+				{
+					"proto": "samen-rucola",
+					"count": 4
+				},
+				{
+					"proto": "samen-knoblauchsrauke",
+					"count": 4
+				},
+				{
+					"proto": "samen-alant",
+					"count": 4
+				},
+				{
+					"proto": "samen-basilikum",
+					"count": 4
+				},
+				{
+					"proto": "samen-liebstoeckel",
+					"count": 4
+				},
+				{
+					"proto": "samen-kerbel",
+					"count": 4
+				},
+				{
+					"proto": "samen-majoran",
+					"count": 4
+				},
+				{
+					"proto": "samen-thymian",
+					"count": 4
+				},
+				{
+					"proto": "samen-petersilie",
 					"count": 4
 				},
 				{
@@ -16120,6 +16965,10 @@
 					7,
 					0
 				],
+				"kraeutersalz": [
+					7,
+					0
+				],
 				"herbstkranz": [
 					7,
 					0
@@ -16153,6 +17002,30 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"gewuerzbrot": [
+					4,
+					0
+				],
+				"dillfisch": [
+					4,
+					0
+				],
+				"rucolasalat": [
+					4,
+					0
+				],
+				"kartoffelsuppe": [
+					4,
+					0
+				],
+				"kraeutersuppe": [
+					4,
+					0
+				],
+				"pesto": [
 					4,
 					0
 				],
@@ -16197,6 +17070,10 @@
 					0
 				],
 				"himbeermarmelade": [
+					4,
+					0
+				],
+				"alanthonig": [
 					4,
 					0
 				],
@@ -16261,6 +17138,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"minztee": [
 					2,
 					0
 				],
@@ -16459,6 +17340,10 @@
 					7,
 					0
 				],
+				"kraeutersalz": [
+					7,
+					0
+				],
 				"herbstkranz": [
 					7,
 					0
@@ -16492,6 +17377,30 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"gewuerzbrot": [
+					4,
+					0
+				],
+				"dillfisch": [
+					4,
+					0
+				],
+				"rucolasalat": [
+					4,
+					0
+				],
+				"kartoffelsuppe": [
+					4,
+					0
+				],
+				"kraeutersuppe": [
+					4,
+					0
+				],
+				"pesto": [
 					4,
 					0
 				],
@@ -16536,6 +17445,10 @@
 					0
 				],
 				"himbeermarmelade": [
+					4,
+					0
+				],
+				"alanthonig": [
 					4,
 					0
 				],
@@ -16600,6 +17513,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"minztee": [
 					2,
 					0
 				],
@@ -16810,6 +17727,10 @@
 					7,
 					0
 				],
+				"kraeutersalz": [
+					7,
+					0
+				],
 				"herbstkranz": [
 					7,
 					0
@@ -16843,6 +17764,30 @@
 					0
 				],
 				"hummus": [
+					4,
+					0
+				],
+				"gewuerzbrot": [
+					4,
+					0
+				],
+				"dillfisch": [
+					4,
+					0
+				],
+				"rucolasalat": [
+					4,
+					0
+				],
+				"kartoffelsuppe": [
+					4,
+					0
+				],
+				"kraeutersuppe": [
+					4,
+					0
+				],
+				"pesto": [
 					4,
 					0
 				],
@@ -16887,6 +17832,10 @@
 					0
 				],
 				"himbeermarmelade": [
+					4,
+					0
+				],
+				"alanthonig": [
 					4,
 					0
 				],
@@ -16951,6 +17900,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"minztee": [
 					2,
 					0
 				],
@@ -18424,6 +19377,21 @@
 			"samen-pfingstrose": 0.5,
 			"pfingstrose": 0.5,
 			"samen-margerite": 0.5,
+			"samen-koriander": 0.5,
+			"samen-rosmarin": 0.5,
+			"samen-zitronenminze": 0.5,
+			"samen-pfefferminze": 0.5,
+			"samen-bohnenkraut": 0.5,
+			"samen-dill": 0.5,
+			"samen-rucola": 0.5,
+			"samen-knoblauchsrauke": 0.5,
+			"samen-alant": 0.5,
+			"samen-basilikum": 0.5,
+			"samen-liebstoeckel": 0.5,
+			"samen-kerbel": 0.5,
+			"samen-majoran": 0.5,
+			"samen-thymian": 0.5,
+			"samen-petersilie": 0.5,
 			"rosensteckling": 0.5,
 			"damaszenerrosensteckling": 0.5,
 			"samen-gartennelke": 0.5,
@@ -18468,6 +19436,7 @@
 			"hortensiensteckling": 0.5,
 			"hortensie": 0.5,
 			"lavendelsaeckchen": 0.5,
+			"kraeutersalz": 0.5,
 			"herbstkranz": 0.5,
 			"hirse": 0.5,
 			"sonnenblumenkerne": 0.5,
@@ -18530,6 +19499,21 @@
 			"kamille": 0.5,
 			"minze": 0.5,
 			"schnittlauch": 0.5,
+			"koriander": 0.5,
+			"rosmarin": 0.5,
+			"zitronenminze": 0.5,
+			"pfefferminze": 0.5,
+			"bohnenkraut": 0.5,
+			"dill": 0.5,
+			"rucola": 0.5,
+			"knoblauchsrauke": 0.5,
+			"alant": 0.5,
+			"basilikum": 0.5,
+			"liebstoeckel": 0.5,
+			"kerbel": 0.5,
+			"majoran": 0.5,
+			"thymian": 0.5,
+			"petersilie": 0.5,
 			"treibholz": 2,
 			"tangseil": 2,
 			"stein": 2,
@@ -20238,6 +21222,14 @@
 						"zwiebel"
 					],
 					[
+						"tomate",
+						"basilikum"
+					],
+					[
+						"moehre",
+						"dill"
+					],
+					[
 						"moehre",
 						"schnittlauch"
 					],
@@ -20498,7 +21490,6 @@
 				"model": "mint",
 				"name": "Minze",
 				"aliases": [
-					"pfefferminze",
 					"mint"
 				],
 				"kind": "nutz",
@@ -20793,6 +21784,354 @@
 						"Kupferhafen"
 					]
 				}
+			},
+			{
+				"key": "petersilie",
+				"model": "mint",
+				"name": "Petersilie",
+				"aliases": [
+					"parsley"
+				],
+				"kind": "nutz",
+				"seed": "samen-petersilie",
+				"grow": [
+					28800000,
+					72000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "petersilie",
+					"count": 2
+				},
+				"color": "#4fa03c"
+			},
+			{
+				"key": "thymian",
+				"model": "lavender",
+				"name": "Thymian",
+				"aliases": [
+					"thyme"
+				],
+				"kind": "nutz",
+				"seed": "samen-thymian",
+				"grow": [
+					28800000,
+					79200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "thymian",
+					"count": 2
+				},
+				"color": "#c8a0e0",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Möwenfels",
+						"Kupferhafen"
+					]
+				}
+			},
+			{
+				"key": "majoran",
+				"model": "lavender",
+				"name": "Majoran",
+				"aliases": [
+					"marjoram"
+				],
+				"kind": "nutz",
+				"seed": "samen-majoran",
+				"grow": [
+					25200000,
+					72000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "majoran",
+					"count": 2
+				},
+				"color": "#f4f0ea",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "kerbel",
+				"model": "woad",
+				"name": "Kerbel",
+				"aliases": [
+					"chervil"
+				],
+				"kind": "nutz",
+				"seed": "samen-kerbel",
+				"grow": [
+					18000000,
+					50400000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "kerbel",
+					"count": 2
+				},
+				"color": "#fafaf4",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "liebstoeckel",
+				"model": "mint",
+				"name": "Liebstöckel",
+				"aliases": [
+					"maggikraut",
+					"liebstoeckel",
+					"lovage"
+				],
+				"kind": "nutz",
+				"seed": "samen-liebstoeckel",
+				"grow": [
+					32400000,
+					86400000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "liebstoeckel",
+					"count": 2
+				},
+				"color": "#3a7a34"
+			},
+			{
+				"key": "basilikum",
+				"model": "mint",
+				"name": "Basilikum",
+				"aliases": [
+					"basil"
+				],
+				"kind": "nutz",
+				"seed": "samen-basilikum",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "basilikum",
+					"count": 2
+				},
+				"color": "#4aa838"
+			},
+			{
+				"key": "alant",
+				"model": "daisy",
+				"name": "Alant",
+				"aliases": [
+					"echter alant",
+					"elecampane"
+				],
+				"kind": "nutz",
+				"seed": "samen-alant",
+				"grow": [
+					36000000,
+					100800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "alant",
+					"count": 2
+				},
+				"color": "#f0c020",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Kupferhafen",
+						"Tangriff"
+					]
+				}
+			},
+			{
+				"key": "knoblauchsrauke",
+				"model": "woad",
+				"name": "Knoblauchsrauke",
+				"aliases": [
+					"garlic mustard"
+				],
+				"kind": "nutz",
+				"seed": "samen-knoblauchsrauke",
+				"grow": [
+					18000000,
+					54000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "knoblauchsrauke",
+					"count": 2
+				},
+				"color": "#fafaf6",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Graue Insel",
+						"Nebelholm"
+					]
+				}
+			},
+			{
+				"key": "rucola",
+				"model": "mint",
+				"name": "Rucola",
+				"aliases": [
+					"ruccola",
+					"rauke",
+					"rocket",
+					"arugula"
+				],
+				"kind": "nutz",
+				"seed": "samen-rucola",
+				"grow": [
+					14400000,
+					43200000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "rucola",
+					"count": 2
+				},
+				"color": "#4f9040"
+			},
+			{
+				"key": "dill",
+				"model": "woad",
+				"name": "Dill",
+				"aliases": [
+					"gurkenkraut"
+				],
+				"kind": "nutz",
+				"seed": "samen-dill",
+				"grow": [
+					18000000,
+					57600000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "dill",
+					"count": 2
+				},
+				"color": "#e8d840",
+				"wild": {
+					"decor": "herbs",
+					"islands": [
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "bohnenkraut",
+				"model": "lavender",
+				"name": "Bohnenkraut",
+				"aliases": [
+					"pfefferkraut",
+					"savory",
+					"summer savory"
+				],
+				"kind": "nutz",
+				"seed": "samen-bohnenkraut",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "bohnenkraut",
+					"count": 2
+				},
+				"color": "#e8d0f0"
+			},
+			{
+				"key": "pfefferminze",
+				"model": "mint",
+				"name": "Pfefferminze",
+				"aliases": [
+					"peppermint"
+				],
+				"kind": "nutz",
+				"seed": "samen-pfefferminze",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "pfefferminze",
+					"count": 2
+				},
+				"color": "#2f8a50"
+			},
+			{
+				"key": "zitronenminze",
+				"model": "mint",
+				"name": "Zitronenminze",
+				"aliases": [
+					"lemon mint"
+				],
+				"kind": "nutz",
+				"seed": "samen-zitronenminze",
+				"grow": [
+					21600000,
+					64800000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "zitronenminze",
+					"count": 2
+				},
+				"color": "#8ac850"
+			},
+			{
+				"key": "rosmarin",
+				"model": "lavender",
+				"name": "Rosmarin",
+				"aliases": [
+					"rosemary"
+				],
+				"kind": "nutz",
+				"seed": "samen-rosmarin",
+				"grow": [
+					43200000,
+					108000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "rosmarin",
+					"count": 2
+				},
+				"color": "#8aa0e8"
+			},
+			{
+				"key": "koriander",
+				"model": "mint",
+				"name": "Koriander",
+				"aliases": [
+					"coriander",
+					"cilantro"
+				],
+				"kind": "nutz",
+				"seed": "samen-koriander",
+				"grow": [
+					18000000,
+					54000000
+				],
+				"ripeWorldMs": 518400000,
+				"yields": {
+					"proto": "koriander",
+					"count": 2
+				},
+				"color": "#5cae44"
 			},
 			{
 				"key": "erdbeere",
@@ -26985,6 +28324,36 @@
 				"hint": "Sie steht unter Schutz: nur ansehen."
 			},
 			{
+				"key": "ameisenhuegel",
+				"name": "Ameisenhügel",
+				"the": "der Ameisenhügel",
+				"none": "kein Ameisenhügel",
+				"aliases": [
+					"ameisen",
+					"ameise",
+					"waldameise",
+					"ant hill",
+					"ants",
+					"ant"
+				],
+				"icon": "items/ameisenhuegel.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1
+					},
+					{
+						"what": "plant",
+						"count": 4
+					}
+				],
+				"wish": "einen ausgewachsenen Baum und vier Pflanzen in den Beeten",
+				"comes": "Unter dem Baum bauen Waldameisen einen Hügel aus Nadeln.",
+				"look": "Auf dem Ameisenhügel wimmelt es. Zwei Ameisen schleppen eine Raupe, die viel größer ist als sie.",
+				"hint": "Hilft hier: weniger Schädlinge und Unkraut in den Beeten. Waldameisen stehen unter Schutz: nur ansehen.",
+				"helps": "weeds"
+			},
+			{
 				"key": "kuhschelle",
 				"name": "Kuhschelle",
 				"the": "die Kuhschelle",
@@ -28164,6 +29533,16 @@
 		"points": 10,
 		"chapters": [
 			{
+				"key": "strandfunde",
+				"part": "strand",
+				"name": "Strandfunde",
+				"hint": "Das spült das Meer an den Strand. Tippe es an und heb es auf: Jedes davon kannst du gut brauchen.",
+				"gift": {
+					"proto": "tangseil",
+					"count": 3
+				}
+			},
+			{
 				"key": "blumen",
 				"part": "pflanzen",
 				"name": "Blumen und Beetpflanzen",
@@ -28687,6 +30066,84 @@
 				"icon": "items/himmelsmuschel.png",
 				"fact": "Diese Muschel gibt es nur in dieser Welt. Echte Miesmuscheln sind außen blauschwarz und halten sich mit feinen Fäden am Felsen fest.",
 				"how": "Ein Inselschatz: Suche danach am Ort Muschelbank, jeden Tag einmal."
+			},
+			{
+				"key": "tang",
+				"chapter": "strandfunde",
+				"name": "Blasentang",
+				"latin": "Fucus vesiculosus",
+				"of": [
+					"tang"
+				],
+				"icon": "items/tang.png",
+				"fact": "Seine Blasen sind mit Luft gefüllt, damit er im Wasser zum Licht hin steht. Getrocknet gibt er Fasern für Seile, und viele Tiere fressen ihn.",
+				"how": "Nach jeder Flut liegt Tang am Strand. Tippe ihn an und heb ihn auf."
+			},
+			{
+				"key": "treibholz",
+				"chapter": "strandfunde",
+				"name": "Treibholz",
+				"of": [
+					"treibholz"
+				],
+				"icon": "items/treibholz.png",
+				"fact": "Das Meer hat es glatt geschliffen und gesalzen. Oft ist es weit gereist, manchmal jahrelang. Du brauchst es für Feuer, Hütten und Werkzeug.",
+				"how": "Es liegt an fast jedem Strand. Tippe es an und heb es auf."
+			},
+			{
+				"key": "muschel",
+				"chapter": "strandfunde",
+				"name": "Muschelschale",
+				"of": [
+					"muschel"
+				],
+				"icon": "items/muschel.png",
+				"fact": "Sie war einmal das Haus eines weichen Tiers, das seine Schale selbst aus Kalk gebaut hat. Das Rauschen darin ist nicht das Meer, sondern der Klang der Luft um dich herum.",
+				"how": "Muscheln spült die Flut an den Strand. Tippe eine an und heb sie auf."
+			},
+			{
+				"key": "stein",
+				"chapter": "strandfunde",
+				"name": "Strandstein",
+				"of": [
+					"stein"
+				],
+				"icon": "items/stein.png",
+				"fact": "Wellen rollen die Steine hin und her, bis sie rund sind. Mit Steinen baust du Öfen, Werkzeug und feste Häuser.",
+				"how": "Steine liegen auf Stränden und an Hängen. Ein Steinbruch gibt viele."
+			},
+			{
+				"key": "bernstein",
+				"chapter": "strandfunde",
+				"name": "Bernstein",
+				"of": [
+					"bernstein"
+				],
+				"icon": "items/bernstein.png",
+				"fact": "Er ist gar kein Stein, sondern Harz von Bäumen, viele Millionen Jahre alt. Er ist so leicht, dass er in Salzwasser schwimmt. Manchmal steckt ein Insekt darin.",
+				"how": "Er ist selten. Nach einem Sturm lohnt sich ein Blick in die Wrackbucht und auf den Schwarzen Strand."
+			},
+			{
+				"key": "perle",
+				"chapter": "strandfunde",
+				"name": "Perle",
+				"of": [
+					"perle"
+				],
+				"icon": "items/perle.png",
+				"fact": "Gerät etwas Fremdes in eine Muschel, hüllt sie es Schicht um Schicht in Perlmutt ein. So wächst über Jahre eine Perle.",
+				"how": "Sie ist selten. Such am Perlengrund und auf der Muschelbank."
+			},
+			{
+				"key": "sand",
+				"chapter": "strandfunde",
+				"name": "Sand",
+				"of": [
+					"sand"
+				],
+				"icon": "items/sand.png",
+				"fact": "Jedes Korn war einmal ein Stück Fels oder Muschel. In der Glashütte wird aus Sand Glas.",
+				"how": "Mit einem Spaten gräbst du Sand am Strand."
 			},
 			{
 				"key": "strandnelke",
@@ -29472,6 +30929,201 @@
 				"icon": "items/margerite.png",
 				"fact": "Was wie eine Blüte aussieht, sind Hunderte: Jedes weiße Blatt und jedes gelbe Pünktchen ist eine eigene. Sie kommt jedes Jahr wieder.",
 				"how": "Wächst wild auf: Möwenfels, Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "petersilie",
+				"chapter": "kuechenkraeuter",
+				"name": "Petersilie",
+				"latin": "Petroselinum crispum",
+				"of": [
+					"petersilie",
+					"samen-petersilie"
+				],
+				"icon": "items/petersilie.png",
+				"fact": "Ihre Samen keimen sehr langsam. Wer sie draußen sammelt, muss gut aufpassen: Die Hundspetersilie sieht ähnlich aus und ist giftig.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "thymian",
+				"chapter": "kuechenkraeuter",
+				"name": "Thymian",
+				"latin": "Thymus vulgaris",
+				"of": [
+					"thymian",
+					"samen-thymian"
+				],
+				"icon": "items/thymian.png",
+				"fact": "Er liebt Sonne und trockene Steine. Bienen machen aus seinen Blüten einen kräftigen Honig. Als Tee trinkt man ihn bei Husten.",
+				"how": "Wächst wild auf: Möwenfels, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "majoran",
+				"chapter": "kuechenkraeuter",
+				"name": "Majoran",
+				"latin": "Origanum majorana",
+				"of": [
+					"majoran",
+					"samen-majoran"
+				],
+				"icon": "items/majoran.png",
+				"fact": "Er ist ein naher Verwandter des Oregano, schmeckt aber milder. Bei Kälte erfriert er schnell.",
+				"how": "Wächst wild auf: Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "kerbel",
+				"chapter": "kuechenkraeuter",
+				"name": "Kerbel",
+				"latin": "Anthriscus cerefolium",
+				"of": [
+					"kerbel",
+					"samen-kerbel"
+				],
+				"icon": "items/kerbel.png",
+				"fact": "Er wächst sehr schnell und gehört in die Suppe am Gründonnerstag. Wilde Doppelgänger wie der Schierling sind tödlich giftig.",
+				"how": "Wächst wild auf: Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "liebstoeckel",
+				"chapter": "kuechenkraeuter",
+				"name": "Liebstöckel",
+				"latin": "Levisticum officinale",
+				"of": [
+					"liebstoeckel",
+					"samen-liebstoeckel"
+				],
+				"icon": "items/liebstoeckel.png",
+				"fact": "Er riecht wie Suppenwürze, darum heißt er auch Maggikraut. In der Würze selbst ist er aber gar nicht drin. Er wird höher als ein Mensch.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "basilikum",
+				"chapter": "kuechenkraeuter",
+				"name": "Basilikum",
+				"latin": "Ocimum basilicum",
+				"of": [
+					"basilikum",
+					"samen-basilikum"
+				],
+				"icon": "items/basilikum.png",
+				"fact": "Es kommt aus warmen Ländern Asiens und mag keine Kälte. Neben Tomaten wächst es besonders gern, und auf dem Teller passen sie auch zusammen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "alant",
+				"chapter": "kuechenkraeuter",
+				"name": "Alant",
+				"latin": "Inula helenium",
+				"of": [
+					"alant",
+					"samen-alant"
+				],
+				"icon": "items/alant.png",
+				"fact": "Früher legte man seine Wurzel in Honig ein, wenn jemand Husten hatte. Der Sage nach wuchs er dort, wo die Tränen der schönen Helena zu Boden fielen.",
+				"how": "Wächst wild auf: Kupferhafen, Tangriff. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "knoblauchsrauke",
+				"chapter": "kuechenkraeuter",
+				"name": "Knoblauchsrauke",
+				"latin": "Alliaria petiolata",
+				"of": [
+					"knoblauchsrauke",
+					"samen-knoblauchsrauke"
+				],
+				"icon": "items/knoblauchsrauke.png",
+				"fact": "Schon vor sechstausend Jahren würzten Menschen damit ihr Essen, das fand man an alten Töpfen. Sie ist mit dem Kohl verwandt, nicht mit dem Knoblauch.",
+				"how": "Wächst wild auf: Graue Insel, Nebelholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "rucola",
+				"chapter": "kuechenkraeuter",
+				"name": "Rucola",
+				"latin": "Eruca vesicaria",
+				"of": [
+					"rucola",
+					"samen-rucola"
+				],
+				"icon": "items/rucola.png",
+				"fact": "Auf Deutsch heißt er Rauke. Schon die alten Römer aßen ihn. Je älter die Blätter werden, desto schärfer schmecken sie.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "dill",
+				"chapter": "kuechenkraeuter",
+				"name": "Dill",
+				"latin": "Anethum graveolens",
+				"of": [
+					"dill",
+					"samen-dill"
+				],
+				"icon": "items/dill.png",
+				"fact": "Seine gelben Blütenschirme locken Schwebfliegen an, und deren Larven fressen Blattläuse. Auch die Raupen des Schwalbenschwanzes mögen Dill.",
+				"how": "Wächst wild auf: Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "bohnenkraut",
+				"chapter": "kuechenkraeuter",
+				"name": "Bohnenkraut",
+				"latin": "Satureja hortensis",
+				"of": [
+					"bohnenkraut",
+					"samen-bohnenkraut"
+				],
+				"icon": "items/bohnenkraut.png",
+				"fact": "Es macht Bohnen bekömmlicher. Pflanzt man es neben Bohnen, hält es die schwarzen Läuse fern.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "pfefferminze",
+				"chapter": "kuechenkraeuter",
+				"name": "Pfefferminze",
+				"latin": "Mentha × piperita",
+				"of": [
+					"pfefferminze",
+					"samen-pfefferminze"
+				],
+				"icon": "items/pfefferminze.png",
+				"fact": "Sie ist ein Kind von zwei anderen Minzen und wurde vor gut dreihundert Jahren in England entdeckt. Gärtner vermehren sie über Ausläufer.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "zitronenminze",
+				"chapter": "kuechenkraeuter",
+				"name": "Zitronenminze",
+				"latin": "Mentha × citrata",
+				"of": [
+					"zitronenminze",
+					"samen-zitronenminze"
+				],
+				"icon": "items/zitronenminze.png",
+				"fact": "Sie riecht nach Zitrone, obwohl sie keine Zitrone ist. Der Duft sitzt in winzigen Öltröpfchen auf den Blättern und wird frei, wenn man sie berührt.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "rosmarin",
+				"chapter": "kuechenkraeuter",
+				"name": "Rosmarin",
+				"latin": "Salvia rosmarinus",
+				"of": [
+					"rosmarin",
+					"samen-rosmarin"
+				],
+				"icon": "items/rosmarin.png",
+				"fact": "Sein Name bedeutet Tau des Meeres, denn er wächst gern an warmen Küsten. Er ist ein naher Verwandter des Salbeis.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
+			},
+			{
+				"key": "koriander",
+				"chapter": "kuechenkraeuter",
+				"name": "Koriander",
+				"latin": "Coriandrum sativum",
+				"of": [
+					"koriander",
+					"samen-koriander"
+				],
+				"icon": "items/koriander.png",
+				"fact": "Ob er nach Seife schmeckt, liegt auch an den Genen. Seine runden Körner würzen Brot und Lebkuchen.",
+				"how": "Zu kaufen bei: Gesa am Markt von Kupferhafen. Hast du es gekauft, schlag das Buch auf."
 			},
 			{
 				"key": "roter-holunder",
@@ -30319,6 +31971,17 @@
 				],
 				"icon": "items/eichhoernchen.png",
 				"fact": "In Österreich heißt es Eichkätzchen. Es vergisst viele seiner vergrabenen Nüsse, und daraus wachsen neue Bäume."
+			},
+			{
+				"key": "ameisenhuegel",
+				"chapter": "wiese",
+				"name": "Rote Waldameise",
+				"latin": "Formica rufa",
+				"of": [
+					"ameisenhuegel"
+				],
+				"icon": "items/ameisenhuegel.png",
+				"fact": "Ein Volk frisst im Sommer jeden Tag Tausende Insekten, auch viele Schädlinge. Eine Ameise trägt ein Vielfaches ihres eigenen Gewichts. Den Hügel bauen sie so, dass es innen warm bleibt."
 			},
 			{
 				"key": "gluehwuermchen",
@@ -31390,6 +33053,12 @@
 			"polenta": 28800000,
 			"hirsebrei": 28800000,
 			"hummus": 28800000,
+			"gewuerzbrot": 28800000,
+			"dillfisch": 28800000,
+			"rucolasalat": 28800000,
+			"kartoffelsuppe": 28800000,
+			"kraeutersuppe": 28800000,
+			"pesto": 28800000,
 			"marillenknoedel": 28800000,
 			"nusskuchen": 28800000,
 			"kirschkuchen": 28800000,
@@ -31401,6 +33070,7 @@
 			"preiselbeerkompott": 28800000,
 			"erdbeermarmelade": 28800000,
 			"himbeermarmelade": 28800000,
+			"alanthonig": 28800000,
 			"hagebuttenmus": 28800000,
 			"bohnenpuffer": 36000000,
 			"tofu": 28800000,
@@ -31413,6 +33083,7 @@
 			"bohneneintopf": 28800000,
 			"sanddornsaft": 10800000,
 			"weissdorntee": 10800000,
+			"minztee": 10800000,
 			"hagebuttentee": 10800000,
 			"schlehensaft": 10800000,
 			"holundersaft": 10800000,
@@ -31496,6 +33167,7 @@
 				"birnensaft",
 				"sanddornsaft",
 				"weissdorntee",
+				"minztee",
 				"hagebuttentee",
 				"schlehensaft",
 				"holundersaft",
@@ -31562,6 +33234,12 @@
 				"polenta",
 				"hirsebrei",
 				"hummus",
+				"gewuerzbrot",
+				"dillfisch",
+				"rucolasalat",
+				"kartoffelsuppe",
+				"kraeutersuppe",
+				"pesto",
 				"marillenknoedel",
 				"nusskuchen",
 				"kirschkuchen",
@@ -31573,6 +33251,7 @@
 				"preiselbeerkompott",
 				"erdbeermarmelade",
 				"himbeermarmelade",
+				"alanthonig",
 				"hagebuttenmus",
 				"bohnenpuffer",
 				"tofu",
@@ -31666,6 +33345,7 @@
 			"grillforelle": 5,
 			"pilzpfanne": 7,
 			"lavendelsaeckchen": 14,
+			"kraeutersalz": 14,
 			"herbstkranz": 14,
 			"sonnenblumenoel": 7,
 			"olivenoel": 7,
@@ -31675,6 +33355,12 @@
 			"polenta": 4,
 			"hirsebrei": 5,
 			"hummus": 6,
+			"gewuerzbrot": 6,
+			"dillfisch": 6,
+			"rucolasalat": 6,
+			"kartoffelsuppe": 6,
+			"kraeutersuppe": 6,
+			"pesto": 6,
 			"marillenknoedel": 6,
 			"nusskuchen": 6,
 			"kirschkuchen": 6,
@@ -31686,6 +33372,7 @@
 			"preiselbeerkompott": 6,
 			"erdbeermarmelade": 6,
 			"himbeermarmelade": 6,
+			"alanthonig": 6,
 			"hagebuttenmus": 6,
 			"bohnenpuffer": 7,
 			"tofu": 5,
@@ -31738,6 +33425,7 @@
 			"bohneneintopf": 4,
 			"sanddornsaft": 3,
 			"weissdorntee": 3,
+			"minztee": 3,
 			"hagebuttentee": 3,
 			"schlehensaft": 3,
 			"holundersaft": 3,
@@ -31788,6 +33476,21 @@
 			"kamille": 2,
 			"minze": 2,
 			"schnittlauch": 2,
+			"koriander": 2,
+			"rosmarin": 2,
+			"zitronenminze": 2,
+			"pfefferminze": 2,
+			"bohnenkraut": 2,
+			"dill": 2,
+			"rucola": 2,
+			"knoblauchsrauke": 2,
+			"alant": 2,
+			"basilikum": 2,
+			"liebstoeckel": 2,
+			"kerbel": 2,
+			"majoran": 2,
+			"thymian": 2,
+			"petersilie": 2,
 			"erbse": 2,
 			"bohne": 2,
 			"sanddorn": 2,
@@ -32001,6 +33704,21 @@
 			"kamille": 1,
 			"minze": 1,
 			"schnittlauch": 1,
+			"koriander": 1,
+			"rosmarin": 1,
+			"zitronenminze": 1,
+			"pfefferminze": 1,
+			"bohnenkraut": 1,
+			"dill": 1,
+			"rucola": 1,
+			"knoblauchsrauke": 1,
+			"alant": 1,
+			"basilikum": 1,
+			"liebstoeckel": 1,
+			"kerbel": 1,
+			"majoran": 1,
+			"thymian": 1,
+			"petersilie": 1,
 			"sanddorn": 1,
 			"hartriegelzweig": 1,
 			"pfaffenhuetchenzweig": 1,
@@ -32071,6 +33789,21 @@
 		"takes": [
 			"bohne",
 			"schnittlauch",
+			"koriander",
+			"rosmarin",
+			"zitronenminze",
+			"pfefferminze",
+			"bohnenkraut",
+			"dill",
+			"rucola",
+			"knoblauchsrauke",
+			"alant",
+			"basilikum",
+			"liebstoeckel",
+			"kerbel",
+			"majoran",
+			"thymian",
+			"petersilie",
 			"minze",
 			"kamille",
 			"kohl",
@@ -33707,6 +35440,209 @@
 				}
 			],
 			"makes": "hummus",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "kraeutersalz",
+			"name": "Kräutersalz",
+			"needs": [
+				{
+					"proto": "salz",
+					"count": 2
+				},
+				{
+					"proto": "thymian",
+					"count": 1
+				},
+				{
+					"proto": "rosmarin",
+					"count": 1
+				},
+				{
+					"proto": "majoran",
+					"count": 1
+				}
+			],
+			"makes": "kraeutersalz"
+		},
+		{
+			"key": "pesto",
+			"name": "Pesto",
+			"needs": [
+				{
+					"proto": "basilikum",
+					"count": 3
+				},
+				{
+					"proto": "haselnuss",
+					"count": 1
+				},
+				{
+					"proto": "olivenoel",
+					"count": 1
+				}
+			],
+			"makes": "pesto",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "kraeutersuppe",
+			"name": "Kräutersuppe",
+			"needs": [
+				{
+					"proto": "petersilie",
+					"count": 1
+				},
+				{
+					"proto": "kerbel",
+					"count": 1
+				},
+				{
+					"proto": "liebstoeckel",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "kraeutersuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "kartoffelsuppe",
+			"name": "Kartoffelsuppe",
+			"needs": [
+				{
+					"proto": "kartoffel",
+					"count": 3
+				},
+				{
+					"proto": "majoran",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "kartoffelsuppe",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "rucolasalat",
+			"name": "Rucolasalat",
+			"needs": [
+				{
+					"proto": "rucola",
+					"count": 2
+				},
+				{
+					"proto": "tomate",
+					"count": 2
+				},
+				{
+					"proto": "olivenoel",
+					"count": 1
+				}
+			],
+			"makes": "rucolasalat",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "dillfisch",
+			"name": "Dillfisch",
+			"needs": [
+				{
+					"proto": "fisch",
+					"count": 2
+				},
+				{
+					"proto": "dill",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "dillfisch",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "gewuerzbrot",
+			"name": "Gewürzbrot",
+			"needs": [
+				{
+					"proto": "mehl",
+					"count": 3
+				},
+				{
+					"proto": "koriander",
+					"count": 1
+				},
+				{
+					"proto": "knoblauchsrauke",
+					"count": 1
+				},
+				{
+					"proto": "salz",
+					"count": 1
+				}
+			],
+			"makes": "gewuerzbrot",
+			"count": 2,
+			"at": "backhaus"
+		},
+		{
+			"key": "minztee",
+			"name": "Minztee",
+			"needs": [
+				{
+					"proto": "pfefferminze",
+					"count": 1
+				},
+				{
+					"proto": "zitronenminze",
+					"count": 1
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				}
+			],
+			"makes": "minztee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "alanthonig",
+			"name": "Alanthonig",
+			"needs": [
+				{
+					"proto": "alant",
+					"count": 2
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				}
+			],
+			"makes": "alanthonig",
 			"count": 2,
 			"at": "huette"
 		},
