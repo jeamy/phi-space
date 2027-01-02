@@ -153,6 +153,8 @@ fn moved(e: &Json, room: &str, before: &Json, step: &Json) -> Json {
 	let mut f = fields(e).clone();
 	let g = obj! { "east" => 0.0, "south" => 0.0, "steps" => Json::Array(vec![step.clone()]) };
 	let here = j::so(&f, "room") == Some(room) || ((is(e, "Item") || is(e, "Exit")) && j::so(&f, "location") == Some(room));
+	// a zone grows with the land
+	if here && is(e, "Zone") && crosses(&f, step) { let k = if j::s(step, "axis") == "x" { "w" } else { "h" }; let n = j::n(&f, k) + j::n(step, "size"); j::set(&mut f, k, n); }
 	if here && j::no(&f, "x").is_some() && j::no(&f, "y").is_some() {
 		let (x, y) = (j::n(&f, "x"), j::n(&f, "y"));
 		let q = grown_point(&pt(x, y), &g, 0);
@@ -224,7 +226,7 @@ async fn grow_roads(space: &Space, txn: &str, room_id: &str, step: &Json) -> Res
 
 /// `rectanglesOf`: the rectangles a seam may not cross (what has one in the room, and a Motion's zone).
 fn rectangles_of(room_id: &str, entries: &[Json]) -> Vec<Json> {
-	entries.iter().filter(|x| j::so(fields(x), "room") == Some(room_id)).filter_map(|x| {
+	entries.iter().filter(|x| j::so(fields(x), "room") == Some(room_id) && !is(x, "Zone")).filter_map(|x| {
 		let f = fields(x);
 		if is(x, "Motion") && j::opt(f, "zone").is_some_and(j::truthy) { Some(j::at(f, "zone").clone()) }
 		else if j::no(f, "w").is_some() && j::no(f, "h").is_some() { Some(f.clone()) } else { None }

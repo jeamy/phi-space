@@ -1120,7 +1120,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 	if (obj.kind === "building" || obj.kind === "site") {
 		const color = Number.parseInt((obj.color ?? "#8a6a44").slice(1), 16);
 		group.add(propShadow(t, w * 1.15, d * 1.15));
-		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, w, d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
+		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, (obj.turn ?? 0) % 2 ? d : w, (obj.turn ?? 0) % 2 ? w : d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
 		if (obj.turn) body.rotation.y = turned(obj.turn);
 		// a jetty's deck stands above the water: a tap on it is its cell (pointer, cell), not the water the ray meets behind it
 		if (obj.kind === "building" && obj.plan === "steg") body.userData.deck = true;
@@ -1133,7 +1133,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		if (obj.kind === "building" && obj.fenced) group.add(propMesh(t, fenceGeometry(t, w + 0.5, d + 0.5)));
 		if (obj.kind === "building" && obj.plan === "leuchtturm") e.beam = lighthouseLamp(t, group);
 		if (obj.kind === "building" && obj.plan === "fischteich" && (obj.herd === "karpfen" || obj.herd === "forelle")) { e.pond = pondFish(t, obj.herd, w, d, obj.x * 31 + obj.y, propMaterial(t)); e.pond.swim(0); group.add(e.pond.group); }
-		if (obj.kind === "building" && obj.plan === "gewaechshaus") group.add(glassPanes(t, greenhouseGlass(t, w, d)));
+		if (obj.kind === "building" && obj.plan === "gewaechshaus") { const odd = (obj.turn ?? 0) % 2, panes = glassPanes(t, greenhouseGlass(t, odd ? d : w, odd ? w : d)); panes.rotation.y = turned(obj.turn); group.add(panes); }
 		if (obj.kind === "building" && obj.keeper) { const k = propMesh(t, keeperGeometry(t, obj.keeper, variant)); k.position.set(w / 2 + 0.05, 0, d / 2 + 0.05); k.rotation.y = 0.6; group.add(k); }
 		return e;
 	}

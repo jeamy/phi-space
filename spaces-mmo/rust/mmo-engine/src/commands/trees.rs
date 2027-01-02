@@ -4,7 +4,7 @@
 //! `tree_tick` writes it only when that date has come.
 use phi_json::{obj, Json};
 
-use super::build::{dist_to, free_cells, give_back, human, light_for, no_article, release_light, rested, take_near, tire, use_light, Rect, site_reach};
+use super::build::{dist_to, free_cells, give_back, human, light_for, no_article, rested, take_near, tire, Rect, site_reach};
 use super::garden::{grow_factor, proto_name};
 use super::settlement::need_rank;
 use super::trade::{consume, move_item};
@@ -83,8 +83,10 @@ pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
 	let max = j::n(&d, if bush { "maxBushes" } else { "maxTrees" });
 	let mine = c.space.read_all(&tmpl("Tree", obj! { "accountId" => acc.clone(), "room" => c.room() }), c.txn()).await?.iter().filter(|e| j::by(j::a(&d, "sorts"), "key", j::s(fields(e), "sort")).is_some_and(|s| j::b(s, "bush")) == bush).count() as f64;
 	if mine >= max { return refuse(format!("Mehr als {} {} pflanzt niemand an einem Ort; fälle hier erst einen.", phi_json::number_text(max), if bush { "Sträucher" } else { "Bäume" })); }
-	let points = j::n(&d, "points");
-	let light = match light_for(c, points).await? { Ok(l) => l, Err(why) => return refuse(why.replacen("gebaut wird", "gepflanzt wird", 1).replacen("Bau", "Baum", 1)) };
+	// a tree needs a fire burning here and takes none of its light (imgrid, 2 January 2027: as many as one likes); the first dozens count to the
+	// island's stock as a bed does
+	let points = if mine < j::n(&d, "counted") { j::n(&d, "points") } else { 0.0 };
+	let light = match light_for(c, 0.0).await? { Ok(l) => l, Err(why) => return refuse(why.replacen("gebaut wird", "gepflanzt wird", 1).replacen("Bau", "Baum", 1)) };
 	super::build::note_builder(c, &light.beacon_id).await?;
 	let room = room_of(c, None).await?;
 	// a tree stands on grid_scale × grid_scale cells, as a 1×1 one of scale 1 (plan section 2.1, "Single objects")
@@ -100,7 +102,6 @@ pub async fn plant_tree(c: &mut Ctx, arg: &str) -> Result<bool> {
 	let now = world_now_of(&c.space, c.txn()).await?;
 	let room_id = j::s(&room, "roomId").to_owned();
 	crate::occupancy::write_footprint(&c.space, &c.txn, crate::occupancy::footprint(&room_id, &tree_id, &rect.json()), false).await?;
-	use_light(c, &light, points).await?;
 	let due = next_date(&sort, 0.0, now, fog_of(&c.space, &room_id).await?, patience_of(&c.space, c.txn()).await?);
 	let mut t = obj! {};
 	for (k, v) in [("treeId", Json::from(tree_id.as_str())), ("sort", j::at(&sort, "key").clone()), ("room", Json::from(room_id.as_str())), ("x", Json::from(rect.x)), ("y", Json::from(rect.y)), ("w", Json::from(size)), ("h", Json::from(size)),
@@ -191,7 +192,6 @@ async fn faelle(c: &mut Ctx, arg: &str) -> Result<()> {
 	} else {
 		let txn = c.txn().unwrap_or("").to_owned();
 		free_cells(&c.space, &txn, j::s(&t, "room"), j::at(&t, "treeId")).await?;
-		release_light(&c.space, &txn, j::at(&t, "beaconId"), j::n(&t, "points")).await?;
 	}
 	tire(c, now, rest.as_ref()).await?;
 	let name = txt(j::at(&c.actor, "name"));

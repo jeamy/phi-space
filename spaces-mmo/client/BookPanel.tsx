@@ -26,18 +26,19 @@ export function useView<T>(path: string, again = 0): { view: T | null; error: st
 }
 const Bar = ({ have, count }: { have: number; count: number }) => <span className="book-bar" aria-hidden="true"><i style={{ width: `${count ? Math.min(100, (100 * have) / count) : 0}%` }} /></span>;
 
-export function BookPanel({ guest, owner, send, pack }: { guest: boolean; /** the player's name */ owner: string; send: (line: string, echo?: boolean) => void; /** the names of the things carried */ pack: string[] }) {
+export function BookPanel({ guest, owner, send, carried }: { guest: boolean; /** the player's name */ owner: string; send: (line: string, echo?: boolean) => void; /** the things carried */ carried: Array<{ name: string; icon?: string }> }) {
+	const pack = carried.map((c) => c.name);
 	const [page, setPageState] = useState<Page>(() => { try { const p = localStorage.getItem("mmo.book"); return p === "natur" || p === "ziel" ? p : "ich"; } catch { return "ich"; } });
 	const setPage = (p: Page) => { setPageState(p); try { localStorage.setItem("mmo.book", p); } catch { /* private window */ } };
 	return (
 		<div className="book">
 			<div className="renderer-tabs book-tabs" role="group" aria-label="Seiten des Buchs">{PAGES.map(([p, name]) => <button key={p} aria-pressed={page === p} onClick={() => setPage(p)}>{name}</button>)}</div>
-			{page === "ich" ? <Me /> : page === "natur" ? <NaturePanel guest={guest} owner={owner} send={send} /> : <Goal guest={guest} send={send} pack={pack} />}
+			{page === "ich" ? <Me carried={carried} /> : page === "natur" ? <NaturePanel guest={guest} owner={owner} send={send} /> : <Goal guest={guest} send={send} pack={pack} />}
 		</div>
 	);
 }
 
-function Me() {
+function Me({ carried }: { carried: Array<{ name: string; icon?: string }> }) {
 	const { view: m, error } = useView<MeView>("/api/ich");
 	if (error) return <div className="panel nature"><h2>Ich</h2><p className="error">{error}</p></div>;
 	if (!m) return <div className="panel nature"><h2>Ich</h2><p className="muted">Wird aufgeschlagen …</p></div>;
@@ -53,7 +54,7 @@ function Me() {
 				{m.next && <><Bar have={m.total} count={m.total + m.next.missing} /><p className="muted">{`Noch ${m.next.missing} Punkte bis ${m.next.name}.`}</p></>}
 				<ol className="rank-list">{m.ranks.map((r) => <li key={r.name} className={m.total >= r.points ? "got" : ""}><span>{m.total >= r.points ? "✓" : "○"}</span><b>{r.name}</b><small>{`ab ${r.points} Punkten`}</small></li>)}</ol>
 			</section>
-			{!m.guest && <Stores />}
+			{!m.guest && <Stores carried={carried} />}
 			<section>
 				<h3><span>Hilfe heute in dieser Gegend</span></h3>
 				<Bar have={m.help.most - m.help.left} count={m.help.most} />
@@ -75,21 +76,25 @@ function Give({ most, give }: { most: number; give: (n: number) => void }) {
 	return <span className="give">{most > 1 && <input type="number" min={1} max={most} value={n} onChange={(e) => setN(e.target.value)} aria-label="Wie viele geben" />}<button disabled={most < 1} onClick={() => give(k)}>{most > 0 ? `${k} geben` : "Geben"}</button></span>;
 }
 
-/** What one has stored and where: every chest of one's own, and a search over all of them. */
-function Stores() {
+/** What one has and where: what one carries, every chest of one's own, and a search over all of them. */
+function Stores({ carried }: { carried: Array<{ name: string; icon?: string }> }) {
 	const { view } = useView<StoresView>("/api/lager", 0), [find, setFind] = useState("");
 	if (!view) return null;
-	const q = find.trim().toLowerCase(), places = view.places.map((p) => ({ ...p, shown: q ? p.things.filter((t) => tr(t.name).toLowerCase().includes(q) || t.name.toLowerCase().includes(q)) : p.things })).filter((p) => !q || p.shown.length);
+	const mine = new Map<string, { name: string; icon?: string; n: number }>();
+	for (const c of carried) { const t = mine.get(c.name); if (t) t.n++; else mine.set(c.name, { ...c, n: 1 }); }
+	const all = [{ id: "me", name: "Bei dir", place: "", island: "", things: [...mine.values()].sort((a, b) => tr(a.name).localeCompare(tr(b.name))) }, ...view.places];
+	const q = find.trim().toLowerCase(), places = all.map((p) => ({ ...p, shown: q ? p.things.filter((t) => tr(t.name).toLowerCase().includes(q) || t.name.toLowerCase().includes(q)) : p.things })).filter((p) => !q || p.shown.length);
 	return <section className="stores">
-		<h3><span>Meine Lager</span></h3>
-		{!view.places.length ? <p className="muted">Du hast noch keine Truhe. Eine Hütte hat eine.</p> : <>
+		<h3><span>Meine Sachen</span></h3>
+		<>
 			<input type="search" value={find} placeholder="Ding suchen" aria-label="Ding in deinen Lagern suchen" onChange={(e) => setFind(e.target.value)} />
-			{places.map((p) => <details key={p.id} open={!!q || view.places.length === 1}>
-				<summary><b>{`${p.name}, ${p.place}`}</b> <small>{p.things.length ? `${p.things.reduce((n, t) => n + t.n, 0)} Dinge` : "leer"}</small></summary>
+			{places.map((p) => <details key={p.id} open={!!q || p.id === "me"}>
+				<summary><b>{p.place ? `${p.name}, ${p.place}` : p.name}</b> <small>{p.things.length ? `${p.things.reduce((n, t) => n + t.n, 0)} Dinge` : "leer"}</small></summary>
 				<ul>{p.shown.map((t) => <li key={t.name}>{t.icon && <img src={t.icon} alt="" width={24} height={24} />}<span>{t.name}</span> <small>{`${t.n}×`}</small></li>)}</ul>
 			</details>)}
-			{q && !places.length && <p className="muted">Das liegt in keiner deiner Truhen.</p>}
-		</>}
+			{q && !places.length && <p className="muted">Das hast du nicht: Es liegt in keiner deiner Truhen, und du trägst es nicht bei dir.</p>}
+			{!view.places.length && <p className="muted">Du hast noch keine Truhe. Eine Hütte hat eine.</p>}
+		</>
 	</section>;
 }
 

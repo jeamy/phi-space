@@ -17,7 +17,7 @@ import type { Command } from "../cmdsets.ts";
 import { CommandError, inventory, itemsNamed, levelOf, msg, NotUnderstood, roomOf, type CommandCtx } from "../context.ts";
 import { fogOf } from "../fire.ts";
 import type { TreeSortDef, TreesDef, WorldDef } from "../world.ts";
-import { ARTICLE, findPlace, distTo, freeCells, giveBack, human, lightFor, noteBuilder, refusal, releaseLight, rested, takeNear, tire, useLight, type Rect } from "./build.ts";
+import { ARTICLE, findPlace, distTo, freeCells, giveBack, human, lightFor, noteBuilder, refusal, rested, takeNear, tire, type Rect } from "./build.ts";
 import { growFactor, protoName } from "./garden.ts";
 import { needRank } from "./settlement.ts";
 import { creditDeed } from "../deeds.ts";
@@ -83,7 +83,9 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 	const isBush = (key: string) => !!d.sorts.find((s) => s.key === key)?.bush, max = sort.bush ? d.maxBushes : d.maxTrees;
 	const mine = (await c.space.readAll({ type: "Tree", fields: { accountId: c.account.accountId, room: c.actor.room } }, { txn: c.txn })).filter((e) => isBush(fieldsOf<TreeFields>(e).sort) === !!sort.bush).length;
 	if (mine >= max) throw new CommandError(`Mehr als ${max} ${sort.bush ? "Sträucher" : "Bäume"} pflanzt niemand an einem Ort; fälle hier erst einen.`);
-	const light = await lightFor(c, d.points);
+	// a tree needs a fire burning here and takes none of its light (imgrid, 2 January 2027: as many as one likes); the first dozens count to the
+	// island's stock as a bed does
+	const points = mine < d.counted ? d.points : 0, light = await lightFor(c, 0);
 	if (typeof light === "string") throw new CommandError(light.replace("gebaut wird", "gepflanzt wird").replace("Bau", "Baum"));
 	await noteBuilder(c, light.beaconId);
 	const room = await roomOf(c);
@@ -99,8 +101,7 @@ export async function plantTree(c: CommandCtx, arg: string): Promise<boolean> {
 	if (!(await c.space.takeIfExists({ type: "Item", fields: { itemId: hit.f.itemId, location: c.actor.charId } }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Der Samen ist gerade nicht greifbar; bitte noch einmal.");
 	const treeId = `tree-${randomBytes(6).toString("hex")}`, now = await worldNowOf(c.space, c.txn);
 	await writeFootprint(c.space, c.txn, footprint(room.roomId, treeId, rect));
-	await useLight(c, light.beaconId, d.points);
-	const t: TreeFields = { treeId, sort: sort.key, room: room.roomId, x: rect.x, y: rect.y, w: size, h: size, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points: d.points,
+	const t: TreeFields = { treeId, sort: sort.key, room: room.roomId, x: rect.x, y: rect.y, w: size, h: size, owner: c.actor.charId, ownerName: c.actor.name, accountId: c.account.accountId, beaconId: light.beaconId, points,
 		stage: 0, dueWorldMs: nextDate(sort, 0, now, await fogOf(c.space, room.roomId), await patienceOf(c.space, c.txn)), at: now };
 	await c.space.write({ type: "Tree", fields: t as never }, c.txn, FOREVER);
 	await msg(c, "*", "emote", `${c.actor.name} pflanzt ${hit.f.name} ein: Hier wächst bald ${sort.a}. „baum“ zeigt, wie weit er ist.`);
@@ -167,7 +168,6 @@ const faelle: Command = {
 			await c.space.write({ type: "Tree", fields: { ...young, stage: 1, dueWorldMs: nextDate(s, 1, now, await fogOf(c.space, t.room), await patienceOf(c.space, c.txn)) } satisfies TreeFields as never }, c.txn, FOREVER);
 		} else {
 			await freeCells(c.space, c.txn, t.room, t.treeId);
-			await releaseLight(c.space, c.txn, t.beaconId, t.points);
 		}
 		await tire(c, now, rest);
 		if (t.owner !== c.actor.charId) await msg(c, t.owner, "info", `${c.actor.name} hat ${s.the} von dir in ${(await roomOf(c)).name} gefällt.`);

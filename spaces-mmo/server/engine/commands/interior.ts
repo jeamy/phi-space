@@ -37,16 +37,20 @@ const furnishingId = (buildId: string, kind: string) => `f-${buildId}-${kind}`;
 /** A bed laid with the inside, by its place in the plan (no draw: the same id on every server). */
 const bedIdOf = (buildId: string, i: number) => `bed-${buildId}-${i}`;
 
+type Rect = { x: number; y: number; w: number; h: number };
 type Space = Pick<SpaceLike, "readAll" | "readIfExists" | "write" | "takeIfExists">;
 
 /** A walkable, free cell in front of the building, where one stands coming out: below its middle first (the door side
- *  of the houses on the map), then the rest of its rim. Null when the building is walled in. */
-async function frontOf(space: Space, w: WorldDef, b: Pick<BuildingFields, "room" | "x" | "y" | "w" | "h">): Promise<{ x: number; y: number } | null> {
+ *  of the houses on the map; a turned one's door looks another way), then the rest of its rim. `was`: the cells it stood on until now,
+ *  free by this. Null when the building is walled in. */
+async function frontOf(space: Space, w: WorldDef, b: Pick<BuildingFields, "room" | "x" | "y" | "w" | "h" | "turn">, was?: Rect): Promise<{ x: number; y: number } | null> {
 	const roomE = (await space.readAll({ type: "Room", fields: { roomId: b.room } }))[0];
 	if (!roomE) return null;
 	const ground = fieldsOf<RoomFields>(roomE).ground, blocked = await blockedIn(space as SpaceLike, w, b.room);
+	if (was) for (const p of areaCells(was)) blocked.delete(cellKey(p));
 	const exits = new Set((await space.readAll({ type: "Exit", fields: { location: b.room } })).flatMap((e) => areaCells(e.fields as unknown as Area).map(cellKey)));
 	const mid = b.x + Math.floor(b.w / 2), rim: Array<{ x: number; y: number }> = [{ x: mid, y: b.y + b.h }];
+	if (b.turn) rim.unshift(b.turn === 2 ? { x: mid, y: b.y - 1 } : { x: b.turn === 1 ? b.x - 1 : b.x + b.w, y: b.y + Math.floor(b.h / 2) });
 	for (let x = b.x - 1; x <= b.x + b.w; x++) rim.push({ x, y: b.y + b.h });
 	for (let y = b.y + b.h - 1; y >= b.y; y--) rim.push({ x: b.x - 1, y }, { x: b.x + b.w, y });
 	for (let x = b.x - 1; x <= b.x + b.w; x++) rim.push({ x, y: b.y - 1 });
@@ -108,6 +112,19 @@ export async function makeInterior(space: Space, txn: string, w: WorldDef, b: Bu
 		await writeFootprint(space as SpaceLike, txn, footprint(roomId, bed.bedId, bed));
 	}
 	return room;
+}
+
+/** The inside of a building that was turned (seats.ts drehe; `b` as it stands now, `was` its cells before): it knows where it stands, and its
+ *  door leads out on the side the door looks to. */
+export async function turnInterior(space: Space, txn: string, w: WorldDef, b: BuildingFields, was: Rect): Promise<void> {
+	const inside = await space.takeIfExists({ type: "Room", fields: { roomId: interiorOf(b.buildId) } }, NO_WAIT, { txn });
+	if (!inside) return;
+	const r = fieldsOf<RoomFields>(inside);
+	await space.write({ type: inside.type, types: inside.types.slice(1), fields: { ...r, ...(r.building ? { building: { ...r.building, x: b.x, y: b.y, w: b.w, h: b.h } } : {}) } as never }, txn, FOREVER);
+	const front = await frontOf(space, w, b, was), door = front && await space.takeIfExists({ type: "Exit", fields: { exitId: exitIdOf(b.buildId) } }, NO_WAIT, { txn });
+	if (!front || !door) return;
+	const growth = (await space.readAll({ type: "RoomGrowth", fields: { roomId: b.room } }, { txn }))[0], revision = growth ? fieldsOf<RoomGrowthFields>(growth).steps?.length ?? 0 : 0;
+	await space.write({ type: door.type, types: door.types.slice(1), fields: { ...door.fields, arrive: front, ...(revision ? { arriveGrowthRevision: revision } : {}) } as never }, txn, FOREVER);
 }
 
 /** "Drinnen in der Hütte", "Drinnen im Backhaus": by the plan's dative ("einer Hütte", "einem Backhaus"). */

@@ -182,7 +182,7 @@
 	{
 		"key": "light.epoch",
 		"env": "SPACES_MMO_LIGHT_EPOCH",
-		"def": 20,
+		"def": 30,
 		"min": 0,
 		"max": 1000,
 		"label": "Licht je Epoche",

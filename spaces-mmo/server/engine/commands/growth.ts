@@ -98,6 +98,8 @@ export function seamCheck(w: WorldDef, room: RoomFields, entries: Taken[]): (s: 
 /** Changes only absolute coordinates: a bed's plants go with it. Room overview slots and carried items keep their local coordinates. */
 function moved(e: Taken, room: string, before: RoomGrowthFields, step: RoomGrowthStep): Taken["fields"] {
 	const f = structuredClone(e.fields) as Taken["fields"] & { room?: string; location?: string; destination?: string; x?: number; y?: number; zone?: Rect; arrive?: { x: number; y: number }; arriveGrowthRevision?: number }, g = { east: 0, south: 0, steps: [step] };
+	// a zone grows with the land
+	if (is(e, "Zone") && f.room === room && crosses(f as Rect, step)) Object.assign(f, step.axis === "x" ? { w: (f as Rect).w! + step.size } : { h: (f as Rect).h! + step.size });
 	if ((f.room === room || (is(e, "Item") || is(e, "Exit")) && f.location === room) && typeof f.x === "number" && typeof f.y === "number") {
 		const was = { x: f.x, y: f.y };
 		Object.assign(f, grownPoint(was, g));
@@ -141,8 +143,8 @@ async function growRoads(space: SpaceLike, txn: string, roomId: string, step: Ro
 	}
 }
 
-/** The rectangles a seam may not cross: what has a rectangle in the room, and a Motion's zone. */
-const rectanglesOf = (roomId: string, entries: Taken[]): Rect[] => entries.filter((x) => x.fields.room === roomId).flatMap((x) => is(x, "Motion") && x.fields.zone ? [x.fields.zone as unknown as Rect] : typeof x.fields.w === "number" && typeof x.fields.h === "number" ? [x.fields as unknown as Rect] : []);
+/** The rectangles a seam may not cross: what has a rectangle in the room, and a Motion's zone. A zone is none: it grows with the land (moved). */
+const rectanglesOf = (roomId: string, entries: Taken[]): Rect[] => entries.filter((x) => x.fields.room === roomId && !is(x, "Zone")).flatMap((x) => is(x, "Motion") && x.fields.zone ? [x.fields.zone as unknown as Rect] : typeof x.fields.w === "number" && typeof x.fields.h === "number" ? [x.fields as unknown as Rect] : []);
 
 /** What growth decides for a room from its entries (the room's positioned entries and its exits): the step, or null
  *  (too little land taken, no candidate, none that keeps the room joined and leaves every rectangle whole: one it crosses nothing at, else one where what it crosses stands on the new grass). */

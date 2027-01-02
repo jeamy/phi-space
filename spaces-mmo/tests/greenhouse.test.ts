@@ -38,6 +38,26 @@ async function walk(p: Player, space: SpaceLike, charId: string, x: number, y: n
 	await eventually(async () => { const f = await charOf(space, charId); return f.x === x && f.y === y ? f : null; }, 10_000, `at ${x} ${y}`);
 }
 
+test("a greenhouse turned a quarter: its cells and its door turn with it, and the door leads out on the side it looks to", { timeout: 120_000 }, async () => {
+	const srv = await startServer();
+	try {
+		const s = srv.stack.space, host = new Player(srv.url);
+		assert.equal((await host.post("/api/register", { name: "Gärtnerin", password: "geheim-123" })).status, 200);
+		const me = (await host.play()).me.charId, c = await charOf(s, me), now = await worldNowOf(s);
+		await s.write({ type: "Building", fields: { buildId: "gh", plan: "gewaechshaus", name: "Gewächshaus", room: "graue-bucht", x: 16, y: 11, w: 3, h: 2, owner: me, ownerName: "Gärtnerin", accountId: c.accountId, beaconId: "feuer-bucht", points: 2, by: {}, untilWorldMs: now + 7 * 24 * 3600_000, builtAt: now } as never }, null, FOREVER);
+		await walk(host, s, me, 15, 12);
+		await does(host, "betrete", "Du kommst herein");
+		await does(host, "hinaus", "Graue Bucht");
+		await walk(host, s, me, 15, 12);
+		const house = async () => (await s.readAll({ type: "Building", fields: { buildId: "gh" } }))[0]!.fields as unknown as { x: number; y: number; w: number; h: number; turn?: number };
+		for (const e of await s.readAll({ type: "Item", fields: { location: "graue-bucht" } })) await s.takeIfExists({ id: e.id }, 0);
+		assert.match(await does(host, "drehe gewächshaus", "edreht"), /^Gedreht: Gewächshaus\./);
+		const g = await house(), arrive = (await s.readAll({ type: "Exit", fields: { exitId: "x-in-gh" } }))[0]!.fields.arrive as { x: number; y: number };
+		assert.deepEqual([g.w, g.h, g.turn], [2, 3, 1]);
+		assert.ok(arrive.x === g.x - 1 && arrive.y >= g.y && arrive.y < g.y + g.h, `west of it: ${JSON.stringify([arrive, g])}`);
+	} finally { await srv.close(); }
+});
+
 test("inside a greenhouse: its three beds, planted by the owner and its guest, harvested, never dug or given up, gone with it", { timeout: 240_000 }, async () => {
 	const srv = await startServer();
 	try {

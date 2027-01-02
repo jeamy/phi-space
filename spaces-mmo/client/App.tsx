@@ -1354,7 +1354,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 		)}
 		{panel === "admin" && <AdminPanel onClose={() => setPanel(null)} />}
 		{panel === "stats" && <StatsPanel me={me} />}
-		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} pack={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => o.name)} />}
+		{panel === "nature" && <BookPanel guest={account.guest} owner={account.alias ?? account.name} send={send} carried={[...objs.values()].filter((o) => o.kind === "item" && o.location === me).map((o) => ({ name: o.name, ...(o.icon ? { icon: o.icon } : {}) }))} />}
 		{panel === "post" && <PostPanel opened={opened} iconOf={(name) => [...objs.values()].find((o) => o.kind === "item" && o.location === me && o.name === name)?.icon} thing={postThing} guest={account.guest} send={send} onChange={askPost} near={[...chars.values()].map((c) => c.name)}
 			{...(() => { const mine = [...objs.values()].filter((o) => o.kind === "item" && o.location === me && o.name === postThing); return { carried: mine.length, ...(mine[0]?.icon ? { icon: mine[0].icon } : {}) }; })()} />}
 		{panel === "welcome" && <WelcomePanel guest={account.guest} name={account.alias ?? account.name} send={send} onClose={() => setPanel(null)} />}

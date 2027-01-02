@@ -1394,7 +1394,8 @@ fn outdoor_seats() {
 	for (who, line) in [(&a, "setzen sessel"), (&a, "setzen"), (&b, "sit"), (&b, "hinlegen"), (&a, "step 1 0"), (&a, "step 0 1"), (&a, "step 0 1"), (&b, "setzen"), (&b, "drehe"), (&a, "drehe sessel"), (&a, "drehe liege"), (&a, "drehe liege"), (&a, "drehe"), (&a, "turn chair"), (&a, "setzen liege"), (&a, "lie"), (&a, "drehe liege")] { run(&mut w, who, line); }
 	for line in ["pflanze birkensamen", "pflanze sanddornkern", "avatar haar 4 haarlänge 3", "avatar", "avatar haarlänge 9", "avatar länge 4 hut 2", "avatar"] { run(&mut w, &a, line); }
 	for t in ["im Gartensessel bequem", "Haar Blond (Lang)", "Haar Blond (Zopf)"] { assert!(w.entries_with(t) > 0, "{t}: {said:?}"); }
-	assert!(said.iter().any(|r| r.contains("Mehr als 12 Bäume")), "{said:?}");
+	// the thirteenth birch here takes no light and is planted all the same
+	assert!(!said.iter().any(|r| r.contains("Mehr als")), "{said:?}");
 }
 
 /// The welcome (welcome.ts): a newcomer's wish and call heard in another region, taken on there, told here; first huts greeted once, and bread and
@@ -3136,6 +3137,10 @@ fn roads_and_insides() {
 	w.write(building("gh-1", "gewaechshaus", "Gewächshaus", "graue-bucht", 15.0, 10.0, (3.0, 2.0), 1));
 	w.tick("sweep");
 	w.compare("the greenhouse's inside");
+	stand(&mut w, 1, "graue-bucht", 16.0, 12.0);
+	for (who, line) in [(&a, "drehe gewächshaus"), (&a, "drehe"), (&a, "turn greenhouse"), (&e, "drehe gewächshaus")] { run(&mut w, who, line); }
+	assert!(w.entries_with(r#""turn":"#) >= 1, "the greenhouse did not turn: {said:?}");
+	run(&mut w, &a, "drehe gewächshaus");
 	stand(&mut w, 1, "graue-bucht", 16.0, 12.0);
 	for (who, line) in [(&a, "betrete"), (&a, "look"), (&a, "beet"), (&a, "umgraben"), (&a, "umgraben gemeinschaft")] { run(&mut w, who, line); }
 	stand(&mut w, 1, "in-gh-1", 3.0, 2.0);

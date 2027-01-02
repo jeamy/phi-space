@@ -1520,7 +1520,7 @@ Boards hang in the same six places as the market boards. \`order\` shows the boa
 		body: {
 			de: `Im Licht eines Feuers könnt ihr gemeinsam bauen. Einer steckt eine Baustelle ab, alle bringen Material und packen mit an. Was fertig ist, steht auf der Karte und gehört dem, der es begonnen hat. Ein Bau will gepflegt werden, sonst verfällt er.
 
-Wo kein Feuer brennt, steckt niemand eine Baustelle ab. Jedes Feuer hat **20 Lichtpunkte**, und jeder Bau nimmt ihm einen bis neun davon (die meisten einen bis drei, das Rathaus 6, der Park 9). Jeder registrierte Spieler, der dort in den letzten sieben Tagen eine Baustelle abgesteckt, ein Beet gegraben, einen Acker angelegt oder einen Baum gepflanzt hat, gibt 5 mehr (bis 40; Liefern und Mitarbeiten zählen nicht), und mit jeder **Epoche** der Insel trägt jedes Feuer 20 mehr: im Dorf 40, in der Stadt 60, im Netz 80, so reicht es auch mit wenigen Spielern für Werkstatt, Steinbruch und Lehmgrube. Der Betreiber kann beides höher stellen. Abstecken und besitzen braucht ein Konto; mitbauen dürfen auch Gäste ([Gast und Konto](help.game.account)). Wer hier wen bauen lässt, kann eine [Siedlung](help.game.village#settlement) regeln.
+Wo kein Feuer brennt, steckt niemand eine Baustelle ab. Jedes Feuer hat **20 Lichtpunkte**, und jeder Bau nimmt ihm einen bis neun davon (die meisten einen bis drei, das Rathaus 6, der Park 9). Jeder registrierte Spieler, der dort in den letzten sieben Tagen eine Baustelle abgesteckt, ein Beet gegraben, einen Acker angelegt oder einen Baum gepflanzt hat, gibt 5 mehr (bis 40; Liefern und Mitarbeiten zählen nicht), und mit jeder **Epoche** der Insel trägt jedes Feuer 30 mehr: im Dorf 50, in der Stadt 80, im Netz 110, so reicht es auch mit wenigen Spielern für Werkstatt, Steinbruch und Lehmgrube. Der Betreiber kann beides höher stellen. Abstecken und besitzen braucht ein Konto; mitbauen dürfen auch Gäste ([Gast und Konto](help.game.account)). Wer hier wen bauen lässt, kann eine [Siedlung](help.game.village#settlement) regeln.
 
 ## Baustelle abstecken {#stake}
 
@@ -1591,7 +1591,7 @@ Die Hütte hat eine Truhe, die **nur dir** gehört: \`truhe\` zeigt sie, \`verst
 
 ## Im Freien sitzen und liegen {#outdoors}
 
-Für schöne Abende baust du **Strandliege** (\`bau strandliege\`: 3 Bohlen, 1 Leinen), **Gartensessel** (2 Bohlen, 1 Tangseil), **Gartentisch** (3 Bohlen) und **Sonnenschirm** (1 Treibholz, 2 Leinen). Sie brauchen kein Licht vom Feuer und zählen nicht zu deinen Bauten. Stell dich daneben, tippe die Liege oder den Sessel an und wähle **Auf die Liege legen** oder **In den Sessel setzen** (\`setzen\`). Jeder darf sich setzen, auch auf deine. Der nächste Schritt steht wieder auf. Mit **Drehen** (\`drehe sessel\`) drehst du deine eigenen Sessel und Liegen um ein Viertel, zum Beispiel rund um einen Tisch.
+Für schöne Abende baust du **Strandliege** (\`bau strandliege\`: 3 Bohlen, 1 Leinen), **Gartensessel** (2 Bohlen, 1 Tangseil), **Gartentisch** (3 Bohlen) und **Sonnenschirm** (1 Treibholz, 2 Leinen). Sie brauchen kein Licht vom Feuer und zählen nicht zu deinen Bauten. Stell dich daneben, tippe die Liege oder den Sessel an und wähle **Auf die Liege legen** oder **In den Sessel setzen** (\`setzen\`). Jeder darf sich setzen, auch auf deine. Der nächste Schritt steht wieder auf. Mit **Drehen** (\`drehe sessel\`) drehst du deine eigenen Sessel und Liegen um ein Viertel, zum Beispiel rund um einen Tisch. Auch dein Gewächshaus lässt sich so drehen (\`drehe gewächshaus\`); die Tür dreht sich mit.
 
 ## In der Hütte {#inside}
 
@@ -1636,7 +1636,7 @@ Du kannst jederzeit abreißen, was dir gehört. Einen Teil des Materials bekomms
 \`abriss\` (oder „reiß die hütte ab“) an deinem Bau gibt die Fläche und das Licht frei, die Hälfte des Materials und den Inhalt der Truhe zurück. Eine aufgegebene Baustelle gibt alles Gelieferte zurück.`,
 			en: `In a fire's light you can build together. One person stakes out a site, everyone brings material and lends a hand. What is finished stands on the map and belongs to whoever started it. A building wants looking after, or it decays.
 
-Where no fire burns, nobody stakes out a site. Every fire has **20 light points**, and each building takes one to nine of them (most one to three, the town hall 6, the park 9). Every registered player who staked out a site, dug a bed, laid out a field or planted a tree there in the last seven days adds 5 (up to 40; delivering and helping do not count), and with each **epoch** of the island every fire carries 20 more: 40 in the village, 60 in the town, 80 in the net, so even few players have light for a workshop, a quarry and a clay pit. The operator can set both higher. Staking out and owning need an account; guests may help build ([Guest and account](help.game.account)). A [settlement](help.game.village#settlement) can rule who builds where.
+Where no fire burns, nobody stakes out a site. Every fire has **20 light points**, and each building takes one to nine of them (most one to three, the town hall 6, the park 9). Every registered player who staked out a site, dug a bed, laid out a field or planted a tree there in the last seven days adds 5 (up to 40; delivering and helping do not count), and with each **epoch** of the island every fire carries 30 more: 50 in the village, 80 in the town, 110 in the net, so even few players have light for a workshop, a quarry and a clay pit. The operator can set both higher. Staking out and owning need an account; guests may help build ([Guest and account](help.game.account)). A [settlement](help.game.village#settlement) can rule who builds where.
 
 ## Staking out a site {#stake}
 
@@ -1707,7 +1707,7 @@ The hut has a chest that is **yours alone**: \`truhe\` (\`chest\`) shows it, \`v
 
 ## Sitting and lying outdoors {#outdoors}
 
-For fine evenings you build a **sun lounger** (\`build strandliege\`: 3 planks, 1 linen), a **garden chair** (\`build gartensessel\`: 2 planks, 1 kelp rope), a **garden table** (\`build gartentisch\`: 3 planks) and a **parasol** (\`build sonnenschirm\`: 1 driftwood, 2 linen). They need no light of the fire and do not count to your buildings. Stand beside one, tap the lounger or the chair and choose **Lie down on the lounger** or **Sit down in the chair** (\`sit\`). Anybody may sit, on yours too. The next step gets up again. **Turn** (\`turn chair\`) turns your own chairs and loungers by a quarter, round a table for instance.
+For fine evenings you build a **sun lounger** (\`build strandliege\`: 3 planks, 1 linen), a **garden chair** (\`build gartensessel\`: 2 planks, 1 kelp rope), a **garden table** (\`build gartentisch\`: 3 planks) and a **parasol** (\`build sonnenschirm\`: 1 driftwood, 2 linen). They need no light of the fire and do not count to your buildings. Stand beside one, tap the lounger or the chair and choose **Lie down on the lounger** or **Sit down in the chair** (\`sit\`). Anybody may sit, on yours too. The next step gets up again. **Turn** (\`turn chair\`) turns your own chairs and loungers by a quarter, round a table for instance. Your greenhouse turns as well (\`turn greenhouse\`), its door with it.
 
 ## Inside the hut {#inside}
 
@@ -2249,7 +2249,7 @@ Wer sie gezogen hat, gibt ihr mit \`benenne <name>\` einen Namen, einmal und fü
 
 Bäume wachsen langsam, über Tage, aber dann stehen sie, bis jemand sie fällt. Sie geben Holz, Obst und Eicheln.
 
-Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**, **Weidenstecklinge**, **Apfelkerne**, **Birnenkerne** und **Eicheln**. Mit einem Spaten setzt \`pflanze birkensamen\` (oder \`pflanze eichel <x> <y>\`) einen Baum neben dich, im Licht eines Feuers; er belegt ein Feld und einen Lichtpunkt, zählt damit zum Bestand der Insel wie ein Beet, und jeder hat an einem Ort höchstens zwölf Bäume und dazu zwölf Sträucher. \`baum\` zeigt die Bäume hier und wie weit sie sind: **Setzling**, **junger Baum**, **ausgewachsen**. Die Tage zählen auf der zweiten Uhr, wie das Satt der Tiere: Eine Birke steht in drei Tagen, eine Eiche in sieben, wie schnell die Welt auch läuft. Nebel bremst sie, im Winter warten sie.
+Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**, **Weidenstecklinge**, **Apfelkerne**, **Birnenkerne** und **Eicheln**. Mit einem Spaten setzt \`pflanze birkensamen\` (oder \`pflanze eichel <x> <y>\`) einen Baum neben dich, im Licht eines Feuers; er belegt ein Feld. Pflanz so viele, wie du magst (bis 100 Bäume und 100 Sträucher an einem Ort). Sie nehmen kein Licht weg. Die ersten zwölf Bäume und zwölf Sträucher an einem Ort zählen zum Bestand der Insel wie ein Beet. \`baum\` zeigt die Bäume hier und wie weit sie sind: **Setzling**, **junger Baum**, **ausgewachsen**. Die Tage zählen auf der zweiten Uhr, wie das Satt der Tiere: Eine Birke steht in drei Tagen, eine Eiche in sieben, wie schnell die Welt auch läuft. Nebel bremst sie, im Winter warten sie.
 
 | Baum | Ausgewachsen nach | Gefällt | Trägt |
 | --- | --- | --- | --- |
@@ -2473,7 +2473,7 @@ Whoever bred it names it with \`benenne <name>\`, once and for good. Its seeds a
 
 Trees grow slowly, over days, but then they stand until someone fells them. They give wood, fruit and acorns.
 
-\`sammle samen\` finds their seeds where wild trees stand: **birch seeds**, **willow cuttings**, **apple seeds**, **pear seeds** and **acorns**. With a spade, \`pflanze birkensamen\` (or \`pflanze eichel <x> <y>\`) sets a tree beside you, in a fire's light; it takes one cell and one light point, counts towards the island's stock like a bed, and everyone has at most twelve trees and twelve bushes besides in one place. \`baum\` shows the trees here and how far they are: **seedling**, **young tree**, **grown**. The days count on the second clock, like the animals' feeding: a birch stands in three days, an oak in seven, however fast the world runs. Fog slows them, in winter they wait.
+\`sammle samen\` finds their seeds where wild trees stand: **birch seeds**, **willow cuttings**, **apple seeds**, **pear seeds** and **acorns**. With a spade, \`pflanze birkensamen\` (or \`pflanze eichel <x> <y>\`) sets a tree beside you, in a fire's light; it takes one cell. Plant as many as you like (up to 100 trees and 100 bushes in one place). They take no light away. The first twelve trees and twelve bushes in a place count towards the island's stock like a bed. \`baum\` shows the trees here and how far they are: **seedling**, **young tree**, **grown**. The days count on the second clock, like the animals' feeding: a birch stands in three days, an oak in seven, however fast the world runs. Fog slows them, in winter they wait.
 
 | Tree | Grown after | Felled | Bears |
 | --- | --- | --- | --- |

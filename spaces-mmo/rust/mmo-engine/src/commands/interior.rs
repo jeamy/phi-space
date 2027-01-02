@@ -38,15 +38,19 @@ fn interior_def<'a>(w: &'a Json, plan: &str) -> Option<&'a Json> { plan_of(w, pl
 
 /// `frontOf`: a walkable, free cell in front of the building, where one stands coming out: below its middle first,
 /// then the rest of its rim; None when it is walled in.
-async fn front_of(space: &Space, w: &Json, b: &Json) -> Result<Option<(f64, f64)>> {
+async fn front_of(space: &Space, w: &Json, b: &Json, was: Option<Rect>) -> Result<Option<(f64, f64)>> {
 	let room = j::s(b, "room");
 	let Some(room_e) = space.read_all(&tmpl("Room", obj! { "roomId" => room }), None).await?.into_iter().next() else { return Ok(None) };
 	let ground = rows(j::at(fields(&room_e), "ground"));
-	let blocked = blocked_in(space, room).await?;
+	let mut blocked = blocked_in(space, room).await?;
+	if let Some(was) = was { for (x, y) in super::build::cells(was) { blocked.remove(&cell_key(x, y)); } }
 	let exits: HashSet<String> = space.read_all(&tmpl("Exit", obj! { "location" => room }), None).await?.iter().flat_map(|e| crate::grid::Area::of(fields(e)).cells()).map(|(x, y)| cell_key(x, y)).collect();
 	let r = Rect::of(b);
 	let mid = r.x + (r.w / 2.0).floor();
 	let mut rim = vec![(mid, r.y + r.h)];
+	// a turned one's door looks another way
+	let turn = j::no(b, "turn").unwrap_or(0.0);
+	if turn != 0.0 { rim.insert(0, if turn == 2.0 { (mid, r.y - 1.0) } else { (if turn == 1.0 { r.x - 1.0 } else { r.x + r.w }, r.y + (r.h / 2.0).floor()) }); }
 	let mut x = r.x - 1.0;
 	while x <= r.x + r.w { rim.push((x, r.y + r.h)); x += 1.0; }
 	let mut y = r.y + r.h - 1.0;
@@ -114,7 +118,7 @@ pub async fn make_interior(space: &Space, txn: &str, w: &Json, b: &Json) -> Resu
 	let build_id = txt(j::at(b, "buildId"));
 	let room_id = interior_of(&build_id);
 	if space.read_if_exists(&tmpl("Room", obj! { "roomId" => room_id.as_str() }), 1_000.0, Some(txn)).await?.is_some() { return Ok(None); }
-	let Some(front) = front_of(space, w, b).await? else { return Ok(None) };
+	let Some(front) = front_of(space, w, b, None).await? else { return Ok(None) };
 	let growth = space.read_all(&tmpl("RoomGrowth", obj! { "roomId" => j::at(b, "room").clone() }), Some(txn)).await?.into_iter().next();
 	let revision = growth.map_or(0, |g| j::a(fields(&g), "steps").len());
 	let pname = txt(j::at(plan, "name"));
@@ -167,7 +171,7 @@ pub async fn drop_interior(space: &Space, txn: &str, w: &Json, room_id: &str, at
 	let build_id = build_id_of(room_id).unwrap_or("").to_owned();
 	// its lock first (room_lock.rs: the lock before what stands on the room), gone with the room; still held: the next sweep
 	if !crate::room_lock::drop_room_lock(space, txn, room_id).await? { return Ok(false); }
-	let front = match at { Some(a) => front_of(space, w, a).await?, None => None };
+	let front = match at { Some(a) => front_of(space, w, a, None).await?, None => None };
 	let to = match (at, front) {
 		(Some(a), Some(f)) => (txt(j::at(a, "room")), f.0, f.1),
 		_ => {
@@ -380,7 +384,7 @@ async fn ausladen(c: &mut Ctx, arg: &str) -> Result<()> {
 	let room_id = interior_of(j::s(&b, "buildId"));
 	let me_name = txt(j::at(&c.actor, "name"));
 	if let Some(inside) = c.space.read_all(&tmpl("Character", obj! { "charId" => gid.as_str(), "room" => room_id.as_str() }), c.txn()).await?.into_iter().next() {
-		if let Some(front) = front_of(&c.space, c.w(), &b).await? {
+		if let Some(front) = front_of(&c.space, c.w(), &b, None).await? {
 			if let Some(t) = c.space.take_if_exists(&obj! { "id" => j::at(&inside, "id").clone() }, 5_000.0, c.txn()).await? {
 				let txn = c.txn.clone();
 				release_spot(&c.space, &txn, &gid).await?;
@@ -408,4 +412,24 @@ pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> {
 		"ausladen" => ausladen(c, arg).await,
 		k => Err(Error::Other(format!("unported: interior/{k}"))),
 	}
+}
+
+/// `turnInterior`: the inside of a building that was turned (`b` as it stands now, `was` its cells before): it knows where it stands, and its door
+/// leads out on the side the door looks to.
+pub async fn turn_interior(space: &Space, txn: &str, w: &Json, b: &Json, was: Rect) -> Result<()> {
+	let id = j::s(b, "buildId");
+	let inside_id = interior_of(id);
+	let Some(inside) = space.take_if_exists(&tmpl("Room", obj! { "roomId" => inside_id.as_str() }), NO_WAIT, Some(txn)).await? else { return Ok(()) };
+	let mut r = fields(&inside).clone();
+	if j::truthy(j::at(&r, "building")) { let mut at = j::at(&r, "building").clone(); for k in ["x", "y", "w", "h"] { j::set(&mut at, k, j::n(b, k)); } j::set(&mut r, "building", at); }
+	space.write(&again(&inside, r), Some(txn), FOREVER).await?;
+	let Some(front) = front_of(space, w, b, Some(was)).await? else { return Ok(()) };
+	let exit_id = exit_id_of(id);
+	let Some(door) = space.take_if_exists(&tmpl("Exit", obj! { "exitId" => exit_id.as_str() }), NO_WAIT, Some(txn)).await? else { return Ok(()) };
+	let revision = space.read_all(&tmpl("RoomGrowth", obj! { "roomId" => j::s(b, "room") }), Some(txn)).await?.first().map_or(0, |g| j::a(fields(g), "steps").len());
+	let mut f = fields(&door).clone();
+	j::set(&mut f, "arrive", obj! { "x" => front.0, "y" => front.1 });
+	if revision != 0 { j::set(&mut f, "arriveGrowthRevision", revision as f64); }
+	space.write(&again(&door, f), Some(txn), FOREVER).await?;
+	Ok(())
 }
