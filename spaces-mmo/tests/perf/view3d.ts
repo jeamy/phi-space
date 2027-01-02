@@ -132,6 +132,8 @@ try {
 			const b = { name: ${JSON.stringify(name)}, password: "geheim-123" }; const r = await p("/api/login", b); if (r !== 200) await p("/api/register", b);
 			for (const [k, x] of Object.entries({ "mmo.renderer": "3d", "mmo.textOnly": "0", "mmo.3d.zoom": "${zoom}", "mmo.3d.angle": String(${Number(opt("angle", "90"))} * Math.PI / 180), "mmo.3d.tilt": "15" })) localStorage.setItem(k, x); })()`);
 		await go(phone ? 12000 : 15000);
+		// a new figure is welcomed over the whole map: no thanks
+		if (await run(`(() => { const b = [...document.querySelectorAll("button")].find((b) => /^(Nein, ich schaue|No, I)/.test(b.textContent)); b?.click(); return !!b; })()`)) await sleep(8000);
 		if (phone) await run(`navigator.wakeLock?.request("screen").then((l) => { window.__lock = l; }, () => {})`);
 	};
 	const place = async (v: typeof servers[number]) => {
