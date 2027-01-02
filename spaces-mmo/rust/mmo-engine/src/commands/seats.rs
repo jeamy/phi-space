@@ -30,7 +30,7 @@ fn kind_of(arg: &str) -> Option<&'static str> {
 pub async fn run(c: &mut Ctx, key: &str, arg: &str) -> Result<()> { if key == "drehe" { drehe(c, arg).await } else { setzen(c, arg).await } }
 
 /// `TURNS`: what one may turn, each with the words that name it.
-const TURNS: [(&str, &[&str]); 3] = [("strandliege", &["liege", "lounger"]), ("gartensessel", &["sessel", "stuhl", "chair"]), ("gewaechshaus", &["gewächshaus", "gewaechshaus", "greenhouse"])];
+const TURNS: [(&str, &[&str]); 5] = [("strandliege", &["liege", "lounger"]), ("gartensessel", &["sessel", "stuhl", "chair"]), ("gewaechshaus", &["gewächshaus", "gewaechshaus", "greenhouse"]), ("mauer", &["mauer", "wall"]), ("bach", &["bach", "brook"])];
 
 /// `drehe`: one's own seat or greenhouse beside one turned a quarter clockwise, round its corner, its middle or its other corner; by a half where
 /// none of these cells are free.
@@ -41,7 +41,7 @@ async fn drehe(c: &mut Ctx, arg: &str) -> Result<()> {
 	let far = |e: &Json| dist_to(at_me, Rect::of(fields(e)));
 	let mut near: Vec<Json> = c.space.read_all(&tmpl("Building", obj! { "room" => c.room() }), None).await?.into_iter().filter(|e| { let p = j::s(fields(e), "plan"); TURNS.iter().any(|(k, _)| *k == p) && kind.is_none_or(|k| k == p) && far(e) <= beside() }).collect();
 	near.sort_by(|a, b| far(a).total_cmp(&far(b)).then_with(|| js::locale_compare(j::s(fields(a), "buildId"), j::s(fields(b), "buildId"))));
-	let Some(first) = near.first() else { return refuse("Neben dir steht nichts zum Drehen: keine Liege, kein Sessel und kein Gewächshaus.") };
+	let Some(first) = near.first() else { return refuse("Neben dir steht nichts zum Drehen: keine Liege, kein Sessel, kein Gewächshaus, keine Mauer und kein Bach.") };
 	let me = c.char_id().to_owned();
 	let acc = c.account.as_ref().map(|a| j::s(a, "accountId").to_owned());
 	let Some(mine) = near.iter().find(|e| j::s(fields(e), "owner") == me || acc.as_deref().is_some_and(|a| a == j::s(fields(e), "accountId"))) else { return refuse(format!("Das gehört {}; drehen darf nur, wer es gebaut hat.", key_text(j::at(fields(first), "ownerName")))) };

@@ -18,6 +18,19 @@ export async function satedFactor(c: CommandCtx, now: number): Promise<number> {
 	return e && fieldsOf<SatedFields>(e).untilWorldMs > now ? d.restFactor : 1;
 }
 
+/** What eating one of `proto` does: the actor is sated for its while. True when a table made it longer: inside a building (interior.ts: the room
+ *  in-<buildId>) with one in its chest. */
+export async function sate(c: CommandCtx, proto: string): Promise<boolean> {
+	const d = c.world.food, base = d?.foods[proto];
+	if (!d || !base) return false;
+	const atTable = !!d.table && c.actor.room.startsWith("in-") && (await c.space.count({ type: "Item", fields: { location: c.actor.room.slice(3), proto: d.table.proto } }, c.txn)) > 0;
+	const ms = atTable ? Math.round(base * d.table!.factor) : base;
+	const now = await worldNowOf(c.space, c.txn), held = await c.space.takeIfExists({ type: "Sated", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
+	const from = held ? Math.max(now, fieldsOf<SatedFields>(held).untilWorldMs) : now;
+	await c.space.write({ type: "Sated", fields: { charId: c.actor.charId, untilWorldMs: Math.min(now + d.maxWorldMs, from + ms) } satisfies SatedFields as never }, c.txn, FOREVER);
+	return atTable;
+}
+
 const iss: Command = {
 	key: "iss", aliases: ["esse", "essen", "eat"],
 	help: "iss <ding> – etwas essen: Satt ruhst du nach der Arbeit kürzer; Brot hält länger als ein Ei",
@@ -31,12 +44,7 @@ const iss: Command = {
 		const base = d.foods[it.f.proto];
 		if (!base) throw new CommandError(`${it.f.name} macht nicht satt. Das tun: ${names()}.`);
 		await consume(c, it.f, c.actor.charId);
-		// inside a building (interior.ts: the room in-<buildId>) with a table in its chest, a meal sates longer
-		const atTable = !!d.table && c.actor.room.startsWith("in-") && (await c.space.count({ type: "Item", fields: { location: c.actor.room.slice(3), proto: d.table.proto } }, c.txn)) > 0;
-		const ms = atTable ? Math.round(base * d.table!.factor) : base;
-		const now = await worldNowOf(c.space, c.txn), held = await c.space.takeIfExists({ type: "Sated", fields: { charId: c.actor.charId } }, NO_WAIT, { txn: c.txn });
-		const from = held ? Math.max(now, fieldsOf<SatedFields>(held).untilWorldMs) : now;
-		await c.space.write({ type: "Sated", fields: { charId: c.actor.charId, untilWorldMs: Math.min(now + d.maxWorldMs, from + ms) } satisfies SatedFields as never }, c.txn, FOREVER);
+		const atTable = await sate(c, it.f.proto);
 		await msg(c, doneTo(c), "info", `$you() $conj(isst|isst) ${it.f.name}${atTable ? " am Tisch" : ""}.`, { templ: true });
 	},
 };

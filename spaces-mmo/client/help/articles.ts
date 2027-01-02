@@ -1579,6 +1579,9 @@ Du wählst einen Plan und einen freien Platz. Das geht mit einem Befehl oder mit
 | Windmühle | 2×2 | 8 Treibholz, 2 Tangseil, 2 Leinen | 16 | 2 | Dorf |
 | Ziegelei | 2×2 | 8 Stein, 6 Treibholz, 6 Lehm | 20 | 3 | Dorf |
 | Brauerei | 3×2 | 8 Ziegel, 6 Bohle | 24 | 3 | Stadt |
+| Schenke | 3×2 | 8 Bohle, 6 Stein, 6 Treibholz | 22 | 2 | Dorf |
+| Mauer | 2×1 | 4 Stein | 3 | 0 | Fischerdorf |
+| Bach | 3×1 | 6 Stein, 3 Lehm | 6 | 0 | Dorf |
 | Gerberei | 2×2 | 8 Stein, 6 Bohle, 4 Ziegel | 28 | 3 | Stadt |
 | Gewächshaus | 3×2 | 8 Glas, 6 Bohle | 20 | 2 | Stadt |
 | Glashütte | 3×2 | 12 Ziegel, 6 Stein | 28 | 3 | Stadt |
@@ -1612,6 +1615,18 @@ Liefern und arbeiten geht **aus bis zu zwei Feldern Abstand**, so haben viele um
 Eine Hütte hat eine Truhe für deine Sachen. Was darin liegt, trägst du nicht mehr mit dir herum. Eine Räucherei und eine Metzgerei haben eine Truhe wie die Hütte; sie zählen mit, wenn du mehrere Truhen hast.
 
 Die Hütte hat eine Truhe, die **nur dir** gehört: \`truhe\` zeigt sie, \`verstaue 3 muscheln\` (oder „leg die muscheln in die truhe“) legt etwas hinein, \`entnimm 2 muscheln\` (oder „nimm … aus der truhe“) holt es heraus. Herausnehmen kannst du nur direkt neben der Hütte oder drinnen an der Truhe, hineinlegen **von überall**: Neben einer deiner Hütten geht es in diese, sonst in deine einzige. Hast du mehrere, sagst du welche, mit ihrer Nummer oder ihrem Ort: \`verstaue 3 muscheln in 2\`, \`verstaue 3 muscheln in die hütte am anleger\` (oder „leg 3 muscheln in die truhe 2“). Ohne Angabe nennt \`verstaue\` die Nummern. Unter „Bei dir“ legst du ein gewähltes Ding in die gewählte Truhe: eine Zahl und „Verstauen“ (etwa 300), oder „Alle … verstauen“. Liegt die Hütte in einer anderen Gegend, bringt ein Bote die Sachen hin, das dauert einen Moment.
+
+## Mauern und ein kleiner Bach {#wall}
+
+Eine **Mauer** aus losen Steinen (\`bau mauer\`: 4 Stein) und ein Stück **Bach** (\`bau bach\`, ab Dorf: 6 Stein, 3 Lehm) brauchen kein Licht vom Feuer und zählen nicht zu deinen Bauten. Setz mehrere Stücke aneinander, dann wird eine lange Mauer oder ein langer Bach daraus. Mit **Drehen** (\`drehe mauer\`, \`drehe bach\`) stellst du ein Stück quer.
+
+In den warmen Ritzen der Mauer ziehen mit der Zeit Echsen und Schlangen ein. Am Bach leben Krebse, Prachtlibellen, Wasseramsel und Eisvogel. \`wiese\` zeigt, was sie noch suchen.
+
+## Eine Runde in der Schenke {#tavern}
+
+Eine **Schenke** (\`bau schenke\`, ab Dorf) ist für alle da. Stell dich daneben, tippe sie an und wähle **Runde ausgeben**, zum Beispiel 5 Bier (\`runde 5 bier\`). Ausgeben kannst du alles, was satt macht: Getränke und Essen. Alle im Hafen hören davon.
+
+Die Runde bleibt stehen, bis sie leer ist. Niemand muss zur gleichen Zeit da sein. Wer vorbeikommt, tippt auf **Prost!** (\`prost\`) und nimmt eine Portion, von jeder Runde eine. Sie macht satt wie sonst auch. Für jeden Gast mit eigenem Konto bekommst du **einen Punkt Ruf**, je Gast einmal am Tag; er zählt zu den höchstens 20 Punkten Hilfe am Tag. Bis zu drei Runden von dir dürfen gleichzeitig stehen, jede mit bis zu 20 Portionen. Was übrig bleibt, packst du mit \`runde zurück\` wieder ein.
 
 ## Im Freien sitzen und liegen {#outdoors}
 
@@ -1695,6 +1710,9 @@ You choose a plan and a free spot. You do it with a command or with the right mo
 | Windmühle (windmill) | 2×2 | 8 driftwood, 2 kelp rope, 2 linen | 16 | 2 | village |
 | Ziegelei (brickworks) | 2×2 | 8 stone, 6 driftwood, 6 clay | 20 | 3 | village |
 | Brauerei (brewery) | 3×2 | 8 brick, 6 plank | 24 | 3 | town |
+| Schenke (tavern) | 3×2 | 8 plank, 6 stone, 6 driftwood | 22 | 2 | village |
+| Mauer (wall) | 2×1 | 4 stone | 3 | 0 | fishing village |
+| Bach (brook) | 3×1 | 6 stone, 3 clay | 6 | 0 | village |
 | Gerberei (tannery) | 2×2 | 8 stone, 6 plank, 4 brick | 28 | 3 | town |
 | Gewächshaus (greenhouse) | 3×2 | 8 glass, 6 plank | 20 | 2 | town |
 | Glashütte (glassworks) | 3×2 | 12 brick, 6 stone | 28 | 3 | town |
@@ -1728,6 +1746,18 @@ Delivering and working work **from up to two cells away**, so many fit around a 
 A hut has a chest for your things. What lies in it you no longer carry around. A smokehouse and a butcher's shop have a chest like the hut's; they count among your chests when you have several.
 
 The hut has a chest that is **yours alone**: \`truhe\` (\`chest\`) shows it, \`verstaue 3 muscheln\` (\`store\`, or “leg die muscheln in die truhe”) puts something in, \`entnimm 2 muscheln\` (\`retrieve\`) takes it out. You take things out only right next to the hut or inside at the chest; you put them in **from anywhere**: beside one of your huts into that one, else into your only one. With several you say which, by its number or its place: \`verstaue 3 muscheln in 2\`, \`verstaue 3 muscheln in die hütte am anleger\` (or “leg 3 muscheln in die truhe 2”). Without it, \`verstaue\` names the numbers. Under “Bei dir” you put a chosen thing into the chosen chest: a number and “Verstauen” (say 300), or “Alle … verstauen”. If the hut lies in another region, a courier brings the things there; that takes a moment.
+
+## Walls and a small brook {#wall}
+
+A **wall** of loose stones (\`build wall\`: 4 stone) and a piece of **brook** (\`build brook\`, from the village on: 6 stone, 3 clay) need no light from a fire and do not count to your buildings. Set several pieces side by side and they become a long wall or a long brook. **Turn** (\`turn wall\`, \`turn brook\`) sets a piece crosswise.
+
+In the warm cracks of the wall lizards and snakes move in with time. By the brook live crayfish, demoiselles, dipper and kingfisher. \`meadow\` shows what else they look for.
+
+## A round in the tavern {#tavern}
+
+A **tavern** (\`build tavern\`, from the village on) is there for everybody. Stand beside it, tap it and choose **Stand a round**, 5 beer for instance (\`round 5 beer\`). You can stand anything that sates: drinks and food. Everybody in the harbour hears of it.
+
+The round stays until it is used up. Nobody has to be there at the same time. Whoever comes by taps **Cheers!** (\`cheers\`) and takes a portion, one of each round. It sates as it always does. For each guest with an account of their own you gain **one point of reputation**, once a guest and day; it counts to the 20 points of help a day at most. Up to three rounds of yours may stand at a time, each with up to 20 portions. What is left you pack up again with \`round back\`.
 
 ## Sitting and lying outdoors {#outdoors}
 
@@ -2089,6 +2119,9 @@ You can tear down what is yours at any time. You get part of the material back.
 | Windmühle (\`bau windmühle\`) | Dorf | 2×2, 8 Treibholz, 2 Tangseil, 2 Leinen, 16 Arbeit | 2 | 40 | mahlt Korn zu Mehl, Knochen zu Knochenmehl (\`mahle\`) |
 | Ziegelei (\`bau ziegelei\`) | Dorf | 2×2, 8 Stein, 6 Treibholz, 6 Lehm, 20 Arbeit | 3 | 45 | brennt Ziegel aus Lehm |
 | Brauerei (\`bau brauerei\`) | Stadt | 3×2, 8 Ziegel, 6 Bohle, 24 Arbeit | 3 | 45 | braut Bier |
+| Schenke (\`bau schenke\`) | Dorf | 3×2, 8 Bohle, 6 Stein, 6 Treibholz, 22 Arbeit | 2 | 45 | Runden ausgeben ([So geht es](help.game.build#tavern)) |
+| Mauer (\`bau mauer\`) | Fischerdorf | 2×1, 4 Stein, 3 Arbeit | 0 | 45 | Echsen und Schlangen ziehen ein |
+| Bach (\`bau bach\`) | Dorf | 3×1, 6 Stein, 3 Lehm, 6 Arbeit | 0 | 45 | Krebse, Libellen und Vögel kommen |
 | Gerberei (\`bau gerberei\`) | Stadt | 2×2, 8 Stein, 6 Bohle, 4 Ziegel, 28 Arbeit | 3 | 45 | gerbt Felle mit Salz zu Leder |
 | Gewächshaus (\`bau gewächshaus\`) | Stadt | 3×2, 8 Glas, 6 Bohle, 20 Arbeit | 2 | 45 | drinnen drei Beete, die im Winter wachsen (Beet, Zierbeet, Gemeinschaftsbeet für Gäste); Beete bis drei Felder daneben wachsen im Winter durch |
 | Glashütte (\`bau glashütte\`) | Stadt | 3×2, 12 Ziegel, 6 Stein, 28 Arbeit | 3 | 45 | bläst Glas aus Sand |
@@ -2749,7 +2782,7 @@ Ohne Bild geht es auch: \`sterne sydney\` nennt, was über Sydney zu finden ist,
 
 ## Volle Kapitel {#chapters}
 
-Es gibt zweiunddreißig Kapitel: Strandfunde, Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Gartenvögel, Schmetterlinge, Tiere am Teich, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt vierunddreißig Kapitel: Strandfunde, Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Gartenvögel, Schmetterlinge, Tiere am Teich, Tiere an der Mauer, Tiere am Bach, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2821,6 +2854,19 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 | Wasserspitzmaus | einen Teich und sechs Pflanzen in den Beeten | schön anzusehen |
 | Edelkrebs | einen Fischteich und eine ausgewachsene Kopfweide | schön anzusehen |
 | Teichmuschel | einen Fischteich | schön anzusehen |
+| Zauneidechse | eine Mauer und zwei blühende Zierblumen | schön anzusehen |
+| Mauereidechse | zwei Mauern | schön anzusehen |
+| Smaragdeidechse | eine Mauer und einen ausgewachsenen Strauch | schön anzusehen |
+| Blindschleiche | eine Mauer und einen Komposthaufen | schön anzusehen |
+| Schlingnatter | zwei Mauern und einen ausgewachsenen Baum | schön anzusehen |
+| Äskulapnatter | eine Mauer und drei ausgewachsene Bäume | schön anzusehen |
+| Steinkrebs | einen Bach | schön anzusehen |
+| Bachflohkrebs | einen Bach und vier Pflanzen in den Beeten | schön anzusehen |
+| Köcherfliege | einen Bach und einen ausgewachsenen Baum | schön anzusehen |
+| Blauflügel-Prachtlibelle | einen Bach und zwei blühende Zierblumen | schön anzusehen |
+| Gebirgsstelze | einen Bach und einen ausgewachsenen Strauch | schön anzusehen |
+| Wasseramsel | zwei Stücke Bach | schön anzusehen |
+| Eisvogel | zwei Stücke Bach und zwei ausgewachsene Bäume | schön anzusehen |
 
 Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
 
@@ -2882,7 +2928,7 @@ It works without the picture too: \`stars sydney\` tells what is to be found ove
 
 ## Full chapters {#chapters}
 
-There are thirty-two chapters: beach finds, flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, garden birds, butterflies, animals by the pond, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are thirty-four chapters: beach finds, flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, garden birds, butterflies, animals by the pond, animals by the wall, animals by the brook, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 
@@ -2954,6 +3000,19 @@ Birds, insects, hedgehogs and frogs come **by themselves** when a place has what
 | Wasserspitzmaus (water shrew) | a pond and six plants in the beds | lovely to watch |
 | Edelkrebs (noble crayfish) | a fish pond and a grown pollard willow | lovely to watch |
 | Teichmuschel (swan mussel) | a fish pond | lovely to watch |
+| Zauneidechse (sand lizard) | a wall and two flowers in bloom | lovely to watch |
+| Mauereidechse (wall lizard) | two walls | lovely to watch |
+| Smaragdeidechse (green lizard) | a wall and a grown shrub | lovely to watch |
+| Blindschleiche (slow worm) | a wall and a compost heap | lovely to watch |
+| Schlingnatter (smooth snake) | two walls and a grown tree | lovely to watch |
+| Äskulapnatter (aesculapian snake) | a wall and three grown trees | lovely to watch |
+| Steinkrebs (stone crayfish) | a brook | lovely to watch |
+| Bachflohkrebs (freshwater shrimp) | a brook and four plants in the beds | lovely to watch |
+| Köcherfliege (caddisfly) | a brook and a grown tree | lovely to watch |
+| Blauflügel-Prachtlibelle (beautiful demoiselle) | a brook and two flowers in bloom | lovely to watch |
+| Gebirgsstelze (grey wagtail) | a brook and a grown shrub | lovely to watch |
+| Wasseramsel (dipper) | two pieces of brook | lovely to watch |
+| Eisvogel (kingfisher) | two pieces of brook and two grown trees | lovely to watch |
 
 They take nothing from anybody. The more kinds live in a place, the more they help. When their home is gone they stay two more days and then move on. \`meadow\` shows who lives here and what the others look for. Beside an animal \`watch\` shows what it is doing.
 

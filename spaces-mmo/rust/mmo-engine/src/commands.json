@@ -732,7 +732,7 @@
 				"drehen",
 				"turn"
 			],
-			"help": "drehe [liege|sessel|gewächshaus] – deine Strandliege, deinen Gartensessel oder dein Gewächshaus neben dir um ein Viertel drehen"
+			"help": "drehe [liege|sessel|gewächshaus|mauer|bach] – was du zum Drehen gebaut hast, neben dir um ein Viertel drehen: deine Liege, deinen Sessel, dein Gewächshaus, deine Mauer oder deinen Bach"
 		},
 		{
 			"module": "ride",
@@ -754,6 +754,24 @@
 				"dismount"
 			],
 			"help": "absteigen – vom Pferd steigen; du führst es dann wieder bei dir"
+		},
+		{
+			"module": "tavern",
+			"key": "runde",
+			"aliases": [
+				"round",
+				"spendiere"
+			],
+			"help": "runde [n] <ding> – an einer Schenke eine Runde ausgeben, zum Beispiel runde 5 bier: Wer vorbeikommt, nimmt sich mit „prost“ eine Portion, und du bekommst je Gast einen Punkt Ruf (runde allein: was hier steht; runde zurück: den Rest wieder einpacken)"
+		},
+		{
+			"module": "tavern",
+			"key": "prost",
+			"aliases": [
+				"cheers",
+				"zugreifen"
+			],
+			"help": "prost [ding] – an einer Schenke eine Portion von einer Runde nehmen, die jemand ausgegeben hat (von jeder Runde eine); sie macht satt"
 		},
 		{
 			"module": "signal",

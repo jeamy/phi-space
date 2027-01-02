@@ -43,6 +43,7 @@ pub mod post;
 pub mod stars;
 pub mod balance;
 pub mod ride;
+pub mod tavern;
 pub mod seats;
 pub mod holdings;
 pub mod stores;
@@ -182,6 +183,7 @@ pub async fn run(c: &mut Ctx, cmd: &Command, arg: &str, merged: &Merged, exits: 
 		("stars", key) => stars::run(c, key, arg).await,
 		("welcome", key) => welcome::run(c, key, arg).await,
 		("ride", key) => ride::run(c, key).await,
+		("tavern", key) => tavern::run(c, key, arg).await,
 		("seats", key) => seats::run(c, key, arg).await,
 		("clothes", key) => clothes::run(c, key, arg).await,
 		("meadow", key) => meadow::run(c, key, arg).await,

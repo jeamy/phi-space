@@ -226,6 +226,8 @@ Done: worlds 84 and 85 (berries, fruit, shrubs, flowers, garden birds, butterfli
 100 bushes a person and place; a greenhouse turns; the book shows what one carries, also without a hut). Poppy and daisy are in the chapter "Wildblumen",
 horse and donkey in "Tiere am Haus"; she had not found them, so a search or a better order of the chapters would help.
 
+Done since: 1 to 3 (world 87), 4 to 6 (world 88: `schenke` with `runde` and `prost`, `mauer`, `bach`, and the animals that live by them). Open: 7.
+
 Still to come, in this order:
 
 1. **Nature book, a first chapter "Strandfunde"** before all others, for newcomers: what the sea washes up and one finds on the shore: Tang, Treibholz, Muschel,

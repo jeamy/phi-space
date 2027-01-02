@@ -22,7 +22,7 @@ export type CellInput = {
 	/** The world's recipes (ItemUses.recipes): a building beside one offers those made at its plan. */ recipes?: ItemUses["recipes"];
 	/** Whether a cell of this room is ground a spade digs sand from (ItemUses.sandTile). */ beachAt?: (x: number, y: number) => boolean;
 	/** The operator: gives up anyone's bed beside it (server: garden.ts „beet aufgeben“). */ admin?: boolean;
-	/** What the windmill grinds (ItemUses.grinds). */ grinds?: string[];
+	/** What the windmill grinds (ItemUses.grinds). */ grinds?: string[]; /** What sates, and for how many hours (ItemUses.foods). */ foods?: Record<string, number>;
 	/** What each herd and keeper eats, by name (ItemUses.feed): feeding is offered only with some of it carried (unknown: offered). */ feed?: ItemUses["feed"];
 	/** How far ahead an animal is fed (ItemUses.feeding), the world time now, the clock's patience and its life rate (absent while it stands): feeding is offered only while it eats (unknown: offered), its day told in real time too where that reads otherwise. */ fed?: NonNullable<ItemUses["feeding"]> & { now: number; patience: number; rate?: number };
 	/** The player's tasks (AtlasState.todos): a mill offers "Mehl abholen" only with flour of one's own ready there (unknown: offered). */ todos?: Todo[];
@@ -267,7 +267,7 @@ function split(objs: Map<string, ObjView>, me: string): { pack: ObjView[]; aroun
 	return made;
 }
 
-function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, beachAt, admin, todos, feed, fed, decay, account, compost, caresFor, hunt }: CellInput): CellEntry[] {
+function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, offer, offersIn, chat, wild, beds, sail, sailWith, travel, onPlans, onOrders, onTake, recipes, grinds, foods, beachAt, admin, todos, feed, fed, decay, account, compost, caresFor, hunt }: CellInput): CellEntry[] {
 	const { pack, around } = split(objs, me);
 	const reach = !!self && Math.max(Math.abs(at.x - self.x), Math.abs(at.y - self.y)) <= REACH_POINT;
 	const entries: CellEntry[] = [];
@@ -520,7 +520,7 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 			if (o.interior && (o.ownerId === me || (o.guestIds ?? []).includes(me))) entries.push({ label: "Hineingehen", line: `betrete ${o.x} ${o.y}` });
 			if (o.interior && o.ownerId === me) entries.push({ label: "Wer darf hinein?", line: here("einladen") });
 			if (SEATS[o.plan ?? ""] && beside) entries.push({ label: SEATS[o.plan!]!.act, line: `setzen ${SEATS[o.plan!]!.words[0]}` });
-			if ((SEATS[o.plan ?? ""] || o.plan === "gewaechshaus") && beside && o.ownerId === me) entries.push({ label: "Drehen", line: `drehe ${SEATS[o.plan!]?.words[0] ?? "gewächshaus"}` });
+			if ((SEATS[o.plan ?? ""] || o.plan === "gewaechshaus" || o.plan === "mauer" || o.plan === "bach") && beside && o.ownerId === me) entries.push({ label: "Drehen", line: `drehe ${SEATS[o.plan!]?.words[0] ?? (o.plan === "gewaechshaus" ? "gewächshaus" : o.plan)}` });
 			if (o.plan === "teich" && o.ownerId === me && beside) entries.push({ label: "Zum Fischteich machen (2 Stein)", line: "fischteich" });
 			// a coop, pen or hive: anyone feeds, the owner puts in, takes out and collects (server: animals.ts)
 			if (HOUSES[o.plan ?? ""]) {
@@ -563,6 +563,16 @@ function cellEntriesAll({ at, chars, objs, self, room, me, plans, guest, fuel, o
 		}
 		if (o.plan === "steinbruch") entries.push({ label: "Stein brechen", line: "breche" });
 			if (o.plan === "kapelle") entries.push({ label: "Was man opfern kann", line: "opfere" });
+			// a tavern: a portion of what somebody stands, and a round of what one carries to eat or drink (server: tavern.ts)
+			if (o.plan === "schenke" && nearSite) {
+				entries.push({ label: "Prost! Eine Portion nehmen", line: "prost" }, { label: "Was steht bereit?", line: "runde" });
+				if (!guest) {
+					const counts = new Map<string, number>();
+					for (const i of pack) if (foods?.[i.name]) counts.set(i.name, (counts.get(i.name) ?? 0) + 1);
+					for (const [n, k] of counts) entries.push({ label: `Runde ausgeben: ${Math.min(k, 20)}× ${n}`, line: `runde ${Math.min(k, 20)} ${n}` });
+					entries.push({ label: "Rest meiner Runde mitnehmen", line: "runde zurück" });
+				}
+			}
 			if (o.plan === "rathaus") entries.push({ label: "Laufender Antrag", line: "antrag" });
 			if (o.plan === "park") entries.push({ label: "Park pflegen", line: "pflege" }, { label: "Laufendes Fest", line: "fest" });
 			if (o.plan === "lehmgrube") entries.push({ label: "Lehm stechen", line: "steche" });

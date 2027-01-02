@@ -35,17 +35,17 @@ const setzen: Command = {
 };
 
 /** What one may turn: the seats, and the houses whose model turns with its door (client/MapView3D.tsx). Each with the words that name it. */
-const TURNS: Readonly<Record<string, string[]>> = { ...Object.fromEntries(Object.entries(SEATS).map(([k, s]) => [k, s.words])), gewaechshaus: ["gewächshaus", "gewaechshaus", "greenhouse"] };
+const TURNS: Readonly<Record<string, string[]>> = { ...Object.fromEntries(Object.entries(SEATS).map(([k, s]) => [k, s.words])), gewaechshaus: ["gewächshaus", "gewaechshaus", "greenhouse"], mauer: ["mauer", "wall"], bach: ["bach", "brook"] };
 /** One's own seat or greenhouse beside one (or under one) turned a quarter clockwise. What is longer than wide takes other cells then, round its
  *  corner, its middle or its other corner; where none of these are free it turns by a half, on its own. */
 const drehe: Command = {
 	key: "drehe", aliases: ["drehen", "turn"],
-	help: "drehe [liege|sessel|gewächshaus] – deine Strandliege, deinen Gartensessel oder dein Gewächshaus neben dir um ein Viertel drehen",
+	help: "drehe [liege|sessel|gewächshaus|mauer|bach] – was du zum Drehen gebaut hast, neben dir um ein Viertel drehen: deine Liege, deinen Sessel, dein Gewächshaus, deine Mauer oder deinen Bach",
 	async func(c, arg) {
 		const said = arg.trim().toLowerCase(), kind = said ? Object.keys(TURNS).find((k) => TURNS[k]!.some((x) => said.includes(x))) : undefined;
 		const near = (await c.space.readAll({ type: "Building", fields: { room: c.actor.room } })).filter((e) => { const b = fieldsOf<BuildingFields>(e); return TURNS[b.plan] && (!kind || b.plan === kind) && distTo(c.actor, b) <= BESIDE; })
 			.sort((a, b) => distTo(c.actor, fieldsOf<BuildingFields>(a)) - distTo(c.actor, fieldsOf<BuildingFields>(b)) || String(a.fields.buildId).localeCompare(String(b.fields.buildId)));
-		if (!near.length) throw new CommandError("Neben dir steht nichts zum Drehen: keine Liege, kein Sessel und kein Gewächshaus.");
+		if (!near.length) throw new CommandError("Neben dir steht nichts zum Drehen: keine Liege, kein Sessel, kein Gewächshaus, keine Mauer und kein Bach.");
 		const mine = near.find((e) => e.fields.owner === c.actor.charId || (c.account && e.fields.accountId === c.account.accountId));
 		if (!mine) throw new CommandError(`Das gehört ${fieldsOf<BuildingFields>(near[0]!).ownerName}; drehen darf nur, wer es gebaut hat.`);
 		const b = fieldsOf<BuildingFields>(mine), id = b.buildId, room = await roomOf(c), k = b.w - b.h, old = { x: b.x, y: b.y, w: b.w, h: b.h };

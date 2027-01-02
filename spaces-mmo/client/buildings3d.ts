@@ -323,6 +323,53 @@ function brewery(t: T, w: number, d: number): Geo {
 		return merge(t, parts, "brauerei");
 	});
 }
+/** A wall of loose stones w long: courses of uneven stones, flat ones on top, moss and a few flowers in the cracks. */
+function stoneWall(t: T, w: number, d: number): Geo {
+	return cached(`mauer:${w}x${d}`, () => {
+		const r = rand("stonewall"), parts: Part[] = [], deep = Math.min(0.42, d * 0.42), tones = [0x8f8a7c, 0x7d786b, 0x9c9788, 0x6f6b60];
+		for (let row = 0; row < 4; row++) for (let x = -w / 2 + 0.04 + (row % 2) * 0.09; x < w / 2 - 0.08;) {
+			const wide = Math.min(0.17 + r() * 0.15, w / 2 - x), deeper = deep * (1 - row * 0.08) * (0.9 + r() * 0.16);
+			parts.push(b(t, wide - 0.012, 0.115, deeper, tones[Math.floor(r() * 4)]!, x + wide / 2, 0.06 + row * 0.12, (r() - 0.5) * 0.03, [(r() - 0.5) * 0.06, (r() - 0.5) * 0.1, (r() - 0.5) * 0.05]));
+			x += wide;
+		}
+		for (let x = -w / 2 + 0.05; x < w / 2 - 0.1;) { const wide = Math.min(0.24 + r() * 0.16, w / 2 - x); parts.push(b(t, wide - 0.015, 0.05, deep * 1.02, tones[Math.floor(r() * 3)]!, x + wide / 2, 0.52, 0, [0, (r() - 0.5) * 0.12, (r() - 0.5) * 0.04])); x += wide; }
+		for (let i = 0; i < Math.round(w * 4); i++) { const s = i % 2 ? 1 : -1, x = (r() - 0.5) * w * 0.9, y = 0.1 + r() * 0.4; parts.push(ball(t, 0.035 + r() * 0.02, 0x6f9a48, x, y, s * deep * 0.47)); if (i % 3 === 0) parts.push(ball(t, 0.018, [0xf4d84a, 0xe88ac0, 0xfafaf4][i % 3 + (i % 2)]!, x + 0.02, y + 0.04, s * (deep * 0.47 + 0.03))); }
+		return merge(t, parts, "mauer");
+	});
+}
+/** A piece of brook w long: clear water winding between pebbles and grassy banks, stepping stones in it; its ends are open, so pieces join. */
+function brook(t: T, w: number, d: number): Geo {
+	return cached(`bach:${w}x${d}`, () => {
+		const r = rand("brook"), parts: Part[] = [], n = Math.round(w * 7), at = (x: number) => Math.sin(((x + w / 2) / w) * Math.PI * 2) * d * 0.09;
+		for (let i = 0; i < n; i++) {
+			const x = -w / 2 + ((i + 0.5) / n) * w, z = at(x), long = w / n + 0.02;
+			parts.push(b(t, long, 0.05, d * 0.66, 0x6a5a40, x, 0.015, z), { ...b(t, long, 0.02, d * 0.46, i % 3 ? 0x4a9ac4 : 0x5aa8d0, x, 0.045, z), m: "none" });
+			if (i % 2) parts.push({ ...b(t, long * 0.8, 0.004, 0.02, 0xdff2fa, x, 0.058, z + (r() - 0.5) * d * 0.3), m: "none" });
+			for (const s of [-1, 1]) parts.push(ball(t, 0.05 + r() * 0.05, [STONE, STONE_DARK, 0xa8a292][(i + (s > 0 ? 1 : 0)) % 3]!, x + (r() - 0.5) * 0.06, 0.035, z + s * d * (0.27 + r() * 0.05)));
+			if (i % 2 === 0) for (const s of [-1, 1]) parts.push(ball(t, 0.06 + r() * 0.03, [0x5c9c42, 0x4f8f3a, 0x6aaa4a][i % 3]!, x, 0.03, z + s * d * 0.4));
+		}
+		for (const [fx, fz] of [[-0.28, 0.06], [0.05, -0.08], [0.32, 0.05]] as const) parts.push(ball(t, 0.085, STONE, fx * w, 0.05, at(fx * w) + fz * d));
+		return merge(t, parts, "bach");
+	});
+}
+/** The tavern: a low, wide house with lit windows, a sign with a mug over the door, a lantern, a table with benches and mugs before it, barrels beside. */
+function tavern(t: T, w: number, d: number): Geo {
+	return cached(`schenke:${w}x${d}`, () => {
+		const parts: Part[] = [], { ww, dd, top } = house(t, parts, w, d * 0.86, { wall: PLASTER, roof: 0x8a4a34, wh: 0.58, rise: 0.4, wide: 0.78 }), front = dd / 2;
+		for (const x of [-0.25, 0.25]) parts.push(b(t, 0.05, 0.58, 0.04, WOOD_DARK, x * ww, 0.39, front + 0.01));
+		door(t, parts, 0, front, 0.32, 0.5); lit(t, parts, -ww * 0.37, 0.42, front); lit(t, parts, ww * 0.37, 0.42, front); chimney(t, parts, -ww * 0.3, top, -dd * 0.12, 0.62);
+		// the sign on its arm, a mug with foam painted on it
+		parts.push(b(t, 0.03, 0.03, 0.34, IRON, 0.3, 0.74, front + 0.16), b(t, 0.03, 0.2, 0.22, WOOD, 0.3, 0.6, front + 0.2), b(t, 0.036, 0.1, 0.09, LAMP, 0.3, 0.585, front + 0.2), b(t, 0.038, 0.035, 0.1, 0xf6f0e0, 0.3, 0.65, front + 0.2));
+		parts.push(b(t, 0.07, 0.1, 0.07, LAMP, -0.27, 0.62, front + 0.09), b(t, 0.09, 0.02, 0.09, IRON, -0.27, 0.68, front + 0.09));
+		// outside: a long table, two benches, mugs and a loaf
+		const z = d / 2 - 0.16, x = -ww * 0.27;
+		parts.push(b(t, 0.72, 0.035, 0.2, WOOD, x, 0.3, z), b(t, 0.04, 0.28, 0.16, WOOD_DARK, x - 0.3, 0.14, z), b(t, 0.04, 0.28, 0.16, WOOD_DARK, x + 0.3, 0.14, z), b(t, 0.72, 0.03, 0.08, WOOD_DARK, x, 0.17, z + 0.17), b(t, 0.72, 0.03, 0.08, WOOD_DARK, x, 0.17, z - 0.17));
+		for (const [dx, dz] of [[-0.22, 0.03], [0.02, -0.04], [0.24, 0.04]] as const) parts.push(cy(t, 0.028, 0.026, 0.065, LAMP, x + dx, 0.318, z + dz, 8), cy(t, 0.03, 0.03, 0.018, 0xf6f0e0, x + dx, 0.383, z + dz, 8));
+		parts.push(ball(t, 0.045, 0xb8742e, x - 0.1, 0.34, z + 0.02));
+		barrelAt(t, parts, ww / 2 + 0.2, 0.04, front - 0.12); barrelAt(t, parts, ww / 2 + 0.2, 0.04, front - 0.46);
+		return merge(t, parts, "schenke");
+	});
+}
 /** The glassworks: a stone house with a domed kiln behind it and a tall chimney, bottles on a bench. */
 function glassworks(t: T, w: number, d: number): Geo {
 	return cached(`glashuette:${w}x${d}`, () => {
@@ -437,6 +484,9 @@ export function buildingModel(t: T, plan: string | undefined, w: number, d: numb
 		case "kaufhaus": return department(t, w, d);
 		case "kontor": return counting(t, w, d);
 		case "brauerei": return brewery(t, w, d);
+		case "schenke": return tavern(t, w, d);
+		case "mauer": return stoneWall(t, w, d);
+		case "bach": return brook(t, w, d);
 		case "glashuette": return glassworks(t, w, d);
 		case "werft": return shipyard(t, w, d);
 		case "gewaechshaus": return greenhouse(t, w, d);

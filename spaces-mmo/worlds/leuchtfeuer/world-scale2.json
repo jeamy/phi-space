@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 87,
+	"version": 88,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -21084,6 +21084,8 @@
 			"ms": 1209600000
 		},
 		"uncounted": [
+			"mauer",
+			"bach",
 			"strandliege",
 			"gartensessel",
 			"gartentisch",
@@ -22102,6 +22104,112 @@
 					{
 						"proto": "bohle",
 						"count": 2
+					}
+				]
+			},
+			{
+				"key": "mauer",
+				"name": "Mauer",
+				"dative": "einer Mauer",
+				"aliases": [
+					"trockenmauer",
+					"steinmauer",
+					"wall",
+					"dry stone wall"
+				],
+				"w": 4,
+				"h": 2,
+				"needs": [
+					{
+						"proto": "stein",
+						"count": 4
+					}
+				],
+				"work": 3,
+				"points": 0,
+				"keepWorldMs": 3888000000,
+				"keepSetting": "keep.lager",
+				"color": "#8a8577",
+				"repair": [
+					{
+						"proto": "stein",
+						"count": 1
+					}
+				]
+			},
+			{
+				"key": "bach",
+				"epoch": 2,
+				"name": "Bach",
+				"dative": "einem Bach",
+				"aliases": [
+					"bachlauf",
+					"bächlein",
+					"brook",
+					"stream"
+				],
+				"w": 6,
+				"h": 2,
+				"needs": [
+					{
+						"proto": "stein",
+						"count": 6
+					},
+					{
+						"proto": "lehm",
+						"count": 3
+					}
+				],
+				"work": 6,
+				"points": 0,
+				"keepWorldMs": 3888000000,
+				"keepSetting": "keep.lager",
+				"color": "#3f86b0",
+				"repair": [
+					{
+						"proto": "stein",
+						"count": 1
+					}
+				]
+			},
+			{
+				"key": "schenke",
+				"epoch": 2,
+				"name": "Schenke",
+				"dative": "einer Schenke",
+				"aliases": [
+					"taverne",
+					"wirtshaus",
+					"gasthaus",
+					"tavern",
+					"inn",
+					"pub"
+				],
+				"w": 6,
+				"h": 4,
+				"needs": [
+					{
+						"proto": "bohle",
+						"count": 8
+					},
+					{
+						"proto": "stein",
+						"count": 6
+					},
+					{
+						"proto": "treibholz",
+						"count": 6
+					}
+				],
+				"work": 22,
+				"points": 2,
+				"keepWorldMs": 3888000000,
+				"keepSetting": "keep.lager",
+				"color": "#9a6a3a",
+				"repair": [
+					{
+						"proto": "bohle",
+						"count": 1
 					}
 				]
 			},
@@ -25908,6 +26016,7 @@
 				"ziegelei",
 				"metzgerei",
 				"salzgarten",
+				"schenke",
 				"kapelle",
 				"lagerhaus",
 				"gewaechshaus",
@@ -29869,6 +29978,353 @@
 				"helps": "weeds"
 			},
 			{
+				"key": "zauneidechse",
+				"name": "Zauneidechse",
+				"the": "die Zauneidechse",
+				"none": "keine Zauneidechse",
+				"aliases": [
+					"eidechse",
+					"echse",
+					"sand lizard",
+					"lizard"
+				],
+				"icon": "items/zauneidechse.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"mauer"
+						]
+					},
+					{
+						"what": "flower",
+						"count": 2
+					}
+				],
+				"wish": "eine Mauer und zwei blühende Zierblumen",
+				"comes": "Eine Zauneidechse sonnt sich an der Mauer.",
+				"look": "Die Zauneidechse liegt flach auf dem warmen Stein. Ein Schatten, und sie ist in einer Ritze verschwunden.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "mauereidechse",
+				"name": "Mauereidechse",
+				"the": "die Mauereidechse",
+				"none": "keine Mauereidechse",
+				"aliases": [
+					"wall lizard"
+				],
+				"icon": "items/mauereidechse.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 2,
+						"of": [
+							"mauer"
+						]
+					}
+				],
+				"wish": "zwei Mauern",
+				"comes": "Eine Mauereidechse flitzt die Mauer hinauf.",
+				"look": "Die Mauereidechse läuft senkrecht an der Mauer entlang, als wäre das gar nichts.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "smaragdeidechse",
+				"name": "Smaragdeidechse",
+				"the": "die Smaragdeidechse",
+				"none": "keine Smaragdeidechse",
+				"aliases": [
+					"green lizard"
+				],
+				"icon": "items/smaragdeidechse.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"mauer"
+						]
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "eine Mauer und einen ausgewachsenen Strauch",
+				"comes": "Zwischen Strauch und Mauer leuchtet eine Smaragdeidechse.",
+				"look": "Die Smaragdeidechse hebt den Kopf. Ihr Hals ist blau, der Rest so grün wie ein Edelstein.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "blindschleiche",
+				"name": "Blindschleiche",
+				"the": "die Blindschleiche",
+				"none": "keine Blindschleiche",
+				"aliases": [
+					"slow worm",
+					"slowworm"
+				],
+				"icon": "items/blindschleiche.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"mauer"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"komposthaufen"
+						]
+					}
+				],
+				"wish": "eine Mauer und einen Komposthaufen",
+				"comes": "Eine Blindschleiche gleitet aus dem Kompost zur Mauer.",
+				"look": "Die Blindschleiche glänzt wie Kupfer. Sie schiebt sich langsam durchs Gras und blinzelt dich an.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "schlingnatter",
+				"name": "Schlingnatter",
+				"the": "die Schlingnatter",
+				"none": "keine Schlingnatter",
+				"aliases": [
+					"glattnatter",
+					"smooth snake"
+				],
+				"icon": "items/schlingnatter.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 2,
+						"of": [
+							"mauer"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "zwei Mauern und einen ausgewachsenen Baum",
+				"comes": "Eine Schlingnatter liegt zusammengerollt an der Mauer.",
+				"look": "Die Schlingnatter züngelt und rührt sich nicht. Sie vertraut darauf, dass du sie nicht siehst.",
+				"hint": "Sie steht unter Schutz. Fass draußen nie eine Schlange an, die du nicht sicher kennst."
+			},
+			{
+				"key": "aeskulapnatter",
+				"name": "Äskulapnatter",
+				"the": "die Äskulapnatter",
+				"none": "keine Äskulapnatter",
+				"aliases": [
+					"aesculapian snake"
+				],
+				"icon": "items/aeskulapnatter.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"mauer"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 3
+					}
+				],
+				"wish": "eine Mauer und drei ausgewachsene Bäume",
+				"comes": "Eine Äskulapnatter schlängelt sich an der Mauer entlang.",
+				"look": "Die Äskulapnatter gleitet ohne einen Laut den Baumstamm hinauf.",
+				"hint": "Sie steht unter Schutz. Fass draußen nie eine Schlange an, die du nicht sicher kennst."
+			},
+			{
+				"key": "steinkrebs",
+				"name": "Steinkrebs",
+				"the": "der Steinkrebs",
+				"none": "kein Steinkrebs",
+				"aliases": [
+					"bachkrebs",
+					"stone crayfish"
+				],
+				"icon": "items/steinkrebs.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"bach"
+						]
+					}
+				],
+				"wish": "einen Bach",
+				"comes": "Unter einem Stein im Bach sitzt ein Steinkrebs.",
+				"look": "Der Steinkrebs schaut unter seinem Stein hervor und winkt mit den Fühlern.",
+				"hint": "Er steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "bachflohkrebs",
+				"name": "Bachflohkrebs",
+				"the": "der Bachflohkrebs",
+				"none": "kein Bachflohkrebs",
+				"aliases": [
+					"flohkrebs",
+					"freshwater shrimp"
+				],
+				"icon": "items/bachflohkrebs.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"bach"
+						]
+					},
+					{
+						"what": "plant",
+						"count": 4
+					}
+				],
+				"wish": "einen Bach und vier Pflanzen in den Beeten",
+				"comes": "Im Bach wuselt ein Bachflohkrebs.",
+				"look": "Der Bachflohkrebs schwimmt auf der Seite und zerkaut ein altes Blatt."
+			},
+			{
+				"key": "koecherfliege",
+				"name": "Köcherfliege",
+				"the": "die Köcherfliege",
+				"none": "keine Köcherfliege",
+				"aliases": [
+					"köcherfliegenlarve",
+					"caddisfly",
+					"caddis fly"
+				],
+				"icon": "items/koecherfliege.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"bach"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "einen Bach und einen ausgewachsenen Baum",
+				"comes": "Im Bach kriecht ein Röhrchen aus Steinchen: eine Köcherfliege.",
+				"look": "Die Larve der Köcherfliege streckt den Kopf aus ihrem Röhrchen und zieht es ein Stück weiter."
+			},
+			{
+				"key": "prachtlibelle",
+				"name": "Blauflügel-Prachtlibelle",
+				"the": "die Blauflügel-Prachtlibelle",
+				"none": "keine Blauflügel-Prachtlibelle",
+				"aliases": [
+					"beautiful demoiselle"
+				],
+				"icon": "items/prachtlibelle.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"bach"
+						]
+					},
+					{
+						"what": "flower",
+						"count": 2
+					}
+				],
+				"wish": "einen Bach und zwei blühende Zierblumen",
+				"comes": "Eine Blauflügel-Prachtlibelle tanzt über den Bach.",
+				"look": "Die Prachtlibelle flattert wie ein Schmetterling, und ihre Flügel schimmern tiefblau.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "gebirgsstelze",
+				"name": "Gebirgsstelze",
+				"the": "die Gebirgsstelze",
+				"none": "keine Gebirgsstelze",
+				"aliases": [
+					"stelze",
+					"grey wagtail"
+				],
+				"icon": "items/gebirgsstelze.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"bach"
+						]
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "einen Bach und einen ausgewachsenen Strauch",
+				"comes": "Eine Gebirgsstelze trippelt am Bach entlang.",
+				"look": "Die Gebirgsstelze hüpft von Stein zu Stein und wippt dabei mit dem langen Schwanz."
+			},
+			{
+				"key": "wasseramsel",
+				"name": "Wasseramsel",
+				"the": "die Wasseramsel",
+				"none": "keine Wasseramsel",
+				"aliases": [
+					"dipper"
+				],
+				"icon": "items/wasseramsel.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 2,
+						"of": [
+							"bach"
+						]
+					}
+				],
+				"wish": "zwei Stücke Bach",
+				"comes": "Eine Wasseramsel landet auf einem Stein im Bach.",
+				"look": "Die Wasseramsel knickst, taucht unter und läuft am Grund des Baches weiter."
+			},
+			{
+				"key": "eisvogel",
+				"name": "Eisvogel",
+				"the": "der Eisvogel",
+				"none": "kein Eisvogel",
+				"aliases": [
+					"kingfisher"
+				],
+				"icon": "items/eisvogel.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 2,
+						"of": [
+							"bach"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 2
+					}
+				],
+				"wish": "zwei Stücke Bach und zwei ausgewachsene Bäume",
+				"comes": "Ein blauer Blitz: Am Bach lebt jetzt ein Eisvogel.",
+				"look": "Der Eisvogel sitzt ganz still über dem Wasser. Dann stößt er hinab und kommt mit einem Fischlein zurück."
+			},
+			{
 				"key": "kuhschelle",
 				"name": "Kuhschelle",
 				"the": "die Kuhschelle",
@@ -31291,6 +31747,26 @@
 				"gift": {
 					"proto": "kraftfutter",
 					"count": 4
+				}
+			},
+			{
+				"key": "mauertiere",
+				"part": "tiere",
+				"name": "Tiere an der Mauer",
+				"hint": "Bau eine Mauer aus losen Steinen („bau mauer“). In ihren warmen Ritzen ziehen Echsen und Schlangen ein. Tippe ein graues Tier an, dann siehst du, was es noch sucht.",
+				"gift": {
+					"proto": "stein",
+					"count": 8
+				}
+			},
+			{
+				"key": "bachtiere",
+				"part": "tiere",
+				"name": "Tiere am Bach",
+				"hint": "Leg einen Bach an („bau bach“). Krebse, Libellen und Vögel kommen von selbst. Tippe ein graues Tier an, dann siehst du, was es noch sucht.",
+				"gift": {
+					"proto": "perle",
+					"count": 1
 				}
 			},
 			{
@@ -33509,6 +33985,149 @@
 				"icon": "items/gluehwuermchen.png",
 				"fact": "Es ist kein Wurm, sondern ein Käfer. Mit dem Licht finden Männchen und Weibchen einander, und es ist ganz kalt.",
 				"how": "Mit etwas Glück zu sehen: Torfmoor, Salzwiesen, Moorwald, Verlorener Hain, Klippenpfad, Möwennest, Robbenbank, Werft oder Krabbenbucht. Tippe es dort an und sieh es dir an."
+			},
+			{
+				"key": "zauneidechse",
+				"chapter": "mauertiere",
+				"name": "Zauneidechse",
+				"latin": "Lacerta agilis",
+				"of": [
+					"zauneidechse"
+				],
+				"icon": "items/zauneidechse.png",
+				"fact": "Im Frühling leuchten die Seiten der Männchen grün. Packt ein Feind sie am Schwanz, wirft sie ihn ab, und ein neuer wächst nach."
+			},
+			{
+				"key": "mauereidechse",
+				"chapter": "mauertiere",
+				"name": "Mauereidechse",
+				"latin": "Podarcis muralis",
+				"of": [
+					"mauereidechse"
+				],
+				"icon": "items/mauereidechse.png",
+				"fact": "Ihre langen Zehen mit Krallen halten an jedem Stein. Sie braucht Mauern ohne Mörtel, denn sie schläft in den Ritzen."
+			},
+			{
+				"key": "smaragdeidechse",
+				"chapter": "mauertiere",
+				"name": "Smaragdeidechse",
+				"latin": "Lacerta viridis",
+				"of": [
+					"smaragdeidechse"
+				],
+				"icon": "items/smaragdeidechse.png",
+				"fact": "Sie ist die größte Eidechse Mitteleuropas und wird mit Schwanz bis zu vierzig Zentimeter lang. Sie mag warme Hänge mit Büschen."
+			},
+			{
+				"key": "blindschleiche",
+				"chapter": "mauertiere",
+				"name": "Blindschleiche",
+				"latin": "Anguis fragilis",
+				"of": [
+					"blindschleiche"
+				],
+				"icon": "items/blindschleiche.png",
+				"fact": "Sie ist keine Schlange, sondern eine Eidechse ohne Beine. Daran erkennt man sie: Sie kann blinzeln, Schlangen können das nicht. Blind ist sie auch nicht."
+			},
+			{
+				"key": "schlingnatter",
+				"chapter": "mauertiere",
+				"name": "Schlingnatter",
+				"latin": "Coronella austriaca",
+				"of": [
+					"schlingnatter"
+				],
+				"icon": "items/schlingnatter.png",
+				"fact": "Sie ist nicht giftig, wird aber oft mit der Kreuzotter verwechselt. Man unterscheidet sie an den Augen: Ihre Pupille ist rund."
+			},
+			{
+				"key": "aeskulapnatter",
+				"chapter": "mauertiere",
+				"name": "Äskulapnatter",
+				"latin": "Zamenis longissimus",
+				"of": [
+					"aeskulapnatter"
+				],
+				"icon": "items/aeskulapnatter.png",
+				"fact": "Sie ist nicht giftig und die längste Schlange Österreichs: Sie kann fast zwei Meter lang werden. Die Schlange am Stab der Ärzte soll an sie erinnern."
+			},
+			{
+				"key": "steinkrebs",
+				"chapter": "bachtiere",
+				"name": "Steinkrebs",
+				"latin": "Austropotamobius torrentium",
+				"of": [
+					"steinkrebs"
+				],
+				"icon": "items/steinkrebs.png",
+				"fact": "Er ist der kleinste Flusskrebs Europas und braucht kaltes, ganz sauberes Wasser. Wo er lebt, ist der Bach gesund."
+			},
+			{
+				"key": "bachflohkrebs",
+				"chapter": "bachtiere",
+				"name": "Bachflohkrebs",
+				"latin": "Gammarus pulex",
+				"of": [
+					"bachflohkrebs"
+				],
+				"icon": "items/bachflohkrebs.png",
+				"fact": "Er frisst das Laub, das in den Bach fällt, und hält so das Wasser sauber. Viele Fische leben von ihm."
+			},
+			{
+				"key": "koecherfliege",
+				"chapter": "bachtiere",
+				"name": "Köcherfliege",
+				"latin": "Trichoptera",
+				"of": [
+					"koecherfliege"
+				],
+				"icon": "items/koecherfliege.png",
+				"fact": "Ihre Larve spinnt sich ein Haus aus Steinchen, Sand oder Holz und trägt es mit sich herum. Erst die fertige Fliege verlässt das Wasser."
+			},
+			{
+				"key": "prachtlibelle",
+				"chapter": "bachtiere",
+				"name": "Blauflügel-Prachtlibelle",
+				"latin": "Calopteryx virgo",
+				"of": [
+					"prachtlibelle"
+				],
+				"icon": "items/prachtlibelle.png",
+				"fact": "Nur die Männchen haben blaue Flügel, die der Weibchen sind bräunlich. Anders als die meisten Libellen lebt sie an fließendem Wasser."
+			},
+			{
+				"key": "gebirgsstelze",
+				"chapter": "bachtiere",
+				"name": "Gebirgsstelze",
+				"latin": "Motacilla cinerea",
+				"of": [
+					"gebirgsstelze"
+				],
+				"icon": "items/gebirgsstelze.png",
+				"fact": "Ihr Bauch ist gelb, ihr Rücken grau. Keine andere Stelze bei uns hat einen so langen Schwanz."
+			},
+			{
+				"key": "wasseramsel",
+				"chapter": "bachtiere",
+				"name": "Wasseramsel",
+				"latin": "Cinclus cinclus",
+				"of": [
+					"wasseramsel"
+				],
+				"icon": "items/wasseramsel.png",
+				"fact": "Sie ist der einzige Singvogel Europas, der taucht. Unter Wasser läuft sie über den Grund und dreht kleine Steine um."
+			},
+			{
+				"key": "eisvogel",
+				"chapter": "bachtiere",
+				"name": "Eisvogel",
+				"latin": "Alcedo atthis",
+				"of": [
+					"eisvogel"
+				],
+				"icon": "items/eisvogel.png",
+				"fact": "Er gräbt eine lange Röhre in ein Steilufer und brütet darin. Seine Federn sind gar nicht blau gefärbt: Das Blau entsteht erst durch das Licht."
 			},
 			{
 				"key": "kohlmeise",
