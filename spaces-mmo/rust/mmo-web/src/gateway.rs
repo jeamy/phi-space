@@ -78,6 +78,8 @@ impl Client { fn room(&self) -> Option<String> { self.room.borrow().clone() } }
 struct State {
 	chars: OMap<Json>, char_of: HashMap<String, String>, char_entry: HashMap<String, String>, sessions: HashMap<String, String>, online: HashMap<String, f64>,
 	rooms: OMap<Json>, winds: HashMap<String, f64>,
+	/// a farm animal by its entry: where it is and what (a house shows as many as live in it); where one came or went since the last batch
+	beasts: HashMap<String, (String, String)>, herds_moved: HashSet<String>,
 	objs: OMap<Json>, obj_of: HashMap<String, String>, obj_entry: HashMap<String, String>,
 	objs_by_loc: HashMap<String, OMap<()>>, atlas_objs: OMap<()>,
 	recent: HashMap<String, Vec<Json>>,
@@ -709,6 +711,9 @@ impl Gateway {
 		for (cid, before) in &chars { self.announce(cid, before.as_deref()); }
 		if !trade { let st = self.st.borrow(); trade = chars.iter().any(|(id, _)| st.offers.values().any(|o| j::s(o, "from") == id || j::s(o, "to") == id)); }
 		for (oid, before) in &objs { self.announce_obj(oid, before.as_deref()); }
+		// a house whose animals changed in number, though it was not written itself
+		let moved: Vec<(String, String)> = { let mut st = self.st.borrow_mut(); let at = std::mem::take(&mut st.herds_moved); at.into_iter().filter(|a| !objs.iter().any(|(o, _)| o == a)).filter_map(|a| { let loc = st.objs.get(&a).filter(|o| j::s(o, "kind") == "building" && j::b(o, "herd")).map(|o| j::s(o, "location").to_owned())?; Some((a, loc)) }).collect() };
+		for (id, loc) in moved { self.announce_obj(&id, Some(&loc)); }
 		if clock {
 			self.broadcast_time();
 			let beacons: Vec<(String, String)> = self.st.borrow().objs.iter().filter(|(_, o)| j::s(o, "kind") == "beacon").map(|(k, o)| (k.to_owned(), j::s(o, "location").to_owned())).collect();
@@ -739,7 +744,7 @@ impl Gateway {
 			let mut st = self.st.borrow_mut();
 			st.clock = None;
 			st.chars.clear(); st.char_of.clear(); st.char_entry.clear(); st.sessions.clear(); st.online.clear(); st.rooms.clear(); st.objs.clear(); st.obj_of.clear(); st.obj_entry.clear(); st.objs_by_loc.clear(); st.atlas_objs.clear(); st.recent.clear(); st.deck.clear(); st.flames.clear(); st.flame_of.clear(); st.fog.clear();
-			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.village.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear();
+			st.offers.clear(); st.orders.clear(); st.listings.clear(); st.wanted.clear(); st.village.clear(); st.notices.clear(); st.notices_by_char.clear(); st.seed_rests.clear(); st.work_rests.clear(); st.epochs.clear(); st.mill_loads.clear(); st.herds.clear(); st.beasts.clear();
 			// also what the stream's site orders and winds showed: an order or a wind that went while the stream was
 			// away would stay for good
 			st.site_orders.clear(); st.winds.clear();
@@ -1018,6 +1023,7 @@ impl Gateway {
 			_ if has("Item") || has("Exit") => {
 				let o = if has("Item") { item_view(f, &|p| self.icon_of(p), &w) } else { exit_view(f, &w) };
 				self.set_obj(id, o);
+				if has("Item") { self.beast(id, Some(f)); }
 			}
 			_ => {}
 		}
@@ -1048,7 +1054,19 @@ impl Gateway {
 		if let Some(loc) = loc { self.announce_obj(build_id, Some(&loc)); }
 	}
 
+	/// Whether a thing is a farm animal, and where: noted under its entry (None: it is gone).
+	fn beast(&self, id: &str, f: Option<&Json>) {
+		let mut st = self.st.borrow_mut();
+		if let Some((at, _)) = st.beasts.remove(id) { st.herds_moved.insert(at); }
+		let Some(f) = f else { return };
+		let proto = j::s(f, "proto");
+		if !j::a(j::at(&self.w, "animals"), "kinds").iter().any(|k| j::so(k, "proto") == Some(proto) || j::so(k, "young") == Some(proto)) { return; }
+		let at = j::s(f, "location").to_owned();
+		st.herds_moved.insert(at.clone());
+		st.beasts.insert(id.to_owned(), (at, proto.to_owned()));
+	}
 	fn del(&self, id: &str) {
+		self.beast(id, None);
 		if self.st.borrow_mut().mill_loads.delete(id).is_some() { self.atlas_changed(false); return; }
 		let order = self.st.borrow_mut().site_orders.delete(id);
 		if let Some(o) = order { self.show_orders(j::s(&o, "buildId")); return; }
@@ -1343,6 +1361,15 @@ impl Gateway {
 		n + if wait.is_finite() { wait } else { 10.0 * 365.0 * 24.0 * 3_600_000.0 }
 	}
 	fn view(&self, st: &State, o: &Json) -> Json {
+		if j::s(o, "kind") == "building" && j::b(o, "herd") {
+			let k = j::a(j::at(&self.w, "animals"), "kinds").iter().find(|k| j::at(k, "key") == j::at(o, "herd"));
+			let n = |p: Option<&str>| p.map_or(0, |p| st.beasts.values().filter(|(at, proto)| at == j::s(o, "id") && proto == p).count()) as f64;
+			let mut v = o.clone();
+			j::set(&mut v, "herdCount", n(k.and_then(|k| j::so(k, "proto"))));
+			let small = n(k.and_then(|k| j::so(k, "young")));
+			if small > 0.0 { j::set(&mut v, "herdYoung", small); }
+			return v;
+		}
 		if j::s(o, "kind") != "beacon" { return o.clone(); }
 		let mut v = o.clone();
 		j::set(&mut v, "until", self.real_until(st, st.flames.get(j::s(o, "id")).copied().unwrap_or(0.0)));

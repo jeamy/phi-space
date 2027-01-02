@@ -103,15 +103,15 @@ export function fishItem(icon: string | undefined): { kind: FishKind; smoked: bo
 export type PondFish = { group: import("three").Group; swim(time: number): void };
 /** Height of the water in a pond (props3d.ts pondGeometry). */
 const POND_TOP = 0.06;
-/** How many are seen, whatever lives in it. */
-const SEEN = 4;
+/** How many are seen where nobody says how many live in it, and the most. */
+const SEEN = 4, MOST = 12;
 /** Where fish `i` of a pond w×d is at `time`: a round of its own, now closer to the bank, now to the middle, never on the stones. */
 export function pondPath(i: number, w: number, d: number, time: number): { x: number; z: number } {
 	const way = i % 2 ? -1 : 1, a = way * (time * (0.2 + i * 0.03) + Math.sin(time * 0.31 + i * 2.1) * 0.5) + i * 1.7, r = 0.18 + 0.07 * Math.sin(time * 0.17 + i * 2.9);
 	return { x: Math.cos(a) * r * w + Math.sin(a * 0.6 + i) * 0.03 * w, z: Math.sin(a) * r * d };
 }
-export function pondFish(t: T, kind: "karpfen" | "forelle", w: number, d: number, seed: number, material: import("three").Material): PondFish {
-	const group = new t.Group(), fish = Array.from({ length: SEEN }, (_, i) => {
+export function pondFish(t: T, kind: "karpfen" | "forelle", w: number, d: number, seed: number, material: import("three").Material, count = SEEN): PondFish {
+	const group = new t.Group(), fish = Array.from({ length: Math.min(MOST, count) }, (_, i) => {
 		const f = fishModel(t, kind, material), scale = 1.35 + ((seed + i * 7) % 5) * 0.08;
 		// the pond's water is not to be seen through: the fish lie flat on it, as one sees them from above just under the surface
 		f.group.scale.set(scale, scale * 0.4, scale); f.group.position.y = POND_TOP + 0.008;

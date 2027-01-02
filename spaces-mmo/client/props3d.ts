@@ -931,9 +931,20 @@ function henParts(t: T, x: number, z: number, turn: number): Part[] {
 	];
 }
 
+/** A model's parts turned by `turn` about the vertical, made `size` as large and put at a place. */
+function turnedParts(t: T, parts: Part[], x: number, z: number, turn: number, size = 1): Part[] {
+	const about = new t.Quaternion().setFromAxisAngle(new t.Vector3(0, 1, 0), turn);
+	return parts.map((part) => {
+		const p = new t.Vector3(...(part.p ?? [0, 0, 0])).multiplyScalar(size).applyQuaternion(about), e = new t.Euler().setFromQuaternion(about.clone().multiply(new t.Quaternion().setFromEuler(new t.Euler(...(part.r ?? [0, 0, 0]))))), s = part.s ?? [1, 1, 1];
+		return { ...part, p: [p.x + x, p.y, p.z + z], r: [e.x, e.y, e.z], s: [s[0] * size, s[1] * size, s[2] * size] };
+	});
+}
+/** Where the animals of a pen stand, in parts of its half, and how each is turned: clear of the shelter, the trough and each other. */
+const PEN_SPOTS: ReadonlyArray<readonly [number, number, number]> = [[0.1, 0.02, 0.15], [0.56, -0.56, Math.PI - 0.3], [-0.52, 0.24, 0.3], [-0.3, 0.68, -0.15], [0.62, 0.3, Math.PI + 0.4], [0.02, -0.66, -0.2], [0.12, 0.36, Math.PI], [-0.72, 0.56, 1.3]];
+
 /** The hen house w×1: a little plank shed on legs, a pent roof, a ramp to its hatch towards +z, and hens about it (none while it is empty). */
-function coop(t: T, w: number, variant: number, hens: boolean): Geo {
-	return cached(`coop:${w}:${variant}:${hens}`, () => {
+function coop(t: T, w: number, variant: number, hens: number, chicks: number): Geo {
+	return cached(`coop:${w}:${variant}:${hens}:${chicks}`, () => {
 		const ww = w * 0.55, parts: Part[] = [
 			...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ g: new t.BoxGeometry(0.06, 0.22, 0.06), c: WOOD_DARK, p: [-w * 0.18 + sx! * ww * 0.45, 0.11, sz! * 0.25] as V3 })),
 			{ g: new t.BoxGeometry(ww, 0.4, 0.6), c: WOOD, p: [-w * 0.18, 0.42, 0] },
@@ -942,15 +953,17 @@ function coop(t: T, w: number, variant: number, hens: boolean): Geo {
 			{ g: new t.BoxGeometry(0.14, 0.03, 0.42), c: WOOD_DARK, p: [-w * 0.18, 0.18, 0.48], r: [0.55, 0, 0] },
 		];
 		const r = rand(`coop:${variant}`);
-		if (hens) for (let i = 0; i < 3; i++) parts.push(...henParts(t, w * 0.12 + r() * w * 0.3, -0.25 + r() * 0.5, r() * Math.PI * 2));
+		// each at a place of its own beside the house, so that one can count them
+		for (let i = 0; i < Math.min(12, hens + chicks); i++) parts.push(...turnedParts(t, henParts(t, 0, 0, 0), w * (0.17 + (i % 3) * 0.13) + (r() - 0.5) * 0.06, [-0.2, 0.2, 0.45, -0.42][Math.floor(i / 3)]! + (r() - 0.5) * 0.08, r() * Math.PI * 2, i < hens ? 1 : 0.55));
 		return merge(t, parts, `coop:${variant}`);
 	});
 }
 
 /** The pen w×d: a driftwood fence of posts and two rails, a trough, a little shelter in a corner, and its animals: a
- *  sheep, a goat, a cow, a pig, two ducks by a puddle or two geese (none while it is empty). */
-function pen(t: T, w: number, d: number, variant: number, herd: string | undefined): Geo {
-	return cached(`pen:${w}x${d}:${variant}:${herd ?? ""}`, () => {
+ *  sheep, a goat, a cow, a pig, ducks by a puddle, geese and others, as many as live in it (none while it is empty), the
+ *  young ones smaller. Without a number: one large animal, two fowl or three rabbits. */
+function pen(t: T, w: number, d: number, variant: number, herd: string | undefined, count?: number, young = 0): Geo {
+	return cached(`pen:${w}x${d}:${variant}:${herd ?? ""}:${count ?? ""}:${young}`, () => {
 		const ww = w * 0.92, dd = d * 0.92, parts: Part[] = [];
 		const posts = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n - 0.5);
 		for (const f of posts(Math.round(w * 2))) for (const sz of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.07, 0.42, 0.07), c: WOOD_DARK, p: [f * ww, 0.21, (sz * dd) / 2] });
@@ -962,55 +975,66 @@ function pen(t: T, w: number, d: number, variant: number, herd: string | undefin
 		parts.push({ g: new t.BoxGeometry(0.5, 0.12, 0.18), c: WOOD_DARK, p: [ww * 0.2, 0.06, dd * 0.32] }); // the trough
 		parts.push({ g: new t.BoxGeometry(0.7, 0.45, 0.6), c: WOOD, p: [-ww * 0.3, 0.23, -dd * 0.3] });  // the shelter
 		parts.push({ g: new t.BoxGeometry(0.82, 0.05, 0.74), c: THATCH[variant % 3]!, p: [-ww * 0.3, 0.5, -dd * 0.3], r: [0.2, 0, 0] });
-		const four = (fur: number, legs: number, head: number, x: number, horns: boolean) => {
-			parts.push({ g: new t.IcosahedronGeometry(0.2, 0), c: fur, p: [x, 0.28, 0], s: [1.3, 0.9, 1] });
-			parts.push({ g: new t.IcosahedronGeometry(0.09, 0), c: head, p: [x + 0.27, 0.34, 0] });
-			if (modelLevel() === "near") {
-				for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.012, 0), c: 0x171410, p: [x + 0.32, 0.36, side * 0.066] });
-				if (herd === "schaf") for (let i = 0; i < 6; i++) parts.push({ g: new t.IcosahedronGeometry(0.065, 0), c: i % 2 ? fur : 0xf0ece0, p: [x - 0.13 + (i % 3) * 0.13, 0.4, i < 3 ? -0.08 : 0.08] });
-				if (herd === "rind") for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.085, 0), c: 0xe5d9bc, p: [x - 0.04, 0.29, side * 0.17], s: [1.4, 1, 0.25] });
+		/** Animal `i` of the herd at the middle, its head towards +x. */
+		const one = (i: number): Part[] => {
+			const beast: Part[] = [];
+			const four = (fur: number, legs: number, head: number, x: number, horns: boolean) => {
+				beast.push({ g: new t.IcosahedronGeometry(0.2, 0), c: fur, p: [x, 0.28, 0], s: [1.3, 0.9, 1] });
+				beast.push({ g: new t.IcosahedronGeometry(0.09, 0), c: head, p: [x + 0.27, 0.34, 0] });
+				if (modelLevel() === "near") {
+					for (const side of [-1, 1]) beast.push({ g: new t.IcosahedronGeometry(0.012, 0), c: 0x171410, p: [x + 0.32, 0.36, side * 0.066] });
+					if (herd === "schaf") for (let i = 0; i < 6; i++) beast.push({ g: new t.IcosahedronGeometry(0.065, 0), c: i % 2 ? fur : 0xf0ece0, p: [x - 0.13 + (i % 3) * 0.13, 0.4, i < 3 ? -0.08 : 0.08] });
+					if (herd === "rind") for (const side of [-1, 1]) beast.push({ g: new t.IcosahedronGeometry(0.085, 0), c: 0xe5d9bc, p: [x - 0.04, 0.29, side * 0.17], s: [1.4, 1, 0.25] });
+				}
+				if (horns) for (const dz of [-0.04, 0.04]) beast.push({ g: new t.ConeGeometry(0.02, 0.12, 4), c: 0x5e5240, p: [x + 0.24, 0.46, dz], r: [0, 0, 0.5] });
+				for (const [dx, dz] of [[-0.12, -0.08], [-0.12, 0.08], [0.14, -0.08], [0.14, 0.08]] as const) beast.push({ g: new t.BoxGeometry(0.04, 0.16, 0.04), c: legs, p: [x + dx, 0.08, dz] });
+			};
+			const fowl = (body: number, head: number, x: number, z: number, neck: number) => {
+				beast.push({ g: new t.IcosahedronGeometry(0.1, 0), c: body, p: [x, 0.1, z], s: [1.4, 0.9, 1] });
+				beast.push({ g: new t.BoxGeometry(0.04, neck, 0.04), c: body, p: [x + 0.11, 0.12 + neck / 2, z] });
+				beast.push({ g: new t.IcosahedronGeometry(0.05, 0), c: head, p: [x + 0.12, 0.14 + neck, z] });
+				beast.push({ g: new t.BoxGeometry(0.06, 0.02, 0.03), c: 0xe8902c, p: [x + 0.18, 0.14 + neck, z] });
+				if (modelLevel() === "near") for (const side of [-1, 1]) beast.push({ g: new t.IcosahedronGeometry(0.008, 0), c: 0x171410, p: [x + 0.145, 0.15 + neck, z + side * 0.036] }, { g: new t.BoxGeometry(0.018, 0.045, 0.026), c: 0xd99a38, p: [x, 0.023, z + side * 0.03] });
+			};
+			if (herd === "schaf") four([0xe8e4d8, 0xd8d0c0, 0xf0ece0][variant % 3]!, 0x3a3430, 0x3a3430, 0, false);
+			if (herd === "ziege") four(0xa89a80, 0x5e5240, 0xa89a80, 0, true);
+			if (herd === "rind") four(0x7a5a3a, 0x4a3522, 0x7a5a3a, 0, true);
+			if (herd === "schwein") four(0xe8a0a0, 0xb06a6e, 0xf0b0ac, 0, false);
+			if (herd === "lama" || herd === "pferd" || herd === "esel") {
+				// a taller animal: the body on long legs, a neck leaning forward, the head with its ears, mane and tail
+				const k = herd === "pferd" ? 1.2 : herd === "esel" ? 0.95 : 1, x = 0, up = (herd === "lama" ? 0.5 : 0.34) * k;
+				const [fur, mane, leg] = herd === "lama" ? [[0xc89a68, 0xf0e4cc, 0x6a4a38][variant % 3]!, 0xf0e4cc, 0xf0e4cc] : herd === "pferd" ? [[0x8a5230, 0x3c2c24, 0xc8b090][variant % 3]!, 0x33241c, 0x4a3426] : [0x8c8880, 0x3c3834, 0x8c8880];
+				beast.push({ g: new t.IcosahedronGeometry(0.17 * k, 1), c: fur, p: [x, 0.36 * k, 0], s: [1.5, 0.95, 0.9] });
+				for (const [dx, dz] of [[-0.17, -0.08], [-0.17, 0.08], [0.17, -0.08], [0.17, 0.08]] as const) beast.push({ g: new t.BoxGeometry(0.045 * k, 0.28 * k, 0.045 * k), c: leg, p: [x + dx * k, 0.14 * k, dz * k] });
+				const tilt = herd === "lama" ? 0.12 : 0.6, hx = x + 0.2 * k + Math.sin(tilt) * up, hy = 0.4 * k + Math.cos(tilt) * up;
+				beast.push({ g: new t.CylinderGeometry(0.05 * k, 0.08 * k, up, 7), c: herd === "lama" ? mane : fur, p: [x + 0.2 * k + (Math.sin(tilt) * up) / 2, 0.4 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] });
+				beast.push({ g: new t.IcosahedronGeometry(0.075 * k, 1), c: herd === "lama" ? mane : fur, p: [hx + 0.06 * k, hy, 0], s: [herd === "lama" ? 1.3 : 1.7, 0.85, 0.8], r: [0, 0, herd === "lama" ? 0 : -0.5] });
+				const ear = herd === "pferd" ? 0.07 : herd === "esel" ? 0.17 : 0.11;
+				for (const side of [-1, 1]) beast.push({ g: new t.ConeGeometry(0.022 * k, ear, 5), c: herd === "lama" ? mane : fur, p: [hx - 0.01, hy + 0.05 * k + ear / 2, side * 0.035 * k], r: [side * 0.15, 0, 0.1] });
+				if (herd !== "lama") { beast.push({ g: new t.BoxGeometry(0.03 * k, up * 0.95, 0.03 * k), c: mane, p: [x + 0.14 * k + (Math.sin(tilt) * up) / 2, 0.45 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] }); beast.push({ g: new t.BoxGeometry(0.035 * k, 0.26 * k, 0.035 * k), c: herd === "esel" ? fur : mane, p: [x - 0.27 * k, 0.27 * k, 0], r: [0, 0, -0.15] }); }
+				if (herd === "esel") beast.push({ g: new t.IcosahedronGeometry(0.045, 0), c: 0xe4ddcf, p: [hx + 0.15, hy - 0.055, 0] });
+				if (modelLevel() === "near") for (const side of [-1, 1]) beast.push({ g: new t.IcosahedronGeometry(0.011 * k, 0), c: 0x171410, p: [hx + 0.07 * k, hy + 0.02 * k, side * 0.058 * k] });
 			}
-			if (horns) for (const dz of [-0.04, 0.04]) parts.push({ g: new t.ConeGeometry(0.02, 0.12, 4), c: 0x5e5240, p: [x + 0.24, 0.46, dz], r: [0, 0, 0.5] });
-			for (const [dx, dz] of [[-0.12, -0.08], [-0.12, 0.08], [0.14, -0.08], [0.14, 0.08]] as const) parts.push({ g: new t.BoxGeometry(0.04, 0.16, 0.04), c: legs, p: [x + dx, 0.08, dz] });
+			if (herd === "truthahn") {
+				const x = 0, z = 0;
+				fowl(0x4a3a34, 0x7a9ac8, x, z, 0.12);
+				for (let i = -3; i <= 3; i++) beast.push({ g: new t.BoxGeometry(0.02, 0.22, 0.045), c: i % 2 ? 0x8a5a3a : 0x6a4230, p: [x - 0.13, 0.19 + Math.cos(i * 0.4) * 0.08, z + Math.sin(i * 0.4) * 0.13], r: [i * 0.4, 0, 0.2] });
+				beast.push({ g: new t.BoxGeometry(0.02, 0.06, 0.02), c: 0xcc3c34, p: [x + 0.17, 0.2, z] });
+			}
+			if (herd === "kaninchen") {
+				const x = 0, z = 0, c = [0xb89878, 0xf0ece4, 0x6a5a50][i % 3]!;
+				beast.push({ g: new t.IcosahedronGeometry(0.075, 1), c, p: [x, 0.075, z], s: [1.35, 1, 0.95] }, { g: new t.IcosahedronGeometry(0.045, 1), c, p: [x + 0.1, 0.12, z] }, { g: new t.IcosahedronGeometry(0.026, 0), c: 0xf6f2ea, p: [x - 0.1, 0.08, z] });
+				for (const side of [-1, 1]) beast.push({ g: new t.BoxGeometry(0.02, 0.1, 0.022), c, p: [x + 0.08, 0.2, z + side * 0.02], r: [side * 0.12, 0, 0.2] });
+			}
+			if (herd === "ente") fowl(0x8a7a5a, 0x2f6a4a, 0, 0, 0.04);
+			if (herd === "gans") fowl(0xf0ece0, 0xf0ece0, 0, 0, 0.16);
+			return beast;
 		};
-		const fowl = (body: number, head: number, x: number, z: number, neck: number) => {
-			parts.push({ g: new t.IcosahedronGeometry(0.1, 0), c: body, p: [x, 0.1, z], s: [1.4, 0.9, 1] });
-			parts.push({ g: new t.BoxGeometry(0.04, neck, 0.04), c: body, p: [x + 0.11, 0.12 + neck / 2, z] });
-			parts.push({ g: new t.IcosahedronGeometry(0.05, 0), c: head, p: [x + 0.12, 0.14 + neck, z] });
-			parts.push({ g: new t.BoxGeometry(0.06, 0.02, 0.03), c: 0xe8902c, p: [x + 0.18, 0.14 + neck, z] });
-			if (modelLevel() === "near") for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.008, 0), c: 0x171410, p: [x + 0.145, 0.15 + neck, z + side * 0.036] }, { g: new t.BoxGeometry(0.018, 0.045, 0.026), c: 0xd99a38, p: [x, 0.023, z + side * 0.03] });
-		};
-		if (herd === "schaf") four([0xe8e4d8, 0xd8d0c0, 0xf0ece0][variant % 3]!, 0x3a3430, 0x3a3430, ww * 0.1, false);
-		if (herd === "ziege") four(0xa89a80, 0x5e5240, 0xa89a80, ww * 0.1, true);
-		if (herd === "rind") four(0x7a5a3a, 0x4a3522, 0x7a5a3a, ww * 0.16, true);
-		if (herd === "schwein") four(0xe8a0a0, 0xb06a6e, 0xf0b0ac, ww * 0.1, false);
-		if (herd === "lama" || herd === "pferd" || herd === "esel") {
-			// a taller animal: the body on long legs, a neck leaning forward, the head with its ears, mane and tail
-			const k = herd === "pferd" ? 1.2 : herd === "esel" ? 0.95 : 1, x = ww * 0.12, up = (herd === "lama" ? 0.5 : 0.34) * k;
-			const [fur, mane, leg] = herd === "lama" ? [[0xc89a68, 0xf0e4cc, 0x6a4a38][variant % 3]!, 0xf0e4cc, 0xf0e4cc] : herd === "pferd" ? [[0x8a5230, 0x3c2c24, 0xc8b090][variant % 3]!, 0x33241c, 0x4a3426] : [0x8c8880, 0x3c3834, 0x8c8880];
-			parts.push({ g: new t.IcosahedronGeometry(0.17 * k, 1), c: fur, p: [x, 0.36 * k, 0], s: [1.5, 0.95, 0.9] });
-			for (const [dx, dz] of [[-0.17, -0.08], [-0.17, 0.08], [0.17, -0.08], [0.17, 0.08]] as const) parts.push({ g: new t.BoxGeometry(0.045 * k, 0.28 * k, 0.045 * k), c: leg, p: [x + dx * k, 0.14 * k, dz * k] });
-			const tilt = herd === "lama" ? 0.12 : 0.6, hx = x + 0.2 * k + Math.sin(tilt) * up, hy = 0.4 * k + Math.cos(tilt) * up;
-			parts.push({ g: new t.CylinderGeometry(0.05 * k, 0.08 * k, up, 7), c: herd === "lama" ? mane : fur, p: [x + 0.2 * k + (Math.sin(tilt) * up) / 2, 0.4 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] });
-			parts.push({ g: new t.IcosahedronGeometry(0.075 * k, 1), c: herd === "lama" ? mane : fur, p: [hx + 0.06 * k, hy, 0], s: [herd === "lama" ? 1.3 : 1.7, 0.85, 0.8], r: [0, 0, herd === "lama" ? 0 : -0.5] });
-			const ear = herd === "pferd" ? 0.07 : herd === "esel" ? 0.17 : 0.11;
-			for (const side of [-1, 1]) parts.push({ g: new t.ConeGeometry(0.022 * k, ear, 5), c: herd === "lama" ? mane : fur, p: [hx - 0.01, hy + 0.05 * k + ear / 2, side * 0.035 * k], r: [side * 0.15, 0, 0.1] });
-			if (herd !== "lama") { parts.push({ g: new t.BoxGeometry(0.03 * k, up * 0.95, 0.03 * k), c: mane, p: [x + 0.14 * k + (Math.sin(tilt) * up) / 2, 0.45 * k + (Math.cos(tilt) * up) / 2, 0], r: [0, 0, -tilt] }); parts.push({ g: new t.BoxGeometry(0.035 * k, 0.26 * k, 0.035 * k), c: herd === "esel" ? fur : mane, p: [x - 0.27 * k, 0.27 * k, 0], r: [0, 0, -0.15] }); }
-			if (herd === "esel") parts.push({ g: new t.IcosahedronGeometry(0.045, 0), c: 0xe4ddcf, p: [hx + 0.15, hy - 0.055, 0] });
-			if (modelLevel() === "near") for (const side of [-1, 1]) parts.push({ g: new t.IcosahedronGeometry(0.011 * k, 0), c: 0x171410, p: [hx + 0.07 * k, hy + 0.02 * k, side * 0.058 * k] });
-		}
-		if (herd === "truthahn") for (const [x, z] of [[ww * 0.02, 0.12], [ww * 0.26, -0.12]] as const) {
-			fowl(0x4a3a34, 0x7a9ac8, x, z, 0.12);
-			for (let i = -3; i <= 3; i++) parts.push({ g: new t.BoxGeometry(0.02, 0.22, 0.045), c: i % 2 ? 0x8a5a3a : 0x6a4230, p: [x - 0.13, 0.19 + Math.cos(i * 0.4) * 0.08, z + Math.sin(i * 0.4) * 0.13], r: [i * 0.4, 0, 0.2] });
-			parts.push({ g: new t.BoxGeometry(0.02, 0.06, 0.02), c: 0xcc3c34, p: [x + 0.17, 0.2, z] });
-		}
-		if (herd === "kaninchen") for (const [x, z, c] of [[ww * 0.02, 0.1, 0xb89878], [ww * 0.2, -0.12, 0xf0ece4], [ww * 0.28, 0.14, 0x6a5a50]] as const) {
-			parts.push({ g: new t.IcosahedronGeometry(0.075, 1), c, p: [x, 0.075, z], s: [1.35, 1, 0.95] }, { g: new t.IcosahedronGeometry(0.045, 1), c, p: [x + 0.1, 0.12, z] }, { g: new t.IcosahedronGeometry(0.026, 0), c: 0xf6f2ea, p: [x - 0.1, 0.08, z] });
-			for (const side of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.02, 0.1, 0.022), c, p: [x + 0.08, 0.2, z + side * 0.02], r: [side * 0.12, 0, 0.2] });
-		}
-		if (herd === "ente" || herd === "gans") {
-			if (herd === "ente") parts.push({ g: new t.CylinderGeometry(0.3, 0.3, 0.02, 10), c: 0x3d7fa0, p: [ww * 0.15, 0.01, -dd * 0.05] }); // a puddle
-			for (const [x, z] of [[ww * 0.05, 0.1], [ww * 0.25, -0.15]] as const) herd === "ente" ? fowl(0x8a7a5a, 0x2f6a4a, x, z, 0.04) : fowl(0xf0ece0, 0xf0ece0, x, z, 0.16);
+		if (herd === "ente") parts.push({ g: new t.CylinderGeometry(0.3, 0.3, 0.02, 10), c: 0x3d7fa0, p: [ww * 0.15, 0.01, -dd * 0.05] }); // a puddle
+		const grown = herd ? count ?? (herd === "kaninchen" ? 3 : ["truthahn", "ente", "gans"].includes(herd) ? 2 : 1) : 0;
+		for (let i = 0; i < Math.min(PEN_SPOTS.length, grown + young); i++) {
+			const [x, z, turn] = PEN_SPOTS[i]!;
+			parts.push(...turnedParts(t, one(i), (x * ww) / 2, (z * dd) / 2, turn, i < grown ? 1 : 0.6));
 		}
 		return merge(t, parts, `pen:${variant}`);
 	});
@@ -1151,9 +1175,9 @@ function outdoors(t: T, plan: string): Geo {
 		return merge(t, parts, `outdoors:${plan}`);
 	});
 }
-export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string): Geo {
+export function buildingGeometry(t: T, plan: string | undefined, w: number, d: number, color: number, variant: number, herd?: string, count?: number, young = 0): Geo {
 	if (plan === "strandliege" || plan === "gartensessel" || plan === "gartentisch" || plan === "sonnenschirm") return outdoors(t, plan);
-	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "fischteich" ? pondGeometry(t, w, d, true) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn") : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
+	return plan === "regentonne" ? barrel(t) : plan === "komposthaufen" ? compostHeap(t) : plan === "teich" ? pondGeometry(t, w, d) : plan === "fischteich" ? pondGeometry(t, w, d, true) : plan === "vogelscheuche" ? scarecrow(t, variant % 3) : plan === "windmuehle" ? windmill(t, variant % 3) : plan === "backhaus" ? bakery(t, w, d, variant % 3) : plan === "huehnerstall" ? coop(t, w, variant % 3, herd === "huhn" ? count ?? 3 : 0, herd === "huhn" ? young : 0) : plan === "bienenstock" ? hive(t) : plan === "gehege" ? pen(t, w, d, variant % 3, herd, count, young) : plan === "webstuhl" ? loom(t, w, variant % 3) : plan === "steg" ? pierGeometry(t, w, d) : hut(t, w, d, color, variant % 3);
 }
 
 /** A hare, sitting up a little, its nose towards +z: body, haunches, head, long ears, a white scut. About 0.4 high. */

@@ -174,6 +174,8 @@ export class Gateway {
 	readonly #epochs = new Map<string, EpochFields>(); // entry id -> the epoch of an island
 	readonly #siteOrders = new Map<string, SiteOrderFields>(); // entry id -> what a site hung out
 	readonly #millLoads = new Map<string, MillLoadFields>(); // entry id -> grain at a mill (the players' tasks, todos.ts)
+	readonly #beasts = new Map<string, { at: string; proto: string }>(); // entry id -> a farm animal and where it is (a house shows as many as live in it)
+	readonly #herdsMoved = new Set<string>(); // where one of them came or went since the last batch was told
 	readonly #herds = new Map<string, HerdFields>(); // building id -> its herd (the players' tasks)
 	// the revision of each region's stream the state above reflects; entries are kept by "region:id" (two spaces may
 	// number their entries alike), and each character by the region whose stream showed it last
@@ -510,6 +512,9 @@ export class Gateway {
 					// someone with an open offer came, went or lost the connection: the trade lists change
 					if (!trade && [...chars.keys()].some((id) => [...this.#offers.values()].some((o) => o.from === id || o.to === id))) trade = true;
 					for (const [objId, before] of objs) this.#announceObj(objId, before);
+					// a house whose animals changed in number, though it was not written itself
+					for (const at of this.#herdsMoved) { const o = this.#objs.get(at); if (o?.kind === "building" && o.herd && !objs.has(at)) this.#announceObj(at, o.location); }
+					this.#herdsMoved.clear();
 					if (clock) { this.#broadcastTime(); for (const [id, o] of this.#objs) if (o.kind === "beacon") this.#announceObj(id, o.location); }
 					for (const c of this.#clients) if (c.room !== null && (trade || seeking.has(c.me.charId))) c.ws.send({ t: "trade", trade: this.#trade(c) } satisfies ServerFrame);
 					if (chars.size || fogs.size || objs.size) this.#atlasChanged();
@@ -536,7 +541,7 @@ export class Gateway {
 		if (this.#regions.size === 1) {
 			this.#clock = null;
 			this.#deck.clear();
-			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#village, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds]) m.clear();
+			for (const m of [this.#chars, this.#charOf, this.#charEntry, this.#sessions, this.#online, this.#rooms, this.#objs, this.#objOf, this.#objEntry, this.#recent, this.#flames, this.#flameOf, this.#fog, this.#offers, this.#orders, this.#listings, this.#wanted, this.#village, this.#notices, this.#seedRests, this.#workRests, this.#epochs, this.#millLoads, this.#herds, this.#beasts]) m.clear();
 			return;
 		}
 		const mine = (id: string) => id.startsWith(`${region}:`);
@@ -675,6 +680,7 @@ export class Gateway {
 		else if (types.includes("Item") || types.includes("Exit")) {
 			const o = types.includes("Item") ? itemView(fields as unknown as ItemFields, this.#protoIcons, this.w) : exitView(fields as unknown as ExitFields, this.w);
 			this.#setObj(id, o);
+			if (types.includes("Item")) this.#beast(id, fields);
 		}
 		else if (type === "Msg") {
 			const m = fields as unknown as MsgFields;
@@ -707,6 +713,7 @@ export class Gateway {
 	}
 
 	#del(id: string): void {
+		if (this.#beasts.has(id)) this.#beast(id, null);
 		if (this.#millLoads.delete(id)) { this.#atlasChanged(); return; }
 		const order = this.#siteOrders.get(id);
 		if (order) { this.#siteOrders.delete(id); this.#showOrders(order.buildId); return; }
@@ -855,7 +862,17 @@ export class Gateway {
 
 	/** A beacon with its fire's end (0: out). */
 	#view(o: ObjView): ObjView {
+		if (o.kind === "building" && o.herd) {
+			const k = this.w.animals?.kinds.find((x) => x.key === o.herd), n = (proto: string | undefined) => (proto ? [...this.#beasts.values()].filter((b) => b.at === o.id && b.proto === proto).length : 0), small = n(k?.young);
+			return { ...o, herdCount: n(k?.proto), ...(small ? { herdYoung: small } : {}) };
+		}
 		return o.kind === "beacon" ? { ...o, until: this.#realUntil(this.#flames.get(o.id) ?? 0) } : o;
+	}
+	/** Whether a thing is a farm animal, and where: noted under its entry (null: it is gone or none). */
+	#beast(id: string, f: { proto?: unknown; location?: unknown } | null): void {
+		const had = this.#beasts.get(id), is = f && this.w.animals?.kinds.some((k) => k.proto === f.proto || (k.young !== undefined && k.young === f.proto));
+		if (had) { this.#herdsMoved.add(had.at); this.#beasts.delete(id); }
+		if (is) { this.#beasts.set(id, { at: String(f.location), proto: String(f.proto) }); this.#herdsMoved.add(String(f.location)); }
 	}
 
 	/** Does a fire that burns until world time `until` burn now? */

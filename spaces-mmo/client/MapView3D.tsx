@@ -57,7 +57,7 @@ type T = typeof import("three");
 type O3 = import("three").Object3D;
 type Entry = { /** the horse it sits on (engine/commands/ride.ts) */ mount?: { horse: O3; legs: O3[] }; /** how it sits or lies on a seat (shared/seats.ts) */ pose?: Pose; /** how its seat is turned */ facing?: number; /** The fish of a pond. */ pond?: PondFish; /** An animal of the meadow: how it moves about its place. */ friend?: "flies" | "sits" | "stands" | "glows" | "swims"; obj: O3; target: import("three").Vector3; fig?: Figure; flame?: { light: import("three").PointLight; cone: O3 }; /** The own figure's lantern, lit in the dark. */ lantern?: { light: import("three").PointLight; glow: import("three").Mesh }; /** A lighthouse's lamp and its turning beams, lit in the dark. */ beam?: LighthouseLamp; kind?: string; progress?: number; sig?: string; /** The name on a figure. */ shown?: string; /** An animal's body, looked up once. */ body?: O3 | null; /** The look a figure was made for (the object sync saw). */ look?: CharView["look"] };
 /** What a bed shows: rebuilt when its plants or weeds change. */
-const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
+const bedSig = (o: ObjView) => (o.kind === "road" ? `${o.roadState}:${o.paved}:${(o.runs?.[0] ?? []).map((c) => `${c.x},${c.y}`).join(" ")}` : o.kind === "track" ? (o.runs ?? []).map((r) => r.map((c) => `${c.x},${c.y}`).join(" ")).join("|") : o.kind === "bed" ? `${o.weedy ? 1 : 0}${o.fenced ? "f" : ""}|${(o.plants ?? []).map((p) => `${p.x},${p.y},${p.stage},${p.color}`).join(";")}` : o.kind === "field" ? `${o.fieldStage}|${o.cropModel ?? ""}|${o.color ?? ""}${o.fenced ? "f" : ""}` : o.kind === "tree" ? `${o.treeStage}|${o.ripe ? 1 : 0}` : o.kind === "building" && (o.herd || o.keeper || o.fenced) ? `${o.herd ?? ""}${o.herdCount ?? ""}+${o.herdYoung ?? 0}|${o.keeper ?? ""}|${o.fenced ? "f" : ""}` : undefined);
 type Scene3D = {
 	/** The own figure's row from jetty to jetty (rowing3d.ts): what is asked for, and what is under way. */
 	rowWant?: { kind: "out" | "in"; from: string; since: number; boat: "row" | "sail"; mode: SailMode } | null; rowKey?: string;
@@ -1120,7 +1120,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 	if (obj.kind === "building" || obj.kind === "site") {
 		const color = Number.parseInt((obj.color ?? "#8a6a44").slice(1), 16);
 		group.add(propShadow(t, w * 1.15, d * 1.15));
-		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, (obj.turn ?? 0) % 2 ? d : w, (obj.turn ?? 0) % 2 ? w : d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
+		const body = propMesh(t, obj.kind === "building" ? (buildingModel(t, obj.plan, (obj.turn ?? 0) % 2 ? d : w, (obj.turn ?? 0) % 2 ? w : d, variant) ?? buildingGeometry(t, obj.plan, w, d, color, variant, obj.herd, obj.herdCount, obj.herdYoung)) : siteGeometry(t, obj.plan, w, d, color, obj.progress ?? 0));
 		if (obj.turn) body.rotation.y = turned(obj.turn);
 		// a jetty's deck stands above the water: a tap on it is its cell (pointer, cell), not the water the ray meets behind it
 		if (obj.kind === "building" && obj.plan === "steg") body.userData.deck = true;
@@ -1132,7 +1132,7 @@ function object(t: T, obj: ObjView, me: string, out: readonly [number, number] =
 		// a coop with a fence round it (foxes keep out), a dog or cat on guard at its front corner (wild.ts, animals.ts)
 		if (obj.kind === "building" && obj.fenced) group.add(propMesh(t, fenceGeometry(t, w + 0.5, d + 0.5)));
 		if (obj.kind === "building" && obj.plan === "leuchtturm") e.beam = lighthouseLamp(t, group);
-		if (obj.kind === "building" && obj.plan === "fischteich" && (obj.herd === "karpfen" || obj.herd === "forelle")) { e.pond = pondFish(t, obj.herd, w, d, obj.x * 31 + obj.y, propMaterial(t)); e.pond.swim(0); group.add(e.pond.group); }
+		if (obj.kind === "building" && obj.plan === "fischteich" && (obj.herd === "karpfen" || obj.herd === "forelle")) { e.pond = pondFish(t, obj.herd, w, d, obj.x * 31 + obj.y, propMaterial(t), obj.herdCount); e.pond.swim(0); group.add(e.pond.group); }
 		if (obj.kind === "building" && obj.plan === "gewaechshaus") { const odd = (obj.turn ?? 0) % 2, panes = glassPanes(t, greenhouseGlass(t, odd ? d : w, odd ? w : d)); panes.rotation.y = turned(obj.turn); group.add(panes); }
 		if (obj.kind === "building" && obj.keeper) { const k = propMesh(t, keeperGeometry(t, obj.keeper, variant)); k.position.set(w / 2 + 0.05, 0, d / 2 + 0.05); k.rotation.y = 0.6; group.add(k); }
 		return e;
