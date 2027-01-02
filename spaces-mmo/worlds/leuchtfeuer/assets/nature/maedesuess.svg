@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6c486"/><stop offset=".5" stop-color="#5f9557"/><stop offset="1" stop-color="#35633f"/></linearGradient>
+<g id="k"><path d="M0 0L6.3-5.5L5.4-4.4L9.8-9.1L8.6-8L12.4-12.7L10.8-11.6L13.8-16.4L11.9-15.3L14.3-20L12-18.9L13.8-23.6L11.2-22.5L12.4-27.3L9.5-26.2L10.2-30.9L7.1-29.8L7.6-34.5L4.3-33.5L4.5-38.2L1.2-37.1L0-40L-1.2-37.1L-4.5-38.2L-4.3-33.5L-7.6-34.5L-7.1-29.8L-10.2-30.9L-9.5-26.2L-12.4-27.3L-11.2-22.5L-13.8-23.6L-12-18.9L-14.3-20L-11.9-15.3L-13.8-16.4L-10.8-11.6L-12.4-12.7L-8.6-8L-9.8-9.1L-5.4-4.4L-6.3-5.5z" fill="url(#l)" stroke="#2f5537" stroke-width="1.1"/><path d="M0 0V-37.6M0 -4Q4.5-5.6 8.2-9.6M0 -4Q-4.5-5.6 -8.2-9.6M0 -10.2Q5.8-11.8 10.5-15.8M0 -10.2Q-5.8-11.8 -10.5-15.8M0 -16.5Q5.6-18.1 10.3-22.1M0 -16.5Q-5.6-18.1 -10.3-22.1M0 -22.7Q4.4-24.3 8-28.3M0 -22.7Q-4.4-24.3 -8-28.3M0 -29Q2.3-30.6 4.2-34.6M0 -29Q-2.3-30.6 -4.2-34.6" fill="none" stroke="#2f5537" stroke-width=".8" opacity=".55"/></g>
+<g id="t"><path d="M0 14V-64" fill="none" stroke="#9a5a48" stroke-width="2.4"/><use href="#k" transform="translate(0 0)rotate(-70)scale(0.62)"/><use href="#k" transform="translate(0 0)rotate(70)scale(0.62)"/><use href="#k" transform="translate(0-20)rotate(-70)scale(0.72)"/><use href="#k" transform="translate(0-20)rotate(70)scale(0.72)"/><use href="#k" transform="translate(0-42)rotate(-70)scale(0.8)"/><use href="#k" transform="translate(0-42)rotate(70)scale(0.8)"/><use href="#k" transform="translate(0-10)rotate(-70)scale(0.26)"/><use href="#k" transform="translate(0-10)rotate(70)scale(0.26)"/><use href="#k" transform="translate(0-31)rotate(-70)scale(0.26)"/><use href="#k" transform="translate(0-31)rotate(70)scale(0.26)"/><use href="#k" transform="translate(0-58)"/><use href="#k" transform="translate(0-58)rotate(-44)scale(0.9)"/><use href="#k" transform="translate(0-58)rotate(44)scale(0.9)"/></g>
+<g id="w"><circle cx="3.8" cy="0" r="3.5" fill="#fffae6" stroke="#cdbf92" stroke-width="0.7"/><circle cx="1.2" cy="3.6" r="3.5" fill="#fffae6" stroke="#cdbf92" stroke-width="0.7"/><circle cx="-3.1" cy="2.2" r="3.5" fill="#fffae6" stroke="#cdbf92" stroke-width="0.7"/><circle cx="-3.1" cy="-2.2" r="3.5" fill="#fffae6" stroke="#cdbf92" stroke-width="0.7"/><circle cx="1.2" cy="-3.6" r="3.5" fill="#fffae6" stroke="#cdbf92" stroke-width="0.7"/><circle cx="0" cy="0" r="1.3" fill="#d9c86a"/></g>
+<g id="q"><circle cx="0" cy="0" r="2.4" fill="#fdf3d0" stroke="#c4b582" stroke-width="0.7"/></g>
+</defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.2-4.5)scale(1.002)">
+<use href="#t" transform="translate(126 204)rotate(-62)scale(1)"/>
+<use href="#t" transform="translate(130 172)rotate(58)scale(1)"/>
+<use href="#t" transform="translate(128 140)rotate(-50)scale(0.62)"/>
+<path d="M128 248C128.3 238.1 130 211.8 130 190C130 168.2 128.3 145.5 128 120C127.7 94.5 128 53.6 128 40" fill="none" stroke="#3f6336" stroke-width="5.6"/><path d="M128 248C128.3 238.1 130 211.8 130 190C130 168.2 128.3 145.5 128 120C127.7 94.5 128 53.6 128 40" fill="none" stroke="#7fa356" stroke-width="3.6"/><path d="M128 248C128.3 238.1 130 211.8 130 190C130 168.2 128.3 145.5 128 120C127.7 94.5 128 53.6 128 40" fill="none" stroke="#fff" stroke-width=".9" opacity=".2" transform="translate(-.6-.4)"/>
+<path d="M128 124Q112 104 82 90M128 124Q146 104 176 88M128 108Q112 84 98 62M128 108Q146 84 160 60M128 92Q128 60 128 38" fill="none" stroke="#8fae55" stroke-width="2"/>
+<path d="M129 240Q131 190 129 130" fill="none" stroke="#9a5a48" stroke-width="1.6" opacity=".7"/>
+<use href="#q" transform="translate(124 18)"/>
+<use href="#w" transform="translate(145 21)"/>
+<use href="#w" transform="translate(135 22)"/>
+<use href="#w" transform="translate(120 25)"/>
+<use href="#w" transform="translate(110 28)"/>
+<use href="#q" transform="translate(138 29)"/>
+<use href="#w" transform="translate(128 29)"/>
+<use href="#w" transform="translate(148 30)"/>
+<use href="#w" transform="translate(117 33)"/>
+<use href="#w" transform="translate(104 36)"/>
+<use href="#q" transform="translate(125 36)"/>
+<use href="#w" transform="translate(144 37)"/>
+<use href="#w" transform="translate(134 39)"/>
+<use href="#w" transform="translate(112 39)"/>
+<use href="#w" transform="translate(169 40)"/>
+<use href="#q" transform="translate(149 42)"/>
+<use href="#w" transform="translate(125 44)"/>
+<use href="#w" transform="translate(161 44)"/>
+<use href="#w" transform="translate(92 44)"/>
+<use href="#w" transform="translate(147 44)"/>
+<use href="#q" transform="translate(79 45)"/>
+<use href="#w" transform="translate(110 45)"/>
+<use href="#w" transform="translate(137 46)"/>
+<use href="#w" transform="translate(135 47)"/>
+<use href="#w" transform="translate(176 47)"/>
+<use href="#q" transform="translate(116 47)"/>
+<use href="#w" transform="translate(101 48)"/>
+<use href="#w" transform="translate(151 49)"/>
+<use href="#w" transform="translate(165 50)"/>
+<use href="#w" transform="translate(82 52)"/>
+<use href="#q" transform="translate(123 52)"/>
+<use href="#w" transform="translate(92 52)"/>
+<use href="#w" transform="translate(128 52)"/>
+<use href="#w" transform="translate(141 52)"/>
+<use href="#w" transform="translate(112 53)"/>
+<use href="#q" transform="translate(107 54)"/>
+<use href="#w" transform="translate(174 54)"/>
+<use href="#w" transform="translate(147 54)"/>
+<use href="#w" transform="translate(156 55)"/>
+<use href="#w" transform="translate(136 55)"/>
+<use href="#q" transform="translate(121 57)"/>
+<use href="#w" transform="translate(119 58)"/>
+<use href="#w" transform="translate(75 58)"/>
+<use href="#w" transform="translate(106 58)"/>
+<use href="#w" transform="translate(182 58)"/>
+<use href="#q" transform="translate(95 59)"/>
+<use href="#w" transform="translate(86 59)"/>
+<use href="#w" transform="translate(107 60)"/>
+<use href="#w" transform="translate(138 60)"/>
+<use href="#w" transform="translate(161 60)"/>
+<use href="#q" transform="translate(149 61)"/>
+<use href="#w" transform="translate(140 61)"/>
+<use href="#w" transform="translate(128 61)"/>
+<use href="#w" transform="translate(151 62)"/>
+<use href="#w" transform="translate(171 63)"/>
+<use href="#q" transform="translate(113 64)"/>
+<use href="#w" transform="translate(102 65)"/>
+<use href="#w" transform="translate(115 65)"/>
+<use href="#w" transform="translate(87 66)"/>
+<use href="#w" transform="translate(76 67)"/>
+<use href="#q" transform="translate(155 67)"/>
+<use href="#w" transform="translate(159 67)"/>
+<use href="#w" transform="translate(100 68)"/>
+<use href="#w" transform="translate(125 68)"/>
+<use href="#w" transform="translate(146 69)"/>
+<use href="#q" transform="translate(169 69)"/>
+<use href="#w" transform="translate(135 71)"/>
+<use href="#w" transform="translate(110 71)"/>
+<use href="#w" transform="translate(97 71)"/>
+<use href="#w" transform="translate(180 72)"/>
+<use href="#q" transform="translate(125 75)"/>
+<use href="#w" transform="translate(150 75)"/>
+<use href="#w" transform="translate(90 77)"/>
+<use href="#w" transform="translate(73 77)"/>
+<use href="#w" transform="translate(103 77)"/>
+<use href="#q" transform="translate(166 77)"/>
+<use href="#w" transform="translate(62 77)"/>
+<use href="#w" transform="translate(187 78)"/>
+<use href="#w" transform="translate(136 78)"/>
+<use href="#w" transform="translate(115 78)"/>
+<use href="#q" transform="translate(176 79)"/>
+<use href="#w" transform="translate(156 81)"/>
+<use href="#w" transform="translate(80 82)"/>
+<use href="#w" transform="translate(137 82)"/>
+<use href="#w" transform="translate(128 83)"/>
+<use href="#q" transform="translate(91 83)"/>
+<use href="#w" transform="translate(67 83)"/>
+<use href="#w" transform="translate(196 84)"/>
+<use href="#w" transform="translate(118 84)"/>
+<use href="#w" transform="translate(166 85)"/>
+<use href="#q" transform="translate(176 86)"/>
+<use href="#w" transform="translate(105 87)"/>
+<use href="#w" transform="translate(187 87)"/>
+<use href="#w" transform="translate(74 87)"/>
+<use href="#w" transform="translate(141 88)"/>
+<use href="#q" transform="translate(128 88)"/>
+<use href="#w" transform="translate(59 88)"/>
+<use href="#w" transform="translate(114 91)"/>
+<use href="#w" transform="translate(164 91)"/>
+<use href="#w" transform="translate(82 91)"/>
+<use href="#q" transform="translate(93 92)"/>
+<use href="#w" transform="translate(179 93)"/>
+<use href="#w" transform="translate(124 94)"/>
+<use href="#w" transform="translate(190 94)"/>
+<use href="#w" transform="translate(71 94)"/>
+<use href="#q" transform="translate(148 95)"/>
+<use href="#w" transform="translate(136 96)"/>
+<use href="#w" transform="translate(108 97)"/>
+<use href="#w" transform="translate(80 98)"/>
+<use href="#w" transform="translate(124 100)"/>
+<use href="#q" transform="translate(137 103)"/>
+</g>
+</svg>
