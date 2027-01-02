@@ -25,6 +25,16 @@ restart, give him the link with this machine's LAN address, never `localhost` or
   `ssh -N -L 3930:192.168.8.27:3930 lux@192.168.8.27`, then `http://localhost:3930` there.
 - Automated tests ignore `.env` and stay on `127.0.0.1`; big and nano stay behind their nginx.
 
+## Before every deploy to big that starts the worlds anew: the rehearsal
+
+Lux has decided it on 2 January 2027, for every agent. Run `npm run rehearse` in the checkout of exactly the commit that goes live. It starts the world
+servers on a copy of the real game, twice, and says `The rehearsal passed` or what is wrong. It reads big only, takes some minutes, and deletes the copies.
+
+- Failed: no deploy, whoever has said yes. Fix it, commit, rehearse again.
+- It does not replace the yes of Lux or imgrid, the backup before the switch or the look at the four regions, the fires and the belongings after it.
+- A swap of the web process alone needs no rehearsal.
+- Push the commit first, and check on big after `git pull` that it is the one that was rehearsed.
+
 ## Tests: only those that fit the change
 
 Lux has decided it, for every agent: no full `npm test` after small changes. Typecheck, then the test files that cover the change

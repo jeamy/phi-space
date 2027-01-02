@@ -426,6 +426,21 @@ term. An old copy has many of those, since the clock goes on by the real time th
 game's figures too, `--json` gives the result to a program. A new kind of entry that belongs to someone goes into `survey` of
 the script; until then the script names it and ends with 1.
 
+## The rehearsal before a deploy
+
+`npm run rehearse` (`scripts/rehearse.ts`) starts this checkout's world servers on a copy of the game as it stands, before they go live. It builds `mmo-space`
+and `mmo-world`, copies the four region files from big with SQLite's backup (read only there; the copies on big go at once), and starts the four regions
+twice: the new version's first start, and a restart after it. It passes (exit code 0) when every region is ready on this version, no process ends or says an
+error, every fire that still has fuel burns on, and nobody has lost anything (`scripts/belongings.ts`). Exit code 1: this version must not go live; 2: the
+rehearsal could not be made.
+
+It starts no npc, model or web process and has no connection to the running game. The copies hold the players' data: they lie in a folder in `~/.cache` only
+the user can read, and are deleted at the end. Options: `--from <folder>` takes a backup instead of big (an old one says nothing about the fires, which have
+burned down by the clock since), `--bin <folder>` finished binaries, `--keep` leaves the copies, `--host`, `--stacks`.
+
+On 2 January 2027 two errors went live that no test on a fresh world had shown, and the rehearsal shows both: twelve grown rooms in one transaction of the
+loader, so that West and Ost did not start, and a start that put out nearly all fires.
+
 ## Not included
 
 - No backup of the help site's and the chat's Spaces here (their own projects).
