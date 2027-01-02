@@ -1,7 +1,7 @@
 {
 	"id": "leuchtfeuer",
 	"title": "Leuchtfeuer",
-	"version": 84,
+	"version": 85,
 	"startHour": 8,
 	"evening": {
 		"hour": 20
@@ -9759,6 +9759,211 @@
 			"locks": "get:all();drop:all();give:not guest()"
 		},
 		{
+			"key": "roter-holundersteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Roter-Holunder-Steckling",
+			"desc": "Ein Zweig mit gelbbraunem Mark.",
+			"aliases": [
+				"red elder cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0301e"
+			},
+			"icon": "items/roter-holundersteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "roter-holunderzweig",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Roter Holunderzweig",
+			"desc": "Ein Zweig voll leuchtend roter Beeren. Roh sind sie giftig: nur zum Schmücken.",
+			"aliases": [
+				"rote holunderzweige",
+				"rote holunderbeeren",
+				"red elder twig"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e0301e"
+			},
+			"icon": "items/roter-holunderzweig.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hundsrosensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Hunds-Rosen-Steckling",
+			"desc": "Ein stachliger junger Zweig.",
+			"aliases": [
+				"hundsrosensteckling",
+				"dog rose cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e04a20"
+			},
+			"icon": "items/hundsrosensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hagebutte",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hagebutten",
+			"desc": "Rote Früchte der Hunds-Rose. Innen sitzen feine Härchen, die jucken: erst kochen.",
+			"aliases": [
+				"hagebutte",
+				"rosehip",
+				"rosehips"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e04a20"
+			},
+			"icon": "items/hagebutte.png",
+			"turns": {
+				"afterMs": 864000000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfaffenhuetchensteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Pfaffenhütchen-Steckling",
+			"desc": "Ein grüner, vierkantiger Zweig.",
+			"aliases": [
+				"spindle cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e04a8a"
+			},
+			"icon": "items/pfaffenhuetchensteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "pfaffenhuetchenzweig",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Pfaffenhütchenzweig",
+			"desc": "Rosa Früchte mit orangen Kernen. Sehr giftig: nur zum Schmücken.",
+			"aliases": [
+				"pfaffenhütchenzweige",
+				"spindle twig"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#e04a8a"
+			},
+			"icon": "items/pfaffenhuetchenzweig.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hartriegelsteckling",
+			"parent": "ding",
+			"typeclass": "Seed",
+			"name": "Hartriegelsteckling",
+			"desc": "Ein junger Zweig mit roter Rinde.",
+			"aliases": [
+				"hartriegelstecklinge",
+				"dogwood cutting"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2a2a3c"
+			},
+			"icon": "items/hartriegelsteckling.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hartriegelzweig",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hartriegelzweig",
+			"desc": "Ein biegsamer Zweig mit leuchtend roter Rinde.",
+			"aliases": [
+				"hartriegelzweige",
+				"dogwood twig"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#2a2a3c"
+			},
+			"icon": "items/hartriegelzweig.png",
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hagebuttentee",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hagebuttentee",
+			"desc": "Ein roter, fruchtiger Tee.",
+			"aliases": [
+				"rosehip tea"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/hagebuttentee.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "hagebuttenmus",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Hagebuttenmus",
+			"desc": "Süßes Mus aus Hagebutten, in Österreich Hetschepetsch genannt.",
+			"aliases": [
+				"hetschepetsch",
+				"rosehip jam"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/hagebuttenmus.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
+			"key": "herbstkranz",
+			"parent": "ding",
+			"typeclass": "Produce",
+			"name": "Herbstkranz",
+			"desc": "Ein Kranz aus roten Zweigen und rosa Früchten. Schön an der Tür, nichts zum Essen.",
+			"aliases": [
+				"kranz",
+				"autumn wreath",
+				"wreath"
+			],
+			"glyph": {
+				"shape": "circle",
+				"color": "#b0743c"
+			},
+			"icon": "items/herbstkranz.png",
+			"turns": {
+				"afterMs": 1209600000
+			},
+			"locks": "get:all();drop:all();give:not guest()"
+		},
+		{
 			"key": "salzblume",
 			"parent": "ding",
 			"typeclass": "Gem",
@@ -15140,6 +15345,10 @@
 					2,
 					0
 				],
+				"hagebuttentee": [
+					2,
+					0
+				],
 				"schlehensaft": [
 					2,
 					0
@@ -16234,6 +16443,22 @@
 					1,
 					3
 				],
+				"hartriegelsteckling": [
+					1,
+					3
+				],
+				"pfaffenhuetchensteckling": [
+					1,
+					3
+				],
+				"hundsrosensteckling": [
+					1,
+					3
+				],
+				"roter-holundersteckling": [
+					1,
+					3
+				],
 				"weissdornkern": [
 					1,
 					3
@@ -16451,6 +16676,22 @@
 					2
 				],
 				"sanddorn": [
+					1,
+					2
+				],
+				"hartriegelzweig": [
+					1,
+					2
+				],
+				"pfaffenhuetchenzweig": [
+					1,
+					2
+				],
+				"hagebutte": [
+					1,
+					2
+				],
+				"roter-holunderzweig": [
 					1,
 					2
 				],
@@ -16794,6 +17035,22 @@
 				},
 				{
 					"proto": "fliedersteckling",
+					"count": 4
+				},
+				{
+					"proto": "hartriegelsteckling",
+					"count": 4
+				},
+				{
+					"proto": "pfaffenhuetchensteckling",
+					"count": 4
+				},
+				{
+					"proto": "hundsrosensteckling",
+					"count": 4
+				},
+				{
+					"proto": "roter-holundersteckling",
 					"count": 4
 				},
 				{
@@ -17362,6 +17619,10 @@
 					7,
 					0
 				],
+				"herbstkranz": [
+					7,
+					0
+				],
 				"sonnenblumenoel": [
 					5,
 					0
@@ -17438,6 +17699,10 @@
 					4,
 					0
 				],
+				"hagebuttenmus": [
+					4,
+					0
+				],
 				"bohnenpuffer": [
 					5,
 					0
@@ -17495,6 +17760,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"hagebuttentee": [
 					2,
 					0
 				],
@@ -17689,6 +17958,10 @@
 					7,
 					0
 				],
+				"herbstkranz": [
+					7,
+					0
+				],
 				"sonnenblumenoel": [
 					5,
 					0
@@ -17765,6 +18038,10 @@
 					4,
 					0
 				],
+				"hagebuttenmus": [
+					4,
+					0
+				],
 				"bohnenpuffer": [
 					5,
 					0
@@ -17822,6 +18099,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"hagebuttentee": [
 					2,
 					0
 				],
@@ -18028,6 +18309,10 @@
 					7,
 					0
 				],
+				"herbstkranz": [
+					7,
+					0
+				],
 				"sonnenblumenoel": [
 					5,
 					0
@@ -18104,6 +18389,10 @@
 					4,
 					0
 				],
+				"hagebuttenmus": [
+					4,
+					0
+				],
 				"bohnenpuffer": [
 					5,
 					0
@@ -18161,6 +18450,10 @@
 					0
 				],
 				"weissdorntee": [
+					2,
+					0
+				],
+				"hagebuttentee": [
 					2,
 					0
 				],
@@ -19652,6 +19945,10 @@
 			"loewenzahn": 0.5,
 			"klatschmohn": 0.5,
 			"fliedersteckling": 0.5,
+			"hartriegelsteckling": 0.5,
+			"pfaffenhuetchensteckling": 0.5,
+			"hundsrosensteckling": 0.5,
+			"roter-holundersteckling": 0.5,
 			"weissdornkern": 0.5,
 			"schlehenkern": 0.5,
 			"holundersteckling": 0.5,
@@ -19670,6 +19967,7 @@
 			"hortensiensteckling": 0.5,
 			"hortensie": 0.5,
 			"lavendelsaeckchen": 0.5,
+			"herbstkranz": 0.5,
 			"hirse": 0.5,
 			"sonnenblumenkerne": 0.5,
 			"rapssamen": 0.5,
@@ -23443,6 +23741,179 @@
 				"color": "#6a9ae8"
 			},
 			{
+				"key": "roter-holunder",
+				"model": "cornel",
+				"bush": true,
+				"name": "Roter Holunder",
+				"a": "ein Roter Holunder",
+				"the": "den Roten Holunder",
+				"aliases": [
+					"traubenholunder",
+					"red elder"
+				],
+				"seed": "roter-holundersteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "roter-holunderzweig",
+							"count": 2
+						}
+					],
+					"everyWorldMs": 172800000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#e0301e",
+				"wild": {
+					"islands": [
+						"Nebelholm",
+						"Rauchholm"
+					]
+				}
+			},
+			{
+				"key": "hundsrose",
+				"model": "cornel",
+				"bush": true,
+				"name": "Hunds-Rose",
+				"a": "eine Hunds-Rose",
+				"the": "die Hunds-Rose",
+				"aliases": [
+					"hundsrose",
+					"heckenrose",
+					"dog rose"
+				],
+				"seed": "hundsrosensteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "hagebutte",
+							"count": 4
+						}
+					],
+					"everyWorldMs": 86400000,
+					"seedChance": 0.3
+				},
+				"fruit": "Hagebutten",
+				"color": "#e04a20",
+				"wild": {
+					"islands": [
+						"Graue Insel",
+						"Möwenfels",
+						"Krabbensand"
+					]
+				}
+			},
+			{
+				"key": "pfaffenhuetchen",
+				"model": "cornel",
+				"bush": true,
+				"name": "Pfaffenhütchen",
+				"a": "ein Pfaffenhütchen",
+				"the": "das Pfaffenhütchen",
+				"aliases": [
+					"spindelstrauch",
+					"pfaffenhuetchen",
+					"spindle tree",
+					"spindle"
+				],
+				"seed": "pfaffenhuetchensteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "pfaffenhuetchenzweig",
+							"count": 2
+						}
+					],
+					"everyWorldMs": 172800000,
+					"seedChance": 0.3
+				},
+				"fruit": "Früchte",
+				"color": "#e04a8a",
+				"wild": {
+					"islands": [
+						"Kupferhafen",
+						"Graue Insel"
+					]
+				}
+			},
+			{
+				"key": "roter-hartriegel",
+				"model": "cornel",
+				"bush": true,
+				"name": "Roter Hartriegel",
+				"a": "ein Roter Hartriegel",
+				"the": "den Roten Hartriegel",
+				"aliases": [
+					"hartriegel",
+					"dogwood"
+				],
+				"seed": "hartriegelsteckling",
+				"grow": [
+					86400000,
+					172800000
+				],
+				"fell": [
+					{
+						"proto": "scheit",
+						"count": 1
+					}
+				],
+				"sprouts": true,
+				"crop": {
+					"yields": [
+						{
+							"proto": "hartriegelzweig",
+							"count": 3
+						}
+					],
+					"everyWorldMs": 172800000,
+					"seedChance": 0.3
+				},
+				"fruit": "Beeren",
+				"color": "#2a2a3c",
+				"wild": {
+					"islands": [
+						"Krabbensand",
+						"Nebelholm",
+						"Kupferhafen"
+					]
+				}
+			},
+			{
 				"key": "kirschbaum",
 				"model": "apple",
 				"name": "Kirschbaum",
@@ -26965,8 +27436,8 @@
 						]
 					}
 				],
-				"wish": "eine ausgewachsene Eiche",
-				"comes": "Ein Eichhörnchen turnt durch die Eiche.",
+				"wish": "eine ausgewachsene Eiche oder einen ausgewachsenen Haselstrauch",
+				"comes": "Ein Eichhörnchen turnt durch die Zweige.",
 				"look": "Das Eichhörnchen sitzt aufrecht, hält eine Eichel in den Pfoten und knabbert. Dann huscht es kopfüber den Stamm hinunter."
 			},
 			{
@@ -27050,6 +27521,991 @@
 				"comes": "Ein Maulwurf schiebt neben dem Beet einen kleinen Erdhügel auf.",
 				"look": "Die Erde bewegt sich. Zwei rosa Grabhände erscheinen, dann eine spitze Nase. Sie schnuppert und verschwindet wieder.",
 				"hint": "Er steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "kohlmeise",
+				"name": "Kohlmeise",
+				"the": "die Kohlmeise",
+				"none": "keine Kohlmeise",
+				"aliases": [
+					"meise",
+					"great tit"
+				],
+				"icon": "items/kohlmeise.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 2
+					}
+				],
+				"wish": "zwei ausgewachsene Bäume",
+				"comes": "Eine Kohlmeise ruft „zizibäh“ aus dem Baum.",
+				"look": "Die Kohlmeise hält einen Kern mit den Füßen fest und hämmert ihn auf."
+			},
+			{
+				"key": "blaumeise",
+				"name": "Blaumeise",
+				"the": "die Blaumeise",
+				"none": "keine Blaumeise",
+				"aliases": [
+					"blue tit"
+				],
+				"icon": "items/blaumeise.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "einen ausgewachsenen Baum und einen ausgewachsenen Strauch",
+				"comes": "Eine Blaumeise turnt durch die Zweige.",
+				"look": "Die Blaumeise hängt kopfüber an einem dünnen Zweig und pickt Blattläuse."
+			},
+			{
+				"key": "buchfink",
+				"name": "Buchfink",
+				"the": "der Buchfink",
+				"none": "kein Buchfink",
+				"aliases": [
+					"fink",
+					"chaffinch"
+				],
+				"icon": "items/buchfink.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 2,
+						"of": [
+							"birke",
+							"eiche"
+						]
+					}
+				],
+				"wish": "zwei ausgewachsene Birken oder Eichen",
+				"comes": "Ein Buchfink schmettert sein Lied.",
+				"look": "Der Buchfink trippelt unter dem Baum umher und nickt bei jedem Schritt."
+			},
+			{
+				"key": "haussperling",
+				"name": "Haussperling",
+				"the": "der Haussperling",
+				"none": "kein Haussperling",
+				"aliases": [
+					"spatz",
+					"sperling",
+					"house sparrow",
+					"sparrow"
+				],
+				"icon": "items/haussperling.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"huehnerstall"
+						]
+					}
+				],
+				"wish": "einen Hühnerstall",
+				"comes": "Ein Haussperling tschilpt auf dem Hühnerstall.",
+				"look": "Der Haussperling badet im Staub, dass es nur so spritzt, und schüttelt sich."
+			},
+			{
+				"key": "feldsperling",
+				"name": "Feldsperling",
+				"the": "der Feldsperling",
+				"none": "kein Feldsperling",
+				"aliases": [
+					"feldspatz",
+					"tree sparrow"
+				],
+				"icon": "items/feldsperling.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1,
+						"of": [
+							"apfelbaum",
+							"birnbaum",
+							"kirschbaum"
+						]
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "einen ausgewachsenen Apfel-, Birn- oder Kirschbaum und einen ausgewachsenen Strauch",
+				"comes": "Ein Feldsperling schaut aus einer Baumhöhle.",
+				"look": "Der Feldsperling sitzt dicht bei den anderen in der Hecke, und alle reden durcheinander."
+			},
+			{
+				"key": "zaunkoenig",
+				"name": "Zaunkönig",
+				"the": "der Zaunkönig",
+				"none": "kein Zaunkönig",
+				"aliases": [
+					"wren"
+				],
+				"icon": "items/zaunkoenig.png",
+				"needs": [
+					{
+						"what": "shrub",
+						"count": 2
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"komposthaufen"
+						]
+					}
+				],
+				"wish": "zwei ausgewachsene Sträucher und einen Komposthaufen",
+				"comes": "Ein Zaunkönig schlüpft durchs Gebüsch.",
+				"look": "Der Zaunkönig stellt den kurzen Schwanz steil auf und singt, als wäre er zehnmal so groß."
+			},
+			{
+				"key": "star",
+				"name": "Star",
+				"the": "der Star",
+				"none": "kein Star",
+				"aliases": [
+					"starling"
+				],
+				"icon": "items/star.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1,
+						"of": [
+							"kirschbaum"
+						]
+					}
+				],
+				"wish": "einen ausgewachsenen Kirschbaum",
+				"comes": "Ein Star pfeift im Kirschbaum.",
+				"look": "Der Star glänzt grün und violett. Er pfeift genau wie ein Mensch, dann lacht er beinahe."
+			},
+			{
+				"key": "moenchsgrasmuecke",
+				"name": "Mönchsgrasmücke",
+				"the": "die Mönchsgrasmücke",
+				"none": "keine Mönchsgrasmücke",
+				"aliases": [
+					"grasmücke",
+					"blackcap"
+				],
+				"icon": "items/moenchsgrasmuecke.png",
+				"needs": [
+					{
+						"what": "shrub",
+						"count": 1,
+						"of": [
+							"holunderstrauch",
+							"roter-holunder"
+						]
+					}
+				],
+				"wish": "einen ausgewachsenen Holunder",
+				"comes": "Eine Mönchsgrasmücke flötet im Holunder.",
+				"look": "Die Mönchsgrasmücke pflückt eine Beere, schluckt sie und singt gleich weiter."
+			},
+			{
+				"key": "stieglitz",
+				"name": "Stieglitz",
+				"the": "der Stieglitz",
+				"none": "kein Stieglitz",
+				"aliases": [
+					"distelfink",
+					"goldfinch"
+				],
+				"icon": "items/stieglitz.png",
+				"needs": [
+					{
+						"what": "plant",
+						"count": 1,
+						"of": [
+							"weberkarde"
+						]
+					}
+				],
+				"wish": "eine Weberkarde im Beet",
+				"comes": "Ein Stieglitz landet auf der Weberkarde.",
+				"look": "Der Stieglitz zieht mit spitzem Schnabel Samen aus der Karde, sein Gesicht leuchtet rot."
+			},
+			{
+				"key": "elster",
+				"name": "Elster",
+				"the": "die Elster",
+				"none": "keine Elster",
+				"aliases": [
+					"magpie"
+				],
+				"icon": "items/elster.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 4
+					}
+				],
+				"wish": "vier ausgewachsene Bäume",
+				"comes": "Eine Elster baut hoch im Baum ihr Nest.",
+				"look": "Die Elster stolziert übers Gras, ihr langer Schwanz schillert grün und blau."
+			},
+			{
+				"key": "eichelhaeher",
+				"name": "Eichelhäher",
+				"the": "der Eichelhäher",
+				"none": "kein Eichelhäher",
+				"aliases": [
+					"häher",
+					"jay"
+				],
+				"icon": "items/eichelhaeher.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1,
+						"of": [
+							"eiche"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 2
+					}
+				],
+				"wish": "eine ausgewachsene Eiche und einen zweiten ausgewachsenen Baum",
+				"comes": "Ein Eichelhäher rätscht laut aus der Eiche.",
+				"look": "Der Eichelhäher steckt eine Eichel in die Erde, legt ein Blatt darauf und sieht sich um."
+			},
+			{
+				"key": "rabenkraehe",
+				"name": "Rabenkrähe",
+				"the": "die Rabenkrähe",
+				"none": "keine Rabenkrähe",
+				"aliases": [
+					"krähe",
+					"carrion crow",
+					"crow"
+				],
+				"icon": "items/rabenkraehe.png",
+				"needs": [
+					{
+						"what": "fallow",
+						"count": 1
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "einen Acker, der brach liegt, und einen ausgewachsenen Baum",
+				"comes": "Eine Rabenkrähe landet auf dem brachen Acker.",
+				"look": "Die Rabenkrähe trägt eine Nuss hoch, lässt sie fallen und frisst, was aufgesprungen ist."
+			},
+			{
+				"key": "dohle",
+				"name": "Dohle",
+				"the": "die Dohle",
+				"none": "keine Dohle",
+				"aliases": [
+					"dohlen",
+					"jackdaw"
+				],
+				"icon": "items/dohle.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"kapelle",
+							"leuchtturm",
+							"windmuehle"
+						]
+					}
+				],
+				"wish": "eine Kapelle, einen Leuchtturm oder eine Windmühle",
+				"comes": "Eine Dohle zieht unter das hohe Dach.",
+				"look": "Die Dohle krault ihrer Partnerin den grauen Nacken. Ihre Augen sind hell wie Silber."
+			},
+			{
+				"key": "ringeltaube",
+				"name": "Ringeltaube",
+				"the": "die Ringeltaube",
+				"none": "keine Ringeltaube",
+				"aliases": [
+					"taube",
+					"wood pigeon",
+					"pigeon"
+				],
+				"icon": "items/ringeltaube.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1
+					},
+					{
+						"what": "plant",
+						"count": 6
+					}
+				],
+				"wish": "einen ausgewachsenen Baum und sechs Pflanzen in den Beeten",
+				"comes": "Eine Ringeltaube gurrt im Baum.",
+				"look": "Die Ringeltaube trippelt dick und gemütlich durchs Gras. Am Hals trägt sie einen weißen Fleck."
+			},
+			{
+				"key": "tuerkentaube",
+				"name": "Türkentaube",
+				"the": "die Türkentaube",
+				"none": "keine Türkentaube",
+				"aliases": [
+					"collared dove"
+				],
+				"icon": "items/tuerkentaube.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"huette"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "eine Hütte und einen ausgewachsenen Baum",
+				"comes": "Eine Türkentaube setzt sich auf den First der Hütte.",
+				"look": "Die Türkentaube gurrt drei Töne, immer wieder. Im Nacken trägt sie einen schwarzen Strich."
+			},
+			{
+				"key": "mauersegler",
+				"name": "Mauersegler",
+				"the": "der Mauersegler",
+				"none": "kein Mauersegler",
+				"aliases": [
+					"segler",
+					"swift"
+				],
+				"icon": "items/mauersegler.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"rathaus",
+							"kaufhaus",
+							"lagerhaus",
+							"kontor"
+						]
+					}
+				],
+				"wish": "ein Rathaus, ein Kaufhaus, ein Lagerhaus oder ein Kontor",
+				"comes": "Ein Mauersegler saust ums hohe Dach.",
+				"look": "Der Mauersegler jagt mit schrillem Ruf vorbei, schnell wie ein Pfeil, und landet nie."
+			},
+			{
+				"key": "rauchschwalbe",
+				"name": "Rauchschwalbe",
+				"the": "die Rauchschwalbe",
+				"none": "keine Rauchschwalbe",
+				"aliases": [
+					"schwalbe",
+					"barn swallow",
+					"swallow"
+				],
+				"icon": "items/rauchschwalbe.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"gehege"
+						]
+					}
+				],
+				"wish": "ein Gehege",
+				"comes": "Eine Rauchschwalbe baut ihr Nest im Stall beim Gehege.",
+				"look": "Die Rauchschwalbe sitzt zwitschernd auf dem Zaun. Dann schnappt sie im Flug eine Fliege."
+			},
+			{
+				"key": "mehlschwalbe",
+				"name": "Mehlschwalbe",
+				"the": "die Mehlschwalbe",
+				"none": "keine Mehlschwalbe",
+				"aliases": [
+					"house martin"
+				],
+				"icon": "items/mehlschwalbe.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"huette"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					}
+				],
+				"wish": "eine Hütte und einen Teich",
+				"comes": "Eine Mehlschwalbe klebt ihr Nest unter das Dach der Hütte.",
+				"look": "Die Mehlschwalbe holt am Teich ein Klümpchen Lehm und trägt es unters Dach."
+			},
+			{
+				"key": "hausrotschwanz",
+				"name": "Hausrotschwanz",
+				"the": "der Hausrotschwanz",
+				"none": "kein Hausrotschwanz",
+				"aliases": [
+					"rotschwanz",
+					"black redstart"
+				],
+				"icon": "items/hausrotschwanz.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"steinbruch",
+							"ziegelei",
+							"werkstatt"
+						]
+					}
+				],
+				"wish": "einen Steinbruch, eine Ziegelei oder eine Werkstatt",
+				"comes": "Ein Hausrotschwanz knickst auf der Mauer.",
+				"look": "Der Hausrotschwanz wippt mit dem rostroten Schwanz. Sein Lied klingt, als knirsche jemand mit Kieseln."
+			},
+			{
+				"key": "turmfalke",
+				"name": "Turmfalke",
+				"the": "der Turmfalke",
+				"none": "kein Turmfalke",
+				"aliases": [
+					"falke",
+					"kestrel"
+				],
+				"icon": "items/turmfalke.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"kapelle",
+							"leuchtturm",
+							"windmuehle"
+						]
+					},
+					{
+						"what": "fallow",
+						"count": 1
+					}
+				],
+				"wish": "eine Kapelle, einen Leuchtturm oder eine Windmühle und einen Acker, der brach liegt",
+				"comes": "Ein Turmfalke kreist über dem brachen Acker.",
+				"look": "Der Turmfalke späht von oben nach Mäusen. Dann steht er mit schnellen Flügeln in der Luft still."
+			},
+			{
+				"key": "buntspecht",
+				"name": "Buntspecht",
+				"the": "der Buntspecht",
+				"none": "kein Buntspecht",
+				"aliases": [
+					"specht",
+					"great spotted woodpecker",
+					"woodpecker"
+				],
+				"icon": "items/buntspecht.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 5
+					}
+				],
+				"wish": "fünf ausgewachsene Bäume",
+				"comes": "Ein Buntspecht trommelt an einem Stamm.",
+				"look": "Der Buntspecht klettert den Stamm hinauf, klopft, lauscht und klopft noch einmal."
+			},
+			{
+				"key": "admiral",
+				"name": "Admiral",
+				"the": "der Admiral",
+				"none": "kein Admiral",
+				"aliases": [
+					"red admiral"
+				],
+				"icon": "items/admiral.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 1,
+						"of": [
+							"apfelbaum",
+							"birnbaum",
+							"kirschbaum",
+							"marillenbaum",
+							"pfirsichbaum"
+						]
+					}
+				],
+				"wish": "einen ausgewachsenen Obstbaum",
+				"comes": "Ein Admiral flattert um den Obstbaum.",
+				"look": "Der Admiral sitzt auf einem gefallenen Apfel und trinkt den süßen Saft."
+			},
+			{
+				"key": "kleiner-fuchs",
+				"name": "Kleiner Fuchs",
+				"the": "der Kleine Fuchs",
+				"none": "kein Kleiner Fuchs",
+				"aliases": [
+					"fuchsfalter",
+					"small tortoiseshell"
+				],
+				"icon": "items/kleiner-fuchs.png",
+				"needs": [
+					{
+						"what": "plant",
+						"count": 2,
+						"of": [
+							"aster",
+							"loewenzahn",
+							"gaensebluemchen"
+						]
+					}
+				],
+				"wish": "zwei Astern, Löwenzahn oder Gänseblümchen im Beet",
+				"comes": "Ein Kleiner Fuchs lässt sich auf einer Blüte nieder.",
+				"look": "Der Kleine Fuchs breitet die orangen Flügel aus und wärmt sich in der Sonne."
+			},
+			{
+				"key": "distelfalter",
+				"name": "Distelfalter",
+				"the": "der Distelfalter",
+				"none": "kein Distelfalter",
+				"aliases": [
+					"painted lady"
+				],
+				"icon": "items/distelfalter.png",
+				"needs": [
+					{
+						"what": "plant",
+						"count": 1,
+						"of": [
+							"weberkarde",
+							"lavendel"
+						]
+					},
+					{
+						"what": "flower",
+						"count": 3
+					}
+				],
+				"wish": "Weberkarde oder Lavendel im Beet und drei blühende Zierblumen",
+				"comes": "Ein Distelfalter macht auf seiner langen Reise Rast.",
+				"look": "Der Distelfalter trinkt aus einer Blüte, klappt die Flügel zweimal auf und zu und trinkt weiter."
+			},
+			{
+				"key": "schwalbenschwanz",
+				"name": "Schwalbenschwanz",
+				"the": "der Schwalbenschwanz",
+				"none": "kein Schwalbenschwanz",
+				"aliases": [
+					"swallowtail"
+				],
+				"icon": "items/schwalbenschwanz.png",
+				"needs": [
+					{
+						"what": "plant",
+						"count": 2,
+						"of": [
+							"moehre"
+						]
+					}
+				],
+				"wish": "zwei Möhren im Beet",
+				"comes": "Ein Schwalbenschwanz segelt über das Möhrenbeet.",
+				"look": "Der Schwalbenschwanz gleitet fast ohne Flügelschlag vorbei, mit zwei feinen Spitzen an den Flügeln."
+			},
+			{
+				"key": "kaisermantel",
+				"name": "Kaisermantel",
+				"the": "der Kaisermantel",
+				"none": "kein Kaisermantel",
+				"aliases": [
+					"silver-washed fritillary"
+				],
+				"icon": "items/kaisermantel.png",
+				"needs": [
+					{
+						"what": "shrub",
+						"count": 1,
+						"of": [
+							"himbeerstrauch",
+							"brombeerstrauch"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "einen ausgewachsenen Himbeer- oder Brombeerstrauch und einen ausgewachsenen Baum",
+				"comes": "Ein Kaisermantel schwebt um die Beerenhecke.",
+				"look": "Der Kaisermantel sitzt auf einer Brombeerblüte. Unten schimmern seine Flügel silbern."
+			},
+			{
+				"key": "schachbrett",
+				"name": "Schachbrett",
+				"the": "das Schachbrett",
+				"none": "kein Schachbrett",
+				"aliases": [
+					"schachbrettfalter",
+					"marbled white"
+				],
+				"icon": "items/schachbrett.png",
+				"needs": [
+					{
+						"what": "fallow",
+						"count": 1
+					},
+					{
+						"what": "flower",
+						"count": 2
+					}
+				],
+				"wish": "einen Acker, der brach liegt, und zwei blühende Zierblumen",
+				"comes": "Ein Schachbrett flattert über das hohe Gras.",
+				"look": "Das Schachbrett klappt die Flügel auf: schwarze und weiße Felder wie auf einem Spielbrett."
+			},
+			{
+				"key": "trauermantel",
+				"name": "Trauermantel",
+				"the": "der Trauermantel",
+				"none": "kein Trauermantel",
+				"aliases": [
+					"camberwell beauty",
+					"mourning cloak"
+				],
+				"icon": "items/trauermantel.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 2,
+						"of": [
+							"birke",
+							"kopfweide"
+						]
+					}
+				],
+				"wish": "zwei ausgewachsene Birken oder Kopfweiden",
+				"comes": "Ein Trauermantel sonnt sich an einem Stamm.",
+				"look": "Der Trauermantel öffnet seine dunklen Flügel mit dem hellen Saum und den blauen Punkten."
+			},
+			{
+				"key": "laubfrosch",
+				"name": "Laubfrosch",
+				"the": "der Laubfrosch",
+				"none": "kein Laubfrosch",
+				"aliases": [
+					"tree frog"
+				],
+				"icon": "items/laubfrosch.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "einen Teich und einen ausgewachsenen Strauch",
+				"comes": "Ein Laubfrosch klettert am Teich in den Strauch.",
+				"look": "Der Laubfrosch klebt mit runden Zehen an einem Blatt und ist genauso grün."
+			},
+			{
+				"key": "erdkroete",
+				"name": "Erdkröte",
+				"the": "die Erdkröte",
+				"none": "keine Erdkröte",
+				"aliases": [
+					"kröte",
+					"common toad",
+					"toad"
+				],
+				"icon": "items/erdkroete.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"komposthaufen"
+						]
+					}
+				],
+				"wish": "einen Teich und einen Komposthaufen",
+				"comes": "Eine Erdkröte watschelt zum Teich.",
+				"look": "Die Erdkröte sitzt breit da und blinzelt mit goldenen Augen. Dann frisst sie eine Schnecke.",
+				"hint": "Nur ansehen: Ihre Haut gibt ein schwaches Gift ab."
+			},
+			{
+				"key": "bergmolch",
+				"name": "Bergmolch",
+				"the": "der Bergmolch",
+				"none": "kein Bergmolch",
+				"aliases": [
+					"molch",
+					"alpine newt",
+					"newt"
+				],
+				"icon": "items/bergmolch.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1
+					}
+				],
+				"wish": "einen Teich und einen ausgewachsenen Baum",
+				"comes": "Ein Bergmolch kommt ans Ufer des Teichs.",
+				"look": "Der Bergmolch ist oben blaugrau. Dreht er sich, leuchtet sein Bauch orange wie eine Mandarine.",
+				"hint": "Er steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "sumpfschildkroete",
+				"name": "Sumpfschildkröte",
+				"the": "die Sumpfschildkröte",
+				"none": "keine Sumpfschildkröte",
+				"aliases": [
+					"europäische sumpfschildkröte",
+					"pond turtle",
+					"pond terrapin"
+				],
+				"icon": "items/sumpfschildkroete.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"fischteich"
+						]
+					}
+				],
+				"wish": "einen Teich und einen Fischteich",
+				"comes": "Eine Sumpfschildkröte sonnt sich am Ufer.",
+				"look": "Die Sumpfschildkröte streckt alle vier Beine in die Sonne. Beim kleinsten Geräusch plumpst sie ins Wasser.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "ringelnatter",
+				"name": "Ringelnatter",
+				"the": "die Ringelnatter",
+				"none": "keine Ringelnatter",
+				"aliases": [
+					"natter",
+					"schlange",
+					"grass snake",
+					"snake"
+				],
+				"icon": "items/ringelnatter.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"fischteich"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"komposthaufen"
+						]
+					}
+				],
+				"wish": "einen Fischteich und einen Komposthaufen",
+				"comes": "Eine Ringelnatter schlängelt sich zum Wasser.",
+				"look": "Die Ringelnatter züngelt, dann schwimmt sie mit erhobenem Kopf davon.",
+				"hint": "Sie steht unter Schutz und tut dir nichts: nur ansehen."
+			},
+			{
+				"key": "biber",
+				"name": "Biber",
+				"the": "der Biber",
+				"none": "kein Biber",
+				"aliases": [
+					"beaver"
+				],
+				"icon": "items/biber.png",
+				"needs": [
+					{
+						"what": "tree",
+						"count": 2,
+						"of": [
+							"kopfweide",
+							"birke"
+						]
+					},
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich",
+							"fischteich"
+						]
+					}
+				],
+				"wish": "zwei ausgewachsene Kopfweiden oder Birken und einen Teich oder Fischteich",
+				"comes": "Ein Biber schwimmt leise durch den Teich.",
+				"look": "Der Biber sitzt am Ufer und nagt an einem Zweig, als wäre es eine Möhre. Deine Bäume lässt er stehen."
+			},
+			{
+				"key": "fischotter",
+				"name": "Fischotter",
+				"the": "der Fischotter",
+				"none": "kein Fischotter",
+				"aliases": [
+					"otter"
+				],
+				"icon": "items/fischotter.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"fischteich"
+						]
+					},
+					{
+						"what": "shrub",
+						"count": 1
+					}
+				],
+				"wish": "einen Fischteich und einen ausgewachsenen Strauch",
+				"comes": "Ein Fischotter rutscht auf dem Bauch ins Wasser.",
+				"look": "Der Fischotter taucht, spielt mit einem Kiesel und lässt deine Fische in Ruhe."
+			},
+			{
+				"key": "wasserspitzmaus",
+				"name": "Wasserspitzmaus",
+				"the": "die Wasserspitzmaus",
+				"none": "keine Wasserspitzmaus",
+				"aliases": [
+					"spitzmaus",
+					"water shrew"
+				],
+				"icon": "items/wasserspitzmaus.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"teich"
+						]
+					},
+					{
+						"what": "plant",
+						"count": 6
+					}
+				],
+				"wish": "einen Teich und sechs Pflanzen in den Beeten",
+				"comes": "Eine Wasserspitzmaus huscht am Teich entlang.",
+				"look": "Die Wasserspitzmaus taucht, und die Luft in ihrem Fell glänzt wie Silber."
+			},
+			{
+				"key": "edelkrebs",
+				"name": "Edelkrebs",
+				"the": "der Edelkrebs",
+				"none": "kein Edelkrebs",
+				"aliases": [
+					"flusskrebs",
+					"krebs",
+					"noble crayfish",
+					"crayfish"
+				],
+				"icon": "items/edelkrebs.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"fischteich"
+						]
+					},
+					{
+						"what": "tree",
+						"count": 1,
+						"of": [
+							"kopfweide"
+						]
+					}
+				],
+				"wish": "einen Fischteich und eine ausgewachsene Kopfweide",
+				"comes": "Ein Edelkrebs krabbelt unter den Wurzeln der Weide hervor.",
+				"look": "Der Edelkrebs hebt die Scheren, dann schießt er rückwärts davon.",
+				"hint": "Er steht unter Schutz: nur ansehen."
+			},
+			{
+				"key": "teichmuschel",
+				"name": "Teichmuschel",
+				"the": "die Teichmuschel",
+				"none": "keine Teichmuschel",
+				"aliases": [
+					"große teichmuschel",
+					"swan mussel"
+				],
+				"icon": "items/teichmuschel.png",
+				"needs": [
+					{
+						"what": "building",
+						"count": 1,
+						"of": [
+							"fischteich"
+						]
+					}
+				],
+				"wish": "einen Fischteich",
+				"comes": "Am Rand des Fischteichs liegt eine Teichmuschel.",
+				"look": "Die Teichmuschel öffnet sich einen Spalt und lässt Wasser durch sich hindurchströmen.",
+				"hint": "Sie steht unter Schutz: nur ansehen."
 			},
 			{
 				"key": "kuhschelle",
@@ -28437,6 +29893,36 @@
 				}
 			},
 			{
+				"key": "gartenvoegel",
+				"part": "tiere",
+				"name": "Gartenvögel",
+				"hint": "Sie kommen von selbst, wenn sie Bäume, Sträucher oder einen Bau finden, der ihnen gefällt. Tippe einen grauen Vogel an, dann siehst du, was er sucht.",
+				"gift": {
+					"proto": "sonnenblumenkerne",
+					"count": 8
+				}
+			},
+			{
+				"key": "falter",
+				"part": "tiere",
+				"name": "Schmetterlinge",
+				"hint": "Jeder Falter hat seine Lieblingspflanze. Tippe einen grauen an, dann siehst du, welche. Noch drei Falter stehen bei den Tieren der Wiese.",
+				"gift": {
+					"proto": "samen-aster",
+					"count": 4
+				}
+			},
+			{
+				"key": "teichtiere",
+				"part": "tiere",
+				"name": "Tiere am Teich",
+				"hint": "Bau einen Teich oder einen Fischteich. Tippe ein graues Tier an, dann siehst du, was es noch sucht.",
+				"gift": {
+					"proto": "kraftfutter",
+					"count": 4
+				}
+			},
+			{
 				"key": "vogelinsel",
 				"part": "tiere",
 				"name": "Vögel der Vogelinsel",
@@ -29511,6 +30997,58 @@
 				"how": "Wächst wild auf: Möwenfels, Graue Insel, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
 			},
 			{
+				"key": "roter-holunder",
+				"chapter": "hecke",
+				"name": "Roter Holunder",
+				"latin": "Sambucus racemosa",
+				"of": [
+					"roter-holunderzweig",
+					"roter-holundersteckling"
+				],
+				"icon": "items/roter-holunderzweig.png",
+				"fact": "Er wächst in kühlen Bergwäldern. Anders als beim Schwarzen Holunder stehen seine Beeren aufrecht. Roh sind sie giftig, doch Vögel lieben sie.",
+				"how": "Wächst wild auf: Nebelholm, Rauchholm. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "hundsrose",
+				"chapter": "hecke",
+				"name": "Hunds-Rose",
+				"latin": "Rosa canina",
+				"of": [
+					"hagebutte",
+					"hundsrosensteckling"
+				],
+				"icon": "items/hagebutte.png",
+				"fact": "In Hagebutten steckt viel mehr Vitamin C als in Zitronen. „Ein Männlein steht im Walde“ soll von der Hagebutte erzählen.",
+				"how": "Wächst wild auf: Graue Insel, Möwenfels, Krabbensand. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "pfaffenhuetchen",
+				"chapter": "hecke",
+				"name": "Pfaffenhütchen",
+				"latin": "Euonymus europaeus",
+				"of": [
+					"pfaffenhuetchenzweig",
+					"pfaffenhuetchensteckling"
+				],
+				"icon": "items/pfaffenhuetchenzweig.png",
+				"fact": "Seine rosa Früchte sehen aus wie die Mützen, die früher Pfarrer trugen. Alles an ihm ist giftig. Rotkehlchen fressen die Kerne trotzdem gern.",
+				"how": "Wächst wild auf: Kupferhafen, Graue Insel. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
+				"key": "roter-hartriegel",
+				"chapter": "hecke",
+				"name": "Roter Hartriegel",
+				"latin": "Cornus sanguinea",
+				"of": [
+					"hartriegelzweig",
+					"hartriegelsteckling"
+				],
+				"icon": "items/hartriegelzweig.png",
+				"fact": "Im Herbst werden seine Blätter und Zweige blutrot. Sein Holz ist sehr hart. Ötzi, der Mann aus dem Eis, hatte Pfeile aus diesem Strauch dabei.",
+				"how": "Wächst wild auf: Krabbensand, Nebelholm, Kupferhafen. Dort findet „sammle samen“ den Samen. Auch Gesa am Markt von Kupferhafen hat ihn."
+			},
+			{
 				"key": "kirschbaum",
 				"chapter": "obst",
 				"name": "Kirschbaum",
@@ -30318,6 +31856,424 @@
 				"how": "Mit etwas Glück zu sehen: Torfmoor, Salzwiesen, Moorwald, Verlorener Hain, Klippenpfad, Möwennest, Robbenbank, Werft oder Krabbenbucht. Tippe es dort an und sieh es dir an."
 			},
 			{
+				"key": "kohlmeise",
+				"chapter": "gartenvoegel",
+				"name": "Kohlmeise",
+				"latin": "Parus major",
+				"of": [
+					"kohlmeise"
+				],
+				"icon": "items/kohlmeise.png",
+				"fact": "Sie ist die größte Meise Europas. Für eine Brut trägt ein Paar Tausende Raupen heran."
+			},
+			{
+				"key": "blaumeise",
+				"chapter": "gartenvoegel",
+				"name": "Blaumeise",
+				"latin": "Cyanistes caeruleus",
+				"of": [
+					"blaumeise"
+				],
+				"icon": "items/blaumeise.png",
+				"fact": "Sie wiegt nur so viel wie ein paar Münzen. Männchen und Weibchen sehen für uns fast gleich aus, für Vogelaugen aber nicht: Sie sehen auch ultraviolettes Licht."
+			},
+			{
+				"key": "buchfink",
+				"chapter": "gartenvoegel",
+				"name": "Buchfink",
+				"latin": "Fringilla coelebs",
+				"of": [
+					"buchfink"
+				],
+				"icon": "items/buchfink.png",
+				"fact": "Er tarnt sein Nest außen mit Moos und Flechten, sodass es aussieht wie ein Stück Ast."
+			},
+			{
+				"key": "haussperling",
+				"chapter": "gartenvoegel",
+				"name": "Haussperling",
+				"latin": "Passer domesticus",
+				"of": [
+					"haussperling"
+				],
+				"icon": "items/haussperling.png",
+				"fact": "Der Spatz lebt seit Jahrtausenden bei den Menschen. Im Staub badet er, um Ungeziefer loszuwerden."
+			},
+			{
+				"key": "feldsperling",
+				"chapter": "gartenvoegel",
+				"name": "Feldsperling",
+				"latin": "Passer montanus",
+				"of": [
+					"feldsperling"
+				],
+				"icon": "items/feldsperling.png",
+				"fact": "Man erkennt ihn am braunen Scheitel und am schwarzen Fleck auf der weißen Wange. Männchen und Weibchen sehen gleich aus."
+			},
+			{
+				"key": "zaunkoenig",
+				"chapter": "gartenvoegel",
+				"name": "Zaunkönig",
+				"latin": "Troglodytes troglodytes",
+				"of": [
+					"zaunkoenig"
+				],
+				"icon": "items/zaunkoenig.png",
+				"fact": "Er wiegt nur etwa neun Gramm und singt doch lauter als viele große Vögel. Das Männchen baut mehrere Nester, das Weibchen sucht sich eines aus."
+			},
+			{
+				"key": "star",
+				"chapter": "gartenvoegel",
+				"name": "Star",
+				"latin": "Sturnus vulgaris",
+				"of": [
+					"star"
+				],
+				"icon": "items/star.png",
+				"fact": "Er ahmt andere Vögel nach, sogar Türen und Klingeln. Im Herbst fliegen Stare in riesigen Schwärmen, die wie Rauch aussehen."
+			},
+			{
+				"key": "moenchsgrasmuecke",
+				"chapter": "gartenvoegel",
+				"name": "Mönchsgrasmücke",
+				"latin": "Sylvia atricapilla",
+				"of": [
+					"moenchsgrasmuecke"
+				],
+				"icon": "items/moenchsgrasmuecke.png",
+				"fact": "Nur das Männchen trägt die schwarze Kappe, beim Weibchen ist sie rotbraun. Im Herbst frisst sie am liebsten Beeren."
+			},
+			{
+				"key": "stieglitz",
+				"chapter": "gartenvoegel",
+				"name": "Stieglitz",
+				"latin": "Carduelis carduelis",
+				"of": [
+					"stieglitz"
+				],
+				"icon": "items/stieglitz.png",
+				"fact": "Er heißt auch Distelfink, weil er Samen von Disteln und Karden frisst. Sein Name ahmt seinen Ruf nach: stiglit."
+			},
+			{
+				"key": "elster",
+				"chapter": "gartenvoegel",
+				"name": "Elster",
+				"latin": "Pica pica",
+				"of": [
+					"elster"
+				],
+				"icon": "items/elster.png",
+				"fact": "Dass sie Glänzendes stiehlt, ist ein Märchen. Sie ist sehr klug und gehört zu den wenigen Tieren, die sich im Spiegel erkannt haben."
+			},
+			{
+				"key": "eichelhaeher",
+				"chapter": "gartenvoegel",
+				"name": "Eichelhäher",
+				"latin": "Garrulus glandarius",
+				"of": [
+					"eichelhaeher"
+				],
+				"icon": "items/eichelhaeher.png",
+				"fact": "Er vergräbt im Herbst Tausende Eicheln. Aus den vergessenen wachsen neue Eichen. Mit seinem lauten Ruf warnt er den ganzen Wald."
+			},
+			{
+				"key": "rabenkraehe",
+				"chapter": "gartenvoegel",
+				"name": "Rabenkrähe",
+				"latin": "Corvus corone",
+				"of": [
+					"rabenkraehe"
+				],
+				"icon": "items/rabenkraehe.png",
+				"fact": "Krähen merken sich Gesichter und lösen schwierige Aufgaben. Sie ist nicht die Frau des Raben, sondern eine eigene Art."
+			},
+			{
+				"key": "dohle",
+				"chapter": "gartenvoegel",
+				"name": "Dohle",
+				"latin": "Coloeus monedula",
+				"of": [
+					"dohle"
+				],
+				"icon": "items/dohle.png",
+				"fact": "Dohlen bleiben meist ein Leben lang zusammen. Sie brüten gern in alten Türmen."
+			},
+			{
+				"key": "ringeltaube",
+				"chapter": "gartenvoegel",
+				"name": "Ringeltaube",
+				"latin": "Columba palumbus",
+				"of": [
+					"ringeltaube"
+				],
+				"icon": "items/ringeltaube.png",
+				"fact": "Sie ist die größte Taube Europas. Tauben saugen das Wasser beim Trinken auf, ohne den Kopf zu heben. Das können nur wenige Vögel."
+			},
+			{
+				"key": "tuerkentaube",
+				"chapter": "gartenvoegel",
+				"name": "Türkentaube",
+				"latin": "Streptopelia decaocto",
+				"of": [
+					"tuerkentaube"
+				],
+				"icon": "items/tuerkentaube.png",
+				"fact": "Sie hat sich im 20. Jahrhundert ganz allein von Südosten her über fast ganz Europa ausgebreitet."
+			},
+			{
+				"key": "mauersegler",
+				"chapter": "gartenvoegel",
+				"name": "Mauersegler",
+				"latin": "Apus apus",
+				"of": [
+					"mauersegler"
+				],
+				"icon": "items/mauersegler.png",
+				"fact": "Er frisst, trinkt und schläft im Flug. Außer zum Brüten bleibt er fast das ganze Jahr in der Luft."
+			},
+			{
+				"key": "rauchschwalbe",
+				"chapter": "gartenvoegel",
+				"name": "Rauchschwalbe",
+				"latin": "Hirundo rustica",
+				"of": [
+					"rauchschwalbe"
+				],
+				"icon": "items/rauchschwalbe.png",
+				"fact": "Sie brütet gern in Ställen, wo es viele Fliegen gibt. Den Winter verbringt sie in Afrika."
+			},
+			{
+				"key": "mehlschwalbe",
+				"chapter": "gartenvoegel",
+				"name": "Mehlschwalbe",
+				"latin": "Delichon urbicum",
+				"of": [
+					"mehlschwalbe"
+				],
+				"icon": "items/mehlschwalbe.png",
+				"fact": "Ihr Nest besteht aus rund tausend kleinen Lehmkugeln. Ein Nest am Haus soll Glück bringen."
+			},
+			{
+				"key": "hausrotschwanz",
+				"chapter": "gartenvoegel",
+				"name": "Hausrotschwanz",
+				"latin": "Phoenicurus ochruros",
+				"of": [
+					"hausrotschwanz"
+				],
+				"icon": "items/hausrotschwanz.png",
+				"fact": "Eigentlich wohnt er in den Felsen der Berge. Mauern und Häuser sind für ihn einfach andere Felsen."
+			},
+			{
+				"key": "turmfalke",
+				"chapter": "gartenvoegel",
+				"name": "Turmfalke",
+				"latin": "Falco tinnunculus",
+				"of": [
+					"turmfalke"
+				],
+				"icon": "items/turmfalke.png",
+				"fact": "Wenn er in der Luft steht, sagt man: Er rüttelt. Dabei bleibt sein Kopf ganz ruhig, auch bei Wind."
+			},
+			{
+				"key": "buntspecht",
+				"chapter": "gartenvoegel",
+				"name": "Buntspecht",
+				"latin": "Dendrocopos major",
+				"of": [
+					"buntspecht"
+				],
+				"icon": "items/buntspecht.png",
+				"fact": "Sein Trommeln ist sein Gesang. Er schlägt dabei mehr als zehnmal in der Sekunde. In seinen alten Höhlen wohnen später andere Vögel."
+			},
+			{
+				"key": "admiral",
+				"chapter": "falter",
+				"name": "Admiral",
+				"latin": "Vanessa atalanta",
+				"of": [
+					"admiral"
+				],
+				"icon": "items/admiral.png",
+				"fact": "Er saugt gern an reifem Obst. Viele Admirale wandern jedes Jahr von Süden nach Norden und wieder zurück."
+			},
+			{
+				"key": "kleiner-fuchs",
+				"chapter": "falter",
+				"name": "Kleiner Fuchs",
+				"latin": "Aglais urticae",
+				"of": [
+					"kleiner-fuchs"
+				],
+				"icon": "items/kleiner-fuchs.png",
+				"fact": "Seine Raupen fressen nur Brennnesseln. Den Winter verschläft er als Falter auf Dachböden und in Höhlen."
+			},
+			{
+				"key": "distelfalter",
+				"chapter": "falter",
+				"name": "Distelfalter",
+				"latin": "Vanessa cardui",
+				"of": [
+					"distelfalter"
+				],
+				"icon": "items/distelfalter.png",
+				"fact": "Distelfalter fliegen über viele Generationen von Afrika bis in den hohen Norden und wieder zurück."
+			},
+			{
+				"key": "schwalbenschwanz",
+				"chapter": "falter",
+				"name": "Schwalbenschwanz",
+				"latin": "Papilio machaon",
+				"of": [
+					"schwalbenschwanz"
+				],
+				"icon": "items/schwalbenschwanz.png",
+				"fact": "Seine bunten Raupen fressen das Kraut von Möhren, Dill und Fenchel. Er ist einer der größten Tagfalter Europas."
+			},
+			{
+				"key": "kaisermantel",
+				"chapter": "falter",
+				"name": "Kaisermantel",
+				"latin": "Argynnis paphia",
+				"of": [
+					"kaisermantel"
+				],
+				"icon": "items/kaisermantel.png",
+				"fact": "Er legt seine Eier in Ritzen von Baumrinde. Die Raupen fressen später Veilchen."
+			},
+			{
+				"key": "schachbrett",
+				"chapter": "falter",
+				"name": "Schachbrett",
+				"latin": "Melanargia galathea",
+				"of": [
+					"schachbrett"
+				],
+				"icon": "items/schachbrett.png",
+				"fact": "Das Weibchen lässt seine Eier einfach im Flug ins Gras fallen. Es braucht Wiesen, die spät gemäht werden."
+			},
+			{
+				"key": "trauermantel",
+				"chapter": "falter",
+				"name": "Trauermantel",
+				"latin": "Nymphalis antiopa",
+				"of": [
+					"trauermantel"
+				],
+				"icon": "items/trauermantel.png",
+				"fact": "Er kann fast ein Jahr alt werden, sehr alt für einen Falter. Im Frühling trinkt er Saft an Birken."
+			},
+			{
+				"key": "laubfrosch",
+				"chapter": "teichtiere",
+				"name": "Laubfrosch",
+				"latin": "Hyla arborea",
+				"of": [
+					"laubfrosch"
+				],
+				"icon": "items/laubfrosch.png",
+				"fact": "Er ist der einzige Frosch Mitteleuropas, der klettert. Dabei hilft ihm eine Haftscheibe an jeder Zehe."
+			},
+			{
+				"key": "erdkroete",
+				"chapter": "teichtiere",
+				"name": "Erdkröte",
+				"latin": "Bufo bufo",
+				"of": [
+					"erdkroete"
+				],
+				"icon": "items/erdkroete.png",
+				"fact": "Jedes Frühjahr wandert sie zu dem Gewässer zurück, in dem sie geboren wurde."
+			},
+			{
+				"key": "bergmolch",
+				"chapter": "teichtiere",
+				"name": "Bergmolch",
+				"latin": "Ichthyosaura alpestris",
+				"of": [
+					"bergmolch"
+				],
+				"icon": "items/bergmolch.png",
+				"fact": "Verliert er ein Bein, wächst ihm ein neues nach. Im Frühling lebt er im Wasser, später an Land unter Laub und Steinen."
+			},
+			{
+				"key": "sumpfschildkroete",
+				"chapter": "teichtiere",
+				"name": "Sumpfschildkröte",
+				"latin": "Emys orbicularis",
+				"of": [
+					"sumpfschildkroete"
+				],
+				"icon": "items/sumpfschildkroete.png",
+				"fact": "Sie ist die einzige Schildkröte, die in Deutschland und Österreich von Natur aus lebt, und sehr selten. Sie kann über fünfzig Jahre alt werden."
+			},
+			{
+				"key": "ringelnatter",
+				"chapter": "teichtiere",
+				"name": "Ringelnatter",
+				"latin": "Natrix natrix",
+				"of": [
+					"ringelnatter"
+				],
+				"icon": "items/ringelnatter.png",
+				"fact": "Sie ist für Menschen ungefährlich. Man erkennt sie an zwei hellen Flecken am Hals. Ihre Eier legt sie gern in warmen Kompost."
+			},
+			{
+				"key": "biber",
+				"chapter": "teichtiere",
+				"name": "Biber",
+				"latin": "Castor fiber",
+				"of": [
+					"biber"
+				],
+				"icon": "items/biber.png",
+				"fact": "Seine Zähne sind orange, weil Eisen darin steckt. Mit seinen Dämmen schafft er Teiche, in denen viele andere Tiere leben."
+			},
+			{
+				"key": "fischotter",
+				"chapter": "teichtiere",
+				"name": "Fischotter",
+				"latin": "Lutra lutra",
+				"of": [
+					"fischotter"
+				],
+				"icon": "items/fischotter.png",
+				"fact": "Sein Fell ist so dicht, dass seine Haut beim Tauchen trocken bleibt. Auf einem Fleck so groß wie ein Fingernagel wachsen Zehntausende Haare."
+			},
+			{
+				"key": "wasserspitzmaus",
+				"chapter": "teichtiere",
+				"name": "Wasserspitzmaus",
+				"latin": "Neomys fodiens",
+				"of": [
+					"wasserspitzmaus"
+				],
+				"icon": "items/wasserspitzmaus.png",
+				"fact": "Sie ist keine Maus, sondern mit Igel und Maulwurf verwandt. Sie gehört zu den wenigen Säugetieren mit giftigem Speichel. Für Menschen ist das harmlos."
+			},
+			{
+				"key": "edelkrebs",
+				"chapter": "teichtiere",
+				"name": "Edelkrebs",
+				"latin": "Astacus astacus",
+				"of": [
+					"edelkrebs"
+				],
+				"icon": "items/edelkrebs.png",
+				"fact": "Er braucht sauberes Wasser. Heute ist er sehr selten, weil fremde Krebse eine Krankheit mitgebracht haben."
+			},
+			{
+				"key": "teichmuschel",
+				"chapter": "teichtiere",
+				"name": "Teichmuschel",
+				"latin": "Anodonta cygnea",
+				"of": [
+					"teichmuschel"
+				],
+				"icon": "items/teichmuschel.png",
+				"fact": "Sie reinigt das Wasser, viele Liter am Tag. Ihre winzigen Larven reisen eine Zeit lang an Fischen mit."
+			},
+			{
 				"key": "grosser-wagen",
 				"chapter": "sternbilder",
 				"name": "Großer Wagen",
@@ -30968,6 +32924,7 @@
 			"preiselbeerkompott": 28800000,
 			"erdbeermarmelade": 28800000,
 			"himbeermarmelade": 28800000,
+			"hagebuttenmus": 28800000,
 			"bohnenpuffer": 36000000,
 			"tofu": 28800000,
 			"topinambursuppe": 32400000,
@@ -30979,6 +32936,7 @@
 			"bohneneintopf": 28800000,
 			"sanddornsaft": 10800000,
 			"weissdorntee": 10800000,
+			"hagebuttentee": 10800000,
 			"schlehensaft": 10800000,
 			"holundersaft": 10800000,
 			"kornelkonfituere": 14400000,
@@ -31061,6 +33019,7 @@
 				"birnensaft",
 				"sanddornsaft",
 				"weissdorntee",
+				"hagebuttentee",
 				"schlehensaft",
 				"holundersaft",
 				"tomatensuppe",
@@ -31091,6 +33050,10 @@
 				"birne",
 				"tomate",
 				"sanddorn",
+				"hartriegelzweig",
+				"pfaffenhuetchenzweig",
+				"hagebutte",
+				"roter-holunderzweig",
 				"erdbeere",
 				"weissdornbeere",
 				"schlehen",
@@ -31133,6 +33096,7 @@
 				"preiselbeerkompott",
 				"erdbeermarmelade",
 				"himbeermarmelade",
+				"hagebuttenmus",
 				"bohnenpuffer",
 				"tofu",
 				"entenbraten",
@@ -31225,6 +33189,7 @@
 			"grillforelle": 5,
 			"pilzpfanne": 7,
 			"lavendelsaeckchen": 14,
+			"herbstkranz": 14,
 			"sonnenblumenoel": 7,
 			"olivenoel": 7,
 			"pektin": 7,
@@ -31244,6 +33209,7 @@
 			"preiselbeerkompott": 6,
 			"erdbeermarmelade": 6,
 			"himbeermarmelade": 6,
+			"hagebuttenmus": 6,
 			"bohnenpuffer": 7,
 			"tofu": 5,
 			"topinambursuppe": 6,
@@ -31295,6 +33261,7 @@
 			"bohneneintopf": 4,
 			"sanddornsaft": 3,
 			"weissdorntee": 3,
+			"hagebuttentee": 3,
 			"schlehensaft": 3,
 			"holundersaft": 3,
 			"kornelkonfituere": 4,
@@ -31347,6 +33314,10 @@
 			"erbse": 2,
 			"bohne": 2,
 			"sanddorn": 2,
+			"hartriegelzweig": 2,
+			"pfaffenhuetchenzweig": 2,
+			"hagebutte": 2,
+			"roter-holunderzweig": 2,
 			"erdbeere": 2,
 			"weissdornbeere": 2,
 			"schlehen": 2,
@@ -31554,6 +33525,10 @@
 			"minze": 1,
 			"schnittlauch": 1,
 			"sanddorn": 1,
+			"hartriegelzweig": 1,
+			"pfaffenhuetchenzweig": 1,
+			"hagebutte": 1,
+			"roter-holunderzweig": 1,
 			"erdbeere": 1,
 			"weissdornbeere": 1,
 			"schlehen": 1,
@@ -33257,6 +35232,67 @@
 			"makes": "hummus",
 			"count": 2,
 			"at": "huette"
+		},
+		{
+			"key": "hagebuttentee",
+			"name": "Hagebuttentee",
+			"needs": [
+				{
+					"proto": "hagebutte",
+					"count": 3
+				},
+				{
+					"proto": "wasserkanne",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "hagebuttentee",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "hagebuttenmus",
+			"name": "Hagebuttenmus",
+			"needs": [
+				{
+					"proto": "hagebutte",
+					"count": 4
+				},
+				{
+					"proto": "honig",
+					"count": 1
+				},
+				{
+					"proto": "treibholz",
+					"count": 1
+				}
+			],
+			"makes": "hagebuttenmus",
+			"count": 2,
+			"at": "huette"
+		},
+		{
+			"key": "herbstkranz",
+			"name": "Herbstkranz",
+			"needs": [
+				{
+					"proto": "hartriegelzweig",
+					"count": 2
+				},
+				{
+					"proto": "roter-holunderzweig",
+					"count": 1
+				},
+				{
+					"proto": "pfaffenhuetchenzweig",
+					"count": 1
+				}
+			],
+			"makes": "herbstkranz"
 		},
 		{
 			"key": "himbeermarmelade",

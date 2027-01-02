@@ -1147,7 +1147,10 @@ Jedes Ding, das man herstellt, hat Käufer. Die Tabelle nennt die **Grundpreise*
 | Grillforelle | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
 | Grillhähnchen | Wilma (Markt von Kupferhafen) 4, Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | Wilma 7 | 5 |
 | Grillkarpfen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 5 |
+| Hagebuttenmus | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
+| Hagebuttentee | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
 | Heidelbeerkuchen | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
+| Herbstkranz | Hauke (Schärenhafen) 7, Bente (Rauchhafen) 7, Momme (Krabbenbucht) 7 | – | 14 |
 | Himbeermarmelade | Hauke (Schärenhafen) 4, Bente (Rauchhafen) 4, Momme (Krabbenbucht) 4 | – | 6 |
 | Hirsebrei | Hauke (Schärenhafen) 3, Bente (Rauchhafen) 3, Momme (Krabbenbucht) 3 | – | 5 |
 | Holundersaft | Kalle (Graue Bucht) 2, Hauke (Schärenhafen) 2, Bente (Rauchhafen) 2, Momme (Krabbenbucht) 2 | – | 3 |
@@ -1360,6 +1363,7 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Amber Necklace | Marta (Copper Harbour Market) 10 | Marta 15, Piet 14 | 17 |
 | Apple juice | Marta (Copper Harbour Market) 3 | Marta 5 | 4 |
 | Apricot dumplings | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
+| Autumn wreath | Hauke (Skerry Harbour) 7, Bente (Smoke Harbour) 7, Momme (Crab Bay) 7 | – | 14 |
 | Axe | Marta (Copper Harbour Market) 7 | – | 9 |
 | Bacon | Marta (Copper Harbour Market) 6, Wilma (Copper Harbour Market) 6 | Marta 9, Wilma 9 | 9 |
 | Barrel | Marta (Copper Harbour Market) 14 | – | 24 |
@@ -1444,6 +1448,8 @@ Everything you make has buyers. The table gives the **base prices** in coins: wh
 | Roast rabbit | Wilma (Copper Harbour Market) 5 | – | 7 |
 | Roast turkey | Wilma (Copper Harbour Market) 10 | – | 14 |
 | Rose jelly | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
+| Rosehip jam | Hauke (Skerry Harbour) 4, Bente (Smoke Harbour) 4, Momme (Crab Bay) 4 | – | 6 |
+| Rosehip tea | Kalle (Grey Bay) 2, Hauke (Skerry Harbour) 2, Bente (Smoke Harbour) 2, Momme (Crab Bay) 2 | – | 3 |
 | Rowing boat | Marta (Copper Harbour Market) 22 | – | 31 |
 | Sailing boat | Marta (Copper Harbour Market) 66 | – | 95 |
 | Sauerkraut | Kalle (Grey Bay) 3, Marta (Copper Harbour Market) 3, Wilma (Copper Harbour Market) 3, Hauke (Skerry Harbour) 3, Bente (Smoke Harbour) 3, Momme (Crab Bay) 3 | Marta 5 | 4 |
@@ -1801,6 +1807,9 @@ You can tear down what is yours at any time. You get part of the material back.
 | Holundersaft ×2 (\`craft holundersaft\`) | 4 Holunderbeeren, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Schlehensaft ×2 (\`craft schlehensaft\`) | 3 Schlehen, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
 | Weißdorntee ×2 (\`craft weissdorntee\`) | 3 Weißdornbeeren, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
+| Hagebuttentee ×2 (\`craft hagebuttentee\`) | 3 Hagebutten, 1 Kanne Wasser, 1 Treibholz | Hütte | satt 3 Std. |
+| Hagebuttenmus ×2 (\`craft hagebuttenmus\`) | 4 Hagebutten, 1 Honig, 1 Treibholz | Hütte | satt 8 Std. |
+| Herbstkranz (\`craft herbstkranz\`) | 2 Hartriegelzweig, 1 Roter Holunderzweig, 1 Pfaffenhütchenzweig | überall | zum Verschenken |
 | Pektin ×2 (\`craft pektin\`) | 4 Apfel, 1 Kanne Wasser, 1 Treibholz | Hütte | für die Küche |
 | Olivenöl (\`craft olivenoel\`) | 4 Oliven | Windmühle | für die Küche |
 | Bohnenpuffer ×2 (\`craft bohnenpuffer\`) | 3 Ackerbohne, 1 Mehl, 1 Rapsöl | Hütte | satt 10 Std. |
@@ -1921,6 +1930,9 @@ You can tear down what is yours at any time. You get part of the material back.
 | Holundersaft (elderberry juice) ×2 (\`craft holundersaft\`) | 4 elderberries, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Schlehensaft (sloe juice) ×2 (\`craft schlehensaft\`) | 3 sloes, 1 can of water, 1 driftwood | Hut | sated 3 h |
 | Weißdorntee (hawthorn tea) ×2 (\`craft weissdorntee\`) | 3 haws, 1 can of water, 1 driftwood | Hut | sated 3 h |
+| Hagebuttentee (rosehip tea) ×2 (\`craft hagebuttentee\`) | 3 rosehips, 1 can of water, 1 driftwood | Hut | sated 3 h |
+| Hagebuttenmus (rosehip jam) ×2 (\`craft hagebuttenmus\`) | 4 rosehips, 1 honey, 1 driftwood | Hut | sated 8 h |
+| Herbstkranz (autumn wreath) (\`craft herbstkranz\`) | 2 dogwood twig, 1 red elder twig, 1 spindle twig | anywhere | to give away |
 | Pektin (pectin) ×2 (\`craft pektin\`) | 4 apple, 1 can of water, 1 driftwood | Hut | for the kitchen |
 | Olivenöl (olive oil) (\`craft olivenoel\`) | 4 olives | Windmill | for the kitchen |
 | Bohnenpuffer (bean fritters) ×2 (\`craft bohnenpuffer\`) | 3 broad bean, 1 flour, 1 rapeseed oil | Hut | sated 10 h |
@@ -2261,6 +2273,10 @@ Ihre Samen findet \`sammle samen\` dort, wo wilde Bäume stehen: **Birkensamen**
 | Holunderstrauch (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 4 Holunderbeeren |
 | Schlehdorn (Strauch) | 4 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 3 Schlehen |
 | Weißdorn (Strauch) | 4 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 3 Weißdornbeeren |
+| Roter Holunder (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | alle zwei Tage 2 Roter Holunderzweig |
+| Hunds-Rose (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | jeden Tag 4 Hagebutten |
+| Pfaffenhütchen (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | alle zwei Tage 2 Pfaffenhütchenzweig |
+| Roter Hartriegel (Strauch) | 3 Tagen | 1 Scheit, treibt wieder aus | alle zwei Tage 3 Hartriegelzweig |
 
 \`fälle\` fällt deinen ausgewachsenen Baum neben dir mit einer **Axt** (\`craft axt\`: 2 Treibholz, 1 Stein, 1 Tangseil; sie nutzt sich ab), danach ruhst du wie nach der Arbeit. Ein **Scheit** zählt überall wie Treibholz: für Bauten, Rezepte und das Feuer, und die Hüter kaufen es wie Treibholz. \`ernte baum\` (oder einfach \`ernte\`, wenn kein Beet und kein Acker nah ist) holt, was dein Baum trägt; danach trägt er wieder. Nur wer einen Baum gepflanzt hat, erntet und fällt ihn.
 
@@ -2481,6 +2497,10 @@ Trees grow slowly, over days, but then they stand until someone fells them. They
 | Holunderstrauch (elder, a shrub) | 3 days | 1 log, sprouts again | 4 elderberries every day |
 | Schlehdorn (blackthorn, a shrub) | 4 days | 1 log, sprouts again | 3 sloes every day |
 | Weißdorn (hawthorn, a shrub) | 4 days | 1 log, sprouts again | 3 haws every day |
+| Roter Holunder (red elder, a shrub) | 3 days | 1 log, sprouts again | 2 red elder twig every two days |
+| Hunds-Rose (dog rose, a shrub) | 3 days | 1 log, sprouts again | 4 rosehips every day |
+| Pfaffenhütchen (spindle, a shrub) | 3 days | 1 log, sprouts again | 2 spindle twig every two days |
+| Roter Hartriegel (dogwood, a shrub) | 3 days | 1 log, sprouts again | 3 dogwood twig every two days |
 
 \`fälle\` fells your grown tree beside you with an **axe** (\`craft axt\`: 2 driftwood, 1 stone, 1 kelp rope; it wears), after which you rest as after work. A **log** counts as driftwood everywhere: for buildings, recipes and the fire, and the keepers buy it as driftwood. \`ernte baum\` (or just \`ernte\` when no bed or field is near) takes what your tree bears; then it bears again. Only who planted a tree harvests and fells it.
 
@@ -2668,7 +2688,7 @@ Ohne Bild geht es auch: \`sterne sydney\` nennt, was über Sydney zu finden ist,
 
 ## Volle Kapitel {#chapters}
 
-Es gibt achtundzwanzig Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
+Es gibt einunddreißig Kapitel: Blumen und Beetpflanzen, Küchenkräuter, Heilkräuter, Gemüse, Feldfrüchte, Gründüngung, Färberpflanzen, Bäume, Sträucher, Stauden, Obstbäume, Beeren, wilde Sträucher, Wildblumen, Rosen und Gartenblumen, Farne, Tiere am Haus, Tiere der Wiese, Gartenvögel, Schmetterlinge, Tiere am Teich, Pilze, Tiere im Süßwasser, Vögel der Vogelinsel, Vögel am Schilfsee, seltene Tiere der Inseln, Schätze der Inseln, wilde Tiere, Sternbilder, Sternbilder des Südens sowie Mond und Planeten. Eine graue Seite sagt dir, wie du sie findest: Tippe sie an. Ist eines vollständig, bekommst du **10 Punkte Ruf** und ein Geschenk, zum Beispiel seltene Samen. Das Buch reist mit dir auf jede Insel, und keine Seite geht verloren. Gäste führen kein Buch; dafür brauchst du ein Konto.
 
 ## Wildes zum Entdecken {#wild}
 
@@ -2678,7 +2698,7 @@ Manches wächst und lebt draußen, ohne dass jemand etwas dafür tut. Tipp es an
 - **Kuhschelle** und **Aronstab** sind giftig, die Kuhschelle steht unter Schutz. Auch sie siehst du nur an.
 - **Hirsch** und **Wildschwein** zeigen sich selten und nur für kurze Zeit. Niemand jagt sie.
 - **Glühwürmchen** schweben nachts über feuchten Wiesen und im Wald.
-- Ein **Eichhörnchen** zieht ein, wo eine ausgewachsene Eiche steht.
+- Ein **Eichhörnchen** zieht ein, wo eine ausgewachsene Eiche oder ein Haselstrauch steht.
 
 **Wichtig:** Das Spiel ist kein Bestimmungsbuch. Sammle draußen nur, was jemand sicher kennt, der sich auskennt.
 
@@ -2701,6 +2721,44 @@ Vögel, Insekten, Igel und Frösche kommen **von selbst**, wenn sie an einem Ort
 | Zitronenfalter | ein ausgewachsener Strauch und eine blühende Zierblume | manchmal eins mehr bei der Ernte |
 | Bläuling | zwei blühende Zierblumen und Kamille oder Schnittlauch | manchmal eins mehr bei der Ernte |
 | Maulwurf | Komposthaufen und vier Pflanzen in den Beeten | schön anzusehen |
+| Kohlmeise | zwei ausgewachsene Bäume | schön anzusehen |
+| Blaumeise | einen ausgewachsenen Baum und einen ausgewachsenen Strauch | schön anzusehen |
+| Buchfink | zwei ausgewachsene Birken oder Eichen | schön anzusehen |
+| Haussperling | einen Hühnerstall | schön anzusehen |
+| Feldsperling | einen ausgewachsenen Apfel-, Birn- oder Kirschbaum und einen ausgewachsenen Strauch | schön anzusehen |
+| Zaunkönig | zwei ausgewachsene Sträucher und einen Komposthaufen | schön anzusehen |
+| Star | einen ausgewachsenen Kirschbaum | schön anzusehen |
+| Mönchsgrasmücke | einen ausgewachsenen Holunder | schön anzusehen |
+| Stieglitz | eine Weberkarde im Beet | schön anzusehen |
+| Elster | vier ausgewachsene Bäume | schön anzusehen |
+| Eichelhäher | eine ausgewachsene Eiche und einen zweiten ausgewachsenen Baum | schön anzusehen |
+| Rabenkrähe | einen Acker, der brach liegt, und einen ausgewachsenen Baum | schön anzusehen |
+| Dohle | eine Kapelle, einen Leuchtturm oder eine Windmühle | schön anzusehen |
+| Ringeltaube | einen ausgewachsenen Baum und sechs Pflanzen in den Beeten | schön anzusehen |
+| Türkentaube | eine Hütte und einen ausgewachsenen Baum | schön anzusehen |
+| Mauersegler | ein Rathaus, ein Kaufhaus, ein Lagerhaus oder ein Kontor | schön anzusehen |
+| Rauchschwalbe | ein Gehege | schön anzusehen |
+| Mehlschwalbe | eine Hütte und einen Teich | schön anzusehen |
+| Hausrotschwanz | einen Steinbruch, eine Ziegelei oder eine Werkstatt | schön anzusehen |
+| Turmfalke | eine Kapelle, einen Leuchtturm oder eine Windmühle und einen Acker, der brach liegt | schön anzusehen |
+| Buntspecht | fünf ausgewachsene Bäume | schön anzusehen |
+| Admiral | einen ausgewachsenen Obstbaum | schön anzusehen |
+| Kleiner Fuchs | zwei Astern, Löwenzahn oder Gänseblümchen im Beet | schön anzusehen |
+| Distelfalter | Weberkarde oder Lavendel im Beet und drei blühende Zierblumen | schön anzusehen |
+| Schwalbenschwanz | zwei Möhren im Beet | schön anzusehen |
+| Kaisermantel | einen ausgewachsenen Himbeer- oder Brombeerstrauch und einen ausgewachsenen Baum | schön anzusehen |
+| Schachbrett | einen Acker, der brach liegt, und zwei blühende Zierblumen | schön anzusehen |
+| Trauermantel | zwei ausgewachsene Birken oder Kopfweiden | schön anzusehen |
+| Laubfrosch | einen Teich und einen ausgewachsenen Strauch | schön anzusehen |
+| Erdkröte | einen Teich und einen Komposthaufen | schön anzusehen |
+| Bergmolch | einen Teich und einen ausgewachsenen Baum | schön anzusehen |
+| Sumpfschildkröte | einen Teich und einen Fischteich | schön anzusehen |
+| Ringelnatter | einen Fischteich und einen Komposthaufen | schön anzusehen |
+| Biber | zwei ausgewachsene Kopfweiden oder Birken und einen Teich oder Fischteich | schön anzusehen |
+| Fischotter | einen Fischteich und einen ausgewachsenen Strauch | schön anzusehen |
+| Wasserspitzmaus | einen Teich und sechs Pflanzen in den Beeten | schön anzusehen |
+| Edelkrebs | einen Fischteich und eine ausgewachsene Kopfweide | schön anzusehen |
+| Teichmuschel | einen Fischteich | schön anzusehen |
 
 Sie nehmen niemandem etwas weg. Je mehr Arten an einem Ort leben, desto mehr helfen sie. Verschwindet ihr Zuhause, bleiben sie noch zwei Tage und ziehen dann weiter. \`wiese\` zeigt, wer hier lebt und was die anderen suchen. Neben einem Tier zeigt \`beobachte\`, was es gerade tut.
 
@@ -2762,7 +2820,7 @@ It works without the picture too: \`stars sydney\` tells what is to be found ove
 
 ## Full chapters {#chapters}
 
-There are twenty-eight chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
+There are thirty-one chapters: flowers and bedding plants, kitchen herbs, medicinal herbs, vegetables, field crops, green manure, dyers' plants, trees, shrubs, perennials, fruit trees, berries, wild shrubs, wild flowers, roses and garden flowers, ferns, animals of the yard, animals of the meadow, garden birds, butterflies, animals by the pond, mushrooms, freshwater animals, birds of the Island of Birds, birds of the reed lake, rare animals of the islands, treasures of the islands, wild animals, constellations, constellations of the south, and the Moon and planets. A grey page tells you how to find it: tap it. When one is complete you get **10 points of reputation** and a gift, rare seeds for instance. The book travels with you to every island, and no page is ever lost. Guests keep no book; you need an account for it.
 
 ## Wild things to discover {#wild}
 
@@ -2772,7 +2830,7 @@ Some things grow and live outdoors without anybody doing anything for them. Tap 
 - **Pasqueflower** and **lords-and-ladies** are poisonous, the pasqueflower is protected. These too you only look at.
 - **Stag** and **wild boar** are rarely seen and only for a short while. Nobody hunts them.
 - **Glow-worms** float over damp meadows and in the woods at night.
-- A **squirrel** moves in where a grown oak stands.
+- A **squirrel** moves in where a grown oak or a hazel stands.
 
 **Important:** the game is no field guide. Outdoors gather only what somebody who knows is certain of.
 
@@ -2795,6 +2853,44 @@ Birds, insects, hedgehogs and frogs come **by themselves** when a place has what
 | Zitronenfalter (brimstone) | a grown shrub and an ornamental flower in bloom | sometimes one more at the harvest |
 | Bläuling (common blue) | two ornamental flowers in bloom and chamomile or chives | sometimes one more at the harvest |
 | Maulwurf (mole) | compost heap and four plants in the beds | lovely to watch |
+| Kohlmeise (great tit) | two grown trees | lovely to watch |
+| Blaumeise (blue tit) | a grown tree and a grown shrub | lovely to watch |
+| Buchfink (chaffinch) | two grown birches or oaks | lovely to watch |
+| Haussperling (house sparrow) | a henhouse | lovely to watch |
+| Feldsperling (tree sparrow) | a grown apple, pear or cherry tree and a grown shrub | lovely to watch |
+| Zaunkönig (wren) | two grown shrubs and a compost heap | lovely to watch |
+| Star (starling) | a grown cherry tree | lovely to watch |
+| Mönchsgrasmücke (blackcap) | a grown elder | lovely to watch |
+| Stieglitz (goldfinch) | a teasel in a bed | lovely to watch |
+| Elster (magpie) | four grown trees | lovely to watch |
+| Eichelhäher (jay) | a grown oak and a second grown tree | lovely to watch |
+| Rabenkrähe (carrion crow) | a field that lies fallow and a grown tree | lovely to watch |
+| Dohle (jackdaw) | a chapel, a lighthouse or a windmill | lovely to watch |
+| Ringeltaube (wood pigeon) | a grown tree and six plants in the beds | lovely to watch |
+| Türkentaube (collared dove) | a hut and a grown tree | lovely to watch |
+| Mauersegler (swift) | a town hall, a department store, a warehouse or a trading office | lovely to watch |
+| Rauchschwalbe (barn swallow) | a pen | lovely to watch |
+| Mehlschwalbe (house martin) | a hut and a pond | lovely to watch |
+| Hausrotschwanz (black redstart) | a quarry, a brickworks or a workshop | lovely to watch |
+| Turmfalke (kestrel) | a chapel, a lighthouse or a windmill and a field that lies fallow | lovely to watch |
+| Buntspecht (great spotted woodpecker) | five grown trees | lovely to watch |
+| Admiral (red admiral) | a grown fruit tree | lovely to watch |
+| Kleiner Fuchs (small tortoiseshell) | two asters, dandelions or daisies in a bed | lovely to watch |
+| Distelfalter (painted lady) | teasel or lavender in a bed and three flowers in bloom | lovely to watch |
+| Schwalbenschwanz (swallowtail) | two carrots in a bed | lovely to watch |
+| Kaisermantel (silver-washed fritillary) | a grown raspberry or blackberry bush and a grown tree | lovely to watch |
+| Schachbrett (marbled white) | a field that lies fallow and two flowers in bloom | lovely to watch |
+| Trauermantel (camberwell beauty) | two grown birches or pollard willows | lovely to watch |
+| Laubfrosch (tree frog) | a pond and a grown shrub | lovely to watch |
+| Erdkröte (common toad) | a pond and a compost heap | lovely to watch |
+| Bergmolch (alpine newt) | a pond and a grown tree | lovely to watch |
+| Sumpfschildkröte (european pond turtle) | a pond and a fish pond | lovely to watch |
+| Ringelnatter (grass snake) | a fish pond and a compost heap | lovely to watch |
+| Biber (beaver) | two grown pollard willows or birches and a pond or fish pond | lovely to watch |
+| Fischotter (otter) | a fish pond and a grown shrub | lovely to watch |
+| Wasserspitzmaus (water shrew) | a pond and six plants in the beds | lovely to watch |
+| Edelkrebs (noble crayfish) | a fish pond and a grown pollard willow | lovely to watch |
+| Teichmuschel (swan mussel) | a fish pond | lovely to watch |
 
 They take nothing from anybody. The more kinds live in a place, the more they help. When their home is gone they stay two more days and then move on. \`meadow\` shows who lives here and what the others look for. Beside an animal \`watch\` shows what it is doing.
 

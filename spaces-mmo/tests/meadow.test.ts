@@ -26,7 +26,7 @@ const homes = (s: Partial<typeof none>) => d.kinds.filter((k) => homeOf(w, k, ro
 test("each kind settles where it finds what it lives by, and nowhere else", () => {
 	assert.deepEqual(homes({}), []);
 	const three = ["birke", "birke", "apfelbaum"].map((s, i) => tree(`t${i}`, s, i));
-	assert.deepEqual(homes({ trees: three }), ["amsel"]);
+	assert.deepEqual(homes({ trees: three }), ["amsel", "kohlmeise", "buchfink", "admiral", "trauermantel"]);
 	assert.deepEqual(homes({ trees: three.map((t) => ({ ...t, stage: 1 as const })) }), [], "young trees are no home yet");
 	assert.deepEqual(homes({ trees: three.map((t) => ({ ...t, room: "duenen" })) }), [], "in their own place only");
 	const shrubs = [tree("s1", "sanddorn", 1), tree("s2", "kornelkirsche", 2)];
@@ -40,7 +40,7 @@ test("each kind settles where it finds what it lives by, and nowhere else", () =
 	assert.deepEqual(homes({ fields: [{ ...own, fieldId: "f", stage: "brach" } as unknown as FieldFields] }), ["lerche"]);
 	for (const k of d.kinds) {
 		assert.ok(existsSync(new URL(`../worlds/leuchtfeuer/assets/${k.icon}`, import.meta.url)), k.icon);
-		assert.ok(w.nature!.pages.some((p) => ["wiese", "vogelinsel", "schilfsee", "pilze", "blumen", "wild", "selten"].includes(p.chapter) && p.key === k.key), k.key);
+		assert.ok(w.nature!.pages.some((p) => ["wiese", "gartenvoegel", "falter", "teichtiere", "vogelinsel", "schilfsee", "pilze", "blumen", "wild", "selten"].includes(p.chapter) && p.key === k.key), k.key);
 	}
 });
 
@@ -65,22 +65,22 @@ test("one comes, is watched and stays; its home gone it leaves only after its ti
 		assert.equal((await p.post("/api/register", { name: "Uta", password: "geheim-123" })).status, 200);
 		const me = (await p.play()).me.charId, c = (await arrived(s, me))!.fields as unknown as { accountId: string; x: number; y: number };
 		const put = (type: string, f: object) => s.write({ type, fields: { ...f, accountId: c.accountId } as never }, null, FOREVER);
-		assert.match(await does(p, "wiese", "Arten der Wiese"), /0 von 14 .*\n[\s\S]*Amsel sucht: drei ausgewachsene Bäume\./);
+		assert.match(await does(p, "wiese", "Arten der Wiese"), /0 von 52 .*\n[\s\S]*Amsel sucht: drei ausgewachsene Bäume\./);
 		assert.match(await does(p, "beobachte amsel", "Hier lebt"), /keine Amsel\. Das Tier sucht: drei ausgewachsene Bäume/);
-		for (const [i, k] of ["birke", "birke", "kopfweide"].entries()) await put("Tree", { ...tree(`t${i}`, k, c.x + i, 2), y: c.y + 1 });
+		for (const [i, k] of ["quittenbaum", "nashibaum", "kopfweide"].entries()) await put("Tree", { ...tree(`t${i}`, k, c.x + i, 2), y: c.y + 1 });
 		assert.deepEqual(await meadowTick(s, w, 60_000, never), { came: 0, left: 0 });
-		assert.equal((await meadowTick(s, w, 60_000, always)).came, 2, "the blackbird and, in the willow, the little owl");
+		assert.equal((await meadowTick(s, w, 60_000, always)).came, 3, "the blackbird, the great tit and, in the willow, the little owl");
 		assert.equal((await meadowTick(s, w, 60_000, always)).came, 0, "one of a kind a place");
-		assert.equal(new Set((await live(s)).map((m) => `${m.x},${m.y}`)).size, 2, "each on a cell of its own");
+		assert.equal(new Set((await live(s)).map((m) => `${m.x},${m.y}`)).size, 3, "each on a cell of its own");
 		const icons = (p.frames.find((f) => f.t === "hello") as Extract<ServerFrame, { t: "hello" }>).world.icons;
 		for (const k of [...d.kinds, ...w.wild!.prey!]) assert.ok(icons.includes(`/assets/${w.id}/${k.icon}`), `the page loads the picture of ${k.key}`);
 		const [amsel] = (await live(s)).filter((m) => m.kind === "amsel");
 		await p.until((f) => f.t === "obj" && f.o.id === amsel!.meadowId && f.o.friend === true && f.o.animal === "amsel", 10_000);
-		assert.equal(((await s.readAll({ type: "Deed", fields: { accountId: c.accountId, kind: "wiese" } }))[0]!.fields as unknown as DeedFields).points, 2);
+		assert.equal(((await s.readAll({ type: "Deed", fields: { accountId: c.accountId, kind: "wiese" } }))[0]!.fields as unknown as DeedFields).points, 3);
 		assert.match(await does(p, "beobachte die amsel", "zieht einen Wurm"), /^Amsel \(Turdus merula\)\n/);
 		await p.until((f) => f.t === "msg" && f.m.text.includes("Neue Seite im Naturbuch: Amsel"), 10_000);
 		await does(p, "scheuche amsel", "Verscheuchen lässt sich Wild");
-		assert.match(await does(p, "wiese", "Hier leben"), /Hier leben: Amsel, Steinkauz\./);
+		assert.match(await does(p, "wiese", "Hier leben"), /Hier leben: Amsel, Steinkauz, Kohlmeise\./);
 		// the trees gone: it stays for its time, and comes back into its own when there is a home again
 		const gone = async (id: string) => { const e = (await s.takeIfExists({ type: "Tree", fields: { treeId: id } }, 5_000))!; return e.fields; };
 		const birch = await gone("t0");
@@ -94,7 +94,7 @@ test("one comes, is watched and stays; its home gone it leaves only after its ti
 		const e = (await s.takeIfExists({ type: "Meadow", fields: { kind: "amsel" } }, 5_000))!;
 		await s.write({ type: "Meadow", fields: { ...e.fields, untilWorldMs: 1 } as never }, null, FOREVER);
 		assert.equal((await meadowTick(s, w, 60_000, always)).left, 1);
-		assert.deepEqual((await live(s)).map((m) => m.kind), ["steinkauz"]);
+		assert.deepEqual((await live(s)).map((m) => m.kind).sort(), ["kohlmeise", "steinkauz"]);
 		await p.leave();
 	} finally { await srv.close(); }
 });

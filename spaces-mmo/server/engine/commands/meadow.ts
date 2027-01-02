@@ -164,6 +164,8 @@ const beobachte: Command = {
 		await noteNature(c, [k.key]);
 	},
 };
+/** How many kinds `wiese` tells the wishes of; the nature book has them all. */
+const WISHES = 12;
 const wiese: Command = {
 	key: "wiese", aliases: ["wiesentiere", "natur", "meadow"],
 	help: "wiese – welche Tiere der Wiese hier leben und was die anderen suchen (Bäume, Sträucher, Blumen, einen Teich …); wer hier lebt, hilft den Beeten",
@@ -172,10 +174,17 @@ const wiese: Command = {
 		const all = await meadowIn(c.space), here = new Set(all.filter((m) => m.room === c.actor.room).map((m) => m.kind));
 		const on = new Set(all.filter((m) => island && c.world.rooms.find((r) => r.roomId === m.room)?.island === island).map((m) => m.kind));
 		const kinds = kindsOf(d, c.actor.room), lives = kinds.filter((k) => here.has(k.key)), seeks = kinds.filter((k) => !here.has(k.key));
+		// first those that lack the least here, as what one could do next
+		const inRoom = async <T extends object>(type: string) => (await c.space.readAll({ type, fields: { room: c.actor.room } })).map((e) => fieldsOf<T>(e));
+		const s: Seen = { beds: await inRoom<BedFields>("Bed"), trees: await inRoom<TreeFields>("Tree"), fields: await inRoom<FieldFields>("Field"), buildings: await inRoom<BuildingFields>("Building"), open: new Set() };
+		const lacks = (k: MeadowKind) => k.needs.filter((n) => homes(c.world, n, c.actor.room, s).length < n.count).length;
+		const wishes = seeks.filter((k) => !isWild(k)).map((k) => ({ k, n: lacks(k) })).sort((a, b) => a.n - b.n).map((x) => x.k), passing = seeks.filter(isWild);
 		await msg(c, c.actor.charId, "look", [
 			`${room.name}: ${here.size} von ${kinds.length} Arten der Wiese leben hier${on.size > here.size ? `, auf der ganzen Insel ${on.size}` : ""}.`,
 			...(lives.length ? [`Hier leben: ${lives.map((k) => k.name).join(", ")}.`] : []),
-			...seeks.map((k) => (isWild(k) ? `${k.name}: zeigt sich hier manchmal.` : `${k.name} sucht: ${k.wish}.`)),
+			...wishes.slice(0, WISHES).map((k) => `${k.name} sucht: ${k.wish}.`),
+			...(wishes.length > WISHES ? [`Was die anderen ${wishes.length - WISHES} Arten suchen, steht im Naturbuch.`] : []),
+			...(passing.length ? [`Manchmal zeigen sich hier: ${passing.map((k) => k.name).join(", ")}.`] : []),
 		].join("\n"));
 	},
 };

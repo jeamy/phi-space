@@ -116,7 +116,7 @@ const NEEDS: Record<string, string[]> = { "Kanne Wasser": ["gieße"], Spitzhacke
  *  (a price in brackets counts when all of it is carried), and what only the thing brings: feeding, offering, the chest, recipes,
  *  people beside one and the market board. */
 /** The seeds a tree grows from (world.ts trees: their prototypes' names). */
-const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel", "Sanddornkerne", "Kornelkerne", "Fliedersteckling", "Hortensiensteckling", "Kirschkerne", "Marillenkerne", "Pfirsichkerne", "Quittenkerne", "Nashikerne", "Olivensteckling", "Himbeerrute", "Brombeerrute", "Stachelbeersteckling", "Heidelbeersteckling", "Preiselbeersteckling", "Haselnuss", "Holundersteckling", "Schlehenkerne", "Weißdornkerne"];
+const TREE_SEEDS = ["Birkensamen", "Weidensteckling", "Apfelkerne", "Birnenkerne", "Eichel", "Sanddornkerne", "Kornelkerne", "Fliedersteckling", "Hortensiensteckling", "Kirschkerne", "Marillenkerne", "Pfirsichkerne", "Quittenkerne", "Nashikerne", "Olivensteckling", "Himbeerrute", "Brombeerrute", "Stachelbeersteckling", "Heidelbeersteckling", "Preiselbeersteckling", "Haselnuss", "Holundersteckling", "Schlehenkerne", "Weißdornkerne", "Roter-Holunder-Steckling", "Hunds-Rosen-Steckling", "Pfaffenhütchen-Steckling", "Hartriegelsteckling"];
 
 export function itemEntries(name: string, input: Omit<CellInput, "at" | "onPlans">, uses: ItemUses, o: { fuels: string[]; market?: () => void; /** opens the post with this thing */ post?: () => void }): CellEntry[] {
 	const { objs, chars, self, room, me, guest, offer } = input;

@@ -1264,7 +1264,7 @@ function gullGeometry(t: T, variant: number): Geo {
 }
 
 /** The kinds of the meadow (engine/commands/meadow.ts) that fly about their place. */
-export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "zitronenfalter", "blaeuling", "hummel", "marienkaefer", "libelle", "rohrweihe"]);
+export const FLIERS: ReadonlySet<string> = new Set(["schmetterling", "zitronenfalter", "blaeuling", "hummel", "marienkaefer", "libelle", "rohrweihe", "mauersegler", "admiral", "kleiner-fuchs", "distelfalter", "schwalbenschwanz", "kaisermantel", "schachbrett", "trauermantel"]);
 /** The birds that swim on a lake (server: meadow.ts `swims`): they stand for no shadow and drift about. */
 export const SWIMMERS: ReadonlySet<string> = new Set(["stockente", "reiherente", "tafelente", "gaensesaeger", "hoeckerschwan", "haubentaucher", "zwergtaucher", "blaesshuhn", "teichralle"]);
 /** Plants and mushrooms among them: they stand still and are looked at, not watched. */
@@ -1327,6 +1327,30 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 		for (const s of [-1, 1]) parts.push({ g: new t.CylinderGeometry(0.014, 0.014, 0.18, 5), c: leg, p: [s * 0.055, 0.09, 0] }, { g: new t.BoxGeometry(0.06, 0.012, 0.09), c: leg, p: [s * 0.055, 0.008, 0.03] }, { g: new t.IcosahedronGeometry(0.12, 1), c: darkened(body), p: [s * 0.09, 0.33, -0.05], s: [0.35, 0.6, 1.5] }, { g: new t.IcosahedronGeometry(patch !== undefined ? 0.024 : 0.009, 0), c: patch ?? 0x111111, p: [s * 0.042, 0.645, 0.255] }, ...(patch !== undefined ? [{ g: new t.IcosahedronGeometry(0.01, 0), c: 0x111111, p: [s * 0.062, 0.648, 0.265] } as Part] : []));
 		return parts;
 	};
+	/** A bird of the garden, from the size of a wren to that of a crow (`k`); each colour its own field. */
+	const gardenbird = (o: { back: number; breast: number; beak: number; k: number; head?: number; cheek?: number; wing?: number; bar?: number; tail?: number; bib?: number; cap?: number; ring?: number; dots?: number; up?: boolean; fork?: boolean; long?: boolean }): Part[] => {
+		const k = o.k, head = o.head ?? o.back, tail = o.tail ?? o.back, parts: Part[] = [
+			{ g: new t.IcosahedronGeometry(0.1 * k, 1), c: o.back, p: [0, 0.15 * k, 0], s: [0.85, 0.85, 1.3] }, { g: new t.IcosahedronGeometry(0.084 * k, 1), c: o.breast, p: [0, 0.137 * k, 0.05 * k], s: [0.88, 0.9, 0.95] },
+			{ g: new t.IcosahedronGeometry(0.065 * k, 1), c: head, p: [0, 0.26 * k, 0.09 * k] }, { g: new t.ConeGeometry(0.014 * k, 0.05 * k, 5), c: o.beak, p: [0, 0.255 * k, 0.168 * k], r: [Math.PI / 2, 0, 0] },
+		];
+		if (o.fork) for (const s of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.016 * k, 0.012 * k, 0.2 * k), c: tail, p: [s * 0.03 * k, 0.16 * k, -0.19 * k], r: [0.3, s * -0.16, 0] });
+		else { const len = (o.long ? 0.27 : 0.16) * k; parts.push({ g: new t.BoxGeometry(0.055 * k, 0.018 * k, len), c: tail, p: o.up ? [0, 0.235 * k, -0.13 * k] : [0, 0.17 * k - (o.long ? 0.02 * k : 0), -0.09 * k - len / 2], r: [o.up ? 1.15 : 0.35, 0, 0] }); }
+		if (o.cap !== undefined) parts.push({ g: new t.IcosahedronGeometry(0.056 * k, 1), c: o.cap, p: [0, 0.285 * k, 0.078 * k], s: [1, 0.75, 1.05] });
+		if (o.bib !== undefined) parts.push({ g: new t.IcosahedronGeometry(0.034 * k, 1), c: o.bib, p: [0, 0.222 * k, 0.127 * k], s: [0.95, 0.9, 0.7] });
+		if (o.ring !== undefined) for (const s of [-1, 1]) parts.push({ g: new t.BoxGeometry(0.014 * k, 0.026 * k, 0.05 * k), c: o.ring, p: [s * 0.055 * k, 0.215 * k, 0.07 * k] });
+		if (o.dots !== undefined) for (let i = 0; i < 9; i++) { const a = -0.9 + (i % 3) * 0.9, y = 0.11 + Math.floor(i / 3) * 0.035; parts.push({ g: fixed(t, new t.IcosahedronGeometry(0.007 * k, 0)), c: o.dots, p: [Math.sin(a) * 0.066 * k, y * k, (0.05 + Math.cos(a) * (0.083 - Math.abs(y - 0.137) * 0.25)) * k] }); }
+		for (const s of [-1, 1]) {
+			parts.push({ g: new t.IcosahedronGeometry(0.01 * k, 0), c: 0x111111, p: [s * 0.047 * k, 0.275 * k, 0.125 * k] }, { g: new t.BoxGeometry(0.02 * k, 0.065 * k, 0.18 * k), c: o.wing ?? darkened(o.back), p: [s * 0.085 * k, 0.165 * k, -0.025 * k] }, { g: new t.CylinderGeometry(0.006 * k, 0.006 * k, 0.08 * k, 4), c: 0x6a4a30, p: [s * 0.03 * k, 0.04 * k, 0] });
+			if (o.cheek !== undefined) parts.push({ g: new t.IcosahedronGeometry(0.028 * k, 1), c: o.cheek, p: [s * 0.043 * k, 0.25 * k, 0.108 * k], s: [0.7, 0.8, 1] });
+			if (o.bar !== undefined) parts.push({ g: new t.BoxGeometry(0.008 * k, 0.016 * k, 0.1 * k), c: o.bar, p: [s * 0.097 * k, 0.175 * k, 0 ], r: [0.35, 0, 0] });
+		}
+		return parts;
+	};
+	/** A frog or toad that sits: `k` its size. */
+	const toad = (c: number, belly: number, k: number): Part[] => [
+		{ g: new t.IcosahedronGeometry(0.1 * k, 1), c, p: [0, 0.08 * k, 0], s: [0.95, 0.65, 1.2], r: [-0.35, 0, 0] }, { g: new t.IcosahedronGeometry(0.07 * k, 1), c: belly, p: [0, 0.065 * k, 0.06 * k], s: [0.95, 0.6, 1] },
+		...[-1, 1].flatMap((s): Part[] => [{ g: new t.IcosahedronGeometry(0.026 * k, 1), c, p: [s * 0.045 * k, 0.15 * k, 0.07 * k] }, { g: new t.IcosahedronGeometry(0.014 * k, 0), c: 0x111111, p: [s * 0.06 * k, 0.155 * k, 0.085 * k] }, { g: new t.IcosahedronGeometry(0.05 * k, 0), c: darkened(c), p: [s * 0.09 * k, 0.05 * k, -0.05 * k], s: [0.6, 0.7, 1.5] }, { g: new t.BoxGeometry(0.02 * k, 0.07 * k, 0.02 * k), c: darkened(c), p: [s * 0.065 * k, 0.035 * k, 0.08 * k] }]),
+	];
 	const darkened = (c: number) => [16, 8, 0].reduce((n, i) => n | (Math.round(((c >> i) & 255) * 0.78) << i), 0);
 	const wings = (c: number, spots: number, w: number): Part[] => [-1, 1].flatMap((s) => [
 		{ g: new t.CylinderGeometry(w, w, 0.008, 9), c, p: [s * w * 0.95, 0.03, w * 0.35], s: [1, 1, 0.8], r: [0, 0, s * 0.45] } as Part,
@@ -1527,6 +1551,73 @@ export function meadowGeometry(t: T, kind: string): Geo | null {
 			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0xd0281e, p: [0, 0, 0], s: [1, 0.7, 1.15] }, { g: new t.IcosahedronGeometry(0.028, 1), c: 0x1a1618, p: [0, -0.003, 0.055] }, { g: new t.BoxGeometry(0.004, 0.012, 0.1), c: 0x1a1618, p: [0, 0.032, -0.005] },
 			...([[0.022, 0.02], [-0.022, 0.02], [0.03, -0.018], [-0.03, -0.018]] as const).map(([x, z]): Part => ({ g: new t.IcosahedronGeometry(0.011, 0), c: 0x1a1618, p: [x, 0.028, z] })),
 		],
+		kohlmeise: () => gardenbird({ back: 0x7a8a4a, breast: 0xf0d23c, beak: 0x3a3a40, k: 0.9, head: 0x1e1c20, cheek: 0xf6f4ec, wing: 0x5a7090, bib: 0x1e1c20 }),
+		blaumeise: () => gardenbird({ back: 0x7a9a58, breast: 0xf4dc58, beak: 0x4a4a50, k: 0.8, head: 0x4a88d8, cheek: 0xf8f6ee, wing: 0x4a80c8, tail: 0x4a80c8 }),
+		buchfink: () => gardenbird({ back: 0x8a5a40, breast: 0xd88a6a, beak: 0x7a8498, k: 0.95, head: 0x7088a8, wing: 0x2e2a2c, bar: 0xf4f0e8, tail: 0x3a3436 }),
+		haussperling: () => gardenbird({ back: 0x8a5c38, breast: 0xc8b898, beak: 0x2e2a2a, k: 0.95, head: 0x8a8680, cheek: 0xd8d4c8, wing: 0x6a4428, bar: 0xf0e8d8, bib: 0x1e1c20 }),
+		feldsperling: () => gardenbird({ back: 0x9a6a42, breast: 0xdccfb4, beak: 0x2e2a2a, k: 0.88, head: 0x8a4a2a, cheek: 0xf6f2e6, wing: 0x6a4428, bar: 0xf0e8d8, bib: 0x2a2422 }),
+		zaunkoenig: () => gardenbird({ back: 0x8a5a36, breast: 0xc8a07a, beak: 0x6a4a34, k: 0.7, wing: 0x6a4428, up: true }),
+		star: () => gardenbird({ back: 0x2a2834, breast: 0x34304a, beak: 0xe8c030, k: 1.1, head: 0x2e2a44, wing: 0x3a3a34, dots: 0xe8e0c0 }),
+		moenchsgrasmuecke: () => gardenbird({ back: 0x8a887e, breast: 0xc8c6ba, beak: 0x3a3a3e, k: 0.9, head: 0xa8a69c, cap: 0x1e1c20, wing: 0x6e6c62 }),
+		stieglitz: () => gardenbird({ back: 0xb08a58, breast: 0xf0e6d4, beak: 0xe8d0b0, k: 0.85, head: 0xf6f0e4, cap: 0x1e1c20, bib: 0xc8242a, wing: 0x1e1c20, bar: 0xf4cc28, tail: 0x1e1c20 }),
+		elster: () => gardenbird({ back: 0x1e1c20, breast: 0xf8f6f2, beak: 0x2a2a2e, k: 1.5, wing: 0x2a58a0, bar: 0xf4f2ee, tail: 0x1e4a5a, long: true }),
+		eichelhaeher: () => gardenbird({ back: 0xb88a72, breast: 0xd0a48e, beak: 0x2e2a2a, k: 1.45, wing: 0x1e1c20, bar: 0x4a9ae0, tail: 0x1e1c20, bib: 0x1e1c20 }),
+		rabenkraehe: () => gardenbird({ back: 0x22222a, breast: 0x2c2c36, beak: 0x1a1a20, k: 1.75 }),
+		dohle: () => gardenbird({ back: 0x2a2a32, breast: 0x4a4a54, beak: 0x1e1e22, k: 1.4, head: 0x8a8c98, cap: 0x1e1c20 }),
+		ringeltaube: () => gardenbird({ back: 0x8a98ac, breast: 0xc8a0ac, beak: 0xf0a040, k: 1.6, wing: 0x7a8698, bar: 0xf6f6f4, ring: 0xf6f6f4 }),
+		tuerkentaube: () => gardenbird({ back: 0xc8b8a8, breast: 0xdccabc, beak: 0x4a4448, k: 1.35, wing: 0xb0a090, ring: 0x2a2628 }),
+		rauchschwalbe: () => gardenbird({ back: 0x24386a, breast: 0xf4ead8, beak: 0x22222a, k: 0.9, bib: 0xa83a22, fork: true }),
+		mehlschwalbe: () => gardenbird({ back: 0x24386a, breast: 0xfafaf6, beak: 0x22222a, k: 0.85, bar: 0xfafaf6, fork: true }),
+		hausrotschwanz: () => gardenbird({ back: 0x3e3e46, breast: 0x2a2a30, beak: 0x1e1e22, k: 0.92, bar: 0xe0e0dc, tail: 0xd8582a }),
+		turmfalke: () => gardenbird({ back: 0xb0683c, breast: 0xe8d0a4, beak: 0x4a4c54, k: 1.45, head: 0x8a94a0, wing: 0xb0683c, tail: 0x8a94a0, dots: 0x4a2c1c, long: true }),
+		buntspecht: () => gardenbird({ back: 0x1e1c20, breast: 0xf0e8dc, beak: 0x4a4a50, k: 1.25, cheek: 0xfaf6ee, wing: 0x1e1c20, bar: 0xfaf6ee, cap: 0xc8242a, tail: 0xc8242a }),
+		admiral: () => [...wings(0x2a2026, 0xd8442a, 0.074), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		"kleiner-fuchs": () => [...wings(0xe0702a, 0x2a201c, 0.066), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		distelfalter: () => [...wings(0xe8985a, 0x2a2022, 0.074), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		schwalbenschwanz: () => [...wings(0xf4e070, 0x26221e, 0.088), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }, ...[-1, 1].map((s): Part => ({ g: new t.BoxGeometry(0.012, 0.006, 0.07), c: 0x26221e, p: [s * 0.06, 0.03, -0.14] }))],
+		kaisermantel: () => [...wings(0xe8882e, 0x5a3418, 0.082), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		schachbrett: () => [...wings(0xf4f2ea, 0x26222a, 0.068), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		trauermantel: () => [...wings(0x5a2430, 0xf4e6a8, 0.086), { g: new t.CylinderGeometry(0.01, 0.012, 0.15, 5), c: 0x2a201c, p: [0, 0.015, 0], r: [Math.PI / 2, 0, 0] }],
+		// it never lands: a dark crescent in the air
+		mauersegler: () => [{ g: new t.IcosahedronGeometry(0.045, 1), c: 0x3a342e, p: [0, 0.3, 0], s: [0.9, 0.8, 2.2] }, ...[-1, 1].flatMap((s): Part[] => [{ g: new t.BoxGeometry(0.15, 0.01, 0.06), c: 0x3a342e, p: [s * 0.09, 0.32, 0.01], r: [0, s * 0.3, s * 0.1] }, { g: new t.BoxGeometry(0.17, 0.008, 0.035), c: 0x2e2a26, p: [s * 0.23, 0.33, -0.06], r: [0, s * 0.65, s * 0.05] }, { g: new t.BoxGeometry(0.014, 0.008, 0.09), c: 0x3a342e, p: [s * 0.022, 0.3, -0.13], r: [0, s * -0.25, 0] }])],
+		laubfrosch: () => toad(0x6ac83a, 0xf0ecd0, 0.8),
+		erdkroete: () => [...toad(0x8a6a44, 0xd8c8a4, 1.2), ...[0, 1, 2, 3, 4, 5, 6].map((i): Part => ({ g: new t.IcosahedronGeometry(0.014, 0), c: 0x5a4228, p: [Math.sin(i * 2.4) * 0.07, 0.15 - (i % 3) * 0.012, -0.03 + Math.cos(i * 2.4) * 0.06] }))],
+		bergmolch: () => [
+			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0x4a5f88, p: [0, 0.055, 0], s: [0.85, 0.65, 2] }, { g: new t.IcosahedronGeometry(0.044, 1), c: 0xf0802a, p: [0, 0.042, 0.01], s: [0.85, 0.6, 1.9] }, { g: new t.IcosahedronGeometry(0.038, 1), c: 0x4a5f88, p: [0, 0.062, 0.12], s: [0.95, 0.65, 1.1] },
+			...[0, 1, 2, 3].map((i): Part => ({ g: new t.BoxGeometry(0.018, 0.045 - i * 0.008, 0.06), c: 0x3f5278, p: [Math.sin(i * 0.7) * 0.03, 0.05, -0.12 - i * 0.045], r: [0, Math.cos(i * 0.7) * -0.4, 0] })),
+			...[-1, 1].flatMap((s) => [0.07, -0.06].map((z): Part => ({ g: new t.BoxGeometry(0.075, 0.014, 0.018), c: 0x4a5f88, p: [s * 0.06, 0.024, z], r: [0, s * (z > 0 ? -0.5 : 0.5), s * -0.35] }))), ...[-1, 1].map((s): Part => ({ g: new t.IcosahedronGeometry(0.008, 0), c: 0x111111, p: [s * 0.024, 0.08, 0.135] })),
+		],
+		sumpfschildkroete: () => [
+			{ g: new t.SphereGeometry(0.15, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), c: 0x3a4634, p: [0, 0.05, 0], s: [0.9, 0.62, 1.15] }, { g: new t.CylinderGeometry(0.15, 0.14, 0.022, 14), c: 0x8a8a50, p: [0, 0.045, 0], s: [0.9, 1, 1.15] },
+			...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i): Part => { const a = i * 2.4, o = 0.035 + (i % 3) * 0.035; return { g: new t.BoxGeometry(0.008, 0.006, 0.026), c: 0xe8d850, p: [Math.cos(a) * o, 0.05 + 0.093 * Math.sqrt(1 - (o / 0.135) ** 2) + 0.002, Math.sin(a) * o * 1.2], r: [0, a, 0] }; }),
+			{ g: new t.CylinderGeometry(0.026, 0.032, 0.09, 7), c: 0x3e4a34, p: [0, 0.075, 0.18], r: [1.1, 0, 0] }, { g: new t.IcosahedronGeometry(0.036, 1), c: 0x3e4a34, p: [0, 0.1, 0.23], s: [0.9, 0.8, 1.15] },
+			...[-1, 1].flatMap((s): Part[] => [...[0.1, -0.1].map((z): Part => ({ g: new t.IcosahedronGeometry(0.036, 1), c: 0x2e3a2c, p: [s * 0.13, 0.028, z], s: [1.3, 0.6, 1] })), { g: new t.IcosahedronGeometry(0.007, 0), c: 0xe8d850, p: [s * 0.03, 0.112, 0.25] }]),
+		],
+		ringelnatter: () => [
+			...Array.from({ length: 18 }, (_, i): Part => ({ g: new t.IcosahedronGeometry(0.03 - i * 0.0008, 1), c: i % 2 ? 0x6a7468 : 0x5c665c, p: [Math.sin(i * 0.55) * 0.07, 0.024, 0.16 - i * 0.027], s: [1.15, 0.9, 1.5] })),
+			{ g: new t.CylinderGeometry(0.019, 0.022, 0.1, 7), c: 0x6a7468, p: [0, 0.055, 0.18], r: [0.6, 0, 0] }, { g: new t.IcosahedronGeometry(0.03, 1), c: 0x5c665c, p: [0, 0.1, 0.22], s: [0.9, 0.6, 1.3] },
+			...[-1, 1].flatMap((s): Part[] => [{ g: new t.IcosahedronGeometry(0.014, 0), c: 0xf0d838, p: [s * 0.02, 0.1, 0.188] }, { g: new t.IcosahedronGeometry(0.006, 0), c: 0x111111, p: [s * 0.022, 0.108, 0.235] }]), { g: new t.BoxGeometry(0.004, 0.003, 0.04), c: 0xc83a2a, p: [0, 0.095, 0.27] },
+		],
+		biber: () => [
+			{ g: new t.IcosahedronGeometry(0.16, 1), c: 0x7a5234, p: [0, 0.16, -0.02], s: [0.95, 0.95, 1.15] }, { g: new t.IcosahedronGeometry(0.1, 1), c: 0x7a5234, p: [0, 0.29, 0.13], s: [0.95, 0.9, 1.15] }, { g: new t.IcosahedronGeometry(0.055, 1), c: 0x9a7450, p: [0, 0.265, 0.225] }, { g: new t.BoxGeometry(0.03, 0.035, 0.01), c: 0xf0a040, p: [0, 0.225, 0.258] },
+			{ g: new t.CylinderGeometry(0.085, 0.07, 0.02, 10), c: 0x4a3c34, p: [0, 0.03, -0.27], s: [0.85, 1, 1.6] }, { g: new t.CylinderGeometry(0.012, 0.012, 0.3, 5), c: 0xb08a58, p: [0, 0.17, 0.19], r: [0, 0, Math.PI / 2 - 0.15] },
+			...[-1, 1].flatMap((s): Part[] => [{ g: new t.IcosahedronGeometry(0.01, 0), c: 0x111111, p: [s * 0.06, 0.315, 0.215] }, { g: new t.IcosahedronGeometry(0.022, 0), c: 0x5e3e28, p: [s * 0.075, 0.37, 0.1] }, { g: new t.IcosahedronGeometry(0.03, 1), c: 0x4a3c34, p: [s * 0.055, 0.17, 0.175] }, { g: new t.IcosahedronGeometry(0.05, 1), c: 0x4a3c34, p: [s * 0.09, 0.03, 0.09], s: [0.9, 0.5, 1.5] }]),
+		],
+		fischotter: () => [
+			{ g: new t.IcosahedronGeometry(0.11, 1), c: 0x6e5038, p: [0, 0.13, -0.05], s: [0.85, 0.8, 1.9] }, { g: new t.CylinderGeometry(0.055, 0.08, 0.18, 8), c: 0x6e5038, p: [0, 0.22, 0.14], r: [0.5, 0, 0] }, { g: new t.IcosahedronGeometry(0.068, 1), c: 0x6e5038, p: [0, 0.32, 0.2], s: [1, 0.8, 1.15] }, { g: new t.IcosahedronGeometry(0.042, 1), c: 0xd8c4a4, p: [0, 0.3, 0.255] }, { g: new t.IcosahedronGeometry(0.013, 0), c: 0x1a1618, p: [0, 0.317, 0.296] },
+			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0xc8b08c, p: [0, 0.2, 0.19], s: [0.8, 1.5, 0.6], r: [0.5, 0, 0] }, { g: new t.ConeGeometry(0.05, 0.32, 7), c: 0x5e432e, p: [0, 0.08, -0.38], r: [-Math.PI / 2 - 0.15, 0, 0] },
+			...[-1, 1].flatMap((s): Part[] => [...[0.07, -0.17].map((z): Part => ({ g: new t.CylinderGeometry(0.024, 0.03, 0.1, 6), c: 0x5e432e, p: [s * 0.065, 0.05, z] })), { g: new t.IcosahedronGeometry(0.009, 0), c: 0x111111, p: [s * 0.036, 0.34, 0.262] }, { g: new t.IcosahedronGeometry(0.014, 0), c: 0x5e432e, p: [s * 0.06, 0.365, 0.18] }, { g: new t.BoxGeometry(0.06, 0.002, 0.002), c: 0xf0ece4, p: [s * 0.06, 0.298, 0.28], r: [0, s * 0.4, 0] }]),
+		],
+		wasserspitzmaus: () => [
+			{ g: new t.IcosahedronGeometry(0.06, 1), c: 0x2e2c34, p: [0, 0.055, 0], s: [0.9, 0.85, 1.4] }, { g: new t.IcosahedronGeometry(0.05, 1), c: 0xe0dcd4, p: [0, 0.038, 0.01], s: [0.9, 0.7, 1.4] }, { g: new t.IcosahedronGeometry(0.038, 1), c: 0x2e2c34, p: [0, 0.062, 0.085] }, { g: new t.ConeGeometry(0.016, 0.065, 6), c: 0x4a464c, p: [0, 0.055, 0.135], r: [Math.PI / 2, 0, 0] }, { g: new t.IcosahedronGeometry(0.007, 0), c: 0xe89a98, p: [0, 0.055, 0.168] },
+			{ g: new t.CylinderGeometry(0.004, 0.007, 0.13, 5), c: 0x6a625c, p: [0, 0.035, -0.14], r: [Math.PI / 2 - 0.15, 0, 0] }, ...[-1, 1].flatMap((s): Part[] => [{ g: new t.IcosahedronGeometry(0.006, 0), c: 0x111111, p: [s * 0.022, 0.075, 0.113] }, { g: new t.BoxGeometry(0.016, 0.03, 0.022), c: 0xc8b0a4, p: [s * 0.035, 0.014, 0.045] }, { g: new t.BoxGeometry(0.018, 0.03, 0.026), c: 0xc8b0a4, p: [s * 0.038, 0.014, -0.045] }]),
+		],
+		edelkrebs: () => [
+			{ g: new t.IcosahedronGeometry(0.05, 1), c: 0x7a4a34, p: [0, 0.045, 0.04], s: [0.85, 0.7, 1.5] }, ...[0, 1, 2, 3].map((i): Part => ({ g: new t.CylinderGeometry(0.036 - i * 0.003, 0.036 - i * 0.003, 0.032, 9), c: i % 2 ? 0x8a563c : 0x6e402c, p: [0, 0.038, -0.045 - i * 0.03], r: [Math.PI / 2, 0, 0], s: [1, 1, 0.7] })), ...[-1, 0, 1].map((i): Part => ({ g: new t.BoxGeometry(0.03, 0.008, 0.05), c: 0x7a4a34, p: [i * 0.03, 0.028, -0.175], r: [0, i * -0.5, 0] })),
+			...[-1, 1].flatMap((s): Part[] => [{ g: new t.CylinderGeometry(0.01, 0.01, 0.1, 5), c: 0x7a4a34, p: [s * 0.07, 0.04, 0.12], r: [Math.PI / 2, 0, s * -0.6] }, { g: new t.IcosahedronGeometry(0.03, 1), c: 0x8a563c, p: [s * 0.1, 0.042, 0.19], s: [0.75, 0.55, 1.6] }, { g: new t.CylinderGeometry(0.002, 0.003, 0.2, 3), c: 0xa8745a, p: [s * 0.05, 0.08, 0.19], r: [1.3, 0, s * -0.4] }, { g: new t.IcosahedronGeometry(0.007, 0), c: 0x111111, p: [s * 0.02, 0.072, 0.1] },
+				...[0, 1, 2].map((i): Part => ({ g: new t.BoxGeometry(0.075, 0.008, 0.009), c: 0x6e402c, p: [s * 0.065, 0.026, 0.06 - i * 0.032], r: [0, s * (0.35 - i * 0.35), s * -0.4] }))]),
+		],
+		teichmuschel: () => [...[-1, 1].map((s): Part => ({ g: new t.SphereGeometry(0.1, 12, 7), c: s < 0 ? 0x6a6438 : 0x7a7440, p: [0, 0.045 + s * 0.012, 0], s: [1.35, 0.3, 0.8], r: [s * -0.12, 0, 0] })), { g: new t.BoxGeometry(0.2, 0.01, 0.01), c: 0xe8e4d8, p: [0, 0.046, 0.074] }, { g: new t.IcosahedronGeometry(0.05, 0), c: STONE, p: [-0.15, 0.02, -0.06], s: [1.2, 0.7, 1] }],
 		libelle: () => [
 			{ g: new t.CylinderGeometry(0.009, 0.006, 0.24, 6), c: 0x2a8ac8, p: [0, 0, -0.08], r: [Math.PI / 2, 0, 0] }, { g: new t.IcosahedronGeometry(0.022, 1), c: 0x2a6a88, p: [0, 0.004, 0.045] }, { g: new t.IcosahedronGeometry(0.024, 1), c: 0x3aa070, p: [0, 0.006, 0.075] },
 			...[-1, 1].flatMap((s) => [0.05, 0.015].map((z): Part => ({ g: new t.BoxGeometry(0.16, 0.003, 0.028), c: 0xd8ecf2, m: "none", p: [s * 0.09, 0.018, z], r: [0, s * (z > 0.03 ? -0.15 : 0.2), s * 0.08] }))),

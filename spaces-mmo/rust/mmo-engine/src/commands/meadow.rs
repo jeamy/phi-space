@@ -266,6 +266,8 @@ async fn pilz(c: &mut Ctx, d: &Json, arg: &str) -> Result<()> {
 	note_nature(c, &[j::s(k, "key")]).await
 }
 
+/// `WISHES`: how many kinds `wiese` tells the wishes of; the nature book has them all.
+const WISHES: usize = 12;
 async fn wiese(c: &mut Ctx, d: &Json) -> Result<()> {
 	let kinds = kinds_of(d, c.room());
 	let room = room_of(c, None).await?;
@@ -279,7 +281,15 @@ async fn wiese(c: &mut Ctx, d: &Json) -> Result<()> {
 	let mut lines = vec![format!("{}: {} von {} Arten der Wiese leben hier{}.", txt(j::at(&room, "name")), here.len(), kinds.len(), if on.len() > here.len() { format!(", auf der ganzen Insel {}", on.len()) } else { String::new() })];
 	let lives: Vec<String> = kinds.iter().filter(|k| here.contains(j::s(k, "key"))).map(|k| txt(j::at(k, "name"))).collect();
 	if !lives.is_empty() { lines.push(format!("Hier leben: {}.", lives.join(", "))); }
-	for k in kinds.iter().filter(|k| !here.contains(j::s(k, "key"))) { lines.push(if is_wild(k) { format!("{}: zeigt sich hier manchmal.", txt(j::at(k, "name"))) } else { format!("{} sucht: {}.", txt(j::at(k, "name")), j::s(k, "wish")) }); }
+	// first those that lack the least here, as what one could do next
+	let in_room = async |ty: &str| -> Result<Vec<Json>> { Ok(c.space.read_all(&tmpl(ty, obj! { "room" => c.room() }), None).await?.iter().map(|e| fields(e).clone()).collect()) };
+	let s = Seen { beds: in_room("Bed").await?, trees: in_room("Tree").await?, fields: in_room("Field").await?, buildings: in_room("Building").await?, place: obj! {}, open: Vec::new() };
+	let lacks = |k: &Json| j::a(k, "needs").iter().filter(|n| homes(&w, n, c.room(), &s).len() < j::n(n, "count") as usize).count();
+	let (passing, mut wishes): (Vec<&Json>, Vec<&Json>) = kinds.iter().map(|k| -> &Json { k }).filter(|k| !here.contains(j::s(k, "key"))).partition(|k| is_wild(k));
+	wishes.sort_by_cached_key(|k| lacks(k));
+	lines.extend(wishes.iter().take(WISHES).map(|k| format!("{} sucht: {}.", txt(j::at(k, "name")), j::s(k, "wish"))));
+	if wishes.len() > WISHES { lines.push(format!("Was die anderen {} Arten suchen, steht im Naturbuch.", wishes.len() - WISHES)); }
+	if !passing.is_empty() { lines.push(format!("Manchmal zeigen sich hier: {}.", passing.iter().map(|k| txt(j::at(k, "name"))).collect::<Vec<_>>().join(", "))); }
 	let me = c.char_id().to_owned();
 	msg(c, &me, "look", &lines.join("\n"), MsgOpts::default()).await
 }
