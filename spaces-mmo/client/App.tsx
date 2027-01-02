@@ -23,7 +23,7 @@ import { onFps, startFps, startFpsParts, type FpsState } from "./fps.ts";
 import { CommandHelp } from "./CommandHelp.tsx";
 import type { HelpView } from "../shared/model.ts";
 import { fallingSoon, noted, toTell } from "./decay.ts";
-import { appendLine, isComing, isForMe, newSince, todosByPlace } from "./log.ts";
+import { answersTo, appendLine, isComing, isForMe, newSince, todosByPlace } from "./log.ts";
 import { byArrival, loadArrivals, noteArrivals, saveArrivals, type Arrivals } from "./arrivals.ts";
 import { unpackObjs } from "../shared/packs.ts";
 import { travelText, TRAVEL_GIVE_UP_MS, TRAVEL_NOTE_MS } from "./travel.ts";
@@ -741,6 +741,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	}, []);
 
 	const append = useCallback((l: Line) => setLog((old) => appendLine(old, l)), []);
+	// the last line before the latest command, whose answers stand out (log.ts answersTo); a step asks nothing
+	const asked = useRef<Line | null | undefined>(undefined), lastLogged = useRef<Line | null>(null);
+	lastLogged.current = log.at(-1) ?? null;
 
 	// the game socket; it reconnects with a backoff, and a socket refused for a lapsed login logs out
 	useEffect(() => {
@@ -839,6 +842,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const send = useCallback((text: string, echo = true, opensLog = echo) => {
 		const s = ws.current;
 		if (!s || s.readyState !== WebSocket.OPEN) { append({ kind: "error", text: "Nicht verbunden; ein Moment …", from: "", at: Date.now() }); return; }
+		if (!/^\s*move\s/.test(text)) asked.current = lastLogged.current;
 		s.send(JSON.stringify({ t: "cmd", line: text, ...(language() === "en" ? { lang: "en" } : {}) } satisfies ClientFrame));
 		{ const t = travelText(text, travelExits.current); if (t) startTravel(t); }
 		// a row to another jetty: the 3D view shows the boat when the new place comes (rowing below)
@@ -1233,6 +1237,9 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	setNames([...[...chars.values()].map((c) => c.name), account.name, ...(hello?.world.uses.npcs ?? [])]);
 	const shownLog = logPart === "mine" ? mineLog : aroundLog;
 	const lastLine = visible.at(-1), lastMine = mineLog.at(-1);
+	const answers = answersTo<Line>(log, asked.current);
+	// a long one (a list, a page of the help) keeps its weight, with the stripe only
+	const answerClass = (l: Line) => (answers.has(l) ? ` answer${l.text.length <= 240 && !l.text.includes("\n") ? " short" : ""}` : "");
 	const logShown = pane === "log" && detent !== "peek";
 	// the part in front counts as seen up to now; the other shows how many lines came since it was
 	const lastOf = { mine: lastMine ?? null, all: aroundLog.at(-1) ?? null };
@@ -1386,7 +1393,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	);
 	const logView = (
 		<div className="log" role="log" aria-live="polite" ref={logBox} onScroll={(e) => { const b = e.currentTarget; atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 24; if (atEnd.current) setBehind(false); }}>
-			{shownLog.map((l, i) => <div key={i} className={`${l.kind}${"toMe" in l && l.toMe ? " to-me" : ""}`}><LogText l={l} self={chars.get(me)?.name ?? account.name} onName={(name, left, top) => setNameMenu({ name, left, top })} onCommand={insertCommand} />{i >= shownLog.length - 6 && answersIn(l.text).map((a) => <button key={a.line} className="log-answer" onClick={() => send(a.line)}>{a.label}</button>)}{"ai" in l && l.ai ? <span className="ai-badge" title="Diese Figur spielt ein Sprachmodell">KI</span> : null}</div>)}
+			{shownLog.map((l, i) => <div key={i} className={`${l.kind}${"toMe" in l && l.toMe ? " to-me" : ""}${answerClass(l)}`}><LogText l={l} self={chars.get(me)?.name ?? account.name} onName={(name, left, top) => setNameMenu({ name, left, top })} onCommand={insertCommand} />{i >= shownLog.length - 6 && answersIn(l.text).map((a) => <button key={a.line} className="log-answer" onClick={() => send(a.line)}>{a.label}</button>)}{"ai" in l && l.ai ? <span className="ai-badge" title="Diese Figur spielt ein Sprachmodell">KI</span> : null}</div>)}
 		</div>
 	);
 	const chatView = tab === "chats" || !talks.get(tab) ? (
@@ -1457,10 +1464,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 							</div>
 							<div className="sheet-scroll">{bagPart === "mine" ? mineView : bagPart === "here" ? cloneElement(mineView, { part: "here" }) : bagPart === "market" ? marketView : <SiteOrders objs={objs} self={self} room={hello?.room.roomId ?? ""} me={me} send={send} walk={walkTo} />}</div>
 							{/* the market board's answer stays under its lists, the market in front */}
-							{bagPart === "market" && lastMine && <button className="last-line" onClick={() => { setLogPart("mine"); openPane("log"); }}>{lastMine.text}</button>}
+							{bagPart === "market" && lastMine && <button className={`last-line${answerClass(lastMine)}`} onClick={() => { setLogPart("mine"); openPane("log"); }}>{lastMine.text}</button>}
 							{bagPart === "mine" && <>
 								{/* the answers go to the log: the last one shows here, a tap opens the rest */}
-								{lastMine && <button className="last-line" onClick={() => { setLogPart("mine"); openPane("log"); }}>{lastMine.text}</button>}
+								{lastMine && <button className={`last-line${answerClass(lastMine)}`} onClick={() => { setLogPart("mine"); openPane("log"); }}>{lastMine.text}</button>}
 								{commandForm}
 							</>}
 						</>

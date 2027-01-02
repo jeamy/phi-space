@@ -3119,7 +3119,7 @@ export const EN: Record<string, string> = {
 	"{0} führt das Winterlager nicht.": "The winter store does not deal in {0}.",
 	"{0} kauft hier niemand an.": "Nobody here buys {0}.",
 	"{0} wird nur unbenutzt und als gewöhnliche Sorte angekauft.": "{0} is bought only unused and of a common sort.",
-	"{0}: Das Winterlager verkauft es für {1} und zahlt für 10 Stück {2}.": "{0}: the winter store sells it for {1} and pays {2} for 10 pieces.",
+	"{0} im Winterlager: Kaufen kostet {1} das Stück. Verkaufst du selbst welche, bekommst du für {2} Stück {3}.": "{0} at the winter store: one costs {1} to buy. If you sell some yourself, you get {3} for {2}.",
 	"„winterlager verkaufe alle muscheln“, „winterlager kaufe 3 brot“, „winterlager preis schaf“. Das Handelsschiff zahlt mehr („handelsschiff“).": "„winterstore sell all shells“, „winterstore buy 3 bread“, „winterstore price sheep“. The trade ship pays more („tradeship“).",
 	"heute": "today",
 	"morgen": "tomorrow",

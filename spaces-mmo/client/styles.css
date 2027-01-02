@@ -284,6 +284,11 @@ button.link:hover { transform: none; text-decoration: underline; }
 .pack-chosen { scroll-margin-top: 8px; padding: 6px 8px; margin: 0 0 6px; border-radius: 10px; background: var(--raised); }
 /* what someone else says to the player, or about them: stands out in the log */
 .log .to-me { background: color-mix(in srgb, var(--accent) 16%, transparent); border-left: 3px solid var(--accent); padding: 1px 0 1px 6px; margin: 1px 0; border-radius: 3px; color: var(--text-strong); font-weight: 600; }
+.log .answer { border-left: 3px solid var(--accent); padding-left: 6px; }
+.log .answer.error { border-left-color: var(--danger); }
+.log .answer.short, .last-line.answer { font-weight: 700; }
+.last-line.answer { white-space: normal; flex: none; }
+.log .answer.short:not(.error), .last-line.answer { color: var(--text-strong); }
 
 .worldtime { font-variant-numeric: tabular-nums; color: var(--muted); font-size: max(13px, var(--min-font)); }
 

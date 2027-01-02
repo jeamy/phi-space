@@ -116,7 +116,13 @@ const winterlager: Command = {
 			const p = protoNamed(w, m[2]!), base = p ? basePrice(w, p.key) : 0;
 			if (!p || !base) throw new CommandError(`${p?.name ?? `„${m[2]!.slice(0, 30)}“`} führt das Winterlager nicht.`);
 			const each = Math.ceil(base * d.sellFactor), n = Number(m[1] ?? 1);
-			if (!buys) return msg(c, c.actor.charId, "info", `${p.name}: Das Winterlager verkauft es für ${coinsWord(each)} und zahlt für 10 Stück ${coinsWord(payFor(base, d.buyShare, d.fullPieces, d.lateShare, 0, 10))}.`);
+			if (!buys) {
+				// what it pays for one, or for as few as bring a whole coin
+				const pay = (k: number) => payFor(base, d.buyShare, d.fullPieces, d.lateShare, 0, k);
+				let k = 1;
+				while (k < 10 && pay(k) < 1) k++;
+				return msg(c, c.actor.charId, "info", `${p.name} im Winterlager: Kaufen kostet ${coinsWord(each)} das Stück. Verkaufst du selbst welche, bekommst du für ${k} Stück ${coinsWord(pay(k))}.`);
+			}
 			noGuest(c);
 			if (n < 1 || n > d.maxBuy) throw new CommandError(`Auf einmal gibt es 1 bis ${d.maxBuy} Stück.`);
 			const price = each * n;

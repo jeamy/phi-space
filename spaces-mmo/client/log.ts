@@ -19,6 +19,12 @@ export function isForMe(l: { kind: string; mine?: true; toMe?: true }): boolean 
 	return l.kind === "echo" || l.kind === "hint" || l.kind === "error" || !!l.mine || !!l.toMe;
 }
 
+/** The answers to the figure's latest command: its own lines after `asked`, the last line before it (undefined: nothing asked yet). */
+export function answersTo<T extends { kind: string; mine?: true; toMe?: true }>(log: readonly T[], asked: T | null | undefined): Set<T> {
+	if (asked === undefined) return new Set();
+	return new Set(log.slice(asked ? log.lastIndexOf(asked) + 1 : 0).filter((l) => l.kind === "error" || (!!l.mine && l.kind !== "say" && l.kind !== "echo")));
+}
+
 /** How many lines of a part are new since `seen`, the last line looked at (undefined: never looked, nothing new yet;
  *  null or a line no longer kept: all). `toMe`: only what others said or offered to the figure, the count of "An dich"
  *  (the answers to its own commands stand beside the command line already). */

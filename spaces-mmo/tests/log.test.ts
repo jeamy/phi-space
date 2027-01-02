@@ -1,7 +1,7 @@
 // The game log (client/log.ts): the same error twice in a row shows once; everything else is kept.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appendLine, isForMe, LOG_LINES } from "../client/log.ts";
+import { answersTo, appendLine, isForMe, LOG_LINES } from "../client/log.ts";
 
 const line = (kind: string, text: string) => ({ kind, text });
 
@@ -83,4 +83,11 @@ test("in the pack a seed stands right after what grows of it, in its place, whic
 	const seeds = { "Dünenrosensamen": "Dünenrose", "Leinsamen": "Flachs" };
 	const at = new Map([["Stein", 5], ["Dünenrosensamen", 9], ["Dünenrose", 1], ["Flachs", 3]]);
 	assert.deepEqual(["Stein", "Leinsamen", "Dünenrose", "Flachs", "Dünenrosensamen", "Tang"].sort(byArrival(at, seeds)), ["Dünenrose", "Dünenrosensamen", "Stein", "Flachs", "Leinsamen", "Tang"]);
+});
+
+test("the answers to the latest command stand out: own lines and errors after it, not what others say or the echo", () => {
+	const old = { kind: "info", text: "alt", mine: true as const }, log = [old, { kind: "echo", text: "> winterlager preis schaf" }, { kind: "info", text: "Kai kommt an." }, { kind: "info", text: "Schaf", mine: true as const }, { kind: "say", text: "Hallo", mine: true as const }, { kind: "error", text: "Nein" }];
+	assert.deepEqual([...answersTo(log, old)].map((l) => l.text), ["Schaf", "Nein"]);
+	assert.equal(answersTo(log, undefined).size, 0);
+	assert.equal(answersTo(log.slice(1), old).size, 2, "the line before it is no longer kept");
 });

@@ -151,7 +151,13 @@ async fn winterlager(c: &mut Ctx, arg: &str) -> Result<()> {
 		let name = txt(j::at(p, "name"));
 		let each = (base * j::n(&d, "sellFactor")).ceil();
 		let n = m[1].as_deref().map_or(1.0, js::to_number);
-		if !buys { return msg(c, &me, "info", &format!("{name}: Das Winterlager verkauft es für {} und zahlt für 10 Stück {}.", coins_word(each), coins_word(pay_for(base, share, full, late, 0.0, 10.0))), info()).await; }
+		if !buys {
+			// what it pays for one, or for as few as bring a whole coin
+			let pay = |k: f64| pay_for(base, share, full, late, 0.0, k);
+			let mut k = 1.0;
+			while k < 10.0 && pay(k) < 1.0 { k += 1.0; }
+			return msg(c, &me, "info", &format!("{name} im Winterlager: Kaufen kostet {} das Stück. Verkaufst du selbst welche, bekommst du für {} Stück {}.", coins_word(each), nt(k), coins_word(pay(k))), info()).await;
+		}
 		no_guest(c)?;
 		let max = j::n(&d, "maxBuy");
 		if n < 1.0 || n > max { return refuse(format!("Auf einmal gibt es 1 bis {} Stück.", nt(max))); }
