@@ -32,7 +32,14 @@ function member(c: CommandCtx): string {
 }
 /** Adds `n` to the actor's part. */
 const giveTo = (by: GiftFields[], accountId: string, name: string, n: number): GiftFields[] => by.some((g) => g.accountId === accountId) ? by.map((g) => (g.accountId === accountId ? { ...g, name, n: g.n + n } : g)) : [...by, { accountId, name, n }];
-const thanks = (by: GiftFields[]) => [...by].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 5).map((g) => g.name).join(", ");
+/** Who gave, the most first. */
+export const byWorth = (by: readonly GiftFields[]): GiftFields[] => [...by].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+const thanks = (by: GiftFields[]) => byWorth(by).slice(0, 5).map((g) => g.name).join(", ");
+/** So many filled rounds of a stock are kept with their givers, and so many givers of each. */
+const PAST_ROUNDS = 5, PAST_GIVERS = 30;
+/** A gift to the stock, what it was noted with its worth. */
+const noted = (by: GiftFields[], accountId: string, name: string, worth: number, proto: string, n: number): GiftFields[] => giveTo(by, accountId, name, worth).map((g) => g.accountId !== accountId ? g
+	: { ...g, ...(!g.gave && g.n > worth ? { more: true as const } : {}), gave: { ...g.gave, [proto]: (g.gave?.[proto] ?? 0) + n } });
 /** A line of the world to every room of an island. */
 async function tellIsland(space: SpaceLike, txn: string, w: WorldDef, island: string, room: string, text: string, leaseMs: number): Promise<void> {
 	for (const r of w.rooms) if (r.roomId === room || (island && r.island === island)) await space.write({ type: "Msg", fields: { room: r.roomId, to: "*", kind: "world", text, from: "", at: timeNow() } as never }, txn, leaseMs);
@@ -103,7 +110,7 @@ const vorrat: Command = {
 				`Der Dorfvorrat (${island}) ist zu ${Math.floor((100 * v.points) / goal)} % gefüllt (${v.points} von ${goal}).${v.level ? ` Er war schon ${v.level}× voll.` : ""}`,
 				...(v.festUntilWorldMs > now ? ["Das Dorf feiert: Nach der Arbeit ruhst du nur halb so lange."] : []),
 				"Ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten. „vorrat gib 5 brot“ spendet Lebensmittel.",
-				...(v.by.length ? [`Gegeben haben: ${thanks(v.by)}.`] : []),
+				...(v.by.length ? [`Gegeben haben: ${byWorth(v.by).slice(0, 10).map((g) => `${g.name} (${g.n})`).join(", ")}.`] : []),
 			].join("\n"));
 		}
 		if (!/^(?:gib|geben|spende|spenden|give)$/i.test(word)) throw new NotUnderstood("So geht es: vorrat, vorrat gib [n|alle] <ding>.");
@@ -117,7 +124,7 @@ const vorrat: Command = {
 		// the first gift of an island writes it: `unique`, so two first ones do not both
 		const v = t ? fieldsOf<VillageStockFields>(t) : freshStock(island);
 		for (const i of mine.slice(0, n)) await consume(c, i.f, c.actor.charId);
-		const before = v.by.find((g) => g.accountId === accountId)?.n ?? 0, by = giveTo(v.by, accountId, c.actor.name, worth), points = v.points + worth, goal = stockGoal(w, v.level);
+		const before = v.by.find((g) => g.accountId === accountId)?.n ?? 0, by = noted(v.by, accountId, c.actor.name, worth, hit.f.proto, n), points = v.points + worth, goal = stockGoal(w, v.level);
 		const credit = Math.floor((before + worth) / 10) - Math.floor(before / 10);
 		if (credit) await creditFor(c.space, c.txn, accountId, c.actor.name, "vorrat", credit);
 		await msg(c, "*", "info", `$you() $conj(gibst|gibt) ${n}× ${nameOf(w, hit.f.proto)} in den Dorfvorrat.`, { templ: true });
@@ -125,7 +132,7 @@ const vorrat: Command = {
 		let level = v.level, over = points;
 		while (over >= stockGoal(w, level)) { over -= stockGoal(w, level); level++; }
 		const full = level > v.level;
-		const next: VillageStockFields = full ? { island, points: over, level, festUntilWorldMs: now + d.festMs * (await patienceOf(c.space, c.txn)), by: [] } : { ...v, points, by };
+		const next: VillageStockFields = full ? { island, points: over, level, festUntilWorldMs: now + d.festMs * (await patienceOf(c.space, c.txn)), by: [], past: [...(v.past ?? []), { level, at: timeNow(), by: byWorth(by).slice(0, PAST_GIVERS) }].slice(-PAST_ROUNDS) } : { ...v, points, by };
 		try { await c.space.write({ type: "VillageStock", fields: next as never }, c.txn, FOREVER, t ? {} : { unique: ["island"] }); }
 		catch (x) { if (/unique entry already exists/.test((x as Error).message)) throw new CommandError("Gerade gibt jemand anderes etwas; bitte noch einmal."); throw x; }
 		if (!full) return msg(c, c.actor.charId, "info", `Der Dorfvorrat ist jetzt zu ${Math.floor((100 * points) / goal)} % gefüllt.`);

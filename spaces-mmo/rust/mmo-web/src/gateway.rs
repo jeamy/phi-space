@@ -191,6 +191,17 @@ fn build_world_base(w: &Json, proto_icons: &[(String, String)]) -> Object {
 	world
 }
 
+/// The givers of a village's stock as the page shows them, the most first: the worth and what it was.
+fn stock_givers(w: &Json, by: &[Json]) -> Json {
+	Json::Array(mmo_engine::commands::village::by_worth(by).iter().map(|g| {
+		let mut gave: Vec<(String, f64)> = j::entries(j::at(g, "gave")).map(|(k, v)| (k.to_owned(), v.as_f64().unwrap_or(0.0))).collect();
+		gave.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+		let mut o = obj! { "name" => j::at(g, "name").clone(), "n" => j::at(g, "n").clone(), "gave" => Json::Array(gave.iter().map(|(k, n)| obj! { "name" => proto_name(w, k), "count" => *n }).collect()) };
+		if j::b(g, "more") || j::opt(g, "gave").is_none() { j::set(&mut o, "more", true); }
+		o
+	}).collect())
+}
+
 impl Gateway {
 	pub fn new(regions: Rc<RegionSpaces>, w: Rc<Json>, on_activity: Box<dyn Fn(&str)>, build: Option<String>, chat_space: Option<Space>) -> Rc<Gateway> {
 		let model_chars = j::a(&w, "npcs").iter().filter(|n| j::truthy(j::at(n, "model"))).map(|n| format!("npc-{}", j::s(n, "npcId"))).collect();
@@ -1166,7 +1177,8 @@ impl Gateway {
 				let island = mmo_engine::commands::epoch::island_of(w, r).unwrap_or_default();
 				let v = of("VillageStock").into_iter().find(|v| j::s(v, "island") == island);
 				let level = v.map_or(0.0, |v| j::n(v, "level"));
-				obj! { "points" => v.map_or(0.0, |v| j::n(v, "points")), "goal" => mmo_engine::commands::village::stock_goal(d, level), "level" => level }
+				obj! { "points" => v.map_or(0.0, |v| j::n(v, "points")), "goal" => mmo_engine::commands::village::stock_goal(d, level), "level" => level, "givers" => stock_givers(w, v.map_or(&[][..], |v| j::a(v, "by"))),
+					"past" => Json::Array(v.map_or(&[][..], |v| j::a(v, "past")).iter().rev().map(|p| obj! { "level" => j::at(p, "level").clone(), "at" => j::at(p, "at").clone(), "givers" => stock_givers(w, j::a(p, "by")) }).collect()) }
 			}
 			_ => Json::Null,
 		};

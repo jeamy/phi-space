@@ -239,6 +239,7 @@ aside.help { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: mi
 .trade .row { flex-wrap: wrap; } .trade .row input:not([type=number]) { flex: 1 1 130px; width: auto; }
 .trade input.trade-n { width: 64px; padding: 4px 6px; } .trade .trade-inline { display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; }
 .trade-ways { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); }
+.trade .trade-what span.stock-gift { display: inline-block; margin-right: 10px; }
 .trade-group summary { cursor: pointer; padding: 8px 0; color: var(--accent); font-weight: 600; }
 button.link { border: 0; background: transparent; color: var(--accent); padding: 2px 0; text-align: left; border-radius: 0; }
 button.link:hover { transform: none; text-decoration: underline; }

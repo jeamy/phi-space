@@ -315,13 +315,14 @@ export type NatureBookFields = { charId: string; accountId: string; pages: strin
 /** What an account wrote on a page of its nature book (server/notes.ts), one entry a page, in the accounts space. */
 export type NatureNoteFields = { accountId: string; page: string; text: string; at: number };
 /** One account's part in something given together. */
-export type GiftFields = { accountId: string; name: string; n: number };
+export type GiftFields = { accountId: string; name: string; n: number; /** the stock: how many of each ware; `more`: gifts from before these were kept are in `n` too */ gave?: Record<string, number>; more?: true };
 /** A large order of a market board (engine/commands/village.ts), one per room: `have` of `count` are in, `pay` coins a piece; `done`: what is said when it is full. */
 export type FeastFields = { feastId: string; room: string; text: string; done: string; proto: string; name: string; count: number; have: number; pay: number; by: GiftFields[]; untilWorldMs: number };
 /** A board rests from large orders until then (second clock). */
 export type FeastRestFields = { room: string; untilWorldMs: number };
 /** The stock of an island (engine/commands/village.ts): what this round's gifts are worth, how often it was full, until when (world time) the island celebrates. */
-export type VillageStockFields = { island: string; points: number; level: number; festUntilWorldMs: number; by: GiftFields[] };
+export type VillageStockFields = { island: string; points: number; level: number; festUntilWorldMs: number; by: GiftFields[];
+	/** The last rounds that filled it (at most PAST_ROUNDS), the oldest first: the level reached, when (real ms), who gave. */ past?: Array<{ level: number; at: number; by: GiftFields[] }> };
 export type HerdFields = { kind: string; fedUntilWorldMs: number; atWorldMs: number; goods: number; bred: number };
 /** A load of grain at a mill (`buildId`, its place kept so it is found when the mill is gone): `count` of `from`, ground
  *  to `to` at `readyWorldMs` for the figure that brought it. A load whose mill fell before it was ground gives its grain

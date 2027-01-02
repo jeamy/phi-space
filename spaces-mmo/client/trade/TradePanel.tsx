@@ -3,7 +3,7 @@
 // part with it), jobs (the order board, the village, care) and swapping with people here. What stands on the boards: TradeView
 // (server/gateway.ts); every button is a command of the game (engine/commands/trade.ts, depot.ts, village.ts, care.ts).
 import { useEffect, useState, type ReactNode } from "react";
-import type { CharView, ObjView, TradeView } from "../../shared/frames.ts";
+import type { CharView, ObjView, StockGiver, TradeView } from "../../shared/frames.ts";
 import { stalls, tabsOf, waiting, type Tab } from "./market.ts";
 
 const TABS: Record<Tab, string> = { kaufen: "Kaufen", verkaufen: "Verkaufen", auftraege: "Aufträge", tausch: "Tauschen" };
@@ -16,6 +16,11 @@ const Group = ({ title, note, children }: { title: string; note?: string; childr
 const Row = ({ what, about, price, icon, children }: { what: ReactNode; about?: ReactNode; price?: string; icon?: string; children?: ReactNode }) => (
 	<li>{icon && <img src={icon} alt="" width={28} height={28} />}<span className="trade-what"><b>{what}</b>{about && <small>{about}</small>}</span>{price && <span className="trade-price">{price}</span>}{children && <span className="trade-do">{children}</span>}</li>
 );
+
+/** Who gave to the village's stock, with what and its worth. */
+function Givers({ of }: { of: StockGiver[] }) {
+	return <ul>{of.map((g) => <Row key={g.name} what={g.name} about={<>{g.gave.map((x) => <span key={x.name} className="stock-gift">{`${x.count}× ${x.name}`}</span>)}{g.more && <span className="stock-gift">{g.gave.length ? "und Früheres" : "früher gegeben"}</span>}</>} price={coins(g.n)} />)}</ul>;
+}
 
 export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, setOfferTo, item, send }: { /** what the village's stock takes (ItemUses.larder) */ larder: string[]; /** the thing a tap in the pack brought here */ item: { name: string } | null; trade: TradeView; chars: Map<string, CharView>; objs: Map<string, ObjView>; me: string; guest: boolean; offerTo: string | null; setOfferTo: (n: string | null) => void; send: (line: string, echo?: boolean, opensLog?: boolean) => void }) {
 	// the boards' own lines keep them in front: their lists change in place, the answer shows as the notice and in the log
@@ -110,6 +115,8 @@ export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, set
 				<ul><Row icon={icon(trade.feast.name)} what="Große Bestellung" about={`${trade.feast.have} von ${trade.feast.count} ${trade.feast.name}`} price={`${coins(trade.feast.pay)} je Stück`}>{!guest && <button disabled={!has(trade.feast.name)} title={has(trade.feast.name) ? "" : `Du trägst nicht genug ${trade.feast.name}`} onClick={() => board("bestellung liefere alle")}>Liefern</button>}</Row></ul></>}
 			{trade.stock && <><p><b>Dorfvorrat</b></p><progress value={trade.stock.points} max={trade.stock.goal} aria-label="Wie voll der Dorfvorrat ist" />
 				<p className="muted">{Math.floor((100 * trade.stock.points) / trade.stock.goal)} % voll. Ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten.</p>
+				<details className="stock-givers" open><summary>Wer gegeben hat</summary>{trade.stock.givers.length ? <Givers of={trade.stock.givers} /> : <p className="muted">In dieser Runde noch niemand.</p>}</details>
+				{trade.stock.past.length > 0 && <details className="stock-givers"><summary>Frühere Runden</summary>{trade.stock.past.map((p) => <div key={p.at}><p><b>{`${p.level}. Mal voll`}</b> <span className="muted">{new Date(p.at).toLocaleDateString()}</span></p><Givers of={p.givers} /></div>)}</details>}
 				{!guest && wares.some(([x]) => larder.includes(x)) && <ul className="carried" aria-label="Was spenden">{wares.filter(([x]) => larder.includes(x)).map(([x, k]) => <li key={x}><button type="button" onClick={() => board(`vorrat gib 1 ${x}`)} title={`1 ${x} spenden`}>{icon(x) && <img src={icon(x)} alt="" width={20} height={20} />}<span>{x}</span><span className="count">{k}×</span></button></li>)}</ul>}
 				{!guest && wares.some(([x]) => larder.includes(x)) && <p className="muted">Ein Tipp spendet ein Stück, mehr auf einmal geht unter „Verkaufen“.</p>}</>}
 		</Group>}

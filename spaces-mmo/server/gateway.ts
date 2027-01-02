@@ -17,7 +17,7 @@ import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView 
 import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
-import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
+import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type GiftFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
 import { bedWord, bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
 import { fieldView, restingView } from "./engine/commands/field.ts";
@@ -26,7 +26,7 @@ import { envMs } from "./space.ts";
 import { RegionSpaces } from "./region-spaces.ts";
 import { islandOf } from "./engine/commands/epoch.ts";
 import { thirstOf } from "./engine/commands/garden.ts";
-import { stockGoal } from "./engine/commands/village.ts";
+import { byWorth, stockGoal } from "./engine/commands/village.ts";
 import { basePrice } from "../shared/tradeship.ts";
 import { regionOfRoom } from "./engine/regions.ts";
 import { setting } from "./settings.ts";
@@ -35,7 +35,7 @@ import type { Appearance } from "./engine/appearance.ts";
 
 /** At most this many kept messages to a player come with its page's first hello. */
 const NOTICES_SHOWN = 200;
-import type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, ServerFrame, ClientFrame } from "../shared/frames.ts";
+import type { CharView, ItemUses, PlanView, ObjView, MsgView, AtlasView, AtlasOwned, AtlasState, TradeView, StockGiver, ServerFrame, ClientFrame } from "../shared/frames.ts";
 import { PROTOCOL } from "../shared/frames.ts";
 import { gridScale, STEP_LENGTH } from "../shared/rules.ts";
 import { previewGround } from "../shared/grid.ts";
@@ -771,10 +771,12 @@ export class Gateway {
 		const of = <T>(type: string) => [...this.#village.values()].filter((x) => x.type === type).map((x) => x.f as unknown as T);
 		const cares = of<CareFields>("Care").sort((a, b) => a.at - b.at || a.careId.localeCompare(b.careId)), open = cares.filter((k) => !k.worker && !k.helper && k.room === at);
 		const feast = of<FeastFields>("Feast").find((f) => f.room === at), stock = of<VillageStockFields>("VillageStock").find((v) => v.island === island), level = stock?.level ?? 0;
+		const givers = (by: GiftFields[]): StockGiver[] => byWorth(by).map((g) => ({ name: g.name, n: g.n, ...(g.more || !g.gave ? { more: true as const } : {}),
+			gave: Object.entries(g.gave ?? {}).sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).map(([proto, count]) => ({ name: this.w.prototypes.find((p) => p.key === proto)?.name ?? proto, count })) }));
 		return {
 			care: cares.filter((k) => open.includes(k) || k.owner === c.me.charId || k.worker === c.me.charId).map((k) => ({ nr: open.includes(k) ? open.indexOf(k) + 1 : null, ownerName: k.ownerName, what: k.what, left: k.left, pay: k.pay, mine: k.owner === c.me.charId, taken: k.worker === c.me.charId, workerName: k.workerName ?? null })),
 			feast: feast ? { text: feast.text, name: feast.name, count: feast.count, have: feast.have, pay: feast.pay } : null,
-			stock: at && d ? { points: stock?.points ?? 0, goal: stockGoal(this.w, level), level } : null,
+			stock: at && d ? { points: stock?.points ?? 0, goal: stockGoal(this.w, level), level, givers: givers(stock?.by ?? []), past: [...(stock?.past ?? [])].reverse().map((p) => ({ level: p.level, at: p.at, givers: givers(p.by) })) } : null,
 		};
 	}
 

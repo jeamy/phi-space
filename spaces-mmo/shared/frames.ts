@@ -73,6 +73,8 @@ export type AtlasView = { rooms: Array<{ roomId: string; name: string; island: s
 	fires: Array<{ x: number; y: number; w?: number; h?: number }>; /** a market board stands here */ market?: true; /** it lies in the fog until the common goal frees it */ veiled?: true }>; links: Array<[string, string]> };
 /** What changes on the overview: where the player is, the fog of each room, the rooms whose fire burns, and how many
  *  people and NPCs are online in each room. */
+/** A giver of the village's stock: the worth in coins, and what it was (`more`: and things from before these were kept). */
+export type StockGiver = { name: string; n: number; gave: Array<{ name: string; count: number }>; more?: true };
 /** What a player owns, for the marks on the overview. */
 export type AtlasOwned = { id: string; kind: "site" | "building" | "bed" | "field" | "ruin"; name: string; room: string; x: number; y: number; /** a site's, building's or ruin's plan (a chest of one's own: ItemUses.chests) */ plan?: string };
 export type AtlasState = { /** What the player's own things want of it now (server/todos.ts). */ todos: Todo[]; here: string; fog: Record<string, number>; lit: string[]; people: Record<string, [number, number]>; mine: AtlasOwned[]; /** The epoch of each island that has left the first (the header shows the one the player stands on); null in a world without epochs. */ epochs: Record<string, number> | null; /** Coins per field of distance for beaming (the admin's setting), for the price on the map. */ beamCost: number; /** The most a figure carries (the setting pack.max); null in a world without loads. */ packMax: number | null; /** Where a boat, a train and a cart can go in this region: the rooms with a jetty or a station (and the fare), the rooms a road joins. */ stops: { jetties: string[]; stations: string[]; trainFare: number; roads: Array<[string, string]> } };
@@ -91,7 +93,7 @@ export type TradeView = {
 	care: Array<{ nr: number | null; ownerName: string; what: string; left: number; pay: number; mine: boolean; taken: boolean; workerName: string | null }>;
 	/** The board's large order and the stock of its island (engine/commands/village.ts), null where none is. */
 	feast: { text: string; name: string; count: number; have: number; pay: number } | null;
-	stock: { points: number; goal: number; level: number } | null;
+	stock: { points: number; goal: number; level: number; /** who gave in this round, the most first */ givers: StockGiver[]; /** the last rounds that filled it, the latest first; `at` real ms */ past: Array<{ level: number; at: number; givers: StockGiver[] }> } | null;
 	/** Until when (world time) the figure rests from searching for seeds in this room, null: it does not (the page then offers the search). */
 	seedRestUntilWorldMs: number | null;
 	/** Until when (world time) the figure rests from work (WorkRest: arbeite, breche, wirf netz, …), null: it does not (the page then offers that work). */

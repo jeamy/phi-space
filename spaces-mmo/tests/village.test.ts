@@ -188,6 +188,12 @@ test("a large order is filled by several and thanks them; a full stock brings a 
 		const v = (await s.readAll({ type: "VillageStock" }))[0]!.fields as unknown as VillageStockFields;
 		assert.deepEqual([v.level, v.points, stockGoal(w, 0), stockGoal(w, 1)], [1, 25, 300, 600]);
 		assert.ok(v.festUntilWorldMs > (await worldNowOf(s)));
+		// who gave what stays with the round that is full
+		assert.deepEqual([v.by, v.past!.length, v.past![0]!.level, v.past![0]!.by.map((g) => [g.name, g.gave])], [[], 1, 1, [["Bäcker", { moehre: 1, brot: 100 }], ["Bäckerin", { kuchen: 1 }]]]);
+		await give(s, a.me, "kuchen", 1); await does(a.p, "vorrat gib 1 kuchen", "gefüllt");
+		await does(a.p, "vorrat", "Gegeben haben: Bäckerin (");
+		const seen = await a.p.until((f) => f.t === "trade" && f.trade?.stock?.givers[0]?.gave[0]?.name === "Kuchen" && f.trade.stock.past[0]?.givers.length === 2) as unknown as { trade: { stock: { givers: unknown[] } } };
+		assert.ok(!JSON.stringify(seen.trade.stock).includes("accountId"));
 		await does(a.p, "vorrat", "Das Dorf feiert");
 		await Promise.all([a.p.leave(), b.p.leave()]);
 	} finally { await srv.close(); }

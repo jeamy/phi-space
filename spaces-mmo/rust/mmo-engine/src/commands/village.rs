@@ -38,10 +38,29 @@ fn give_to(by: &[Json], account_id: &str, name: &Json, n: f64) -> Vec<Json> {
 	}
 	out
 }
-fn thanks(by: &[Json]) -> String {
-	let mut l: Vec<&Json> = by.iter().collect();
+/// `byWorth`: who gave, the most first.
+pub fn by_worth(by: &[Json]) -> Vec<Json> {
+	let mut l = by.to_vec();
 	l.sort_by(|a, b| j::n(b, "n").total_cmp(&j::n(a, "n")).then_with(|| js::locale_compare(j::s(a, "name"), j::s(b, "name"))));
-	l.iter().take(5).map(|g| txt(j::at(g, "name"))).collect::<Vec<_>>().join(", ")
+	l
+}
+/// So many filled rounds of a stock are kept with their givers, and so many givers of each.
+const PAST_ROUNDS: usize = 5;
+const PAST_GIVERS: usize = 30;
+/// `noted`: a gift to the stock, what it was noted with its worth.
+fn noted(by: &[Json], account_id: &str, name: &Json, worth: f64, proto: &str, n: f64) -> Vec<Json> {
+	let mut out = give_to(by, account_id, name, worth);
+	if let Some(g) = out.iter_mut().find(|g| j::s(g, "accountId") == account_id) {
+		if j::opt(g, "gave").is_none() && j::n(g, "n") > worth { j::set(g, "more", true); }
+		let mut gave = j::opt(g, "gave").cloned().unwrap_or_else(|| obj! {});
+		let sum = j::no(&gave, proto).unwrap_or(0.0) + n;
+		j::set(&mut gave, proto, sum);
+		j::set(g, "gave", gave);
+	}
+	out
+}
+fn thanks(by: &[Json]) -> String {
+	by_worth(by).iter().take(5).map(|g| txt(j::at(g, "name"))).collect::<Vec<_>>().join(", ")
 }
 async fn tell_island(space: &Space, txn: &str, w: &Json, island: &str, room: &str, text: &str, lease_ms: f64) -> Result<()> {
 	for r in j::a(w, "rooms") {
@@ -136,7 +155,7 @@ async fn vorrat(c: &mut Ctx, arg: &str) -> Result<()> {
 		let mut lines = vec![format!("Der Dorfvorrat ({island}) ist zu {} % gefüllt ({} von {}).{}", nt((100.0 * points / goal).floor()), nt(points), nt(goal), if level != 0.0 { format!(" Er war schon {}× voll.", nt(level)) } else { String::new() })];
 		if j::n(&v, "festUntilWorldMs") > now { lines.push("Das Dorf feiert: Nach der Arbeit ruhst du nur halb so lange.".into()); }
 		lines.push("Ist er voll, feiert die ganze Insel, und an ihren Feuern ist Platz für mehr Bauten. „vorrat gib 5 brot“ spendet Lebensmittel.".into());
-		if !j::a(&v, "by").is_empty() { lines.push(format!("Gegeben haben: {}.", thanks(j::a(&v, "by")))); }
+		if !j::a(&v, "by").is_empty() { lines.push(format!("Gegeben haben: {}.", by_worth(j::a(&v, "by")).iter().take(10).map(|g| format!("{} ({})", txt(j::at(g, "name")), nt(j::n(g, "n")))).collect::<Vec<_>>().join(", "))); }
 		return msg(c, &me, "info", &lines.join("\n"), info()).await;
 	}
 	if !js::re(r"^(?:gib|geben|spende|spenden|give)$", "i").test(&word) { return not_understood("So geht es: vorrat, vorrat gib [n|alle] <ding>."); }
@@ -158,7 +177,7 @@ async fn vorrat(c: &mut Ctx, arg: &str) -> Result<()> {
 	let v = t.as_ref().map_or_else(|| fresh_stock(&island), |e| fields(e).clone());
 	for x in mine.iter().take(n as usize) { consume(c, x, &me).await?; }
 	let before = j::a(&v, "by").iter().find(|g| j::s(g, "accountId") == account_id).map_or(0.0, |g| j::n(g, "n"));
-	let by = give_to(j::a(&v, "by"), &account_id, j::at(&c.actor, "name"), worth);
+	let by = noted(j::a(&v, "by"), &account_id, j::at(&c.actor, "name"), worth, &proto, n);
 	let points = j::n(&v, "points") + worth;
 	let level = j::n(&v, "level");
 	let goal = stock_goal(&d, level);
@@ -172,7 +191,10 @@ async fn vorrat(c: &mut Ctx, arg: &str) -> Result<()> {
 	let mut next = v.clone();
 	if full {
 		let fest = now + j::n(&d, "festMs") * patience_of(&c.space, c.txn()).await?;
-		for (k, x) in [("points", Json::from(left)), ("level", Json::from(up)), ("festUntilWorldMs", Json::from(fest)), ("by", Json::Array(vec![]))] { j::set(&mut next, k, x); }
+		let mut past = j::a(&v, "past").to_vec();
+		past.push(obj! { "level" => up, "at" => time_now(), "by" => Json::Array(by_worth(&by).into_iter().take(PAST_GIVERS).collect()) });
+		let past = past.split_off(past.len().saturating_sub(PAST_ROUNDS));
+		for (k, x) in [("past", Json::Array(past)), ("points", Json::from(left)), ("level", Json::from(up)), ("festUntilWorldMs", Json::from(fest)), ("by", Json::Array(vec![]))] { j::set(&mut next, k, x); }
 	} else { j::set(&mut next, "points", points); j::set(&mut next, "by", Json::Array(by.clone())); }
 	let e = tmpl("VillageStock", next);
 	let wrote = if t.is_some() { c.space.write(&e, c.txn(), FOREVER).await } else { c.space.write_unique(&e, c.txn(), FOREVER, &["island"]).await };
