@@ -11,7 +11,7 @@ import { worldSchedules } from "./worldevents.ts";
 import { decayNowOf } from "./clock.ts";
 import { DEFAULT_START_HOUR, initialClock, worldNow } from "./worldtime.ts";
 import { ensureIslandLock, ensureRoomLock, holdRoom } from "./room-lock.ts";
-import { cellKey, claimedIn, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
+import { cellKey, claimedIn, freeCellNear, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
 import { SUPPORTED_OCCUPANCY, type GridFormatFields } from "../../shared/grid-format.ts";
 import { actorToken, fieldsOf, WORLD_LOCK, type AccountFields, type BeaconFields, type CharacterFields, type ExitFields, type FogFields, type RoomFields, type RoomGrowthFields, type WorldClockFields, type WorldLoadedFields } from "../model.ts";
 import { grownDecor, grownGround, grownPoint } from "./room-growth.ts";
@@ -20,6 +20,7 @@ import { resolveFrom, spawn } from "./prototypes.ts";
 import { draftOf } from "./typeclasses.ts";
 import type { WorldDef } from "./world.ts";
 import { timeNow } from "./source.ts";
+import { FREE_CELL_RADIUS } from "../../shared/rules.ts";
 
 export type LoadResult = { loaded: boolean; version: number; spawned: string[] };
 
@@ -180,8 +181,13 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 			let there: unknown;
 			try { there = await readExisting(space, { type: "Item", fields: { itemId: obj.itemId } }, { txn }); } catch (e) { if (e instanceof StillHeld) continue; throw e; }
 			if (there || (await elsewhere(obj.itemId))) continue;
+			// where somebody built or dug meanwhile it lies beside that; with no free cell near it waits for the next version
+			let to: { x: number; y: number } | null = await at(txn, obj.room, { x: obj.x, y: obj.y });
+			const claimed = await claimedIn(space, obj.room, txn);
+			if (claimed.has(cellKey(to))) to = freeCellNear(w, ((await space.readAll({ type: "Room", fields: { roomId: obj.room } }, { txn }))[0]?.fields.ground as string[] | undefined) ?? [], to, claimed, FREE_CELL_RADIUS);
+			if (!to) continue;
 			// resolved from the definition, as everywhere in this transaction
-			await spawn(space, txn, w, resolveFrom(w.prototypes, obj.proto)!, { itemId: obj.itemId, location: obj.room, ...await at(txn, obj.room, { x: obj.x, y: obj.y }) });
+			await spawn(space, txn, w, resolveFrom(w.prototypes, obj.proto)!, { itemId: obj.itemId, location: obj.room, x: to.x, y: to.y });
 			spawned.push(obj.itemId);
 		}
 		// Phase 2: beacons (a reload keeps whether one burns), the fog of the rooms they cover, the tickers, the NPCs (with

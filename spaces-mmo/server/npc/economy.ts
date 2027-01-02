@@ -16,7 +16,7 @@
 // All of them answer trade offers by their price list, tell people who speak to them what they buy and sell, and the
 // traders and keepers offer people coins for what they want.
 import { randomInt } from "node:crypto";
-import { claimedIn } from "../engine/occupancy.ts";
+import { cellKey, claimedIn, freeCellNear } from "../engine/occupancy.ts";
 import { clockOf } from "../engine/clockcache.ts";
 import { counted, lotAsk, stockPrices } from "../engine/commands/trade.ts";
 import { stem } from "../engine/context.ts";
@@ -179,14 +179,25 @@ export async function stepBeside(n: Npc, l: Look, r: Rect, reach: number): Promi
 	return false;
 }
 
-/** Picks up the nearest thing of `protos` lying here (walks to it first): true when it did something. */
+/** Picks up the nearest thing of `protos` lying here (walks to it first): true when it did something. A thing under a building or a bed
+ *  (a flood or a newer world laid it there) is picked up from beside it; one out of reach from everywhere is left alone, for the walk to
+ *  it is refused again and again, and the keeper who tries lets its fire go out (big, 2027-01-02). */
 export async function gather(n: Npc, l: Look, protos: string[]): Promise<boolean> {
 	const d = (i: ItemFields) => Math.max(Math.abs(i.x - l.me.x), Math.abs(i.y - l.me.y));
-	const there = l.ground.filter((i) => protos.includes(i.proto)).sort((a, b) => d(a) - d(b))[0];
-	if (!there) return false;
-	if (d(there) <= REACH_POINT) await n.act(`get ${there.name}`);
-	else await n.act(`move ${there.x} ${there.y}`);
-	return true;
+	const things = l.ground.filter((i) => protos.includes(i.proto)).sort((a, b) => d(a) - d(b));
+	if (!things.length) return false;
+	if (d(things[0]!) <= REACH_POINT) { await n.act(`get ${things[0]!.name}`); return true; }
+	const claimed = await claimedIn(n.space, l.me.room);
+	let busy: Set<string> | undefined;
+	for (const t of things) {
+		let to: { x: number; y: number } | null = t;
+		if (claimed.has(cellKey(t))) {
+			busy ??= new Set([...claimed.keys(), ...(await n.space.readAll({ type: "Character", fields: { room: l.me.room } })).map((e) => `${e.fields.x},${e.fields.y}`)]);
+			to = freeCellNear(n.world, n.world.rooms.find((r) => r.roomId === l.me.room)?.ground ?? [], t, busy, REACH_POINT);
+		}
+		if (to) { await n.act(`move ${to.x} ${to.y}`); return true; }
+	}
+	return false;
 }
 
 /** At a market: puts one carried thing it sells on the board (at most three of its own hang there). */

@@ -231,15 +231,29 @@ pub async fn step_beside(n: &Npc, l: &Look, r: &Rect, reach: f64) -> Result<bool
 	Ok(false)
 }
 
-/// `gather`: picks up the nearest thing of `protos` lying here (walks to it first); true when it did something.
+/// `gather`: picks up the nearest thing of `protos` lying here (walks to it first); true when it did something. A thing under a
+/// building or a bed is picked up from beside it; one out of reach from everywhere is left alone (the walk to it is refused for ever).
 pub async fn gather(n: &Npc, l: &Look, protos: &[String]) -> Result<bool> {
 	let me = l.xy();
 	let d = |i: &Json| (j::n(i, "x") - me.0).abs().max((j::n(i, "y") - me.1).abs());
 	let mut there: Vec<&Json> = l.ground.iter().filter(|i| protos.iter().any(|p| p == j::s(i, "proto"))).collect();
 	there.sort_by(|a, b| d(a).total_cmp(&d(b)));
 	let Some(t) = there.first() else { return Ok(false) };
-	if d(t) <= reach_point() { n.act(&format!("get {}", j::s(t, "name"))).await?; } else { n.act(&format!("move {} {}", nt(j::n(t, "x")), nt(j::n(t, "y")))).await?; }
-	Ok(true)
+	if d(t) <= reach_point() { n.act(&format!("get {}", j::s(t, "name"))).await?; return Ok(true); }
+	let claimed = crate::occupancy::claimed_in(&n.space, l.room(), None).await?;
+	let mut taken: Option<std::collections::HashSet<String>> = None;
+	for t in there {
+		let at = (j::n(t, "x"), j::n(t, "y"));
+		let mut to = Some(at);
+		if claimed.contains_key(&crate::occupancy::cell_key(at.0, at.1)) {
+			if taken.is_none() { taken = Some(n.space.read_all(&tmpl("Character", obj! { "room" => l.room() }), None).await?.iter().map(|e| crate::occupancy::cell_of(fields(e))).collect()); }
+			let busy = taken.as_ref().unwrap();
+			let w = n.w();
+			to = crate::occupancy::free_cell_near(&w, &ground_of(&w, l.room()), at, &|k| claimed.contains_key(k) || busy.contains(k), reach_point() as usize);
+		}
+		if let Some((x, y)) = to { n.act(&format!("move {} {}", nt(x), nt(y))).await?; return Ok(true); }
+	}
+	Ok(false)
 }
 
 fn at_market(w: &Json, room: &str) -> bool { rooms_has(j::a(j::at(w, "market"), "rooms"), room) }

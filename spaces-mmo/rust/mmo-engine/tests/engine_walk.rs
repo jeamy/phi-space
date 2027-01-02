@@ -20,6 +20,12 @@ fn loading_the_world() {
 		w.load(replace);
 		w.compare(&format!("load {i} (replace {replace})"));
 	}
+	// a placed thing that is gone, and a bed on its cell meanwhile: a newer world lays it beside the bed
+	assert!(w.take(obj! { "type" => "Item", "fields" => obj! { "itemId" => "anleger-1" } }), "the placed wood");
+	w.write(print("anleger", "bed-x", 12.0, 0.0, 6.0, 6.0));
+	w.load(true);
+	w.compare("laid beside the bed");
+	assert!(w.entries_with(r#""itemId":"anleger-1""#) == 1, "the wood is not back");
 }
 
 #[test]

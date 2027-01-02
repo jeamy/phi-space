@@ -272,7 +272,15 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 				let p = resolve_from(prototypes, j::s(obj, "proto")).ok_or_else(|| Error::Other(format!("unknown prototype {}", j::s(obj, "proto"))))?;
 				let room = j::s(obj, "room");
 				let pt = at_point(space, txn, room, &obj! { "x" => j::at(obj, "x").clone(), "y" => j::at(obj, "y").clone() }).await?;
-				spawn(space, Some(txn), w, &p, At { item_id: Some(item_id.to_owned()), location: room.to_owned(), x: j::n(&pt, "x"), y: j::n(&pt, "y"), ..At::default() }, &Json::Null).await?;
+				// where somebody built or dug meanwhile it lies beside that; with no free cell near it waits for the next version
+				let mut to = Some((j::n(&pt, "x"), j::n(&pt, "y")));
+				let claimed = crate::occupancy::claimed_in(space, room, Some(txn)).await?;
+				if claimed.contains_key(&crate::occupancy::cell_key(j::n(&pt, "x"), j::n(&pt, "y"))) {
+					let ground = space.read_all(&tmpl("Room", obj! { "roomId" => room }), Some(txn)).await?.first().map(|e| crate::room_growth::rows(j::at(fields(e), "ground"))).unwrap_or_default();
+					to = crate::occupancy::free_cell_near(w, &ground, (j::n(&pt, "x"), j::n(&pt, "y")), &|k| claimed.contains_key(k), crate::rules::free_cell_radius() as usize);
+				}
+				let Some((x, y)) = to else { continue };
+				spawn(space, Some(txn), w, &p, At { item_id: Some(item_id.to_owned()), location: room.to_owned(), x, y, ..At::default() }, &Json::Null).await?;
 				spawned.push(item_id.to_owned());
 			}
 		}
