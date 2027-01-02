@@ -10,6 +10,9 @@ import { cellKey, claimedIn } from "../server/engine/occupancy.ts";
 import { resolvePrototype, spawn } from "../server/engine/prototypes.ts";
 import { loadWorld } from "../server/engine/world.ts";
 import { eventually, startStack } from "./stack.ts";
+import { worldNowOf } from "../server/engine/clock.ts";
+import { decayNow, worldNow } from "../server/engine/worldtime.ts";
+import type { WorldClockFields } from "../server/model.ts";
 
 test("a keeper is not held up by wood it cannot reach, and takes wood from a bed from beside it", { timeout: 180_000 }, async () => {
 	const stack = await startStack({ worldEnv: { SPACES_MMO_TIME_SCALE: "0.05", SPACES_MMO_NPCS: "mats" } });
@@ -43,5 +46,20 @@ test("a newer world lays a placed thing beside what stands on its cell", { timeo
 		const it = (await s.readAll({ type: "Item", fields: { itemId: obj.itemId } }))[0]!.fields as { x: number; y: number };
 		assert.ok(!(await claimedIn(s, obj.room)).has(cellKey(it)), `lies at ${it.x},${it.y}`);
 		assert.ok(Math.abs(it.x - obj.x) <= 3 && Math.abs(it.y - obj.y) <= 3);
+	} finally { await stack.close(); }
+});
+
+test("a start leaves the fires burning in a world that lives 24 times as fast as it decays", { timeout: 60_000 }, async () => {
+	const stack = await startStack({ worldEnv: { SPACES_MMO_NPCS: "none" } });
+	try {
+		const w = await loadWorld(), s = stack.space, real = Date.now();
+		const clock = (await s.take({ type: "WorldClock" }, 5_000))!.fields as unknown as WorldClockFields;
+		await s.write({ type: "WorldClock", fields: { ...clock, decayAnchorMs: decayNow(clock, real), decayRate: 1, realAnchorMs: real, worldAnchorMs: worldNow(clock, real), rate: 24 } as never }, null, FOREVER);
+		const now = await worldNowOf(s), flame = (beaconId: string, until: number) => s.write({ type: "Flame", fields: { beaconId, until, litAt: now } as never }, null, FOREVER);
+		for (const e of await s.readAll({ type: "Flame" })) await s.takeIfExists({ id: e.id }, NO_WAIT, {});
+		await flame("feuer-bucht", now + 24 * w.fire.maxMs); // full: two hours on people's clock
+		await flame("feuer-anleger", real + w.fire.maxMs * 1000); // dated in real time, from before there was a clock
+		await loadIntoSpace(s, w);
+		assert.deepEqual((await s.readAll({ type: "Flame" })).map((e) => e.fields.beaconId), ["feuer-bucht"]);
 	} finally { await stack.close(); }
 });

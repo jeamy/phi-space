@@ -9,7 +9,7 @@ import { timeScale } from "./time.ts";
 import { ensureSchedule } from "./schedule.ts";
 import { worldSchedules } from "./worldevents.ts";
 import { decayNowOf } from "./clock.ts";
-import { DEFAULT_START_HOUR, initialClock, worldNow } from "./worldtime.ts";
+import { DEFAULT_START_HOUR, initialClock, patience, worldNow } from "./worldtime.ts";
 import { ensureIslandLock, ensureRoomLock, holdRoom } from "./room-lock.ts";
 import { cellKey, claimedIn, freeCellNear, footprint, footprintCells, writeFootprint } from "./occupancy.ts";
 import { SUPPORTED_OCCUPANCY, type GridFormatFields } from "../../shared/grid-format.ts";
@@ -238,8 +238,9 @@ export async function loadIntoSpace(space: SpaceLike, w: WorldDef, o: { replace?
 		let clock = (await peek(space, { type: "WorldClock", fields: { worldId: w.id } }, { txn }))?.fields as unknown as WorldClockFields | undefined;
 		if (!clock) { clock = initialClock(w.id, w.startHour ?? DEFAULT_START_HOUR, timeNow(), timeScale()); await space.write({ type: "WorldClock", fields: clock as never }, txn, FOREVER); }
 		// a fire from before the world had a clock is dated in real milliseconds, which in world time is far beyond what a fire can
-		// hold (`fire.maxMs`): such a flame goes out (the keepers light it again)
-		for (const f of await space.readAll({ type: "Flame" }, { txn })) if (Number(f.fields.until) > worldNow(clock, timeNow()) + 2 * w.fire.maxMs) await space.takeIfExists({ type: "Flame", id: f.id }, NO_WAIT, { txn });
+		// hold (`fire.maxMs` of the decay clock, so that many times `patience` in world time): such a flame goes out (the keepers light it
+		// again). Without the factor every start put out nearly all fires of a world that lives faster than it decays (big, 2027-01-02)
+		for (const f of await space.readAll({ type: "Flame" }, { txn })) if (Number(f.fields.until) > worldNow(clock, timeNow()) + 2 * w.fire.maxMs * patience(clock)) await space.takeIfExists({ type: "Flame", id: f.id }, NO_WAIT, { txn });
 		// and its dates in world time (the evening); a date that exists is left to its schedule
 		for (const { f, refresh } of worldSchedules(w, clock.epoch, worldNow(clock, timeNow()))) await ensureSchedule(space, txn, f, { refresh });
 		await space.write({ type: WORLD_LOCK.type, fields: { ...WORLD_LOCK.fields } }, txn, FOREVER);

@@ -353,7 +353,8 @@ pub async fn load_into_space(space: &Space, w: &Json, o: LoadOptions) -> Result<
 				c
 			}
 		};
-		let max_ms = j::n(j::at(w, "fire"), "maxMs");
+		// what a fire can hold, in world time: `maxMs` runs on the decay clock (loader.ts)
+		let max_ms = j::n(j::at(w, "fire"), "maxMs") * crate::clock::patience(&clock);
 		for f in space.read_all(&obj! { "type" => "Flame" }, Some(txn)).await? {
 			if j::number(j::at(fields(&f), "until")) > world_at(&clock, time_now()) + 2.0 * max_ms { space.take_if_exists(&by_id("Flame", &f), NO_WAIT, Some(txn)).await?; }
 		}

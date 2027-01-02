@@ -26,6 +26,17 @@ fn loading_the_world() {
 	w.load(true);
 	w.compare("laid beside the bed");
 	assert!(w.entries_with(r#""itemId":"anleger-1""#) == 1, "the wood is not back");
+	// a start leaves a full fire burning in a world that lives 24 times as fast as it decays, and takes one dated beyond what a fire holds
+	let mut c = w.peek(obj! { "type" => "WorldClock" }).unwrap().get("fields").cloned().unwrap();
+	assert!(w.take(obj! { "type" => "WorldClock" }));
+	walk::j_set(&mut c, "rate", Json::from(24.0)); walk::j_set(&mut c, "decayRate", Json::from(1.0)); let anchor = c.get("worldAnchorMs").cloned().unwrap(); walk::j_set(&mut c, "decayAnchorMs", anchor);
+	w.write(obj! { "type" => "WorldClock", "fields" => c });
+	let now = world_now(&mut w, START + 120_000.0);
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-bucht", "until" => now + 24.0 * 7_200_000.0, "litAt" => now } });
+	w.write(obj! { "type" => "Flame", "fields" => obj! { "beaconId" => "feuer-anleger", "until" => now + 1e12, "litAt" => now } });
+	w.load(false);
+	w.compare("the fires after a start");
+	assert!(w.entries_with(r#""until":"#) == 1, "one fire burns on");
 }
 
 #[test]
