@@ -954,7 +954,7 @@ function coop(t: T, w: number, variant: number, hens: number, chicks: number): G
 		];
 		const r = rand(`coop:${variant}`);
 		// each at a place of its own beside the house, so that one can count them
-		for (let i = 0; i < Math.min(12, hens + chicks); i++) parts.push(...turnedParts(t, henParts(t, 0, 0, 0), w * (0.17 + (i % 3) * 0.13) + (r() - 0.5) * 0.06, [-0.2, 0.2, 0.45, -0.42][Math.floor(i / 3)]! + (r() - 0.5) * 0.08, r() * Math.PI * 2, i < hens ? 1 : 0.55));
+		for (let i = 0; i < Math.min(12, hens + chicks); i++) parts.push(...turnedParts(t, henParts(t, 0, 0, 0), w * (0.17 + (i % 3) * 0.14) + (r() - 0.5) * 0.06, [-0.3, 0.26, -0.02, 0.5][Math.floor(i / 3)]! + (r() - 0.5) * 0.08, r() * Math.PI * 2, i < hens ? 1 : 0.55));
 		return merge(t, parts, `coop:${variant}`);
 	});
 }

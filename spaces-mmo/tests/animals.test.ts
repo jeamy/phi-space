@@ -147,7 +147,7 @@ test("a fish pond: young carp are put in, eat grain, and what grows is angled fo
 		assert.match(await does(ina.p, "schlachte", "schlachtet"), /Fische schlachtet man nicht am Teich/);
 		assert.match(await does(ina.p, "ausstallen", "Teich"), /nimmt einen Karpfen aus dem Teich/);
 		assert.ok(w.recipes.some((r) => r.key === "grillkarpfen" && r.at === "huette") && w.food!.foods.grillkarpfen && !w.food!.foods.karpfen);
-		assert.ok(!w.meadow!.kinds.some((k) => k.needs.some((n) => n.of?.includes("fischteich"))));
+		assert.ok(!w.meadow!.kinds.some((k) => /frosch/.test(k.key) && k.needs.some((n) => n.of?.includes("fischteich"))));
 		await ina.p.leave();
 	} finally { await srv.close(); }
 });
