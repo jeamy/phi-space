@@ -445,6 +445,8 @@ html.page-held body { position: fixed; inset: 0; width: 100%; touch-action: pan-
 .home-hint span { flex: 1; }
 .home-hint button { width: 40px; height: 40px; padding: 0; flex: none; font-size: 18px; }
 .home-hint .home-install { width: auto; padding: 0 12px; font-size: max(13px, var(--min-font)); }
+.wanted-toast { border: 2px solid var(--accent); z-index: 7; }
+.trade .trade-what small > span, .wanted-state { display: block; } .trade .trade-what span.stock-gift { display: inline-block; } .trade .trade-what .wanted-state { color: var(--text-strong); font-weight: 600; }
 .chat-toast small { display: block; color: var(--muted); font-weight: 400; font-size: max(12px, var(--min-font)); }
 .sheet { background: var(--surface); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .game-touch.sheet { display: block; }

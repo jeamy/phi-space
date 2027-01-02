@@ -6,7 +6,7 @@ import { FOREVER, NO_WAIT, type SpaceLike } from "phi-spaces";
 import { fieldsOf, type ItemFields, type ListingFields, type OrderFields, type WantedFields } from "../model.ts";
 import { decayNowOf, worldNowOf } from "./clock.ts";
 import { buildSweep } from "./commands/build.ts";
-import { toPlayer } from "./context.ts";
+import { toPlayer, wantedDone } from "./context.ts";
 import { resolvePrototype, spawn } from "./prototypes.ts";
 import { timeNow } from "./source.ts";
 import type { WorldDef } from "./world.ts";
@@ -28,6 +28,7 @@ async function wantedLapsed(space: SpaceLike, id: string, w?: WorldDef): Promise
 		const f = fieldsOf<WantedFields>(e), lot = (f.count ?? 1) > 1 ? `${f.count}× ${f.protoName}` : f.protoName;
 		const board = (w?.allRooms ?? w?.rooms ?? []).find((r) => r.roomId === f.room)?.name ?? f.room;
 		await toPlayer(space, { room: f.room, to: f.buyer, kind: "info", text: `Dein Gesuch nach ${lot} am Marktbrett (${board}) ist abgelaufen; niemand hat geliefert. Deine ${f.price} Münze${f.price === 1 ? "" : "n"} bekommst du zurück.`, from: "Marktbrett", fromId: "market", at: timeNow() }, txn);
+		await wantedDone(space, f, "", 0, txn);
 		await space.commit(txn);
 	} catch (err) { await space.abort(txn).catch(() => {}); throw err; }
 }

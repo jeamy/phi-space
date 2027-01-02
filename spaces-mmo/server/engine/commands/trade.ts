@@ -6,7 +6,7 @@ import { FOREVER, NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
 import { fieldsOf, type AccountFields, type BuildingFields, type CharacterFields, type ItemFields, type ListingFields, type OfferFields, type WantedFields, type OrderFields, type ShopOrderFields } from "../../model.ts";
 import { readExisting, StillHeld, peek } from "../../space.ts";
 import type { Command } from "../cmdsets.ts";
-import { byName, CommandError, NotUnderstood, inventory, msg, stem, type CommandCtx, itemsNamed } from "../context.ts";
+import { byName, CommandError, NotUnderstood, inventory, msg, wantedDone, stem, type CommandCtx, itemsNamed } from "../context.ts";
 import { bau, chestForSale, distTo, planOf } from "./build.ts";
 import { boardLines } from "./siteorder.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
@@ -234,7 +234,7 @@ export const lotOf = (l: Pick<ListingFields, "itemName" | "count">) => ((l.count
 
 const market: Command = {
 	key: "market", aliases: ["markt"],
-	help: "market – das Marktbrett: market biete <ding> [aus truhe [nr]] für <n>, market kaufe <ding> [für <n>] oder <nr>, market zurück <nr>; Gesuche: market suche <ding> für <n>, market liefere <nr> [für <n>], market antworte <nr> ab <n>, market suche zurück <nr> (Preise in Münzen)",
+	help: "market – das Marktbrett: market biete <ding> [aus truhe [nr]] für <n>, market kaufe <ding> [für <n>] oder <nr>, market zurück <nr>; Gesuche: market suche <ding> für <n>, market liefere <nr> [für <n>], market antworte <nr> ab <n>, market suche erhöhe <nr> auf <n>, market suche zurück <nr> (Preise in Münzen)",
 	async func(c, arg) {
 		if (!c.world.market.rooms.includes(c.actor.room)) throw new CommandError(`Hier steht kein Marktbrett. Marktbretter stehen in: ${roomNames(c.world, c.world.market.rooms)}.`);
 		const [verb = "", ...rest] = arg.trim().split(/\s+/);
@@ -256,7 +256,7 @@ const market: Command = {
 		};
 		const coin = c.world.currency;
 		const sought = await wanteds(c.space, c.actor.room);
-		const wnr = (s: string | undefined) => { const n = Number(s); if (!Number.isInteger(n) || n < 1 || n > sought.length) throw new CommandError("Dieses Gesuch steht nicht am Brett. „markt“ zeigt es."); return sought[n - 1]!; };
+		const wnr = (s: string | undefined) => { const id = /^w-/.test(s ?? "") ? sought.find((w) => w.f.wantedId === s) : undefined; if (id) return id; const n = Number(s); if (!Number.isInteger(n) || n < 1 || n > sought.length) throw new CommandError("Dieses Gesuch steht nicht am Brett. „markt“ zeigt es."); return sought[n - 1]!; };
 		if (!verb) {
 			const offered = all.length ? ["Marktbrett:", ...all.map((l, i) => `  ${i + 1}. ${lotOf(l.f)} für ${l.f.price} Münze${l.f.price === 1 ? "" : "n"} (von ${l.f.sellerName})`)] : ["Das Marktbrett ist leer. „markt biete <ding> für <n>“ stellt etwas ein."];
 			const wanted = sought.length ? ["Gesuche („markt liefere <nr>“):", ...sought.map((w, i) => `  ${i + 1}. ${w.f.buyerName} sucht ${(w.f.count ?? 1) > 1 ? `${w.f.count}× ` : ""}${w.f.protoName}, zahlt ${coins(w.f.price)}${w.f.replies?.length ? ` (${w.f.replies.map(replyText).join(", ")})` : ""}`)] : [];
@@ -271,6 +271,22 @@ const market: Command = {
 				if (!(await c.space.take({ type: "Wanted", id: w.e.id }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Zu spät – jemand liefert gerade.");
 				for (const e of await c.space.readAll({ type: "Item", fields: { location: "market", listing: w.f.wantedId } }, { txn: c.txn })) await move(c, fieldsOf<ItemFields>(e), "market", c.actor.charId);
 				return msg(c, c.actor.charId, "info", `Du nimmst dein Gesuch nach ${w.f.protoName} zurück; deine ${coins(w.f.price)} hast du wieder.`);
+			}
+			// more coins for a notice that hangs already: "markt suche erhöhe 2 auf 8" (its number, or the id the page knows it by)
+			if (/^(erhöhe|erhoehe|raise)$/i.test(rest[0] ?? "")) {
+				const m = /^(?:auf|to)\s+(\d+)(?:\s+(?:münzen?|muenzen?|coins?))?$/i.exec(rest.slice(2).join(" "));
+				if (!m) throw new NotUnderstood("So geht es: markt suche erhöhe <nr> auf <n>");
+				const w = wnr(rest[1]), price = Number(m[1]);
+				if (w.f.buyer !== c.actor.charId) throw new CommandError("Das ist nicht dein Gesuch.");
+				if (price > 1000) throw new CommandError("Ein Preis liegt zwischen 1 und 1000 Münzen.");
+				if (price <= w.f.price) throw new CommandError(`Dein Gesuch bietet schon ${coins(w.f.price)}.`);
+				const more = price - w.f.price, pay = byProto(await inventory(c), coin, more);
+				if (!pay) throw new CommandError(`Dafür brauchst du noch ${coins(more)}.`);
+				if (!(await c.space.take({ type: "Wanted", id: w.e.id }, NO_WAIT, { txn: c.txn }))) throw new CommandError("Zu spät – jemand liefert gerade.");
+				for (const i of pay) await move(c, i.f, c.actor.charId, "market", { listing: w.f.wantedId, seller: c.actor.charId });
+				// who asked no more than this may answer anew: it delivers, or says that it has none
+				await c.space.write({ type: "Wanted", fields: { ...w.f, price, ...(w.f.replies ? { replies: w.f.replies.filter((r) => !r.ask || r.ask > price) } : {}) } as never }, c.txn, FOREVER);
+				return msg(c, c.actor.charId, "info", `Dein Gesuch nach ${w.f.protoName} bietet jetzt ${coins(price)}.`);
 			}
 			// one thing or several of one kind, for one price together: "markt suche 3 ziegen für 12"
 			const m = /^(.+?)\s+(?:für|fuer|for|um)\s+(\d+)(?:\s+(?:münzen?|muenzen?|coins?))?$/i.exec(rest.join(" "));
@@ -311,6 +327,7 @@ const market: Command = {
 			for (const e of back) await move(c, fieldsOf<ItemFields>(e), "market", w.f.buyer);
 			for (const t of things) await move(c, t.f, c.actor.charId, w.f.buyer);
 			await msg(c, w.f.buyer, "info", `${c.actor.name} liefert dir ${lot} für dein Gesuch am Marktbrett (${c.world.rooms.find((r) => r.roomId === c.actor.room)?.name ?? c.actor.room}); die ${coins(paid.length)} hat ${c.actor.name}.${back.length ? ` ${coins(back.length)} bekommst du zurück.` : ""}`);
+			await wantedDone(c.space, w.f, c.actor.name, paid.length, c.txn);
 			return msg(c, "*", "info", `$you() $conj(lieferst|liefert) ${w.f.buyerName} ${lot} und $conj(bekommst|bekommt) ${coins(paid.length)}.`, { templ: true });
 		}
 		// an answer to a notice that pays too little: "markt antworte 2 ab 8" (a trader's, or a player's); the one who seeks hears it

@@ -4,7 +4,7 @@ use phi_json::{obj, Json, Object};
 
 use crate::j;
 use crate::source::{hex, random_bytes, time_now};
-use crate::space::{Result, Space};
+use crate::space::{tmpl, Result, Space};
 
 /// `CommandCtx`.
 pub struct Ctx {
@@ -58,6 +58,16 @@ pub const NOTICE_MS: f64 = 14.0 * 24.0 * 3_600_000.0;
 pub fn to_one_player(to: &str) -> bool { to != "*" && !to.starts_with('#') && !to.starts_with("npc-") }
 
 /// `toPlayer`: a message to one player as a Notice, kept 14 days.
+/// How long a player's list keeps what became of a wanted notice (real time).
+const WANTED_DONE_MS: f64 = 5.0 * 24.0 * 3_600_000.0;
+/// `wantedDone`: notes what became of a player's wanted notice: delivered by `by` for `paid` coins, or lapsed (`by` "").
+pub async fn wanted_done(space: &Space, w: &Json, by: &str, paid: f64, txn: Option<&str>) -> Result<()> {
+	if j::s(w, "buyer").starts_with("npc-") { return Ok(()); }
+	let mut f = obj! { "wantedId" => j::at(w, "wantedId").clone(), "buyer" => j::at(w, "buyer").clone(), "protoName" => j::at(w, "protoName").clone(), "paid" => paid, "room" => j::at(w, "room").clone(), "by" => by, "at" => time_now() };
+	if j::no(w, "count").unwrap_or(1.0) > 1.0 { j::set(&mut f, "count", j::at(w, "count").clone()); }
+	space.write(&tmpl("WantedDone", f), txn, WANTED_DONE_MS).await?;
+	Ok(())
+}
 pub async fn to_player(space: &Space, m: &Json, txn: Option<&str>) -> Result<()> {
 	let mut n = j::object(m);
 	n.insert("noticeId", Json::from(format!("n-{}", hex(&random_bytes(6)))));

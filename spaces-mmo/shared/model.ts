@@ -185,6 +185,8 @@ export type NoticeFields = MsgFields & { noticeId: string; charId: string; /** s
 export type WantedFields = { wantedId: string; buyer: string; buyerName: string; proto: string; protoName: string; /** how many, for `price` together (absent: one) */ count?: number; price: number; room: string; at: number; expiresWorldMs?: number;
 	/** Who would deliver, and for how much (more than `price`): a trader's or a player's answer („markt antworte <nr> ab <n>“);
 	 *  `ask` 0: it sells it but has none right now („markt antworte <nr> keins“). */ replies?: Array<{ charId: string; name: string; ask: number }> };
+/** What became of a player's notice, kept WANTED_DONE_MS for its own list (the page's "Meine Gesuche"): `by` delivered it for `paid`, or nobody did ("") and it lapsed; `at` real ms. */
+export type WantedDoneFields = { wantedId: string; buyer: string; protoName: string; count?: number; paid: number; room: string; by: string; at: number };
 /** A job on the order board (master–worker): posted by the world, taken by one player, delivered for a reward. */
 export type OrderFields = { orderId: string; kind: string; text: string; needs: Array<{ proto: string; count: number }>; reward: { proto: string; count: number }; takenBy: string; room: string; expiresWorldMs?: number };
 /** A help topic of the world. */

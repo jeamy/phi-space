@@ -382,7 +382,8 @@ fn trading() {
 		(&a, "markt"), (&b, "markt antworte 1 ab 9"), (&b, "markt antworte 1 ab 3"), (&b, "markt antworte 1 keins"), (&b, "markt antworte 1 x"), (&b, "markt antworte 1 ab 5000"), (&a, "markt antworte 1 ab 9"),
 		(&b, "markt antworte 1 ab 8"), (&a, "markt"), (&b, "markt liefere 1"), (&b, "markt liefere 9"), (&b, "markt liefere 2 x"), (&a, "markt liefere 2"), (&b, "markt liefere 3"),
 		(&b, "markt liefere 2 für 2"), (&b, "markt suche zurück 1"), (&a, "markt suche zurück 9"), (&a, "markt suche zurück 1"), (&a, "markt"), (&a, "inventory"), (&b, "inventory"),
-		(&a, "markt suche"), (&a, "markt suche 2 muscheln für 4"), (&b, "markt antworte 4 ab 7"), (&d, "markt antworte 4 keins"), (&a, "markt"), (&d, "markt liefere 4"),
+		(&a, "markt suche"), (&a, "markt suche 2 muscheln für 4"), (&b, "markt antworte 4 ab 7"), (&d, "markt antworte 4 keins"), (&a, "markt"),
+		(&a, "markt suche erhöhe 4"), (&a, "markt suche erhöhe 4 auf 4"), (&a, "markt suche erhöhe 4 auf 999"), (&a, "markt suche erhöhe 4 auf 2000"), (&b, "markt suche erhöhe 4 auf 9"), (&a, "markt suche erhöhe 44 auf 9"), (&a, "markt suche erhöhe 4 auf 5"), (&a, "markt"), (&d, "markt liefere 4"),
 	] { run(&mut w, who, line); }
 	give(&mut w, &d, "muschel", 1);
 	run(&mut w, &d, "markt liefere 4");

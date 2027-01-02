@@ -5,7 +5,7 @@ use phi_json::{obj, Json};
 
 use crate::clock::{decay_now_of, world_now_of};
 use crate::commands::build::{anew, build_sweep};
-use crate::context::to_player;
+use crate::context::{to_player, wanted_done};
 use crate::fire::key_text;
 use crate::j;
 use crate::js;
@@ -34,6 +34,7 @@ async fn wanted_lapsed(space: &Space, e: &Json, w: &Json) -> Result<()> {
 		let price = j::n(f, "price");
 		let text = format!("Dein Gesuch nach {lot} am Marktbrett ({board}) ist abgelaufen; niemand hat geliefert. Deine {} Münze{} bekommst du zurück.", phi_json::number_text(price), if price == 1.0 { "" } else { "n" });
 		to_player(space, &obj! { "room" => room, "to" => j::at(f, "buyer").clone(), "kind" => "info", "text" => text, "from" => "Marktbrett", "fromId" => "market", "at" => time_now() }, Some(&txn)).await?;
+		wanted_done(space, f, "", 0.0, Some(&txn)).await?;
 		Ok(true)
 	}).await
 }

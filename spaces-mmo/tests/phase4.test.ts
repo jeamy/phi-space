@@ -135,13 +135,25 @@ test("market: a wanted notice holds the buyer's coins; delivering moves thing an
 		assert.match(await does(a.p, "markt", "Gesuche"), /1\. Ziegensucher sucht Ziege, zahlt 5 Münzen/);
 		await a.p.until((f) => f.t === "trade" && f.trade.wanted?.[0]?.protoName === "Ziege" && !f.trade.wanted[0].mine);
 		assert.match(await does(b.p, "markt liefere 1", "eigenes"), /zurück/);
+		// an answer that asks more: the one who seeks sees it in its own list, and puts the rest on it
+		await does(a.p, "markt antworte 1 ab 7", "ab 7 Münzen");
+		const mine = await b.p.until((f) => f.t === "trade" && f.trade.myWanted[0]?.replies[0]?.ask === 7) as Extract<ServerFrame, { t: "trade" }>;
+		assert.deepEqual([mine.trade.myWanted[0]!.nr, mine.trade.myWanted[0]!.price, mine.trade.wantedDone], [1, 5, []]);
+		const id = mine.trade.myWanted[0]!.id;
+		assert.match(await does(b.p, `markt suche erhöhe ${id} auf 7`, "brauchst du noch"), /2 Münzen/);
+		await give(s, b.me, "muenze", 2);
+		assert.match(await does(a.p, `markt suche erhöhe ${id} auf 7`, "nicht dein"), /Gesuch/);
+		await does(b.p, `markt suche erhöhe ${id} auf 7`, "bietet jetzt 7 Münzen");
+		await b.p.until((f) => f.t === "trade" && f.trade.myWanted[0]?.price === 7 && f.trade.myWanted[0].replies.length === 0);
 		assert.match(await does(a.p, "markt liefere 1", "nicht bei dir"), /Ziege/);
 		await give(s, a.me, "ziege", 1);
 		const from = b.p.frames.length;
-		await does(a.p, "markt liefere 1", "Du lieferst Ziegensucher Ziege und bekommst 5 Münzen.");
+		await does(a.p, "markt liefere 1", "Du lieferst Ziegensucher Ziege und bekommst 7 Münzen.");
+		const done = await b.p.until((f) => f.t === "trade" && f.trade.wantedDone.length === 1) as Extract<ServerFrame, { t: "trade" }>;
+		assert.deepEqual([done.trade.myWanted, done.trade.wantedDone.map((d) => [d.id, d.by, d.paid, d.protoName])], [[], [[id, "Ziegenhirtin", 7, "Ziege"]]]);
 		await b.p.until((f) => f.t === "msg" && f.m.text.includes("Ziegenhirtin liefert dir Ziege"), 10_000, from);
 		assert.equal((await pack(s, b.me, "ziege")).length, 1);
-		assert.equal((await pack(s, a.me, "muenze")).length, 5);
+		assert.equal((await pack(s, a.me, "muenze")).length, 7);
 		assert.equal(await s.count({ type: "Wanted" }), 0);
 		assert.equal((await s.readAll({ type: "Item", fields: { location: "market" } })).length, 0);
 		// several of one kind, said with a count; delivered only whole
@@ -163,7 +175,7 @@ test("market: a wanted notice holds the buyer's coins; delivering moves thing an
 		await b.p.leave();
 		const again = await b.p.play();
 		assert.ok(again.log.some((m) => m.text.startsWith("Ziegenhirtin liefert dir 2× Ziege für dein Gesuch")), "kept in the log of a new page");
-		assert.equal(await s.count({ type: "Notice", fields: { charId: b.me } }), 2, "both still kept");
+		assert.equal(await s.count({ type: "Notice", fields: { charId: b.me } }), 3, "all still kept");
 		assert.equal((await pack(s, b.me, "ziege")).length, 3);
 		await does(b.p, "markt suche zurück 1", "deine 1 Münze hast du wieder");
 		for (const e of await s.readAll({ type: "Item", fields: { location: b.me, proto: "muenze" } })) await s.take({ id: e.id }, 2_000);

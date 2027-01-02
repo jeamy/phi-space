@@ -92,6 +92,9 @@ export type TradeView = {
 	wanted: Array<{ nr: number; protoName: string; count: number; price: number; buyerName: string; mine: boolean;
 		/** who would deliver for how much more; whether a trader deals in it at all; when it lapses (real ms, null: unknown) */
 		replies: Array<{ name: string; ask: number }>; traded: boolean; until: number | null }> | null;
+	/** The player's own notices on every board, and what became of the last ones (`by` "": nobody delivered); `nr` only at their board. */
+	myWanted: Array<{ id: string; nr: number | null; place: string; protoName: string; count: number; price: number; replies: Array<{ name: string; ask: number }>; traded: boolean; until: number | null }>;
+	wantedDone: Array<{ id: string; place: string; protoName: string; count: number; paid: number; by: string; at: number }>;
 	/** Care contracts (engine/commands/care.ts): the open ones of this board by their number, the player's own and those it took (`nr` null). */
 	care: Array<{ nr: number | null; ownerName: string; what: string; left: number; pay: number; mine: boolean; taken: boolean; workerName: string | null }>;
 	/** The board's large order and the stock of its island (engine/commands/village.ts), null where none is. */

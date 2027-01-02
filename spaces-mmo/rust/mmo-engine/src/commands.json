@@ -177,7 +177,7 @@
 			"aliases": [
 				"markt"
 			],
-			"help": "market – das Marktbrett: market biete <ding> [aus truhe [nr]] für <n>, market kaufe <ding> [für <n>] oder <nr>, market zurück <nr>; Gesuche: market suche <ding> für <n>, market liefere <nr> [für <n>], market antworte <nr> ab <n>, market suche zurück <nr> (Preise in Münzen)"
+			"help": "market – das Marktbrett: market biete <ding> [aus truhe [nr]] für <n>, market kaufe <ding> [für <n>] oder <nr>, market zurück <nr>; Gesuche: market suche <ding> für <n>, market liefere <nr> [für <n>], market antworte <nr> ab <n>, market suche erhöhe <nr> auf <n>, market suche zurück <nr> (Preise in Münzen)"
 		},
 		{
 			"module": "trade",
@@ -732,7 +732,7 @@
 				"drehen",
 				"turn"
 			],
-			"help": "drehe [liege|sessel] – deine Strandliege oder deinen Gartensessel neben dir um ein Viertel drehen"
+			"help": "drehe [liege|sessel|gewächshaus] – deine Strandliege, deinen Gartensessel oder dein Gewächshaus neben dir um ein Viertel drehen"
 		},
 		{
 			"module": "ride",

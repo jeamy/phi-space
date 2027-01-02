@@ -2,7 +2,7 @@
 // is taken in, the world, the actor and its account, and helpers every command needs: finding things by name,
 // asking locks, writing messages.
 import { NO_WAIT, type SpaceLike, type Taken } from "phi-spaces";
-import { fieldsOf, type AccountFields, type CharacterFields, type ExitFields, type ItemFields, type MsgFields, type MsgKind, type NoticeFields, type RoomFields, type TranslateFields } from "../model.ts";
+import { fieldsOf, type AccountFields, type CharacterFields, type ExitFields, type ItemFields, type MsgFields, type MsgKind, type NoticeFields, type WantedDoneFields, type WantedFields, type RoomFields, type TranslateFields } from "../model.ts";
 import { allowed, LEVELS, type Level, type LockCtx } from "./locks.ts";
 import type { WorldDef } from "./world.ts";
 import { peek, supports } from "../space.ts";
@@ -163,6 +163,13 @@ export async function msgOptions(space: SpaceLike, m: Pick<MsgFields, "to" | "ki
 
 /** How long a message to a player waits for it (real time). */
 export const NOTICE_MS = 14 * 24 * 3600_000;
+/** How long a player's list keeps what became of a wanted notice (real time). */
+export const WANTED_DONE_MS = 5 * 24 * 3600_000;
+/** Notes what became of a player's wanted notice: delivered by `by` for `paid` coins, or lapsed (`by` ""). */
+export async function wantedDone(space: SpaceLike, w: WantedFields, by: string, paid: number, txn: string | null): Promise<void> {
+	if (w.buyer.startsWith("npc-")) return;
+	await space.write({ type: "WantedDone", fields: { wantedId: w.wantedId, buyer: w.buyer, protoName: w.protoName, ...((w.count ?? 1) > 1 ? { count: w.count! } : {}), paid, room: w.room, by, at: timeNow() } satisfies WantedDoneFields as never }, txn, WANTED_DONE_MS);
+}
 /** Whether a message to `to` goes to one player (not a room, a channel or an NPC). */
 export const toOnePlayer = (to: string) => to !== "*" && !to.startsWith("#") && !to.startsWith("npc-");
 /** Writes a message to one player as a Notice (model.ts NoticeFields), kept 14 days: told once as new, then part of

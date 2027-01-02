@@ -7,7 +7,7 @@ use super::build::{bau, chest_for_sale, plan_of};
 use super::siteorder::board_lines;
 use super::interior::{furnishing_for, near_buildings};
 use crate::clock::{decay_now_of, patience_of, world_now_of};
-use crate::context::{inventory, items_named, msg, stem, Ctx, MsgOpts};
+use crate::context::{inventory, items_named, msg, wanted_done, stem, Ctx, MsgOpts};
 use crate::fire::key_text;
 use crate::j;
 use crate::js;
@@ -283,7 +283,7 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 	let nr = |s: Option<&str>| -> Result<Json> { let n = number_of(s); if !is_int(n) || n < 1.0 || n > all.len() as f64 { return refuse("Diese Nummer steht nicht auf dem Brett. „markt“ zeigt es."); } Ok(all[n as usize - 1].clone()) };
 	let coin = j::at(&w, "currency").clone();
 	let sought = board(&c.space, "Wanted", "wantedId", &room).await?;
-	let wnr = |s: Option<&str>| -> Result<Json> { let n = number_of(s); if !is_int(n) || n < 1.0 || n > sought.len() as f64 { return refuse("Dieses Gesuch steht nicht am Brett. „markt“ zeigt es."); } Ok(sought[n as usize - 1].clone()) };
+	let wnr = |s: Option<&str>| -> Result<Json> { if let Some(x) = s.filter(|s| s.starts_with("w-")).and_then(|s| sought.iter().find(|x| j::s(f(x), "wantedId") == s)) { return Ok(x.clone()); } let n = number_of(s); if !is_int(n) || n < 1.0 || n > sought.len() as f64 { return refuse("Dieses Gesuch steht nicht am Brett. „markt“ zeigt es."); } Ok(sought[n as usize - 1].clone()) };
 	if verb.is_empty() {
 		let mut lines: Vec<String> = if all.is_empty() { vec!["Das Marktbrett ist leer. „markt biete <ding> für <n>“ stellt etwas ein.".into()] } else {
 			std::iter::once("Marktbrett:".to_owned()).chain(all.iter().enumerate().map(|(i, l)| { let l = f(l); format!("  {}. {} für {} (von {})", i + 1, lot_of(l), coins(j::n(l, "price")), txt(j::at(l, "sellerName"))) })).collect()
@@ -310,6 +310,25 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 			if c.space.take(&obj! { "type" => "Wanted", "id" => j::at(&wd, "id").clone() }, NO_WAIT, c.txn()).await?.is_none() { return refuse("Zu spät – jemand liefert gerade."); }
 			for e in c.space.read_all(&escrow_of(j::at(&wf, "wantedId")), c.txn()).await? { move_item(c, f(&e), "market", &me, &[]).await?; }
 			return msg(c, &me, "info", &format!("Du nimmst dein Gesuch nach {} zurück; deine {} hast du wieder.", txt(j::at(&wf, "protoName")), coins(j::n(&wf, "price"))), info()).await;
+		}
+		if js::re(r"^(erhöhe|erhoehe|raise)$", "i").test(r0.unwrap_or("")) {
+			let Some(m) = js::caps(&js::re(r"^(?:auf|to)\s+(\d+)(?:\s+(?:münzen?|muenzen?|coins?))?$", "i"), &rest.iter().skip(2).cloned().collect::<Vec<_>>().join(" ")) else { return not_understood("So geht es: markt suche erhöhe <nr> auf <n>") };
+			let wd = wnr(rest.get(1).map(String::as_str))?;
+			let wf = f(&wd).clone();
+			let (price, was) = (number_of(m[1].as_deref()), j::n(&wf, "price"));
+			if j::s(&wf, "buyer") != me { return refuse("Das ist nicht dein Gesuch."); }
+			if price > 1000.0 { return refuse("Ein Preis liegt zwischen 1 und 1000 Münzen."); }
+			if price <= was { return refuse(format!("Dein Gesuch bietet schon {}.", coins(was))); }
+			let inv = inventory(c).await?;
+			let Some(pay) = by_proto(&inv, &coin, price - was) else { return refuse(format!("Dafür brauchst du noch {}.", coins(price - was))) };
+			if c.space.take(&obj! { "type" => "Wanted", "id" => j::at(&wd, "id").clone() }, NO_WAIT, c.txn()).await?.is_none() { return refuse("Zu spät – jemand liefert gerade."); }
+			for i in &pay { move_item(c, f(i), &me, "market", &[("listing", j::at(&wf, "wantedId").clone()), ("seller", Json::from(me.as_str()))]).await?; }
+			// who asked no more than this may answer anew: it delivers, or says that it has none
+			let mut nw = wf.clone();
+			j::set(&mut nw, "price", price);
+			if j::opt(&wf, "replies").is_some() { j::set(&mut nw, "replies", Json::Array(j::a(&wf, "replies").iter().filter(|r| { let ask = j::n(r, "ask"); ask == 0.0 || ask > price }).cloned().collect())); }
+			c.space.write(&tmpl("Wanted", nw), c.txn(), FOREVER).await?;
+			return msg(c, &me, "info", &format!("Dein Gesuch nach {} bietet jetzt {}.", txt(j::at(&wf, "protoName")), coins(price)), info()).await;
 		}
 		let Some(m) = js::caps(&js::re(PRICE, "i"), &rest.join(" ")) else { return not_understood("So geht es: markt suche <ding> für <n>, z. B. markt suche ziege für 5 oder markt suche 3 ziegen für 12") };
 		let price = number_of(m[2].as_deref());
@@ -371,6 +390,7 @@ async fn market(c: &mut Ctx, arg: &str) -> Result<()> {
 		for t in &things { move_item(c, f(t), &me, &buyer, &[]).await?; }
 		let board_name = board_room(&w, &room);
 		msg(c, &buyer, "info", &format!("{actor} liefert dir {lot} für dein Gesuch am Marktbrett ({board_name}); die {} hat {actor}.{}", coins(paid.len() as f64), if back.is_empty() { String::new() } else { format!(" {} bekommst du zurück.", coins(back.len() as f64)) }), info()).await?;
+		wanted_done(&c.space, &wf, &actor, paid.len() as f64, c.txn()).await?;
 		return msg(c, "*", "info", &format!("$you() $conj(lieferst|liefert) {} {lot} und $conj(bekommst|bekommt) {}.", txt(j::at(&wf, "buyerName")), coins(paid.len() as f64)), templ()).await;
 	}
 	if js::re(r"^(antworte|answer)$", "i").test(&verb) {

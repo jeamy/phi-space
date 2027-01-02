@@ -17,7 +17,7 @@ import { decayNow, msUntilWorld, patience, viewOf, worldNow, type WorldTimeView 
 import { baysOf, DECK, linerOf, type Timetable } from "./engine/liner.ts";
 import { todosFor, type Todo } from "./todos.ts";
 import { interiorOf } from "./engine/commands/interior.ts";
-import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type GiftFields, type WantedFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
+import { asFields, MAX_WAITING_INTENTS, type HerdFields, type MillLoadFields, type EpochFields, type SeedRestFields, type WorkRestFields, type AnimalFields, type MeadowFields, type BedFields, type TreeFields, type BuildingFields, type FieldFields, type RuinFields, type SiteFields, type ListingFields, type GiftFields, type WantedFields, type WantedDoneFields, type CareFields, type FeastFields, type VillageStockFields, type NoticeFields, type SceneryFields, type SiteOrderFields, type OfferFields, type OrderFields, type BeaconFields, type FlameFields, type FogFields, type CharacterFields, type ExitFields, type Glyph, type IntentFields, type ItemFields, type MsgFields, type RoomFields, type SessionFields, type CartFields, type WindFields, type WorldClockFields, type ZoneFields, type RoadFields } from "./model.ts";
 import { bedWord, bedPlantsView } from "./engine/commands/garden.ts";
 import { treeView } from "./engine/commands/trees.ts";
 import { fieldView, restingView } from "./engine/commands/field.ts";
@@ -475,7 +475,7 @@ export class Gateway {
 				if (rev < 0) {
 					rev = (await space.readPage({ type: "-" })).rev;
 					const msgs: MsgFields[] = [];
-					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
+					for (const type of ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "WantedDone", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"]) await this.#readPaged(region, space, { type }, msgs);
 					await this.#readPaged(region, space, { type: "Msg", fields: { to: "*" } }, msgs); // #put keeps the last RECENT of each room
 					this.#advance(region, rev);
 					ready();
@@ -502,7 +502,7 @@ export class Gateway {
 						if (op.op === "put" && this.#foreign(region, op.type, op.types, op.fields)) continue;
 						// a renewed session is the same session: the character did not change, nothing to announce
 						const id = key(op.id);
-						if (op.op === "put") { clock ||= op.type === "WorldClock"; if (!(op.type === "Session" && this.#sessions.has(id))) touch(op.id, op.fields, op.types); trade ||= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock"].includes(op.type); if (op.type === "SeedRest" || op.type === "WorkRest") seeking.add(String(op.fields.charId)); this.#put(id, op.type, op.types, op.fields, msgs); }
+						if (op.op === "put") { clock ||= op.type === "WorldClock"; if (!(op.type === "Session" && this.#sessions.has(id))) touch(op.id, op.fields, op.types); trade ||= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "WantedDone"].includes(op.type); if (op.type === "SeedRest" || op.type === "WorkRest") seeking.add(String(op.fields.charId)); this.#put(id, op.type, op.types, op.fields, msgs); }
 						else { touch(op.id); trade ||= this.#offers.has(id) || this.#orders.has(id) || this.#listings.has(id) || this.#wanted.has(id) || this.#village.has(id); const sought = this.#seedRests.get(id) ?? this.#workRests.get(id); if (sought) seeking.add(sought.charId); this.#del(id); }
 					}
 					// first where everyone and everything is now (a client whose own room changed gets its hello), then what was said
@@ -665,7 +665,7 @@ export class Gateway {
 		else if (type === "Listing") this.#listings.set(id, fields as unknown as ListingFields);
 		else if (type === "Wanted") this.#wanted.set(id, fields as unknown as WantedFields);
 		else if (type === "GoalDone") { this.#freed.add(String(fields.part)); this.#atlasChanged(true); }
-		else if (type === "Care" || type === "Feast" || type === "VillageStock") this.#village.set(id, { type, f: fields });
+		else if (type === "Care" || type === "Feast" || type === "VillageStock" || type === "WantedDone") this.#village.set(id, { type, f: fields });
 		else if (type === "Notice") { const n = fields as unknown as NoticeFields; this.#notices.set(id, n); this.#tell(n.charId); }
 		else if (type === "SeedRest") this.#seedRests.set(id, fields as unknown as SeedRestFields);
 		else if (type === "WorkRest") this.#workRests.set(id, fields as unknown as WorkRestFields);
@@ -750,6 +750,7 @@ export class Gateway {
 		const orders = [...this.#orders.values()].sort((a, b) => a.orderId.localeCompare(b.orderId));
 		const open = orders.filter((o) => !o.takenBy);
 		const mine = orders.find((o) => o.takenBy === me);
+		const onBoard = (room: string) => [...this.#wanted.values()].filter((w) => w.room === room).sort((a, b) => a.at - b.at || a.wantedId.localeCompare(b.wantedId)), placeName = (room: string) => this.#rooms.get(room)?.name ?? room;
 		const listings = [...this.#listings.values()].sort((a, b) => a.at - b.at || a.listingId.localeCompare(b.listingId));
 		return {
 			// only offers whose other side is still here and online (leaving withdraws them anyway; a lost connection does not)
@@ -760,7 +761,9 @@ export class Gateway {
 			seedRestUntilWorldMs: c.room ? Math.max(0, ...[...this.#seedRests.values()].filter((r) => r.charId === me && r.room === c.room).map((r) => r.untilWorldMs)) || null : null,
 			workRestUntilWorldMs: Math.max(0, ...[...this.#workRests.values()].filter((r) => r.charId === me).map((r) => r.untilWorldMs)) || null,
 			listings: c.room && this.w.market.rooms.includes(c.room) ? listings.filter((l) => l.room === c.room).map((l, i) => ({ nr: i + 1, itemName: l.itemName, count: l.count ?? 1, price: l.price, sellerName: l.sellerName, mine: l.seller === me })) : null,
-			wanted: c.room && this.w.market.rooms.includes(c.room) ? [...this.#wanted.values()].filter((w) => w.room === c.room).sort((a, b) => a.at - b.at || a.wantedId.localeCompare(b.wantedId)).map((w, i) => ({ nr: i + 1, protoName: w.protoName, count: w.count ?? 1, price: w.price, buyerName: w.buyerName, mine: w.buyer === me, replies: (w.replies ?? []).map((r) => ({ name: r.name, ask: r.ask })), traded: this.w.npcs.some((n) => (n.prices?.[w.proto]?.[1] ?? 0) > 0), until: this.#lapse(w.expiresWorldMs) })) : null,
+			myWanted: [...this.#wanted.values()].filter((w) => w.buyer === me).sort((a, b) => a.at - b.at || a.wantedId.localeCompare(b.wantedId)).map((w) => ({ id: w.wantedId, nr: w.room === c.room ? onBoard(w.room).findIndex((x) => x.wantedId === w.wantedId) + 1 : null, place: placeName(w.room), protoName: w.protoName, count: w.count ?? 1, price: w.price, replies: (w.replies ?? []).map((r) => ({ name: r.name, ask: r.ask })), traded: this.w.npcs.some((n) => (n.prices?.[w.proto]?.[1] ?? 0) > 0), until: this.#lapse(w.expiresWorldMs) })),
+			wantedDone: [...this.#village.values()].filter((x) => x.type === "WantedDone" && x.f.buyer === me).map((x) => x.f as unknown as WantedDoneFields).sort((a, b) => b.at - a.at || a.wantedId.localeCompare(b.wantedId)).slice(0, 10).map((w) => ({ id: w.wantedId, place: placeName(w.room), protoName: w.protoName, count: w.count ?? 1, paid: w.paid, by: w.by, at: w.at })),
+			wanted: c.room && this.w.market.rooms.includes(c.room) ? onBoard(c.room).map((w, i) => ({ nr: i + 1, protoName: w.protoName, count: w.count ?? 1, price: w.price, buyerName: w.buyerName, mine: w.buyer === me, replies: (w.replies ?? []).map((r) => ({ name: r.name, ask: r.ask })), traded: this.w.npcs.some((n) => (n.prices?.[w.proto]?.[1] ?? 0) > 0), until: this.#lapse(w.expiresWorldMs) })) : null,
 			...this.#together(c),
 		};
 	}

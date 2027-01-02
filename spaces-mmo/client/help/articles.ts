@@ -1106,8 +1106,11 @@ Suchst du etwas, das gerade niemand anbietet, hängst du ein **Gesuch** aus. Dei
 - \`markt antworte <nr> ab <n>\`: einem Gesuch, das zu wenig bietet, sagen, ab wie viel du lieferst
 - \`markt antworte <nr> keins\`: sagen, dass du das Ding gerade nicht hast
 - \`markt suche zurück <nr>\`: dein Gesuch zurücknehmen, die Münzen kommen zurück
+- \`markt suche erhöhe <nr> auf <n>\`: mehr bieten; du zahlst nur den Unterschied
 
 Auch die **Händler** lesen die Gesuche, wenn sie am Brett stehen (Gesa in Kupferhafen, die Händler auf ihren Wegen). Bietet ein Gesuch mindestens ihren Preis und haben sie das Ding dabei, liefern sie und nehmen nur ihren Preis; den Rest bekommst du zurück. Bietet es zu wenig, antworten sie einmal mit ihrem Preis, etwa „Gesa: ab 8“. Das steht dann unter dem Gesuch, und du bekommst es als Nachricht. Bietet es genug, haben sie das Ding aber gerade nicht, sagen sie das einmal („Gesa: gerade keins“) und liefern, sobald wieder eins da ist: Händler bekommen jeden Welttag ein Stück von dem zurück, womit sie angefangen haben. Führt an diesem Brett kein Händler das Ding, hörst du gleich beim Aushängen, wer es wo verkauft, und am Gesuch steht „kein Händler führt es“: dann kann hier nur ein Spieler liefern. Läuft ein Gesuch ab, ohne dass jemand liefert, bekommst du eine Nachricht und deine Münzen zurück.
+
+**Deine eigenen Gesuche** stehen unter **Aktionen → Markt** ganz oben bei „Meine Gesuche“, von jedem Ort aus: wo sie hängen, wer ab wie viel liefert und was aus den letzten geworden ist. Gibt es etwas Neues, steht eine Zahl am Knopf, und ist eines erfüllt, sagt es dir eine Meldung, bis du sie antippst. Mehr bieten oder zurücknehmen geht an dem Brett, an dem es hängt.
 
 Unter **Aktionen → Markt** stehen die Gesuche mit „Liefern“, den Antworten und der Zeit, die sie noch hängen, und ein Feld zum Suchen. Ein Gesuch bleibt wie ein Angebot sieben Tage stehen; danach bekommst du deine Münzen zurück. Du kannst an jedem Brett bis zu fünfzehn Gesuche aushängen.
 
@@ -1348,8 +1351,11 @@ If you are looking for something nobody offers right now, post a **wanted notice
 - \`market answer <nr> from <n>\`: tell a notice that offers too little from how much you would deliver
 - \`market answer <nr> none\`: say that you have none right now
 - \`market want withdraw <nr>\`: take your notice back, the coins come back
+- \`market want raise <nr> to <n>\`: offer more; you pay the difference only
 
 The **traders** read the notices too when they stand at the board (Gesa in Kupferhafen, the traders on their routes). If a notice offers at least their price and they carry the thing, they deliver and take only their price; you get the rest back. If it offers too little, they answer once with their price, say „Gesa: ab 8“. That stands under the notice, and you get it as a message. If it offers enough but they have none right now, they say so once („Gesa: gerade keins“) and deliver as soon as one is back: a trader gets back one piece of what it started with every world day. If no trader at this board deals in the thing, you hear at once when you post who sells it where, and the notice says „kein Händler führt es“: then only a player can deliver here. If a notice lapses without a delivery, you get a message and your coins back.
+
+**Your own notices** stand at the top of **Actions → Market** under "My wanted notices", from wherever you are: where they hang, who delivers from how much on, and what became of the last ones. When there is news, a number stands at the button, and when one is fulfilled, a word tells you until you tap it. You offer more or take one back at the board it hangs at.
 
 Under **Actions → Market** the notices stand with „Deliver“, their answers and the time they still hang, and a field to seek something. A notice stays up for seven days like an offer; then your coins come back. You can post up to fifteen notices at each board.
 

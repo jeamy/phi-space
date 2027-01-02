@@ -5,7 +5,7 @@ import { stalls, tabsOf, waiting } from "../client/trade/market.ts";
 import type { TradeView } from "../shared/frames.ts";
 
 const l = (nr: number, itemName: string, price: number, sellerName: string, count = 1, mine = false) => ({ nr, itemName, count, price, sellerName, mine });
-const empty: TradeView = { offersIn: [], offersOut: [], orders: null, myOrder: null, listings: null, wanted: null, care: [], feast: null, stock: null, seedRestUntilWorldMs: null, workRestUntilWorldMs: null };
+const empty: TradeView = { offersIn: [], offersOut: [], orders: null, myOrder: null, listings: null, wanted: null, care: [], myWanted: [], wantedDone: [], feast: null, stock: null, seedRestUntilWorldMs: null, workRestUntilWorldMs: null };
 
 test("the same offer of a seller stands there once, by name, the cheapest piece first; one's own are not for sale to oneself", () => {
 	const board = [l(1, "Rübe", 1, "Gesa"), l(2, "Rübe", 6, "jeamy", 6, true), l(3, "Kohl", 2, "Keno"), l(4, "Kohl", 2, "Keno"), l(5, "Strandnelke", 3, "Keno"), l(6, "Strandnelke", 3, "Gerda"), l(7, "Kohl", 3, "Gerda", 3)];

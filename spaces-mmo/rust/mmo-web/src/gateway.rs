@@ -640,7 +640,7 @@ impl Gateway {
 				if rev < 0.0 {
 					rev = j::n(&space.remote().read_page(&obj! { "type" => "-" }, None, None, None, None, None).await?, "rev");
 					let mut msgs: Vec<Json> = Vec::new();
-					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
+					for ty in ["Room", "Character", "Session", "Item", "Exit", "Beacon", "Flame", "Fog", "WorldClock", "Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "WantedDone", "GoalDone", "Notice", "SeedRest", "WorkRest", "Epoch", "SiteOrder", "Scenery", "Site", "Building", "Ruin", "Bed", "Field", "Tree", "Animal", "Meadow", "Zone", "Road", "Wind", "Cart", "MillLoad", "Stack"] { self.read_paged(&region, &space, &obj! { "type" => ty }, &mut msgs).await?; }
 					self.read_paged(&region, &space, &tmpl("Msg", obj! { "to" => "*" }), &mut msgs).await?;
 					self.advance(&region, rev);
 					if !signalled { signalled = true; left.set(left.get() - 1); if left.get() == 0 { self.ready.send_replace(true); } }
@@ -697,7 +697,7 @@ impl Gateway {
 				clock |= ty == "WorldClock";
 				let renewed = ty == "Session" && self.st.borrow().sessions.contains_key(&id);
 				if !renewed { touch(&id, Some(j::at(op, "fields")), j::a(op, "types"), &mut chars, &mut objs, &mut fogs); }
-				trade |= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock"].contains(&ty);
+				trade |= ["Offer", "Order", "Listing", "Wanted", "Care", "Feast", "VillageStock", "WantedDone"].contains(&ty);
 				if ty == "SeedRest" || ty == "WorkRest" { seeking.insert(txt(j::at(j::at(op, "fields"), "charId"))); }
 				self.put(&id, ty, j::a(op, "types"), j::at(op, "fields"), &mut msgs);
 			} else {
@@ -982,7 +982,7 @@ impl Gateway {
 			"Listing" => self.st.borrow_mut().listings.set(id, f.clone()),
 			"Wanted" => self.st.borrow_mut().wanted.set(id, f.clone()),
 			"GoalDone" => { self.st.borrow_mut().freed.insert(j::s(f, "part").to_owned()); self.atlas_changed(true); }
-			"Care" | "Feast" | "VillageStock" => self.st.borrow_mut().village.set(id, (ty.to_owned(), f.clone())),
+			"Care" | "Feast" | "VillageStock" | "WantedDone" => self.st.borrow_mut().village.set(id, (ty.to_owned(), f.clone())),
 			"Notice" => {
 				{
 					let mut st = self.st.borrow_mut();
@@ -1159,6 +1159,20 @@ impl Gateway {
 					"replies" => Json::Array(j::a(x, "replies").iter().map(|r| obj! { "name" => j::at(r, "name").clone(), "ask" => j::at(r, "ask").clone() }).collect()), "traded" => traded, "until" => until }
 			}).collect())
 		} else { Json::Null };
+		// the player's own notices on every board, and what became of the last ones
+		let place_name = |r: &str| st.rooms.get(r).map_or_else(|| Json::from(r), |x| j::at(x, "name").clone());
+		let mut all: Vec<&Json> = st.wanted.values().collect();
+		all.sort_by(|a, b| j::n(a, "at").total_cmp(&j::n(b, "at")).then_with(|| js::locale_compare(j::s(a, "wantedId"), j::s(b, "wantedId"))));
+		let my_wanted: Vec<Json> = all.iter().filter(|x| j::s(x, "buyer") == me).map(|x| {
+			let (proto, board) = (j::s(x, "proto"), j::s(x, "room"));
+			let nr = if Some(board) == room.as_deref() { Json::Number(1.0 + all.iter().filter(|y| j::s(y, "room") == board).position(|y| j::s(y, "wantedId") == j::s(x, "wantedId")).unwrap_or(0) as f64) } else { Json::Null };
+			let traded = j::a(w, "npcs").iter().any(|n| j::at(j::at(n, "prices"), proto).as_array().and_then(|a| a.get(1)).and_then(Json::as_f64).unwrap_or(0.0) > 0.0);
+			obj! { "id" => j::at(x, "wantedId").clone(), "nr" => nr, "place" => place_name(board), "protoName" => j::at(x, "protoName").clone(), "count" => j::no(x, "count").unwrap_or(1.0), "price" => j::at(x, "price").clone(),
+				"replies" => Json::Array(j::a(x, "replies").iter().map(|r| obj! { "name" => j::at(r, "name").clone(), "ask" => j::at(r, "ask").clone() }).collect()), "traded" => traded, "until" => self.lapse_in(&st, j::no(x, "expiresWorldMs")) }
+		}).collect();
+		let mut done: Vec<&Json> = st.village.values().filter(|x| x.0 == "WantedDone" && j::s(&x.1, "buyer") == me).map(|x| &x.1).collect();
+		done.sort_by(|a, b| j::n(b, "at").total_cmp(&j::n(a, "at")).then_with(|| js::locale_compare(j::s(a, "wantedId"), j::s(b, "wantedId"))));
+		let wanted_done: Vec<Json> = done.iter().take(10).map(|x| obj! { "id" => j::at(x, "wantedId").clone(), "place" => place_name(j::s(x, "room")), "protoName" => j::at(x, "protoName").clone(), "count" => j::no(x, "count").unwrap_or(1.0), "paid" => j::at(x, "paid").clone(), "by" => j::at(x, "by").clone(), "at" => j::at(x, "at").clone() }).collect();
 		// the care contracts, the large order and the stock as the player sees them here (care.rs, village.rs)
 		let at = room.as_deref().filter(|_| in_market);
 		let of = |ty: &str| st.village.values().filter(|x| x.0 == ty).map(|x| &x.1).collect::<Vec<&Json>>();
@@ -1182,7 +1196,7 @@ impl Gateway {
 			}
 			_ => Json::Null,
 		};
-		obj! { "care" => Json::Array(care_v), "feast" => feast_v, "stock" => stock_v, "offersIn" => Json::Array(offers_in), "offersOut" => Json::Array(offers_out), "orders" => orders_v, "myOrder" => my_order, "seedRestUntilWorldMs" => seed, "workRestUntilWorldMs" => work, "listings" => listings_v, "wanted" => wanted_v }
+		obj! { "care" => Json::Array(care_v), "feast" => feast_v, "stock" => stock_v, "offersIn" => Json::Array(offers_in), "offersOut" => Json::Array(offers_out), "orders" => orders_v, "myOrder" => my_order, "seedRestUntilWorldMs" => seed, "workRestUntilWorldMs" => work, "listings" => listings_v, "wanted" => wanted_v, "myWanted" => Json::Array(my_wanted), "wantedDone" => Json::Array(wanted_done) }
 	}
 	fn lapse_in(&self, st: &State, at: Option<f64>) -> Json {
 		let (Some(clock), Some(at)) = (&st.clock, at) else { return Json::Null };

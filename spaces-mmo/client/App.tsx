@@ -16,6 +16,7 @@ import { AvatarPanel } from "./AvatarPanel.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
 import { BookPanel } from "./BookPanel.tsx";
 import { TradePanel } from "./trade/TradePanel.tsx";
+import { doneKey, newsOf, useWantedSeen } from "./trade/wanted.ts";
 import { PostPanel } from "./PostPanel.tsx";
 import { SkyWindow } from "./sky/SkyWindow.tsx";
 import { WelcomePanel } from "./WelcomePanel.tsx";
@@ -1379,6 +1380,10 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 	const mineView = <Things arrived={arrived} pack={packInfo} objs={objs} chars={chars} self={chars.get(me)} room={hello?.room.roomId ?? ""} me={me} plans={hello?.world.plans ?? []} guest={account.guest} wild={wildNow(hello?.world.decor, hello?.room.decor)} bar={barState} uses={hello?.world.uses} hints={hints} send={send} pick={pickUp}
 		{...(trade?.listings && !account.guest ? { market: (name: string) => { setTradeItem({ name }); setBagPart("market"); } } : {})}
 		{...(account.guest ? {} : { offer: (to: string, name: string) => { setTradeItem({ name }); setOfferTo(to); setBagPart("market"); }, post: (name: string) => { setPostThing(name); setPanel("post"); } })} />;
+	// what is new about one's own wanted notices: an answer counts as seen once the market page has shown it, an end when its word is tapped
+	const [wantedSeen, markWanted] = useWantedSeen(), wantedNews = newsOf(account.guest ? null : trade, wantedSeen), wantedCount = wantedNews.replies.length + wantedNews.done.length, marketNews = wantedCount + (trade?.offersIn.length ?? 0);
+	const atMarket = pane === "bag" && bagPart === "market" && (detent !== "peek" || mapMode === "text"), newReplies = atMarket ? wantedNews.replies.join("|") : "";
+	useEffect(() => { if (newReplies) markWanted(newReplies.split("|")); }, [newReplies, markWanted]);
 	const marketView = <>
 		{trade && hello && <TradePanel larder={hello.world.uses.larder ?? []} trade={trade} chars={chars} objs={objs} me={me} guest={account.guest} offerTo={offerTo} setOfferTo={setOfferTo} item={tradeItem} send={send} />}
 		{!!trade && !trade.orders && !trade.listings && <p className="muted bag-note">Das Marktbrett und die Auftragstafel stehen in den Häfen und Dörfern. Stell dich daneben, dann erscheinen sie hier. Tauschen geht mit jedem, der am selben Ort ist.</p>}
@@ -1450,7 +1455,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 				<div className="talk-head"><button className="talk-back" onClick={() => setTab("chats")} aria-label="Zurück zu den Chats">←</button><strong>{talkHere!.conv.kind === "group" ? `# ${talkHere!.conv.title}` : talkHere!.conv.title}</strong></div>
 			) : detent === "peek" && mapMode !== "text" ? null : (
 				<div className="sheet-tabs" role="tablist" aria-label="Aktionen, Ereignisse und Chats">
-					<button role="tab" aria-selected={pane === "bag"} onClick={() => openPane("bag")}>Aktionen</button>
+					<button role="tab" aria-selected={pane === "bag"} onClick={() => { if (wantedCount) setBagPart("market"); openPane("bag"); }}>Aktionen{wantedCount ? <span className="chat-count" title="Neues zu deinen Gesuchen">{wantedCount}</span> : null}</button>
 					<button role="tab" aria-selected={pane === "log"} onClick={() => { if (newToMe) setLogPart("mine"); openPane("log"); }}>Ereignisse{newToMe ? <span className="chat-count" title="Neu an dich">{newToMe > 99 ? "99+" : newToMe}</span> : null}</button>
 					<button role="tab" aria-selected={pane === "chats"} onClick={() => openPane("chats")}>Chats{unreadAll ? <span className="chat-count">{unreadAll}</span> : null}</button>
 				</div>
@@ -1460,7 +1465,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					{pane === "bag" ? (
 						<>
 							<div className="bag-parts" role="tablist" aria-label="Aktionen">
-								{([["mine", "Bei dir"], ["here", "Hier"], ["market", "Markt"], ["orders", "Aushang"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={bagPart === k} onClick={() => setBagPart(k)}>{l}{k === "here" && hereBar.length ? <span className="chat-count">{hereBar.length}</span> : k === "market" && trade?.offersIn.length ? <span className="chat-count">{trade.offersIn.length}</span> : k === "orders" && ordersHere ? <span className="chat-count">{ordersHere}</span> : null}</button>)}
+								{([["mine", "Bei dir"], ["here", "Hier"], ["market", "Markt"], ["orders", "Aushang"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={bagPart === k} onClick={() => setBagPart(k)}>{l}{k === "here" && hereBar.length ? <span className="chat-count">{hereBar.length}</span> : k === "market" && marketNews ? <span className="chat-count">{marketNews}</span> : k === "orders" && ordersHere ? <span className="chat-count">{ordersHere}</span> : null}</button>)}
 							</div>
 							<div className="sheet-scroll">{bagPart === "mine" ? mineView : bagPart === "here" ? cloneElement(mineView, { part: "here" }) : bagPart === "market" ? marketView : <SiteOrders objs={objs} self={self} room={hello?.room.roomId ?? ""} me={me} send={send} walk={walkTo} />}</div>
 							{/* the market board's answer stays under its lists, the market in front */}
@@ -1528,6 +1533,7 @@ function Game({ account, onAccount, controls, startView }: { account: Account; o
 					: <div className="here-bar" role="group" aria-label="Hier möglich"><button className="here-chip" aria-expanded={hereBar.length > 1 ? false : undefined} onClick={() => { if (hereBar.length > 1) { setHereDone(new Set()); setHereOpen(true); } else send(hereBar[0]!.line); }}><span>{hereBar[0]!.label}</span>{hereBar.length > 1 && <b>+{hereBar.length - 1}</b>}</button></div>)}
 				{homeHint && steps && <div className="home-hint"><span>Ohne Adressleiste spielen: <b>{steps.first}</b>, dann <b>{steps.then}</b>, und das Spiel von dort öffnen.</span>{install && <button className="primary home-install" onClick={() => { void install.prompt(); hideHomeHint(); }}>Installieren</button>}<button onClick={hideHomeHint} aria-label="Hinweis schließen">×</button></div>}
 				{travelNote && <div className="travel-note" role="status"><span className="travel-spin" aria-hidden="true" />{travelNote}</div>}
+				{wantedNews.done[0] && <button className="chat-toast wanted-toast" onClick={() => markWanted([doneKey(wantedNews.done[0]!.id)])}>{(({ by, count, protoName, place }) => <><b>{by ? "Dein Gesuch ist erfüllt!" : "Dein Gesuch ist abgelaufen"}</b><small>{by ? `${by} hat dir ${count > 1 ? `${count}× ` : ""}${protoName} gebracht (${place}).` : `${count > 1 ? `${count}× ` : ""}${protoName} (${place}): Niemand hat geliefert, deine Münzen sind zurück.`}</small></>)(wantedNews.done[0])}</button>}
 				{toast && <button className="chat-toast" onClick={() => { setToast(null); setTab(toast.key); }}><b>{toast.from}</b><small>Neue Nachricht</small></button>}
 			</div>
 			{mapMode === "text" ? <section className="sheet text-page">{sheetBody}</section>

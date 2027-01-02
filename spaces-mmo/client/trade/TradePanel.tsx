@@ -4,6 +4,7 @@
 // (server/gateway.ts); every button is a command of the game (engine/commands/trade.ts, depot.ts, village.ts, care.ts).
 import { useEffect, useState, type ReactNode } from "react";
 import type { CharView, ObjView, StockGiver, TradeView } from "../../shared/frames.ts";
+import { raiseTo } from "./wanted.ts";
 import { stalls, tabsOf, waiting, type Tab } from "./market.ts";
 
 const TABS: Record<Tab, string> = { kaufen: "Kaufen", verkaufen: "Verkaufen", auftraege: "Aufträge", tausch: "Tauschen" };
@@ -16,6 +17,25 @@ const Group = ({ title, note, children }: { title: string; note?: string; childr
 const Row = ({ what, about, price, icon, children }: { what: ReactNode; about?: ReactNode; price?: string; icon?: string; children?: ReactNode }) => (
 	<li>{icon && <img src={icon} alt="" width={28} height={28} />}<span className="trade-what"><b>{what}</b>{about && <small>{about}</small>}</span>{price && <span className="trade-price">{price}</span>}{children && <span className="trade-do">{children}</span>}</li>
 );
+
+/** The player's own notices, wherever they hang: how each stands, and what became of the last ones. */
+function MyWanted({ trade, purse, board }: { trade: TradeView; purse: number; board: (line: string) => void }) {
+	const lot = (w: { count: number; protoName: string }) => (w.count > 1 ? `${w.count}× ${w.protoName}` : w.protoName);
+	const hours = (until: number | null) => { if (until === null) return ""; const h = Math.ceil(Math.max(0, until - Date.now()) / 3_600_000); return h > 48 ? `hängt noch ${Math.floor(h / 24)} Tage` : h > 1 ? `hängt noch ${h} Stunden` : "läuft bald ab"; };
+	if (!trade.myWanted.length && !trade.wantedDone.length) return null;
+	return <Group title="Meine Gesuche">
+		<ul>
+			{trade.myWanted.map((w) => { const to = raiseTo(w); return <Row key={w.id} what={lot(w)} price={coins(w.price)} about={<>
+				<span>{w.place}</span>
+				{w.replies.map((r) => <b key={r.name} className="wanted-state">{r.ask ? `${r.name} liefert ab ${coins(r.ask)}` : `${r.name} hat gerade keins und liefert, sobald etwas da ist`}</b>)}
+				{!w.replies.length && <b className="wanted-state">{w.traded ? "wartet auf jemanden, der liefert" : "Kein Händler führt es, nur andere Spieler können liefern."}</b>}
+				{w.until !== null && <span>{hours(w.until)}</span>}
+				{w.nr === null && <span>{`Ändern geht am Marktbrett: ${w.place}`}</span>}
+			</>}>{w.nr !== null && <>{to !== null && <button className="primary" disabled={purse < to - w.price} title={purse < to - w.price ? `Dafür brauchst du noch ${coins(to - w.price)}.` : ""} onClick={() => board(`markt suche erhöhe ${w.id} auf ${to}`)}>{`Auf ${coins(to)} erhöhen`}</button>}<button onClick={() => board(`markt suche zurück ${w.id}`)}>Zurücknehmen</button></>}</Row>; })}
+			{trade.wantedDone.map((d) => <Row key={d.id} what={lot(d)} {...(d.by ? { price: coins(d.paid) } : {})} about={<><span>{d.place}</span><b className="wanted-state">{d.by ? `✓ erfüllt von ${d.by}` : "abgelaufen, deine Münzen sind zurück"}</b><span>{new Date(d.at).toLocaleDateString()}</span></>} />)}
+		</ul>
+	</Group>;
+}
 
 /** Who gave to the village's stock, with what and its worth. */
 function Givers({ of }: { of: StockGiver[] }) {
@@ -61,7 +81,7 @@ export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, set
 		const hours = w.until === null ? null : Math.ceil(Math.max(0, w.until - Date.now()) / 3_600_000);
 		return [...w.replies.map((r) => `${r.name}: ${r.ask ? `ab ${r.ask}` : "gerade keins"}`), ...(!w.traded && !w.replies.length ? ["kein Händler führt es"] : []), ...(hours === null ? [] : [hours > 1 ? `noch ${hours} h` : "läuft bald ab"])].join(" · ");
 	};
-	const mine = (trade.listings ?? []).filter((l) => l.mine), offered = stalls(trade.listings ?? [], query), notices = (trade.wanted ?? []).filter((w) => !w.mine), sought = (trade.wanted ?? []).filter((w) => w.mine);
+	const mine = (trade.listings ?? []).filter((l) => l.mine), offered = stalls(trade.listings ?? [], query), notices = (trade.wanted ?? []).filter((w) => !w.mine);
 
 	const buy = () => <>
 		<Group title="Marktbrett">
@@ -78,7 +98,6 @@ export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, set
 			</form>
 		</Group>}
 		{trade.wanted && !guest && <Group title="Nicht dabei? Häng ein Gesuch auf" note="Deine Münzen liegen am Brett, bis jemand liefert; zurückgenommen oder abgelaufen bekommst du sie wieder.">
-			{sought.length > 0 && <ul>{sought.map((w) => <Row key={w.nr} what={`${w.count > 1 ? `${w.count}× ` : ""}${w.protoName}`} about={wantedNotes(w)} price={coins(w.price)}><button onClick={() => board(`markt suche zurück ${w.nr}`)}>Zurücknehmen</button></Row>)}</ul>}
 			<form className="row" onSubmit={(e) => { e.preventDefault(); if (seek.trim()) board(`markt suche ${seek.trim()} für ${bid}`); setSeek(""); }}>
 				<input value={seek} onChange={(e) => setSeek(e.target.value)} placeholder="suchen, z. B. Ziege" aria-label="Was suchen" />
 				<label className="trade-inline">für <input type="number" min={1} max={1000} value={bid} onChange={(e) => setBid(e.target.value)} aria-label="Gebot in Münzen" className="trade-n" /> Münzen</label>
@@ -102,7 +121,7 @@ export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, set
 			<div className="row"><button onClick={() => send("winterlager")}>Was zahlt das Lager?</button><button onClick={() => send("handelsschiff")}>Wann kommt das Schiff?</button></div>
 		</Group>}
 		{mine.length > 0 && <Group title="Deine Angebote am Brett"><ul>{mine.map((l) => <Row key={l.nr} icon={icon(l.itemName)} what={`${l.count > 1 ? `${l.count}× ` : ""}${l.itemName}`} price={coins(l.price)}><button onClick={() => board(`markt zurück ${l.nr}`)}>Zurückholen</button></Row>)}</ul></Group>}
-		{trade.wanted && <Group title="Das wird gesucht">{notices.length ? <ul>{[...notices].sort((a, b) => Number(has(b.protoName) >= b.count) - Number(has(a.protoName) >= a.count)).map((w) => {
+		{trade.wanted && <Group title="Das wird gesucht">{trade.wanted.some((w) => w.mine) && <ul>{trade.wanted.filter((w) => w.mine).map((w) => <Row key={`m${w.nr}`} what={`${w.count > 1 ? `${w.count}× ` : ""}${w.protoName}`} about={<b className="wanted-state">Dein Gesuch</b>} price={coins(w.price)} />)}</ul>}{notices.length ? <ul>{[...notices].sort((a, b) => Number(has(b.protoName) >= b.count) - Number(has(a.protoName) >= a.count)).map((w) => {
 			const have = has(w.protoName) >= w.count;
 			return <Row key={w.nr} icon={icon(w.protoName)} what={`${w.count > 1 ? `${w.count}× ` : ""}${w.protoName}`} about={[w.buyerName, wantedNotes(w)].filter(Boolean).join(" · ")} price={coins(w.price)}>{!guest && <button className={have ? "primary" : ""} disabled={!have} title={have ? "" : `Du trägst nicht genug ${w.protoName}`} onClick={() => board(`markt liefere ${w.nr}`)}>Liefern</button>}</Row>;
 		})}</ul> : <p className="muted">Niemand sucht gerade etwas.</p>}</Group>}
@@ -149,6 +168,7 @@ export function TradePanel({ trade, larder, chars, objs, me, guest, offerTo, set
 		<div className="things trade">
 			<div className="trade-tabs" role="tablist" aria-label="Handel">{tabs.map((t) => { const k = waiting(t, trade, has); return <button key={t} role="tab" aria-selected={t === tab} onClick={() => choose(t)}><span>{TABS[t]}</span>{k > 0 && <span className="trade-badge">{k}</span>}</button>; })}</div>
 			{!guest && <p className="trade-purse"><span>Du hast</span> <b>{coins(purse)}</b></p>}
+			{!guest && <MyWanted trade={trade} purse={purse} board={board} />}
 			{tab === "kaufen" ? buy() : tab === "verkaufen" ? sell() : tab === "auftraege" ? jobs() : people()}
 		</div>
 	);
