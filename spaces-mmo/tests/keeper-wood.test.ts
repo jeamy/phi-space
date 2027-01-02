@@ -63,3 +63,14 @@ test("a start leaves the fires burning in a world that lives 24 times as fast as
 		assert.deepEqual((await s.readAll({ type: "Flame" })).map((e) => e.fields.beaconId), ["feuer-bucht"]);
 	} finally { await stack.close(); }
 });
+
+test("a newer world loads over rooms grown to their most: no transaction is larger than a commit carries", { timeout: 240_000 }, async () => {
+	const stack = await startStack({ worldEnv: { SPACES_MMO_NPCS: "none" } });
+	try {
+		const w = await loadWorld(), s = stack.space, big = (rows: string[] | undefined, fill: string) => rows && Array.from({ length: 56 }, (_, y) => (rows[y] ?? "").padEnd(80, fill));
+		const grown = { ...w, rooms: w.rooms.map((r) => ({ ...r, ground: big(r.ground, ",")!, ...(r.decor ? { decor: big(r.decor, " ")! } : { decor: big([""], " ")! }) })) };
+		// twice: the second time what is taken out is as large as what is written
+		for (const more of [1, 2]) assert.equal((await loadIntoSpace(s, { ...grown, version: w.version + more })).loaded, true);
+		assert.equal(((await s.readAll({ type: "Room", fields: { roomId: "anleger" } }))[0]!.fields.ground as string[]).length, 56);
+	} finally { await stack.close(); }
+});

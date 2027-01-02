@@ -45,7 +45,9 @@ export async function ensureTokens(space: SpaceLike): Promise<number> {
 
 /** Rooms (and exits) one transaction of the load writes at most: a whole world in one would outgrow a commit
  *  (maxCommitBytes, which a frame of the change stream must carry). */
-const ROOMS_PER_TXN = 12;
+/** Rooms one transaction writes at most: one grown to 80 × 56 is some 10 KiB, counted as taken and as written, and a commit carries 192 KiB. With
+ *  twelve the worlds of West and Ost did not start any more once their rooms had grown (big, 2027-01-02). */
+const ROOMS_PER_TXN = 4;
 /** Prototypes and help topics one transaction writes at most (200 prototypes outgrew a commit, version 72). */
 const TEXTS_PER_TXN = 80;
 /** The things in the packs of the NPCs per transaction. */

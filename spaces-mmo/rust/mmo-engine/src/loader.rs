@@ -15,7 +15,8 @@ use crate::typeclasses::draft_of;
 use crate::worldevents::world_schedules;
 use crate::worldtime::{initial_clock, time_scale, world_at, DEFAULT_START_HOUR};
 
-const ROOMS_PER_TXN: usize = 12;
+/// Rooms one transaction writes at most: one grown to 80 × 56 is some 10 KiB, counted as taken and as written, and a commit carries 192 KiB (loader.ts).
+const ROOMS_PER_TXN: usize = 4;
 /// Prototypes and help topics one transaction writes at most.
 const TEXTS_PER_TXN: usize = 80;
 /// The things in the packs of the NPCs per transaction.
