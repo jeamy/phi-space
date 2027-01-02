@@ -3327,7 +3327,7 @@ export const EN: Record<string, string> = {
 	"Fruchtfolge nachlesen": "Read about crop rotation",
 	"Zuletzt wuchs hier {0}. Der Boden braucht etwas anderes oder noch {1} Ruhe. Gut wären jetzt: {2}.": "Last grew here: {0}. The soil needs something else or {1} more of rest. Good now: {2}.",
 	"; gut wären jetzt {0}": "; good now: {0}",
-	"Orte auf die doppelte Größe wachsen lassen": "Let places grow to twice their size",
+	"Orte bis zur Mindestgröße wachsen lassen": "Let places grow to the least size",
 	"Belohnung für das ganze Kapitel:": "Reward for the whole chapter:",
 	"Ein Naturbuch führen registrierte Spieler; registriere dich dafür.": "Registered players keep a nature book; register for it.",
 	"Naturbuch": "Nature book",

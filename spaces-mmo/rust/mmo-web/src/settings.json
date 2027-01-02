@@ -315,9 +315,9 @@
 		"def": 1,
 		"min": 0,
 		"max": 1,
-		"label": "Orte auf die doppelte Größe wachsen lassen",
+		"label": "Orte bis zur Mindestgröße wachsen lassen",
 		"unit": "1 ja, 0 nein",
-		"help": "1: Jeder Ort wächst nach und nach auf mindestens die doppelte Fläche, auch wenn er noch nicht voll ist. Was steht, bleibt stehen. 0: Ein Ort wächst nur, wenn er halb bebaut ist."
+		"help": "1: Jeder Ort wächst nach und nach auf mindestens 40×28 große Felder, auch wenn er noch nicht voll ist. Was steht, bleibt stehen. 0: Ein Ort wächst nur, wenn er halb bebaut ist."
 	},
 	{
 		"key": "build.max4",
