@@ -44,6 +44,7 @@ pub mod stars;
 pub mod balance;
 pub mod ride;
 pub mod seats;
+pub mod holdings;
 pub mod stores;
 pub mod welcome;
 pub mod treasure;

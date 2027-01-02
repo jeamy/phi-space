@@ -276,10 +276,11 @@ impl Web {
 					if self.accounts.resolve(sid.as_deref()).await?.is_none() { return Err(WebError::Auth(401, "Bitte erst anmelden".into())); }
 					return Ok(json(200, &self.stats.get().await, &[]));
 				}
-				"/api/ich" | "/api/ziel" | "/api/post" | "/api/willkommen" | "/api/insel" | "/api/lager" => {
+				"/api/ich" | "/api/ziel" | "/api/post" | "/api/willkommen" | "/api/insel" | "/api/lager" | "/api/bauten" => {
 					let Some(me) = self.accounts.resolve(sid.as_deref()).await? else { return Err(WebError::Auth(401, "Bitte erst anmelden".into())) };
 					let spaces: Vec<_> = self.regions.entries().iter().map(|(_, s)| s.clone()).collect();
 					if p == "/api/lager" { return Ok(json(200, &mmo_engine::commands::stores::stores_view(&self.w, &spaces, &me.account_id).await?, &[])); }
+					if p == "/api/bauten" { return Ok(json(200, &mmo_engine::commands::holdings::holdings_view(&self.w, &spaces, &me.account_id).await?, &[])); }
 					if p == "/api/insel" {
 						for s in &spaces {
 							let Some(at) = s.read_all(&phi_json::obj! { "type" => "Character", "fields" => phi_json::obj! { "charId" => me.char_id.as_str() } }, None).await?.first().and_then(|e| mmo_engine::j::so(mmo_engine::space::fields(e), "room").map(str::to_owned)) else { continue };

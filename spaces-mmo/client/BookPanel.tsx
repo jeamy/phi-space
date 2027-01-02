@@ -4,7 +4,7 @@
 // opened is kept in the browser.
 import { useCallback, useEffect, useState } from "react";
 import { tr } from "./i18n/index.ts";
-import type { IslandView, StoresView, GoalView, MeView } from "../shared/frames.ts";
+import type { HoldingsView, IslandView, StoresView, GoalView, MeView } from "../shared/frames.ts";
 import { NaturePanel } from "./NaturePanel.tsx";
 
 type Page = "ich" | "natur" | "ziel";
@@ -55,6 +55,7 @@ function Me({ carried }: { carried: Array<{ name: string; icon?: string }> }) {
 				<ol className="rank-list">{m.ranks.map((r) => <li key={r.name} className={m.total >= r.points ? "got" : ""}><span>{m.total >= r.points ? "✓" : "○"}</span><b>{r.name}</b><small>{`ab ${r.points} Punkten`}</small></li>)}</ol>
 			</section>
 			{!m.guest && <Stores carried={carried} />}
+			{!m.guest && <Holdings />}
 			<section>
 				<h3><span>Hilfe heute in dieser Gegend</span></h3>
 				<Bar have={m.help.most - m.help.left} count={m.help.most} />
@@ -95,6 +96,32 @@ function Stores({ carried }: { carried: Array<{ name: string; icon?: string }> }
 			{q && !places.length && <p className="muted">Das hast du nicht: Es liegt in keiner deiner Truhen, und du trägst es nicht bei dir.</p>}
 			{!view.places.length && <p className="muted">Du hast noch keine Truhe. Eine Hütte hat eine.</p>}
 		</>
+	</section>;
+}
+
+type Holding = HoldingsView["items"][number];
+const SORTS: Array<[string, string, Array<Holding["kind"]>]> = [["all", "Alles", []], ["built", "Bauten", ["building", "site", "ruin"]], ["beds", "Beete", ["bed"]], ["fields", "Äcker", ["field"]], ["trees", "Bäume", ["tree"]]];
+const many = (list: Holding[]) => list.reduce((n, x) => n + x.n, 0);
+
+/** What one has built, dug and planted, place by place. */
+function Holdings() {
+	const { view } = useView<HoldingsView>("/api/bauten", 0), [sort, setSort] = useState("all");
+	if (!view) return null;
+	const kinds = SORTS.find(([k]) => k === sort)![2], places = new Map<string, Holding[]>();
+	for (const x of view.items) if (!kinds.length || kinds.includes(x.kind)) { const k = `${x.island}|${x.place}`; places.set(k, [...(places.get(k) ?? []), x]); }
+	return <section className="stores holdings">
+		<h3><span>Meine Bauten und Gärten</span> <small>{many(view.items)}</small></h3>
+		{view.items.length ? <>
+			<div className="holdings-sorts" role="group" aria-label="Was die Liste zeigt">{SORTS.map(([k, label, of]) => { const n = many(of.length ? view.items.filter((x) => of.includes(x.kind)) : view.items); return (n > 0 || k === "all") && <button key={k} aria-pressed={sort === k} onClick={() => setSort(k)}><span>{label}</span> <small>{n}</small></button>; })}</div>
+			{[...places].map(([k, list]) => <details key={k} open={places.size <= 3}>
+				<summary><b>{list[0]!.place}</b> <small>{list[0]!.island}</small> <small>{many(list)}</small></summary>
+				<ul>{list.map((x) => <li key={x.id}>
+					<b>{x.n > 1 ? `${x.n}× ${x.name}` : x.name}</b>{x.kind === "site" && <small>Baustelle</small>}{x.x !== undefined && <small>{`(${x.x} ${x.y})`}</small>}
+					{x.notes.map((t) => <small key={t} className="holding-note">{t}</small>)}
+					{x.things.map((t) => <small key={t.name}>{x.kind === "field" ? t.name : `${t.n}× ${t.name}`}</small>)}
+				</li>)}</ul>
+			</details>)}
+		</> : <p className="muted">Du hast noch nichts gebaut oder gepflanzt. Am Feuer ist Platz für eine Hütte und ein Beet.</p>}
 	</section>;
 }
 

@@ -73,7 +73,7 @@ export const theBed = (b: BedFields) => `${the(b)} ${bedName(b)}`;
 const isBed = (b: BedFields) => `${isPlot(b.kind) ? "der" : "das"} ${bedName(b)}`;
 /** What a plant is: its variety, else its sort (two plants of one sort but different varieties cross). */
 const strain = (p: BedPlant) => p.variety?.id ?? p.sort;
-const plantName = (g: GardenDef, p: BedPlant) => p.variety?.name || (p.variety ? `Kreuzung (${sortOf(g, p.sort)?.name ?? p.sort})` : sortOf(g, p.sort)?.name ?? p.sort);
+export const plantName = (g: GardenDef, p: BedPlant) => p.variety?.name || (p.variety ? `Kreuzung (${sortOf(g, p.sort)?.name ?? p.sort})` : sortOf(g, p.sort)?.name ?? p.sort);
 const colorOf = (g: GardenDef, p: BedPlant) => p.variety?.color ?? sortOf(g, p.sort)?.color ?? "#7fae6a";
 const hours = (ms: number) => { const h = Math.round(ms / 3600_000); return h >= 1 ? `${h} ${h === 1 ? "Stunde" : "Stunden"}` : `${Math.max(1, Math.round(ms / 60_000))} Minuten`; };
 

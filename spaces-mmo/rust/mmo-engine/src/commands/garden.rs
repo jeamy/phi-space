@@ -54,7 +54,7 @@ fn is_bed(b: &Json) -> String { format!("{} {}", if is_plot(kind(b)) { "der" } e
 fn variety(p: &Json) -> Option<&Json> { j::opt(p, "variety").filter(|v| j::truthy(v)) }
 fn strain(p: &Json) -> Json { variety(p).map_or_else(|| j::at(p, "sort").clone(), |v| j::at(v, "id").clone()) }
 fn sort_name(g: &Json, p: &Json) -> String { sort_of(g, j::s(p, "sort")).map_or_else(|| txt(j::at(p, "sort")), |s| txt(j::at(s, "name"))) }
-fn plant_name(g: &Json, p: &Json) -> String {
+pub fn plant_name(g: &Json, p: &Json) -> String {
 	match variety(p) { Some(v) if j::b(v, "name") => txt(j::at(v, "name")), Some(_) => format!("Kreuzung ({})", sort_name(g, p)), None => sort_name(g, p) }
 }
 fn color_of(g: &Json, p: &Json) -> String {
