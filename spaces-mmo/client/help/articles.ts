@@ -1049,7 +1049,7 @@ Was noch unterwegs ist, zeigt \`post\`.
 
 **Große Bestellungen:** An jedem Markt hängt oft eine große Bestellung, zum Beispiel 10 Kuchen für eine Hochzeit. Sie hängt fünf Tage, und alle dürfen einen Teil bringen: \`bestellung liefere alle\`. Bezahlt wird sofort, das Anderthalbfache des Warenwerts. Ist sie voll, dankt die Insel allen mit Namen, und jeder bekommt 5 bis 20 Punkte Ruf, je nach Anteil. Wird sie nicht voll, passiert nichts Schlimmes.
 
-**Dorfvorrat:** \`vorrat gib 5 brot\` spendet Lebensmittel für alle; je 10 Münzen Warenwert gibt es einen Punkt Ruf. Ist der Vorrat voll, feiert die ganze Insel ein **Dorffest**: Drei Tage lang ruht jeder nach der Arbeit nur halb so lange. Und das Dorf wächst: An jedem Feuer der Insel ist für immer Platz für mehr Bauten (5 Lichtpunkte, bis zu viermal). Der nächste Vorrat ist größer. Leerer wird er nie.
+**Dorfvorrat:** \`vorrat gib 5 brot\` spendet Lebensmittel für alle; je 10 Münzen Warenwert gibt es einen Punkt Ruf. Am Markt unter „Für das Dorf“ steht, wer was gegeben hat, auch in den letzten fünf Runden. Ist der Vorrat voll, feiert die ganze Insel ein **Dorffest**: Drei Tage lang ruht jeder nach der Arbeit nur halb so lange. Und das Dorf wächst: An jedem Feuer der Insel ist für immer Platz für mehr Bauten (5 Lichtpunkte, bis zu viermal). Der nächste Vorrat ist größer. Leerer wird er nie.
 
 ## Winterlager und Handelsschiff {#store}
 
@@ -1291,7 +1291,7 @@ With **presents by post** you can please someone who is on another island or not
 
 **Large orders:** At every market there often hangs a large order, say 10 cakes for a wedding. It hangs for five days, and everyone may bring a part: \`feast deliver all\`. You are paid at once, one and a half times the worth. When it is full, the island thanks everyone by name, and each gains 5 to 20 points of reputation by their share. If it is not filled, nothing bad happens.
 
-**The village's stock:** \`larder give 5 bread\` gives food for all; every 10 coins of worth are a point of reputation. When the stock is full, the whole island holds a **village festival**: for three days everyone rests only half as long after work. And the village grows: at each fire of the island there is room for more buildings for good (5 light points, up to four times). The next stock is larger. It never goes down.
+**The village's stock:** \`larder give 5 bread\` gives food for all; every 10 coins of worth are a point of reputation. At the market, under "For the village", you see who gave what, in the last five rounds too. When the stock is full, the whole island holds a **village festival**: for three days everyone rests only half as long after work. And the village grows: at each fire of the island there is room for more buildings for good (5 light points, up to four times). The next stock is larger. It never goes down.
 
 ## Winter store and trade ship {#store}
 
