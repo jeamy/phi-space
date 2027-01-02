@@ -219,3 +219,22 @@ of its own in the book; what is made of them (jewellery, a showcase at home); tr
 - **Presents by post** (imgrid): send a thing to a player who is elsewhere or not playing, with a few words; the parcel waits until they come, and they are told.
   To settle: registered players only; a parcel never lapses, it goes back to the sender when it is not fetched for long; live animals travel safely; a small
   number a day; nothing for sale by it (that is the market's); across regions like the couriers (`server/engine/courier.ts`).
+
+## Wishes of imgrid, 2 January 2027 (afternoon)
+
+Done: worlds 84 and 85 (berries, fruit, shrubs, flowers, garden birds, butterflies, animals by the pond); world 86 (trees take no light, up to 100 trees and
+100 bushes a person and place; a greenhouse turns; the book shows what one carries, also without a hut). Poppy and daisy are in the chapter "Wildblumen",
+horse and donkey in "Tiere am Haus"; she had not found them, so a search or a better order of the chapters would help.
+
+Still to come, in this order:
+
+1. **Nature book, a first chapter "Strandfunde"** before all others, for newcomers: what the sea washes up and one finds on the shore: Tang, Treibholz, Muschel,
+   Bernstein, Perle, Stein and so on.
+2. **Kitchen herbs:** Petersilie, Thymian, Majoran, Kerbel, Liebstöckel (Maggikraut), Basilikum, Alant, Knoblauchsrauke, Rucola, Dill, Bohnenkraut, Pfefferminze,
+   Zitronenminze, Rosmarin, Koriander.
+3. **Ants:** an ant hill, useful in the garden.
+4. **A tavern (Schenke)** as a building: one stands the others a round of drinks and food and gains points by it. An earlier idea of the same kind: the inn of a team
+   (handel-plan-2026-12-29.en.md).
+5. **Walls** one can build, with lizards and snakes living on them.
+6. **A small brook** one can lay out, with crayfish and other animals in it.
+7. The Ufer von Nebelholm: nothing more built between the buildings, trees only. Open: math1lde builds there too; a green zone would stop her as well.
