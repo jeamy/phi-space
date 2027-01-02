@@ -608,6 +608,7 @@ button.cmd-word { cursor: pointer; display: inline; min-height: 0; }
 .welcome button { min-height: 44px; }
 .stores input { width: 100%; box-sizing: border-box; min-height: 44px; margin-bottom: 8px; }
 .stores summary { min-height: 44px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.stores summary::before { content: "▸"; color: var(--accent); } .stores details[open] > summary::before { content: "▾"; }
 .stores ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
 .stores li { display: flex; gap: 6px; align-items: center; }
 .holdings ul { grid-template-columns: 1fr; gap: 0; } .holdings li { flex-wrap: wrap; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--line); align-items: baseline; }

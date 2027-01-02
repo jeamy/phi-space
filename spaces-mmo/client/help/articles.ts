@@ -2597,7 +2597,7 @@ Zuerst kommt der **Kiesstrand**, die anderen Teile folgen nach und nach. Ist ein
 
 ## Dein Buch {#book}
 
-Das Buch hat drei Seiten: **Ich** zeigt deine Punkte, woher sie kommen und deinen Rang, **Natur** ist das [Naturbuch](help.game.nature), **Ziel** zeigt die Insel und wer geholfen hat. Ränge gibt es ab 50 Punkten (Bekannt), 150 (Geachtet), 400 (Ehrenbürger_in), 1500 (Inselhüter_in) und 5000 (Legende der Inseln). Einen Rang, den du hast, behältst du.`,
+Das Buch hat drei Seiten: **Ich** zeigt deine Punkte, woher sie kommen und deinen Rang, dazu deine Sachen in allen Truhen und eine Liste deiner Bauten, Beete, Äcker und Bäume auf allen Inseln, **Natur** ist das [Naturbuch](help.game.nature), **Ziel** zeigt die Insel und wer geholfen hat. Ränge gibt es ab 50 Punkten (Bekannt), 150 (Geachtet), 400 (Ehrenbürger_in), 1500 (Inselhüter_in) und 5000 (Legende der Inseln). Einen Rang, den du hast, behältst du.`,
 			en: `West of the Möwennest an island lies in the fog. On the world map you see only a shadow with a question mark there. Together you free it.
 
 ## How you help {#help}
@@ -2623,7 +2623,7 @@ First comes the **pebble beach**, the other parts follow bit by bit. When a part
 
 ## Your book {#book}
 
-The book has three pages: **Me** shows your points, where they come from and your rank, **Nature** is the [nature book](help.game.nature), **Goal** shows the island and who helped. Ranks begin at 50 points (Known), 150 (Respected), 400 (Honorary citizen), 1500 (Keeper of the islands) and 5000 (Legend of the islands). A rank you have stays yours.`,
+The book has three pages: **Me** shows your points, where they come from and your rank, your things in all your chests, and a list of your buildings, beds, fields and trees on every island, **Nature** is the [nature book](help.game.nature), **Goal** shows the island and who helped. Ranks begin at 50 points (Known), 150 (Respected), 400 (Honorary citizen), 1500 (Keeper of the islands) and 5000 (Legend of the islands). A rank you have stays yours.`,
 		},
 	},
 	{
