@@ -1413,6 +1413,18 @@ pub async fn build_sweep(space: &Space, w: &Json) -> Result<()> {
 			Ok(true)
 		} }).await?;
 	}
+	// an order whose site is gone (from before a site took its orders along): its coins wait for whoever hung it out. A site held by a command
+	// just now is there (held longer than the wait: the next sweep)
+	for (_, o) in all_of(space.read_all(&obj! { "type" => "SiteOrder" }, None).await?) {
+		match space.read_existing(&tmpl("Site", obj! { "buildId" => j::at(&o, "buildId").clone() }), None, crate::space::HELD_WAIT_MS).await { Ok(None) => {} Ok(Some(_)) | Err(Error::StillHeld(_)) => continue, Err(e) => return Err(e) }
+		let name = j::s(&o, "ownerName");
+		let mut owner = all_of(space.read_all(&obj! { "type" => "Account" }, None).await?).into_iter().find(|(_, a)| j::s(a, "name") == name).map(|(_, a)| j::s(&a, "accountId").to_owned());
+		if owner.is_none() { owner = all_of(space.read_all(&obj! { "type" => "Building" }, None).await?).into_iter().find(|(_, b)| j::s(b, "ownerName") == name).map(|(_, b)| j::s(&b, "accountId").to_owned()); }
+		let Some(owner) = owner else { continue }; // nobody of this name here: the coins stay where they are
+		let figure = space.read_all(&tmpl("Character", obj! { "accountId" => owner.as_str() }), None).await?.first().map_or_else(String::new, |e| j::s(fields(e), "charId").to_owned());
+		let site = obj! { "buildId" => j::at(&o, "buildId").clone(), "owner" => figure, "ownerName" => name, "accountId" => owner, "room" => j::at(&o, "room").clone(), "name" => j::at(&o, "siteName").clone() };
+		in_txn(space, |txn| { let site = &site; async move { close_orders(space, &txn, site, estate).await?; Ok(true) } }).await?;
+	}
 	for (_, b) in all_of(space.read_all(&obj! { "type" => "Building" }, None).await?) {
 		if old_road == Some(j::s(&b, "plan")) {
 			in_txn(space, |txn| { let b = &b; async move {

@@ -248,6 +248,8 @@ Hütten, Netzgestelle, Boote und Fässer, die schon in der Welt stehen, sind Kul
 
 Ein Aushang gehört immer zu einer Baustelle. Ihr Besitzer bietet dort Lohn für das, was fehlt. Baustellen mit Aushang sind auf der Karte markiert. Unter **Tasche → Aushang** stehen alle Aushänge des Raums: Mit **Hingehen** läufst du hin, neben der Baustelle (bis zwei Felder) lieferst du oder arbeitest mit und bekommst sofort den Lohn. An deiner eigenen Baustelle hängst du dort aus, was fehlt, und nimmst den Aushang wieder ab. Der Lohn liegt schon beim Aushang, was nicht verdient wird, kommt zurück.
 
+Auch Figuren nehmen Arbeit an: Siedler und Tagelöhner der Insel kommen zu einem Aushang für **Arbeit** und bleiben, bis sie getan ist, höchstens zwei je Baustelle. Der Lohn ist ihnen gleich, eine Münze genügt.
+
 ## Alias {#alias}
 
 Mit **Alias** (am Handy unter **⋯**) wählst du, unter welchem Namen dich alle im Spiel sehen. Angemeldet wirst du weiter mit deinem bisherigen Namen und Passwort. Was dir gehört, bleibt deins. Ein Alias ist einmalig: Einen Namen, den schon jemand nutzt oder zum Anmelden hat, gibt es kein zweites Mal.
@@ -374,6 +376,8 @@ Huts, net racks, boats and barrels that already stand in the world are scenery. 
 ## Site orders {#orders}
 
 An order ("Aushang") always belongs to a site. Its owner offers a wage there for what is missing. Sites with an order are marked on the map. Under **Tasche → Aushang** you find all orders of the room: **Hingehen** walks you there, and beside the site (up to two cells) you deliver or work and are paid at once. At your own site you hang out what is missing there, and take it down again. The wage already lies with the order; what is not earned comes back.
+
+Figures take work too: settlers and day labourers of the island come to an order for **work** and stay until it is done, two at most at a site. They do not mind the wage, one coin is enough.
 
 ## Alias {#alias}
 

@@ -22,10 +22,10 @@ import { flameOf } from "../engine/fire.ts";
 import { clockOf } from "../engine/clockcache.ts";
 import { setting } from "../settings.ts";
 import type { NpcDef, WorldDef } from "../engine/world.ts";
-import { fieldsOf, type BedFields, type CartFields, type BuildingFields, type ListingFields, type RouteFields, type SiteFields, type ShowFields, type SiteOrderFields, type WorkRestFields } from "../model.ts";
+import { fieldsOf, type BedFields, type CartFields, type BuildingFields, type CharacterFields, type ListingFields, type RouteFields, type SiteFields, type ShowFields, type SiteOrderFields, type WorkRestFields } from "../model.ts";
 import { peek } from "../space.ts";
 import { crops, flowers } from "../engine/commands/festival.ts";
-import { gather, look, nextTo, rest, social, stepBeside, travel, type Look } from "./economy.ts";
+import { distTo, gather, look, nextTo, rest, social, stepBeside, travel, type Look } from "./economy.ts";
 import type { Npc, Script } from "./scripts.ts";
 import { distToArea } from "../../shared/grid.ts";
 import { BESIDE, FEED_FIRE, SITE_REACH, SETTLER_CLEARANCE, bedCapacity } from "../../shared/rules.ts";
@@ -79,6 +79,36 @@ async function besideOf(n: Npc, l: Look, r: Rect & { room: string }, reach: numb
 	return stepBeside(n, l, r, reach);
 }
 
+/** How many figures take the paid work of one site at a time: people find something to earn too. */
+const CREW = 2;
+/** Works for a wage at the first site of `sites` that has a place free: it goes there and stays, also while it rests after a piece of
+ *  work, until the work is done. (Before, a settler went there in every third round and off again in the next, and hardly any work was
+ *  ever taken: big, 2027-01-02.) Who stands there already comes first, in the order of their ids, so that three who arrive at once sort it
+ *  out. Three times at work and nothing counted (a closed settlement, the helpers' half done): it leaves that site for a while. */
+function hired(): (n: Npc, l: Look, sites: SiteFields[], tired: boolean) => Promise<boolean> {
+	const seen = new Map<string, { mine: number; miss: number; until: number }>();
+	let turn = 0;
+	return async (n, l, sites, tired) => {
+		turn++;
+		const me = l.me, open = sites.filter((s) => s.work < s.workNeed && s.accountId !== me.charId && (seen.get(s.buildId)?.until ?? 0) <= turn);
+		// who does not play just now only stands about there
+		const playing = open.length ? new Set((await n.space.readAll({ type: "Session" })).map((e) => String(e.fields.charId))) : new Set<string>();
+		for (const s of open) {
+			const at = (c: { room: string; x: number; y: number }) => c.room === s.room && distTo(c, s) <= SITE_REACH;
+			const there = (await n.space.readAll({ type: "Character", fields: { room: s.room } })).map((e) => fieldsOf<CharacterFields>(e)).filter((c) => c.charId !== me.charId && playing.has(c.charId) && at(c) && n.world.npcs.some((x) => `npc-${x.npcId}` === c.charId && (x.script === "siedler" || x.script === "bauhelfer")));
+			if ((at(me) ? there.filter((c) => c.charId < me.charId) : there).length >= CREW) continue;
+			if (await besideOf(n, l, s, SITE_REACH)) return true;
+			if (tired) return true; // it rests where it works
+			const was = seen.get(s.buildId), mine = s.by[me.name] ?? 0, miss = was?.mine === mine ? was.miss + 1 : 0;
+			if (miss >= 3) { seen.set(s.buildId, { mine, miss: 0, until: turn + 60 }); continue; }
+			seen.set(s.buildId, { mine, miss, until: 0 });
+			await n.act("arbeite");
+			return true;
+		}
+		return false;
+	};
+}
+
 const onPath = (w: WorldDef, r: Rect & { room: string }) => {
 	const ground = w.rooms.find((x) => x.roomId === r.room)?.ground ?? [];
 	for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (ground[y]?.[x] === PATH) return true;
@@ -104,7 +134,7 @@ async function freeGround(n: Npc, room: string, w: number, h: number): Promise<{
 
 export function siedler(): Script {
 	// a plan that failed (no light, no room) is not tried again for a while: round counts
-	const backoff = new Map<string, number>();
+	const backoff = new Map<string, number>(), job = hired();
 	let round = 0, homeAt = 0;
 	const may = (what: string) => (backoff.get(what) ?? 0) <= round;
 	const later = (what: string, rounds: number) => backoff.set(what, round + rounds);
@@ -153,8 +183,11 @@ export function siedler(): Script {
 		if (astray) { if (!(await besideOf(n, l, astray, BESIDE))) await n.act(`abriss ${astray === own ? "baustelle" : astray.name}`); return; }
 		// its own site: deliver what it carries of what is missing, then work; what is missing it gathers below
 		if (own && (await atSite(n, l, own, tired))) return;
-		// the sites of others on its island: bring what they need, lend a hand now and then
-		for (const s of sites.filter((x) => x !== own)) if (await atSite(n, l, s, tired || round % 3 !== 0)) return;
+		// what is paid for at the sites of others: there it stays until the work is done
+		const wages = sites.length ? (await n.space.readAll({ type: "SiteOrder" })).map((e) => fieldsOf<SiteOrderFields>(e)).filter((o) => !o.proto) : [];
+		if (await job(n, l, sites.filter((s) => s !== own && wages.some((o) => o.buildId === s.buildId)), tired)) return;
+		// the sites of others on its island: bring what they need, lend a hand now and then, and when it has come for that
+		for (const s of sites.filter((x) => x !== own)) if (await atSite(n, l, s, tired || (round % 3 !== 0 && !(s.room === me.room && distTo(me, s) <= SITE_REACH)))) return;
 
 		const buildings = (await n.space.readAll({ type: "Building" })).map((e) => fieldsOf<BuildingFields>(e)).filter((b) => b.accountId === me.charId);
 		// repairs: what it built and that will not stand two more days
@@ -385,24 +418,20 @@ export function deliverer(): (n: Npc, l: Look, homes: string[]) => Promise<boole
 	};
 }
 
-/** The day labourer: waits in its rooms until a site pays for work or goods, works there (the rest after work holds for it
- *  too), and gathers what is ordered and lies about. Nothing happens without a wage. */
+/** The day labourer: waits in its rooms until a site of its island pays for work or goods, works there (the rest after work holds for
+ *  it too), and gathers what is ordered and lies about. Nothing happens without a wage. */
 function bauhelfer(): Script {
-	const carry = deliverer(), tried = new Map<string, number>();
-	let turn = 0, home = 0;
+	const carry = deliverer(), job = hired();
+	let home = 0;
 	return async (n) => {
-		turn++;
 		const l = await look(n);
 		if (!l) { await n.sleep(1000); return; }
-		const homes = n.def.home ?? [n.def.room];
-		const jobs = await paidJobs(n, homes, tried, turn);
-		if (!(await carry(n, l, homes))) {
+		const homes = n.def.home ?? [n.def.room], islands = new Set(n.world.rooms.filter((r) => homes.includes(r.roomId)).map((r) => r.island)), reach = n.world.rooms.filter((r) => homes.includes(r.roomId) || (r.island && islands.has(r.island))).map((r) => r.roomId);
+		const jobs = await paidJobs(n, reach, new Map(), 0);
+		if (!(await carry(n, l, reach))) {
 			const now = (await clockOf(n.space).now()) ?? 0;
 			const rest0 = (await n.space.readAll({ type: "WorkRest", fields: { charId: l.me.charId } })).map((e) => fieldsOf<WorkRestFields>(e))[0];
-			const work = !rest0 || rest0.untilWorldMs <= now ? jobs.find(({ o }) => !o.proto) : undefined;
-			if (work) {
-				if (!(await besideOf(n, l, work.s, BESIDE))) { tried.set(work.o.orderId, turn + 5); await n.act("arbeite"); }
-			}
+			if (await job(n, l, jobs.filter(({ o }) => !o.proto).map(({ s }) => s), !!rest0 && rest0.untilWorldMs > now)) { /* at work */ }
 			else if (jobs.some(({ o }) => o.proto)) {
 				if (!(await gather(n, l, jobs.map(({ o }) => o.proto)))) { home = (home + 1) % homes.length; await travel(n, l, homes[home]!); }
 			}

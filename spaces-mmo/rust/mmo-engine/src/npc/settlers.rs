@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use phi_json::{obj, Json};
 
-use super::economy::{beacon_of, first_alias, fuels, gather, homes_of, look, min_fuel, next_to, rest, step_beside, tile, travel, Look, Rect, Social};
+use super::economy::{beacon_of, dist_to, first_alias, fuels, gather, homes_of, look, min_fuel, next_to, rest, step_beside, tile, travel, Look, Rect, Social};
 use super::Npc;
 use crate::commands::build::PATH;
 use crate::commands::cart::{road_links, road_path};
@@ -80,6 +80,42 @@ async fn beside_of(n: &Npc, l: &Look, r: &Rect, room: &str, reach: f64) -> Resul
 	step_beside(n, l, r, reach).await
 }
 
+/// `CREW`: how many figures take the paid work of one site at a time.
+const CREW: usize = 2;
+/// `hired`: works for a wage at the first site that has a place free, and stays there, also while it rests, until the work is done; who
+/// stands there already comes first, in the order of their ids. Three times at work and nothing counted: it leaves the site for a while.
+#[derive(Default)]
+struct Hired { seen: HashMap<String, (f64, u32, u64)>, turn: u64 }
+impl Hired {
+	async fn run(&mut self, n: &Npc, l: &Look, sites: &[Json], tired: bool) -> Result<bool> {
+		self.turn += 1;
+		let me_id = j::s(&l.me, "charId");
+		let w = n.w();
+		let worker = |id: &str| id.strip_prefix("npc-").is_some_and(|k| j::by(j::a(&w, "npcs"), "npcId", k).is_some_and(|x| matches!(j::s(x, "script"), "siedler" | "bauhelfer")));
+		// who does not play just now only stands about there
+		let playing: Vec<String> = if sites.is_empty() { vec![] } else { all_of(&n.space.read_all(&obj! { "type" => "Session" }, None).await?).iter().map(|e| j::s(e, "charId").to_owned()).collect() };
+		for s in sites {
+			let id = j::s(s, "buildId");
+			let was = self.seen.get(id).copied();
+			if j::n(s, "work") >= j::n(s, "workNeed") || j::s(s, "accountId") == me_id || was.is_some_and(|k| k.2 > self.turn) { continue; }
+			let (r, room) = at_rect(s);
+			let at = |c: &Json| j::s(c, "room") == room && dist_to((j::n(c, "x"), j::n(c, "y")), &r) <= site_reach();
+			let there: Vec<String> = all_of(&n.space.read_all(&tmpl("Character", obj! { "room" => room.as_str() }), None).await?).iter().filter(|c| j::s(c, "charId") != me_id && has(&playing, j::s(c, "charId")) && at(c) && worker(j::s(c, "charId"))).map(|c| j::s(c, "charId").to_owned()).collect();
+			let here = at(&l.me);
+			if there.iter().filter(|c| !here || c.as_str() < me_id).count() >= CREW { continue; }
+			if beside_of(n, l, &r, &room, site_reach()).await? { return Ok(true); }
+			if tired { return Ok(true); } // it rests where it works
+			let mine = j::no(j::at(s, "by"), j::s(&l.me, "name")).unwrap_or(0.0);
+			let miss = was.filter(|k| k.0 == mine).map_or(0, |k| k.1 + 1);
+			if miss >= 3 { self.seen.insert(id.to_owned(), (mine, 0, self.turn + 60)); continue; }
+			self.seen.insert(id.to_owned(), (mine, miss, 0));
+			n.act("arbeite").await?;
+			return Ok(true);
+		}
+		Ok(false)
+	}
+}
+
 fn on_path(w: &Json, f: &Json) -> bool {
 	let (r, room) = at_rect(f);
 	let ground: Vec<String> = j::by(j::a(w, "rooms"), "roomId", &room).map(|x| j::a(x, "ground").iter().filter_map(Json::as_str).map(str::to_owned).collect()).unwrap_or_default();
@@ -129,7 +165,7 @@ async fn fire_low(n: &Npc, w: &Json, fire: &Json, now: f64, pieces: f64) -> Resu
 
 /// `siedler`.
 #[derive(Default)]
-pub struct Siedler { backoff: HashMap<String, u64>, round: u64, home_at: usize }
+pub struct Siedler { backoff: HashMap<String, u64>, round: u64, home_at: usize, job: Hired }
 
 impl Siedler {
 	fn may(&self, what: &str) -> bool { self.backoff.get(what).copied().unwrap_or(0) <= self.round }
@@ -185,7 +221,15 @@ impl Siedler {
 			return Ok(());
 		}
 		if let Some(o) = &own { if self.at_site(n, l, o, tired).await? { return Ok(()); } }
-		for s in sites.iter().filter(|x| own.as_ref() != Some(*x)) { if self.at_site(n, l, s, tired || !self.round.is_multiple_of(3)).await? { return Ok(()); } }
+		// what is paid for at the sites of others: there it stays until the work is done
+		let wages: Vec<Json> = if sites.is_empty() { vec![] } else { all_of(&n.space.read_all(&obj! { "type" => "SiteOrder" }, None).await?).into_iter().filter(|o| j::s(o, "proto").is_empty()).collect() };
+		let paid: Vec<Json> = sites.iter().filter(|s| own.as_ref() != Some(*s) && wages.iter().any(|o| j::at(o, "buildId") == j::at(s, "buildId"))).cloned().collect();
+		if self.job.run(n, l, &paid, tired).await? { return Ok(()); }
+		// the sites of others on its island: bring what they need, lend a hand now and then, and when it has come for that
+		for s in sites.iter().filter(|x| own.as_ref() != Some(*x)) {
+			let here = j::s(s, "room") == l.room() && dist_to(l.xy(), &Rect::of(s)) <= site_reach();
+			if self.at_site(n, l, s, tired || (!self.round.is_multiple_of(3) && !here)).await? { return Ok(()); }
+		}
 
 		let buildings: Vec<Json> = all_of(&n.space.read_all(&obj! { "type" => "Building" }, None).await?).into_iter().filter(|b| j::s(b, "accountId") == me_id).collect();
 		for b in &buildings {
@@ -463,23 +507,24 @@ impl Deliverer {
 
 /// `bauhelfer`: the day labourer, working and fetching for a wage at the sites of its rooms.
 #[derive(Default)]
-pub struct Bauhelfer { carry: Deliverer, tried: HashMap<String, u64>, turn: u64, home: usize }
+pub struct Bauhelfer { carry: Deliverer, job: Hired, home: usize }
 impl Bauhelfer {
 	pub async fn round(&mut self, n: &Npc) -> Result<()> {
-		self.turn += 1;
 		let Some(l) = look(n).await? else { n.sleep(1000.0).await; return Ok(()) };
 		let def = n.def();
 		let homes = homes_of(&def, j::s(&def, "room"));
-		let jobs = paid_jobs(n, &homes, &self.tried, self.turn).await?;
-		if !self.carry.run(n, &l, &homes).await? {
+		// the work of its whole island
+		let w = n.w();
+		let rooms = j::a(&w, "rooms");
+		let islands: Vec<&str> = rooms.iter().filter(|r| has(&homes, j::s(r, "roomId"))).map(|r| j::s(r, "island")).collect();
+		let reach: Vec<String> = rooms.iter().filter(|r| has(&homes, j::s(r, "roomId")) || (j::b(r, "island") && islands.contains(&j::s(r, "island")))).map(|r| j::s(r, "roomId").to_owned()).collect();
+		let jobs = paid_jobs(n, &reach, &HashMap::new(), 0).await?;
+		if !self.carry.run(n, &l, &reach).await? {
 			let now = n.clock.now().await.unwrap_or(0.0);
 			let rest0 = n.space.read_all(&tmpl("WorkRest", obj! { "charId" => j::at(&l.me, "charId").clone() }), None).await?.first().map(|e| fields(e).clone());
-			let free = rest0.as_ref().is_none_or(|r| j::n(r, "untilWorldMs") <= now);
-			let work = if free { jobs.iter().find(|(o, _)| j::s(o, "proto").is_empty()).cloned() } else { None };
-			if let Some((o, s)) = work {
-				let (r, room) = at_rect(&s);
-				if !beside_of(n, &l, &r, &room, beside()).await? { self.tried.insert(j::s(&o, "orderId").to_owned(), self.turn + 5); n.act("arbeite").await?; }
-			} else if jobs.iter().any(|(o, _)| !j::s(o, "proto").is_empty()) {
+			let tired = rest0.as_ref().is_some_and(|r| j::n(r, "untilWorldMs") > now);
+			let work: Vec<Json> = jobs.iter().filter(|(o, _)| j::s(o, "proto").is_empty()).map(|(_, s)| s.clone()).collect();
+			if self.job.run(n, &l, &work, tired).await? { /* at work */ } else if jobs.iter().any(|(o, _)| !j::s(o, "proto").is_empty()) {
 				let protos: Vec<String> = jobs.iter().map(|(o, _)| j::s(o, "proto").to_owned()).collect();
 				if !gather(n, &l, &protos).await? { self.home = (self.home + 1) % homes.len(); travel(n, &l, &homes[self.home]).await?; }
 			} else if !has(&homes, l.room()) { travel(n, &l, &homes[self.home]).await?; }

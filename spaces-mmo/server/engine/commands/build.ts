@@ -22,9 +22,9 @@ import { zoneRefusal } from "./townhall.ts";
 import { satedFactor } from "./food.ts";
 import { closeOrders, keptUntil, orderLine, ordersOfSite, payFor } from "./siteorder.ts";
 import { FOREVER, NO_WAIT, StillHeld, takeExisting, type SpaceLike, type Taken, type Template } from "phi-spaces";
-import { fieldsOf, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
+import { fieldsOf, type AccountFields, type SiteOrderFields, type BuildingFields, type EstateFields, type FreightFields, type FireBuilderFields, type IntentFields, type ItemFields, type LightUseFields, type MillLoadFields, type RoomFields, type RuinFields, type SceneryFields, type StoreLogFields, type SiteFields, type WorkRestFields } from "../../model.ts";
 import { resolvePrototype, spawn } from "../prototypes.ts";
-import { peek } from "../../space.ts";
+import { peek, readExisting } from "../../space.ts";
 import { decayNowOf, patienceOf, worldNowOf } from "../clock.ts";
 import type { Command } from "../cmdsets.ts";
 import { byName, CommandError, exitsHere, inventory, msg, NotUnderstood, roomOf, type CommandCtx, itemsNamed } from "../context.ts";
@@ -1034,6 +1034,16 @@ export async function buildSweep(space: SpaceLike, w?: WorldDef): Promise<void> 
 			await releaseLight(space, txn, s.beaconId, s.points ?? 1);
 			return true;
 		});
+	}
+	// an order whose site is gone (from before a site took its orders along): its coins wait for whoever hung it out. A site held by a command
+	// just now is there (readExisting waits for it; held longer: the next sweep)
+	for (const e of await space.readAll({ type: "SiteOrder" })) {
+		const o = fieldsOf<SiteOrderFields>(e);
+		if (await readExisting(space, { type: "Site", fields: { buildId: o.buildId } }).catch((x) => { if (x instanceof StillHeld) return true; throw x; })) continue;
+		const owner = (await space.readAll({ type: "Account" })).map((a) => fieldsOf<AccountFields>(a)).find((a) => a.name === o.ownerName)?.accountId ?? (await space.readAll({ type: "Building" })).map((b) => fieldsOf<BuildingFields>(b)).find((b) => b.ownerName === o.ownerName)?.accountId;
+		if (!owner) continue; // nobody of this name here: the coins stay where they are
+		const figure = (await space.readAll({ type: "Character", fields: { accountId: owner } }))[0];
+		await inTxn(async (txn) => (await closeOrders(space, txn, { buildId: o.buildId, owner: String(figure?.fields.charId ?? ""), ownerName: o.ownerName, accountId: owner, room: o.room, name: o.siteName }, now + (w?.building?.estateWorldMs ?? 30 * 24 * 3600_000)), true));
 	}
 	for (const e of await space.readAll({ type: "Building" })) {
 		const b = fieldsOf<BuildingFields>(e);

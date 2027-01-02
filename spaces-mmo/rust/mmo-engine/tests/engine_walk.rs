@@ -255,6 +255,14 @@ fn building() {
 		(&a, "baustelle"), (&b, "abriss"), (&a, "abriss die hütte"), (&a, "baustelle"), (&a, "inventory"),
 		(&a, "bau hühnerstall"), (&a, "abriss baustelle"), (&a, "abriss"), (&a, "nachlass"), (&a, "verstaue muschel"), (&a, "entnimm muschel"),
 	] { run(&mut w, who, line); }
+	// orders whose sites are gone: the coins come into the pack of who hung them out, and stay where nobody of the name is
+	for (id, name) in [("so-gone-1", "Wanderer1"), ("so-gone-2", "Niemand")] {
+		w.write(obj! { "type" => "SiteOrder", "fields" => obj! { "orderId" => id, "buildId" => format!("gone-{id}"), "siteName" => "Hütte", "room" => "duenen", "x" => 1.0, "y" => 1.0, "w" => 2.0, "h" => 2.0, "ownerName" => name, "proto" => "", "name" => "Arbeit", "left" => 2.0, "pay" => 1.0, "at" => 1.0 } });
+		give(&mut w, id, "muenze", 2);
+	}
+	w.tick("sweep");
+	w.compare("the orders without a site");
+	assert!(w.entries_with(r#""orderId":"so-gone-1""#) == 0 && w.entries_with(r#""orderId":"so-gone-2""#) == 1, "the orders without a site");
 	w.write(hut("h-3", "salzwiesen"));
 	give(&mut w, &a, "muschel", 3);
 	for (who, line) in [(&a, "verstaue muschel"), (&a, "verstaue muschel in hütte"), (&a, "verstaue muschel in 2"), (&a, "verstaue muschel in die hütte in den salzwiesen"), (&a, "verstaue muschel in die hütte in den dünen"), (&a, "verstaue muschel in die hütte am kai")] { run(&mut w, who, line); }
